@@ -24,7 +24,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: 5e1y/open-negative-initiative-rs
-          ref: claude/project-thread-csrv03
           ssh-key: ${{ secrets.ONI_RS_DEPLOY_KEY }}
           path: open-negative-initiative-rs
       - uses: dtolnay/rust-toolchain@stable
