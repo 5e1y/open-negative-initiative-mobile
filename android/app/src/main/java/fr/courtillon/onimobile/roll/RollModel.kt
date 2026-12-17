@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.ui.id
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.ActivityManager
 import android.app.Application
@@ -186,7 +187,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             for ((id, at) in slides) {
-                call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
+                // The slider alone is read back under the finger; the whole panel once the hand lifts.
+                call { it.setSlider(id, at) }?.let { moved -> blocks = blocks.map { b -> b.copy(controls = b.controls.map { c -> if (c.id() == moved.id()) moved else c }) } }
                 if (pictures) call { it.render((SHARP / 2).toUInt(), false) }?.let { picture = it.image() }
             }
         }
@@ -465,8 +467,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
     fun startPrepare() = launchBusy {
         framing?.cancel()
+        // A roll prepared before starts again from its own film and stock.
+        roll?.film?.let { film = it }
         brands = call { it.stocks(film) } ?: listOf()
-        stock = call { it.defaultStock(film) }
+        stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
         step = Step.FILM
     }
 

@@ -160,7 +160,7 @@ fun negative(w: Int, h: Int, seed: Int): ImageBitmap {
 /** The roll on the screens: 24 frames, its flat-field last. */
 val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 
-fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null)
+fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "portra400")
 
 /** Three rolls opened before, as folders that exist: the home screen lists only folders still there. */
 fun rollFolders(): List<String> {

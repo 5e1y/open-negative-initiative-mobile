@@ -808,7 +808,7 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_reset(`ptr`: Long,uniffi_out_e
 external fun uniffi_oni_mobile_ffi_fn_method_core_rest_slider(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_slider(`ptr`: Long,`id`: RustBuffer.ByValue,`position`: Float,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_switch(`ptr`: Long,`id`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_undo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1027,7 +1027,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest_slider() != 35344) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_slider() != 63414) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_slider() != 21059) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_switch() != 6116) {
@@ -1687,9 +1687,10 @@ public interface CoreInterface {
     fun `restSlider`(`id`: kotlin.String)
     
     /**
-     * Slider `id` at `position` on its track, from 0 to 1.
+     * Slider `id` at `position` on its track, from 0 to 1, and the slider as it now reads: a finger's move redraws its
+     * own control alone, the whole panel read again once the hand lifts.
      */
-    fun `setSlider`(`id`: kotlin.String, `position`: kotlin.Float)
+    fun `setSlider`(`id`: kotlin.String, `position`: kotlin.Float): Control
     
     fun `switch`(`id`: kotlin.String, `on`: kotlin.Boolean)
     
@@ -2144,10 +2145,11 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Slider `id` at `position` on its track, from 0 to 1.
+     * Slider `id` at `position` on its track, from 0 to 1, and the slider as it now reads: a finger's move redraws its
+     * own control alone, the whole panel read again once the hand lifts.
      */
-    @Throws(OniException::class)override fun `setSlider`(`id`: kotlin.String, `position`: kotlin.Float)
-        = 
+    @Throws(OniException::class)override fun `setSlider`(`id`: kotlin.String, `position`: kotlin.Float): Control {
+            return FfiConverterTypeControl.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_slider(
@@ -2155,7 +2157,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
         FfiConverterString.lower(`id`),FfiConverterFloat.lower(`position`),_status)
 }
     }
-    
+    )
+    }
     
 
     
@@ -3108,6 +3111,13 @@ data class Roll (
      * Why no sidecar can be written in the roll's folder, the system's own words; none when one can.
      */
     var `refusal`: kotlin.String?
+    , 
+    /**
+     * The film and stock it was prepared on, which preparing it again starts from; none for a roll never prepared.
+     */
+    var `film`: Film?
+    , 
+    var `stock`: kotlin.String?
     
 ){
     
@@ -3128,6 +3138,8 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceBoolean.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeFilm.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -3135,7 +3147,9 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterString.allocationSize(value.`name`) +
             FfiConverterSequenceString.allocationSize(value.`photos`) +
             FfiConverterSequenceBoolean.allocationSize(value.`prepared`) +
-            FfiConverterOptionalString.allocationSize(value.`refusal`)
+            FfiConverterOptionalString.allocationSize(value.`refusal`) +
+            FfiConverterOptionalTypeFilm.allocationSize(value.`film`) +
+            FfiConverterOptionalString.allocationSize(value.`stock`)
     )
 
     override fun write(value: Roll, buf: ByteBuffer) {
@@ -3143,6 +3157,8 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterSequenceString.write(value.`photos`, buf)
             FfiConverterSequenceBoolean.write(value.`prepared`, buf)
             FfiConverterOptionalString.write(value.`refusal`, buf)
+            FfiConverterOptionalTypeFilm.write(value.`film`, buf)
+            FfiConverterOptionalString.write(value.`stock`, buf)
     }
 }
 
@@ -3958,6 +3974,38 @@ public object FfiConverterOptionalTypePicture: FfiConverterRustBuffer<Picture?> 
         } else {
             buf.put(1)
             FfiConverterTypePicture.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFilm: FfiConverterRustBuffer<Film?> {
+    override fun read(buf: ByteBuffer): Film? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFilm.read(buf)
+    }
+
+    override fun allocationSize(value: Film?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFilm.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Film?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFilm.write(value, buf)
         }
     }
 }
