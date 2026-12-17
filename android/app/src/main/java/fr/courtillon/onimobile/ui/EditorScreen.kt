@@ -44,6 +44,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -572,44 +573,54 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
     var roll by remember { mutableStateOf(false) }
     // The open photo's whole decode starts as the sheet opens, while the format is chosen.
     LaunchedEffect(Unit) { m.readyExport() }
-    Column(Modifier.fillMaxSize()) {
-        // Over the photo, a tap closes the sheet unless a file is being written; nothing under it takes the touch.
-        Box(Modifier.fillMaxWidth().weight(1f).pointerInput(Unit) { detectTapGestures { if (!m.exporting) closed() } })
-        Surface(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
-            Column(Modifier.fillMaxWidth()) {
-                Divider()
-                Column(Modifier.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-                    Label(stringResource(R.string.export), role = TextRole.HEADING)
-                    Note(stringResource(R.string.export_note))
+    val sheet = @Composable {
+        Column(Modifier.fillMaxWidth()) {
+            Divider()
+            Column(Modifier.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+                Label(stringResource(R.string.export), role = TextRole.HEADING)
+                Note(stringResource(R.string.export_note))
+            }
+            Section(stringResource(R.string.export_as)) {
+                // While a file is written the choice stays legible and holds: a press then changes nothing.
+                Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0) { if (!m.exporting) roll = it == 1 }
+            }
+            Section(stringResource(R.string.format)) {
+                Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
+            }
+            if (m.exporting) Section("") {
+                val p = m.progress?.takeIf { it.running && it.total > 0u }
+                val total = m.exportNames.size
+                val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
+                Label(stringResource(R.string.exporting_photo, at + 1, total, m.exportNames.getOrElse(at) { "" }), wrap = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
+                    Label(stringResource(R.string.elapsed, m.elapsed), role = TextRole.VALUE, tone = Tone.SECONDARY)
                 }
-                Section(stringResource(R.string.export_as)) {
-                    // While a file is written the choice stays legible and holds: a press then changes nothing.
-                    Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0) { if (!m.exporting) roll = it == 1 }
-                }
-                Section(stringResource(R.string.format)) {
-                    Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
-                }
-                if (m.exporting) Section("") {
-                    val p = m.progress?.takeIf { it.running && it.total > 0u }
-                    val total = m.exportNames.size
-                    val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
-                    Label(stringResource(R.string.exporting_photo, at + 1, total, m.exportNames.getOrElse(at) { "" }), wrap = true)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
-                        Label(stringResource(R.string.elapsed, m.elapsed), role = TextRole.VALUE, tone = Tone.SECONDARY)
-                    }
-                    Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
-                } else m.exported?.let { e -> Section("") { Written(e) } }
-                Divider()
-                Row(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-                    if (m.exporting) {
-                        Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
-                    } else {
-                        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
-                        Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
-                    }
+                Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
+            } else m.exported?.let { e -> Section("") { Written(e) } }
+            Divider()
+            Row(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                if (m.exporting) {
+                    Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+                } else {
+                    Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
+                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
                 }
             }
+        }
+    }
+    // Over the photo, a tap closes the sheet unless a file is being written; nothing under it takes the touch.
+    val away = Modifier.pointerInput(Unit) { detectTapGestures { if (!m.exporting) closed() } }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On its side the sheet stands down the right edge, the photo in view beside it.
+        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
+            Box(away.weight(1f).fillMaxHeight())
+            Surface(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
+                Box(Modifier.verticalScroll(rememberScrollState())) { sheet() }
+            }
+        } else Column(Modifier.fillMaxSize()) {
+            Box(away.fillMaxWidth().weight(1f))
+            Surface(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) { sheet() }
         }
     }
 }

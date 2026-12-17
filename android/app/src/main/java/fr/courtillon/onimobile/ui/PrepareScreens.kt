@@ -176,24 +176,24 @@ private enum class Grip { MOVE, TL, TR, BL, BR }
 /** Prepare's second step, full screen: the measuring window laid on the roll's frames, the frame shown walked. */
 @Composable
 fun WindowStep(m: RollModel) {
-    Column(Modifier.fillMaxSize()) {
-        StepTitle(stringResource(R.string.window_title), 2)
-        Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
-        // The picture keeps a finger's reach clear around it, so a corner on its edge is still taken whole.
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val picture = m.frame
-            if (picture == null) {
+    // The picture keeps a finger's reach clear around it, so a corner on its edge is still taken whole.
+    val picture = @Composable { modifier: Modifier ->
+        BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+            val frame = m.frame
+            if (frame == null) {
                 Progress(null, Modifier.fillMaxWidth(0.5f))
             } else {
                 val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
                 val margin = with(LocalDensity.current) { DS.Touch.edge.toPx() * 2 }
-                val scale = min((bw - margin) / picture.width, (bh - margin) / picture.height)
-                val (w, h) = picture.width * scale to picture.height * scale
+                val scale = min((bw - margin) / frame.width, (bh - margin) / frame.height)
+                val (w, h) = frame.width * scale to frame.height * scale
                 val sized = with(LocalDensity.current) { Modifier.size(w.toDp(), h.toDp()) }
-                Image(picture, null, sized, contentScale = ContentScale.Fit)
+                Image(frame, null, sized, contentScale = ContentScale.Fit)
                 WindowFrame(m.window, Offset((bw - w) / 2, (bh - h) / 2), w, h) { m.window = it }
             }
         }
+    }
+    val keys = @Composable {
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.previous_frame), Modifier.weight(1f), icon = Icons.chevronLeft) { m.showFrame(-1) }
             Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) { m.showFrame(1) }
@@ -201,6 +201,23 @@ fun WindowStep(m: RollModel) {
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.startPrepare() }
             Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy) { m.prepare() }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On its side the frame takes the height, the words and keys a column beside it.
+        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
+            picture(Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight()) {
+                StepTitle(stringResource(R.string.window_title), 2)
+                Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
+                Box(Modifier.weight(1f))
+                keys()
+            }
+        } else Column(Modifier.fillMaxSize()) {
+            StepTitle(stringResource(R.string.window_title), 2)
+            Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
+            picture(Modifier.weight(1f).fillMaxWidth())
+            keys()
         }
     }
 }

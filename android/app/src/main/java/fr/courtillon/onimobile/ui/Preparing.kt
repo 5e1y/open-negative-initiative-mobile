@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -105,15 +107,17 @@ fun PreparingStep(m: RollModel) {
     }
     val spent = (now - m.prepareBegan) / 1000f
     val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
-    Column(Modifier.fillMaxSize()) {
+    val head = @Composable {
         Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
             Label(stringResource(R.string.prep_head, stock), role = TextRole.VALUE, tone = Tone.SECONDARY)
             Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(DS.Touch.edge), contentAlignment = Alignment.Center) {
-            // Until the first frame lands, the frame the window was laid on stands in.
-            Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m)
-        }
+    }
+    // Until the first frame lands, the frame the window was laid on stands in.
+    val hero = @Composable { modifier: Modifier ->
+        Box(modifier.padding(DS.Touch.edge), contentAlignment = Alignment.Center) { Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m) }
+    }
+    val count = @Composable {
         val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
         Label(name, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), role = TextRole.VALUE, tone = Tone.SECONDARY, centred = true)
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), verticalAlignment = Alignment.Bottom) {
@@ -134,6 +138,21 @@ fun PreparingStep(m: RollModel) {
         Strip(m, photos, latest)
         Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
             Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On its side the frame being read takes the height, the count and the film a column beside it.
+        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
+            hero(Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight()) {
+                head()
+                Box(Modifier.weight(1f))
+                count()
+            }
+        } else Column(Modifier.fillMaxSize()) {
+            head()
+            hero(Modifier.weight(1f).fillMaxWidth())
+            count()
         }
     }
 }

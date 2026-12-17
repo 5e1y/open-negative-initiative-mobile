@@ -220,6 +220,39 @@ class ScreensLandscapeTest {
     }
 
     @Test
+    fun home() {
+        val m = model(paparazzi.context, step = Step.HOME)
+        paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
+    fun film() {
+        val m = model(paparazzi.context, step = Step.FILM)
+        paparazzi.snapshot("prepare_1_film_landscape") { Screen { FilmStep(m) } }
+    }
+
+    @Test
+    fun window() {
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        paparazzi.snapshot("prepare_2_window_landscape") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun preparing() {
+        val m = model(paparazzi.context, step = Step.PREPARING)
+        m.prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
+        for (i in 0 until 9) m.measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
+        m.progress = Progress(9u, 24u, true, Stage.WAITING)
+        paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m) } }
+    }
+
+    @Test
+    fun export() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("export_landscape") { Screen { Box(Modifier.fillMaxSize()) { EditorScreen(m); ExportSheet(m) {} } } }
+    }
+
+    @Test
     fun sheet() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }

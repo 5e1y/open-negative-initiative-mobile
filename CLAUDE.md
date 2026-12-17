@@ -9,12 +9,13 @@ interface over it (UniFFI).
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
   Prepare is full-screen steps (film type, stock and flat-field, then the measuring window); the editor is the photo
-  nearly whole and the strip under it (beside it on a phone on its side). Negatives alone, colour and
+  nearly whole and the strip under it (beside it on a phone on its side). Every screen follows the phone's turn,
+  the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on. Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
 - **Nothing is out of reach, not everything is in view** (owner's call, 2026-12-17): the editor's parameters live on
   the photo, as Snapseed lays them. One finger edits: a vertical drag walks a carousel of every parameter with its
-  value and lifts on the one lit, a sideways drag turns it (a slider by the finger's travel, finer when slow, held a
+  value, the column following the finger, and lifts on the one lit, a sideways drag turns it (a slider by the finger's travel, finer when slow, held a
   moment on its rest; an option, a key or a switch by detents), each detent a tick, its control laid over the photo's
   top while it turns and a moment after. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
   Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and docked in

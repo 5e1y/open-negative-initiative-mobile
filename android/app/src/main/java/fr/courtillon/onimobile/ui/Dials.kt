@@ -173,10 +173,11 @@ internal class Hand(private val m: RollModel) {
         tick()
     }
 
+    /** The column follows the finger: dragged down, it brings the rows above under the light. */
     fun walk(dy: Float) {
         val n = dials(m).size
         val was = at.roundToInt()
-        at = (start + dy / (DS.DialStyle.step.value * density)).coerceIn(0f, max(0, n - 1).toFloat())
+        at = (start - dy / (DS.DialStyle.step.value * density)).coerceIn(0f, max(0, n - 1).toFloat())
         if (at.roundToInt() != was) tick()
     }
 
