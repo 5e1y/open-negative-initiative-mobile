@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -17,11 +18,13 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -59,9 +62,9 @@ class MainActivity : ComponentActivity() {
                 roll.flush()
             }
         })
-        // A launch goes back to the roll left, on the photo left.
+        // A launch goes back to the roll left, on the photo left: a new model, from a cold start or a process the system took.
         val last = roll.folder
-        if (savedInstanceState == null && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
+        if (roll.roll == null && !roll.busy && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
             roll.openRoll(last)
         }
 
@@ -73,6 +76,16 @@ class MainActivity : ComponentActivity() {
             val pick = {
                 if (Environment.isExternalStorageManager()) tree.launch(null) else asking = true
             }
+            val resume: (String) -> Unit = { path ->
+                if (Environment.isExternalStorageManager()) roll.openRoll(path) else asking = true
+            }
+            // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them.
+            val view = LocalView.current
+            val long = roll.step == Step.PREPARING || roll.exporting
+            DisposableEffect(long) {
+                view.keepScreenOn = long
+                onDispose { view.keepScreenOn = false }
+            }
             BackHandler(roll.step != Step.HOME) {
                 when (roll.step) {
                     Step.WINDOW -> roll.startPrepare()
@@ -83,7 +96,7 @@ class MainActivity : ComponentActivity() {
             Surface(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     when (roll.step) {
-                        Step.HOME -> HomeScreen(roll, pick)
+                        Step.HOME -> HomeScreen(roll, pick, resume)
                         Step.FILM -> FilmStep(roll)
                         Step.WINDOW -> WindowStep(roll)
                         Step.PREPARING -> PreparingStep(roll)
@@ -94,7 +107,12 @@ class MainActivity : ComponentActivity() {
                     Dialog(stringResource(R.string.access_title), stringResource(R.string.access_note), { asking = false }) {
                         Button(stringResource(R.string.allow), kind = ButtonKind.ACCENT) {
                             asking = false
-                            startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                            // Some systems hold no page for this app alone: the list of every app takes its place.
+                            try {
+                                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                            } catch (_: ActivityNotFoundException) {
+                                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                            }
                         }
                     }
                 }

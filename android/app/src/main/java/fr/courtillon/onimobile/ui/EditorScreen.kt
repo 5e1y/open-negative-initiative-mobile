@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +29,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,14 +43,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.viewinterop.AndroidView
-import android.graphics.SurfaceTexture
-import android.view.Surface
-import android.view.TextureView
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import kotlin.math.min
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -72,13 +75,18 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Key
+import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
 
 /** The editor: the photo on top, the roll's strip under it, the parameters below. */
 @Composable
 fun EditorScreen(m: RollModel) {
     var exporting by remember { mutableStateOf(false) }
+    // Back closes the sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
+    BackHandler(exporting) { if (!m.exporting) exporting = false }
+    BackHandler(m.picking) { m.picking = false }
     Column(Modifier.fillMaxSize()) {
         Bar(m) { exporting = true }
         Surface(Modifier.fillMaxWidth().weight(1f), ground = Ground.CANVAS) { Viewer(m) }
@@ -134,26 +142,17 @@ private fun Viewer(m: RollModel) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AndroidView(
             factory = { context ->
-                TextureView(context).apply {
-                    isOpaque = true
-                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                        var surface: Surface? = null
-                        override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
-                            val s = Surface(texture)
-                            surface = s
-                            model.attach(s, width, height)
+                SurfaceView(context).apply {
+                    // The compositor takes every frame the engine presents, whether or not the interface draws.
+                    holder.addCallback(object : SurfaceHolder.Callback {
+                        override fun surfaceCreated(holder: SurfaceHolder) {}
+                        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                            model.attach(holder.surface, width, height)
                         }
-                        override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {
-                            surface?.let { model.attach(it, width, height) }
-                        }
-                        override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+                        override fun surfaceDestroyed(holder: SurfaceHolder) {
                             model.detach()
-                            surface?.release()
-                            surface = null
-                            return true
                         }
-                        override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {}
-                    }
+                    })
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -284,7 +283,7 @@ private fun Strip(m: RollModel) {
         horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
     ) {
         itemsIndexed(roll.photos) { i, _ ->
-            LaunchedEffect(i) { m.tile(i) }
+            LaunchedEffect(i) { m.load(i) }
             val tile = m.tiles[i]
             val ring = if (i == open) Modifier.border(DS.StripStyle.ring, DS.Colour.accent) else Modifier
             Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).clickable { if (i != open) m.open(i) }.then(ring)) {
@@ -374,6 +373,32 @@ private fun Keys(m: RollModel, keys: List<Key>) {
     }
 }
 
+/** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */
+private fun share(stage: Stage?): Float = when (stage) {
+    Stage.DECODING -> 0.1f
+    Stage.RENDERING -> 0.4f
+    Stage.ENCODING -> 0.8f
+    Stage.WRITING -> 0.95f
+    else -> 0f
+}
+
+private fun stageText(stage: Stage?): Int = when (stage) {
+    Stage.DECODING -> R.string.stage_decoding
+    Stage.RENDERING -> R.string.stage_rendering
+    Stage.ENCODING -> R.string.stage_encoding
+    Stage.WRITING -> R.string.stage_writing
+    else -> R.string.stage_waiting
+}
+
+/** What the last export wrote and where, so the person finds the files. */
+@Composable
+private fun Written(e: Exported) {
+    val n = e.files.size
+    val said = if (e.stopped) stringResource(R.string.export_stopped, n) else LocalContext.current.resources.getQuantityString(R.plurals.export_done, n, n)
+    Label(said, role = TextRole.SECTION, wrap = true)
+    Note(e.folder)
+}
+
 /** Export: the format, then the open photo or the whole roll, written in sRGB to the roll's exports folder. */
 @Composable
 private fun ExportSheet(m: RollModel, closed: () -> Unit) {
@@ -384,11 +409,16 @@ private fun ExportSheet(m: RollModel, closed: () -> Unit) {
             Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1, enabled = !m.exporting) { jpeg = it == 0 }
             Note(stringResource(R.string.export_note))
             if (m.exporting) {
-                val p = m.progress
-                Label(stringResource(R.string.exporting, p?.done?.toInt() ?: 0, p?.total?.toInt() ?: 0))
-                Progress(p?.takeIf { it.total > 0u }?.let { it.done.toFloat() / it.total.toFloat() }, Modifier.fillMaxWidth())
+                val p = m.progress?.takeIf { it.running && it.total > 0u }
+                val total = m.exportNames.size
+                val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
+                Label(stringResource(R.string.exporting_photo, at + 1, total, m.exportNames.getOrElse(at) { "" }), wrap = true)
+                Label(stringResource(stageText(p?.stage)), tone = Tone.SECONDARY, wrap = true)
+                Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
+                Label(stringResource(R.string.elapsed, m.elapsed), role = TextRole.VALUE, tone = Tone.TERTIARY)
                 Button(stringResource(R.string.stop)) { m.stop() }
             } else {
+                m.exported?.let { Written(it) }
                 Button(stringResource(R.string.export_photo), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { m.export(false, jpeg) }
                 Button(stringResource(R.string.export_roll), Modifier.fillMaxWidth()) { m.export(true, jpeg) }
                 Button(stringResource(R.string.close), Modifier.fillMaxWidth()) { closed() }

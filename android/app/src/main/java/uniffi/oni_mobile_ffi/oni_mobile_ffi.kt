@@ -1013,7 +1013,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_default_stock() != 59004) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 30047) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 52779) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 15769) {
@@ -1656,9 +1656,9 @@ public interface CoreInterface {
     
     /**
      * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
-     * the folder written. Blocks until done: `progress` counts it, `stop` ends it.
+     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
      */
-    fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): kotlin.String
+    fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): Exported
     
     /**
      * The open photo flipped left to right, its frame with it.
@@ -2108,10 +2108,10 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     /**
      * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
-     * the folder written. Blocks until done: `progress` counts it, `stop` ends it.
+     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
      */
-    @Throws(OniException::class)override fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(OniException::class)override fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): Exported {
+            return FfiConverterTypeExported.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_export(
@@ -2647,6 +2647,52 @@ public object FfiConverterTypeEntry: FfiConverterRustBuffer<Entry> {
 
 
 /**
+ * How an export ended: the folder written and each file in it, `stopped` when the hand ended it first.
+ */
+data class Exported (
+    var `folder`: kotlin.String
+    , 
+    var `files`: List<kotlin.String>
+    , 
+    var `stopped`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeExported: FfiConverterRustBuffer<Exported> {
+    override fun read(buf: ByteBuffer): Exported {
+        return Exported(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Exported) = (
+            FfiConverterString.allocationSize(value.`folder`) +
+            FfiConverterSequenceString.allocationSize(value.`files`) +
+            FfiConverterBoolean.allocationSize(value.`stopped`)
+    )
+
+    override fun write(value: Exported, buf: ByteBuffer) {
+            FfiConverterString.write(value.`folder`, buf)
+            FfiConverterSequenceString.write(value.`files`, buf)
+            FfiConverterBoolean.write(value.`stopped`, buf)
+    }
+}
+
+
+
+/**
  * An automatic key: its automation's id, its name and whether the photo stands on what it laid.
  */
 data class Key (
@@ -2795,7 +2841,7 @@ public object FfiConverterTypePicture: FfiConverterRustBuffer<Picture> {
 
 
 /**
- * How far a long step has gone.
+ * How far a long step has gone: `done` frames of `total` are written, and the next one is at `stage`.
  */
 data class Progress (
     var `done`: kotlin.UInt
@@ -2803,6 +2849,8 @@ data class Progress (
     var `total`: kotlin.UInt
     , 
     var `running`: kotlin.Boolean
+    , 
+    var `stage`: Stage
     
 ){
     
@@ -2822,19 +2870,22 @@ public object FfiConverterTypeProgress: FfiConverterRustBuffer<Progress> {
             FfiConverterUInt.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterTypeStage.read(buf),
         )
     }
 
     override fun allocationSize(value: Progress) = (
             FfiConverterUInt.allocationSize(value.`done`) +
             FfiConverterUInt.allocationSize(value.`total`) +
-            FfiConverterBoolean.allocationSize(value.`running`)
+            FfiConverterBoolean.allocationSize(value.`running`) +
+            FfiConverterTypeStage.allocationSize(value.`stage`)
     )
 
     override fun write(value: Progress, buf: ByteBuffer) {
             FfiConverterUInt.write(value.`done`, buf)
             FfiConverterUInt.write(value.`total`, buf)
             FfiConverterBoolean.write(value.`running`, buf)
+            FfiConverterTypeStage.write(value.`stage`, buf)
     }
 }
 
@@ -3280,6 +3331,46 @@ public object FfiConverterTypeOniError : FfiConverterRustBuffer<OniException> {
     }
 
 }
+
+
+
+/**
+ * Where the frame a step waits on stands; an export says it, Prepare never does.
+ */
+
+enum class Stage {
+    
+    WAITING,
+    DECODING,
+    RENDERING,
+    ENCODING,
+    WRITING;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStage: FfiConverterRustBuffer<Stage> {
+    override fun read(buf: ByteBuffer) = try {
+        Stage.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Stage) = 4UL
+
+    override fun write(value: Stage, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 

@@ -1,8 +1,13 @@
 package fr.courtillon.onimobile.roll
 
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.MediaScannerConnection
+import android.os.Build
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +34,7 @@ import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
+import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
@@ -59,7 +65,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private val work = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val strip = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
-    private var engine: Core? = null
+    @Volatile private var engine: Core? = null
 
     var step by mutableStateOf(Step.HOME)
     var roll by mutableStateOf<Roll?>(null)
@@ -88,10 +94,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
     var exporting by mutableStateOf(false)
+    /** The photos the export under way writes, in order, and its last end: what it wrote and where. */
+    var exportNames by mutableStateOf(listOf<String>())
+    var exported by mutableStateOf<Exported?>(null)
+    /** Seconds since the export began: a long frame shows the app alive between two stages. */
+    var elapsed by mutableStateOf(0)
 
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
 
     init {
+        lastEnded(app)?.let { said = it }
         viewModelScope.launch {
             for ((id, at) in slides) {
                 call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
@@ -100,6 +112,40 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** What the system says ended the last run when neither the person nor an update did: a kill for memory, a crash. */
+    private fun lastEnded(app: Application): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val manager = app.getSystemService(ActivityManager::class.java) ?: return null
+        val last = manager.getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull() ?: return null
+        if (last.timestamp <= prefs.getLong("ended", 0L)) return null
+        prefs.edit().putLong("ended", last.timestamp).apply()
+        // Only a run the person was using: a cached app the system lets go of is no news.
+        if (last.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) return null
+        val what = when (last.reason) {
+            ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+            ApplicationExitInfo.REASON_CRASH -> "crash"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"
+            ApplicationExitInfo.REASON_SIGNALED -> "signal"
+            ApplicationExitInfo.REASON_ANR -> "not responding"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "too many resources"
+            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "start failed"
+            // REASON_MEMORY_LIMITER, which API 35 names.
+            17 -> "memory limit"
+            else -> return null
+        }
+        return app.getString(fr.courtillon.onimobile.R.string.last_run_ended, what, last.description ?: "", last.status, last.rss / 1024)
+    }
+
+    /** The files written, made known to the Gallery and the Files app, which list a file only once it is scanned. */
+    private fun scan(files: List<String>) {
+        if (files.isEmpty()) return
+        val types = files.map { if (it.endsWith(".jpg", ignoreCase = true)) "image/jpeg" else "image/tiff" }
+        MediaScannerConnection.scanFile(getApplication<Application>(), files.toTypedArray(), types.toTypedArray(), null)
+    }
+
+
+    /** Built once, on whichever thread asks first: the strip's and the photo's calls may meet here. */
+    @Synchronized
     private fun core(): Core = engine ?: run {
         val app = getApplication<Application>()
         Core(File(app.filesDir, "support").path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
@@ -137,6 +183,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The photo drawn on the surface, or as pictures where a phone's surface misbehaves. */
     fun togglePictures() {
         pictures = !pictures
+        // Pictures never land on the surface, so no first frame is left to wait for.
+        if (pictures) waiting = null
         picture = null
         before = null
         redraw()
@@ -152,7 +200,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The open photo's edits written now, on the engine's thread, so a long Prepare never holds the screen. */
     fun flush() = viewModelScope.launch {
-        call { it.flush() }?.let { said = it }
+        // No engine, nothing to write: a launch left at once builds none.
+        if (engine != null) call { it.flush() }?.let { said = it }
     }
 
     /** The surface let go before it is destroyed. */
@@ -196,6 +245,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun openRoll(path: String) = launchBusy {
         val r = call { it.openRoll(path) } ?: return@launchBusy
+        if (r.photos.isEmpty()) {
+            said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo)
+            return@launchBusy
+        }
         r.refusal?.let { said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable, it) }
         folder = path
         prefs.edit().putString("folder", path).apply()
@@ -203,7 +256,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         roll = r
         photo = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
-        val last = prefs.getInt("photo", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         if (ready == null) startPrepare() else open(ready)
     }
@@ -247,7 +300,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         step = Step.PREPARING
         val watch = launch {
             while (isActive) {
-                progress = withContext(strip) { engine?.progress() }
+                // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
+                progress = withContext(Dispatchers.Default) { engine?.progress() }
                 delay(250)
             }
         }
@@ -259,7 +313,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             step = Step.FILM
             return@launch
         }
-        roll = call { it.openRoll(path) }
+        call { it.openRoll(path) }?.let { roll = it }
         tiles.clear()
         open(firstPhoto())
     }
@@ -272,14 +326,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val left = photo?.index?.toInt()
         picking = false
         comparing = false
-        waiting = index
+        // The pictures stand in for the surface, which lands no first frame to lift the wait.
+        waiting = if (pictures) null else index
         val p = call { it.openPhoto(index.toUInt()) }
         if (p == null) {
             waiting = null
             return@launch
         }
         photo = p
-        prefs.edit().putInt("photo", index).apply()
+        prefs.edit().putInt("photo:$folder", index).apply()
         step = Step.EDITOR
         blocks = call { it.panel() } ?: listOf()
         picture = null
@@ -291,16 +346,22 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
         if (!fresh && tiles.containsKey(i)) return
-        viewModelScope.launch {
-            snapshotFlow { waiting }.first { it == null }
-            call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.let { tiles[i] = it.bitmap() }
-        }
+        viewModelScope.launch { load(i) }
+    }
+
+    /** Tile `i` drawn on the caller's own scope, so a cell scrolled away before its turn drops its tile. */
+    suspend fun load(i: Int) {
+        if (tiles.containsKey(i)) return
+        snapshotFlow { waiting }.first { it == null }
+        call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.let { tiles[i] = it.bitmap() }
     }
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
         before = null
         blocks = call { f(it); it.panel() } ?: return@launch
         photo = call { it.photo() } ?: photo
+        // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
+        if (photo?.awaitingBase != true) picking = false
         redraw()
     }
 
@@ -310,7 +371,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun grab() = viewModelScope.launch { call { it.beginGesture() } }
 
-    fun release() = edited { it.endGesture() }
+    /** The value still waiting lands before the step ends, never after it as a step of its own. */
+    fun release() {
+        val last = slides.tryReceive().getOrNull()
+        edited {
+            if (last != null) it.setSlider(last.first, last.second)
+            it.endGesture()
+        }
+    }
 
     fun rest(id: String) = edited { it.restSlider(id) }
 
@@ -348,28 +416,40 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val r = roll ?: return@launch
         val open = photo?.index ?: return@launch
         val which = if (all) r.photos.indices.filter { it != flat }.map { it.toUInt() } else listOf(open)
+        exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
+        exported = null
         exporting = true
+        val began = SystemClock.elapsedRealtime()
         val watch = launch {
             while (isActive) {
-                progress = withContext(strip) { engine?.progress() }
+                // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
+                progress = withContext(Dispatchers.Default) { engine?.progress() }
+                elapsed = ((SystemClock.elapsedRealtime() - began) / 1000).toInt()
                 delay(250)
             }
         }
-        val to = call { it.export(which, jpeg) }
+        val written = call { it.export(which, jpeg) }
         watch.cancel()
         progress = null
         exporting = false
-        if (to != null) said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.exported, to)
+        written?.let {
+            exported = it
+            scan(it.files)
+        }
     }
 
-    fun home() = viewModelScope.launch {
-        call { it.flush() }
-        photo?.index?.toInt()?.let { tile(it, true) }
+    /** Back to the home screen at once; the photo's edits are written behind it, its tile drawn again after them. */
+    fun home() {
         step = Step.HOME
+        viewModelScope.launch {
+            call { it.flush() }
+            photo?.index?.toInt()?.let { tile(it, true) }
+        }
     }
 
+    /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
     override fun onCleared() {
-        engine?.flush()
+        engine?.let { e -> Thread { runCatching { e.flush() } }.start() }
         super.onCleared()
     }
 }

@@ -37,10 +37,24 @@
     <string name="export_roll">The Whole Roll</string>
     <string name="exporting">Exporting… %1$d of %2$d</string>
     <string name="exported">Written to %1$s</string>
+    <string name="no_photo">This folder holds no photo ONI can read.</string>
     <string name="unwritable">The phone cannot write in this roll\'s folder, so nothing done here is kept: %1$s</string>
     <string name="close">Close</string>
     <string name="ok">OK</string>
     <string name="tiff">TIFF 16 bits</string>
     <string name="jpeg">JPEG</string>
     <string name="export_note">Written in sRGB at full definition, in the roll\'s exports folder.</string>
+    <string name="exporting_photo">Photo %1$d of %2$d: %3$s</string>
+    <string name="stage_waiting">Waiting for its turn…</string>
+    <string name="stage_decoding">Reading the RAW file…</string>
+    <string name="stage_rendering">Developing at full size…</string>
+    <string name="stage_encoding">Compressing the file…</string>
+    <string name="stage_writing">Writing the file…</string>
+    <string name="elapsed">%1$d s</string>
+    <plurals name="export_done">
+        <item quantity="one">Done: %d file written to</item>
+        <item quantity="other">Done: %d files written to</item>
+    </plurals>
+    <string name="export_stopped">Stopped: %1$d written to</string>
+    <string name="last_run_ended">The system ended ONI on its last run (%1$s: %2$s, signal %3$d, %4$d MB in use).</string>
 </resources>

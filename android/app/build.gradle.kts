@@ -10,11 +10,12 @@ android {
 
     defaultConfig {
         applicationId = "fr.courtillon.onimobile"
-        minSdk = 29
+        // Environment.isExternalStorageManager and MANAGE_EXTERNAL_STORAGE exist from Android 11, and wgpu's swapchain waits for ever below it.
+        minSdk = 30
         targetSdk = 35
         // Rises with every CI run, so a newer APK installs over the last one.
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "6").toInt()
-        versionName = "0.3.3"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "7").toInt()
+        versionName = "0.3.4"
         ndk { abiFilters += "arm64-v8a" }
     }
 

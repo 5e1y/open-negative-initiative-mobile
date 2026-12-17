@@ -22,7 +22,7 @@ import java.io.File
 
 /** The one key that opens a roll, and the roll open last. */
 @Composable
-fun HomeScreen(m: RollModel, pick: () -> Unit) {
+fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = DS.Touch.edge, vertical = DS.Space.l),
         verticalArrangement = Arrangement.spacedBy(DS.Space.m, Alignment.CenterVertically),
@@ -32,7 +32,7 @@ fun HomeScreen(m: RollModel, pick: () -> Unit) {
         Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, enabled = !m.busy) { pick() }
         val last = m.folder
         if (last != null && File(last).isDirectory) {
-            Button(stringResource(R.string.resume, File(last).name), Modifier.fillMaxWidth(), enabled = !m.busy) { m.openRoll(last) }
+            Button(stringResource(R.string.resume, File(last).name), Modifier.fillMaxWidth(), enabled = !m.busy) { resume(last) }
         }
         Note(stringResource(R.string.open_roll_note))
         if (m.busy) Progress(null, Modifier.fillMaxWidth())

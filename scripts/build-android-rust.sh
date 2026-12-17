@@ -15,7 +15,7 @@ tools="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host"
 rustup target add "$target"
 cd "$rs"
 # The platform is the app's minSdk: the library may call nothing newer than the phones it installs on.
-cargo ndk -t "$abi" --platform 29 -o "$here/android/app/src/main/jniLibs" build -p oni-mobile-ffi --release
+cargo ndk -t "$abi" --platform 30 -o "$here/android/app/src/main/jniLibs" build -p oni-mobile-ffi --release
 # The release profile keeps debug info for the desktop's traces; a phone carries 40 MB, not 250.
 "$tools/bin/llvm-strip" --strip-debug "$libs/liboni_mobile_ffi.so"
 cp "$tools/sysroot/usr/lib/$target/libc++_shared.so" "$libs/"

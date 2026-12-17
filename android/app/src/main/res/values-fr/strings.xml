@@ -36,10 +36,24 @@
     <string name="export_roll">Tout le rouleau</string>
     <string name="exporting">Export… %1$d sur %2$d</string>
     <string name="exported">Écrit dans %1$s</string>
+    <string name="no_photo">Ce dossier ne contient aucune photo que ONI sache lire.</string>
     <string name="unwritable">Le téléphone ne peut pas écrire dans le dossier de ce rouleau, rien de ce qui est fait ici n\'est gardé : %1$s</string>
     <string name="close">Fermer</string>
     <string name="ok">OK</string>
     <string name="tiff">TIFF 16 bits</string>
     <string name="jpeg">JPEG</string>
     <string name="export_note">Écrit en sRGB à pleine définition, dans le dossier exports du rouleau.</string>
+    <string name="exporting_photo">Photo %1$d sur %2$d : %3$s</string>
+    <string name="stage_waiting">En attente de son tour…</string>
+    <string name="stage_decoding">Lecture du fichier RAW…</string>
+    <string name="stage_rendering">Développement en pleine définition…</string>
+    <string name="stage_encoding">Compression du fichier…</string>
+    <string name="stage_writing">Écriture du fichier…</string>
+    <string name="elapsed">%1$d s</string>
+    <plurals name="export_done">
+        <item quantity="one">Terminé : %d fichier écrit dans</item>
+        <item quantity="other">Terminé : %d fichiers écrits dans</item>
+    </plurals>
+    <string name="export_stopped">Arrêté : %1$d écrit(s) dans</string>
+    <string name="last_run_ended">Le système a arrêté ONI lors de la dernière utilisation (%1$s : %2$s, signal %3$d, %4$d Mo utilisés).</string>
 </resources>
