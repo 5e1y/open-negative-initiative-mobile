@@ -68,6 +68,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LastBaseline
 import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.times
 import fr.courtillon.onimobile.R
@@ -110,10 +111,10 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
     // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first.
     var stopping by remember { mutableStateOf(asked) }
     BackHandler(m.step == Step.PREPARING) { stopping = true }
-    val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
+    val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
     val head = @Composable {
         Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-            Label(stringResource(R.string.prep_head, stock), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Label(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), role = TextRole.VALUE, tone = Tone.SECONDARY)
             Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
         }
     }
@@ -253,7 +254,8 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
     val base = if (colour) DS.FilmStyle.base else DS.FilmStyle.monoBase
     val edge = if (colour) DS.FilmStyle.edgeInk else DS.FilmStyle.monoEdgeInk
     val landed = remember(m.measured.size) { m.measured.associateBy { it.photo } }
-    val list = rememberLazyListState()
+    // The film stands where the roll is from its first frame, a turned phone's new layout included.
+    val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
     LaunchedEffect(latest?.photo) { latest?.let { list.animateScrollToItem(max(0, it.photo - 1)) } }
     val s = DS.FilmStyle
     LazyRow(
@@ -283,7 +285,7 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
     }
 }
 
-/** One frame of the strip: its negative grown in once measured, else its number; the flat-field's marked FF. */
+/** One frame of the strip: its negative grown in once measured, else its number; the flat-field's marked Flat. */
 @Composable
 private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
     val s = DS.FilmStyle

@@ -1,21 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  ONI's voice, the same in both languages (VoiceTest holds it):
+  1. Three registers. A notice says what happened in one sentence. A question asks, says what follows and offers
+     keys that name the action. A fault says what failed, what is kept and what to do.
+  2. Vous in French, present tense, never blame the person, at most 2 sentences, never "Erreur" as a title.
+  3. "photo" for any frame the person sees, never image or vue; "rouleau" the roll; "pellicule" the stock;
+     flat-field is the one trade word. No other English word in French.
+  4. Sentence case on every key and title, no title case in English, no caps transform in Kotlin.
+  5. Typography: ’ only, never a straight quote; U+202F before : ; ? ! and % in French, and between a figure and
+     its unit in both (the direction's Figures outrank R11's U+00A0); figures through ui/Voice.kt, in the locale.
+  6. An ellipsis only on a wait that is not counted; "verb · count" otherwise.
+  7. Keys never say OK: they name their action, or say "Compris" / "Got it".
+-->
 <resources>
     <string name="app_name">ONI</string>
-    <string name="open_roll">Open a Roll</string>
-    <string name="open_roll_note">A folder holding one roll\'s scans: RAW, TIFF or JPEG, its flat-field among them.</string>
+    <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
     <string name="fitted">Fit</string>
-    <string name="flat_note">The photo of the bare light source, which evens out the roll\'s light.</string>
+    <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="step_of">Step %1$d of %2$d</string>
-    <string name="rolls_opened">Rolls opened</string>
-    <string name="resume">Resume %1$s</string>
     <string name="access_title">Access to the photos</string>
-    <string name="access_note">ONI reads the roll\'s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
+    <string name="access_note">ONI reads the roll’s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
     <string name="allow">Allow</string>
-    <string name="prepare_title">Prepare the Roll</string>
+    <string name="prepare_title">Prepare the roll</string>
     <string name="film_type">Film type</string>
-    <string name="colour_negative">Colour Negative</string>
-    <string name="bw_negative">B&amp;W Negative</string>
+    <string name="colour_negative">Colour negative</string>
+    <string name="bw_negative">B&amp;W negative</string>
     <string name="stock">Stock</string>
     <string name="flat_field">Flat-field</string>
     <string name="no_flat">None</string>
@@ -23,19 +33,24 @@
     <string name="previous_frame">Previous</string>
     <string name="next_frame">Next</string>
     <string name="back">Back</string>
-    <string name="window_title">Measuring Window</string>
-    <string name="window_note">Lay the window over the image alone, inside the frame\'s edges: every photo of the roll is measured inside it.</string>
-    <string name="prepare_roll">PREPARE ROLL</string>
-    <string name="prep_head">Preparing · %1$s</string>
+    <string name="window_title">Measuring window</string>
+    <string name="window_note">Lay the window over the photo alone, inside the film’s border: every photo of the roll is measured inside it.</string>
+    <string name="prepare_roll">Prepare the roll</string>
+    <string name="prep_head">Preparing · %1$s · %2$s</string>
+    <string name="film_colour">Colour</string>
+    <string name="film_bw">B&amp;W</string>
+    <plurals name="photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
     <string name="prep_reading">Reading the roll…</string>
-    <string name="prep_left">about %1$d s left</string>
-    <string name="prep_left_minutes">about %1$d min left</string>
+    <string name="prep_left">about %1$d\u202Fs left</string>
+    <string name="prep_left_minutes">about %1$d\u202Fmin left</string>
     <string name="prep_writing">Saving the roll…</string>
-    <string name="prep_flat">FF</string>
-    <string name="preparing">Preparing the roll… %1$d of %2$d</string>
+    <string name="prep_flat">Flat</string>
     <string name="stop">Stop</string>
     <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then touch bare film on the photo.</string>
-    <string name="pick_base">PICK FILM BASE</string>
+    <string name="pick_base">Pick the film base</string>
     <string name="picking_base">Touch bare film</string>
     <string name="skip">Skip</string>
     <string name="undo">Undo</string>
@@ -46,58 +61,54 @@
     <string name="export">Export</string>
     <string name="export_as">Photos</string>
     <string name="format">Format</string>
-    <string name="export_photo">This Photo</string>
-    <string name="export_roll">The Whole Roll</string>
-    <string name="exporting">Exporting… %1$d of %2$d</string>
-    <string name="exported">Written to %1$s</string>
+    <string name="export_photo">This photo</string>
+    <string name="export_roll">The whole roll</string>
     <string name="no_photo">This folder holds no photo ONI can read.</string>
-    <string name="unwritable">The phone cannot write in this roll\'s folder, so nothing done here is kept: %1$s</string>
+    <string name="unwritable">The phone can’t write in this roll’s folder, so edits made here aren’t kept. Move the roll to a folder the phone can write in.</string>
     <string name="close">Close</string>
-    <string name="ok">OK</string>
-    <string name="tiff">TIFF 16 bits</string>
+    <string name="got_it">Got it</string>
+    <string name="tiff">TIFF 16\u202Fbits</string>
     <string name="jpeg">JPEG</string>
-    <string name="export_note">Written in sRGB at full definition, in the roll\'s exports folder.</string>
-    <string name="exporting_photo">Photo %1$d of %2$d: %3$s</string>
-    <string name="stage_waiting">Waiting for its turn…</string>
+    <string name="export_note">Written in sRGB at full definition, in the roll’s exports folder.</string>
+    <string name="exporting_photo">Export · %1$d of %2$d</string>
+    <string name="stage_waiting">Next in line</string>
     <string name="stage_decoding">Reading the RAW file…</string>
     <string name="stage_rendering">Developing at full size…</string>
     <string name="stage_encoding">Compressing the file…</string>
     <string name="stage_writing">Writing the file…</string>
-    <string name="elapsed">%1$d s</string>
-    <plurals name="export_done">
-        <item quantity="one">Done: %d file written to</item>
-        <item quantity="other">Done: %d files written to</item>
+    <string name="dur_s">%1$d\u202Fs</string>
+    <string name="dur_min">%1$d\u202Fmin</string>
+    <string name="dur_min_s">%1$d\u202Fmin %2$d\u202Fs</string>
+    <plurals name="files_written">
+        <item quantity="one">%d file written</item>
+        <item quantity="other">%d files written</item>
     </plurals>
-    <string name="export_times">%1$s s in all · decoding %2$s s · developing %3$s s · compressing %4$s s · writing %5$s s</string>
-    <plurals name="export_stopped">
-        <item quantity="one">Stopped: %d file written to</item>
-        <item quantity="other">Stopped: %d files written to</item>
-    </plurals>
-    <string name="last_run_ended">The system ended ONI on its last run (%1$s: %2$s, signal %3$d, %4$d MB in use).</string>
+    <string name="export_stopped">Stopped · %1$s</string>
+    <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
+    <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="hint_choose">Drag up or down to choose a setting</string>
     <string name="hint_turn">Drag sideways to adjust it</string>
-    <string name="hint_more">Two fingers: zoom · hold: before · double tap: 100 %</string>
+    <string name="hint_more">Two fingers: zoom · hold: before · double tap: 100%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="carry_on">Continue</string>
     <string name="rolls">Rolls</string>
-    <string name="roll_meta">%1$d photos</string>
     <string name="roll_unprepared">To prepare</string>
     <string name="empty_title">Your first roll</string>
-    <string name="empty_note">Open the folder of a roll\'s scans. ONI reads its film, then every frame is yours to print.</string>
+    <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>
     <string name="share">Share</string>
     <string name="view">View</string>
     <string name="share_log">Share the log</string>
-    <string name="percent">%1$d %%</string>
-    <string name="cannot_lend">This file cannot be handed to another app.</string>
-    <string name="not_measured">This frame was not measured</string>
+    <string name="percent">%1$d%%</string>
+    <string name="cannot_lend">No app here can open this file.</string>
+    <string name="not_measured">This photo hasn’t been measured yet.</string>
     <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
     <string name="stop_title">Stop preparing?</string>
-    <string name="stop_note">The frames measured so far are discarded.</string>
+    <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
 </resources>

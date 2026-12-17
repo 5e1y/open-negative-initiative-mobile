@@ -105,6 +105,13 @@ class ScreensTest {
         paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m) } }
     }
 
+    /** Prepare at its end: the film run out to the flat-field's frame, marked Flat. */
+    @Test
+    fun preparingEnd() {
+        nearlyDone(m)
+        paparazzi.snapshot("prepare_3_preparing_end") { Screen { PreparingStep(m) } }
+    }
+
     /** The stop asked for: Continuer, the safe choice, is the dialog's one blue. */
     @Test
     fun preparingStop() {
@@ -225,6 +232,14 @@ private fun underWay(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     progress = Progress(9u, 24u, true, Stage.WAITING)
 }
 
+/** Prepare as its last photo lands, the film run out to the flat-field's frame. */
+private fun nearlyDone(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    step = Step.PREPARING
+    prepareBegan = android.os.SystemClock.elapsedRealtime() - 41_000
+    for (i in 0 until 23) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
+    progress = Progress(23u, 23u, true, Stage.WAITING)
+}
+
 /** The guard's failing twins: states it must refuse, rendered but kept from the report. */
 class AccentTwinsTest {
     private val capture = Capture()
@@ -271,7 +286,7 @@ internal class Capture : SnapshotHandler {
     override fun close() {}
 }
 
-/** The editor in English, once. */
+/** The screens whose words carry the most, in English, to judge its sentence case and its figures. */
 class ScreensEnglishTest {
     @get:Rule
     val paparazzi = paparazzi("en")
@@ -283,6 +298,19 @@ class ScreensEnglishTest {
     fun editor() {
         val m = model(paparazzi.context, french = false)
         paparazzi.snapshot("editor_en") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun home() {
+        val m = model(paparazzi.context, french = false, step = Step.HOME)
+        paparazzi.snapshot("home_en") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
+    fun exportDone() {
+        val m = model(paparazzi.context, french = false)
+        m.exported = exportedRoll()
+        paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
 }
 
@@ -322,6 +350,21 @@ class ScreensLandscapeTest {
     fun preparing() {
         val m = underWay(model(paparazzi.context))
         paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m) } }
+    }
+
+    /** The film base asked for on its side: the key's words beside the strip. */
+    @Test
+    fun editorBase() {
+        val m = model(paparazzi.context)
+        m.photo = m.photo?.copy(awaitingBase = true)
+        paparazzi.snapshot("editor_base_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun preparingEnd() {
+        val m = model(paparazzi.context)
+        nearlyDone(m)
+        paparazzi.snapshot("prepare_3_preparing_end_landscape") { Screen { PreparingStep(m) } }
     }
 
     @Test

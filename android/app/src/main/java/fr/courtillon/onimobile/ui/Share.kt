@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import fr.courtillon.onimobile.roll.logFile
 import java.io.File
 
 /** A file of the app or of shared storage as another app may read it, through the app's own provider. */
@@ -53,6 +54,6 @@ fun view(context: Context, file: File): Boolean {
 
 /** The engine's log, which names no file or folder of the person's, handed on so a fault can be read where it began. */
 fun shareLog(context: Context) {
-    val log = File(context.filesDir, "support/Logs/oni.log")
+    val log = logFile(context)
     if (log.isFile) share(context, listOf(log))
 }

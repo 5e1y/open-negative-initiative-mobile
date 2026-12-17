@@ -230,7 +230,7 @@ private fun DialogShelf() {
             CompositionLocalProvider(LocalDialogInPlace provides true) {
                 Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), {}) {
                     Button(stringResource(R.string.close)) {}
-                    Button(stringResource(R.string.ok), kind = ButtonKind.KEYCAP) {}
+                    Button(stringResource(R.string.got_it), kind = ButtonKind.KEYCAP) {}
                 }
             }
         }

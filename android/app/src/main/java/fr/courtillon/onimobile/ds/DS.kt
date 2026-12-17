@@ -142,8 +142,6 @@ object DS {
         val heading = sized(Studio.Text.headingSize)
         val headingLine = sized(Studio.Text.headingLine)
         val headline = sized(Studio.Text.headlineSize)
-        /** The air between capitals, which set tight read cramped. */
-        val capsTrack = 1.sp
 
         /** Every role scaled alike, so the desktop's steps between them hold and a readout stays under its label. */
         private fun sized(points: Float): TextUnit = (points * PHONE).roundToInt().sp

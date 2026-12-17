@@ -78,6 +78,7 @@ import kotlin.math.min
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
@@ -243,7 +244,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs)) {
-        val legend = with(density) { measurer.measure(word.uppercase(), textStyle(TextRole.CAPTION).copy(fontWeight = FontWeight.Bold)).size.width.toDp() }
+        val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
         val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
         val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
@@ -736,12 +737,12 @@ private fun shown(folder: String): String = folder.removePrefix("/storage/emulat
 @Composable
 private fun Written(m: RollModel, e: Exported) {
     val n = e.files.size
-    val said = LocalContext.current.resources.getQuantityString(if (e.stopped) R.plurals.export_stopped else R.plurals.export_done, n, n)
-    Label(said, role = TextRole.SECTION, wrap = true)
+    val written = pluralStringResource(R.plurals.files_written, n, n)
+    Label(if (e.stopped) stringResource(R.string.export_stopped, written) else written, role = TextRole.SECTION, wrap = true)
     Label(shown(e.folder), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true)
-    // Where the time went, summed over the frames: the next speed-up is aimed at the longest.
-    val s = e.seconds.map { "%.1f".format(it) }
-    if (s.size == 4) Note(stringResource(R.string.export_times, "%.1f".format(e.total), s[0], s[1], s[2], s[3]))
+    // Where the time went, summed over the photos: the next speed-up is aimed at the longest.
+    val s = e.seconds.map { decimal(it, 1) }
+    if (s.size == 4) Note(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]))
     // What was written goes on at once: to another app, or to the Gallery to be seen whole.
     val context = LocalContext.current
     val files = e.files.map { java.io.File(it) }.filter { it.isFile }
@@ -780,10 +781,10 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                 val p = m.progress?.takeIf { it.running && it.total > 0u }
                 val total = m.exportNames.size
                 val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
-                Label(stringResource(R.string.exporting_photo, at + 1, total, m.exportNames.getOrElse(at) { "" }), wrap = true)
+                Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
-                    Label(stringResource(R.string.elapsed, m.elapsed), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                    Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
                 }
                 Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
             } else m.exported?.let { e -> Section("") { Written(m, e) } }

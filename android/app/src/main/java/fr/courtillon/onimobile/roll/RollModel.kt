@@ -225,7 +225,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             17 -> "memory limit"
             else -> return null
         }
-        return app.getString(fr.courtillon.onimobile.R.string.last_run_ended, what, last.description ?: "", last.status, last.rss / 1024)
+        // The system's own words go to the shared log, where a fault is read; the person is told only what is kept.
+        appendLog(app, "last run ended: $what, ${last.description ?: ""}, status ${last.status}, ${last.rss / 1024} MB")
+        return app.getString(fr.courtillon.onimobile.R.string.last_run_ended)
     }
 
     /** The files written, made known to the Gallery and the Files app, which list a file only once it is scanned. */
@@ -240,7 +242,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private fun core(): Core = Engines.core ?: synchronized(Engines) {
         Engines.core ?: run {
             val app = getApplication<Application>()
-            Core(File(app.filesDir, "support").path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
+            Core(supportDir(app).path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
                 Engines.core = it
                 listen(it)
                 trimWith(app, it)
@@ -456,7 +458,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
             return@launchBusy
         }
-        r.refusal?.let { tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable, it)) }
+        // The system's own words go to the log, where a fault is read; the person is told what it means.
+        r.refusal?.let {
+            appendLog(getApplication(), "roll unwritable: $it")
+            tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable))
+        }
         folder = path
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
         prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()

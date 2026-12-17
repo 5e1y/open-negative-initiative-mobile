@@ -214,7 +214,7 @@ class MainActivity : ComponentActivity() {
                     Dialog(said, "", { roll.said = null }) {
                         // What went wrong is in the engine's log, which names nothing of the person's: it goes where it is read.
                         if (roll.fault) Button(stringResource(R.string.share_log), kind = ButtonKind.KEYCAP) { shareLog(this@MainActivity) }
-                        Button(stringResource(R.string.ok)) { roll.said = null }
+                        Button(stringResource(R.string.got_it)) { roll.said = null }
                     }
                 }
             }

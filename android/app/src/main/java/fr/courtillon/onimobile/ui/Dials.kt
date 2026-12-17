@@ -618,6 +618,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
             },
             label = "block",
         ) { block ->
+            // The one caps site: the carousel's eyebrow names the engine's block over a moving column.
             Label(block.uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY, tracking = DS.DialStyle.blockTrack)
         }
     }

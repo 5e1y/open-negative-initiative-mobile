@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -191,7 +192,7 @@ private fun Masthead() {
                 color = DS.Ink.primary,
             ),
         )
-        Label(stringResource(R.string.tagline).uppercase(), role = TextRole.CAPTION, tone = Tone.TERTIARY, tracking = DS.Type.capsTrack)
+        Label(stringResource(R.string.tagline), role = TextRole.CAPTION, tone = Tone.TERTIARY)
     }
 }
 
@@ -270,7 +271,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations() {
 @Composable
 private fun said(m: RollModel, path: String): String {
     val (count, ready) = m.meta(path) ?: return ""
-    return if (ready == 0) stringResource(R.string.roll_unprepared) else stringResource(R.string.roll_meta, count)
+    return if (ready == 0) stringResource(R.string.roll_unprepared) else pluralStringResource(R.plurals.photos, count, count)
 }
 
 /** The roll left last, wide, its name over its cover: the way back in. */
@@ -284,7 +285,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
             ),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-            Label(stringResource(R.string.carry_on).uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY, tracking = DS.Type.capsTrack)
+            Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             Label(name, role = TextRole.HEADING, wrap = true)
             Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
         }
