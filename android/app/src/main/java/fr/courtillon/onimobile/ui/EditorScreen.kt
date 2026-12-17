@@ -579,7 +579,7 @@ private fun ControlRow(m: RollModel, c: Control) {
         is Control.Slider -> {
             Slider(
                 c.label,
-                c.readout,
+                c.readout.text(),
                 c.position,
                 object : SliderHand {
                     override fun grab() {

@@ -802,7 +802,7 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_panel(`ptr`: Long,uniffi_out_e
 external fun uniffi_oni_mobile_ffi_fn_method_core_press(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_redo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_reset(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_rest_slider(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -812,7 +812,7 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_set_slider(`ptr`: Long,`id`: R
 external fun uniffi_oni_mobile_ffi_fn_method_core_switch(`ptr`: Long,`id`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_undo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_default_stock(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: RustBuffer.ByValue,`jpeg`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -1018,7 +1018,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_press() != 62229) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_redo() != 35895) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_redo() != 5594) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset() != 59355) {
@@ -1033,7 +1033,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_switch() != 6116) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 8246) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 10397) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_default_stock() != 59004) {
@@ -1674,7 +1674,10 @@ public interface CoreInterface {
      */
     fun `press`(`id`: kotlin.String)
     
-    fun `redo`()
+    /**
+     * The last step undone laid again; what it moved, none where nothing was left to redo.
+     */
+    fun `redo`(): List<Change>
     
     /**
      * The bar's reset: the photo back on its imported state, its framing kept.
@@ -1694,7 +1697,10 @@ public interface CoreInterface {
     
     fun `switch`(`id`: kotlin.String, `on`: kotlin.Boolean)
     
-    fun `undo`()
+    /**
+     * The last step taken back; what it moved, none where nothing was left to undo.
+     */
+    fun `undo`(): List<Change>
     
     /**
      * The stock a roll of `film` takes when none is chosen.
@@ -2100,8 +2106,11 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     
 
-    override fun `redo`()
-        = 
+    
+    /**
+     * The last step undone laid again; what it moved, none where nothing was left to redo.
+     */override fun `redo`(): List<Change> {
+            return FfiConverterSequenceTypeChange.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_redo(
@@ -2109,7 +2118,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
         _status)
 }
     }
-    
+    )
+    }
     
 
     
@@ -2174,8 +2184,11 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     
 
-    override fun `undo`()
-        = 
+    
+    /**
+     * The last step taken back; what it moved, none where nothing was left to undo.
+     */override fun `undo`(): List<Change> {
+            return FfiConverterSequenceTypeChange.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_undo(
@@ -2183,7 +2196,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
         _status)
 }
     }
-    
+    )
+    }
     
 
     
@@ -2747,6 +2761,48 @@ public object FfiConverterTypeBrand: FfiConverterRustBuffer<Brand> {
 
 
 
+/**
+ * What an undo or a redo took back on the open photo: a control of the panel by its id and label, or, id none, the
+ * step's own name where it moved none (a turn, a mirror, another photo's step).
+ */
+data class Change (
+    var `id`: kotlin.String?
+    , 
+    var `label`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeChange: FfiConverterRustBuffer<Change> {
+    override fun read(buf: ByteBuffer): Change {
+        return Change(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Change) = (
+            FfiConverterOptionalString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`label`)
+    )
+
+    override fun write(value: Change, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`id`, buf)
+            FfiConverterString.write(value.`label`, buf)
+    }
+}
+
+
+
 data class Entry (
     var `key`: kotlin.String?
     , 
@@ -3098,6 +3154,58 @@ public object FfiConverterTypeProgress: FfiConverterRustBuffer<Progress> {
 
 
 /**
+ * A value as the screen sets it, in the app's language: the end of its axis it leans to, its sign and digits, its
+ * unit's symbol apart and whether a space parts the two; the screen styles each piece and names nothing.
+ */
+data class Readout (
+    var `lean`: kotlin.String?
+    , 
+    var `value`: kotlin.String
+    , 
+    var `unit`: kotlin.String
+    , 
+    var `spaced`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReadout: FfiConverterRustBuffer<Readout> {
+    override fun read(buf: ByteBuffer): Readout {
+        return Readout(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Readout) = (
+            FfiConverterOptionalString.allocationSize(value.`lean`) +
+            FfiConverterString.allocationSize(value.`value`) +
+            FfiConverterString.allocationSize(value.`unit`) +
+            FfiConverterBoolean.allocationSize(value.`spaced`)
+    )
+
+    override fun write(value: Readout, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`lean`, buf)
+            FfiConverterString.write(value.`value`, buf)
+            FfiConverterString.write(value.`unit`, buf)
+            FfiConverterBoolean.write(value.`spaced`, buf)
+    }
+}
+
+
+
+/**
  * The roll's folder: its photos' names and whether each was prepared.
  */
 data class Roll (
@@ -3305,7 +3413,7 @@ sealed class Control {
         val `position`: kotlin.Float, 
         val `rest`: kotlin.Float, 
         val `notches`: List<kotlin.Float>, 
-        val `readout`: kotlin.String, 
+        val `readout`: uniffi.oni_mobile_ffi.Readout, 
         val `idle`: kotlin.Boolean, 
         val `keys`: List<uniffi.oni_mobile_ffi.Key>, 
         val `lit`: uniffi.oni_mobile_ffi.Lit, 
@@ -3375,7 +3483,7 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterFloat.read(buf),
                 FfiConverterFloat.read(buf),
                 FfiConverterSequenceFloat.read(buf),
-                FfiConverterString.read(buf),
+                FfiConverterTypeReadout.read(buf),
                 FfiConverterBoolean.read(buf),
                 FfiConverterSequenceTypeKey.read(buf),
                 FfiConverterTypeLit.read(buf),
@@ -3413,7 +3521,7 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterFloat.allocationSize(value.`position`)
                 + FfiConverterFloat.allocationSize(value.`rest`)
                 + FfiConverterSequenceFloat.allocationSize(value.`notches`)
-                + FfiConverterString.allocationSize(value.`readout`)
+                + FfiConverterTypeReadout.allocationSize(value.`readout`)
                 + FfiConverterBoolean.allocationSize(value.`idle`)
                 + FfiConverterSequenceTypeKey.allocationSize(value.`keys`)
                 + FfiConverterTypeLit.allocationSize(value.`lit`)
@@ -3461,7 +3569,7 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterFloat.write(value.`position`, buf)
                 FfiConverterFloat.write(value.`rest`, buf)
                 FfiConverterSequenceFloat.write(value.`notches`, buf)
-                FfiConverterString.write(value.`readout`, buf)
+                FfiConverterTypeReadout.write(value.`readout`, buf)
                 FfiConverterBoolean.write(value.`idle`, buf)
                 FfiConverterSequenceTypeKey.write(value.`keys`, buf)
                 FfiConverterTypeLit.write(value.`lit`, buf)
@@ -4266,6 +4374,34 @@ public object FfiConverterSequenceTypeBrand: FfiConverterRustBuffer<List<Brand>>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeBrand.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeChange: FfiConverterRustBuffer<List<Change>> {
+    override fun read(buf: ByteBuffer): List<Change> {
+        val len = buf.getInt()
+        return List<Change>(len) {
+            FfiConverterTypeChange.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Change>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeChange.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Change>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeChange.write(it, buf)
         }
     }
 }

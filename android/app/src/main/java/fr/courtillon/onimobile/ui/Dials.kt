@@ -79,6 +79,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Key
+import uniffi.oni_mobile_ffi.Readout
 import uniffi.oni_mobile_ffi.Block
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -119,6 +120,9 @@ internal fun Control.id(): String = when (this) {
     is Control.Keys -> id
 }
 
+/** The engine's readout on one line: the end it leans to, then its figure, the unit held to it where the engine spaces it. */
+internal fun Readout.text(): String = listOfNotNull(lean, value + (if (spaced) "\u202F" else "") + unit).joinToString(" ")
+
 internal fun Control.label(): String = when (this) {
     is Control.Slider -> label
     is Control.Choice -> label
@@ -142,7 +146,7 @@ private fun said(d: Dial): String {
         // A slider's lone key is already in the dial's name: beside it, whether it is pressed, as a switch says it.
         d.keyed && d.keys.size == 1 -> stringResource(if (d.keys[0].pressed) R.string.switch_on else R.string.switch_off)
         d.keyed || c is Control.Keys -> d.keys.firstOrNull { it.pressed }?.label ?: "—"
-        c is Control.Slider -> c.readout
+        c is Control.Slider -> c.readout.text()
         c is Control.Choice -> c.options.firstOrNull { it.key == c.chosen }?.name ?: "—"
         c is Control.Switch -> stringResource(if (c.on) R.string.switch_on else R.string.switch_off)
         else -> ""
@@ -606,7 +610,7 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
         }
         c is Control.Slider -> Slider(
             c.label,
-            c.readout,
+            c.readout.text(),
             hand.live?.takeIf { hand.turning || hand.pending == d.id } ?: c.position,
             object : SliderHand {
                 override fun grab() {

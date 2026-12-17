@@ -43,6 +43,7 @@ import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Lit
 import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Progress
+import uniffi.oni_mobile_ffi.Readout
 import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Stock
@@ -178,7 +179,7 @@ fun brands() = listOf(
     Brand("Cinestill", listOf(Stock("800t", "800T"))),
 )
 
-private fun slider(id: String, label: String, position: Float, readout: String, keys: List<Key> = listOf(), idle: Boolean = false) =
+private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false) =
     Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, keys, lits[id] ?: Lit.Level, null)
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */
@@ -193,6 +194,9 @@ private val lits = mapOf(
 /** The panel as the engine lays it: the roll's tab first, the colour's after it. */
 fun blocks(french: Boolean): List<Block> {
     fun t(fr: String, en: String) = if (french) fr else en
+    // A readout as the engine sets it in each language: its decimal mark, and a percent spaced in French.
+    fun r(value: String, unit: String = "", lean: String? = null) =
+        Readout(lean, if (french) value.replace('.', ',') else value, unit, unit.isNotEmpty() && (unit != "%" || french))
     val rollTab = t("Pellicule", "Roll")
     val colourTab = t("Couleur", "Colour")
     return listOf(
@@ -200,9 +204,9 @@ fun blocks(french: Boolean): List<Block> {
             rollTab,
             t("Filtration", "Filtration"),
             listOf(
-                slider("filtration.red", t("Rouge ↔ Cyan", "Red ↔ Cyan"), 0.56f, "+0.06"),
-                slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.47f, "−0.03"),
-                slider("filtration.blue", t("Bleu ↔ Jaune", "Blue ↔ Yellow"), 0.5f, "0.00"),
+                slider("filtration.red", t("Rouge ↔ Cyan", "Red ↔ Cyan"), 0.56f, r("+0.06", "EV")),
+                slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.47f, r("−0.03", "EV")),
+                slider("filtration.blue", t("Bleu ↔ Jaune", "Blue ↔ Yellow"), 0.5f, r("0.00", "EV")),
             ),
         ),
         Block(
@@ -234,19 +238,19 @@ fun blocks(french: Boolean): List<Block> {
                         Key("cool", t("Froid", "Cool"), false),
                     ),
                 ),
-                slider("temperature", t("Température", "Temperature"), 0.38f, "−0.48 EV"),
-                slider("tint", t("Teinte", "Tint"), 0.53f, "+0.06"),
-                slider("saturation", t("Saturation", "Saturation"), 0.6f, "+12 %"),
+                slider("temperature", t("Température", "Temperature"), 0.38f, r("−0.48", lean = t("Froid", "Cool"))),
+                slider("tint", t("Teinte", "Tint"), 0.53f, r("+0.06", lean = t("Magenta", "Magenta"))),
+                slider("saturation", t("Saturation", "Saturation"), 0.6f, r("+12", "%")),
             ),
         ),
         Block(
             colourTab,
             t("Lumière", "Lighting"),
             listOf(
-                slider("exposure", t("Exposition", "Exposure"), 0.58f, "+0.35 EV", listOf(Key("auto_exposure", t("Auto", "Auto"), true))),
-                slider("contrast", t("Contraste", "Contrast"), 0.55f, "+10"),
-                slider("highlights", t("Hautes lumières", "Highlights"), 0.32f, "−36"),
-                slider("shadows", t("Ombres", "Shadows"), 0.66f, "+32"),
+                slider("exposure", t("Exposition", "Exposure"), 0.58f, r("+0.35", "EV"), listOf(Key("auto_exposure", t("Auto", "Auto"), true))),
+                slider("contrast", t("Contraste", "Contrast"), 0.55f, r("+10", "%")),
+                slider("highlights", t("Hautes lumières", "Highlights"), 0.32f, r("−36", "%")),
+                slider("shadows", t("Ombres", "Shadows"), 0.66f, r("+32", "%")),
             ),
         ),
     )
