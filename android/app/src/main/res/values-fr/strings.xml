@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_roll">Ouvrir un rouleau</string>
+    <string name="open_roll_note">Un dossier contenant les scans d\'un rouleau : RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
+    <string name="resume">Reprendre %1$s</string>
+    <string name="access_title">Accès aux photos</string>
+    <string name="access_note">ONI lit les fichiers du rouleau là où ils sont et écrit ses réglages à côté, comme l\'app de bureau. Autorisez l\'accès à tous les fichiers, puis rouvrez le rouleau.</string>
+    <string name="allow">Autoriser</string>
+    <string name="prepare_title">Préparer le rouleau</string>
+    <string name="film_type">Type de pellicule</string>
+    <string name="colour_negative">Négatif couleur</string>
+    <string name="bw_negative">Négatif N&amp;B</string>
+    <string name="stock">Pellicule</string>
+    <string name="flat_field">Flat-field</string>
+    <string name="no_flat">Aucun</string>
+    <string name="next">Suivant</string>
+    <string name="back">Retour</string>
+    <string name="window_title">Fenêtre de mesure</string>
+    <string name="window_note">Posez la fenêtre sur l\'image seule, à l\'intérieur des bords du cadre : chaque photo du rouleau est mesurée dedans.</string>
+    <string name="prepare_roll">PRÉPARER LE ROULEAU</string>
+    <string name="preparing">Préparation du rouleau… %1$d sur %2$d</string>
+    <string name="stop">Arrêter</string>
+    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau : appuyez sur la touche, puis touchez le film nu sur la photo.</string>
+    <string name="pick_base">POINTER LA BASE FILM</string>
+    <string name="picking_base">Touchez le film nu</string>
+    <string name="skip">Passer</string>
+    <string name="undo">Annuler</string>
+    <string name="redo">Rétablir</string>
+    <string name="reset">Réinitialiser</string>
+    <string name="rotate">Pivoter</string>
+    <string name="mirror">Miroir</string>
+    <string name="export">Exporter</string>
+    <string name="export_photo">Cette photo</string>
+    <string name="export_roll">Tout le rouleau</string>
+    <string name="exporting">Export… %1$d sur %2$d</string>
+    <string name="exported">Écrit dans %1$s</string>
+    <string name="close">Fermer</string>
+    <string name="ok">OK</string>
+    <string name="tiff">TIFF 16 bits</string>
+    <string name="jpeg">JPEG</string>
+    <string name="export_note">Écrit en sRGB à pleine définition, dans le dossier exports du rouleau.</string>
+</resources>

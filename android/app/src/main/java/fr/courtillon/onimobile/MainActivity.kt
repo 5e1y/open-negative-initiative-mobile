@@ -1,55 +1,104 @@
 package fr.courtillon.onimobile
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
+import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Surface
-import fr.courtillon.onimobile.link.LinkModel
-import fr.courtillon.onimobile.ui.PairingScreen
-import fr.courtillon.onimobile.ui.RemoteScreen
-import kotlinx.coroutines.launch
+import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.FilmStep
+import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.WindowStep
+
+/** The folder a document tree names, on the device's own storage or a card. */
+fun pathOf(tree: Uri): String? {
+    val id = DocumentsContract.getTreeDocumentId(tree) ?: return null
+    if (id.startsWith("raw:")) return id.removePrefix("raw:")
+    val volume = id.substringBefore(':')
+    val inside = id.substringAfter(':', "")
+    val root = if (volume == "primary") Environment.getExternalStorageDirectory().path else "/storage/$volume"
+    return if (inside.isEmpty()) root else "$root/$inside"
+}
 
 class MainActivity : ComponentActivity() {
-    private val link: LinkModel by viewModels()
+    private val roll: RollModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
-        // Dials on every return to the screen; hangs up once the app is no longer seen.
+        // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = link.resume()
-            override fun onStop(owner: LifecycleOwner) = link.suspend()
+            override fun onStop(owner: LifecycleOwner) {
+                roll.home().takeIf { roll.step == Step.EDITOR }
+            }
         })
-        if (savedInstanceState == null) pairFrom(intent)
 
         setContent {
+            var asking by remember { mutableStateOf(false) }
+            val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                uri?.let(::pathOf)?.let { roll.openRoll(it) }
+            }
+            val pick = {
+                if (Environment.isExternalStorageManager()) tree.launch(null) else asking = true
+            }
+            BackHandler(roll.step != Step.HOME) {
+                when (roll.step) {
+                    Step.WINDOW -> roll.startPrepare()
+                    Step.PREPARING -> roll.stop()
+                    else -> roll.home()
+                }
+            }
             Surface(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    if (link.desktop == null) PairingScreen(link) else RemoteScreen(link)
+                    when (roll.step) {
+                        Step.HOME -> HomeScreen(roll, pick)
+                        Step.FILM -> FilmStep(roll)
+                        Step.WINDOW -> WindowStep(roll)
+                        Step.PREPARING -> PreparingStep(roll)
+                        Step.EDITOR -> EditorScreen(roll)
+                    }
+                }
+                if (asking) {
+                    Dialog(stringResource(R.string.access_title), stringResource(R.string.access_note), { asking = false }) {
+                        Button(stringResource(R.string.allow), kind = ButtonKind.ACCENT) {
+                            asking = false
+                            startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                        }
+                    }
+                }
+                roll.said?.let { said ->
+                    Dialog(said, "", { roll.said = null }) {
+                        Button(stringResource(R.string.ok)) { roll.said = null }
+                    }
                 }
             }
         }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        pairFrom(intent)
-    }
-
-    /** A pairing code read by the phone's own camera arrives as a link that opens the app. */
-    private fun pairFrom(intent: Intent?) {
-        val uri = intent?.data?.takeIf { it.scheme == "oni-link" }?.toString() ?: return
-        lifecycleScope.launch { link.pair(uri) }
     }
 }

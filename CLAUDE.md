@@ -1,32 +1,27 @@
 # ONI Mobile — working notes
 
-The phone companion of Open Negative Initiative (ONI): a remote holding the desktop panel's Roll, Color
-and Details tabs on the Scanner or Pro face, and import of scans to the desktop. `README.md` says how to build. The protocol and every hard part live in Rust, in
-the `oni-link`, `oni-localsend` and `oni-link-ffi` crates of `5e1y/open-negative-initiative-rs`, checked
-out next to this repository; this repository holds only thin native interfaces over them (UniFFI).
+ONI on the phone (owner's call, 2026-12-17): one roll at a time, prepared and edited with the desktop's own engine,
+an ultra simple interface. `README.md` says how to build. Every hard part lives in Rust, in the `oni-mobile-ffi` crate
+of `5e1y/open-negative-initiative-rs`, checked out next to this repository; this repository holds only a thin Kotlin
+interface over it (UniFFI).
 
 ## Decisions
 
-- **One design system with the desktop.** `android/.../ds/Tokens.kt` is generated from the desktop's
-  `crates/oni-ui/ui/ds/tokens.slint` by `scripts/ds-tokens.py`; screens use no literal size or colour, and
-  a unit test fails when the copy drifts. The launcher icon is the desktop app's.
-
-- **Android first** (Kotlin and Compose, `android/`, arm64 only, minSdk 29). The iPhone app (SwiftUI,
-  `ONIMobile/`) builds and runs in the simulator but is parked.
-- **The desktop decides, the phone asks.** A key press is a relative command (step, reset, machine, walk,
-  undo, redo), so two hands add up and the desktop keeps the history; a slider drag sends its position on
-  the desktop's own track (the desktop maps it to a value), latest wins, one drag one undo step. The
-  desktop answers with the full state after every change, and the phone shows only what it confirmed. Keep the commands aligned with the Rust app's command
-  layer (`oni_link::Host`, `HostEvents::next()`, `Host::publish(State)`).
-- **Transport**: local network by default; Bluetooth LE later as a fallback, with the phone as the
-  peripheral and the desktop as the central. Noise IK, paired once by a QR code (`psk1` for pairing).
-- **Import speaks LocalSend v2 unchanged**, so any LocalSend app can also send to the desktop. Phone scans
-  on a light table come first (a ProRAW scan arrives as its DNG), lab files take the same path. Files land
-  untouched in an inbox folder chosen once in the desktop's settings: no roll created, no setting applied.
-  Each paired phone has its own import code; LocalSend fingerprints are lowercase hex.
-- **The UniFFI Kotlin bindings are committed** and checked against the Rust output. Renaming a Rust item
-  exposed to Kotlin changes the bindings (`close` became `hangUp`, `Failed.message` became `reason`).
-- **The debug keystore is committed on purpose**, so every APK installs over the last and keeps pairing.
+- **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
+  Prepare is full-screen steps (film type, stock and flat-field, then the measuring window); the editor is the photo
+  on top (pinch zoom, Compare while held), the strip under it, the parameters below. Negatives alone, colour and
+  black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
+  Settings, Details, De-dust, projects and contact sheets.
+- **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the
+  phone to the desktop and back. Its files are read in place (all-files access), never copied.
+- **The panel is laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open
+  photo; the phone draws them and sends each gesture back as a command. No parameter is named in Kotlin.
+- **Android first** (Kotlin and Compose, `android/`, arm64 only, minSdk 29, GPU through Vulkan). The iPhone app
+  (`ONIMobile/`) is the remote of an earlier design, parked.
+- **GPUI was tried and left** (owner's call, 2026-12-17): its Android port's input did not work.
+- **The UniFFI Kotlin bindings are committed** and checked against the Rust output; `tools/uniffi-bindgen` of the
+  Rust repository generates them.
+- **The debug keystore is committed on purpose**, so every APK installs over the last.
 
 ## Build and release
 
@@ -41,13 +36,9 @@ out next to this repository; this repository holds only thin native interfaces o
 
 ## Known gaps
 
-Bluetooth not started; a desktop whose IP changes needs re-pairing; "forget" on the phone does not revoke
-the pairing on the desktop; never tried against the official LocalSend app; discovery joins only the
-default network interface (`DiscoveryConfig.interface`, where LocalSend joins all); the desktop side is
-not wired into the Rust app's core yet.
+No crop yet (rotation and mirror only); the photo renders at 2400 px on its long side, so a deep zoom is soft; never
+run on an emulator here, only on the owner's phone.
 
 ## Roadmap
 
-M1 the Android remote against the demo host (`oni-link-demo`); M2 import from the phone, once the Rust
-app has its archive; M3 the remote on the Rust app, once it has the Scanner face; M4 Bluetooth. Later:
-sending exported images from the desktop to the phone, and tablets.
+Crop; a deep zoom rendered at full definition on the region shown; tablets.

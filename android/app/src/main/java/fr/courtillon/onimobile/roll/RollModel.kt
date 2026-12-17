@@ -1,0 +1,287 @@
+package fr.courtillon.onimobile.roll
+
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.File
+import java.nio.ByteBuffer
+import java.util.Locale
+import java.util.concurrent.Executors
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uniffi.oni_mobile_ffi.Block
+import uniffi.oni_mobile_ffi.Brand
+import uniffi.oni_mobile_ffi.Core
+import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.OniException
+import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.Picture
+import uniffi.oni_mobile_ffi.Progress
+import uniffi.oni_mobile_ffi.Roll
+import uniffi.oni_mobile_ffi.Window
+
+/** The screens of the one roll the phone holds, in the order a roll walks them. */
+enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
+
+/** The side the open photo renders at: a finger's drag on a lighter one, the rest on the sharp one. */
+private const val SHARP = 2400
+private const val LIGHT = 1200
+private const val TILE = 256
+
+fun Picture.bitmap(): ImageBitmap {
+    val b = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
+    b.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
+    return b.asImageBitmap()
+}
+
+/**
+ * The roll open on the phone: the engine behind one thread for the photo's edits and renders, another for the
+ * strip's tiles, so a tile never waits behind a render. Every value the screens show is read back from the engine.
+ */
+class RollModel(app: Application) : AndroidViewModel(app) {
+    private val work = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val strip = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
+    private var engine: Core? = null
+
+    var step by mutableStateOf(Step.HOME)
+    var roll by mutableStateOf<Roll?>(null)
+    var folder by mutableStateOf(prefs.getString("folder", null))
+    val tiles = mutableStateMapOf<Int, ImageBitmap>()
+    var said by mutableStateOf<String?>(null)
+    var busy by mutableStateOf(false)
+    var progress by mutableStateOf<Progress?>(null)
+
+    var film by mutableStateOf(Film.COLOUR)
+    var brands by mutableStateOf(listOf<Brand>())
+    var stock by mutableStateOf<String?>(null)
+    var flat by mutableStateOf<Int?>(null)
+    var shown by mutableStateOf(0)
+    var frame by mutableStateOf<ImageBitmap?>(null)
+    var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
+
+    var photo by mutableStateOf<Photo?>(null)
+    var blocks by mutableStateOf(listOf<Block>())
+    var picture by mutableStateOf<ImageBitmap?>(null)
+    var before by mutableStateOf<ImageBitmap?>(null)
+    var comparing by mutableStateOf(false)
+    var picking by mutableStateOf(false)
+    var exporting by mutableStateOf(false)
+
+    private val renders = Channel<Int>(Channel.CONFLATED)
+    private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
+
+    init {
+        viewModelScope.launch {
+            for (side in renders) call { it.render(side.toUInt(), false) }?.let { picture = it.bitmap() }
+        }
+        viewModelScope.launch {
+            for ((id, at) in slides) {
+                call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
+                renders.trySend(LIGHT)
+            }
+        }
+    }
+
+    private fun core(): Core = engine ?: run {
+        val app = getApplication<Application>()
+        Core(File(app.filesDir, "support").path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also { engine = it }
+    }
+
+    /** `f` on the engine's thread; what it refused is said on the screen and answers null. */
+    private suspend fun <T> call(on: kotlinx.coroutines.CoroutineDispatcher = work, f: (Core) -> T): T? {
+        val result = withContext(on) { runCatching { f(core()) } }
+        return result.getOrElse { e ->
+            said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
+            null
+        }
+    }
+
+    private fun launchBusy(f: suspend () -> Unit) = viewModelScope.launch {
+        busy = true
+        try { f() } finally { busy = false }
+    }
+
+    fun openRoll(path: String) = launchBusy {
+        val r = call { it.openRoll(path) } ?: return@launchBusy
+        folder = path
+        prefs.edit().putString("folder", path).apply()
+        tiles.clear()
+        roll = r
+        photo = null
+        picture = null
+        flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
+        val waiting = r.prepared.withIndex().any { (i, p) -> !p && i != flat }
+        if (waiting) startPrepare() else open(firstPhoto())
+    }
+
+    private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
+
+    fun startPrepare() = launchBusy {
+        brands = call { it.stocks(film) } ?: listOf()
+        stock = call { it.defaultStock(film) }
+        step = Step.FILM
+    }
+
+    fun chooseFilm(f: Film) = launchBusy {
+        film = f
+        brands = call { it.stocks(f) } ?: listOf()
+        stock = call { it.defaultStock(f) }
+    }
+
+    fun toWindow() = launchBusy {
+        call { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
+        shown = firstPhoto()
+        step = Step.WINDOW
+        loadFrame()
+    }
+
+    fun showFrame(by: Int) {
+        val count = roll?.photos?.size ?: return
+        var next = shown
+        do { next = (next + by + count) % count } while (next == flat && count > 1)
+        shown = next
+        viewModelScope.launch { loadFrame() }
+    }
+
+    private suspend fun loadFrame() {
+        frame = null
+        frame = call { it.preparePicture(shown.toUInt(), film, 1600u) }?.bitmap()
+    }
+
+    fun prepare() = viewModelScope.launch {
+        val chosen = stock ?: return@launch
+        step = Step.PREPARING
+        val watch = launch {
+            while (isActive) {
+                progress = withContext(strip) { engine?.progress() }
+                delay(250)
+            }
+        }
+        val written = call { it.prepare(film, chosen, window) }
+        watch.cancel()
+        progress = null
+        val path = folder
+        if (written == null || path == null) {
+            step = Step.FILM
+            return@launch
+        }
+        roll = call { it.openRoll(path) }
+        tiles.clear()
+        open(firstPhoto())
+    }
+
+    fun stop() {
+        engine?.stop()
+    }
+
+    fun open(index: Int) = viewModelScope.launch {
+        val left = photo?.index?.toInt()
+        picking = false
+        before = null
+        val p = call { it.openPhoto(index.toUInt()) } ?: return@launch
+        photo = p
+        step = Step.EDITOR
+        blocks = call { it.panel() } ?: listOf()
+        picture = null
+        renders.trySend(SHARP)
+        if (left != null && left != index) tile(left, true)
+    }
+
+    /** Tile `i` of the strip, drawn once, again when `fresh` says its photo changed. */
+    fun tile(i: Int, fresh: Boolean = false) {
+        if (!fresh && tiles.containsKey(i)) return
+        viewModelScope.launch {
+            call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.let { tiles[i] = it.bitmap() }
+        }
+    }
+
+    private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
+        before = null
+        blocks = call { f(it); it.panel() } ?: return@launch
+        photo = call { it.photo() } ?: photo
+        renders.trySend(SHARP)
+    }
+
+    fun slide(id: String, at: Float) {
+        slides.trySend(id to at)
+    }
+
+    fun grab() = viewModelScope.launch { call { it.beginGesture() } }
+
+    fun release() = edited { it.endGesture() }
+
+    fun rest(id: String) = edited { it.restSlider(id) }
+
+    fun choose(id: String, key: String?) = edited { it.choose(id, key) }
+
+    fun switch(id: String, on: Boolean) = edited { it.switch(id, on) }
+
+    fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
+
+    fun undo() = edited { it.undo() }
+
+    fun redo() = edited { it.redo() }
+
+    fun reset() = edited { it.reset() }
+
+    fun rotate(quarters: Int) = edited { it.rotate(quarters) }
+
+    fun mirror() = edited { it.mirror() }
+
+    fun skipBase() = edited { it.skipBase() }
+
+    fun pickAt(x: Double, y: Double) {
+        picking = false
+        launchBusy { edited { it.pickBase(x, y) }.join() }
+    }
+
+    fun compare(on: Boolean) {
+        comparing = on
+        if (on && before == null) viewModelScope.launch {
+            before = call { it.render(SHARP.toUInt(), true) }?.bitmap()
+        }
+    }
+
+    /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
+    fun export(all: Boolean, jpeg: Boolean) = viewModelScope.launch {
+        val r = roll ?: return@launch
+        val open = photo?.index ?: return@launch
+        val which = if (all) r.photos.indices.filter { it != flat }.map { it.toUInt() } else listOf(open)
+        exporting = true
+        val watch = launch {
+            while (isActive) {
+                progress = withContext(strip) { engine?.progress() }
+                delay(250)
+            }
+        }
+        val to = call { it.export(which, jpeg) }
+        watch.cancel()
+        progress = null
+        exporting = false
+        if (to != null) said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.exported, to)
+    }
+
+    fun home() = viewModelScope.launch {
+        call { it.flush() }
+        photo?.index?.toInt()?.let { tile(it, true) }
+        step = Step.HOME
+    }
+
+    override fun onCleared() {
+        engine?.flush()
+        super.onCleared()
+    }
+}
