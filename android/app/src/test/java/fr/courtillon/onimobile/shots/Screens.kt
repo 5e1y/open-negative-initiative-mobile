@@ -21,6 +21,7 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.android.resources.NightMode
+import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -113,7 +114,7 @@ fun Screen(content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back) {
-        Surface(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) { content() } }
+        Surface(Modifier.fillMaxSize(), ground = Ground.CANVAS) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }
 
@@ -257,7 +258,11 @@ fun blocks(french: Boolean): List<Block> {
 @OptIn(ExperimentalCoroutinesApi::class)
 fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
-    return RollModel(FakeApp(context)).apply {
+    val app = FakeApp(context)
+    // What each roll held when it was left, as its cover kept it: the last one still to prepare.
+    val kept = app.getSharedPreferences("oni", 0).edit()
+    rollFolders().zip(listOf("24;24", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    return RollModel(app).apply {
         this.step = step
         rolls = rollFolders()
         folder = rolls.first()

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -456,7 +457,7 @@ private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
 private fun PanelSheet(m: RollModel, placed: Modifier, closed: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().weight(1f - DS.DialStyle.sheetShare).pointerInput(Unit) { detectTapGestures { closed() } })
-        Surface(placed.fillMaxWidth().weight(DS.DialStyle.sheetShare).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
+        Surface(placed.fillMaxWidth().weight(DS.DialStyle.sheetShare).clip(sheetTop()).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
             PanelColumn(m, Modifier.fillMaxSize(), closed)
         }
     }
@@ -469,6 +470,9 @@ private fun Docked(m: RollModel, closed: () -> Unit) {
         PanelColumn(m, Modifier.fillMaxSize(), closed)
     }
 }
+
+/** A sheet's top corners, rounded as it rises over the canvas. */
+private fun sheetTop() = RoundedCornerShape(topStart = DS.SheetStyle.radius, topEnd = DS.SheetStyle.radius)
 
 /** The panel's blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
 internal fun ordered(m: RollModel): List<Block> {
@@ -608,6 +612,13 @@ private fun Written(e: Exported) {
     // Where the time went, summed over the frames: the next speed-up is aimed at the longest.
     val s = e.seconds.map { "%.1f".format(it) }
     if (s.size == 4) Note(stringResource(R.string.export_times, "%.1f".format(e.total), s[0], s[1], s[2], s[3]))
+    // What was written goes on at once: to another app, or to the Gallery to be seen whole.
+    val context = LocalContext.current
+    val files = e.files.map { java.io.File(it) }.filter { it.isFile }
+    if (files.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = DS.Space.xs), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { view(context, files.first()) }
+        Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { share(context, files) }
+    }
 }
 
 /**
@@ -667,7 +678,7 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
             }
         } else Column(Modifier.fillMaxSize()) {
             Box(away.fillMaxWidth().weight(1f))
-            Surface(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) { sheet() }
+            Surface(Modifier.fillMaxWidth().clip(sheetTop()).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) { sheet() }
         }
     }
 }

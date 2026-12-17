@@ -129,7 +129,7 @@ fun PreparingStep(m: RollModel) {
                 val said = when {
                     done == 0 -> stringResource(R.string.prep_reading)
                     done >= total -> stringResource(R.string.prep_writing)
-                    else -> stringResource(R.string.prep_left, max(1, (spent / done * (total - done)).roundToInt()))
+                    else -> left(max(1, (spent / done * (total - done)).roundToInt()))
                 }
                 Label(said, role = TextRole.VALUE, tone = Tone.SECONDARY)
             }
@@ -283,3 +283,8 @@ private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
         }
     }
 }
+
+/** The time a Prepare has left, in seconds under two minutes, in minutes past them. */
+@Composable
+private fun left(seconds: Int): String =
+    if (seconds < 120) stringResource(R.string.prep_left, seconds) else stringResource(R.string.prep_left_minutes, (seconds + 30) / 60)

@@ -150,6 +150,10 @@ object DS {
         const val sweepMs = 1200f
         const val riseMs = 120f
         const val grabMs = 220f
+        /** A screen coming in, from this share of its size, and the one it leaves fading. */
+        const val screenMs = 320
+        const val screenOutMs = 180
+        const val screenFrom = 0.96f
         /** `motion::LIVELY`'s overshoot as a spring's damping ratio, the tabs' pill and a switch's knob. */
         const val lively = 0.62f
     }
@@ -370,6 +374,29 @@ object DS {
         val sheetSide = 380.dp
         /** The bar as a rail down the photo's left on a phone on its side. */
         val railGap = Space.m
+    }
+
+    /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */
+    object HomeStyle {
+        val mark = 72.sp
+        val markLine = 72.sp
+        val markTrack = (-2).sp
+        val top = Space.l
+        val gap = Space.m
+        val cardRadius = 14.dp
+        const val coverRatio = 1.5f
+        const val heroRatio = 1.25f
+        /** On a phone on its side: the hero a wide band, the mark's column a third of the width. */
+        const val heroWideRatio = 2.4f
+        const val sideShare = 0.34f
+        const val pressed = 0.97f
+        const val columns = 2
+        const val wideColumns = 3
+        /** The hero's lower part shaded so its words read over any photo. */
+        val shade = Color(0xE6000000)
+        const val shadeFrom = 0.45f
+        val glow = Color(0x330A84FF)
+        val glowRadius = 260.dp
     }
 
     object TagStyle {

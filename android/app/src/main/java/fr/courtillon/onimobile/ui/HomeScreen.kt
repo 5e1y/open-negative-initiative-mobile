@@ -1,54 +1,269 @@
 package fr.courtillon.onimobile.ui
 
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.roll.COVER_TILES
 import fr.courtillon.onimobile.roll.RollModel
-import androidx.compose.ui.draw.alpha
+import fr.courtillon.onimobile.roll.coverOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
-/** The one key that opens a roll, then every roll opened before, the last first, each one press away. */
+/**
+ * ONI's mark over its one key, then the roll left last as a wide cover to go back into, the others in a grid of
+ * covers, each one press away; a phone with no roll yet is told what a roll is.
+ */
 @Composable
 fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit) {
     // A roll whose folder is gone, moved or its card out, is not offered.
     val rolls = remember(m.rolls) { m.rolls.filter { File(it).isDirectory } }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = DS.Touch.edge, vertical = DS.Space.l),
-        verticalArrangement = Arrangement.spacedBy(DS.Space.m, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Label("ONI", role = TextRole.HEADING)
-        Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, enabled = !m.busy) { pick() }
-        Note(stringResource(R.string.open_roll_note))
-        // Laid while idle too, so the column never jumps as a roll opens.
-        Progress(null, Modifier.fillMaxWidth().alpha(if (m.busy) 1f else 0f))
-        if (rolls.isNotEmpty()) {
-            Label(stringResource(R.string.rolls_opened), Modifier.fillMaxWidth().padding(top = DS.Space.m), role = TextRole.SECTION, tone = Tone.SECONDARY)
-            for (path in rolls) {
-                val name = File(path).name
-                // Two rolls of one name are told apart by the folder holding them.
-                val twin = rolls.count { File(it).name == name } > 1
-                val shown = if (twin) "${File(path).parentFile?.name ?: ""}/$name" else name
-                Button(shown, Modifier.fillMaxWidth(), enabled = !m.busy) { resume(path) }
+    BoxWithConstraints(Modifier.fillMaxSize().drawBehind { glow() }) {
+        // On its side the mark and its key hold the left, the rolls scroll on the right under the thumb.
+        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = DS.Touch.edge, top = DS.HomeStyle.top, bottom = DS.Space.l),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Masthead()
+                Lead(m, pick)
+            }
+            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, Modifier.weight(1f)) {}
+        } else {
+            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, Modifier.fillMaxSize()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { Masthead() }
+                item(span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick) }
             }
         }
+    }
+}
+
+/** The one key that opens a roll, its progress under it while one opens. */
+@Composable
+private fun Lead(m: RollModel, pick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), icon = Icons.plus, kind = ButtonKind.ACCENT, enabled = !m.busy) { pick() }
+        // Laid while idle too, so the column never jumps as a roll opens.
+        Progress(null, Modifier.fillMaxWidth().alpha(if (m.busy) 1f else 0f))
+    }
+}
+
+/** The roll left last as a wide cover, the others in a grid under it; what a roll is when there is none. */
+@Composable
+private fun Rolls(
+    m: RollModel,
+    rolls: List<String>,
+    columns: Int,
+    hero: Float,
+    resume: (String) -> Unit,
+    modifier: Modifier,
+    head: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
+) {
+    val whole: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    LazyVerticalGrid(
+        GridCells.Fixed(columns),
+        modifier,
+        contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = DS.HomeStyle.top, bottom = DS.Space.l),
+        horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
+        verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
+    ) {
+        head()
+        if (rolls.isEmpty()) {
+            item(span = whole) { Empty(hero) }
+        } else {
+            val first = rolls.first()
+            item(span = whole, key = "hero:$first") { Hero(m, first, named(first, rolls), hero, !m.busy) { resume(first) } }
+            if (rolls.size > 1) item(span = whole) {
+                Label(stringResource(R.string.rolls), Modifier.padding(top = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+            }
+            items(rolls.drop(1), key = { it }) { path -> Card(m, path, named(path, rolls), !m.busy) { resume(path) } }
+        }
+    }
+}
+
+/** A roll by its folder's name; two rolls of one name are told apart by the folder holding them. */
+private fun named(path: String, rolls: List<String>): String {
+    val name = File(path).name
+    val twin = rolls.count { File(it).name == name } > 1
+    return if (twin) "${File(path).parentFile?.name ?: ""}/$name" else name
+}
+
+/** A faint light behind the mark, the accent's own, so the black has depth. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.glow() {
+    val r = DS.HomeStyle.glowRadius.toPx()
+    drawCircle(Brush.radialGradient(listOf(DS.HomeStyle.glow, Color.Transparent), Offset(size.width * 0.15f, 0f), r), r, Offset(size.width * 0.15f, 0f))
+}
+
+@Composable
+private fun Masthead() {
+    Column(Modifier.padding(bottom = DS.Space.s)) {
+        BasicText(
+            "ONI",
+            style = TextStyle(
+                fontFamily = DS.Type.brandFamily,
+                fontWeight = FontWeight.Black,
+                fontSize = DS.HomeStyle.mark,
+                lineHeight = DS.HomeStyle.markLine,
+                letterSpacing = DS.HomeStyle.markTrack,
+                color = DS.Colour.ink,
+            ),
+        )
+        Label(stringResource(R.string.tagline).uppercase(), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+    }
+}
+
+/** A roll's cover tiles as its last visit kept them, read off the main thread; none for a roll never left. */
+@Composable
+private fun cover(m: RollModel, path: String): List<ImageBitmap> {
+    val context = LocalContext.current
+    val tiles by produceState(emptyList<ImageBitmap>(), path, m.covered) {
+        value = withContext(Dispatchers.IO) {
+            val dir = coverOf(context, path)
+            (0 until COVER_TILES).mapNotNull { k -> File(dir, "$k.jpg").takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
+        }
+    }
+    return tiles
+}
+
+/** Shrinks a hair under the finger, as a print pressed on the table. */
+@Composable
+private fun Modifier.pressable(enabled: Boolean, pressed: () -> Unit): Modifier {
+    val touch = remember { MutableInteractionSource() }
+    val down by touch.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (down) DS.HomeStyle.pressed else 1f, tween(DS.Motion.quickMs.toInt()), label = "press")
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }.clickable(touch, null, enabled = enabled, onClick = pressed)
+}
+
+/** The tiles laid as a contact print: the photo left open wide, two more stacked beside it; a bare film when none. */
+@Composable
+private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(DS.FilmStyle.base)) {
+        when {
+            tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations() })
+            tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
+                Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight(), contentScale = ContentScale.Crop)
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
+                    Image(tiles[1], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
+                    Image(tiles[2], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
+                }
+            }
+        }
+    }
+}
+
+/** A film's sprocket holes along both edges, for a roll whose frames are not yet seen. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations() {
+    val (w, h) = DS.FilmStyle.holeWidth.toPx() to DS.FilmStyle.holeHeight.toPx()
+    val pitch = DS.FilmStyle.holePitch.toPx()
+    val rail = DS.FilmStyle.rail.toPx()
+    val round = CornerRadius(DS.FilmStyle.holeRadius.toPx())
+    var x = pitch / 2
+    while (x < size.width) {
+        drawRoundRect(DS.FilmStyle.hole, Offset(x, (rail - h) / 2), Size(w, h), round)
+        drawRoundRect(DS.FilmStyle.hole, Offset(x, size.height - (rail + h) / 2), Size(w, h), round)
+        x += pitch
+    }
+}
+
+/** What a roll holds, as it was left: its photos, or that it waits to be prepared. */
+@Composable
+private fun said(m: RollModel, path: String): String {
+    val (count, ready) = m.meta(path) ?: return ""
+    return if (ready == 0) stringResource(R.string.roll_unprepared) else stringResource(R.string.roll_meta, count)
+}
+
+/** The roll left last, wide, its name over its cover: the way back in. */
+@Composable
+private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled: Boolean, open: () -> Unit) {
+    Box(Modifier.fillMaxWidth().aspectRatio(ratio).pressable(enabled, open)) {
+        Mosaic(cover(m, path), Modifier.fillMaxSize())
+        Box(
+            Modifier.fillMaxSize().clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(
+                Brush.verticalGradient(DS.HomeStyle.shadeFrom to Color.Transparent, 1f to DS.HomeStyle.shade),
+            ),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+            Label(stringResource(R.string.carry_on).uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(name, role = TextRole.HEADING, wrap = true)
+            Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
+        }
+    }
+}
+
+/** Another roll: its cover, its name and what it holds. */
+@Composable
+private fun Card(m: RollModel, path: String, name: String, enabled: Boolean, open: () -> Unit) {
+    Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+        Mosaic(cover(m, path), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
+        Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
+        Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+    }
+}
+
+/** No roll yet: a bare film, what a roll is and where to begin. */
+@Composable
+private fun Empty(ratio: Float) {
+    Column(Modifier.padding(top = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
+        Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio))
+        Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
+        Note(stringResource(R.string.empty_note))
     }
 }

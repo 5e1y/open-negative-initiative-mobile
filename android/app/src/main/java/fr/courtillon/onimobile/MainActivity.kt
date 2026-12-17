@@ -13,6 +13,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import fr.courtillon.onimobile.ui.shareLog
+import fr.courtillon.onimobile.ds.Ground
+import fr.courtillon.onimobile.ds.DS
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
@@ -61,7 +70,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        // The bars lie over the app's own black: no scrim of the system's between them.
+        window.isNavigationBarContrastEnforced = false
+        window.isStatusBarContrastEnforced = false
         // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
@@ -113,14 +125,25 @@ class MainActivity : ComponentActivity() {
                     else -> roll.home()
                 }
             }
-            Surface(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    when (roll.step) {
-                        Step.HOME -> HomeScreen(roll, pick, resume)
-                        Step.FILM -> FilmStep(roll)
-                        Step.WINDOW -> WindowStep(roll)
-                        Step.PREPARING -> PreparingStep(roll)
-                        Step.EDITOR -> EditorScreen(roll)
+            Surface(Modifier.fillMaxSize(), ground = Ground.CANVAS) {
+                // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
+                AnimatedContent(
+                    roll.step,
+                    Modifier.fillMaxSize().safeDrawingPadding(),
+                    transitionSpec = {
+                        (fadeIn(tween(DS.Motion.screenMs)) + scaleIn(tween(DS.Motion.screenMs), DS.Motion.screenFrom)) togetherWith
+                            fadeOut(tween(DS.Motion.screenOutMs))
+                    },
+                    label = "screen",
+                ) { step ->
+                    Box(Modifier.fillMaxSize()) {
+                        when (step) {
+                            Step.HOME -> HomeScreen(roll, pick, resume)
+                            Step.FILM -> FilmStep(roll)
+                            Step.WINDOW -> WindowStep(roll)
+                            Step.PREPARING -> PreparingStep(roll)
+                            Step.EDITOR -> EditorScreen(roll)
+                        }
                     }
                 }
                 if (asking) {
@@ -138,6 +161,8 @@ class MainActivity : ComponentActivity() {
                 }
                 roll.said?.let { said ->
                     Dialog(said, "", { roll.said = null }) {
+                        // What went wrong is in the engine's log, which names nothing of the person's: it goes where it is read.
+                        Button(stringResource(R.string.share_log), kind = ButtonKind.KEYCAP) { shareLog(this@MainActivity) }
                         Button(stringResource(R.string.ok)) { roll.said = null }
                     }
                 }

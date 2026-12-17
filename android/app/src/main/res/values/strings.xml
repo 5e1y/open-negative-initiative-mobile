@@ -29,6 +29,7 @@
     <string name="prep_head">Preparing · %1$s</string>
     <string name="prep_reading">Reading the roll…</string>
     <string name="prep_left">about %1$d s left</string>
+    <string name="prep_left_minutes">about %1$d min left</string>
     <string name="prep_writing">Writing the sidecars…</string>
     <string name="prep_flat">FF</string>
     <string name="preparing">Preparing the roll… %1$d of %2$d</string>
@@ -77,4 +78,14 @@
     <string name="hint_choose">Drag up or down to choose a setting</string>
     <string name="hint_turn">Drag sideways to adjust it</string>
     <string name="hint_more">Two fingers: zoom · hold: before · double tap: 100 %</string>
+    <string name="tagline">Open Negative Initiative</string>
+    <string name="carry_on">Continue</string>
+    <string name="rolls">Rolls</string>
+    <string name="roll_meta">%1$d photos</string>
+    <string name="roll_unprepared">To prepare</string>
+    <string name="empty_title">Your first roll</string>
+    <string name="empty_note">Open the folder of a roll\'s scans. ONI reads its film, then every frame is yours to print.</string>
+    <string name="share">Share</string>
+    <string name="view">View</string>
+    <string name="share_log">Share the log</string>
 </resources>

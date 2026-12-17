@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
-    <string name="open_roll_note">Un dossier contenant les scans d\'un rouleau : RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
+    <string name="open_roll_note">Un dossier contenant les scans d’un rouleau : RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
     <string name="before">Avant</string>
     <string name="fitted">Ajusté</string>
     <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
@@ -28,6 +28,7 @@
     <string name="prep_head">Préparation · %1$s</string>
     <string name="prep_reading">Lecture du rouleau…</string>
     <string name="prep_left">environ %1$d s restantes</string>
+    <string name="prep_left_minutes">environ %1$d min restantes</string>
     <string name="prep_writing">Écriture des réglages…</string>
     <string name="prep_flat">FF</string>
     <string name="preparing">Préparation du rouleau… %1$d sur %2$d</string>
@@ -76,4 +77,14 @@
     <string name="hint_choose">Glissez vers le haut ou le bas pour choisir un réglage</string>
     <string name="hint_turn">Glissez de côté pour l’ajuster</string>
     <string name="hint_more">Deux doigts : zoom · appui long : avant · double appui : 100 %</string>
+    <string name="tagline">Open Negative Initiative</string>
+    <string name="carry_on">Reprendre</string>
+    <string name="rolls">Rouleaux</string>
+    <string name="roll_meta">%1$d photos</string>
+    <string name="roll_unprepared">À préparer</string>
+    <string name="empty_title">Votre premier rouleau</string>
+    <string name="empty_note">Ouvrez le dossier des scans d’un rouleau. ONI lit sa pellicule, puis chaque image est à vous.</string>
+    <string name="share">Partager</string>
+    <string name="view">Voir</string>
+    <string name="share_log">Partager le journal</string>
 </resources>

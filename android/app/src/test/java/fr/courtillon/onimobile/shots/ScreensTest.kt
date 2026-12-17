@@ -36,6 +36,13 @@ class ScreensTest {
     }
 
     @Test
+    fun homeEmpty() {
+        m.step = Step.HOME
+        m.rolls = emptyList()
+        paparazzi.snapshot("home_empty") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
     fun homeBusy() {
         m.step = Step.HOME
         m.busy = true

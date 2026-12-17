@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app hands another app: an export where it was written, and its own log. -->
+<paths>
+    <external-path name="storage" path="." />
+    <files-path name="logs" path="support/Logs/" />
+</paths>

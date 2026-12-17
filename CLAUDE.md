@@ -24,6 +24,14 @@ interface over it (UniFFI).
   Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and docked in
   the strip's place on its side, so every value and key stays a tap away. A hand's sweep through a choice is one undo
   step (`Core::begin_gesture` holds every command until it lifts).
+- **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
+  on the canvas #0d0d0d, the status and navigation bars transparent with no contrast scrim, every screen laid inside
+  the safe area; sheets rise on the panel's ground, their top corners rounded. Screens change by a short fade and scale.
+- **The home screen is the rolls' covers** (owner's call, 2026-12-17): ONI's mark and its one key, the roll left last as
+  a wide cover to go back into, the others in a grid; each cover is three tiles the roll's last visit kept in the
+  app's cache (`coverOf`), with its photo count; on its side the mark holds the left, the rolls the right.
+- **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error
+  dialog shares the log, so a failure seen on the phone reaches the desktop with its words.
 - **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the
   phone to the desktop and back. Its files are read in place (all-files access), never copied.
 - **The panel is laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open

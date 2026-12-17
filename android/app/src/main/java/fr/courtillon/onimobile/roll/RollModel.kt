@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.ActivityManager
 import android.app.Application
 import android.app.ApplicationExitInfo
@@ -56,6 +57,17 @@ private const val SHARP = 2400
 
 /** The rolls the home screen offers again. */
 private const val ROLLS_KEPT = 30
+
+/** The tiles a roll's cover keeps, and their JPEG quality. */
+const val COVER_TILES = 3
+private const val COVER_QUALITY = 85
+
+/** Where a roll's cover lies in the app's cache: its tiles, `0.jpg` the photo left open. */
+fun coverOf(context: android.content.Context, path: String) = File(context.cacheDir, "covers/${Integer.toHexString(path.hashCode())}")
+
+/** A roll's photo count and how many are prepared, as its cover kept them; none for a roll never left. */
+fun metaOf(prefs: android.content.SharedPreferences, path: String): Pair<Int, Int>? =
+    prefs.getString("meta:$path", null)?.split(';')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
 
 /** One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. */
 private fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
@@ -263,7 +275,38 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The open photo's edits written now, on the engine's thread, so a long Prepare never holds the screen. */
+    /** Roll `path`'s photo count and prepared count, as it was left. */
+    fun meta(path: String): Pair<Int, Int>? = metaOf(prefs, path)
+
+    /** A count bumped as a roll's cover is written, which the home screen reads again. */
+    var covered by mutableStateOf(0)
+
+    /**
+     * The open roll's cover kept for the home screen: the tiles shown last, the open photo's first, and its counts. A
+     * roll is shown there as it was left, with no engine opened on it.
+     */
+    private fun keepCover() {
+        val path = folder ?: return
+        val r = roll ?: return
+        val open = photo?.index?.toInt()
+        val order = listOfNotNull(open) + tiles.keys.sorted().filter { it != open && it != flat }
+        val kept = order.mapNotNull { tiles[it]?.asAndroidBitmap() }.take(COVER_TILES)
+        val count = r.photos.indices.count { it != flat }
+        val ready = r.prepared.withIndex().count { (i, p) -> p && i != flat }
+        prefs.edit().putString("meta:$path", "$count;$ready").apply()
+        if (kept.isEmpty()) return
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val dir = coverOf(app, path)
+            dir.mkdirs()
+            kept.forEachIndexed { k, b -> runCatching { File(dir, "$k.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, it) } } }
+            for (k in kept.size until COVER_TILES) File(dir, "$k.jpg").delete()
+            withContext(Dispatchers.Main) { covered++ }
+        }
+    }
+
     fun flush() = viewModelScope.launch {
+        keepCover()
         // No engine, nothing to write: a launch left at once builds none.
         if (engine != null) call { it.flush() }?.let { said = it }
     }
@@ -560,6 +603,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** Back to the home screen at once; the photo's edits are written behind it, its tile drawn again after them. */
     fun home() {
+        keepCover()
         step = Step.HOME
         viewModelScope.launch {
             call { it.flush() }
