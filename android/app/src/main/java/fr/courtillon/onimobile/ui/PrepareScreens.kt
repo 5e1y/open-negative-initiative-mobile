@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.geometry.Rect
+import fr.courtillon.onimobile.ds.measuringWindow
 import kotlin.math.max
 import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.ds.tile
@@ -101,7 +103,7 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
 @Composable
 private fun StepTitle(title: String, step: Int) {
     Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-        Label(stringResource(R.string.step_of, step, 2), role = TextRole.VALUE, tone = Tone.TERTIARY)
+        Label(stringResource(R.string.step_of, step, 2), role = TextRole.VALUE, tone = Tone.SECONDARY)
         Label(title, role = TextRole.HEADING, wrap = true)
     }
 }
@@ -194,7 +196,7 @@ fun WindowStep(m: RollModel) {
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.previous_frame), Modifier.weight(1f), icon = Icons.chevronLeft) { m.showFrame(-1) }
-            Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight) { m.showFrame(1) }
+            Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) { m.showFrame(1) }
         }
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.startPrepare() }
@@ -216,6 +218,7 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
     val thick = with(density) { DS.WindowStyle.cornerStroke.toPx() }
     val edge = with(density) { DS.WindowStyle.edge.toPx() }
     var grip by remember { mutableStateOf(Grip.MOVE) }
+    var held by remember { mutableStateOf(false) }
     Canvas(
         Modifier.fillMaxSize().pointerInput(at, w, h) {
             detectDragGestures(
@@ -231,7 +234,10 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
                     )
                     val near = corners.minBy { (it.second - touch).getDistance() }
                     grip = if ((near.second - touch).getDistance() < reach) near.first else Grip.MOVE
+                    held = true
                 },
+                onDragEnd = { held = false },
+                onDragCancel = { held = false },
             ) { change, by ->
                 change.consume()
                 moved(dragged(now, grip, by.x / w.toDouble(), by.y / h.toDouble()))
@@ -240,20 +246,8 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
     ) {
         val r = now
         val (x, y, ww, hh) = listOf(r.x * w, r.y * h, r.width * w, r.height * h).map { it.toFloat() }
-        val shade = DS.Colour.black.copy(alpha = DS.WindowStyle.shade)
-        translate(at.x, at.y) {
-            drawRect(shade, Offset.Zero, Size(w, y))
-            drawRect(shade, Offset(0f, y + hh), Size(w, h - y - hh))
-            drawRect(shade, Offset(0f, y), Size(x, hh))
-            drawRect(shade, Offset(x + ww, y), Size(w - x - ww, hh))
-            drawRect(DS.Colour.white, Offset(x, y), Size(ww, hh), style = Stroke(width = edge))
-            // Each corner a bracket along its two sides, drawn inside the window so the frame's edge never hides it.
-            val arm = min(corner, min(ww, hh) / 2)
-            for ((cx, sx) in listOf(x to 1f, x + ww to -1f)) for ((cy, sy) in listOf(y to 1f, y + hh to -1f)) {
-                drawRect(DS.Colour.white, Offset(if (sx > 0) cx else cx - arm, if (sy > 0) cy else cy - thick), Size(arm, thick))
-                drawRect(DS.Colour.white, Offset(if (sx > 0) cx else cx - thick, if (sy > 0) cy else cy - arm), Size(thick, arm))
-            }
-        }
+        // The desktop's window: the film it leaves out hatched in teal, its border, brackets and edge bars.
+        measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), held)
     }
 }
 
@@ -280,9 +274,18 @@ private fun dragged(r: Window, grip: Grip, dx: Double, dy: Double): Window {
 @Composable
 fun PreparingStep(m: RollModel) {
     val p = m.progress
-    Column(Modifier.fillMaxSize().padding(DS.Touch.edge), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Label(stringResource(R.string.preparing, p?.done?.toInt() ?: 0, p?.total?.toInt() ?: 0), centred = true)
-        Progress(p?.takeIf { it.total > 0u }?.let { it.done.toFloat() / it.total.toFloat() }, Modifier.fillMaxWidth().padding(vertical = DS.Space.l))
-        Button(stringResource(R.string.stop)) { m.stop() }
+    Column(Modifier.fillMaxSize()) {
+        StepTitle(stringResource(R.string.prepare_title), 2)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = DS.Touch.edge),
+            verticalArrangement = Arrangement.spacedBy(DS.Space.s, Alignment.CenterVertically),
+        ) {
+            Label(m.roll?.name ?: "", role = TextRole.SECTION, wrap = true)
+            Label(stringResource(R.string.preparing, p?.done?.toInt() ?: 0, p?.total?.toInt() ?: 0), tone = Tone.SECONDARY)
+            Progress(p?.takeIf { it.total > 0u }?.let { it.done.toFloat() / it.total.toFloat() }, Modifier.fillMaxWidth())
+        }
+        Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
+            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+        }
     }
 }

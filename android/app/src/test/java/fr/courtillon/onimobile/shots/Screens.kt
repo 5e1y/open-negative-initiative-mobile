@@ -37,6 +37,8 @@ import uniffi.oni_mobile_ffi.Entry
 import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Key
+import uniffi.oni_mobile_ffi.Ink
+import uniffi.oni_mobile_ffi.Lit
 import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
@@ -154,7 +156,16 @@ fun brands() = listOf(
 )
 
 private fun slider(id: String, label: String, position: Float, readout: String, keys: List<Key> = listOf(), idle: Boolean = false) =
-    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, keys)
+    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, keys, lits[id] ?: Lit.Level, null)
+
+/** The tracks the engine lights in hues, as `oni_params` names them. */
+private val lits = mapOf(
+    "temperature" to Lit.Bipolar(Ink.BLUE, Ink.YELLOW),
+    "tint" to Lit.Bipolar(Ink.GREEN, Ink.MAGENTA),
+    "filtration.red" to Lit.Bipolar(Ink.RED, Ink.CYAN),
+    "filtration.green" to Lit.Bipolar(Ink.GREEN, Ink.MAGENTA),
+    "filtration.blue" to Lit.Bipolar(Ink.BLUE, Ink.YELLOW),
+)
 
 /** The panel as the engine lays it: the roll's tab first, the colour's after it. */
 fun blocks(french: Boolean): List<Block> {

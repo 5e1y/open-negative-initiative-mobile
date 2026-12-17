@@ -73,6 +73,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
+import uniffi.oni_mobile_ffi.Lit
+import uniffi.oni_mobile_ffi.Ink
+import fr.courtillon.onimobile.ds.Knob
+import fr.courtillon.onimobile.ds.SliderFill
+import fr.courtillon.onimobile.ds.textStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.ds.tile
 import fr.courtillon.onimobile.ds.Divider
@@ -126,28 +134,32 @@ fun EditorScreen(m: RollModel) {
     if (exporting) ExportSheet(m) { exporting = false }
 }
 
-/** Back on the left, the photo's keys on the right, scrolled sideways on a phone too narrow to hold them. */
+/**
+ * Back on the left; history, then the photo's turns, then Export on the right, each pair apart. Export keeps its word
+ * while the bar's width holds it, and is its glyph alone on a phone too narrow, so no key ever leaves the screen.
+ */
 @Composable
 private fun Bar(m: RollModel, export: () -> Unit) {
     val p = m.photo
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.groupGap),
-    ) {
-        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.groupGap),
-            ) {
-                IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-                IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
-                IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-                IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
-                Button(stringResource(R.string.export), icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
-            }
+    val word = stringResource(R.string.export)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs)) {
+        val legend = with(density) { measurer.measure(word.uppercase(), textStyle(TextRole.CAPTION).copy(fontWeight = FontWeight.Bold)).size.width.toDp() }
+        val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
+        // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
+        val spaced = 5 * DS.Touch.target + 2 * DS.Space.m + export <= maxWidth
+        val worded = spaced || 5 * DS.Touch.target + export <= maxWidth
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+            Box(Modifier.weight(1f))
+            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
+            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+            if (spaced) Box(Modifier.width(DS.Space.m))
+            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
+            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+            if (spaced) Box(Modifier.width(DS.Space.m))
+            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
         }
     }
 }
@@ -362,7 +374,7 @@ private fun Strip(m: RollModel) {
 /** The film base asked: what it is for, PICK FILM BASE and Skip. */
 @Composable
 private fun BaseBand(m: RollModel) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+    Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
@@ -425,6 +437,8 @@ private fun ControlRow(m: RollModel, c: Control) {
                         m.rest(c.id)
                     }
                 },
+                fill = painted(c.lit),
+                knob = when (c.knob) { Ink.WHITE -> Knob.WHITE; Ink.BLACK -> Knob.BLACK; else -> Knob.GREY },
                 enabled = !c.idle,
                 rest = c.rest,
                 notches = c.notches,
@@ -441,6 +455,26 @@ private fun ControlRow(m: RollModel, c: Control) {
             Keys(m, c.keys)
         }
     }
+}
+
+/** A hue as the desktop's palette paints it. */
+private fun ink(i: Ink): Color = when (i) {
+    Ink.RED -> DS.Colour.channelRed
+    Ink.GREEN -> DS.Colour.channelGreen
+    Ink.BLUE -> DS.Colour.channelBlue
+    Ink.CYAN -> DS.Colour.channelCyan
+    Ink.MAGENTA -> DS.Colour.channelMagenta
+    Ink.YELLOW -> DS.Colour.channelYellow
+    Ink.WHITE -> DS.Colour.white
+    Ink.BLACK -> DS.Colour.black
+}
+
+/** A track lit as the engine names it: Temperature blue to yellow, Tint green to magenta, a filter in its own hue. */
+private fun painted(lit: Lit): SliderFill = when (lit) {
+    is Lit.Level -> SliderFill.Level
+    is Lit.Ramp -> SliderFill.Ramp(ink(lit.hue))
+    is Lit.Bipolar -> SliderFill.Bipolar(ink(lit.low), ink(lit.high))
+    is Lit.Metal -> SliderFill.Metal
 }
 
 /** A block's keys as the desktop segments them, the one pressed lit; a lone key stays a key. */
@@ -506,10 +540,11 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                     Note(stringResource(R.string.export_note))
                 }
                 Section(stringResource(R.string.export_as)) {
-                    Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0, enabled = !m.exporting) { roll = it == 1 }
+                    // While a file is written the choice stays legible and holds: a press then changes nothing.
+                    Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0) { if (!m.exporting) roll = it == 1 }
                 }
                 Section(stringResource(R.string.format)) {
-                    Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1, enabled = !m.exporting) { jpeg = it == 0 }
+                    Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
                 }
                 if (m.exporting) Section("") {
                     val p = m.progress?.takeIf { it.running && it.total > 0u }

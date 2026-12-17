@@ -93,6 +93,7 @@ fun Button(
     on: Boolean = false,
     enabled: Boolean = true,
     lamp: Boolean? = null,
+    iconAfter: Boolean = false,
     clicked: () -> Unit,
 ) {
     val small = size == ButtonSize.SMALL
@@ -121,11 +122,13 @@ fun Button(
             horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            // A glyph that points on, as Next's chevron, follows its words.
+            if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
             if (text.isNotEmpty()) {
                 if (capped(kind)) Label(text.uppercase(), role = TextRole.CAPTION, tone = tone, weight = FontWeight.Bold)
                 else Label(text, role = TextRole.BUTTON, tone = tone)
             }
+            if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
         }
     }
     if (capped(kind)) {

@@ -174,8 +174,9 @@ object DS {
         val lamp = phone(Studio.Sliders.lamp)
         /** A keycap's socket ring, lit top wall and foot, and how far a press sinks it. */
         val ring = Studio.Keys.keyRing.dp
-        val wall = phone(Studio.Keys.keyWall)
-        val foot = phone(Studio.Keys.keyFoot)
+        // The desktop's small cap's walls, unscaled: on a phone's dense screen the full walls read as a thick rim.
+        val wall = Studio.Keys.smallWall.dp
+        val foot = Studio.Keys.smallFoot.dp
         val travel = Studio.Keys.keyTravel.dp
         val pressInset = Studio.Keys.keyPressInset.dp
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
@@ -194,8 +195,8 @@ object DS {
         val knobGrow = phone(Studio.Sliders.knobGrow)
         val grip = phone(Studio.Sliders.grip)
         val gripGap = phone(Studio.Layout.spaceXs)
-        val wall = phone(Studio.Keys.smallWall)
-        val foot = phone(Studio.Keys.smallFoot)
+        val wall = (Studio.Keys.smallWall - 1).dp
+        val foot = (Studio.Keys.smallFoot - 1).dp
         val knob = Studio.Palette.keycap
         val knobEdge = Studio.Sliders.black
         val gripInk = Studio.Sliders.gripInk.first

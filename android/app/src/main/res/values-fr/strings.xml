@@ -19,8 +19,8 @@
     <string name="flat_field">Flat-field</string>
     <string name="no_flat">Aucun</string>
     <string name="next">Suivant</string>
-    <string name="previous_frame">Vue précédente</string>
-    <string name="next_frame">Vue suivante</string>
+    <string name="previous_frame">Précédente</string>
+    <string name="next_frame">Suivante</string>
     <string name="back">Retour</string>
     <string name="window_title">Fenêtre de mesure</string>
     <string name="window_note">Posez la fenêtre sur l\'image seule, à l\'intérieur des bords du cadre : chaque photo du rouleau est mesurée dedans.</string>

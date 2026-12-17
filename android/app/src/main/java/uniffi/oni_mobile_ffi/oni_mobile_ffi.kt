@@ -3186,7 +3186,9 @@ sealed class Control {
         val `notches`: List<kotlin.Float>, 
         val `readout`: kotlin.String, 
         val `idle`: kotlin.Boolean, 
-        val `keys`: List<uniffi.oni_mobile_ffi.Key>) : Control()
+        val `keys`: List<uniffi.oni_mobile_ffi.Key>, 
+        val `lit`: uniffi.oni_mobile_ffi.Lit, 
+        val `knob`: uniffi.oni_mobile_ffi.Ink?) : Control()
         
     {
         
@@ -3255,6 +3257,8 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterString.read(buf),
                 FfiConverterBoolean.read(buf),
                 FfiConverterSequenceTypeKey.read(buf),
+                FfiConverterTypeLit.read(buf),
+                FfiConverterOptionalTypeInk.read(buf),
                 )
             2 -> Control.Choice(
                 FfiConverterString.read(buf),
@@ -3291,6 +3295,8 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterString.allocationSize(value.`readout`)
                 + FfiConverterBoolean.allocationSize(value.`idle`)
                 + FfiConverterSequenceTypeKey.allocationSize(value.`keys`)
+                + FfiConverterTypeLit.allocationSize(value.`lit`)
+                + FfiConverterOptionalTypeInk.allocationSize(value.`knob`)
             )
         }
         is Control.Choice -> {
@@ -3337,6 +3343,8 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterString.write(value.`readout`, buf)
                 FfiConverterBoolean.write(value.`idle`, buf)
                 FfiConverterSequenceTypeKey.write(value.`keys`, buf)
+                FfiConverterTypeLit.write(value.`lit`, buf)
+                FfiConverterOptionalTypeInk.write(value.`knob`, buf)
                 Unit
             }
             is Control.Choice -> {
@@ -3401,6 +3409,167 @@ public object FfiConverterTypeFilm: FfiConverterRustBuffer<Film> {
 
     override fun write(value: Film, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * A hue a track or a knob is painted in, as the desktop's palette names it.
+ */
+
+enum class Ink {
+    
+    RED,
+    GREEN,
+    BLUE,
+    CYAN,
+    MAGENTA,
+    YELLOW,
+    WHITE,
+    BLACK;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInk: FfiConverterRustBuffer<Ink> {
+    override fun read(buf: ByteBuffer) = try {
+        Ink.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Ink) = 4UL
+
+    override fun write(value: Ink, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What lights a track, as the desktop's rail lays it: lit up to the knob, a hue up to it, two hues end to end, metal.
+ */
+sealed class Lit {
+    
+    object Level : Lit()
+    
+    
+    data class Ramp(
+        val `hue`: uniffi.oni_mobile_ffi.Ink) : Lit()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Bipolar(
+        val `low`: uniffi.oni_mobile_ffi.Ink, 
+        val `high`: uniffi.oni_mobile_ffi.Ink) : Lit()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object Metal : Lit()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLit : FfiConverterRustBuffer<Lit>{
+    override fun read(buf: ByteBuffer): Lit {
+        return when(buf.getInt()) {
+            1 -> Lit.Level
+            2 -> Lit.Ramp(
+                FfiConverterTypeInk.read(buf),
+                )
+            3 -> Lit.Bipolar(
+                FfiConverterTypeInk.read(buf),
+                FfiConverterTypeInk.read(buf),
+                )
+            4 -> Lit.Metal
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: Lit) = when(value) {
+        is Lit.Level -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is Lit.Ramp -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeInk.allocationSize(value.`hue`)
+            )
+        }
+        is Lit.Bipolar -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeInk.allocationSize(value.`low`)
+                + FfiConverterTypeInk.allocationSize(value.`high`)
+            )
+        }
+        is Lit.Metal -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: Lit, buf: ByteBuffer) {
+        when(value) {
+            is Lit.Level -> {
+                buf.putInt(1)
+                Unit
+            }
+            is Lit.Ramp -> {
+                buf.putInt(2)
+                FfiConverterTypeInk.write(value.`hue`, buf)
+                Unit
+            }
+            is Lit.Bipolar -> {
+                buf.putInt(3)
+                FfiConverterTypeInk.write(value.`low`, buf)
+                FfiConverterTypeInk.write(value.`high`, buf)
+                Unit
+            }
+            is Lit.Metal -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 }
 
@@ -3652,6 +3821,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
         } else {
             buf.put(1)
             FfiConverterString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeInk: FfiConverterRustBuffer<Ink?> {
+    override fun read(buf: ByteBuffer): Ink? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeInk.read(buf)
+    }
+
+    override fun allocationSize(value: Ink?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeInk.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Ink?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeInk.write(value, buf)
         }
     }
 }
