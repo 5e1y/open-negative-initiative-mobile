@@ -617,26 +617,32 @@ internal interface UniffiCallbackInterfaceWatcherMethod0 : com.sun.jna.Callback 
     fun callback(`uniffiHandle`: Long,`photo`: Int,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceWatcherMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`at`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceWatcherMethod2 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`reason`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "landed", "refused")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "landed", "displayed", "refused")
 internal open class UniffiVTableCallbackInterfaceWatcher(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
     @JvmField internal var `landed`: UniffiCallbackInterfaceWatcherMethod0? = null,
-    @JvmField internal var `refused`: UniffiCallbackInterfaceWatcherMethod1? = null,
+    @JvmField internal var `displayed`: UniffiCallbackInterfaceWatcherMethod1? = null,
+    @JvmField internal var `refused`: UniffiCallbackInterfaceWatcherMethod2? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
         `uniffiClone`: UniffiCallbackInterfaceClone? = null,
         `landed`: UniffiCallbackInterfaceWatcherMethod0? = null,
-        `refused`: UniffiCallbackInterfaceWatcherMethod1? = null,
-    ): UniffiVTableCallbackInterfaceWatcher(`uniffiFree`,`uniffiClone`,`landed`,`refused`,), Structure.ByValue
+        `displayed`: UniffiCallbackInterfaceWatcherMethod1? = null,
+        `refused`: UniffiCallbackInterfaceWatcherMethod2? = null,
+    ): UniffiVTableCallbackInterfaceWatcher(`uniffiFree`,`uniffiClone`,`landed`,`displayed`,`refused`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceWatcher) {
         `uniffiFree` = other.`uniffiFree`
         `uniffiClone` = other.`uniffiClone`
         `landed` = other.`landed`
+        `displayed` = other.`displayed`
         `refused` = other.`refused`
     }
 
@@ -700,6 +706,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photo(
@@ -734,6 +742,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_detach(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_displayed(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_gesture(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_inset(
@@ -741,6 +751,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_screen_info(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_view(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_settle(
     ): Int
@@ -753,6 +765,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_watcher_landed(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_displayed(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_watcher_refused(
     ): Int
@@ -817,6 +831,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_default_stock(`ptr`: Long,`fil
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: RustBuffer.ByValue,`jpeg`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_mirror(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_open_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -851,14 +867,18 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_compare(`ptr`: Long,`on`: Byte
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_detach(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_displayed(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_gesture(`ptr`: Long,`zoom`: Double,`x`: Double,`y`: Double,`dx`: Double,`dy`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_oni_mobile_ffi_fn_method_core_inset(`ptr`: Long,`bottom`: Double,`settled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_inset(`ptr`: Long,`edge`: RustBuffer.ByValue,`amount`: Double,`settled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_on_photo(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_screen_info(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_view(`ptr`: Long,`scale`: RustBuffer.ByValue,`cx`: Double,`cy`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_settle(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_toggle_zoom(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -1042,6 +1062,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 34695) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_extent() != 48899) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 15769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1093,10 +1116,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_detach() != 19968) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_displayed() != 14849) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_gesture() != 54118) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_inset() != 36548) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_inset() != 2313) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_on_photo() != 17587) {
@@ -1105,13 +1131,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_screen_info() != 17755) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_view() != 7065) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_settle() != 63438) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom() != 28394) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_watch() != 35609) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_watch() != 40513) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_zoom() != 54921) {
@@ -1123,7 +1152,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_landed() != 29301) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_refused() != 3396) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_displayed() != 17485) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_refused() != 17215) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1710,6 +1742,11 @@ public interface CoreInterface {
     fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): Exported
     
     /**
+     * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
+     */
+    fun `extent`(): Extent
+    
+    /**
      * The open photo flipped left to right, its frame with it.
      */
     fun `mirror`(): Photo
@@ -1800,16 +1837,21 @@ public interface CoreInterface {
     fun `detach`()
     
     /**
+     * Where the view lays the photo now, as the watcher's `displayed` tells it; none before its first frame.
+     */
+    fun `displayed`(): Displayed?
+    
+    /**
      * A pinch of `zoom` about `x`, `y` and a drag of `dx`, `dy`, in screen pixels, rendered lighter until `settle`;
      * never smaller than fitted.
      */
     fun `gesture`(`zoom`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `dx`: kotlin.Double, `dy`: kotlin.Double)
     
     /**
-     * The interface covers the surface's foot by `bottom` pixels: the photo is laid in what is left above it, rendered
-     * light until `settled`.
+     * The interface covers `amount` pixels along the surface's `edge`, any edge's band laid before let go: the photo is
+     * fitted whole in the stage left, on the same surface, rendered light until `settled`.
      */
-    fun `inset`(`bottom`: kotlin.Double, `settled`: kotlin.Boolean)
+    fun `inset`(`edge`: Edge, `amount`: kotlin.Double, `settled`: kotlin.Boolean)
     
     /**
      * Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
@@ -1822,6 +1864,13 @@ public interface CoreInterface {
     fun `screenInfo`(): kotlin.String
     
     /**
+     * The view set whole: `scale` against the full resolution (1 at 100 %, none or at most fitted fits it) with the
+     * photo's point `cx`, `cy`, fractions from its top left, at the stage's centre as far as a pan reaches; rendered
+     * lighter until `settle`, so a hand's animation sets it each frame.
+     */
+    fun `setView`(`scale`: kotlin.Double?, `cx`: kotlin.Double, `cy`: kotlin.Double)
+    
+    /**
      * The finger lifted: the view rendered sharp.
      */
     fun `settle`()
@@ -1832,7 +1881,7 @@ public interface CoreInterface {
     fun `toggleZoom`(`x`: kotlin.Double, `y`: kotlin.Double)
     
     /**
-     * Told each time a photo's first frame lands.
+     * Told each time a photo's first frame lands, a frame moves the photo or the screen refuses.
      */
     fun `watch`(`watcher`: Watcher)
     
@@ -2232,6 +2281,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
+     */
+    @Throws(OniException::class)override fun `extent`(): Extent {
+            return FfiConverterTypeExtent.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_extent(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The open photo flipped left to right, its frame with it.
      */
     @Throws(OniException::class)override fun `mirror`(): Photo {
@@ -2517,6 +2583,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Where the view lays the photo now, as the watcher's `displayed` tells it; none before its first frame.
+     */override fun `displayed`(): Displayed? {
+            return FfiConverterOptionalTypeDisplayed.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_displayed(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * A pinch of `zoom` about `x`, `y` and a drag of `dx`, `dy`, in screen pixels, rendered lighter until `settle`;
      * never smaller than fitted.
      */override fun `gesture`(`zoom`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `dx`: kotlin.Double, `dy`: kotlin.Double)
@@ -2533,15 +2615,15 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The interface covers the surface's foot by `bottom` pixels: the photo is laid in what is left above it, rendered
-     * light until `settled`.
-     */override fun `inset`(`bottom`: kotlin.Double, `settled`: kotlin.Boolean)
+     * The interface covers `amount` pixels along the surface's `edge`, any edge's band laid before let go: the photo is
+     * fitted whole in the stage left, on the same surface, rendered light until `settled`.
+     */override fun `inset`(`edge`: Edge, `amount`: kotlin.Double, `settled`: kotlin.Boolean)
         = 
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_inset(
         it,
-        FfiConverterDouble.lower(`bottom`),FfiConverterBoolean.lower(`settled`),_status)
+        FfiConverterTypeEdge.lower(`edge`),FfiConverterDouble.lower(`amount`),FfiConverterBoolean.lower(`settled`),_status)
 }
     }
     
@@ -2581,6 +2663,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * The view set whole: `scale` against the full resolution (1 at 100 %, none or at most fitted fits it) with the
+     * photo's point `cx`, `cy`, fractions from its top left, at the stage's centre as far as a pan reaches; rendered
+     * lighter until `settle`, so a hand's animation sets it each frame.
+     */override fun `setView`(`scale`: kotlin.Double?, `cx`: kotlin.Double, `cy`: kotlin.Double)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_view(
+        it,
+        FfiConverterOptionalDouble.lower(`scale`),FfiConverterDouble.lower(`cx`),FfiConverterDouble.lower(`cy`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * The finger lifted: the view rendered sharp.
      */override fun `settle`()
         = 
@@ -2611,7 +2710,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Told each time a photo's first frame lands.
+     * Told each time a photo's first frame lands, a frame moves the photo or the screen refuses.
      */override fun `watch`(`watcher`: Watcher)
         = 
     callWithHandle {
@@ -2723,6 +2822,57 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
 
 
 
+/**
+ * A rectangle of the surface, in its pixels from its top left.
+ */
+data class Bounds (
+    var `left`: kotlin.Double
+    , 
+    var `top`: kotlin.Double
+    , 
+    var `right`: kotlin.Double
+    , 
+    var `bottom`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBounds: FfiConverterRustBuffer<Bounds> {
+    override fun read(buf: ByteBuffer): Bounds {
+        return Bounds(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Bounds) = (
+            FfiConverterDouble.allocationSize(value.`left`) +
+            FfiConverterDouble.allocationSize(value.`top`) +
+            FfiConverterDouble.allocationSize(value.`right`) +
+            FfiConverterDouble.allocationSize(value.`bottom`)
+    )
+
+    override fun write(value: Bounds, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`left`, buf)
+            FfiConverterDouble.write(value.`top`, buf)
+            FfiConverterDouble.write(value.`right`, buf)
+            FfiConverterDouble.write(value.`bottom`, buf)
+    }
+}
+
+
+
 data class Brand (
     var `name`: kotlin.String
     , 
@@ -2798,6 +2948,73 @@ public object FfiConverterTypeChange: FfiConverterRustBuffer<Change> {
     override fun write(value: Change, buf: ByteBuffer) {
             FfiConverterOptionalString.write(value.`id`, buf)
             FfiConverterString.write(value.`label`, buf)
+    }
+}
+
+
+
+/**
+ * What the screen shows of the photo: the whole photo's rectangle, past the stage once zoomed, the stage it is fitted
+ * in, its scale against its full resolution (1 at 100 %) and the scale fitting it, and that full resolution in pixels.
+ */
+data class Displayed (
+    var `photo`: Bounds
+    , 
+    var `stage`: Bounds
+    , 
+    var `scale`: kotlin.Double
+    , 
+    var `fit`: kotlin.Double
+    , 
+    var `fitted`: kotlin.Boolean
+    , 
+    var `fullWidth`: kotlin.Double
+    , 
+    var `fullHeight`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDisplayed: FfiConverterRustBuffer<Displayed> {
+    override fun read(buf: ByteBuffer): Displayed {
+        return Displayed(
+            FfiConverterTypeBounds.read(buf),
+            FfiConverterTypeBounds.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Displayed) = (
+            FfiConverterTypeBounds.allocationSize(value.`photo`) +
+            FfiConverterTypeBounds.allocationSize(value.`stage`) +
+            FfiConverterDouble.allocationSize(value.`scale`) +
+            FfiConverterDouble.allocationSize(value.`fit`) +
+            FfiConverterBoolean.allocationSize(value.`fitted`) +
+            FfiConverterDouble.allocationSize(value.`fullWidth`) +
+            FfiConverterDouble.allocationSize(value.`fullHeight`)
+    )
+
+    override fun write(value: Displayed, buf: ByteBuffer) {
+            FfiConverterTypeBounds.write(value.`photo`, buf)
+            FfiConverterTypeBounds.write(value.`stage`, buf)
+            FfiConverterDouble.write(value.`scale`, buf)
+            FfiConverterDouble.write(value.`fit`, buf)
+            FfiConverterBoolean.write(value.`fitted`, buf)
+            FfiConverterDouble.write(value.`fullWidth`, buf)
+            FfiConverterDouble.write(value.`fullHeight`, buf)
     }
 }
 
@@ -2903,6 +3120,47 @@ public object FfiConverterTypeExported: FfiConverterRustBuffer<Exported> {
             FfiConverterBoolean.write(value.`stopped`, buf)
             FfiConverterSequenceDouble.write(value.`seconds`, buf)
             FfiConverterDouble.write(value.`total`, buf)
+    }
+}
+
+
+
+/**
+ * A photo's size, in pixels.
+ */
+data class Extent (
+    var `width`: kotlin.Double
+    , 
+    var `height`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeExtent: FfiConverterRustBuffer<Extent> {
+    override fun read(buf: ByteBuffer): Extent {
+        return Extent(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Extent) = (
+            FfiConverterDouble.allocationSize(value.`width`) +
+            FfiConverterDouble.allocationSize(value.`height`)
+    )
+
+    override fun write(value: Extent, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`width`, buf)
+            FfiConverterDouble.write(value.`height`, buf)
     }
 }
 
@@ -3609,6 +3867,45 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
 
 
 /**
+ * The surface's edge a sheet or a panel covers.
+ */
+
+enum class Edge {
+    
+    LEFT,
+    TOP,
+    RIGHT,
+    BOTTOM;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEdge: FfiConverterRustBuffer<Edge> {
+    override fun read(buf: ByteBuffer) = try {
+        Edge.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Edge) = 4UL
+
+    override fun write(value: Edge, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * The film a roll is prepared on: the phone reads negatives alone.
  */
 
@@ -3914,11 +4211,16 @@ public object FfiConverterTypeStage: FfiConverterRustBuffer<Stage> {
 
 
 /**
- * Told when a photo's first frame lands, so the screen lifts what stood in for it.
+ * Told when a photo's first frame lands, so the screen lifts what stood in for it, and where each frame lays the photo.
  */
 public interface Watcher {
     
     fun `landed`(`photo`: kotlin.UInt)
+    
+    /**
+     * The photo laid on the screen anew: a zoom, a pan, an inset, a turn or another photo moved where it lies.
+     */
+    fun `displayed`(`at`: Displayed)
     
     /**
      * What the screen or a write met that the person must see, in the system's own words.
@@ -3944,7 +4246,19 @@ internal object uniffiCallbackInterfaceWatcher {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `refused`: UniffiCallbackInterfaceWatcherMethod1 {
+    internal object `displayed`: UniffiCallbackInterfaceWatcherMethod1 {
+        override fun callback(`uniffiHandle`: Long,`at`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeWatcher.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`displayed`(
+                    FfiConverterTypeDisplayed.lift(`at`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `refused`: UniffiCallbackInterfaceWatcherMethod2 {
         override fun callback(`uniffiHandle`: Long,`reason`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeWatcher.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -3973,6 +4287,7 @@ internal object uniffiCallbackInterfaceWatcher {
         uniffiFree,
         uniffiClone,
         `landed`,
+        `displayed`,
         `refused`,
     )
 
@@ -4028,6 +4343,38 @@ public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalDouble: FfiConverterRustBuffer<kotlin.Double?> {
+    override fun read(buf: ByteBuffer): kotlin.Double? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterDouble.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Double?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterDouble.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Double?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterDouble.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -4050,6 +4397,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
         } else {
             buf.put(1)
             FfiConverterString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeDisplayed: FfiConverterRustBuffer<Displayed?> {
+    override fun read(buf: ByteBuffer): Displayed? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeDisplayed.read(buf)
+    }
+
+    override fun allocationSize(value: Displayed?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeDisplayed.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Displayed?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeDisplayed.write(value, buf)
         }
     }
 }

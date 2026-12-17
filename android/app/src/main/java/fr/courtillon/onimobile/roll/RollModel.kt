@@ -39,6 +39,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Edge
+import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
@@ -157,6 +159,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     var zoomTold by mutableStateOf(0)
+    /** Where the screen last laid the photo, its stage and its scale, as the engine told it. */
+    var displayed by mutableStateOf<Displayed?>(null)
     /** The panel's blocks folded by the hand, remembered by title as the desktop does. */
     var folded by mutableStateOf(prefs.getStringSet("folded", emptySet())!!.toSet())
     /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
@@ -242,6 +246,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private fun listen(core: Core) = core.watch(object : Watcher {
         override fun landed(photo: UInt) {
             viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
+        }
+
+        override fun displayed(at: Displayed) {
+            viewModelScope.launch(Dispatchers.Main) { this@RollModel.displayed = at }
         }
 
         override fun refused(reason: String) {
@@ -646,7 +654,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The interface covers the photo's foot by `bottom` pixels: the photo is laid above it, sharp once `settled`. */
     fun inset(bottom: Float, settled: Boolean) {
-        engine?.inset(bottom.toDouble(), settled)
+        engine?.inset(Edge.BOTTOM, bottom.toDouble(), settled)
     }
 
     fun rest(id: String) = edited { it.restSlider(id) }
