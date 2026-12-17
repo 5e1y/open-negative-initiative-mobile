@@ -843,7 +843,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         progress = null
         exporting = false
         written?.let {
-            exported = it
+            // A failure is said as before; the files written ahead of it are kept and scanned.
+            it.failure?.let { f -> said = f.reason } ?: run { exported = it }
             scan(it.files)
         }
     }

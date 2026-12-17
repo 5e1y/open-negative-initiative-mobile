@@ -184,7 +184,7 @@ fun brands() = listOf(
 )
 
 private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false) =
-    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, keys, lits[id] ?: Lit.Level, null)
+    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, null, keys, lits[id] ?: Lit.Level, null)
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */
 private val lits = mapOf(
@@ -217,13 +217,14 @@ fun blocks(french: Boolean): List<Block> {
             rollTab,
             t("Conversion", "Conversion"),
             listOf(
-                Control.Switch("camera_matrix", t("Matrice couleur de l'appareil", "Camera colour matrix"), true, false),
+                Control.Switch("camera_matrix", t("Matrice couleur de l'appareil", "Camera colour matrix"), true, false, null),
                 Control.Choice(
                     "profile",
                     t("Profil de sortie", "Output profile"),
                     listOf(Entry("standard", t("Standard", "Standard"), ""), Entry("soft", t("Doux", "Soft"), ""), Entry("punchy", t("Contrasté", "Punchy"), "")),
                     "standard",
                     false,
+                    null,
                 ),
             ),
         ),
@@ -303,7 +304,9 @@ fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun
 fun exportedRoll() = Exported(
     folder = "/storage/emulated/0/DCIM/2024-11 Portra 400/exports",
     files = frames.dropLast(1).map { it.replace(".CR3", ".jpg") },
+    photos = frames.dropLast(1).indices.map { it.toUInt() },
     stopped = false,
+    failure = null,
     seconds = listOf(38.2, 61.7, 12.4, 3.1),
     total = 74.9,
 )
