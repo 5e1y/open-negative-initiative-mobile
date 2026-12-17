@@ -59,6 +59,8 @@ import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Detent
+import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Magnet
 import fr.courtillon.onimobile.ds.Knob
@@ -98,7 +100,7 @@ private const val KEYS = "#keys"
 private const val MS_PER_S = 1000f
 
 /** One thing a sideways drag on the photo turns: a control of the engine's panel, or the keys a slider carries. */
-internal data class Dial(val block: String, val control: Control, val keyed: Boolean = false) {
+internal data class Dial(val block: String, val caps: String, val control: Control, val keyed: Boolean = false) {
     val id: String get() = control.id() + if (keyed) KEYS else ""
     val keys: List<Key>
         get() = when (control) {
@@ -127,7 +129,7 @@ internal fun Control.id(): String = when (this) {
     is Control.Keys -> id
 }
 
-/** The engine's readout on one line: the end it leans to, then its figure, the unit held to it where the engine spaces it. */
+/** The engine's readout in words, for accessibility: its lean, then its figure and unit as the engine spaces them. */
 internal fun Readout.text(): String = listOfNotNull(lean, value + (if (spaced) "\u202F" else "") + unit).joinToString(" ")
 
 internal fun Control.label(): String = when (this) {
@@ -140,9 +142,17 @@ internal fun Control.label(): String = when (this) {
 /** The panel's controls in the order the panel lays them, the colour's blocks first, each slider's keys after it. */
 internal fun dials(m: RollModel): List<Dial> = ordered(m).flatMap { b ->
     b.controls.flatMap { c ->
-        val own = Dial(b.name, c)
-        if (c is Control.Slider && c.keys.isNotEmpty()) listOf(own, Dial(b.name, c, keyed = true)) else listOf(own)
+        val own = Dial(b.name, b.caps, c)
+        if (c is Control.Slider && c.keys.isNotEmpty()) listOf(own, Dial(b.name, b.caps, c, keyed = true)) else listOf(own)
     }
+}
+
+/** Whether what a dial stands on is its rest, as the engine tells it: its value then in the quiet ink. */
+private fun atRest(d: Dial): Boolean = when (val c = d.control) {
+    is Control.Slider -> if (d.keyed) d.keys.none { it.departed } else c.readout.atRest
+    is Control.Choice -> c.atRest
+    is Control.Switch -> c.atRest
+    is Control.Keys -> !c.departed
 }
 
 /** What a dial stands on, as the carousel says it beside its name. */
@@ -604,10 +614,13 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arranged.inline,
                 ) {
+                    // The lit row reads a step above the column, its value a size above its name; every value is quiet at rest.
                     val on = i == lit
                     val tone = if (on) Tone.PRIMARY else Tone.SECONDARY
-                    Label(d.label, Modifier.weight(1f), tone = if (d.idle) Tone.TERTIARY else tone, weight = if (on) DS.Type.strong else null)
-                    Label(said(d), role = TextRole.VALUE, tone = if (on) Tone.SELECTED else tone)
+                    Label(d.label, Modifier.weight(1f), role = if (on) TextRole.HEADING else TextRole.BODY, tone = if (d.idle) Tone.TERTIARY else tone)
+                    val c = d.control
+                    if (c is Control.Slider && !d.keyed) Figure(c.readout, role = if (on) FigureRole.LIT else FigureRole.BODY)
+                    else Label(said(d), role = if (on) TextRole.HEADING else TextRole.BODY, tone = if (atRest(d)) Tone.TERTIARY else Tone.PRIMARY)
                 }
             }
         }
@@ -621,8 +634,8 @@ internal fun Carousel(hand: Hand, m: RollModel) {
             },
             label = "block",
         ) { block ->
-            // The one caps site: the carousel's eyebrow names the engine's block over a moving column.
-            Label(block.uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY, tracking = DS.DialStyle.blockTrack)
+            // The one caps site: the carousel's eyebrow names the engine's block, its capitals the engine's.
+            Label(all.first { it.block == block }.caps, role = TextRole.MICRO, tone = Tone.TERTIARY, caps = true)
         }
     }
 }
@@ -673,6 +686,7 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
         }
         c is Control.Slider -> Slider(
             c.label,
+            c.readout,
             c.readout.text(),
             hand.live?.takeIf { hand.turning || hand.pending == d.id } ?: c.position,
             object : SliderHand {
@@ -704,11 +718,12 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
             Row(Modifier.fillMaxWidth().part(Part.CONTROL), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arranged.inline) {
                 val side = @Composable { i: Int, mod: Modifier ->
                     c.options.getOrNull(i)?.let { o ->
-                        Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, role = TextRole.VALUE, tone = Tone.TERTIARY)
+                        Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, tone = Tone.TERTIARY)
                     } ?: Box(mod)
                 }
                 side(at - 1, Modifier.weight(1f))
-                Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.SECTION, centred = true)
+                val rested = c.atRest && c.options.getOrNull(at)?.key == c.chosen
+                Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.HEADING, tone = if (rested) Tone.TERTIARY else Tone.PRIMARY, centred = true)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { side(at + 1, Modifier) }
             }
         }

@@ -13,21 +13,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.Box
 
-/** `marks::tag`: a few words over the photo, white on black at 60 %, so they read over any picture. */
+/**
+ * `marks::tag`: a few words over the photo, white on black at 60 %, so they read over any picture: words written in
+ * capitals by their source and spaced as capitals, or a `figure` such as a zoom's share.
+ */
 @Composable
-fun Tag(text: String, modifier: Modifier = Modifier) {
-    Label(
-        text,
+fun Tag(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
+    Box(
         modifier
             .heightIn(min = DS.TagStyle.height)
             .background(DS.TagStyle.fill, RoundedCornerShape(DS.Corner.well))
-            .wrapContentHeight(Alignment.CenterVertically)
             .padding(horizontal = DS.TagStyle.padding),
-        role = TextRole.VALUE,
-        tone = Tone.SELECTED,
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        if (figure) Figure(text, text, role = FigureRole.MICRO, tone = Tone.SELECTED)
+        else Label(text, role = TextRole.MICRO, tone = Tone.SELECTED, caps = true)
+    }
 }
 
 /** A photo's tile in the strip: its corners rounded on the tile's dark, as the studio's column lays its photos. */

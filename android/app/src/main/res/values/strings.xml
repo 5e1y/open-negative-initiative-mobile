@@ -15,8 +15,8 @@
 <resources>
     <string name="app_name">ONI</string>
     <string name="open_roll">Open a roll</string>
-    <string name="before">Before</string>
-    <string name="fitted">Fit</string>
+    <string name="tag_before">BEFORE</string>
+    <string name="tag_fit">FIT</string>
     <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="access_title">Access to the photos</string>
@@ -103,6 +103,9 @@
     <string name="view">View</string>
     <string name="share_log">Share the log</string>
     <string name="percent">%1$d%%</string>
+    <string name="count">%1$02d</string>
+    <string name="count_of">\u202F/\u202F%1$d</string>
+    <string name="frame_number">%1$d</string>
     <string name="cannot_lend">No app here can open this file.</string>
     <string name="not_measured">This photo hasn’t been measured yet.</string>
     <string name="not_measured_note">Prepare the roll again to edit it.</string>

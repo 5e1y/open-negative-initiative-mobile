@@ -81,7 +81,6 @@ import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.SliderFill
 import fr.courtillon.onimobile.ds.textStyle
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.ds.tile
@@ -106,6 +105,7 @@ import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Figure
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.LocalHaptics
 import androidx.compose.foundation.interaction.DragInteraction
@@ -137,6 +137,9 @@ import kotlin.math.roundToInt
 
 /** How long the zoom's readout stays after the hand's last change. */
 private const val ZOOM_SAID_MS = 1200L
+
+/** The longest an export's time is given room for, its widest words: under an hour. */
+private const val LONGEST_S = 3599.0
 
 /**
  * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
@@ -216,7 +219,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
         Viewer(m, framing, inset, inset == covered, close)
-        if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
+        if (m.comparing) Badge(stringResource(R.string.tag_before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
@@ -251,7 +254,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.lift)) {
-        val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
+        val legend = with(density) { measurer.measure(word, textStyle(TextRole.KEY)).size.width.toDp() }
         val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.ButtonStyle.iconGap + legend
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
         val spaced = 6 * DS.Touch.target + 3 * DS.BarStyle.pairs + export <= maxWidth
@@ -372,8 +375,8 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
 
 /** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
 @Composable
-private fun Badge(text: String, modifier: Modifier = Modifier) {
-    Tag(text, modifier.padding(DS.TagStyle.margin))
+private fun Badge(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
+    Tag(text, modifier.padding(DS.TagStyle.margin), figure)
 }
 
 /** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
@@ -388,7 +391,7 @@ private fun ZoomReadout(m: RollModel, modifier: Modifier) {
     }
     val z = m.zoom ?: return
     AnimatedVisibility(shown, modifier, enter = fadeIn(), exit = fadeOut()) {
-        Badge(if (z.fitted) stringResource(R.string.fitted) else stringResource(R.string.percent, (z.scale * 100).roundToInt()))
+        if (z.fitted) Badge(stringResource(R.string.tag_fit)) else Badge(stringResource(R.string.percent, (z.scale * 100).roundToInt()), figure = true)
     }
 }
 
@@ -560,7 +563,7 @@ private fun along(list: LazyListState): Float {
     return ((first.index + inside) / room).coerceIn(DS.HapticStyle.rearm, 1f - DS.HapticStyle.rearm)
 }
 
-/** The film base asked: what it is for, PICK FILM BASE and Skip. */
+/** The film base asked: what it is for, Pick the film base and Skip. */
 @Composable
 private fun BaseBand(m: RollModel) {
     Stack(Modifier.fillMaxWidth().gutters().footKeys()) {
@@ -612,6 +615,7 @@ private fun ControlRow(m: RollModel, c: Control) {
         is Control.Slider -> {
             Slider(
                 c.label,
+                c.readout,
                 c.readout.text(),
                 c.position,
                 object : SliderHand {
@@ -701,8 +705,8 @@ private fun shown(folder: String): String = folder.removePrefix("/storage/emulat
 private fun Written(m: RollModel, e: Exported) {
     val n = e.files.size
     val written = pluralStringResource(R.plurals.files_written, n, n)
-    Label(if (e.stopped) stringResource(R.string.export_stopped, written) else written, role = TextRole.SECTION, wrap = true)
-    Label(shown(e.folder), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true)
+    Label(if (e.stopped) stringResource(R.string.export_stopped, written) else written, role = TextRole.HEADING, wrap = true)
+    Label(shown(e.folder), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
     // Where the time went, summed over the photos: the next speed-up is aimed at the longest.
     val s = e.seconds.map { decimal(it, 1) }
     if (s.size == 4) Note(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]))
@@ -718,7 +722,7 @@ private fun Written(m: RollModel, e: Exported) {
 
 /**
  * Export as the desktop's column lays it, a sheet under the photo, which stays in view: what it writes, the format and
- * what was written, then EXPORT alone at its foot, Stop in its place while it runs; its close key is its way out.
+ * what was written, then Export alone at its foot, Stop in its place while it runs; its close key is its way out.
  */
 @Composable
 internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
@@ -752,10 +756,10 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                 val p = m.progress?.takeIf { it.running && it.total > 0u }
                 val total = m.exportNames.size
                 val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
-                Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
+                Figure(stringResource(R.string.exporting_photo, at + 1, total), stringResource(R.string.exporting_photo, total, total))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
-                    Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                    Figure(duration(m.elapsed.toDouble()), duration(LONGEST_S), tone = Tone.SECONDARY)
                 }
                 Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
             } else m.exported?.let { e -> Group(modifier = Modifier.part(Part.GROUP)) { Written(m, e) } }

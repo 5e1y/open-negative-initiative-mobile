@@ -24,7 +24,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.nio.ByteBuffer
-import java.util.Locale
 import java.util.concurrent.Executors
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
@@ -181,6 +180,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Seconds since the export began: a long frame shows the app alive between two stages. */
     var elapsed by mutableStateOf(0)
 
+    /** The language this model last set the engine's words in. */
+    private var spoken: String? = null
+
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
     private val aims = Channel<String>(Channel.CONFLATED)
@@ -242,7 +244,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private fun core(): Core = Engines.core ?: synchronized(Engines) {
         Engines.core ?: run {
             val app = getApplication<Application>()
-            Core(supportDir(app).path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
+            // The language the app's own words resolved to, so the engine's readouts set its decimal mark alike.
+            val language = app.resources.configuration.locales[0].language
+            spoken = language
+            Core(supportDir(app).path, File(app.cacheDir, "caches").path, language).also {
                 Engines.core = it
                 listen(it)
                 trimWith(app, it)
@@ -443,6 +448,19 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         return result.getOrElse { e ->
             said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
             null
+        }
+    }
+
+    /**
+     * The engine's words and readouts set in `language` and the panel read again in them, as the phone's language
+     * changes under a running app; an engine not built yet starts in the resources' own.
+     */
+    fun speak(language: String) {
+        if (Engines.core == null || language == spoken) return
+        spoken = language
+        viewModelScope.launch {
+            call { it.setLanguage(language) }
+            if (photo != null) call { it.panel() }?.let { blocks = it }
         }
     }
 

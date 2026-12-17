@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,8 +57,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.Button
@@ -72,6 +69,7 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.Masthead
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
@@ -106,13 +104,13 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking:
                 Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = side, top = top, bottom = bottom),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Masthead()
+                Masthead(stringResource(R.string.tagline), Modifier.padding(bottom = DS.HomeStyle.under))
                 Lead(m, pick, asking)
             }
             Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.weight(1f)) {}
         } else {
             Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.fillMaxSize()) {
-                item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead() }
+                item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead(stringResource(R.string.tagline), Modifier.padding(bottom = DS.HomeStyle.under)) }
                 item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick, asking) }
             }
         }
@@ -162,7 +160,7 @@ private fun Rolls(
             val first = rolls.first()
             item(span = whole, key = "hero:$first") { Hero(m, first, named(first, rolls), hero, !m.busy) { resume(first) } }
             if (rolls.size > 1) item(key = "rolls", span = whole) {
-                Label(stringResource(R.string.rolls), Modifier.padding(top = DS.HomeStyle.under), role = TextRole.SECTION, tone = Tone.SECONDARY)
+                Label(stringResource(R.string.rolls), Modifier.padding(top = DS.HomeStyle.under), role = TextRole.HEADING, tone = Tone.SECONDARY)
             }
             items(rolls.drop(1), key = { it }) { path -> Card(m, path, named(path, rolls), card, !m.busy) { resume(path) } }
         }
@@ -182,24 +180,6 @@ private fun named(path: String, rolls: List<String>): String {
     val name = File(path).name
     val twin = rolls.count { File(it).name == name } > 1
     return if (twin) "${File(path).parentFile?.name ?: ""}/$name" else name
-}
-
-@Composable
-private fun Masthead() {
-    Column(Modifier.padding(bottom = DS.HomeStyle.under)) {
-        BasicText(
-            "ONI",
-            style = TextStyle(
-                fontFamily = DS.Type.brandFamily,
-                fontWeight = FontWeight.Black,
-                fontSize = DS.HomeStyle.mark,
-                lineHeight = DS.HomeStyle.markLine,
-                letterSpacing = DS.HomeStyle.markTrack,
-                color = DS.Ink.primary,
-            ),
-        )
-        Label(stringResource(R.string.tagline), role = TextRole.CAPTION, tone = Tone.TERTIARY)
-    }
 }
 
 /**
@@ -293,9 +273,9 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
             ),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(DS.Touch.edge)) {
-            Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
-            Label(name, role = TextRole.HEADING, wrap = true)
-            Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY, emphasis = true)
+            Label(name, role = TextRole.Z_SCREEN, wrap = true)
+            Label(said(m, path), role = TextRole.CAPTION, tone = Tone.SECONDARY)
         }
     }
 }
@@ -305,7 +285,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
 private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, open: () -> Unit) {
     Column(Modifier.pressable(enabled, open), verticalArrangement = Arranged.lines) {
         Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
-        Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
+        Label(name, emphasis = true)
         Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
     }
 }
@@ -315,7 +295,7 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
 private fun Empty(ratio: Float) {
     Stack(Modifier.padding(top = DS.HomeStyle.top)) {
         Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio).part(Part.CONTROL))
-        Label(stringResource(R.string.empty_title), Modifier.part(Part.TITLE), role = TextRole.HEADING)
+        Label(stringResource(R.string.empty_title), Modifier.part(Part.TITLE), role = TextRole.Z_TITLE)
         Note(stringResource(R.string.empty_note))
     }
 }

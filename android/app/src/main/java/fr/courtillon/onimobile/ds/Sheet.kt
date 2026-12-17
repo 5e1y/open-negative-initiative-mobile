@@ -144,7 +144,8 @@ private fun Frame(
                     horizontalArrangement = Arranged.inline,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Label(title, Modifier.weight(1f), role = TextRole.HEADING, wrap = true)
+                    // A sheet names itself in the display face; a dialog asks in words.
+                    Label(title, Modifier.weight(1f), role = if (kind == SheetKind.FLOATING) TextRole.HEADING else TextRole.Z_TITLE, wrap = true)
                     if (closed != null) Button(
                         "",
                         help = stringResource(R.string.close),

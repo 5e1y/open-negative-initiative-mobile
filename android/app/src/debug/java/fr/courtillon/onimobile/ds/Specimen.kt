@@ -31,6 +31,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
+import androidx.compose.ui.platform.LocalConfiguration
+import uniffi.oni_mobile_ffi.Readout
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The accents the specimen shows: the accent key idle, pressed and on, and the accent keycap with its words. */
@@ -45,8 +48,11 @@ class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : Mut
 
 /** A state's name, small and quiet, over or beside what shows it. */
 @Composable
-private fun Name(text: Int, modifier: Modifier = Modifier) {
-    Label(stringResource(text), modifier, role = TextRole.CAPTION, tone = Tone.TERTIARY)
+private fun Name(text: Int, modifier: Modifier = Modifier) = Name(stringResource(text), modifier)
+
+@Composable
+private fun Name(text: String, modifier: Modifier = Modifier) {
+    Label(text, modifier, role = TextRole.CAPTION, tone = Tone.TERTIARY)
 }
 
 /** The material a shelf shows, said with what it means; a group is a step of the surfaces, no material. */
@@ -62,7 +68,7 @@ private fun meaning(material: DS.Material?): Int = when (material) {
 private fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Label(stringResource(title), role = TextRole.SECTION)
+            Label(stringResource(title), role = TextRole.HEADING)
             if (shown) Name(meaning(material))
         }
         content()
@@ -162,14 +168,18 @@ private object Still : SliderHand {
 @Composable
 private fun Sliders() {
     Shelf(R.string.specimen_slider, DS.Material.HOLLOW) {
-        val zero = stringResource(R.string.specimen_zero)
-        Slider(stringResource(R.string.specimen_rest), zero, 0.5f, Still, rest = 0.5f)
-        Slider(stringResource(R.string.specimen_turned), stringResource(R.string.specimen_plus), 0.62f, Still, rest = 0.5f, turned = true)
+        val widest = stringResource(R.string.specimen_widest)
+        val zero = readout(stringResource(R.string.specimen_zero), EV, widest, atRest = true)
+        val plus = readout(stringResource(R.string.specimen_plus), EV, widest)
+        // A bipolar slider leans to an end, the engine's word before its bare figure.
+        val cold = readout(stringResource(R.string.specimen_minus), widest = widest, lean = stringResource(R.string.specimen_cold))
+        Slider(stringResource(R.string.specimen_rest), zero, zero.value, 0.5f, Still, rest = 0.5f)
+        Slider(stringResource(R.string.specimen_turned), plus, plus.value, 0.62f, Still, rest = 0.5f, turned = true)
         Slider(
-            stringResource(R.string.specimen_bipolar), stringResource(R.string.specimen_minus), 0.38f, Still,
+            stringResource(R.string.specimen_bipolar), cold, cold.value, 0.38f, Still,
             fill = SliderFill.Bipolar(DS.Ramp.blue, DS.Ramp.yellow), rest = 0.5f,
         )
-        Slider(stringResource(R.string.specimen_disabled), zero, 0.5f, Still, enabled = false, rest = 0.5f)
+        Slider(stringResource(R.string.specimen_disabled), zero, zero.value, 0.5f, Still, enabled = false, rest = 0.5f)
     }
 }
 
@@ -209,14 +219,14 @@ private fun Veils() {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                 Name(R.string.specimen_sheet)
                 Box(Modifier.fillMaxWidth().height(DS.Touch.target * 2).veil(DS.SheetStyle.radius, float = false).padding(DS.Space.m)) {
-                    Label(stringResource(R.string.settings), role = TextRole.SECTION)
+                    Label(stringResource(R.string.settings), role = TextRole.Z_TITLE)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                 Name(R.string.specimen_float)
                 Box(Modifier.fillMaxWidth().height(DS.Touch.target * 2).background(photo), contentAlignment = Alignment.Center) {
                     Box(Modifier.veil(DS.Corner.card, over = true).padding(horizontal = DS.Space.m, vertical = DS.Space.s)) {
-                        Label(stringResource(R.string.specimen_exposure), role = TextRole.VALUE)
+                        Figure(readout(stringResource(R.string.specimen_plus), EV, stringResource(R.string.specimen_widest)))
                     }
                 }
             }
@@ -333,7 +343,8 @@ private fun Sheets() {
 private fun Marks() {
     Shelf(R.string.specimen_marks, null, shown = false) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
-            Tag(stringResource(R.string.before))
+            Tag(stringResource(R.string.tag_before))
+            Tag(stringResource(R.string.percent, 100), figure = true)
             Lamp(true)
             Name(R.string.specimen_lit)
             Lamp(false)
@@ -365,9 +376,68 @@ private fun HapticsShelf() {
     }
 }
 
+/** The type roles in the order of their size, each with its name and size, and the sample it is shown in. */
+private val roles = listOf(
+    TextRole.MICRO to R.string.specimen_micro, TextRole.PRINT to R.string.specimen_print, TextRole.CAPTION to R.string.specimen_caption,
+    TextRole.BODY to R.string.specimen_body, TextRole.KEY to R.string.specimen_key, TextRole.HEADING to R.string.specimen_heading,
+    TextRole.Z_TITLE to R.string.specimen_z_title, TextRole.Z_SCREEN to R.string.specimen_z_screen,
+    TextRole.Z_FIGURE to R.string.specimen_z_figure, TextRole.MARK to R.string.specimen_mark,
+)
+
+/** Every role named and sized beside a sample set in it, the masthead, then figures stacked on one right edge. */
+@Composable
+private fun TypeShelf() {
+    Shelf(R.string.specimen_type, null, shown = false) {
+        for ((role, name) in roles) Row(verticalAlignment = Alignment.CenterVertically) {
+            val t = token(role)
+            val sized = stringResource(R.string.specimen_role, stringResource(name), t.fontSize.value.roundToInt(), t.lineHeight.value.roundToInt())
+            Name(sized, Modifier.width(DS.Touch.target * 2 + DS.Space.l + DS.Space.s))
+            // A tag is written in capitals by its source, as the photo's are.
+            val sample = when (role) {
+                TextRole.MICRO -> R.string.tag_before
+                TextRole.MARK -> R.string.specimen_mark_sample
+                TextRole.Z_FIGURE -> R.string.specimen_figure_sample
+                else -> R.string.specimen_type_sample
+            }
+            Label(stringResource(sample), Modifier.weight(1f), role = role, caps = role == TextRole.MICRO)
+        }
+        Masthead(stringResource(R.string.tagline), compact = true)
+        FigureColumn()
+    }
+}
+
+/** A readout as the engine sets it: its unit spaced as the language spaces it, `widest` the box it is given. */
+@Composable
+fun readout(value: String, unit: String = "", widest: String = value, atRest: Boolean = false, lean: String? = null): Readout {
+    // English holds its percent to the figure, French spaces it, as the engine does.
+    val french = LocalConfiguration.current.locales[0].language == "fr"
+    return Readout(lean, value, unit, unit.isNotEmpty() && (unit != PERCENT || french), widest, atRest)
+}
+
+private const val EV = "EV"
+private const val PERCENT = "%"
+
+/** The readouts of a carousel's column, every sign and width at and off their rest: their right edges stand in a line. */
+@Composable
+fun figureColumn(): List<Readout> = listOf(
+    readout("\u221236", PERCENT, "\u2212100"),
+    readout("\u22129", PERCENT, "\u2212100"),
+    readout("0", PERCENT, "\u2212100", atRest = true),
+    readout(stringResource(R.string.specimen_figure_plus), EV, stringResource(R.string.specimen_widest)),
+    readout("+12", PERCENT, "\u2212100"),
+    readout("100", PERCENT, "100"),
+)
+
+@Composable
+fun FigureColumn(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        for (r in figureColumn()) Figure(r)
+    }
+}
+
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
+    { TypeShelf() }, { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
     { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },

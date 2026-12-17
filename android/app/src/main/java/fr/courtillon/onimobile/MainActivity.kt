@@ -96,6 +96,11 @@ private const val PICK = ""
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        roll.speak(newConfig.locales[0].language)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
@@ -108,6 +113,8 @@ class MainActivity : ComponentActivity() {
                 roll.flush()
             }
         })
+        // Recreated by a change of the phone's language, the activity hands it to an engine the model kept.
+        roll.speak(resources.configuration.locales[0].language)
         // A launch goes back to the roll left, on the photo left: a new model, from a cold start or a process the system took.
         val last = roll.folder
         if (roll.roll == null && !roll.busy && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {

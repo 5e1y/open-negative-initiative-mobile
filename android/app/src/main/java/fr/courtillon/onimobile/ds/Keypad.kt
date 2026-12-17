@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.delay
 
 /** `LabKeyboard.band`: dark ink on a light fill, light ink on a dark one, by Rec. 709 luma. */
@@ -79,9 +78,7 @@ fun RowScope.Key(
         val ink = ink(if (isLight(fill)) Tone.ON_LIGHT else Tone.ON_FILL)
         BasicText(
             legend,
-            style = textStyle(TextRole.LABEL, centred = true).copy(
-                color = ink, fontSize = DS.ScannerStyle.legend, fontWeight = DS.ScannerStyle.labelWeight,
-            ),
+            style = textStyle(TextRole.CAPTION, centred = true, emphasis = true).copy(color = ink),
             maxLines = 1,
         )
     }
@@ -167,12 +164,7 @@ fun LabScreen(frame: String, machine: String, remeasure: Boolean, cells: List<La
 private fun Lcd(text: String, large: Boolean = false) {
     BasicText(
         text,
-        style = textStyle(TextRole.LABEL).copy(
-            color = DS.ScannerStyle.lcdInk,
-            fontFamily = FontFamily.Monospace,
-            fontSize = if (large) DS.ScannerStyle.screenValue else DS.ScannerStyle.screenLabel,
-            fontWeight = if (large) DS.ScannerStyle.valueWeight else DS.ScannerStyle.labelWeight,
-        ),
+        style = textStyle(if (large) TextRole.HEADING else TextRole.BODY, emphasis = true).copy(color = DS.ScannerStyle.lcdInk),
         maxLines = 1,
         softWrap = false,
     )

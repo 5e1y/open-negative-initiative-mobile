@@ -14,8 +14,8 @@
 -->
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
-    <string name="before">Avant</string>
-    <string name="fitted">Ajusté</string>
+    <string name="tag_before">AVANT</string>
+    <string name="tag_fit">AJUSTÉ</string>
     <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="access_title">Accès aux photos</string>
@@ -102,6 +102,9 @@
     <string name="view">Voir</string>
     <string name="share_log">Partager le journal</string>
     <string name="percent">%1$d\u202F%%</string>
+    <string name="count">%1$02d</string>
+    <string name="count_of">\u202F/\u202F%1$d</string>
+    <string name="frame_number">%1$d</string>
     <string name="cannot_lend">Aucune app ne sait ouvrir ce fichier ici.</string>
     <string name="not_measured">Cette photo n’a pas encore été mesurée.</string>
     <string name="not_measured_note">Préparez à nouveau le rouleau pour la retoucher.</string>

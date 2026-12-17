@@ -159,7 +159,7 @@ private fun FlatPicker(m: RollModel, count: Int) {
                 }
             }
         }
-        m.flat?.let { Label(m.roll?.photos?.getOrNull(it) ?: "", role = TextRole.VALUE, tone = Tone.SECONDARY) }
+        m.flat?.let { Label(m.roll?.photos?.getOrNull(it) ?: "", role = TextRole.CAPTION, tone = Tone.SECONDARY) }
     }
 }
 

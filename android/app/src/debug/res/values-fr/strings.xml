@@ -58,7 +58,6 @@
     <string name="specimen_zero">0,00</string>
     <string name="specimen_plus">+0,35</string>
     <string name="specimen_minus">−0,48</string>
-    <string name="specimen_exposure">+0,35 EV</string>
     <string name="specimen_roll">Nom du rouleau</string>
     <string name="specimen_typed">2024-11 Portra 400</string>
     <string name="specimen_ready">Moteur prêt</string>
@@ -83,4 +82,23 @@
     <string name="specimen_row">rangée</string>
     <string name="specimen_tile">vignette</string>
     <string name="specimen_sheets">Feuilles</string>
+
+    <string name="specimen_type">Caractères</string>
+    <string name="specimen_role">%1$s · %2$d/%3$d</string>
+    <string name="specimen_micro">Micro</string>
+    <string name="specimen_print">Marquage</string>
+    <string name="specimen_caption">Légende</string>
+    <string name="specimen_body">Texte</string>
+    <string name="specimen_key">Touche</string>
+    <string name="specimen_heading">Intertitre</string>
+    <string name="specimen_z_title">Z-Titre</string>
+    <string name="specimen_z_screen">Z-Écran</string>
+    <string name="specimen_z_figure">Z-Chiffre</string>
+    <string name="specimen_mark">Marque</string>
+    <string name="specimen_type_sample">2024-10 HP5 Plus</string>
+    <string name="specimen_figure_sample">09</string>
+    <string name="specimen_mark_sample">ONI</string>
+    <string name="specimen_widest">−5,00</string>
+    <string name="specimen_cold">Froid</string>
+    <string name="specimen_figure_plus">+0,06</string>
 </resources>

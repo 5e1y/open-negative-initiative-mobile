@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import uniffi.oni_mobile_ffi.Readout
 
 /** How the rail fills up to the knob: the track's fill, a tint's ramp, two ends' gradient, or metal. */
 sealed interface SliderFill {
@@ -81,12 +82,13 @@ interface SliderHand {
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
- * stands as under the finger while a hand elsewhere moves it.
+ * stands as under the finger while a hand elsewhere moves it. `said` is the readout in words, for accessibility.
  */
 @Composable
 fun Slider(
     label: String,
-    readout: String,
+    readout: Readout,
+    said: String,
     fraction: Float,
     hand: SliderHand,
     modifier: Modifier = Modifier,
@@ -117,7 +119,7 @@ fun Slider(
             .alpha(if (enabled) 1f else DS.State.disabled)
             .semantics {
                 contentDescription = label
-                stateDescription = readout
+                stateDescription = said
                 progressBarRangeInfo = ProgressBarRangeInfo(at(), 0f..1f)
                 if (enabled) {
                     setProgress { target ->
@@ -178,7 +180,7 @@ fun Slider(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f))
-            Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
+            Figure(readout)
         }
         val albedo = knobFace(knob)
         Box(

@@ -82,6 +82,8 @@ import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Progress
@@ -128,15 +130,15 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
         Stack(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().gutters()) {
                 val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
-                Label(name, Modifier.fillMaxWidth(), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                Label(name, Modifier.fillMaxWidth(), role = TextRole.CAPTION, tone = Tone.SECONDARY)
                 // The total and the time left stand on the big count's baseline, never closer than a line's air.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline) {
                     Row(Modifier.alignBy(LastBaseline)) {
-                        Count(done, Modifier.alignByBaseline())
-                        Label(" / $total", Modifier.alignByBaseline(), role = TextRole.SECTION, tone = Tone.SECONDARY)
+                        Count(done, total, Modifier.alignByBaseline())
+                        Label(stringResource(R.string.count_of, total), Modifier.alignByBaseline(), role = TextRole.HEADING, tone = Tone.SECONDARY)
                     }
                     Column(Modifier.weight(1f).alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
-                        Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
+                        Figure(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", stringResource(R.string.percent, 100))
                         TimeLeft(m, done, total)
                     }
                 }
@@ -187,19 +189,20 @@ private fun TimeLeft(m: RollModel, done: Int, total: Int) {
         done >= total -> stringResource(R.string.prep_writing)
         else -> left(max(1, (spent / done * (total - done)).roundToInt()))
     }
-    Label(said, role = TextRole.VALUE, tone = Tone.SECONDARY)
+    // Room for its longest words from the start, so the line's right edge holds as it counts down.
+    val longest = listOf(stringResource(R.string.prep_reading), stringResource(R.string.prep_writing), left(LEFT_S), left(LEFT_MIN_S)).maxBy { it.length }
+    Figure(said, longest, tone = Tone.SECONDARY)
 }
 
-/** The count in the title face, each new figure sliding up over the last. */
+/** The count in the title face, each new figure sliding up over the last, in a box as wide as the total's. */
 @Composable
-private fun Count(done: Int, modifier: Modifier = Modifier) {
-    val style = textStyle(TextRole.HEADING).copy(fontSize = DS.FilmStyle.count, lineHeight = DS.FilmStyle.countLine)
+private fun Count(done: Int, total: Int, modifier: Modifier = Modifier) {
     AnimatedContent(
         done,
         modifier,
         transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
         label = "count",
-    ) { n -> BasicText("%02d".format(n), style = style) }
+    ) { n -> Figure(stringResource(R.string.count, n), stringResource(R.string.count, total), role = FigureRole.Z_FIGURE) }
 }
 
 /**
@@ -305,8 +308,8 @@ private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        val word = if (flat) stringResource(R.string.prep_flat) else "${index + 1}"
-        BasicText(word, Modifier.alpha(1f - grown), style = textStyle(TextRole.VALUE).copy(color = edge))
+        val word = if (flat) stringResource(R.string.prep_flat) else stringResource(R.string.frame_number, index + 1)
+        BasicText(word, Modifier.alpha(1f - grown), style = DS.Type.clamped(DS.Type.railPrint).copy(color = edge))
         val negative = shown?.negative
         if (negative != null) {
             Image(
@@ -318,6 +321,10 @@ private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
         }
     }
 }
+
+/** The longest time left said in seconds, and a long one in minutes: the widths a time left is given. */
+private const val LEFT_S = 119
+private const val LEFT_MIN_S = 5970
 
 /** The time a Prepare has left, in seconds under two minutes, in minutes past them. */
 @Composable

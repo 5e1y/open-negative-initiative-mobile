@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
 
 /**
@@ -70,7 +69,8 @@ fun ValueRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {
-        Label(value, Modifier.weight(1f).clearAndSetSemantics {}, weight = FontWeight.Medium)
+        // A name, a stock's or a format's: its digits stay proportional, as words.
+        Label(value, Modifier.weight(1f).clearAndSetSemantics {}, emphasis = true)
         Icon(Icons.chevronRight, Modifier.size(DS.ValueRowStyle.chevron), DS.Ink.secondary)
     }
 }

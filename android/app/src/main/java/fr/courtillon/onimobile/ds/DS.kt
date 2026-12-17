@@ -1,13 +1,20 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
 import kotlin.math.roundToInt
@@ -166,7 +173,10 @@ object DS {
         val emphasis = 2.dp
     }
 
-    /** The studio's faces: ONI Sans for every word read, Zalando Sans Expanded Black for titles; scaled points. */
+    /**
+     * The type roles, closed: ONI Sans for every word read, ONI Sans Expanded Black for names and big figures. Each is
+     * a whole style, its line box the token itself; a figure role alone carries tabular figures.
+     */
     object Type {
         val family = FontFamily(
             Font(R.font.oni_sans_regular, FontWeight.Normal),
@@ -174,24 +184,85 @@ object DS {
             Font(R.font.oni_sans_semibold, FontWeight.SemiBold),
             Font(R.font.oni_sans_bold, FontWeight.Bold),
         )
-        val brandFamily = FontFamily(Font(R.font.zalando_sans_expanded_black, FontWeight.Black))
-        val regular = FontWeight.Normal
-        val strong = FontWeight.SemiBold
-        val label = sized(Studio.Text.labelSize)
-        val labelLine = sized(Studio.Text.labelLine)
-        val value = sized(Studio.Text.captionSize)
-        val chip = sized(Studio.Text.captionSize)
-        val captionLine = sized(Studio.Text.captionLine)
-        val noteLine = sized(Studio.Text.noteLine)
-        val title = sized(Studio.Text.headingSize)
-        val section = sized(Studio.Text.titleSize)
-        val sectionLine = sized(Studio.Text.titleLine)
-        val heading = sized(Studio.Text.headingSize)
-        val headingLine = sized(Studio.Text.headingLine)
-        val headline = sized(Studio.Text.headlineSize)
+        val brandFamily = FontFamily(Font(R.font.oni_sans_expanded_black, FontWeight.Black))
+        // Tabular figures: the phone's fonts lay plain digits in one advance under tnum, the space left a word's.
+        const val figures = "tnum"
+        /** Capitals' figures and punctuation set to their height. */
+        const val caps = "case"
 
-        /** Every role scaled alike, so the desktop's steps between them hold and a readout stays under its label. */
-        private fun sized(points: Float): TextUnit = (points * PHONE).roundToInt().sp
+        val micro = role(family, FontWeight.Medium, 11, 14)
+        val print = role(family, FontWeight.Medium, 10, 12, 0.04.em)
+        /** The Preparing rail's edge print, decorative, the film's own size. */
+        val railPrint = role(family, FontWeight.Medium, 8, 10, 0.04.em)
+        val caption = role(family, FontWeight.Normal, 13, 18)
+        val body = role(family, FontWeight.Normal, 15, 22)
+        val key = role(family, FontWeight.SemiBold, 16, 20)
+        val heading = role(family, FontWeight.SemiBold, 20, 26)
+        val zTitle = role(brandFamily, FontWeight.Black, 20, 24)
+        val zScreen = role(brandFamily, FontWeight.Black, 28, 32)
+        /** A screen's title on a phone on its side, a step less tall. */
+        val zScreenWide = role(brandFamily, FontWeight.Black, 26, 30)
+        val zFigure = role(brandFamily, FontWeight.Black, 56, 56, (-0.02).em, figures)
+        /** "ONI" alone, and its compact form. */
+        val mark = role(brandFamily, FontWeight.Black, 72, 72, (-2).sp)
+        val markCompact = role(brandFamily, FontWeight.Black, 40, 40, (-1.5).sp)
+
+        /** Figures among words: a value beside its label, a share on a tag, the carousel's lit value a size up. */
+        val figure = role(family, FontWeight.Medium, 15, 22, features = figures)
+        val microFigure = role(family, FontWeight.Medium, 11, 14, features = figures)
+        val headingLit = role(family, FontWeight.SemiBold, 21, 26, features = figures)
+
+        val words = listOf(micro, print, railPrint, caption, body, key, heading, zTitle, zScreen, zScreenWide, mark, markCompact)
+        val numbers = listOf(figure, microFigure, headingLit, zFigure)
+        val all = words + numbers
+
+        /** The air between capitals, which set tight read cramped; the tagline's, a breath. */
+        val capsTrack = 2.sp
+        val taglineTrack = 0.4.sp
+        /** A word's weight when it stands out from its role's regular. */
+        val emphasis = FontWeight.Medium
+
+        /** The system's font scale a role follows up to: words to 1.3; a big figure, the mark and the rail print not at all. */
+        const val maxScale = 1.3f
+        const val figureMaxScale = 1f
+
+        /** The scale `style` stops growing at. */
+        fun maxScaleOf(style: TextStyle): Float =
+            if (style == zFigure || style == mark || style == markCompact || style == railPrint) figureMaxScale else maxScale
+
+        /** `style` at `fontScale`, its sizes divided back so it grows no further than `max` times. */
+        fun clamp(style: TextStyle, fontScale: Float, max: Float = maxScaleOf(style)): TextStyle {
+            if (fontScale <= max) return style
+            val by = fontScale / max
+            return style.copy(
+                fontSize = style.fontSize / by,
+                lineHeight = style.lineHeight / by,
+                letterSpacing = if (style.letterSpacing.isSp) style.letterSpacing / by else style.letterSpacing,
+            )
+        }
+
+        /** `style` at the screen's font scale, no more than its role lets it grow. */
+        @Composable
+        @ReadOnlyComposable
+        fun clamped(style: TextStyle, max: Float = maxScaleOf(style)): TextStyle = clamp(style, LocalDensity.current.fontScale, max)
+
+        private fun role(
+            face: FontFamily,
+            weight: FontWeight,
+            size: Int,
+            line: Int,
+            tracking: TextUnit = TextUnit.Unspecified,
+            features: String? = null,
+        ) = TextStyle(
+            fontFamily = face,
+            fontWeight = weight,
+            fontSize = size.sp,
+            lineHeight = line.sp,
+            letterSpacing = tracking,
+            fontFeatureSettings = features,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        )
     }
 
     /** Opacities of a state, never of a colour. */
@@ -211,6 +282,8 @@ object DS {
         const val sweepMs = 1200f
         const val riseMs = 120f
         const val grabMs = 220f
+        /** A stand-in giving way to what it stood for: a value's ink as it leaves or reaches its rest. */
+        const val handoverMs = 160
         /** A screen coming in, from this share of its size, and the one it leaves fading. */
         const val screenMs = 320
         const val screenOutMs = 180
@@ -240,9 +313,6 @@ object DS {
         /** A key's glyph to its word. */
         val iconGap = Space.xs
         val smallIcon = phone(Studio.Layout.icon)
-        val label = Type.label
-        val legend = Type.chip
-        val weight = Type.strong
         val lamp = phone(Studio.Sliders.lamp)
         /** A keycap's socket ring, lit top wall and foot, and how far a press sinks it. */
         val ring = Studio.Keys.keyRing.dp
@@ -408,6 +478,11 @@ object DS {
     }
 
     /** A value that opens a picker, in a control's well. */
+    /** A readout's lean, a word's space from its value. */
+    object FigureStyle {
+        val lean = Space.xs
+    }
+
     object ValueRowStyle {
         val height = Touch.target
         val padding = Space.m
@@ -557,9 +632,6 @@ object DS {
         /** A frame's negative growing in as it lands. */
         const val landMs = 420
         const val landFrom = 0.85f
-        /** The count, in the title face, and how high its figures slide as one turns. */
-        val count = 64.sp
-        val countLine = 64.sp
         /** The beam sweeping the window while a frame is read: its glow, its line and one sweep's time. */
         val beamGlow = 36.dp
         val beamLine = 2.dp
@@ -596,7 +668,6 @@ object DS {
         const val shrink = 0.035f
         const val shrinkFloor = 0.82f
         const val camera = 24f
-        val blockTrack = 2.sp
         /** The whole track in this share of the photo's width at speed; slow, a fifth of that, in finger speed dp per ms. */
         const val reach = 1.1f
         const val fine = 0.2f
@@ -637,9 +708,6 @@ object DS {
 
     /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */
     object HomeStyle {
-        val mark = 72.sp
-        val markLine = 72.sp
-        val markTrack = (-2).sp
         val top = Rhythm.head
         /** The last cover's air above the screen's foot, the mark's and the rolls' heading's to what follows them. */
         val foot = Rhythm.keyFoot
@@ -680,7 +748,6 @@ object DS {
     object ScannerStyle {
         val keyHeight = Tokens.Scanner.keyHeight
         val wideKey = Tokens.Scanner.wideKeyWidth
-        val legend = Tokens.Scanner.keyLegendSize.value.sp
         val keyPadding = Tokens.Scanner.keyPaddingH
         val keyRadius = Corner.tile
         val keyGap = Space.xxs
@@ -703,11 +770,7 @@ object DS {
         val glass = Studio.Palette.screen
         val lcdInk = Studio.Sliders.lcdInk
         val screen = Tokens.Control.mainHistogramHeight
-        val screenLabel = Studio.Prepare.crtLabelSize.sp
-        val screenValue = Tokens.Scanner.screenValueSize.value.sp
         val scanlinePitch = Studio.Prepare.scanlinePitch.dp
         val scanline = Studio.Prepare.scanline
-        val valueWeight = FontWeight.Bold
-        val labelWeight = FontWeight.Medium
     }
 }

@@ -45,7 +45,7 @@ object Icons {
             "C21.1237 21 21.8475 19.7882 21.3094 18.7889L13.3184 3.94852C12.7525 2.89758 11.2455 2.89649 10.678 3.94661Z",
     )
 
-    /** The bar's BACK, and EXPORT's glyph. */
+    /** The bar's Back, and Export's glyph. */
     val arrowLeft = trinil(24f, 1.5f, "M2.25 12L9 18.75M2.25 12L9 5.25M2.25 12H21.75")
     val share = trinil(
         24f, 1.5f,
