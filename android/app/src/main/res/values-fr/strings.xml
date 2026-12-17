@@ -56,4 +56,5 @@
     </plurals>
     <string name="export_stopped">Arrêté : %1$d écrit(s) dans</string>
     <string name="last_run_ended">Le système a arrêté ONI lors de la dernière utilisation (%1$s : %2$s, signal %3$d, %4$d Mo utilisés).</string>
+    <string name="working">Travail sur la pellicule…</string>
 </resources>

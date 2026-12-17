@@ -286,7 +286,7 @@ private fun Strip(m: RollModel) {
             LaunchedEffect(i) { m.load(i) }
             val tile = m.tiles[i]
             val ring = if (i == open) Modifier.border(DS.StripStyle.ring, DS.Colour.accent) else Modifier
-            Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).clickable { if (i != open) m.open(i) }.then(ring)) {
+            Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).clickable { if (i != open && roll.prepared[i]) m.open(i) }.then(ring)) {
                 if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
             }

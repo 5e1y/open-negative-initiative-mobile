@@ -84,7 +84,13 @@ class MainActivity : ComponentActivity() {
             val long = roll.step == Step.PREPARING || roll.exporting
             DisposableEffect(long) {
                 view.keepScreenOn = long
-                onDispose { view.keepScreenOn = false }
+                // A process whose screen is away is cached, then frozen ten seconds on: a foreground service keeps it running.
+                val service = Intent(this@MainActivity, WorkingService::class.java)
+                if (long) startForegroundService(service)
+                onDispose {
+                    view.keepScreenOn = false
+                    stopService(service)
+                }
             }
             BackHandler(roll.step != Step.HOME) {
                 when (roll.step) {

@@ -50,6 +50,9 @@ private const val TILE = 256
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
 
+/** One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. */
+private fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
+
 fun Picture.bitmap(): ImageBitmap {
     val b = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
     b.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
@@ -62,8 +65,8 @@ fun Picture.bitmap(): ImageBitmap {
  * read back from the engine.
  */
 class RollModel(app: Application) : AndroidViewModel(app) {
-    private val work = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    private val strip = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val work = engineThread("oni-work")
+    private val strip = engineThread("oni-strip")
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
     @Volatile private var engine: Core? = null
 
@@ -315,7 +318,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
         call { it.openRoll(path) }?.let { roll = it }
         tiles.clear()
-        open(firstPhoto())
+        // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
+        open(roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto())
     }
 
     fun stop() {
@@ -331,6 +335,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val p = call { it.openPhoto(index.toUInt()) }
         if (p == null) {
             waiting = null
+            // A refused open leaves no photo behind it: the progress screen is not the place to stay.
+            if (step == Step.PREPARING) step = if (photo != null) Step.EDITOR else Step.HOME
             return@launch
         }
         photo = p
