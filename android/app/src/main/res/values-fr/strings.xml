@@ -25,6 +25,11 @@
     <string name="window_title">Fenêtre de mesure</string>
     <string name="window_note">Posez la fenêtre sur l\'image seule, à l\'intérieur des bords du cadre : chaque photo du rouleau est mesurée dedans.</string>
     <string name="prepare_roll">PRÉPARER LE ROULEAU</string>
+    <string name="prep_head">Préparation · %1$s</string>
+    <string name="prep_reading">Lecture du rouleau…</string>
+    <string name="prep_left">environ %1$d s restantes</string>
+    <string name="prep_writing">Écriture des réglages…</string>
+    <string name="prep_flat">FF</string>
     <string name="preparing">Préparation du rouleau… %1$d sur %2$d</string>
     <string name="stop">Arrêter</string>
     <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau : appuyez sur la touche, puis touchez le film nu sur la photo.</string>

@@ -26,6 +26,11 @@
     <string name="window_title">Measuring Window</string>
     <string name="window_note">Lay the window over the image alone, inside the frame\'s edges: every photo of the roll is measured inside it.</string>
     <string name="prepare_roll">PREPARE ROLL</string>
+    <string name="prep_head">Preparing · %1$s</string>
+    <string name="prep_reading">Reading the roll…</string>
+    <string name="prep_left">about %1$d s left</string>
+    <string name="prep_writing">Writing the sidecars…</string>
+    <string name="prep_flat">FF</string>
     <string name="preparing">Preparing the roll… %1$d of %2$d</string>
     <string name="stop">Stop</string>
     <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then touch bare film on the photo.</string>

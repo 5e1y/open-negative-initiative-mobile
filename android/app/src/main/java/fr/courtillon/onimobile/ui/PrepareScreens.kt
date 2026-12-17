@@ -270,22 +270,3 @@ private fun dragged(r: Window, grip: Grip, dx: Double, dy: Double): Window {
     return Window(left, top, right - left, bottom - top)
 }
 
-/** The roll measured: the count so far, and Stop. */
-@Composable
-fun PreparingStep(m: RollModel) {
-    val p = m.progress
-    Column(Modifier.fillMaxSize()) {
-        StepTitle(stringResource(R.string.prepare_title), 2)
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = DS.Touch.edge),
-            verticalArrangement = Arrangement.spacedBy(DS.Space.s, Alignment.CenterVertically),
-        ) {
-            Label(m.roll?.name ?: "", role = TextRole.SECTION, wrap = true)
-            Label(stringResource(R.string.preparing, p?.done?.toInt() ?: 0, p?.total?.toInt() ?: 0), tone = Tone.SECONDARY)
-            Progress(p?.takeIf { it.total > 0u }?.let { it.done.toFloat() / it.total.toFloat() }, Modifier.fillMaxWidth())
-        }
-        Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
-            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
-        }
-    }
-}

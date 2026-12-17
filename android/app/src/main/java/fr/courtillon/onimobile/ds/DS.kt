@@ -296,6 +296,46 @@ object DS {
         const val shade = 0.55f
     }
 
+    /**
+     * The roll as Prepare reads it: a strip of film, its base, its perforations and its edge print, each frame's
+     * negative landing in it as it is measured, the last one large under the measuring window's beam.
+     */
+    object FilmStyle {
+        /** A colour negative's base under the panel's light: its orange mask, deep; a black and white base's grey. */
+        val base = Color(0xFF24160C)
+        val monoBase = Color(0xFF1E1E1E)
+        /** The edge print, Kodak's amber on a colour base, light grey on a black and white one. */
+        val edgeInk = Color(0xFFE3A257)
+        val monoEdgeInk = Color(0xFFA8A8A8)
+        val hole = Studio.Palette.canvas
+        val frameWidth = 108.dp
+        val frameHeight = 72.dp
+        val frameGap = 6.dp
+        val frameRadius = 2.dp
+        /** The band each side the perforations run in, a hole's size and the pitch between two. */
+        val rail = 14.dp
+        val holeWidth = 7.dp
+        val holeHeight = 8.dp
+        val holeRadius = 2.dp
+        val holePitch = 13.dp
+        /** A frame left out of the roll's measure is shown at this share. */
+        const val unvoted = 0.55f
+        /** A frame's negative growing in as it lands. */
+        const val landMs = 420
+        const val landFrom = 0.85f
+        /** The count, in the title face, and how high its figures slide as one turns. */
+        val count = 64.sp
+        val countLine = 64.sp
+        /** The beam sweeping the window while a frame is read: its glow, its line and one sweep's time. */
+        val beamGlow = 36.dp
+        val beamLine = 2.dp
+        const val beamMs = 1600
+        const val beamGlowInk = 0.45f
+        /** The light table under the negative, its glow reaching this far past the frame at this share of white. */
+        val tableGlow = 28.dp
+        const val tableInk = 0.28f
+    }
+
     /** A word over the photo: `marks::tag`, on black at 60 %. */
     object TagStyle {
         val fill = Color(0x99000000)

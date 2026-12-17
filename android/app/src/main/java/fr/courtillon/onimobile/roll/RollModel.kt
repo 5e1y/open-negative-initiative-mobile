@@ -13,6 +13,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -65,6 +66,9 @@ fun Picture.bitmap(): ImageBitmap {
     return b.asImageBitmap()
 }
 
+/** A frame Prepare has measured: its photo, its negative as read, and whether it voted for the roll's reference. */
+data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
+
 /** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
 private object Engines {
     @Volatile var core: Core? = null
@@ -99,6 +103,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var flat by mutableStateOf<Int?>(null)
     var shown by mutableStateOf(0)
     var frame by mutableStateOf<ImageBitmap?>(null)
+    /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
+    val measured = mutableStateListOf<Shown>()
+    /** When the running Prepare began, on the clock that never jumps. */
+    var prepareBegan by mutableStateOf(0L)
     var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
 
     var photo by mutableStateOf<Photo?>(null)
@@ -371,12 +379,17 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun prepare() = viewModelScope.launch {
         val chosen = stock ?: return@launch
+        measured.clear()
+        prepareBegan = SystemClock.elapsedRealtime()
         step = Step.PREPARING
         val watch = launch {
             while (isActive) {
                 // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
                 progress = withContext(Dispatchers.Default) { engine?.progress() }
-                delay(250)
+                val since = measured.size.toUInt()
+                val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
+                if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+                delay(150)
             }
         }
         val written = call { it.prepare(film, chosen, window) }

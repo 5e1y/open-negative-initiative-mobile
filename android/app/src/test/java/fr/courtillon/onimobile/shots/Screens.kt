@@ -135,6 +135,24 @@ fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBit
     return b.asImageBitmap()
 }
 
+/** A colour negative as the measure reads it: the scene inverted under the orange mask, a little different per frame. */
+fun negative(w: Int, h: Int, seed: Int): ImageBitmap {
+    val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    for (y in 0 until h) {
+        val t = y.toFloat() / h
+        val row = IntArray(w) { x ->
+            val subject = y > h * 0.62f && x in (w * (0.25f + 0.05f * seed % 3)).toInt() until (w * 0.5f).toInt()
+            val light = if (subject) 0.15f else 0.75f - 0.4f * t + 0.03f * (seed % 4)
+            val r = (230 - 90 * light).toInt().coerceIn(0, 255)
+            val g = (170 - 110 * light).toInt().coerceIn(0, 255)
+            val bl = (120 - 100 * light).toInt().coerceIn(0, 255)
+            (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
+        }
+        b.setPixels(row, 0, w, 0, y, w, 1)
+    }
+    return b.asImageBitmap()
+}
+
 /** The roll on the screens: 24 frames, its flat-field last. */
 val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 

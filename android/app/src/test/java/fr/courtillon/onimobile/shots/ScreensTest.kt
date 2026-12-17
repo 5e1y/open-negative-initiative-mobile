@@ -76,6 +76,9 @@ class ScreensTest {
     @Test
     fun preparing() {
         m.step = Step.PREPARING
+        m.prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
+        // Nine frames measured, their negatives orange under the mask, the seventh left out of the roll's vote.
+        for (i in 0 until 9) m.measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
         m.progress = Progress(9u, 24u, true, Stage.WAITING)
         paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m) } }
     }

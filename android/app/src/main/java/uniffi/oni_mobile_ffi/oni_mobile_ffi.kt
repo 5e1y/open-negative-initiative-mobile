@@ -666,6 +666,8 @@ internal object IntegrityCheckingUniffiLib {
     }
     external fun uniffi_oni_mobile_ffi_checksum_method_core_flush(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_measured(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_progress(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stop(
@@ -778,6 +780,8 @@ external fun uniffi_oni_mobile_ffi_fn_free_core(`handle`: Long,uniffi_out_err: U
 external fun uniffi_oni_mobile_ffi_fn_constructor_core_new(`support`: RustBuffer.ByValue,`caches`: RustBuffer.ByValue,`language`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 external fun uniffi_oni_mobile_ffi_fn_method_core_flush(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_measured(`ptr`: Long,`since`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_progress(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -981,6 +985,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_flush() != 8874) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measured() != 32927) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_progress() != 1508) {
@@ -1621,6 +1628,11 @@ public interface CoreInterface {
     fun `flush`(): kotlin.String?
     
     /**
+     * The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.
+     */
+    fun `measured`(`since`: kotlin.UInt): List<Measured>
+    
+    /**
      * How far Prepare or an export has gone.
      */
     fun `progress`(): Progress
@@ -1931,6 +1943,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_flush(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.
+     */override fun `measured`(`since`: kotlin.UInt): List<Measured> {
+            return FfiConverterSequenceTypeMeasured.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_measured(
+        it,
+        FfiConverterUInt.lower(`since`),_status)
 }
     }
     )
@@ -2831,6 +2859,52 @@ public object FfiConverterTypeKey: FfiConverterRustBuffer<Key> {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`label`, buf)
             FfiConverterBoolean.write(value.`pressed`, buf)
+    }
+}
+
+
+
+/**
+ * A frame Prepare has measured: its photo, its negative as the measure read it, and whether it voted for the roll.
+ */
+data class Measured (
+    var `photo`: kotlin.UInt
+    , 
+    var `negative`: Picture?
+    , 
+    var `voted`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMeasured: FfiConverterRustBuffer<Measured> {
+    override fun read(buf: ByteBuffer): Measured {
+        return Measured(
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalTypePicture.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Measured) = (
+            FfiConverterUInt.allocationSize(value.`photo`) +
+            FfiConverterOptionalTypePicture.allocationSize(value.`negative`) +
+            FfiConverterBoolean.allocationSize(value.`voted`)
+    )
+
+    override fun write(value: Measured, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`photo`, buf)
+            FfiConverterOptionalTypePicture.write(value.`negative`, buf)
+            FfiConverterBoolean.write(value.`voted`, buf)
     }
 }
 
@@ -3831,6 +3905,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypePicture: FfiConverterRustBuffer<Picture?> {
+    override fun read(buf: ByteBuffer): Picture? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePicture.read(buf)
+    }
+
+    override fun allocationSize(value: Picture?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePicture.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Picture?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePicture.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeInk: FfiConverterRustBuffer<Ink?> {
     override fun read(buf: ByteBuffer): Ink? {
         if (buf.get().toInt() == 0) {
@@ -4137,6 +4243,34 @@ public object FfiConverterSequenceTypeKey: FfiConverterRustBuffer<List<Key>> {
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeKey.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeMeasured: FfiConverterRustBuffer<List<Measured>> {
+    override fun read(buf: ByteBuffer): List<Measured> {
+        val len = buf.getInt()
+        return List<Measured>(len) {
+            FfiConverterTypeMeasured.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Measured>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMeasured.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Measured>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMeasured.write(it, buf)
         }
     }
 }

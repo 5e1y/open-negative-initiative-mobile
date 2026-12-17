@@ -1,0 +1,266 @@
+package fr.courtillon.onimobile.ui
+
+import android.os.SystemClock
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.times
+import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.Progress
+import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.measuringWindow
+import fr.courtillon.onimobile.ds.textStyle
+import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Shown
+import kotlinx.coroutines.delay
+import uniffi.oni_mobile_ffi.Film
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * The roll being prepared: the frame just read large under the measuring window, its beam sweeping it while the next is
+ * read; the count turning over, the time left; the roll's strip of film filling with each negative as it is measured.
+ */
+@Composable
+fun PreparingStep(m: RollModel) {
+    val p = m.progress
+    val photos = m.roll?.photos?.size ?: 0
+    val total = p?.total?.toInt()?.takeIf { it > 0 } ?: (photos - if (m.flat != null) 1 else 0)
+    val done = max(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(max(total, 0))
+    val latest = m.measured.lastOrNull()
+    val haptic = LocalHapticFeedback.current
+    // A light tick as each frame lands, so the hand feels the roll go by.
+    LaunchedEffect(m.measured.size) { if (m.measured.isNotEmpty()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(500)
+            now = SystemClock.elapsedRealtime()
+        }
+    }
+    val spent = (now - m.prepareBegan) / 1000f
+    val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+            Label(stringResource(R.string.prep_head, stock), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(DS.Touch.edge), contentAlignment = Alignment.Center) {
+            // Until the first frame lands, the frame the window was laid on stands in.
+            Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m)
+        }
+        val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
+        Label(name, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), role = TextRole.VALUE, tone = Tone.SECONDARY, centred = true)
+        Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), verticalAlignment = Alignment.Bottom) {
+            Count(done)
+            Label(" / $total", Modifier.padding(bottom = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+            Box(Modifier.weight(1f))
+            Column(Modifier.padding(bottom = DS.Space.s), horizontalAlignment = Alignment.End) {
+                Label(if (total > 0) "${(100f * done / total).roundToInt()} %" else "", role = TextRole.SECTION)
+                val said = when {
+                    done == 0 -> stringResource(R.string.prep_reading)
+                    done >= total -> stringResource(R.string.prep_writing)
+                    else -> stringResource(R.string.prep_left, max(1, (spent / done * (total - done)).roundToInt()))
+                }
+                Label(said, role = TextRole.VALUE, tone = Tone.SECONDARY)
+            }
+        }
+        Progress(if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s))
+        Strip(m, photos, latest)
+        Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
+            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+        }
+    }
+}
+
+/** The count in the title face, each new figure sliding up over the last. */
+@Composable
+private fun Count(done: Int) {
+    val style = textStyle(TextRole.HEADING).copy(fontSize = DS.FilmStyle.count, lineHeight = DS.FilmStyle.countLine)
+    AnimatedContent(
+        done,
+        transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
+        label = "count",
+    ) { n -> BasicText("%02d".format(n), style = style) }
+}
+
+/**
+ * The frame just measured, as its negative was read, the measuring window hatched over it and the beam sweeping the
+ * window, a new frame dissolving over the last.
+ */
+@Composable
+private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel) {
+    val sweep = rememberInfiniteTransition(label = "beam")
+    val beam by sweep.animateFloat(0f, 1f, infiniteRepeatable(tween(DS.FilmStyle.beamMs, easing = LinearEasing), RepeatMode.Reverse), label = "beam")
+    Crossfade(picture to key, label = "hero") { (shown, _) ->
+        if (shown == null) return@Crossfade Progress(null, Modifier.fillMaxWidth(0.5f))
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val density = LocalDensity.current
+            val (bw, bh) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
+            val scale = min(bw / shown.width, bh / shown.height)
+            val (w, h) = shown.width * scale to shown.height * scale
+            val sized = with(density) { Modifier.size(w.toDp(), h.toDp()) }
+            // The negative on a light table: its light spilling softly past the frame.
+            Box(sized.drawBehind {
+                drawIntoCanvas { canvas ->
+                    val paint = android.graphics.Paint().apply {
+                        color = android.graphics.Color.TRANSPARENT
+                        setShadowLayer(DS.FilmStyle.tableGlow.toPx(), 0f, 0f, DS.Colour.white.copy(alpha = DS.FilmStyle.tableInk).toArgb())
+                    }
+                    canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
+                }
+            }) {
+                Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                Canvas(Modifier.fillMaxSize()) {
+                    val r = m.window
+                    val window = Rect(Offset((r.x * w).toFloat(), (r.y * h).toFloat()), Size((r.width * w).toFloat(), (r.height * h).toFloat()))
+                    measuringWindow(Rect(Offset.Zero, size), window)
+                    // The beam: a line with its glow, sweeping the window down and back while the roll is read.
+                    val y = window.top + beam * window.height
+                    val glow = DS.FilmStyle.beamGlow.toPx()
+                    val ink = DS.WindowStyle.ink
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Transparent, ink.copy(alpha = DS.FilmStyle.beamGlowInk), Color.Transparent), y - glow / 2, y + glow / 2),
+                        Offset(window.left, y - glow / 2),
+                        Size(window.width, glow),
+                    )
+                    drawRect(ink, Offset(window.left, y - DS.FilmStyle.beamLine.toPx() / 2), Size(window.width, DS.FilmStyle.beamLine.toPx()))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The roll as a strip of film, perforated along both edges: each frame its number in the edge's print until its
+ * negative lands and grows into its place; the strip runs on to keep the last landed in view.
+ */
+@Composable
+private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
+    val colour = m.film == Film.COLOUR
+    val base = if (colour) DS.FilmStyle.base else DS.FilmStyle.monoBase
+    val edge = if (colour) DS.FilmStyle.edgeInk else DS.FilmStyle.monoEdgeInk
+    val landed = m.measured.associateBy { it.photo }
+    val list = rememberLazyListState()
+    LaunchedEffect(latest?.photo) { latest?.let { list.animateScrollToItem(max(0, it.photo - 1)) } }
+    val s = DS.FilmStyle
+    LazyRow(
+        Modifier.fillMaxWidth().height(s.frameHeight + 2 * s.rail).drawBehind { drawRect(base) },
+        state = list,
+        contentPadding = PaddingValues(horizontal = s.frameGap / 2),
+    ) {
+        items((0 until photos).toList(), key = { it }) { i ->
+            Box(
+                Modifier.width(s.frameWidth + s.frameGap).height(s.frameHeight + 2 * s.rail).drawBehind {
+                    // The perforations, a pitch apart along both rails, the canvas showing through.
+                    val (hw, hh, pitch) = Triple(s.holeWidth.toPx(), s.holeHeight.toPx(), s.holePitch.toPx())
+                    val rail = s.rail.toPx()
+                    var x = (pitch - hw) / 2
+                    while (x + hw <= size.width) {
+                        for (top in listOf((rail - hh) / 2, size.height - rail + (rail - hh) / 2)) {
+                            drawRoundRect(s.hole, Offset(x, top), Size(hw, hh), CornerRadius(s.holeRadius.toPx()))
+                        }
+                        x += pitch
+                    }
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                Frame(landed[i], i, i == m.flat, edge)
+            }
+        }
+    }
+}
+
+/** One frame of the strip: its negative grown in once measured, else its number; the flat-field's marked FF. */
+@Composable
+private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
+    val s = DS.FilmStyle
+    val grown by animateFloatAsState(if (shown != null) 1f else 0f, tween(s.landMs), label = "land")
+    // A frame landing flashes in the window's teal, the flash fading as its negative settles.
+    val flash = if (grown > 0f && grown < 1f) 1f - grown else 0f
+    Box(
+        Modifier.size(s.frameWidth, s.frameHeight).clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(DS.Colour.canvas) }
+            .drawWithContent {
+                drawContent()
+                if (flash > 0f) drawRect(DS.WindowStyle.ink.copy(alpha = flash), style = Stroke(DS.FilmStyle.beamLine.toPx() * 2))
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        val word = if (flat) stringResource(R.string.prep_flat) else "${index + 1}"
+        BasicText(word, Modifier.alpha(1f - grown), style = textStyle(TextRole.VALUE).copy(color = edge))
+        val negative = shown?.negative
+        if (negative != null) {
+            Image(
+                negative,
+                null,
+                Modifier.fillMaxSize().scale(s.landFrom + (1f - s.landFrom) * grown).alpha(grown * if (shown.voted) 1f else s.unvoted),
+                contentScale = ContentScale.Crop,
+            )
+        }
+    }
+}
