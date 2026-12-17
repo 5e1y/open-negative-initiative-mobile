@@ -13,8 +13,8 @@ android {
         minSdk = 29
         targetSdk = 35
         // Rises with every CI run, so a newer APK installs over the last one.
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "4").toInt()
-        versionName = "0.3.1"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "5").toInt()
+        versionName = "0.3.2"
         ndk { abiFilters += "arm64-v8a" }
     }
 
