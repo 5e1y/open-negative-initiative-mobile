@@ -10,15 +10,17 @@ interface over it (UniFFI).
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
   Prepare is full-screen steps (film type, stock and flat-field, then the measuring window); the editor is the photo
   nearly whole and the strip under it (beside it on a phone on its side). Every screen follows the phone's turn,
-  the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on. Negatives alone, colour and
+  the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on; on its
+  side the system's bars hide and the editor's bar becomes a rail down the photo's left, the photo its whole height. Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
 - **Nothing is out of reach, not everything is in view** (owner's call, 2026-12-17): the editor's parameters live on
   the photo, as Snapseed lays them. One finger edits: a vertical drag walks a carousel of every parameter with its
-  value, the column following the finger, and lifts on the one lit, a sideways drag turns it (a slider by the finger's travel, finer when slow, held a
+  value, the column following the finger and gliding on after a flick, shown at once and fading a moment after it rests
+  on a row, which it takes; a sideways drag turns it (a slider by the finger's travel, finer when slow, held a
   moment on its rest; an option, a key or a switch by detents), each detent a tick and laid at once, the photo
-  following under the finger; its control lies at the photo's foot while it turns and a moment after, the photo risen
-  above it (`Core::inset`), as it rises above the panel's sheet. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
+  following under the finger; its control lies over the photo's foot while it turns and a moment after, the photo
+  unmoved. The photo rises above the panel's sheet as it opens (`Core::inset`), no surface made again. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
   Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and docked in
   the strip's place on its side, so every value and key stays a tap away. A hand's sweep through a choice is one undo
   step (`Core::begin_gesture` holds every command until it lifts).

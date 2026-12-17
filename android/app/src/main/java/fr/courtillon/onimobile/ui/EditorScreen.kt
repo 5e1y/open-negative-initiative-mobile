@@ -2,6 +2,8 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -128,6 +130,7 @@ internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sh
     var exporting by remember { mutableStateOf(false) }
     var listing by remember { mutableStateOf(sheet) }
     hand.haptic = LocalHapticFeedback.current
+    hand.scope = rememberCoroutineScope()
     // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
     BackHandler(exporting) { if (!m.exporting) exporting = false }
     BackHandler(listing) { listing = false }
@@ -139,16 +142,19 @@ internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sh
         var sheetTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
         val covered = if (listing && !wide) max(0f, stageFoot - sheetTop) else 0f
         val foot = Modifier.onGloballyPositioned { stageFoot = it.boundsInRoot().bottom }
-        Column(Modifier.fillMaxSize()) {
-            Bar(m, { listing = true }) { exporting = true }
-            // On its side the panel lies in the strip's place, the photo beside it still in the hand.
-            if (wide) Row(Modifier.fillMaxWidth().weight(1f)) {
+        // On its side the bar is a rail down the photo's left and the panel lies in the strip's place, the photo
+        // between them its whole height, still in the hand.
+        if (wide) Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                Rail(m, { listing = !listing }) { exporting = true }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f)
                 if (listing) Docked(m) { listing = false } else Strip(m, vertical = true)
-            } else {
-                Stage(m, hand, foot.fillMaxWidth().weight(1f), covered)
-                Strip(m, vertical = false)
             }
+            if (m.photo?.awaitingBase == true) BaseBand(m)
+        } else Column(Modifier.fillMaxSize()) {
+            Bar(m, { listing = true }) { exporting = true }
+            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered)
+            Strip(m, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
         if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
@@ -159,15 +165,14 @@ internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sh
 /** The photo with what lies over it: the carousel, the turned dial's readout, the zoom, the hint until it is learnt. */
 @Composable
 private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float) {
-    var tall by remember { mutableFloatStateOf(0f) }
-    // The photo rises above what lies over its foot, the turned dial's readout or the panel's sheet.
-    val target = max(covered, if (hand.shown && !hand.listing) tall else 0f)
-    val inset by animateFloatAsState(target, tween(DS.Motion.slideMs.toInt()), label = "inset")
+    // The photo rises above the panel's sheet as it opens.
+    val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
     Surface(modifier, ground = Ground.CANVAS) {
-        Viewer(m, hand, inset, inset == target)
+        Viewer(m, hand, inset, inset == covered)
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
-        if (hand.listing) Carousel(hand, m)
-        Readout(hand, m, Modifier.align(Alignment.BottomCenter)) { tall = it }
+        // The column comes at once under the finger and fades once it has lingered.
+        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
+        Readout(hand, m, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -200,6 +205,29 @@ private fun Bar(m: RollModel, list: () -> Unit, export: () -> Unit) {
             if (spaced) Box(Modifier.width(DS.Space.m))
             Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
         }
+    }
+}
+
+/** The bar down the photo's left on a phone on its side: Back at its top, Export at its foot, the photo's keys between. */
+@Composable
+private fun Rail(m: RollModel, list: () -> Unit, export: () -> Unit) {
+    val p = m.photo
+    Column(
+        Modifier.fillMaxHeight().padding(horizontal = DS.Space.xs, vertical = DS.Space.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+        Box(Modifier.weight(1f))
+        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
+        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+        Box(Modifier.height(DS.DialStyle.railGap))
+        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
+        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+        Box(Modifier.height(DS.DialStyle.railGap))
+        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+        Box(Modifier.weight(1f))
+        val word = stringResource(R.string.export)
+        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
     }
 }
 

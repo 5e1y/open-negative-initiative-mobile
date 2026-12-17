@@ -359,10 +359,17 @@ object DS {
         /** The share of the track round a rest that holds the knob on it. */
         const val magnet = 0.012f
         const val readoutMs = 1000L
+        /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay and fade. */
+        const val friction = 1f
+        const val flingFloor = 1.5f
+        const val lingerMs = 450L
+        const val fadeMs = 220
         val readoutWidth = 420.dp
         /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
         const val sheetShare = 0.62f
         val sheetSide = 380.dp
+        /** The bar as a rail down the photo's left on a phone on its side. */
+        val railGap = Space.m
     }
 
     object TagStyle {

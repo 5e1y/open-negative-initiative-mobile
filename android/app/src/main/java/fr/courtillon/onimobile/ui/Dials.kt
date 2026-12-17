@@ -42,7 +42,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
@@ -58,7 +57,17 @@ import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Key
@@ -134,6 +143,8 @@ private fun said(d: Dial): String {
 @Stable
 internal class Hand(private val m: RollModel) {
     var haptic: HapticFeedback? = null
+    /** Where the column glides on and lingers once the finger lifts. */
+    var scope: CoroutineScope? = null
     /** The photo's width and the screen's density, in pixels, which the travel is laid against. */
     var width = 1f
     var density = 1f
@@ -153,6 +164,8 @@ internal class Hand(private val m: RollModel) {
 
     private var dial: Dial? = null
     private var start = 0
+    private var from = 0f
+    private var settling: Job? = null
     private var raw = 0f
     private var magnetised = false
 
@@ -165,26 +178,72 @@ internal class Hand(private val m: RollModel) {
 
     private fun tick() = haptic?.performHapticFeedback(HapticFeedbackType.TextHandleMove)
 
+    private val row: Float get() = DS.DialStyle.step.value * density
+    private val last: Float get() = max(0, dials(m).size - 1).toFloat()
+
+    /**
+     * A finger lands: a column still gliding or lingering stops under it, the row lit taken. Whether one was shown, so
+     * a tap on it only puts it away.
+     */
+    fun hold(): Boolean {
+        settling?.cancel()
+        settling = null
+        if (listing) dials(m).getOrNull(at.roundToInt())?.let { m.pick(it.id) }
+        return listing
+    }
+
+    /** The column shown at once, on the dial the hand turns, or carried on from where it stands. */
     fun list() {
-        val all = dials(m)
-        start = current(all)
-        at = start.toFloat()
+        if (!listing) {
+            at = current(dials(m)).toFloat()
+            tick()
+        }
+        from = at
         listing = true
         shown = false
-        tick()
     }
 
     /** The column follows the finger: dragged down, it brings the rows above under the light. */
     fun walk(dy: Float) {
-        val n = dials(m).size
         val was = at.roundToInt()
-        at = (start - dy / (DS.DialStyle.step.value * density)).coerceIn(0f, max(0, n - 1).toFloat())
+        at = (from - dy / row).coerceIn(0f, last)
         if (at.roundToInt() != was) tick()
     }
 
-    fun chosen() {
-        val all = dials(m)
-        all.getOrNull(at.roundToInt())?.let { m.pick(it.id) }
+    /**
+     * The finger lifts at `velocity` pixels a second downwards: a flick glides the column on and slows it, each row
+     * passed ticking, then it rests on a row, takes it, lingers a moment and fades.
+     */
+    fun chosen(velocity: Float) {
+        val scope = scope ?: return close()
+        settling?.cancel()
+        settling = scope.launch {
+            val st = DS.DialStyle
+            val rows = -velocity / row
+            if (abs(rows) > st.flingFloor) {
+                var passed = at.roundToInt()
+                AnimationState(at, rows).animateDecay(exponentialDecay(st.friction)) {
+                    at = value.coerceIn(0f, last)
+                    if (at.roundToInt() != passed) {
+                        passed = at.roundToInt()
+                        tick()
+                    }
+                    if (value != at) cancelAnimation()
+                }
+            }
+            animate(at, at.roundToInt().toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> at = v }
+            dials(m).getOrNull(at.roundToInt())?.let { m.pick(it.id) }
+            m.learnt()
+            delay(st.lingerMs)
+            close()
+        }
+    }
+
+    /** The column put away, the dial it took said a moment at the photo's foot. */
+    fun close() {
+        settling = null
+        if (!listing) return
+        dials(m).getOrNull(at.roundToInt())?.let { m.pick(it.id) }
         listing = false
         shown = true
         lifted++
@@ -192,6 +251,8 @@ internal class Hand(private val m: RollModel) {
     }
 
     fun grab() {
+        // A sideways drag over the lingering column turns the row it lit.
+        if (listing) close()
         val all = dials(m)
         val d = all.getOrNull(current(all)) ?: return
         dial = d
@@ -307,6 +368,9 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
         hand.width = size.width.toFloat()
         hand.density = density
         val down = awaitFirstDown(requireUnconsumed = false)
+        val stopped = hand.hold()
+        val tracker = VelocityTracker()
+        tracker.addPosition(down.uptimeMillis, down.position)
         // Undecided, walking, turning, framing.
         var mode = 0
         var travel = Offset.Zero
@@ -315,7 +379,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
             val event = awaitPointerEvent()
             if (event.changes.count { it.pressed } > 1 && mode != 3) {
                 when (mode) {
-                    1 -> hand.chosen()
+                    1 -> hand.chosen(0f)
                     2 -> hand.lift()
                 }
                 mode = 3
@@ -331,6 +395,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
             }
             val c = event.changes.firstOrNull { it.id == down.id } ?: break
             val d = c.positionChange()
+            tracker.addPosition(c.uptimeMillis, c.position)
             travel += d
             val ms = c.uptimeMillis - last
             last = c.uptimeMillis
@@ -351,7 +416,8 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
             }
         } while (event.changes.any { it.pressed })
         when (mode) {
-            1 -> hand.chosen()
+            0 -> if (stopped) hand.close()
+            1 -> hand.chosen(tracker.calculateVelocity().y)
             2 -> hand.lift()
             3 -> pinched()
         }
@@ -407,12 +473,11 @@ internal fun Carousel(hand: Hand, m: RollModel) {
 }
 
 /**
- * The turned dial laid at the foot of the photo, which rises above it while it shows (`tall`, its height in pixels):
- * its name, its value and its own control, which a finger may take too (a double tap rests a slider). It fades a
- * moment after the hand lifts.
+ * The turned dial laid over the photo's foot: its name, its value and its own control, which a finger may take too (a
+ * double tap rests a slider). It fades a moment after the hand lifts.
  */
 @Composable
-internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier, tall: (Float) -> Unit) {
+internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
     LaunchedEffect(hand.lifted) {
         if (hand.turning) return@LaunchedEffect
         delay(DS.DialStyle.readoutMs)
@@ -424,7 +489,6 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier, tall: (Float)
         if (d == null) return@AnimatedVisibility
         Box(
             Modifier
-                .onSizeChanged { tall(it.height.toFloat()) }
                 .widthIn(max = DS.DialStyle.readoutWidth)
                 .fillMaxWidth()
                 .padding(DS.Space.s)
