@@ -175,7 +175,7 @@ fun negative(w: Int, h: Int, seed: Int): ImageBitmap {
 /** The roll on the screens: 24 frames, its flat-field last. */
 val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 
-fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "portra400")
+fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "portra400", "Portra 400")
 
 /** Three rolls opened before, as folders that exist: the home screen lists only folders still there. */
 fun rollFolders(): List<String> {
@@ -193,7 +193,7 @@ fun brands() = listOf(
 )
 
 private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false) =
-    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, keys, lits[id] ?: Lit.Level, null)
+    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, null, keys, lits[id] ?: Lit.Level, null, position != 0.5f)
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */
 private val lits = mapOf(
@@ -208,14 +208,17 @@ private val lits = mapOf(
 fun blocks(french: Boolean): List<Block> {
     fun t(fr: String, en: String) = if (french) fr else en
     // A readout as the engine sets it in each language: its decimal mark, and a percent spaced in French.
-    fun r(value: String, unit: String = "", lean: String? = null) =
-        Readout(lean, if (french) value.replace('.', ',') else value, unit, unit.isNotEmpty() && (unit != "%" || french))
+    fun r(value: String, unit: String = "", lean: String? = null): Readout {
+        val shown = if (french) value.replace('.', ',') else value
+        return Readout(lean, shown, unit, unit.isNotEmpty() && (unit != "%" || french), shown, shown.all { it == '0' || it == '.' || it == ',' })
+    }
     val rollTab = t("Pellicule", "Roll")
     val colourTab = t("Couleur", "Colour")
     return listOf(
         Block(
             rollTab,
             t("Filtration", "Filtration"),
+            t("FILTRATION", "FILTRATION"),
             listOf(
                 slider("filtration.red", t("Rouge ↔ Cyan", "Red ↔ Cyan"), 0.56f, r("+0.06", "EV")),
                 slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.47f, r("−0.03", "EV")),
@@ -225,13 +228,17 @@ fun blocks(french: Boolean): List<Block> {
         Block(
             rollTab,
             t("Conversion", "Conversion"),
+            t("CONVERSION", "CONVERSION"),
             listOf(
-                Control.Switch("camera_matrix", t("Matrice couleur de l'appareil", "Camera colour matrix"), true, false),
+                Control.Switch("camera_matrix", t("Matrice couleur de l'appareil", "Camera colour matrix"), true, false, null, true, false),
                 Control.Choice(
                     "profile",
                     t("Profil de sortie", "Output profile"),
                     listOf(Entry("standard", t("Standard", "Standard"), ""), Entry("soft", t("Doux", "Soft"), ""), Entry("punchy", t("Contrasté", "Punchy"), "")),
                     "standard",
+                    false,
+                    null,
+                    true,
                     false,
                 ),
             ),
@@ -239,17 +246,19 @@ fun blocks(french: Boolean): List<Block> {
         Block(
             colourTab,
             t("Couleur", "Colour"),
+            t("COULEUR", "COLOUR"),
             listOf(
                 Control.Keys(
                     "balance",
                     t("Balance", "Balance"),
                     listOf(
-                        Key("original", t("Original", "Original"), false),
-                        Key("neutral", t("Neutre", "Neutral"), true),
-                        Key("soft", t("Doux", "Soft"), false),
-                        Key("warm", t("Chaud", "Warm"), false),
-                        Key("cool", t("Froid", "Cool"), false),
+                        Key("original", t("Original", "Original"), false, false),
+                        Key("neutral", t("Neutre", "Neutral"), true, false),
+                        Key("soft", t("Doux", "Soft"), false, false),
+                        Key("warm", t("Chaud", "Warm"), false, false),
+                        Key("cool", t("Froid", "Cool"), false, false),
                     ),
+                    false,
                 ),
                 slider("temperature", t("Température", "Temperature"), 0.38f, r("−0.48", lean = t("Froid", "Cool"))),
                 slider("tint", t("Teinte", "Tint"), 0.53f, r("+0.06", lean = t("Magenta", "Magenta"))),
@@ -259,8 +268,9 @@ fun blocks(french: Boolean): List<Block> {
         Block(
             colourTab,
             t("Lumière", "Lighting"),
+            t("LUMIÈRE", "LIGHTING"),
             listOf(
-                slider("exposure", t("Exposition", "Exposure"), 0.58f, r("+0.35", "EV"), listOf(Key("auto_exposure", t("Auto", "Auto"), true))),
+                slider("exposure", t("Exposition", "Exposure"), 0.58f, r("+0.35", "EV"), listOf(Key("auto_exposure", t("Auto", "Auto"), true, false))),
                 slider("contrast", t("Contraste", "Contrast"), 0.55f, r("+10", "%")),
                 slider("highlights", t("Hautes lumières", "Highlights"), 0.32f, r("−36", "%")),
                 slider("shadows", t("Ombres", "Shadows"), 0.66f, r("+32", "%")),
@@ -307,12 +317,14 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
 fun done() = Dispatchers.resetMain()
 
 /** The export sheet's states. */
-fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING)
+fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING, at = 4u)
 
 fun exportedRoll() = Exported(
     folder = "/storage/emulated/0/DCIM/2024-11 Portra 400/exports",
     files = frames.dropLast(1).map { it.replace(".CR3", ".jpg") },
+    photos = frames.dropLast(1).indices.map { it.toUInt() },
     stopped = false,
+    failure = null,
     seconds = listOf(38.2, 61.7, 12.4, 3.1),
     total = 74.9,
 )

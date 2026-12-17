@@ -676,11 +676,17 @@ internal object IntegrityCheckingUniffiLib {
         uniffiCheckContractApiVersion(this)
         uniffiCheckApiChecksums(this)
     }
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_commit(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_exported(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_flush(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_measured(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_progress(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_language(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stop(
     ): Int
@@ -702,19 +708,27 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_rest_slider(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_rested(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_slider(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_switch(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_undo(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_default_stock(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_export_record(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_frames(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror(
     ): Int
@@ -728,11 +742,19 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_probe_base(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_refusal(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_render(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_render_without(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
     ): Int
@@ -748,6 +770,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_compare(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_compare_without(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_detach(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_displayed(
@@ -756,6 +780,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_inset(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_mat(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_screen_info(
@@ -763,6 +791,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_view(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_settle(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_split(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom(
     ): Int
@@ -805,12 +835,18 @@ external fun uniffi_oni_mobile_ffi_fn_free_core(`handle`: Long,uniffi_out_err: U
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_constructor_core_new(`support`: RustBuffer.ByValue,`caches`: RustBuffer.ByValue,`language`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+external fun uniffi_oni_mobile_ffi_fn_method_core_commit(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_exported(`ptr`: Long,`since`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_flush(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_measured(`ptr`: Long,`since`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_progress(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_language(`ptr`: Long,`language`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_stop(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_trim(`ptr`: Long,`deep`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -831,19 +867,27 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_reset(`ptr`: Long,uniffi_out_e
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_rest_slider(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_rested(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_slider(`ptr`: Long,`id`: RustBuffer.ByValue,`position`: Float,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_switch(`ptr`: Long,`id`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_undo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_awaiting(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_default_stock(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: RustBuffer.ByValue,`jpeg`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_export_record(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_frames(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_mirror(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -857,11 +901,19 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_pick_base(`ptr`: Long,`x`: Dou
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: RustBuffer.ByValue,`stock`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_picture(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_probe_base(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_ready_export(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_refusal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_render(`ptr`: Long,`side`: Int,`compare`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_render_without(`ptr`: Long,`side`: Int,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -877,6 +929,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_attach(`ptr`: Long,`window`: L
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_compare(`ptr`: Long,`t`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_compare_without(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_oni_mobile_ffi_fn_method_core_detach(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_displayed(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -885,6 +939,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_gesture(`ptr`: Long,`zoom`: Do
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_inset(`ptr`: Long,`edge`: RustBuffer.ByValue,`amount`: Double,`settled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,`y`: Double,`magnify`: Double,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_mat(`ptr`: Long,`mat`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_on_photo(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_screen_info(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -892,6 +950,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_screen_info(`ptr`: Long,uniffi
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_view(`ptr`: Long,`scale`: RustBuffer.ByValue,`cx`: Double,`cy`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_settle(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_split(`ptr`: Long,`seam`: RustBuffer.ByValue,`after`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_toggle_zoom(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -1020,6 +1080,12 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_commit() != 28036) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_exported() != 61029) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_flush() != 8874) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1027,6 +1093,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_progress() != 1508) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_language() != 355) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stop() != 56279) {
@@ -1059,6 +1128,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest_slider() != 35344) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rested() != 55451) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_slider() != 21059) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1068,16 +1140,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 10397) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_awaiting() != 38550) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_default_stock() != 59004) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 34695) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export_record() != 41460) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_extent() != 48899) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes() != 21577) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frames() != 30148) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 15769) {
@@ -1098,13 +1179,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 46757) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure() != 16078) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture() != 37396) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_probe_base() != 51008) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 65377) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_refusal() != 65337) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render() != 33295) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render_without() != 65453) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 1195) {
@@ -1128,6 +1221,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_compare() != 24498) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_compare_without() != 26653) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_detach() != 19968) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1140,6 +1236,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_inset() != 2313) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loupe() != 40082) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mat() != 25936) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_on_photo() != 17587) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1150,6 +1252,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_settle() != 63438) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_split() != 64728) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom() != 28394) {
@@ -1367,6 +1472,33 @@ private class JavaLangRefCleanable(
 /**
  * @suppress
  */
+public object FfiConverterUByte: FfiConverter<UByte, Byte> {
+    override fun lift(value: Byte): UByte {
+        return value.toUByte()
+    }
+
+    fun lift(value: Int): UByte {
+        return value.toUByte()
+    }
+
+    override fun read(buf: ByteBuffer): UByte {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: UByte): Byte {
+        return value.toByte()
+    }
+
+    override fun allocationSize(value: UByte) = 1UL
+
+    override fun write(value: UByte, buf: ByteBuffer) {
+        buf.put(value.toByte())
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterUInt: FfiConverter<UInt, Int> {
     override fun lift(value: Int): UInt {
         return value.toUInt()
@@ -1430,6 +1562,29 @@ public object FfiConverterULong: FfiConverter<ULong, Long> {
 
     override fun write(value: ULong, buf: ByteBuffer) {
         buf.putLong(value.toLong())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterLong: FfiConverter<Long, Long> {
+    override fun lift(value: Long): Long {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Long {
+        return buf.getLong()
+    }
+
+    override fun lower(value: Long): Long {
+        return value
+    }
+
+    override fun allocationSize(value: Long) = 8UL
+
+    override fun write(value: Long, buf: ByteBuffer) {
+        buf.putLong(value)
     }
 }
 
@@ -1680,6 +1835,16 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
 public interface CoreInterface {
     
     /**
+     * Prepare stops reading at its next frame and writes the roll from the frames measured so far, every frame on it.
+     */
+    fun `commit`()
+    
+    /**
+     * The photos an export has landed from the `since`-th on, by their roll index, in the order they landed.
+     */
+    fun `exported`(`since`: kotlin.UInt): List<kotlin.UInt>
+    
+    /**
      * Writes the open photo's edits to its sidecar now.
      */
     fun `flush`(): kotlin.String?
@@ -1693,6 +1858,11 @@ public interface CoreInterface {
      * How far Prepare or an export has gone.
      */
     fun `progress`(): Progress
+    
+    /**
+     * The language readouts and labels speak from now on, "en", "fr" or "es", as `new` takes it.
+     */
+    fun `setLanguage`(`language`: kotlin.String)
     
     /**
      * Stops Prepare or an export at its next frame.
@@ -1740,6 +1910,11 @@ public interface CoreInterface {
     fun `restSlider`(`id`: kotlin.String)
     
     /**
+     * Whether the bar's reset would change nothing on the open photo; false with no photo open.
+     */
+    fun `rested`(): kotlin.Boolean
+    
+    /**
      * Slider `id` at `position` on its track, from 0 to 1, and the slider as it now reads: a finger's move redraws its
      * own control alone, the whole panel read again once the hand lifts.
      */
@@ -1753,11 +1928,22 @@ public interface CoreInterface {
     fun `undo`(): List<Change>
     
     /**
+     * The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
+     */
+    fun `awaiting`(): List<kotlin.UInt>
+    
+    /**
      * The stock a roll of `film` takes when none is chosen.
      */
     fun `defaultStock`(`film`: Film): kotlin.String?
     
     fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): Exported
+    
+    /**
+     * The open roll's last export: when it ended, how many photos changed since and how many stand exported; none
+     * before its first file.
+     */
+    fun `exportRecord`(): ExportRecord?
     
     /**
      * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
@@ -1769,6 +1955,12 @@ public interface CoreInterface {
      * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
      */
     fun `frameSizes`(): List<Extent?>
+    
+    /**
+     * Each photo of the open roll as the strip marks it: edited since Prepare wrote it, and its export, current, stale
+     * or none, read from the phone's record and the files themselves.
+     */
+    fun `frames`(): List<FrameMark>
     
     /**
      * The open photo flipped left to right, its frame with it.
@@ -1802,9 +1994,20 @@ public interface CoreInterface {
     fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window): kotlin.UInt
     
     /**
+     * Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
+     */
+    fun `prepareFailure`(): PrepareFailure?
+    
+    /**
      * Photo `index` as Prepare reads it on `film`, through the flat-field, uninverted and whole, `side` on its long side.
      */
     fun `preparePicture`(`index`: kotlin.UInt, `film`: Film, `side`: kotlin.UInt): Picture
+    
+    /**
+     * What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
+     * colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
+     */
+    fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe?
     
     /**
      * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
@@ -1815,9 +2018,21 @@ public interface CoreInterface {
     fun `readyExport`()
     
     /**
+     * Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
+     * roll is open.
+     */
+    fun `refusal`(): kotlin.String?
+    
+    /**
      * The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
      */
     fun `render`(`side`: kotlin.UInt, `compare`: kotlin.Boolean): Picture
+    
+    /**
+     * The open photo developed with control `id` alone at rest, `side` on its long side: Compare's reference of that
+     * control; none where it already stands at rest.
+     */
+    fun `renderWithout`(`side`: kotlin.UInt, `id`: kotlin.String): Picture?
     
     /**
      * The open photo turned by `quarters` quarter turns clockwise, its frame with it.
@@ -1857,6 +2072,12 @@ public interface CoreInterface {
     fun `compare`(`t`: kotlin.Double)
     
     /**
+     * Compare's reference made of the photo with control `id` alone at rest, none back to the photo before any edit;
+     * false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
+     */
+    fun `compareWithout`(`id`: kotlin.String?): kotlin.Boolean
+    
+    /**
      * The window let go, before its surface is destroyed.
      */
     fun `detach`()
@@ -1879,6 +2100,18 @@ public interface CoreInterface {
     fun `inset`(`edge`: Edge, `amount`: kotlin.Double, `settled`: kotlin.Boolean)
     
     /**
+     * The open photo developed as the screen shows it, Compare left out: a square `side` pixels across centred on the
+     * photo's point `x`, `y`, fractions from its top left, at `magnify` times the scale shown; ONI's ground off the
+     * photo. Read from what is resident, the full resolution only once built, never building it.
+     */
+    fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture
+    
+    /**
+     * The mat kept around the photo from now on: fitted inside it, which melts as it is zoomed.
+     */
+    fun `mat`(`mat`: Mat)
+    
+    /**
      * Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
      */
     fun `onPhoto`(`x`: kotlin.Double, `y`: kotlin.Double): List<kotlin.Double>?
@@ -1899,6 +2132,13 @@ public interface CoreInterface {
      * The finger lifted: the view rendered sharp.
      */
     fun `settle`()
+    
+    /**
+     * A split of the photo at the seam `seam`, its x in surface pixels, as `gesture` and `on_photo` count them, so it
+     * stands upright however the photo is zoomed, turned or mirrored: left of it Compare's reference by `compare`'s
+     * share, right of it the same share less `after`, 0 to 1, as the photo comes back; none ends the split.
+     */
+    fun `split`(`seam`: kotlin.Double?, `after`: kotlin.Double)
     
     /**
      * A double tap: from fitted to 100 % about the tap, else fitted again.
@@ -2031,6 +2271,37 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Prepare stops reading at its next frame and writes the roll from the frames measured so far, every frame on it.
+     */override fun `commit`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_commit(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The photos an export has landed from the `since`-th on, by their roll index, in the order they landed.
+     */override fun `exported`(`since`: kotlin.UInt): List<kotlin.UInt> {
+            return FfiConverterSequenceUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_exported(
+        it,
+        FfiConverterUInt.lower(`since`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Writes the open photo's edits to its sidecar now.
      */override fun `flush`(): kotlin.String? {
             return FfiConverterOptionalString.lift(
@@ -2075,6 +2346,21 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * The language readouts and labels speak from now on, "en", "fr" or "es", as `new` takes it.
+     */override fun `setLanguage`(`language`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_language(
+        it,
+        FfiConverterString.lower(`language`),_status)
+}
+    }
+    
     
 
     
@@ -2230,6 +2516,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Whether the bar's reset would change nothing on the open photo; false with no photo open.
+     */override fun `rested`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_rested(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Slider `id` at `position` on its track, from 0 to 1, and the slider as it now reads: a finger's move redraws its
      * own control alone, the whole panel read again once the hand lifts.
      */
@@ -2277,6 +2579,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
+     */override fun `awaiting`(): List<kotlin.UInt> {
+            return FfiConverterSequenceUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_awaiting(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The stock a roll of `film` takes when none is chosen.
      */override fun `defaultStock`(`film`: Film): kotlin.String? {
             return FfiConverterOptionalString.lift(
@@ -2299,6 +2617,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_export(
         it,
         FfiConverterSequenceUInt.lower(`indices`),FfiConverterBoolean.lower(`jpeg`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open roll's last export: when it ended, how many photos changed since and how many stand exported; none
+     * before its first file.
+     */override fun `exportRecord`(): ExportRecord? {
+            return FfiConverterOptionalTypeExportRecord.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_export_record(
+        it,
+        _status)
 }
     }
     )
@@ -2331,6 +2666,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Each photo of the open roll as the strip marks it: edited since Prepare wrote it, and its export, current, stale
+     * or none, read from the phone's record and the files themselves.
+     */override fun `frames`(): List<FrameMark> {
+            return FfiConverterSequenceTypeFrameMark.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frames(
         it,
         _status)
 }
@@ -2444,6 +2796,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
+     */override fun `prepareFailure`(): PrepareFailure? {
+            return FfiConverterOptionalTypePrepareFailure.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Photo `index` as Prepare reads it on `film`, through the flat-field, uninverted and whole, `side` on its long side.
      */
     @Throws(OniException::class)override fun `preparePicture`(`index`: kotlin.UInt, `film`: Film, `side`: kotlin.UInt): Picture {
@@ -2453,6 +2821,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare_picture(
         it,
         FfiConverterUInt.lower(`index`),FfiConverterTypeFilm.lower(`film`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
+     * colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
+     */override fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe? {
+            return FfiConverterOptionalTypeBaseProbe.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_probe_base(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
 }
     }
     )
@@ -2479,6 +2864,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
+     * roll is open.
+     */override fun `refusal`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_refusal(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
      */
     @Throws(OniException::class)override fun `render`(`side`: kotlin.UInt, `compare`: kotlin.Boolean): Picture {
@@ -2488,6 +2890,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_render(
         it,
         FfiConverterUInt.lower(`side`),FfiConverterBoolean.lower(`compare`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo developed with control `id` alone at rest, `side` on its long side: Compare's reference of that
+     * control; none where it already stands at rest.
+     */
+    @Throws(OniException::class)override fun `renderWithout`(`side`: kotlin.UInt, `id`: kotlin.String): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_render_without(
+        it,
+        FfiConverterUInt.lower(`side`),FfiConverterString.lower(`id`),_status)
 }
     }
     )
@@ -2612,6 +3032,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Compare's reference made of the photo with control `id` alone at rest, none back to the photo before any edit;
+     * false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
+     */override fun `compareWithout`(`id`: kotlin.String?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_compare_without(
+        it,
+        FfiConverterOptionalString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The window let go, before its surface is destroyed.
      */override fun `detach`()
         = 
@@ -2668,6 +3105,40 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_inset(
         it,
         FfiConverterTypeEdge.lower(`edge`),FfiConverterDouble.lower(`amount`),FfiConverterBoolean.lower(`settled`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The open photo developed as the screen shows it, Compare left out: a square `side` pixels across centred on the
+     * photo's point `x`, `y`, fractions from its top left, at `magnify` times the scale shown; ONI's ground off the
+     * photo. Read from what is resident, the full resolution only once built, never building it.
+     */
+    @Throws(OniException::class)override fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture {
+            return FfiConverterTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_loupe(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`magnify`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The mat kept around the photo from now on: fitted inside it, which melts as it is zoomed.
+     */override fun `mat`(`mat`: Mat)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_mat(
+        it,
+        FfiConverterTypeMat.lower(`mat`),_status)
 }
     }
     
@@ -2732,6 +3203,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_settle(
         it,
         _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * A split of the photo at the seam `seam`, its x in surface pixels, as `gesture` and `on_photo` count them, so it
+     * stands upright however the photo is zoomed, turned or mirrored: left of it Compare's reference by `compare`'s
+     * share, right of it the same share less `after`, 0 to 1, as the photo comes back; none ends the split.
+     */override fun `split`(`seam`: kotlin.Double?, `after`: kotlin.Double)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_split(
+        it,
+        FfiConverterOptionalDouble.lower(`seam`),FfiConverterDouble.lower(`after`),_status)
 }
     }
     
@@ -2824,10 +3312,62 @@ public object FfiConverterTypeCore: FfiConverter<Core, Long> {
 
 
 
+/**
+ * What a base pick would read: the bare film's colour as sRGB codes, red, green and blue; whether its disc holds film
+ * unevenly; the disc's radius as a fraction of the photo's shown width.
+ */
+data class BaseProbe (
+    var `swatch`: kotlin.ByteArray
+    , 
+    var `uneven`: kotlin.Boolean
+    , 
+    var `radius`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBaseProbe: FfiConverterRustBuffer<BaseProbe> {
+    override fun read(buf: ByteBuffer): BaseProbe {
+        return BaseProbe(
+            FfiConverterByteArray.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BaseProbe) = (
+            FfiConverterByteArray.allocationSize(value.`swatch`) +
+            FfiConverterBoolean.allocationSize(value.`uneven`) +
+            FfiConverterDouble.allocationSize(value.`radius`)
+    )
+
+    override fun write(value: BaseProbe, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`swatch`, buf)
+            FfiConverterBoolean.write(value.`uneven`, buf)
+            FfiConverterDouble.write(value.`radius`, buf)
+    }
+}
+
+
+
+/**
+ * A block of the panel: its tab, its name and that name in capitals, cased in the app's language.
+ */
 data class Block (
     var `tab`: kotlin.String
     , 
     var `name`: kotlin.String
+    , 
+    var `caps`: kotlin.String
     , 
     var `controls`: List<Control>
     
@@ -2848,6 +3388,7 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
         return Block(
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
             FfiConverterSequenceTypeControl.read(buf),
         )
     }
@@ -2855,12 +3396,14 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
     override fun allocationSize(value: Block) = (
             FfiConverterString.allocationSize(value.`tab`) +
             FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`caps`) +
             FfiConverterSequenceTypeControl.allocationSize(value.`controls`)
     )
 
     override fun write(value: Block, buf: ByteBuffer) {
             FfiConverterString.write(value.`tab`, buf)
             FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`caps`, buf)
             FfiConverterSequenceTypeControl.write(value.`controls`, buf)
     }
 }
@@ -3016,6 +3559,13 @@ data class Displayed (
     var `fullWidth`: kotlin.Double
     , 
     var `fullHeight`: kotlin.Double
+    , 
+    /**
+     * The quarter turns clockwise, 0 to 3, and the mirror the frame lays: a turn of a square photo moves no bound.
+     */
+    var `quarters`: kotlin.UByte
+    , 
+    var `mirrored`: kotlin.Boolean
     
 ){
     
@@ -3039,6 +3589,8 @@ public object FfiConverterTypeDisplayed: FfiConverterRustBuffer<Displayed> {
             FfiConverterBoolean.read(buf),
             FfiConverterDouble.read(buf),
             FfiConverterDouble.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -3049,7 +3601,9 @@ public object FfiConverterTypeDisplayed: FfiConverterRustBuffer<Displayed> {
             FfiConverterDouble.allocationSize(value.`fit`) +
             FfiConverterBoolean.allocationSize(value.`fitted`) +
             FfiConverterDouble.allocationSize(value.`fullWidth`) +
-            FfiConverterDouble.allocationSize(value.`fullHeight`)
+            FfiConverterDouble.allocationSize(value.`fullHeight`) +
+            FfiConverterUByte.allocationSize(value.`quarters`) +
+            FfiConverterBoolean.allocationSize(value.`mirrored`)
     )
 
     override fun write(value: Displayed, buf: ByteBuffer) {
@@ -3060,6 +3614,8 @@ public object FfiConverterTypeDisplayed: FfiConverterRustBuffer<Displayed> {
             FfiConverterBoolean.write(value.`fitted`, buf)
             FfiConverterDouble.write(value.`fullWidth`, buf)
             FfiConverterDouble.write(value.`fullHeight`, buf)
+            FfiConverterUByte.write(value.`quarters`, buf)
+            FfiConverterBoolean.write(value.`mirrored`, buf)
     }
 }
 
@@ -3109,14 +3665,113 @@ public object FfiConverterTypeEntry: FfiConverterRustBuffer<Entry> {
 
 
 /**
- * How an export ended: the folder written and each file in it, `stopped` when the hand ended it first.
+ * What ended an export early: the photo it met, by its roll index, none when the folder refused before any photo;
+ * whether writing refused (a file or the exports folder), else reading or rendering; the words the screen shows.
+ */
+data class ExportFailure (
+    var `photo`: kotlin.UInt?
+    , 
+    var `writing`: kotlin.Boolean
+    , 
+    var `reason`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeExportFailure: FfiConverterRustBuffer<ExportFailure> {
+    override fun read(buf: ByteBuffer): ExportFailure {
+        return ExportFailure(
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ExportFailure) = (
+            FfiConverterOptionalUInt.allocationSize(value.`photo`) +
+            FfiConverterBoolean.allocationSize(value.`writing`) +
+            FfiConverterString.allocationSize(value.`reason`)
+    )
+
+    override fun write(value: ExportFailure, buf: ByteBuffer) {
+            FfiConverterOptionalUInt.write(value.`photo`, buf)
+            FfiConverterBoolean.write(value.`writing`, buf)
+            FfiConverterString.write(value.`reason`, buf)
+    }
+}
+
+
+
+/**
+ * The roll's last export: when its last file landed, in milliseconds since 1970, how many photos changed since and how
+ * many have a file standing.
+ */
+data class ExportRecord (
+    var `atMs`: kotlin.Long
+    , 
+    var `changed`: kotlin.UInt
+    , 
+    var `exported`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeExportRecord: FfiConverterRustBuffer<ExportRecord> {
+    override fun read(buf: ByteBuffer): ExportRecord {
+        return ExportRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ExportRecord) = (
+            FfiConverterLong.allocationSize(value.`atMs`) +
+            FfiConverterUInt.allocationSize(value.`changed`) +
+            FfiConverterUInt.allocationSize(value.`exported`)
+    )
+
+    override fun write(value: ExportRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`atMs`, buf)
+            FfiConverterUInt.write(value.`changed`, buf)
+            FfiConverterUInt.write(value.`exported`, buf)
+    }
+}
+
+
+
+/**
+ * How an export ended: the folder written, each file in it and the roll index of its photo, in the same order,
+ * `stopped` when the hand ended it first, `failure` when a photo or the folder refused, the files before it kept.
  */
 data class Exported (
     var `folder`: kotlin.String
     , 
     var `files`: List<kotlin.String>
     , 
+    var `photos`: List<kotlin.UInt>
+    , 
     var `stopped`: kotlin.Boolean
+    , 
+    var `failure`: ExportFailure?
     , 
     /**
      * Seconds spent decoding, rendering, encoding and writing, summed over the frames, which overlap in a roll.
@@ -3145,7 +3800,9 @@ public object FfiConverterTypeExported: FfiConverterRustBuffer<Exported> {
         return Exported(
             FfiConverterString.read(buf),
             FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceUInt.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypeExportFailure.read(buf),
             FfiConverterSequenceDouble.read(buf),
             FfiConverterDouble.read(buf),
         )
@@ -3154,7 +3811,9 @@ public object FfiConverterTypeExported: FfiConverterRustBuffer<Exported> {
     override fun allocationSize(value: Exported) = (
             FfiConverterString.allocationSize(value.`folder`) +
             FfiConverterSequenceString.allocationSize(value.`files`) +
+            FfiConverterSequenceUInt.allocationSize(value.`photos`) +
             FfiConverterBoolean.allocationSize(value.`stopped`) +
+            FfiConverterOptionalTypeExportFailure.allocationSize(value.`failure`) +
             FfiConverterSequenceDouble.allocationSize(value.`seconds`) +
             FfiConverterDouble.allocationSize(value.`total`)
     )
@@ -3162,7 +3821,9 @@ public object FfiConverterTypeExported: FfiConverterRustBuffer<Exported> {
     override fun write(value: Exported, buf: ByteBuffer) {
             FfiConverterString.write(value.`folder`, buf)
             FfiConverterSequenceString.write(value.`files`, buf)
+            FfiConverterSequenceUInt.write(value.`photos`, buf)
             FfiConverterBoolean.write(value.`stopped`, buf)
+            FfiConverterOptionalTypeExportFailure.write(value.`failure`, buf)
             FfiConverterSequenceDouble.write(value.`seconds`, buf)
             FfiConverterDouble.write(value.`total`, buf)
     }
@@ -3212,7 +3873,96 @@ public object FfiConverterTypeExtent: FfiConverterRustBuffer<Extent> {
 
 
 /**
- * An automatic key: its automation's id, its name and whether the photo stands on what it laid.
+ * A photo of the roll as the strip marks it: edited since Prepare, its export, and that export's format (JPEG or TIFF)
+ * while its file stands.
+ */
+data class FrameMark (
+    var `edited`: kotlin.Boolean
+    , 
+    var `export`: Mark
+    , 
+    var `jpeg`: kotlin.Boolean?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFrameMark: FfiConverterRustBuffer<FrameMark> {
+    override fun read(buf: ByteBuffer): FrameMark {
+        return FrameMark(
+            FfiConverterBoolean.read(buf),
+            FfiConverterTypeMark.read(buf),
+            FfiConverterOptionalBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FrameMark) = (
+            FfiConverterBoolean.allocationSize(value.`edited`) +
+            FfiConverterTypeMark.allocationSize(value.`export`) +
+            FfiConverterOptionalBoolean.allocationSize(value.`jpeg`)
+    )
+
+    override fun write(value: FrameMark, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`edited`, buf)
+            FfiConverterTypeMark.write(value.`export`, buf)
+            FfiConverterOptionalBoolean.write(value.`jpeg`, buf)
+    }
+}
+
+
+
+/**
+ * Why a control stands idle, in the app's language, and the Prepare step that would bring it in, if one does.
+ */
+data class Idle (
+    var `said`: kotlin.String
+    , 
+    var `prepare`: PrepareStep?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeIdle: FfiConverterRustBuffer<Idle> {
+    override fun read(buf: ByteBuffer): Idle {
+        return Idle(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalTypePrepareStep.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Idle) = (
+            FfiConverterString.allocationSize(value.`said`) +
+            FfiConverterOptionalTypePrepareStep.allocationSize(value.`prepare`)
+    )
+
+    override fun write(value: Idle, buf: ByteBuffer) {
+            FfiConverterString.write(value.`said`, buf)
+            FfiConverterOptionalTypePrepareStep.write(value.`prepare`, buf)
+    }
+}
+
+
+
+/**
+ * An automatic key: its automation's id, its name, whether the photo stands on what it laid, and whether that latch
+ * differs from the one a fresh frame of the roll holds.
  */
 data class Key (
     var `id`: kotlin.String
@@ -3220,6 +3970,8 @@ data class Key (
     var `label`: kotlin.String
     , 
     var `pressed`: kotlin.Boolean
+    , 
+    var `departed`: kotlin.Boolean
     
 ){
     
@@ -3239,19 +3991,94 @@ public object FfiConverterTypeKey: FfiConverterRustBuffer<Key> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
     override fun allocationSize(value: Key) = (
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`label`) +
-            FfiConverterBoolean.allocationSize(value.`pressed`)
+            FfiConverterBoolean.allocationSize(value.`pressed`) +
+            FfiConverterBoolean.allocationSize(value.`departed`)
     )
 
     override fun write(value: Key, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`label`, buf)
             FfiConverterBoolean.write(value.`pressed`, buf)
+            FfiConverterBoolean.write(value.`departed`, buf)
+    }
+}
+
+
+
+/**
+ * The margin kept around the photo at fit, in surface pixels on each side, melting as it is zoomed.
+ */
+data class Mat (
+    var `left`: kotlin.Double
+    , 
+    var `top`: kotlin.Double
+    , 
+    var `right`: kotlin.Double
+    , 
+    var `bottom`: kotlin.Double
+    , 
+    /**
+     * The zoom, in fitted scales, from which no mat is left: whole at fit, melting evenly to there.
+     */
+    var `release`: kotlin.Double
+    , 
+    /**
+     * The share of the height to spare above a photo fitted by its width, at most `panorama` wide over high.
+     */
+    var `bias`: kotlin.Double
+    , 
+    var `panorama`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMat: FfiConverterRustBuffer<Mat> {
+    override fun read(buf: ByteBuffer): Mat {
+        return Mat(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Mat) = (
+            FfiConverterDouble.allocationSize(value.`left`) +
+            FfiConverterDouble.allocationSize(value.`top`) +
+            FfiConverterDouble.allocationSize(value.`right`) +
+            FfiConverterDouble.allocationSize(value.`bottom`) +
+            FfiConverterDouble.allocationSize(value.`release`) +
+            FfiConverterDouble.allocationSize(value.`bias`) +
+            FfiConverterDouble.allocationSize(value.`panorama`)
+    )
+
+    override fun write(value: Mat, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`left`, buf)
+            FfiConverterDouble.write(value.`top`, buf)
+            FfiConverterDouble.write(value.`right`, buf)
+            FfiConverterDouble.write(value.`bottom`, buf)
+            FfiConverterDouble.write(value.`release`, buf)
+            FfiConverterDouble.write(value.`bias`, buf)
+            FfiConverterDouble.write(value.`panorama`, buf)
     }
 }
 
@@ -3406,8 +4233,50 @@ public object FfiConverterTypePicture: FfiConverterRustBuffer<Picture> {
 
 
 /**
- * How far a long step has gone: `done` frames of `total` are written, and the next one is at `stage`. A step running is
- * `begun` once its first frame is being read: before, it reads what the whole roll needs first and counts nothing.
+ * Why Prepare wrote no roll: nothing could be measured (no frame read, or the window holds nothing to balance), or
+ * the roll could not be written; `reason` in the words the screen may show.
+ */
+data class PrepareFailure (
+    var `kind`: PrepareFault
+    , 
+    var `reason`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrepareFailure: FfiConverterRustBuffer<PrepareFailure> {
+    override fun read(buf: ByteBuffer): PrepareFailure {
+        return PrepareFailure(
+            FfiConverterTypePrepareFault.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PrepareFailure) = (
+            FfiConverterTypePrepareFault.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`reason`)
+    )
+
+    override fun write(value: PrepareFailure, buf: ByteBuffer) {
+            FfiConverterTypePrepareFault.write(value.`kind`, buf)
+            FfiConverterString.write(value.`reason`, buf)
+    }
+}
+
+
+
+/**
+ * How far a long step has gone: `done` frames of `total` are written, and the earliest frame in flight is at `stage`. A
+ * step running is `begun` once its first frame is being read: before, it reads what the whole roll needs first.
  */
 data class Progress (
     var `done`: kotlin.UInt
@@ -3419,6 +4288,11 @@ data class Progress (
     var `begun`: kotlin.Boolean
     , 
     var `stage`: Stage
+    , 
+    /**
+     * The photo, by its roll index, whose `stage` is told: an export's earliest frame in flight; none for Prepare.
+     */
+    var `at`: kotlin.UInt?
     
 ){
     
@@ -3440,6 +4314,7 @@ public object FfiConverterTypeProgress: FfiConverterRustBuffer<Progress> {
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterTypeStage.read(buf),
+            FfiConverterOptionalUInt.read(buf),
         )
     }
 
@@ -3448,7 +4323,8 @@ public object FfiConverterTypeProgress: FfiConverterRustBuffer<Progress> {
             FfiConverterUInt.allocationSize(value.`total`) +
             FfiConverterBoolean.allocationSize(value.`running`) +
             FfiConverterBoolean.allocationSize(value.`begun`) +
-            FfiConverterTypeStage.allocationSize(value.`stage`)
+            FfiConverterTypeStage.allocationSize(value.`stage`) +
+            FfiConverterOptionalUInt.allocationSize(value.`at`)
     )
 
     override fun write(value: Progress, buf: ByteBuffer) {
@@ -3457,6 +4333,7 @@ public object FfiConverterTypeProgress: FfiConverterRustBuffer<Progress> {
             FfiConverterBoolean.write(value.`running`, buf)
             FfiConverterBoolean.write(value.`begun`, buf)
             FfiConverterTypeStage.write(value.`stage`, buf)
+            FfiConverterOptionalUInt.write(value.`at`, buf)
     }
 }
 
@@ -3474,6 +4351,16 @@ data class Readout (
     var `unit`: kotlin.String
     , 
     var `spaced`: kotlin.Boolean
+    , 
+    /**
+     * The longest of its sign and digits at the track's two ends and at its rest: the box the value keeps.
+     */
+    var `widest`: kotlin.String
+    , 
+    /**
+     * The value reads as its rest does.
+     */
+    var `atRest`: kotlin.Boolean
     
 ){
     
@@ -3494,6 +4381,8 @@ public object FfiConverterTypeReadout: FfiConverterRustBuffer<Readout> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -3501,7 +4390,9 @@ public object FfiConverterTypeReadout: FfiConverterRustBuffer<Readout> {
             FfiConverterOptionalString.allocationSize(value.`lean`) +
             FfiConverterString.allocationSize(value.`value`) +
             FfiConverterString.allocationSize(value.`unit`) +
-            FfiConverterBoolean.allocationSize(value.`spaced`)
+            FfiConverterBoolean.allocationSize(value.`spaced`) +
+            FfiConverterString.allocationSize(value.`widest`) +
+            FfiConverterBoolean.allocationSize(value.`atRest`)
     )
 
     override fun write(value: Readout, buf: ByteBuffer) {
@@ -3509,6 +4400,8 @@ public object FfiConverterTypeReadout: FfiConverterRustBuffer<Readout> {
             FfiConverterString.write(value.`value`, buf)
             FfiConverterString.write(value.`unit`, buf)
             FfiConverterBoolean.write(value.`spaced`, buf)
+            FfiConverterString.write(value.`widest`, buf)
+            FfiConverterBoolean.write(value.`atRest`, buf)
     }
 }
 
@@ -3535,6 +4428,11 @@ data class Roll (
     var `film`: Film?
     , 
     var `stock`: kotlin.String?
+    , 
+    /**
+     * That stock's name in the app's language; none for a roll never prepared or a stock no file defines.
+     */
+    var `stockName`: kotlin.String?
     
 ){
     
@@ -3557,6 +4455,7 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -3566,7 +4465,8 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterSequenceBoolean.allocationSize(value.`prepared`) +
             FfiConverterOptionalString.allocationSize(value.`refusal`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`film`) +
-            FfiConverterOptionalString.allocationSize(value.`stock`)
+            FfiConverterOptionalString.allocationSize(value.`stock`) +
+            FfiConverterOptionalString.allocationSize(value.`stockName`)
     )
 
     override fun write(value: Roll, buf: ByteBuffer) {
@@ -3576,6 +4476,7 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterOptionalString.write(value.`refusal`, buf)
             FfiConverterOptionalTypeFilm.write(value.`film`, buf)
             FfiConverterOptionalString.write(value.`stock`, buf)
+            FfiConverterOptionalString.write(value.`stockName`, buf)
     }
 }
 
@@ -3724,9 +4625,11 @@ sealed class Control {
         val `notches`: List<kotlin.Float>, 
         val `readout`: uniffi.oni_mobile_ffi.Readout, 
         val `idle`: kotlin.Boolean, 
+        val `idleReason`: uniffi.oni_mobile_ffi.Idle?, 
         val `keys`: List<uniffi.oni_mobile_ffi.Key>, 
         val `lit`: uniffi.oni_mobile_ffi.Lit, 
-        val `knob`: uniffi.oni_mobile_ffi.Ink?) : Control()
+        val `knob`: uniffi.oni_mobile_ffi.Ink?, 
+        val `departed`: kotlin.Boolean) : Control()
         
     {
         
@@ -3739,7 +4642,10 @@ sealed class Control {
         val `label`: kotlin.String, 
         val `options`: List<uniffi.oni_mobile_ffi.Entry>, 
         val `chosen`: kotlin.String?, 
-        val `idle`: kotlin.Boolean) : Control()
+        val `idle`: kotlin.Boolean, 
+        val `idleReason`: uniffi.oni_mobile_ffi.Idle?, 
+        val `atRest`: kotlin.Boolean, 
+        val `departed`: kotlin.Boolean) : Control()
         
     {
         
@@ -3751,7 +4657,10 @@ sealed class Control {
         val `id`: kotlin.String, 
         val `label`: kotlin.String, 
         val `on`: kotlin.Boolean, 
-        val `idle`: kotlin.Boolean) : Control()
+        val `idle`: kotlin.Boolean, 
+        val `idleReason`: uniffi.oni_mobile_ffi.Idle?, 
+        val `atRest`: kotlin.Boolean, 
+        val `departed`: kotlin.Boolean) : Control()
         
     {
         
@@ -3762,7 +4671,8 @@ sealed class Control {
     data class Keys(
         val `id`: kotlin.String, 
         val `label`: kotlin.String, 
-        val `keys`: List<uniffi.oni_mobile_ffi.Key>) : Control()
+        val `keys`: List<uniffi.oni_mobile_ffi.Key>, 
+        val `departed`: kotlin.Boolean) : Control()
         
     {
         
@@ -3794,9 +4704,11 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterSequenceFloat.read(buf),
                 FfiConverterTypeReadout.read(buf),
                 FfiConverterBoolean.read(buf),
+                FfiConverterOptionalTypeIdle.read(buf),
                 FfiConverterSequenceTypeKey.read(buf),
                 FfiConverterTypeLit.read(buf),
                 FfiConverterOptionalTypeInk.read(buf),
+                FfiConverterBoolean.read(buf),
                 )
             2 -> Control.Choice(
                 FfiConverterString.read(buf),
@@ -3804,10 +4716,16 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterSequenceTypeEntry.read(buf),
                 FfiConverterOptionalString.read(buf),
                 FfiConverterBoolean.read(buf),
+                FfiConverterOptionalTypeIdle.read(buf),
+                FfiConverterBoolean.read(buf),
+                FfiConverterBoolean.read(buf),
                 )
             3 -> Control.Switch(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
+                FfiConverterBoolean.read(buf),
+                FfiConverterBoolean.read(buf),
+                FfiConverterOptionalTypeIdle.read(buf),
                 FfiConverterBoolean.read(buf),
                 FfiConverterBoolean.read(buf),
                 )
@@ -3815,6 +4733,7 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterSequenceTypeKey.read(buf),
+                FfiConverterBoolean.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
@@ -3832,9 +4751,11 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterSequenceFloat.allocationSize(value.`notches`)
                 + FfiConverterTypeReadout.allocationSize(value.`readout`)
                 + FfiConverterBoolean.allocationSize(value.`idle`)
+                + FfiConverterOptionalTypeIdle.allocationSize(value.`idleReason`)
                 + FfiConverterSequenceTypeKey.allocationSize(value.`keys`)
                 + FfiConverterTypeLit.allocationSize(value.`lit`)
                 + FfiConverterOptionalTypeInk.allocationSize(value.`knob`)
+                + FfiConverterBoolean.allocationSize(value.`departed`)
             )
         }
         is Control.Choice -> {
@@ -3846,6 +4767,9 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterSequenceTypeEntry.allocationSize(value.`options`)
                 + FfiConverterOptionalString.allocationSize(value.`chosen`)
                 + FfiConverterBoolean.allocationSize(value.`idle`)
+                + FfiConverterOptionalTypeIdle.allocationSize(value.`idleReason`)
+                + FfiConverterBoolean.allocationSize(value.`atRest`)
+                + FfiConverterBoolean.allocationSize(value.`departed`)
             )
         }
         is Control.Switch -> {
@@ -3856,6 +4780,9 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterString.allocationSize(value.`label`)
                 + FfiConverterBoolean.allocationSize(value.`on`)
                 + FfiConverterBoolean.allocationSize(value.`idle`)
+                + FfiConverterOptionalTypeIdle.allocationSize(value.`idleReason`)
+                + FfiConverterBoolean.allocationSize(value.`atRest`)
+                + FfiConverterBoolean.allocationSize(value.`departed`)
             )
         }
         is Control.Keys -> {
@@ -3865,6 +4792,7 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterString.allocationSize(value.`id`)
                 + FfiConverterString.allocationSize(value.`label`)
                 + FfiConverterSequenceTypeKey.allocationSize(value.`keys`)
+                + FfiConverterBoolean.allocationSize(value.`departed`)
             )
         }
     }
@@ -3880,9 +4808,11 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterSequenceFloat.write(value.`notches`, buf)
                 FfiConverterTypeReadout.write(value.`readout`, buf)
                 FfiConverterBoolean.write(value.`idle`, buf)
+                FfiConverterOptionalTypeIdle.write(value.`idleReason`, buf)
                 FfiConverterSequenceTypeKey.write(value.`keys`, buf)
                 FfiConverterTypeLit.write(value.`lit`, buf)
                 FfiConverterOptionalTypeInk.write(value.`knob`, buf)
+                FfiConverterBoolean.write(value.`departed`, buf)
                 Unit
             }
             is Control.Choice -> {
@@ -3892,6 +4822,9 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterSequenceTypeEntry.write(value.`options`, buf)
                 FfiConverterOptionalString.write(value.`chosen`, buf)
                 FfiConverterBoolean.write(value.`idle`, buf)
+                FfiConverterOptionalTypeIdle.write(value.`idleReason`, buf)
+                FfiConverterBoolean.write(value.`atRest`, buf)
+                FfiConverterBoolean.write(value.`departed`, buf)
                 Unit
             }
             is Control.Switch -> {
@@ -3900,6 +4833,9 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterString.write(value.`label`, buf)
                 FfiConverterBoolean.write(value.`on`, buf)
                 FfiConverterBoolean.write(value.`idle`, buf)
+                FfiConverterOptionalTypeIdle.write(value.`idleReason`, buf)
+                FfiConverterBoolean.write(value.`atRest`, buf)
+                FfiConverterBoolean.write(value.`departed`, buf)
                 Unit
             }
             is Control.Keys -> {
@@ -3907,6 +4843,7 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterString.write(value.`id`, buf)
                 FfiConverterString.write(value.`label`, buf)
                 FfiConverterSequenceTypeKey.write(value.`keys`, buf)
+                FfiConverterBoolean.write(value.`departed`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -4154,6 +5091,45 @@ public object FfiConverterTypeLit : FfiConverterRustBuffer<Lit>{
 
 
 
+/**
+ * Where a photo's export stands: never written or its file gone or replaced, written on the look it has now, or on
+ * another.
+ */
+
+enum class Mark {
+    
+    NONE,
+    CURRENT,
+    STALE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMark: FfiConverterRustBuffer<Mark> {
+    override fun read(buf: ByteBuffer) = try {
+        Mark.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Mark) = 4UL
+
+    override fun write(value: Mark, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 
 
 /**
@@ -4216,6 +5192,78 @@ public object FfiConverterTypeOniError : FfiConverterRustBuffer<OniException> {
     }
 
 }
+
+
+
+
+enum class PrepareFault {
+    
+    UNMEASURED,
+    UNWRITTEN;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrepareFault: FfiConverterRustBuffer<PrepareFault> {
+    override fun read(buf: ByteBuffer) = try {
+        PrepareFault.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PrepareFault) = 4UL
+
+    override fun write(value: PrepareFault, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * The step of the roll's Prepare that brings an idle control in: its film type, a flat-field, its measuring window.
+ */
+
+enum class PrepareStep {
+    
+    FILM,
+    FLAT_FIELD,
+    WINDOW;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrepareStep: FfiConverterRustBuffer<PrepareStep> {
+    override fun read(buf: ByteBuffer) = try {
+        PrepareStep.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PrepareStep) = 4UL
+
+    override fun write(value: PrepareStep, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -4446,6 +5494,38 @@ public object FfiConverterOptionalDouble: FfiConverterRustBuffer<kotlin.Double?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<kotlin.Boolean?> {
+    override fun read(buf: ByteBuffer): kotlin.Boolean? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterBoolean.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Boolean?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterBoolean.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Boolean?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterBoolean.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -4468,6 +5548,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
         } else {
             buf.put(1)
             FfiConverterString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeBaseProbe: FfiConverterRustBuffer<BaseProbe?> {
+    override fun read(buf: ByteBuffer): BaseProbe? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeBaseProbe.read(buf)
+    }
+
+    override fun allocationSize(value: BaseProbe?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeBaseProbe.allocationSize(value)
+        }
+    }
+
+    override fun write(value: BaseProbe?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeBaseProbe.write(value, buf)
         }
     }
 }
@@ -4510,6 +5622,70 @@ public object FfiConverterOptionalTypeDisplayed: FfiConverterRustBuffer<Displaye
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeExportFailure: FfiConverterRustBuffer<ExportFailure?> {
+    override fun read(buf: ByteBuffer): ExportFailure? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeExportFailure.read(buf)
+    }
+
+    override fun allocationSize(value: ExportFailure?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeExportFailure.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ExportFailure?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeExportFailure.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeExportRecord: FfiConverterRustBuffer<ExportRecord?> {
+    override fun read(buf: ByteBuffer): ExportRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeExportRecord.read(buf)
+    }
+
+    override fun allocationSize(value: ExportRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeExportRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ExportRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeExportRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeExtent: FfiConverterRustBuffer<Extent?> {
     override fun read(buf: ByteBuffer): Extent? {
         if (buf.get().toInt() == 0) {
@@ -4542,6 +5718,38 @@ public object FfiConverterOptionalTypeExtent: FfiConverterRustBuffer<Extent?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeIdle: FfiConverterRustBuffer<Idle?> {
+    override fun read(buf: ByteBuffer): Idle? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeIdle.read(buf)
+    }
+
+    override fun allocationSize(value: Idle?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeIdle.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Idle?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeIdle.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypePicture: FfiConverterRustBuffer<Picture?> {
     override fun read(buf: ByteBuffer): Picture? {
         if (buf.get().toInt() == 0) {
@@ -4564,6 +5772,38 @@ public object FfiConverterOptionalTypePicture: FfiConverterRustBuffer<Picture?> 
         } else {
             buf.put(1)
             FfiConverterTypePicture.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypePrepareFailure: FfiConverterRustBuffer<PrepareFailure?> {
+    override fun read(buf: ByteBuffer): PrepareFailure? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePrepareFailure.read(buf)
+    }
+
+    override fun allocationSize(value: PrepareFailure?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePrepareFailure.allocationSize(value)
+        }
+    }
+
+    override fun write(value: PrepareFailure?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePrepareFailure.write(value, buf)
         }
     }
 }
@@ -4628,6 +5868,38 @@ public object FfiConverterOptionalTypeInk: FfiConverterRustBuffer<Ink?> {
         } else {
             buf.put(1)
             FfiConverterTypeInk.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypePrepareStep: FfiConverterRustBuffer<PrepareStep?> {
+    override fun read(buf: ByteBuffer): PrepareStep? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePrepareStep.read(buf)
+    }
+
+    override fun allocationSize(value: PrepareStep?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePrepareStep.allocationSize(value)
+        }
+    }
+
+    override fun write(value: PrepareStep?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePrepareStep.write(value, buf)
         }
     }
 }
@@ -4912,6 +6184,34 @@ public object FfiConverterSequenceTypeEntry: FfiConverterRustBuffer<List<Entry>>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeEntry.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFrameMark: FfiConverterRustBuffer<List<FrameMark>> {
+    override fun read(buf: ByteBuffer): List<FrameMark> {
+        val len = buf.getInt()
+        return List<FrameMark>(len) {
+            FfiConverterTypeFrameMark.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FrameMark>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFrameMark.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FrameMark>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFrameMark.write(it, buf)
         }
     }
 }
