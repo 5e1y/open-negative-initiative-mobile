@@ -99,4 +99,5 @@
     <string name="stop_title">Stop preparing?</string>
     <string name="stop_note">The frames measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
+    <string name="value_change">%1$s: %2$s, change</string>
 </resources>

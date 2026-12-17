@@ -80,8 +80,8 @@ private fun Color.compositeOver(under: Color): Color {
 }
 
 /**
- * The studio's keys: a commit is a keycap in its socket, sinking under the finger, held down while `on`, given way to a
- * hollow holding its words while `sunk`; any other a flat key on the face grey, lit while `on`. A `lamp` says it holds.
+ * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
+ * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds.
  */
 @Composable
 fun Button(
@@ -96,11 +96,11 @@ fun Button(
     lamp: Boolean? = null,
     iconAfter: Boolean = false,
     sunk: Boolean = false,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
     val small = size == ButtonSize.SMALL
-    val touch = remember { MutableInteractionSource() }
-    val pressed by touch.collectIsPressedAsState()
+    val pressed by interaction.collectIsPressedAsState()
     // A tap however short keeps the cap down `holdMs`, so the press is seen.
     var down by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
@@ -117,7 +117,7 @@ fun Button(
     val base = modifier
         .height(height)
         .defaultMinSize(minWidth = height)
-        .clickable(touch, null, enabled = enabled, role = Role.Button, onClick = clicked)
+        .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
         .semantics { contentDescription = help }
     val words: @Composable () -> Unit = {
         Row(
@@ -180,7 +180,7 @@ fun Lamp(lit: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-/** A bar's key: its glyph alone on no face, the hand's veil under the finger; `help` is its name. */
+/** A bar's key: its glyph alone on no face, the hand's veil under the finger (`interaction`'s press); `help` is its name. */
 @Composable
 fun IconButton(
     icon: ImageVector,
@@ -188,11 +188,11 @@ fun IconButton(
     modifier: Modifier = Modifier,
     size: ButtonSize = ButtonSize.REGULAR,
     enabled: Boolean = true,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
     val side = if (size == ButtonSize.SMALL) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
-    val touch = remember { MutableInteractionSource() }
-    val pressed by touch.collectIsPressedAsState()
+    val pressed by interaction.collectIsPressedAsState()
     val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
     Box(
         modifier
@@ -200,7 +200,7 @@ fun IconButton(
             .width(side)
             .clip(RoundedCornerShape(DS.Radius.badge))
             .background(veil)
-            .clickable(touch, null, enabled = enabled, role = Role.Button) { clicked() }
+            .clickable(interaction, null, enabled = enabled, role = Role.Button) { clicked() }
             .semantics { contentDescription = help }
             .alpha(if (enabled) 1f else DS.State.disabled),
         contentAlignment = Alignment.Center,

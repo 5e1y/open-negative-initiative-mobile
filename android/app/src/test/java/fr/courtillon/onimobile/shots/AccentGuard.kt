@@ -4,6 +4,7 @@ import app.cash.paparazzi.HtmlReportWriter
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import app.cash.paparazzi.SnapshotVerifier
+import fr.courtillon.onimobile.ds.SPECIMEN_ACCENTS
 import java.awt.Rectangle
 import java.awt.image.BufferedImage
 import kotlin.math.abs
@@ -44,8 +45,9 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
             return AccentGuard(if (verifying) SnapshotVerifier(0.0) else HtmlReportWriter(), density)
         }
 
-        /** The blues a shot may show: Preparing running none, its stop dialog and every other state one. */
+        /** The blues a shot may show: Preparing running none, the specimen its accent key's states, every other state one. */
         fun budget(name: String): Int = when {
+            name.startsWith("ds_specimen") -> SPECIMEN_ACCENTS
             name.startsWith(STOP) -> 1
             name.startsWith("prepare_3_preparing") -> 0
             else -> 1

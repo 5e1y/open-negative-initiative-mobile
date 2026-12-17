@@ -62,6 +62,7 @@ import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Window
@@ -111,13 +112,13 @@ private fun StepTitle(title: String, step: Int) {
     }
 }
 
-/** The stock chosen, one key; pressed, every stock under its maker's name, the chosen one lit. */
+/** The stock chosen, a value row; pressed, every stock under its maker's name, the chosen one lit. */
 @Composable
 private fun StockPicker(m: RollModel, opened: Boolean) {
     var open by remember { mutableStateOf(opened) }
     val chosen = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
     Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        Button(chosen, Modifier.fillMaxWidth(), enabled = !m.busy) { open = !open }
+        ValueRow(stringResource(R.string.stock), chosen, enabled = !m.busy) { open = !open }
         if (open) for (brand in m.brands) {
             Label(brand.name, Modifier.padding(top = DS.Space.s), tone = Tone.SECONDARY)
             for (s in brand.stocks) {

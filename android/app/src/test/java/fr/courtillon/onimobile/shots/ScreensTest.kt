@@ -51,7 +51,10 @@ class ScreensTest {
         paparazzi.snapshot("home_busy") { Screen { HomeScreen(m, {}, {}) } }
     }
 
-    /** All-files access asked for: Autoriser is the one blue, the open key a keycap under the dialog. */
+    /**
+     * All-files access asked for: Autoriser is the one blue. The dimmed "Rouleaux" lies under the card's foot: the card
+     * keeps a margin past the gutter, so its corner shows that heading's R whole, never a sliver of its stem.
+     */
     @Test
     fun homeAccess() {
         m.step = Step.HOME
@@ -253,7 +256,7 @@ class AccentTwinsTest {
 }
 
 /** A handler that keeps the last frame rendered and writes nothing. */
-private class Capture : SnapshotHandler {
+internal class Capture : SnapshotHandler {
     var image: BufferedImage? = null
 
     override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int) = object : SnapshotHandler.FrameHandler {

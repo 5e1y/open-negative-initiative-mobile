@@ -22,20 +22,26 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.selection.triStateToggleable
-import androidx.compose.ui.unit.dp
 
 /**
  * `ds::switch`, its words after it: the slider's knob sliding on a lively spring in a slot sunk to the canvas, the slot
  * lit up to it while on, a lamp where it leaves while off; `on` null for photos standing apart, the knob halfway.
  */
 @Composable
-fun Switch(label: String, on: Boolean?, modifier: Modifier = Modifier, enabled: Boolean = true, flipped: (Boolean) -> Unit) {
-    val touch = remember { MutableInteractionSource() }
-    val pressed by touch.collectIsPressedAsState()
+fun Switch(
+    label: String,
+    on: Boolean?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    flipped: (Boolean) -> Unit,
+) {
+    val pressed by interaction.collectIsPressedAsState()
     val along by animateFloatAsState(
         when (on) { true -> 1f; false -> 0f; null -> 0.5f },
         spring(DS.Motion.lively, 500f, 0.001f),
@@ -48,7 +54,7 @@ fun Switch(label: String, on: Boolean?, modifier: Modifier = Modifier, enabled: 
             .fillMaxWidth()
             .heightIn(min = DS.Touch.target)
             .alpha(if (enabled) 1f else DS.State.disabled)
-            .triStateToggleable(state, touch, null, enabled = enabled, role = Role.Switch) { flipped(on != true) },
+            .triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) { flipped(on != true) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {
@@ -59,29 +65,22 @@ fun Switch(label: String, on: Boolean?, modifier: Modifier = Modifier, enabled: 
     }
 }
 
-/** The slot, its lit stretch and its lamp, the rim over them, then the knob `along` its travel. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.slot(along: Float, deep: Float) {
+/** The slot, its lit stretch and its lamp under its rim, then the knob `along` its travel. */
+private fun DrawScope.slot(along: Float, deep: Float) {
     val knob = DS.SliderStyle.knobWidth.toPx()
     val travel = DS.SwitchStyle.travel.toPx()
     val tall = DS.SwitchStyle.slot.toPx()
     val top = (size.height - tall) / 2
-    val r = CornerRadius(tall / 2)
-    val line = 1.dp.toPx()
-    drawRoundRect(DS.SliderStyle.lip, Offset(0f, top + line), Size(size.width, tall), r)
-    drawRoundRect(DS.Colour.ground, Offset(0f, top), Size(size.width, tall), r)
     val x = knob / 2 + travel * along
-    drawRoundRect(DS.Colour.latch, Offset(0f, top), Size(x, tall), r)
-    // The lamp the knob uncovers as it leaves: dark on its glass, its ring in the secondary ink.
-    val lamp = DS.ButtonStyle.lamp.toPx()
-    val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
-    drawCircle(DS.Colour.screen, lamp / 2, lampAt)
-    drawCircle(DS.Ink.secondary, lamp / 2 - line / 2, lampAt, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
-    val reach = DS.TabsStyle.reach.toPx()
-    drawRoundRect(
-        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(DS.TabsStyle.shade, Color.Transparent), top, top + reach),
-        Offset(0f, top), Size(size.width, tall), r,
-    )
-    drawRoundRect(DS.TabsStyle.wellEdge, Offset(line / 2, top + line / 2), Size(size.width - line, tall - line), r, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+    drawHollow(Offset(0f, top), Size(size.width, tall), tall / 2, DS.HollowStyle.slot) {
+        drawRoundRect(DS.Colour.latch, Offset(0f, top), Size(x, tall), CornerRadius(tall / 2))
+        // The lamp the knob uncovers as it leaves: dark on its glass, its ring in the secondary ink.
+        val line = DS.Stroke.hairline.toPx()
+        val lamp = DS.ButtonStyle.lamp.toPx()
+        val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
+        drawCircle(DS.Colour.screen, lamp / 2, lampAt)
+        drawCircle(DS.Ink.secondary, lamp / 2 - line / 2, lampAt, style = Stroke(line))
+    }
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (knob + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val origin = Offset(x - w / 2, (size.height - h) / 2)

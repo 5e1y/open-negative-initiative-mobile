@@ -98,4 +98,5 @@
     <string name="stop_title">Arrêter la préparation\u202F?</string>
     <string name="stop_note">Les images déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
+    <string name="value_change">%1$s\u202F: %2$s, modifier</string>
 </resources>

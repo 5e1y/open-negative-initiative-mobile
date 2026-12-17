@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The design system's specimen, debug builds only, opened by hand: no launcher entry. -->
+        <activity
+            android:name=".ds.SpecimenActivity"
+            android:exported="true" />
+    </application>
+</manifest>

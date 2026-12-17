@@ -29,7 +29,7 @@ import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Lit
 
 /** A slider no hand holds. */
-private object Still : SliderHand {
+internal object Still : SliderHand {
     override fun grab() {}
     override fun slide(position: Float) {}
     override fun release() {}

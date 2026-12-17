@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -30,7 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
 /**
- * `ds::segmented`: every choice among a few, a hollow sunk to the canvas with one raised pill under the tab taken,
+ * `ds::segmented`: every choice among a few, a hollow sunk to the canvas with a keycap pill under the tab taken,
  * sliding to the next on a lively spring; a tab not taken fades its words, so a choice never moves a word.
  */
 @Composable
@@ -56,16 +59,18 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
                         .clickable(remember { MutableInteractionSource() }, null, enabled = enabled) { picked(i) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Label(name, Modifier.padding(horizontal = DS.Space.xs).alpha(if (i == selected) 1f else DS.State.idle), centred = true)
+                    // The chosen tab's words in the selection's white, the others faded to the unchosen ink, both ways alike.
+                    val ink by animateFloatAsState(
+                        if (i == selected) 1f else DS.TabsStyle.unchosen.alpha / DS.Ink.selected.alpha,
+                        tween(DS.Motion.fadeInMs),
+                        label = "ink",
+                    )
+                    Label(name, Modifier.padding(horizontal = DS.Space.xs).graphicsLayer { alpha = ink }, tone = Tone.SELECTED, centred = true)
                 }
             }
         }
     }
 }
 
-/** The tabs' raised pill: its cast shadow, its face sheened at its top and shaded at its foot, its lit edge and light. */
-private fun Modifier.pill(): Modifier = drawBehind {
-    val r = size.height / 2
-    castShadow(r, DS.RaiseStyle.drop.toPx(), DS.RaiseStyle.blur.toPx())
-    raised(DS.TabsStyle.pill, Offset.Zero, size, r)
-}
+/** The tabs' chosen pill: a keycap in the hollow, its corners the hollow's less the inset. */
+private fun Modifier.pill(): Modifier = drawBehind { cap(DS.TabsStyle.pill, Offset.Zero, size, size.height / 2) }

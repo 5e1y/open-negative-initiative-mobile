@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The specimen's words, debug builds only. -->
+<resources>
+    <string name="specimen_keys">Touches</string>
+    <string name="specimen_tabs">Onglets</string>
+    <string name="specimen_switch">Interrupteur</string>
+    <string name="specimen_slider">Curseur</string>
+    <string name="specimen_value_row">Ligne de valeur</string>
+    <string name="specimen_hollow">Creux</string>
+    <string name="specimen_veil">Voile</string>
+    <string name="specimen_dialog">Dialogue</string>
+    <string name="specimen_group">Groupe</string>
+    <string name="specimen_text_field">Champ de texte</string>
+    <string name="specimen_progress">Progression et état</string>
+    <string name="specimen_blocks">Blocs</string>
+    <string name="specimen_marks">Marques et signaux</string>
+
+    <string name="specimen_pillow">Coussin\u202F: agit</string>
+    <string name="specimen_hollowed">Creux\u202F: contient</string>
+    <string name="specimen_veiled">Voile\u202F: flotte</string>
+    <string name="specimen_step">Une marche de surface, sans matière</string>
+
+    <string name="specimen_idle">au repos</string>
+    <string name="specimen_pressed">pressée</string>
+    <string name="specimen_disabled">inactive</string>
+    <string name="specimen_on">allumée</string>
+    <string name="specimen_off">éteint</string>
+    <string name="specimen_sunk">en creux</string>
+    <string name="specimen_half">à moitié</string>
+    <string name="specimen_none_chosen">aucun choisi</string>
+    <string name="specimen_first">le premier</string>
+    <string name="specimen_last">le dernier</string>
+    <string name="specimen_rest">à son repos</string>
+    <string name="specimen_turned">tourné</string>
+    <string name="specimen_bipolar">bipolaire</string>
+    <string name="specimen_depth_one">profondeur 1, un contrôle</string>
+    <string name="specimen_depth_half">profondeur 0,5, un plateau</string>
+    <string name="specimen_sheet">une feuille</string>
+    <string name="specimen_float">flottant, sur la photo</string>
+    <string name="specimen_on_ground">sur le fond</string>
+    <string name="specimen_on_sheet">sur une feuille</string>
+    <string name="specimen_focused">en saisie</string>
+    <string name="specimen_known">à 40\u202F%</string>
+    <string name="specimen_unknown">indéterminée</string>
+    <string name="specimen_folded">replié</string>
+    <string name="specimen_open">ouvert</string>
+    <string name="specimen_pending">Section et séparateur, à retirer en w1-04</string>
+    <string name="specimen_lit">allumé</string>
+    <string name="specimen_dark">éteint</string>
+
+    <string name="specimen_accent">accent</string>
+    <string name="specimen_keycap">en relief</string>
+    <string name="specimen_plain">simple</string>
+    <string name="specimen_awaited">attendue</string>
+    <string name="specimen_destructive">destructrice</string>
+    <string name="specimen_glyph">glyphe</string>
+
+    <string name="specimen_stock_value">Portra 400</string>
+    <string name="specimen_zero">0,00</string>
+    <string name="specimen_plus">+0,35</string>
+    <string name="specimen_minus">−0,48</string>
+    <string name="specimen_exposure">+0,35 EV</string>
+    <string name="specimen_roll">Nom du rouleau</string>
+    <string name="specimen_typed">2024-11 Portra 400</string>
+    <string name="specimen_ready">Moteur prêt</string>
+    <string name="specimen_waiting">Moteur en attente</string>
+    <string name="specimen_block">Couleur</string>
+    <string name="specimen_rows">Ses rangs</string>
+</resources>

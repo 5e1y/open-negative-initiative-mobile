@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -110,6 +111,7 @@ import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Slider
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
@@ -518,7 +520,7 @@ private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
 @Composable
 private fun PanelSheet(m: RollModel, placed: Modifier, closed: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Surface(placed.fillMaxWidth().fillMaxHeight(DS.DialStyle.sheetShare).clip(sheetTop()).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
+        Box(placed.fillMaxWidth().fillMaxHeight(DS.DialStyle.sheetShare).sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) {
             PanelColumn(m, Modifier.fillMaxSize(), closed)
         }
     }
@@ -527,13 +529,16 @@ private fun PanelSheet(m: RollModel, placed: Modifier, closed: () -> Unit) {
 /** The panel down the photo's edge on a phone on its side. */
 @Composable
 private fun Docked(m: RollModel, closed: () -> Unit) {
-    Surface(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), alignment = Alignment.TopStart) {
+    Box(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).sheetVeil(DS.Radius.none), contentAlignment = Alignment.TopStart) {
         PanelColumn(m, Modifier.fillMaxSize(), closed)
     }
 }
 
-/** A sheet's top corners, rounded as it rises over the canvas. */
-private fun sheetTop() = RoundedCornerShape(topStart = DS.SheetStyle.radius, topEnd = DS.SheetStyle.radius)
+/** A sheet's veil docked to the screen's edge, its top corners `radius` as it rises over the canvas; what it holds inside. */
+private fun Modifier.sheetVeil(radius: Dp) = this
+    .veil(radius, docked = true)
+    .clip(RoundedCornerShape(topStart = radius, topEnd = radius))
+    .pointerInput(Unit) { detectTapGestures { } }
 
 /** The panel's blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
 internal fun ordered(m: RollModel): List<Block> {
@@ -731,12 +736,12 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
         // On its side the sheet stands down the right edge, the photo in view beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Box(away.weight(1f).fillMaxHeight())
-            Surface(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
+            Box(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).sheetVeil(DS.Radius.none), contentAlignment = Alignment.TopStart) {
                 Box(Modifier.verticalScroll(rememberScrollState())) { sheet() }
             }
         } else Column(Modifier.fillMaxSize()) {
             Box(away.fillMaxWidth().weight(1f))
-            Surface(Modifier.fillMaxWidth().clip(sheetTop()).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) { sheet() }
+            Box(Modifier.fillMaxWidth().sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) { sheet() }
         }
     }
 }

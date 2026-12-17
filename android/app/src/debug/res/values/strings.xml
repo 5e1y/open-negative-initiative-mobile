@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The specimen's words, debug builds only. -->
+<resources>
+    <string name="specimen_keys">Keys</string>
+    <string name="specimen_tabs">Tabs</string>
+    <string name="specimen_switch">Switch</string>
+    <string name="specimen_slider">Slider</string>
+    <string name="specimen_value_row">Value row</string>
+    <string name="specimen_hollow">Hollow</string>
+    <string name="specimen_veil">Veil</string>
+    <string name="specimen_dialog">Dialog</string>
+    <string name="specimen_group">Group</string>
+    <string name="specimen_text_field">Text field</string>
+    <string name="specimen_progress">Progress and status</string>
+    <string name="specimen_blocks">Blocks</string>
+    <string name="specimen_marks">Marks and signals</string>
+
+    <string name="specimen_pillow">Pillow: acts</string>
+    <string name="specimen_hollowed">Hollow: holds</string>
+    <string name="specimen_veiled">Veil: floats</string>
+    <string name="specimen_step">A surface step, no material</string>
+
+    <string name="specimen_idle">idle</string>
+    <string name="specimen_pressed">pressed</string>
+    <string name="specimen_disabled">disabled</string>
+    <string name="specimen_on">on</string>
+    <string name="specimen_off">off</string>
+    <string name="specimen_sunk">sunk</string>
+    <string name="specimen_half">half</string>
+    <string name="specimen_none_chosen">none chosen</string>
+    <string name="specimen_first">first</string>
+    <string name="specimen_last">last</string>
+    <string name="specimen_rest">at rest</string>
+    <string name="specimen_turned">turned</string>
+    <string name="specimen_bipolar">bipolar</string>
+    <string name="specimen_depth_one">depth 1, a control</string>
+    <string name="specimen_depth_half">depth 0.5, a tray</string>
+    <string name="specimen_sheet">a sheet</string>
+    <string name="specimen_float">a float, over the photo</string>
+    <string name="specimen_on_ground">on the ground</string>
+    <string name="specimen_on_sheet">on a sheet</string>
+    <string name="specimen_focused">focused</string>
+    <string name="specimen_known">at 40%</string>
+    <string name="specimen_unknown">unknown</string>
+    <string name="specimen_folded">folded</string>
+    <string name="specimen_open">open</string>
+    <string name="specimen_pending">Section and Divider, pending removal in w1-04</string>
+    <string name="specimen_lit">lit</string>
+    <string name="specimen_dark">dark</string>
+
+    <string name="specimen_accent">accent</string>
+    <string name="specimen_keycap">keycap</string>
+    <string name="specimen_plain">plain</string>
+    <string name="specimen_awaited">awaited</string>
+    <string name="specimen_destructive">destructive</string>
+    <string name="specimen_glyph">glyph</string>
+
+    <string name="specimen_stock_value">Portra 400</string>
+    <string name="specimen_zero">0.00</string>
+    <string name="specimen_plus">+0.35</string>
+    <string name="specimen_minus">−0.48</string>
+    <string name="specimen_exposure">+0.35 EV</string>
+    <string name="specimen_roll">Roll name</string>
+    <string name="specimen_typed">2024-11 Portra 400</string>
+    <string name="specimen_ready">Engine ready</string>
+    <string name="specimen_waiting">Engine waiting</string>
+    <string name="specimen_block">Colour</string>
+    <string name="specimen_rows">Its rows</string>
+</resources>

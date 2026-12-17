@@ -104,10 +104,13 @@ object DS {
 
     /** The radii the studio rounds with, by what they round. */
     object Radius {
+        /** A surface square to the screen's edge, a sheet docked down its side. */
+        val none = 0.dp
         val track = 6.dp
         val badge = 8.dp
         val card = 12.dp
         val control = phone(Studio.Keys.keyRadius)
+        val group = 22.dp
     }
 
     object Stroke {
@@ -266,18 +269,105 @@ object DS {
         /** The hollow's floor and the pill raised in it, the tabs' own. */
         val floor = Studio.Palette.canvas
         val pill = Studio.Palette.pill
+        /** A tab not taken: its words' ink, faded to over `fadeInMs`. */
+        val unchosen = Color(0x73FFFFFF)
     }
 
-    /** A surface raised off the window, a sheet's or a dialog's card: sheen, shade, lit edge and cast shadow. */
-    object RaiseStyle {
-        val sheen = Studio.Surfaces.raiseSheen.first
-        const val shade = Studio.Surfaces.raiseShade
-        val edge = Studio.Surfaces.raiseEdge
-        val light = Studio.Surfaces.raiseLight
-        val shadow = Studio.Surfaces.raiseShadow
-        val drop = Studio.Surfaces.raiseDrop.dp
-        val blur = Studio.Surfaces.raiseBlur.dp
-        const val lightEnd = Studio.Surfaces.raiseLightEnd
+    /**
+     * PILLOW (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`drawHollow`) holds: Tabs, the switch's slot, the
+     * rail, ValueRow, a sunk key. VEIL (`veil`) floats: Dialog, the sheets, the readout, Tag. Group is a surface step.
+     */
+    enum class Material { PILLOW, HOLLOW, VEIL }
+
+    /** The hollows' recipes, one set a well: today's tabs' well is the reference every other follows. */
+    object HollowStyle {
+        /** A well: its floor, its lit lip under its foot, its rim's shade and edge; the defaults are the tabs'. */
+        data class Set(
+            val floor: Color,
+            val lip: Color,
+            val shade: Color,
+            /** How far down the shade reaches, the whole well if null. */
+            val reach: Dp?,
+            val edge: Color,
+            /** The rail's lip fades to this under its foot: the studio's rail lip is a gradient, the tabs' a flat line. */
+            val lipFoot: Color? = null,
+            /** How far under the foot the lip shows: the rail's two dp, as the studio's slider well rises its lip. */
+            val lipRise: Dp = Stroke.hairline,
+            /** How many pixels the lip's corners round wider: the rail's lip, two dp deep, flares past its thin well. */
+            val lipFlare: Float = 0f,
+            /** A shade blurred and dropped is an inner shadow; unblurred, a gradient over `reach`. */
+            val blur: Dp = 0.dp,
+            val drop: Dp = 0.dp,
+            /** The edge's line inside the border, or across it: the rail strokes its border, as the studio's track. */
+            val edgeInside: Boolean = true,
+        )
+
+        /** A control's well, depth 1: the hollow's floor under the tabs' shade, edge and lip. */
+        val control = Set(
+            floor = Colour.hollow,
+            lip = SliderStyle.lip,
+            shade = TabsStyle.shade,
+            reach = TabsStyle.reach + TabsStyle.drop,
+            edge = TabsStyle.wellEdge,
+        )
+        /** The tabs' own, on the ground's floor, as they stand. */
+        val tabs = control.copy(floor = Colour.ground)
+        /** A switch's slot: its shade reaches without the tabs' drop. */
+        val slot = tabs.copy(reach = TabsStyle.reach)
+        /** A slider's rail: shaded down its whole height, its edge across its border, its lip a gradient a step deep. */
+        val rail = Set(
+            floor = Colour.rail,
+            lip = SliderStyle.lip,
+            shade = Color.Black.copy(alpha = SliderStyle.shade),
+            reach = null,
+            edge = SliderStyle.edge,
+            lipFoot = Studio.Sliders.wellLip.second,
+            lipRise = 2.dp,
+            lipFlare = 1f,
+            edgeInside = false,
+        )
+        /** A tray, depth 0.5: the ground's floor, a soft inner shade, the lip at half its light, no edge stroked. */
+        val tray = Set(
+            floor = Colour.ground,
+            lip = SliderStyle.lip.copy(alpha = SliderStyle.lip.alpha / 2),
+            // The phone's own: the studio draws no blurred well.
+            shade = Color(0x40000000),
+            reach = null,
+            edge = Color.Transparent,
+            blur = 4.dp,
+            drop = Stroke.hairline,
+        )
+        /** A well's floor under the finger, a step toward the raised grey. */
+        val pressedFloor = Color(0xFF121212)
+    }
+
+    /** A veil floating a fact: the raised grey, a lit hairline inside its top, the shadow it casts by what it is. */
+    object VeilStyle {
+        /** Its fill's opacity over the photo. */
+        const val over = 0.92f
+        val hairline = Color(0x1FFFFFFF)
+        val hairlineDrop = 0.5.dp
+        val hairlineBlur = 0.5.dp
+        /** A sheet's shadow, wide and undropped; a small float's, tighter and dropped. */
+        val sheetShadow = Color(0x66000000)
+        val sheetBlur = 24.dp
+        val floatShadow = Color(0x59000000)
+        val floatBlur = 12.dp
+        val floatDrop = 4.dp
+    }
+
+    /** A group of rows: a card one step above what it lies on, the veil's hairline, no shadow. */
+    object GroupStyle {
+        val radius = Radius.group
+        val padding = Space.m
+        val gap = 12.dp
+    }
+
+    /** A value that opens a picker, in a control's well. */
+    object ValueRowStyle {
+        val height = Touch.target
+        val padding = Space.m
+        val chevron = 16.dp
     }
 
     /** The phone's keycap of one shape (`cap`): its walls are blurred inner shadows in each wall's tint. */
@@ -309,6 +399,9 @@ object DS {
     object DialogStyle {
         const val dim = 0.6f
         val veil = Color.Black.copy(alpha = dim)
+        /** The card's side margin, past a screen's gutter, and its widest on a phone on its side. */
+        val margin = Space.l
+        val width = 560.dp
     }
 
     object SheetStyle {

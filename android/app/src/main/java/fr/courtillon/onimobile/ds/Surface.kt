@@ -1,33 +1,47 @@
 package fr.courtillon.onimobile.ds
 
+import android.graphics.BlurMaskFilter
 import android.graphics.Paint
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-enum class Ground { RAISED, GROUND, SKELETON }
+enum class Ground { RAISED, LIFTED, GROUND, SKELETON }
 
 fun ground(ground: Ground) = when (ground) {
     Ground.RAISED -> DS.Colour.raised
+    Ground.LIFTED -> DS.Colour.lifted
     Ground.GROUND -> DS.Colour.ground
     Ground.SKELETON -> DS.Colour.skeleton
 }
@@ -46,56 +60,200 @@ fun Surface(
 }
 
 /**
- * `ds::outward`: a surface standing out of the window, `fill` sheened at its top and shaded at its foot, its lit edge,
- * a light along its top, and the shadow it casts, `lift` 0 for a card afloat and 1 for a sheet.
+ * A veil floating a fact: the raised grey (at `VeilStyle.over` `over` the photo), a lit hairline inside its top, a float's
+ * shadow if `float` else a sheet's; `docked` to a screen's edge, its foot is square and it casts none beside the photo.
  */
-fun Modifier.outward(fill: Color, radius: Dp, lift: Float = 1f): Modifier = drawBehind {
-    val r = radius.toPx()
-    castShadow(r, DS.RaiseStyle.drop.toPx() * (1 + lift), DS.RaiseStyle.blur.toPx() * (1 + lift))
-    raised(fill, Offset.Zero, size, r)
-}
-
-/** A raised face at `at` of `box`: sheen to shade, the lit edge, and the light a line under its top. */
-fun DrawScope.raised(fill: Color, at: Offset, box: Size, r: Float) {
-    val sheen = toward(fill, 1f, DS.RaiseStyle.sheen)
-    val shade = toward(fill, 0f, DS.RaiseStyle.shade)
-    drawRoundRect(Brush.verticalGradient(listOf(sheen, shade), at.y, at.y + box.height), at, box, CornerRadius(r))
-    val line = 1f * density
-    drawRoundRect(DS.RaiseStyle.edge, at + Offset(line / 2, line / 2), Size(box.width - line, box.height - line), CornerRadius(r), style = Stroke(line))
-    val end = (r * DS.RaiseStyle.lightEnd).coerceAtMost(box.width / 2)
-    drawRect(DS.RaiseStyle.light, at + Offset(end, line), Size(box.width - 2 * end, line))
-}
-
-/** The shadow a raised surface casts on the window, dropped and blurred. */
-fun DrawScope.castShadow(r: Float, drop: Float, blur: Float, at: Offset = Offset.Zero, box: Size = size) {
-    drawIntoCanvas { canvas ->
-        val paint = Paint().apply {
-            color = android.graphics.Color.TRANSPARENT
-            setShadowLayer(blur, 0f, drop, DS.RaiseStyle.shadow.toArgb())
+fun Modifier.veil(radius: Dp, over: Boolean = false, float: Boolean = !over, docked: Boolean = false): Modifier = drawWithCache {
+    val box = rounded(size, radius.toPx(), docked)
+    val shape = Path().apply { addRoundRect(box) }
+    val fill = if (over) DS.Colour.raised.copy(alpha = DS.VeilStyle.over) else DS.Colour.raised
+    val top = TopLight(box, this)
+    val shadow = Paint().apply {
+        color = android.graphics.Color.TRANSPARENT
+        if (float) setShadowLayer(DS.VeilStyle.floatBlur.toPx(), 0f, DS.VeilStyle.floatDrop.toPx(), DS.VeilStyle.floatShadow.toArgb())
+        else setShadowLayer(DS.VeilStyle.sheetBlur.toPx(), 0f, 0f, DS.VeilStyle.sheetShadow.toArgb())
+    }
+    onDrawBehind {
+        // Round the veil, never under it, so a veil seen through keeps its own grey.
+        if (!docked) drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            native.save()
+            native.clipOutPath(shape.asAndroidPath())
+            native.drawPath(shape.asAndroidPath(), shadow)
+            native.restore()
         }
-        canvas.nativeCanvas.drawRoundRect(at.x, at.y, at.x + box.width, at.y + box.height, r, r, paint)
+        drawPath(shape, fill)
+        top.draw(this)
     }
 }
-
-/** `fill` moved `share` of the way toward white (1) or black (0), its alpha kept. */
-fun toward(fill: Color, to: Float, share: Float): Color =
-    Color(fill.red + (to - fill.red) * share, fill.green + (to - fill.green) * share, fill.blue + (to - fill.blue) * share, fill.alpha)
 
 /**
- * A hollow sunk in the panel (the tabs', a switch's slot, a key that is on): its `floor`, the shade under its rim, its
- * dark edge and its lit lower lip; the rim lies over what it holds where `over`, as a switch's, else under the pill.
+ * A group of rows: a card one step above the surface it lies `on` (see `above`), the veil's lit hairline, no shadow.
+ * A step of the surfaces, not a material: what it holds keeps its own.
  */
-fun Modifier.hollow(r: Dp, over: Boolean = false, floor: Color = DS.TabsStyle.floor): Modifier = drawWithContent {
-    val radius = CornerRadius(r.toPx())
-    val line = 1f * density
-    val rim = {
-        val reach = DS.TabsStyle.reach.toPx() + DS.TabsStyle.drop.toPx()
-        drawRoundRect(Brush.verticalGradient(listOf(DS.TabsStyle.shade, Color.Transparent), 0f, reach), cornerRadius = radius)
-        drawRoundRect(DS.TabsStyle.wellEdge, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), radius, style = Stroke(line))
+@Composable
+fun Group(on: Ground, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val fill = ground(above(on))
+    Column(
+        modifier
+            .fillMaxWidth()
+            .drawWithCache {
+                val r = DS.GroupStyle.radius.toPx()
+                val top = TopLight(rounded(size, r), this)
+                onDrawBehind {
+                    drawRoundRect(fill, cornerRadius = CornerRadius(r))
+                    top.draw(this)
+                }
+            }
+            .padding(DS.GroupStyle.padding),
+        verticalArrangement = Arrangement.spacedBy(DS.GroupStyle.gap),
+        content = content,
+    )
+}
+
+/**
+ * The surface a step above `on`: raised on the ground or a skeleton, lifted on a sheet. Nothing is above the lifted
+ * grey, so asking a step up from it fails rather than lay two surfaces of one grey.
+ */
+fun above(on: Ground): Ground = when (on) {
+    Ground.GROUND, Ground.SKELETON -> Ground.RAISED
+    Ground.RAISED -> Ground.LIFTED
+    Ground.LIFTED -> throw IllegalArgumentException("no surface is a step above the lifted grey")
+}
+
+/** A round rect filling `box`, its corners `r`, its foot's square where `square`. */
+private fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
+    val foot = if (square) CornerRadius.Zero else CornerRadius(r)
+    return RoundRect(Rect(Offset.Zero, box), CornerRadius(r), CornerRadius(r), foot, foot)
+}
+
+/**
+ * The veil's lit hairline, its top alone: the strip the shape moved down `hairlineDrop` leaves bare in its upper half,
+ * with the light above it, blurred and kept inside; the sides and the foot catch none.
+ */
+private class TopLight(shape: RoundRect, density: Density) {
+    private val clip = Path().apply { addRoundRect(shape) }.asAndroidPath()
+    private val lit = android.graphics.Path().apply {
+        val drop = with(density) { DS.VeilStyle.hairlineDrop.toPx() }
+        val out = with(density) { 2 * DS.VeilStyle.hairlineBlur.toPx() } + drop + 1f
+        val upper = android.graphics.Path().apply {
+            addRect(shape.left, shape.top, shape.right, (shape.top + shape.bottom) / 2, android.graphics.Path.Direction.CW)
+        }
+        op(clip, android.graphics.Path(clip).apply { offset(0f, drop) }, android.graphics.Path.Op.DIFFERENCE)
+        op(upper, android.graphics.Path.Op.INTERSECT)
+        // The light falling on the top from above it, so the lip is as bright as a ring's round the whole shape.
+        op(android.graphics.Path().apply { addRect(shape.left - out, shape.top - out, shape.right + out, shape.top, android.graphics.Path.Direction.CW) }, android.graphics.Path.Op.UNION)
     }
-    drawRoundRect(DS.SliderStyle.lip, Offset(0f, line), size, radius)
-    drawRoundRect(floor, cornerRadius = radius)
-    if (!over) rim()
-    drawContent()
-    if (over) rim()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DS.VeilStyle.hairline.toArgb()
+        maskFilter = BlurMaskFilter(with(density) { DS.VeilStyle.hairlineBlur.toPx() }, BlurMaskFilter.Blur.NORMAL)
+    }
+
+    fun draw(scope: DrawScope) = scope.drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        native.save()
+        native.clipPath(clip)
+        native.drawPath(lit, paint)
+        native.restore()
+    }
+}
+
+/**
+ * An inner shadow inside `shape`: `colour` thrown in from all round it, dropped `drop` and blurred `blur`; its paths
+ * and paint made once, so a cached surface draws it without allocating.
+ */
+class InnerShadow(shape: RoundRect, colour: Color, blur: Float, private val drop: Float) {
+    private val clip = Path().apply { addRoundRect(shape) }.asAndroidPath()
+    // Everything round the shape, a wide rect with the shape cut out, blurred as one.
+    private val ring = android.graphics.Path().apply {
+        val out = 2 * blur + abs(drop) + 1f
+        fillType = android.graphics.Path.FillType.EVEN_ODD
+        addRect(shape.left - out, shape.top - out, shape.right + out, shape.bottom + out, android.graphics.Path.Direction.CW)
+        addPath(clip)
+    }
+    private val alpha = colour.alpha
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = colour.toArgb()
+        if (blur > 0f) maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+    }
+
+    /** Drawn at `at`, at `strength` of its colour's opacity. */
+    fun draw(scope: DrawScope, at: Offset, strength: Float = 1f) = scope.drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        paint.alpha = (alpha * strength * 255).roundToInt().coerceIn(0, 255)
+        native.save()
+        native.translate(at.x, at.y)
+        native.clipPath(clip)
+        native.translate(0f, drop)
+        native.drawPath(ring, paint)
+        native.restore()
+    }
+}
+
+/** The blurred shade of a hollow of `box`, corners `r`, drawn by `style`: made once a size, as a cached layer. */
+fun Density.hollowShade(box: Size, r: Float, style: DS.HollowStyle.Set): InnerShadow =
+    InnerShadow(rounded(box, r), style.shade, style.blur.toPx(), style.drop.toPx())
+
+/**
+ * A hollow at `at` of `box`, corners `r`, by `style`: its lip, its `floor`, what it holds, then its shade at `strength`
+ * and its edge if it has one; a blurred set's shade comes made by `hollowShade` in a cache, never blurred a frame.
+ */
+fun DrawScope.drawHollow(
+    at: Offset,
+    box: Size,
+    r: Float,
+    style: DS.HollowStyle.Set,
+    floor: Color = style.floor,
+    strength: Float = 1f,
+    shade: InnerShadow? = null,
+    inside: DrawScope.() -> Unit = {},
+) {
+    require(style.blur == 0.dp || shade != null) { "a blurred hollow draws its cached shade" }
+    val radius = CornerRadius(r)
+    val rise = style.lipRise.toPx()
+    val foot = style.lipFoot
+    if (foot == null) drawRoundRect(style.lip, at + Offset(0f, rise), box, radius)
+    else {
+        val tall = box.height + rise
+        val lip = Brush.verticalGradient(box.height / tall to style.lip, 1f to foot, startY = at.y, endY = at.y + tall)
+        drawRoundRect(lip, at, Size(box.width, tall), CornerRadius(r + style.lipFlare))
+    }
+    drawRoundRect(floor, at, box, radius)
+    inside()
+    if (shade != null) shade.draw(this, at, strength)
+    else {
+        val ink = style.shade.copy(alpha = style.shade.alpha * strength)
+        val reach = style.reach?.toPx() ?: box.height
+        drawRoundRect(Brush.verticalGradient(listOf(ink, Color.Transparent), at.y, at.y + reach), at, box, radius)
+    }
+    if (style.edge.alpha == 0f) return
+    val line = DS.Stroke.hairline.toPx()
+    if (style.edgeInside) {
+        drawRoundRect(style.edge, at + Offset(line / 2, line / 2), Size(box.width - line, box.height - line), radius, style = Stroke(line))
+    } else {
+        drawRoundRect(style.edge, at, box, radius, style = Stroke(line))
+    }
+}
+
+/**
+ * A hollow filling the element, the tabs' unless told: the rim lies over what it holds where `over`, as a switch's,
+ * else under it, as the tabs' pill. Its layers are made once a size.
+ */
+fun Modifier.hollow(
+    r: Dp,
+    over: Boolean = false,
+    style: DS.HollowStyle.Set = DS.HollowStyle.tabs,
+    floor: Color = style.floor,
+): Modifier = drawWithCache {
+    val radius = r.toPx()
+    val shade = if (style.blur > 0.dp) hollowShade(size, radius, style) else null
+    onDrawWithContent {
+        val content = this
+        if (over) {
+            drawHollow(Offset.Zero, size, radius, style, floor, shade = shade) { content.drawContent() }
+        } else {
+            drawHollow(Offset.Zero, size, radius, style, floor, shade = shade)
+            drawContent()
+        }
+    }
 }
