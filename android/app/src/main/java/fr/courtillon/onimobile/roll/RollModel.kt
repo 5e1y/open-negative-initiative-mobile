@@ -132,10 +132,19 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var elapsed by mutableStateOf(0)
 
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
+    /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
+    private val aims = Channel<String>(Channel.CONFLATED)
 
     init {
         lastEnded(app)?.let { said = it }
         Engines.core?.let { listen(it) }
+        viewModelScope.launch {
+            for (id in aims) {
+                call { it.press(id) }
+                call { it.panel() }?.let { blocks = it }
+                photo = call { it.photo() } ?: photo
+            }
+        }
         viewModelScope.launch {
             for ((id, at) in slides) {
                 call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
@@ -467,13 +476,26 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun grab() = viewModelScope.launch { call { it.beginGesture() } }
 
-    /** The value still waiting lands before the step ends, never after it as a step of its own. */
+    /** Key `id` pressed under the held hand, its photo shown at once; a detent crossed while one reads replaces it. */
+    fun aim(id: String) {
+        aims.trySend(id)
+    }
+
+    /** The value or key still waiting lands before the step ends, never after it as a step of its own. */
     fun release() {
         val last = slides.tryReceive().getOrNull()
+        val key = aims.tryReceive().getOrNull()
         edited {
             if (last != null) it.setSlider(last.first, last.second)
+            // A key that finds nothing to read still lets the hand go.
+            if (key != null) runCatching { it.press(key) }.onFailure { e -> said = (e as? OniException.Failed)?.reason ?: e.message }
             it.endGesture()
         }
+    }
+
+    /** The interface covers the photo's foot by `bottom` pixels: the photo is laid above it, sharp once `settled`. */
+    fun inset(bottom: Float, settled: Boolean) {
+        engine?.inset(bottom.toDouble(), settled)
     }
 
     fun rest(id: String) = edited { it.restSlider(id) }

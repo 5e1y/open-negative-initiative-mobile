@@ -736,6 +736,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_gesture(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_inset(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_screen_info(
@@ -850,6 +852,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_compare(`ptr`: Long,`on`: Byte
 external fun uniffi_oni_mobile_ffi_fn_method_core_detach(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_gesture(`ptr`: Long,`zoom`: Double,`x`: Double,`y`: Double,`dx`: Double,`dy`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_inset(`ptr`: Long,`bottom`: Double,`settled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_on_photo(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1090,6 +1094,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_gesture() != 54118) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_inset() != 36548) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_on_photo() != 17587) {
@@ -1789,6 +1796,12 @@ public interface CoreInterface {
      * never smaller than fitted.
      */
     fun `gesture`(`zoom`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `dx`: kotlin.Double, `dy`: kotlin.Double)
+    
+    /**
+     * The interface covers the surface's foot by `bottom` pixels: the photo is laid in what is left above it, rendered
+     * light until `settled`.
+     */
+    fun `inset`(`bottom`: kotlin.Double, `settled`: kotlin.Boolean)
     
     /**
      * Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
@@ -2494,6 +2507,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_gesture(
         it,
         FfiConverterDouble.lower(`zoom`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`dx`),FfiConverterDouble.lower(`dy`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The interface covers the surface's foot by `bottom` pixels: the photo is laid in what is left above it, rendered
+     * light until `settled`.
+     */override fun `inset`(`bottom`: kotlin.Double, `settled`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_inset(
+        it,
+        FfiConverterDouble.lower(`bottom`),FfiConverterBoolean.lower(`settled`),_status)
 }
     }
     

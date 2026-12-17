@@ -42,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
@@ -200,6 +201,7 @@ internal class Hand(private val m: RollModel) {
         val c = d.control
         when {
             d.keyed || c is Control.Keys -> {
+                m.grab()
                 start = d.keys.indexOfFirst { it.pressed }
                 // A lone key is lit only once a detent arms it, a row of keys on the one the photo stands on.
                 aimed = if (d.keys.size == 1) -1 else start
@@ -232,8 +234,16 @@ internal class Hand(private val m: RollModel) {
             d.keyed || c is Control.Keys -> {
                 val n = d.keys.size
                 // A lone key is armed by a detent either way; a row of keys is walked, the one lit pressed on the lift.
-                val next = if (n == 1) (if (detents != 0) 0 else -1) else (max(start, 0) + detents).coerceIn(0, n - 1)
-                if (next != aimed) tick()
+                val next = when {
+                    n == 1 -> if (detents != 0 || aimed == 0) 0 else -1
+                    start < 0 && detents == 0 -> -1
+                    else -> (max(start, 0) + detents).coerceIn(0, n - 1)
+                }
+                // Each detent lays its key at once, the photo following under the finger.
+                if (next != aimed && next >= 0) {
+                    tick()
+                    m.aim(d.keys[next].id)
+                }
                 aimed = next
             }
             c is Control.Slider -> {
@@ -283,10 +293,7 @@ internal class Hand(private val m: RollModel) {
         m.learnt()
         if (d == null || d.idle) return
         val c = d.control
-        when {
-            d.keyed || c is Control.Keys -> d.keys.getOrNull(aimed)?.takeIf { aimed != start || d.keys.size == 1 }?.let { m.press(it.id) }
-            else -> m.release()
-        }
+        m.release()
         aimed = -1
     }
 }
@@ -400,11 +407,12 @@ internal fun Carousel(hand: Hand, m: RollModel) {
 }
 
 /**
- * The turned dial laid over the photo's top: its name, its value and its own control, which a finger may take too
- * (a double tap rests a slider). It fades a moment after the hand lifts.
+ * The turned dial laid at the foot of the photo, which rises above it while it shows (`tall`, its height in pixels):
+ * its name, its value and its own control, which a finger may take too (a double tap rests a slider). It fades a
+ * moment after the hand lifts.
  */
 @Composable
-internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
+internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier, tall: (Float) -> Unit) {
     LaunchedEffect(hand.lifted) {
         if (hand.turning) return@LaunchedEffect
         delay(DS.DialStyle.readoutMs)
@@ -416,6 +424,7 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
         if (d == null) return@AnimatedVisibility
         Box(
             Modifier
+                .onSizeChanged { tall(it.height.toFloat()) }
                 .widthIn(max = DS.DialStyle.readoutWidth)
                 .fillMaxWidth()
                 .padding(DS.Space.s)

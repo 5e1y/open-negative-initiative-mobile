@@ -71,6 +71,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import kotlin.math.min
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
@@ -132,31 +134,40 @@ internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sh
     BackHandler(m.picking) { m.picking = false }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
+        // Where the photo's stage ends and the sheet begins, in the screen's pixels: what of the stage the sheet covers.
+        var stageFoot by remember { mutableFloatStateOf(0f) }
+        var sheetTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+        val covered = if (listing && !wide) max(0f, stageFoot - sheetTop) else 0f
+        val foot = Modifier.onGloballyPositioned { stageFoot = it.boundsInRoot().bottom }
         Column(Modifier.fillMaxSize()) {
             Bar(m, { listing = true }) { exporting = true }
             // On its side the panel lies in the strip's place, the photo beside it still in the hand.
             if (wide) Row(Modifier.fillMaxWidth().weight(1f)) {
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight())
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f)
                 if (listing) Docked(m) { listing = false } else Strip(m, vertical = true)
             } else {
-                Stage(m, hand, Modifier.fillMaxWidth().weight(1f))
+                Stage(m, hand, foot.fillMaxWidth().weight(1f), covered)
                 Strip(m, vertical = false)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
-        if (listing && !wide) PanelSheet(m) { listing = false }
+        if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
         if (exporting) ExportSheet(m) { exporting = false }
     }
 }
 
 /** The photo with what lies over it: the carousel, the turned dial's readout, the zoom, the hint until it is learnt. */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier) {
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float) {
+    var tall by remember { mutableFloatStateOf(0f) }
+    // The photo rises above what lies over its foot, the turned dial's readout or the panel's sheet.
+    val target = max(covered, if (hand.shown && !hand.listing) tall else 0f)
+    val inset by animateFloatAsState(target, tween(DS.Motion.slideMs.toInt()), label = "inset")
     Surface(modifier, ground = Ground.CANVAS) {
-        Viewer(m, hand)
+        Viewer(m, hand, inset, inset == target)
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         if (hand.listing) Carousel(hand, m)
-        Readout(hand, m, Modifier.align(Alignment.TopCenter))
+        Readout(hand, m, Modifier.align(Alignment.BottomCenter)) { tall = it }
     }
 }
 
@@ -199,9 +210,17 @@ private fun Bar(m: RollModel, list: () -> Unit, export: () -> Unit) {
  * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel, hand: Hand) {
-    if (m.pictures) return Pictures(m, hand)
+private fun Viewer(m: RollModel, hand: Hand, inset: Float, settled: Boolean) {
     val model by rememberUpdatedState(m)
+    val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
+    if (m.pictures) return Box(above) { Pictures(m, hand) }
+    // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
+    var told by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(inset, settled) {
+        if (inset == 0f && told == 0f) return@LaunchedEffect
+        told = inset
+        model.inset(inset, settled)
+    }
     val haptic = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AndroidView(
@@ -223,7 +242,7 @@ private fun Viewer(m: RollModel, hand: Hand) {
         )
         val waiting = m.waiting
         val standIn = waiting?.let { m.tiles[it] }
-        if (standIn != null) Image(standIn, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
         else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
         Box(
             Modifier
@@ -404,12 +423,12 @@ private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
     }
 }
 
-/** The panel as a sheet under the photo, which stays in view; a tap on the photo closes it. */
+/** The panel as a sheet over the photo's foot, the photo risen above it; a tap on the photo closes it. */
 @Composable
-private fun PanelSheet(m: RollModel, closed: () -> Unit) {
+private fun PanelSheet(m: RollModel, placed: Modifier, closed: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().weight(1f - DS.DialStyle.sheetShare).pointerInput(Unit) { detectTapGestures { closed() } })
-        Surface(Modifier.fillMaxWidth().weight(DS.DialStyle.sheetShare).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
+        Surface(placed.fillMaxWidth().weight(DS.DialStyle.sheetShare).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
             PanelColumn(m, Modifier.fillMaxSize(), closed)
         }
     }

@@ -16,8 +16,9 @@ interface over it (UniFFI).
 - **Nothing is out of reach, not everything is in view** (owner's call, 2026-12-17): the editor's parameters live on
   the photo, as Snapseed lays them. One finger edits: a vertical drag walks a carousel of every parameter with its
   value, the column following the finger, and lifts on the one lit, a sideways drag turns it (a slider by the finger's travel, finer when slow, held a
-  moment on its rest; an option, a key or a switch by detents), each detent a tick, its control laid over the photo's
-  top while it turns and a moment after. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
+  moment on its rest; an option, a key or a switch by detents), each detent a tick and laid at once, the photo
+  following under the finger; its control lies at the photo's foot while it turns and a moment after, the photo risen
+  above it (`Core::inset`), as it rises above the panel's sheet. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
   Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and docked in
   the strip's place on its side, so every value and key stays a tap away. A hand's sweep through a choice is one undo
   step (`Core::begin_gesture` holds every command until it lifts).
