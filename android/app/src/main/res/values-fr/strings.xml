@@ -36,6 +36,7 @@
     <string name="export_roll">Tout le rouleau</string>
     <string name="exporting">Export… %1$d sur %2$d</string>
     <string name="exported">Écrit dans %1$s</string>
+    <string name="unwritable">Le téléphone ne peut pas écrire dans le dossier de ce rouleau, rien de ce qui est fait ici n\'est gardé : %1$s</string>
     <string name="close">Fermer</string>
     <string name="ok">OK</string>
     <string name="tiff">TIFF 16 bits</string>

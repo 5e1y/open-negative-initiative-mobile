@@ -56,9 +56,14 @@ class MainActivity : ComponentActivity() {
         // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
-                roll.home().takeIf { roll.step == Step.EDITOR }
+                roll.flush()
             }
         })
+        // A launch goes back to the roll left, on the photo left.
+        val last = roll.folder
+        if (savedInstanceState == null && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
+            roll.openRoll(last)
+        }
 
         setContent {
             var asking by remember { mutableStateOf(false) }

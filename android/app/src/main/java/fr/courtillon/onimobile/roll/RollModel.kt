@@ -41,6 +41,8 @@ import uniffi.oni_mobile_ffi.Window
 enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
 
 private const val TILE = 256
+/** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
+private const val SHARP = 2400
 
 fun Picture.bitmap(): ImageBitmap {
     val b = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
@@ -80,6 +82,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     var comparing by mutableStateOf(false)
+    /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
+    var pictures by mutableStateOf(false)
+    var picture by mutableStateOf<ImageBitmap?>(null)
+    var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
     var exporting by mutableStateOf(false)
 
@@ -87,7 +93,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            for ((id, at) in slides) call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
+            for ((id, at) in slides) {
+                call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
+                if (pictures) call { it.render((SHARP / 2).toUInt(), false) }?.let { picture = it.bitmap() }
+            }
         }
     }
 
@@ -98,6 +107,17 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 override fun landed(photo: UInt) {
                     viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
                 }
+
+                override fun refused(reason: String) {
+                    viewModelScope.launch(Dispatchers.Main) {
+                        if (reason.contains("surface") && !pictures) {
+                            pictures = true
+                            waiting = null
+                            redraw()
+                        }
+                        said = reason
+                    }
+                }
             })
             engine = it
         }
@@ -106,7 +126,25 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The screen's surface drawn on from now, `width` by `height` pixels. */
     fun attach(surface: Surface, width: Int, height: Int) {
         val e = engine ?: return
-        runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure { said = it.message }
+        runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure {
+            said = (it as? OniException.Failed)?.reason ?: it.message
+            pictures = true
+            waiting = null
+            redraw()
+        }
+    }
+
+    /** The open photo rendered again as a picture, when pictures stand in for the surface. */
+    private fun redraw() {
+        if (!pictures) return
+        viewModelScope.launch {
+            call { it.render(SHARP.toUInt(), false) }?.let { picture = it.bitmap() }
+        }
+    }
+
+    /** The open photo's edits written now, on the engine's thread, so a long Prepare never holds the screen. */
+    fun flush() = viewModelScope.launch {
+        call { it.flush() }?.let { said = it }
     }
 
     /** The surface let go before it is destroyed. */
@@ -150,13 +188,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun openRoll(path: String) = launchBusy {
         val r = call { it.openRoll(path) } ?: return@launchBusy
+        r.refusal?.let { said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable, it) }
         folder = path
         prefs.edit().putString("folder", path).apply()
         tiles.clear()
         roll = r
         photo = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
-        val ready = r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
+        val last = prefs.getInt("photo", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         if (ready == null) startPrepare() else open(ready)
     }
 
@@ -231,8 +271,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             return@launch
         }
         photo = p
+        prefs.edit().putInt("photo", index).apply()
         step = Step.EDITOR
         blocks = call { it.panel() } ?: listOf()
+        picture = null
+        before = null
+        redraw()
         if (left != null && left != index) tile(left, true)
     }
 
@@ -246,8 +290,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
+        before = null
         blocks = call { f(it); it.panel() } ?: return@launch
         photo = call { it.photo() } ?: photo
+        redraw()
     }
 
     fun slide(id: String, at: Float) {
@@ -285,7 +331,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun compare(on: Boolean) {
         comparing = on
-        engine?.compare(on)
+        if (!pictures) engine?.compare(on)
+        else if (on && before == null) viewModelScope.launch { before = call { it.render(SHARP.toUInt(), true) }?.bitmap() }
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */

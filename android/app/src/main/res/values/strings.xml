@@ -37,6 +37,7 @@
     <string name="export_roll">The Whole Roll</string>
     <string name="exporting">Exporting… %1$d of %2$d</string>
     <string name="exported">Written to %1$s</string>
+    <string name="unwritable">The phone cannot write in this roll\'s folder, so nothing done here is kept: %1$s</string>
     <string name="close">Close</string>
     <string name="ok">OK</string>
     <string name="tiff">TIFF 16 bits</string>

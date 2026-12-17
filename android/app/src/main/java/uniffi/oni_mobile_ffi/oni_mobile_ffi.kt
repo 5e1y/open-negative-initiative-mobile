@@ -616,22 +616,28 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 internal interface UniffiCallbackInterfaceWatcherMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`photo`: Int,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "landed")
+internal interface UniffiCallbackInterfaceWatcherMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`reason`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "landed", "refused")
 internal open class UniffiVTableCallbackInterfaceWatcher(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
     @JvmField internal var `landed`: UniffiCallbackInterfaceWatcherMethod0? = null,
+    @JvmField internal var `refused`: UniffiCallbackInterfaceWatcherMethod1? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
         `uniffiClone`: UniffiCallbackInterfaceClone? = null,
         `landed`: UniffiCallbackInterfaceWatcherMethod0? = null,
-    ): UniffiVTableCallbackInterfaceWatcher(`uniffiFree`,`uniffiClone`,`landed`,), Structure.ByValue
+        `refused`: UniffiCallbackInterfaceWatcherMethod1? = null,
+    ): UniffiVTableCallbackInterfaceWatcher(`uniffiFree`,`uniffiClone`,`landed`,`refused`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceWatcher) {
         `uniffiFree` = other.`uniffiFree`
         `uniffiClone` = other.`uniffiClone`
         `landed` = other.`landed`
+        `refused` = other.`refused`
     }
 
 }
@@ -735,6 +741,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_watcher_landed(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_refused(
     ): Int
     external fun ffi_oni_mobile_ffi_uniffi_contract_version(
     ): Int
@@ -1071,6 +1079,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_landed() != 29301) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_refused() != 3396) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -2810,6 +2821,11 @@ data class Roll (
     var `photos`: List<kotlin.String>
     , 
     var `prepared`: List<kotlin.Boolean>
+    , 
+    /**
+     * Why no sidecar can be written in the roll's folder, the system's own words; none when one can.
+     */
+    var `refusal`: kotlin.String?
     
 ){
     
@@ -2829,19 +2845,22 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterString.read(buf),
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
     override fun allocationSize(value: Roll) = (
             FfiConverterString.allocationSize(value.`name`) +
             FfiConverterSequenceString.allocationSize(value.`photos`) +
-            FfiConverterSequenceBoolean.allocationSize(value.`prepared`)
+            FfiConverterSequenceBoolean.allocationSize(value.`prepared`) +
+            FfiConverterOptionalString.allocationSize(value.`refusal`)
     )
 
     override fun write(value: Roll, buf: ByteBuffer) {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterSequenceString.write(value.`photos`, buf)
             FfiConverterSequenceBoolean.write(value.`prepared`, buf)
+            FfiConverterOptionalString.write(value.`refusal`, buf)
     }
 }
 
@@ -3245,6 +3264,11 @@ public interface Watcher {
     
     fun `landed`(`photo`: kotlin.UInt)
     
+    /**
+     * What the screen or a write met that the person must see, in the system's own words.
+     */
+    fun `refused`(`reason`: kotlin.String)
+    
     companion object
 }
 
@@ -3258,6 +3282,18 @@ internal object uniffiCallbackInterfaceWatcher {
             val makeCall = { ->
                 uniffiObj.`landed`(
                     FfiConverterUInt.lift(`photo`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `refused`: UniffiCallbackInterfaceWatcherMethod1 {
+        override fun callback(`uniffiHandle`: Long,`reason`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeWatcher.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`refused`(
+                    FfiConverterString.lift(`reason`),
                 )
             }
             val writeReturn = { _: Unit -> Unit }
@@ -3281,6 +3317,7 @@ internal object uniffiCallbackInterfaceWatcher {
         uniffiFree,
         uniffiClone,
         `landed`,
+        `refused`,
     )
 
     // Registers the foreign callback with the Rust side.

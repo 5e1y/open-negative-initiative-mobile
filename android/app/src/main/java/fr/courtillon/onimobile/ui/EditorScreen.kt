@@ -41,8 +41,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.viewinterop.AndroidView
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.graphics.SurfaceTexture
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.min
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
@@ -116,26 +123,37 @@ private fun Bar(m: RollModel, export: () -> Unit) {
 }
 
 /**
- * The photo, drawn by the engine straight on a surface: pinched to zoom and dragged to pan, the region shown rendered at
+ * The photo, drawn by the engine straight on a texture: pinched to zoom and dragged to pan, the region shown rendered at
  * the screen's own definition; a double tap goes to 100 % and back; held, it shows the photo before any edit; while the
  * base is picked, a tap reads the bare film under the finger. Until its first frame lands, its tile stands in for it.
  */
 @Composable
 private fun Viewer(m: RollModel) {
+    if (m.pictures) return Pictures(m)
     val model by rememberUpdatedState(m)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AndroidView(
             factory = { context ->
-                SurfaceView(context).apply {
-                    holder.addCallback(object : SurfaceHolder.Callback {
-                        override fun surfaceCreated(holder: SurfaceHolder) {}
-                        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-                            model.attach(holder.surface, width, height)
+                TextureView(context).apply {
+                    isOpaque = true
+                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                        var surface: Surface? = null
+                        override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+                            val s = Surface(texture)
+                            surface = s
+                            model.attach(s, width, height)
                         }
-                        override fun surfaceDestroyed(holder: SurfaceHolder) {
+                        override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {
+                            surface?.let { model.attach(it, width, height) }
+                        }
+                        override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
                             model.detach()
+                            surface?.release()
+                            surface = null
+                            return true
                         }
-                    })
+                        override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {}
+                    }
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -181,6 +199,73 @@ private fun Viewer(m: RollModel) {
                 },
         )
         if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+    }
+}
+
+/** The photo as pictures the engine renders, zoomed and panned by the view, when the surface cannot be drawn on. */
+@Composable
+private fun Pictures(m: RollModel) {
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    val photo = m.photo?.index
+    LaunchedEffect(photo) {
+        zoom = 1f
+        pan = Offset.Zero
+    }
+    val shown = if (m.comparing) m.before ?: m.picture else m.picture
+    val model by rememberUpdatedState(m)
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
+        if (shown == null) {
+            Progress(null, Modifier.fillMaxWidth(0.4f))
+            return@BoxWithConstraints
+        }
+        val fit = min(bw / shown.width, bh / shown.height)
+        val (dw, dh) = shown.width * fit to shown.height * fit
+        Image(
+            shown,
+            null,
+            Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, by, scale, _ ->
+                        zoom = (zoom * scale).coerceIn(1f, 8f)
+                        val limitX = max(0f, (dw * zoom - bw) / 2)
+                        val limitY = max(0f, (dh * zoom - bh) / 2)
+                        pan = Offset((pan.x + by.x).coerceIn(-limitX, limitX), (pan.y + by.y).coerceIn(-limitY, limitY))
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            zoom = 1f
+                            pan = Offset.Zero
+                        },
+                        onLongPress = { if (!model.picking) model.compare(true) },
+                        onPress = {
+                            tryAwaitRelease()
+                            if (model.comparing) model.compare(false)
+                        },
+                        onTap = { at ->
+                            if (model.picking) {
+                                val cx = (at.x - bw / 2 - pan.x) / zoom + bw / 2
+                                val cy = (at.y - bh / 2 - pan.y) / zoom + bh / 2
+                                val fx = (cx - (bw - dw) / 2) / dw
+                                val fy = (cy - (bh - dh) / 2) / dh
+                                if (fx in 0f..1f && fy in 0f..1f) model.pickAt(fx.toDouble(), fy.toDouble())
+                            }
+                        },
+                    )
+                }
+                .graphicsLayer {
+                    scaleX = zoom
+                    scaleY = zoom
+                    translationX = pan.x
+                    translationY = pan.y
+                },
+            contentScale = ContentScale.Fit,
+        )
+        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     }
 }
 
