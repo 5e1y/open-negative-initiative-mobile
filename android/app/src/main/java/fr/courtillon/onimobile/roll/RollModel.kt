@@ -3,7 +3,9 @@ package fr.courtillon.onimobile.roll
 import android.app.ActivityManager
 import android.app.Application
 import android.app.ApplicationExitInfo
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.MediaScannerConnection
 import android.os.Build
@@ -59,6 +61,11 @@ fun Picture.bitmap(): ImageBitmap {
     return b.asImageBitmap()
 }
 
+/** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
+private object Engines {
+    @Volatile var core: Core? = null
+}
+
 /**
  * The roll open on the phone: the engine behind one thread for the photo's edits, another for the strip's tiles; the
  * photo itself the engine draws straight on the screen's surface, on its own thread. Every value the screens show is
@@ -68,7 +75,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private val work = engineThread("oni-work")
     private val strip = engineThread("oni-strip")
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
-    @Volatile private var engine: Core? = null
+    private val engine: Core? get() = Engines.core
 
     var step by mutableStateOf(Step.HOME)
     var roll by mutableStateOf<Roll?>(null)
@@ -107,6 +114,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     init {
         lastEnded(app)?.let { said = it }
+        Engines.core?.let { listen(it) }
         viewModelScope.launch {
             for ((id, at) in slides) {
                 call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
@@ -122,8 +130,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val last = manager.getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull() ?: return null
         if (last.timestamp <= prefs.getLong("ended", 0L)) return null
         prefs.edit().putLong("ended", last.timestamp).apply()
-        // Only a run the person was using: a cached app the system lets go of is no news.
-        if (last.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) return null
+        // A run the person was using, or one the system killed for memory: a cached app let go of otherwise is no news.
+        if (last.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE && last.reason != ApplicationExitInfo.REASON_LOW_MEMORY) return null
         val what = when (last.reason) {
             ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
             ApplicationExitInfo.REASON_CRASH -> "crash"
@@ -147,34 +155,57 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
 
-    /** Built once, on whichever thread asks first: the strip's and the photo's calls may meet here. */
-    @Synchronized
-    private fun core(): Core = engine ?: run {
-        val app = getApplication<Application>()
-        Core(File(app.filesDir, "support").path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
-            it.watch(object : Watcher {
-                override fun landed(photo: UInt) {
-                    viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
-                }
-
-                override fun refused(reason: String) {
-                    viewModelScope.launch(Dispatchers.Main) {
-                        if (reason.contains("surface") && !pictures) {
-                            pictures = true
-                            waiting = null
-                            redraw()
-                        }
-                        said = reason
-                    }
-                }
-            })
-            engine = it
+    /** Built once a process, on whichever thread asks first: the strip's and the photo's calls may meet here. */
+    private fun core(): Core = Engines.core ?: synchronized(Engines) {
+        Engines.core ?: run {
+            val app = getApplication<Application>()
+            Core(File(app.filesDir, "support").path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
+                Engines.core = it
+                listen(it)
+                trimWith(app, it)
+            }
         }
     }
+
+    /** This model told when a photo's first frame lands or the screen refuses; the engine tells one model at a time. */
+    private fun listen(core: Core) = core.watch(object : Watcher {
+        override fun landed(photo: UInt) {
+            viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
+        }
+
+        override fun refused(reason: String) {
+            viewModelScope.launch(Dispatchers.Main) {
+                if (reason.contains("surface") && !pictures) {
+                    pictures = true
+                    waiting = null
+                    redraw()
+                }
+                said = reason
+            }
+        }
+    })
+
+    /**
+     * What the engine holds is handed back as the screen is hidden (idle textures) and as the process is cached (every
+     * photo and cache, decoded again from the disk cache): the system freezes a cached process ten seconds on.
+     */
+    private fun trimWith(app: Application, core: Core) = app.registerComponentCallbacks(object : ComponentCallbacks2 {
+        override fun onTrimMemory(level: Int) {
+            if (level < ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) return
+            val deep = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+            Thread { runCatching { core.trim(deep) } }.start()
+        }
+
+        override fun onConfigurationChanged(newConfig: Configuration) {}
+
+        override fun onLowMemory() {}
+    })
 
     /** The screen's surface drawn on from now, `width` by `height` pixels. */
     fun attach(surface: Surface, width: Int, height: Int) {
         val e = engine ?: return
+        // A surface laid over a photo already open draws it anew: its tile stands in until that first frame lands.
+        if (!pictures) photo?.let { waiting = it.index.toInt() }
         runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure {
             said = (it as? OniException.Failed)?.reason ?: it.message
             pictures = true
@@ -458,6 +489,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
     override fun onCleared() {
         engine?.let { e -> Thread { runCatching { e.flush() } }.start() }
+        // The model's threads end with it; the engine, the process's own, stays for the next one.
+        work.close()
+        strip.close()
         super.onCleared()
     }
 }

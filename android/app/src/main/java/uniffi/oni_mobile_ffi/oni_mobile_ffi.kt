@@ -670,6 +670,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stop(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_trim(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_choose(
@@ -778,6 +780,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_flush(`ptr`: Long,uniffi_out_e
 external fun uniffi_oni_mobile_ffi_fn_method_core_progress(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_stop(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_trim(`ptr`: Long,`deep`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_begin_gesture(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -979,6 +983,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stop() != 56279) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_trim() != 26952) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture() != 15283) {
@@ -1617,6 +1624,12 @@ public interface CoreInterface {
     fun `stop`()
     
     /**
+     * Hands back what the engines can make again: the idle textures always, and when `deep` the photos on the GPU,
+     * the full resolution and the previews too, decoded again when next drawn. No `state` lock; a step's engine is kept.
+     */
+    fun `trim`(`deep`: kotlin.Boolean)
+    
+    /**
      * A finger lands on a slider: what it moves is one step, recorded as it lifts.
      */
     fun `beginGesture`()
@@ -1937,6 +1950,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_stop(
         it,
         _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Hands back what the engines can make again: the idle textures always, and when `deep` the photos on the GPU,
+     * the full resolution and the previews too, decoded again when next drawn. No `state` lock; a step's engine is kept.
+     */override fun `trim`(`deep`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_trim(
+        it,
+        FfiConverterBoolean.lower(`deep`),_status)
 }
     }
     
