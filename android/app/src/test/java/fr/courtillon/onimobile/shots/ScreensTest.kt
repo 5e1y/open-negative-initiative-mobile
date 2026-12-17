@@ -337,7 +337,7 @@ class ScreensLandscapeTest {
     @Test
     fun film() {
         val m = model(paparazzi.context, step = Step.FILM)
-        paparazzi.snapshot("prepare_1_film_landscape") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_film_landscape") { Screen { Cutout { FilmStep(m) } } }
     }
 
     @Test
@@ -401,3 +401,39 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
     }
 }
+
+/** Prepare's first step on its side on a page tall enough to lay it whole: the flat-field's tiles run past the cutout. */
+class ScreensLandscapePageTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(screenHeight = FILM_PAGE))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun film() {
+        val m = model(paparazzi.context, step = Step.FILM)
+        paparazzi.snapshot("prepare_1_film_landscape_page") { Screen { Cutout { FilmStep(m) } } }
+    }
+}
+
+/** Prepare's whole first step on its side, in pixels. */
+private const val FILM_PAGE = 1900
+
+/** A phone of 360 dp: the longest French question breaks before its words, never before its mark. */
+class ScreensNarrowTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = NARROW))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun preparingStop() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("${AccentGuard.STOP}_narrow") { Screen { PreparingStep(m, asked = true) } }
+    }
+}
+
+/** 360 dp at 2.625. */
+private const val NARROW = 945

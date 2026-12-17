@@ -3,15 +3,13 @@ package fr.courtillon.onimobile.ds
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +44,13 @@ fun ground(ground: Ground) = when (ground) {
     Ground.SKELETON -> DS.Colour.skeleton
 }
 
-/** A surface of the stack: raised for a sheet or a card, the ground under a screen, rounded or not, its content centred unless told. */
+/** The surface what is composed here lies on: a group a step above it takes the next. */
+val LocalGround = staticCompositionLocalOf { Ground.GROUND }
+
+/**
+ * A surface of the stack: raised for a sheet or a card, the ground under a screen, rounded (concentric in what holds
+ * it) or not, its content centred unless told.
+ */
 @Composable
 fun Surface(
     modifier: Modifier = Modifier,
@@ -55,8 +59,10 @@ fun Surface(
     alignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val shape = if (rounded) RoundedCornerShape(DS.Radius.badge) else RectangleShape
-    Box(modifier.clip(shape).background(ground(ground), shape), contentAlignment = alignment, content = content)
+    val shape = if (rounded) RoundedCornerShape(DS.Corner.inner()) else RectangleShape
+    CompositionLocalProvider(LocalGround provides ground) {
+        Box(modifier.clip(shape).background(ground(ground), shape), contentAlignment = alignment, content = content)
+    }
 }
 
 /**
@@ -89,26 +95,25 @@ fun Modifier.veil(radius: Dp, over: Boolean = false, float: Boolean = !over, doc
 
 /**
  * A group of rows: a card one step above the surface it lies `on` (see `above`), the veil's lit hairline, no shadow.
- * A step of the surfaces, not a material: what it holds keeps its own.
+ * A step of the surfaces, not a material: what it holds keeps its own, laid a `Stack` and rounding concentric in it.
  */
 @Composable
-fun Group(on: Ground, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val fill = ground(above(on))
-    Column(
-        modifier
-            .fillMaxWidth()
-            .drawWithCache {
-                val r = DS.GroupStyle.radius.toPx()
-                val top = TopLight(rounded(size, r), this)
-                onDrawBehind {
-                    drawRoundRect(fill, cornerRadius = CornerRadius(r))
-                    top.draw(this)
-                }
+fun Group(on: Ground = LocalGround.current, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val step = above(on)
+    val fill = ground(step)
+    val card = Modifier
+        .fillMaxWidth()
+        .drawWithCache {
+            val r = DS.GroupStyle.radius.toPx()
+            val top = TopLight(rounded(size, r), this)
+            onDrawBehind {
+                drawRoundRect(fill, cornerRadius = CornerRadius(r))
+                top.draw(this)
             }
-            .padding(DS.GroupStyle.padding),
-        verticalArrangement = Arrangement.spacedBy(DS.GroupStyle.gap),
-        content = content,
-    )
+        }
+    Nest(DS.GroupStyle.radius, DS.GroupStyle.padding, modifier.then(card)) {
+        CompositionLocalProvider(LocalGround provides step) { Stack(content = content) }
+    }
 }
 
 /**

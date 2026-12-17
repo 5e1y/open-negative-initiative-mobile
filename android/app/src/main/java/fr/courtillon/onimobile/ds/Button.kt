@@ -45,7 +45,8 @@ import kotlinx.coroutines.delay
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
-enum class ButtonSize { REGULAR, SMALL }
+/** REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's, its close key and its actions. */
+enum class ButtonSize { REGULAR, SMALL, COMPACT }
 
 /** A flat key's face: lit while `on`, the hand's veil laid over it while pressed. */
 fun buttonFill(kind: ButtonKind, on: Boolean, pressed: Boolean): Color = when {
@@ -100,7 +101,7 @@ fun Button(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
-    val small = size == ButtonSize.SMALL
+    val small = size != ButtonSize.REGULAR
     val pressed by interaction.collectIsPressedAsState()
     // A tap however short keeps the cap down `holdMs`, so the press is seen; a keycap is felt as it goes down.
     val haptics = LocalHaptics.current
@@ -112,7 +113,11 @@ fun Button(
             down = false
         }
     }
-    val height = if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
+    val height = when (size) {
+        ButtonSize.REGULAR -> DS.ButtonStyle.height
+        ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
+        ButtonSize.COMPACT -> DS.ButtonStyle.compact
+    }
     val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
     // A sunk key's words keep the bar's ink, never the white over a fill.
     val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
@@ -129,7 +134,7 @@ fun Button(
     val words: @Composable () -> Unit = {
         Row(
             Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad),
-            horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
+            horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.iconGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
@@ -183,7 +188,7 @@ fun Lamp(lit: Boolean, modifier: Modifier = Modifier) {
         modifier
             .size(DS.ButtonStyle.lamp)
             .background(if (lit) DS.Colour.latch else DS.Colour.screen, CircleShape)
-            .border(DS.Stroke.line, if (lit) DS.Colour.latch else DS.Ink.secondary, CircleShape),
+            .border(DS.Stroke.hairline, if (lit) DS.Colour.latch else DS.Ink.secondary, CircleShape),
     )
 }
 
@@ -198,7 +203,11 @@ fun IconButton(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
-    val side = if (size == ButtonSize.SMALL) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
+    val side = when (size) {
+        ButtonSize.REGULAR -> DS.ButtonStyle.height
+        ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
+        ButtonSize.COMPACT -> DS.ButtonStyle.compact
+    }
     val pressed by interaction.collectIsPressedAsState()
     val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
     // Felt as it goes down; disabled, a tap is still taken, to be refused.
@@ -208,7 +217,7 @@ fun IconButton(
         modifier
             .size(side)
             .width(side)
-            .clip(RoundedCornerShape(DS.Radius.badge))
+            .clip(RoundedCornerShape(DS.Corner.well))
             .background(veil)
             .clickable(interaction, null, role = Role.Button) { if (enabled) clicked() else haptics.refuse() }
             .semantics {

@@ -22,7 +22,7 @@ fun Tag(text: String, modifier: Modifier = Modifier) {
         text,
         modifier
             .heightIn(min = DS.TagStyle.height)
-            .background(DS.TagStyle.fill, RoundedCornerShape(DS.Radius.badge))
+            .background(DS.TagStyle.fill, RoundedCornerShape(DS.Corner.well))
             .wrapContentHeight(Alignment.CenterVertically)
             .padding(horizontal = DS.TagStyle.padding),
         role = TextRole.VALUE,

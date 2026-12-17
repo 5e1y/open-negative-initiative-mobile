@@ -21,7 +21,6 @@ import fr.courtillon.onimobile.ds.Surface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,12 +44,23 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.Head
+import fr.courtillon.onimobile.ds.KeyPlate
+import fr.courtillon.onimobile.ds.Part
+import fr.courtillon.onimobile.ds.Stack
+import fr.courtillon.onimobile.ds.footKeys
+import fr.courtillon.onimobile.ds.bleed
+import fr.courtillon.onimobile.ds.bleeding
+import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
@@ -77,28 +86,23 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     val roll = m.roll ?: return
     Column(Modifier.fillMaxSize().safeVertical()) {
         StepTitle(stringResource(R.string.prepare_title), 1)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            item {
-                Section(stringResource(R.string.film_type), separated = false) {
-                    val films = listOf(Film.COLOUR, Film.MONOCHROME)
-                    Tabs(
-                        listOf(stringResource(R.string.colour_negative), stringResource(R.string.bw_negative)),
-                        films.indexOf(m.film),
-                        enabled = !m.busy,
-                    ) { m.chooseFilm(films[it]) }
-                }
+        // The three choices on air, at the gutters, the keys under them at the screen's foot.
+        Stack(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).gutters()) {
+            Section(stringResource(R.string.film_type)) {
+                val films = listOf(Film.COLOUR, Film.MONOCHROME)
+                Tabs(
+                    listOf(stringResource(R.string.colour_negative), stringResource(R.string.bw_negative)),
+                    films.indexOf(m.film),
+                    enabled = !m.busy,
+                ) { m.chooseFilm(films[it]) }
             }
-            item {
-                Section(stringResource(R.string.stock)) { StockPicker(m, stocksOpen) }
-            }
-            item {
-                Section(stringResource(R.string.flat_field)) {
-                    Note(stringResource(R.string.flat_note))
-                    FlatPicker(m, roll.photos.size)
-                }
+            Section(stringResource(R.string.stock)) { StockPicker(m, stocksOpen) }
+            Section(stringResource(R.string.flat_field)) {
+                Note(stringResource(R.string.flat_note))
+                FlatPicker(m, roll.photos.size)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        KeyPlate(Modifier.fillMaxWidth().gutters().footKeys(under = true)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.leaveFilm() }
             Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
@@ -108,10 +112,7 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
 /** A step's title and where it stands among Prepare's two. */
 @Composable
 private fun StepTitle(title: String, step: Int) {
-    Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-        Label(stringResource(R.string.step_of, step, 2), role = TextRole.VALUE, tone = Tone.SECONDARY)
-        Label(title, role = TextRole.HEADING, wrap = true)
-    }
+    Head(stringResource(R.string.step_of, step, 2), title)
 }
 
 /** The stock chosen, a value row; pressed, every stock under its maker's name, the chosen one lit. */
@@ -119,15 +120,14 @@ private fun StepTitle(title: String, step: Int) {
 private fun StockPicker(m: RollModel, opened: Boolean) {
     var open by remember { mutableStateOf(opened) }
     val chosen = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
-    Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        ValueRow(stringResource(R.string.stock), chosen, enabled = !m.busy) { open = !open }
-        if (open) for (brand in m.brands) {
-            Label(brand.name, Modifier.padding(top = DS.Space.s), tone = Tone.SECONDARY)
-            for (s in brand.stocks) {
-                Button(s.name, Modifier.fillMaxWidth(), on = s.key == m.stock) {
-                    m.stock = s.key
-                    open = false
-                }
+    // Each maker's name titles its stocks, as a block's title its controls.
+    ValueRow(stringResource(R.string.stock), chosen, enabled = !m.busy) { open = !open }
+    if (open) for (brand in m.brands) {
+        Label(brand.name, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
+        for (s in brand.stocks) {
+            Button(s.name, Modifier.fillMaxWidth(), on = s.key == m.stock) {
+                m.stock = s.key
+                open = false
             }
         }
     }
@@ -136,23 +136,19 @@ private fun StockPicker(m: RollModel, opened: Boolean) {
 /** The roll's photos as tiles, the flat-field ringed, a press taking another; None leaves the roll without one. */
 @Composable
 private fun FlatPicker(m: RollModel, count: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+    Stack {
         Button(stringResource(R.string.no_flat), Modifier.fillMaxWidth(), on = m.flat == null) { m.flat = null }
         val list = rememberLazyListState()
         // The flat-field chosen stays in sight, wherever in the roll it lies.
         LaunchedEffect(Unit) { m.flat?.let { list.scrollToItem(max(0, it - 1)) } }
         val room = DS.StripStyle.ringGap + DS.StripStyle.ring
-        // The row runs out under the section's margins to the screen's edges, its first tile in line with the words.
+        // The row runs out past the gutters and the cutout to the screen's edges, its first tile in line with the words.
+        val run = bleed()
         LazyRow(
-            Modifier.layout { row, c ->
-                val e = DS.SectionStyle.inset.roundToPx()
-                val wide = c.maxWidth + 2 * e
-                val p = row.measure(c.copy(minWidth = wide, maxWidth = wide))
-                layout(c.maxWidth, p.height) { p.place(-e, 0) }
-            }.height(DS.StripStyle.height + 2 * room),
+            Modifier.bleeding(run).height(DS.StripStyle.height + 2 * room),
             state = list,
-            contentPadding = PaddingValues(horizontal = DS.SectionStyle.inset, vertical = room),
-            horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
+            contentPadding = PaddingValues(start = run.start, top = room, end = run.end, bottom = room),
+            horizontalArrangement = Arranged.tiles,
         ) {
             items(count) { i ->
                 LaunchedEffect(i) { m.load(i) }
@@ -169,10 +165,10 @@ private fun FlatPicker(m: RollModel, count: Int) {
 
 /** A short list of keys, one lit: the option the roll stands on. */
 @Composable
-fun <T> Choices(options: List<Pair<T, String>>, chosen: T, picked: (T) -> Unit) {
+fun <T> Choices(options: List<Pair<T, String>>, chosen: T, modifier: Modifier = Modifier, picked: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val name = options.firstOrNull { it.first == chosen }?.second ?: ""
-    Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+    Stack(modifier) {
         Button(name, Modifier.fillMaxWidth(), on = open) { open = !open }
         if (open) for ((key, label) in options) {
             Button(label, Modifier.fillMaxWidth(), on = key == chosen) {
@@ -207,20 +203,22 @@ fun WindowStep(m: RollModel) {
     }
     val haptics = LocalHaptics.current
     val keys = @Composable {
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            // A frame stepped is a detent of the roll.
-            Button(stringResource(R.string.previous_frame), Modifier.weight(1f), icon = Icons.chevronLeft) {
-                haptics.tick()
-                m.showFrame(-1)
+        Stack(Modifier.fillMaxWidth().gutters().footKeys()) {
+            KeyPlate(Modifier.fillMaxWidth()) {
+                // A frame stepped is a detent of the roll.
+                Button(stringResource(R.string.previous_frame), Modifier.weight(1f), icon = Icons.chevronLeft) {
+                    haptics.tick()
+                    m.showFrame(-1)
+                }
+                Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) {
+                    haptics.tick()
+                    m.showFrame(1)
+                }
             }
-            Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) {
-                haptics.tick()
-                m.showFrame(1)
+            KeyPlate(Modifier.fillMaxWidth()) {
+                Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.backToFilm() }
+                Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy) { m.prepare() }
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.backToFilm() }
-            Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy) { m.prepare() }
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
@@ -229,13 +227,13 @@ fun WindowStep(m: RollModel) {
             picture(Modifier.weight(1f).fillMaxHeight())
             Column(Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight()) {
                 StepTitle(stringResource(R.string.window_title), 2)
-                Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
+                Note(stringResource(R.string.window_note), Modifier.gutters())
                 Box(Modifier.weight(1f))
                 keys()
             }
         } else Column(Modifier.fillMaxSize()) {
             StepTitle(stringResource(R.string.window_title), 2)
-            Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
+            Note(stringResource(R.string.window_note), Modifier.gutters())
             picture(Modifier.weight(1f).fillMaxWidth())
             keys()
         }

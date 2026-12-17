@@ -11,10 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.rotate
 import kotlinx.coroutines.delay
 import fr.courtillon.onimobile.ds.Icon
@@ -29,7 +26,6 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,11 +38,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -92,7 +85,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.ds.tile
-import fr.courtillon.onimobile.ds.Divider
+import fr.courtillon.onimobile.ds.Arranged
+import fr.courtillon.onimobile.ds.Group
+import fr.courtillon.onimobile.ds.KeyPlate
+import fr.courtillon.onimobile.ds.LazySheet
+import fr.courtillon.onimobile.ds.Part
+import fr.courtillon.onimobile.ds.Sheet
+import fr.courtillon.onimobile.ds.SheetKind
+import fr.courtillon.onimobile.ds.Stack
+import fr.courtillon.onimobile.ds.stacked
+import fr.courtillon.onimobile.ds.footKeys
+import fr.courtillon.onimobile.ds.gutter
+import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tag
@@ -117,11 +122,9 @@ import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Slider
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.Surface
-import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Block
@@ -167,7 +170,8 @@ internal fun EditorScreen(
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, exporting, { listing = !listing }) { exporting = true }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
-                if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
+                if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
+                else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
@@ -176,7 +180,10 @@ internal fun EditorScreen(
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
-        if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
+        if (listing && !wide) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            val placed = Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }
+            PanelSheet(m, placed.fillMaxWidth().fillMaxHeight(DS.DialStyle.sheetShare), SheetKind.RISEN) { listing = false }
+        }
         if (exporting) ExportSheet(m) { exporting = false }
     }
 }
@@ -243,23 +250,23 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.lift)) {
         val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
-        val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
+        val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.ButtonStyle.iconGap + legend
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
-        val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
+        val spaced = 6 * DS.Touch.target + 3 * DS.BarStyle.pairs + export <= maxWidth
         val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
             Box(Modifier.weight(1f))
             IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
             IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
-            if (spaced) Box(Modifier.width(DS.Space.m))
+            if (spaced) Box(Modifier.width(DS.BarStyle.pairs))
             IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
             IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
-            if (spaced) Box(Modifier.width(DS.Space.m))
+            if (spaced) Box(Modifier.width(DS.BarStyle.pairs))
             IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
-            if (spaced) Box(Modifier.width(DS.Space.m))
+            if (spaced) Box(Modifier.width(DS.BarStyle.pairs))
             // Sunk while its sheet is open: the sheet's own Export is the one blue.
             Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
         }
@@ -271,7 +278,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
     Column(
-        Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
+        Modifier.fillMaxHeight().padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.ends),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
@@ -359,14 +366,14 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                 },
         )
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
+        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.TagStyle.margin))
     }
 }
 
 /** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
 @Composable
 private fun Badge(text: String, modifier: Modifier = Modifier) {
-    Tag(text, modifier.padding(DS.Space.s))
+    Tag(text, modifier.padding(DS.TagStyle.margin))
 }
 
 /** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
@@ -514,16 +521,16 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     }
     // Its tiles keep the screen's margin from the glass's edge and rounded corners, the ring's room inside it.
     if (vertical) LazyColumn(
-        Modifier.fillMaxHeight().width(DS.StripStyle.tile + 2 * ringRoom + DS.Space.xs + DS.Touch.edge),
+        Modifier.fillMaxHeight().width(DS.StripStyle.tile + 2 * ringRoom + DS.StripStyle.ringGap + gutter()),
         state = list,
-        contentPadding = PaddingValues(start = ringRoom + DS.Space.xs, end = ringRoom + DS.Touch.edge, top = DS.Space.l, bottom = DS.Space.l),
-        verticalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
+        contentPadding = PaddingValues(start = ringRoom + DS.StripStyle.ringGap, end = ringRoom + gutter(), top = DS.StripStyle.ends, bottom = DS.StripStyle.ends),
+        verticalArrangement = Arranged.tiles,
     ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
     else LazyRow(
-        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom + DS.Space.s),
+        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom + DS.StripStyle.foot),
         state = list,
-        contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = ringRoom, bottom = ringRoom + DS.Space.s),
-        horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
+        contentPadding = PaddingValues(start = gutter(), end = gutter(), top = ringRoom, bottom = ringRoom + DS.StripStyle.foot),
+        horizontalArrangement = Arranged.tiles,
     ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
 }
 
@@ -556,60 +563,41 @@ private fun along(list: LazyListState): Float {
 /** The film base asked: what it is for, PICK FILM BASE and Skip. */
 @Composable
 private fun BaseBand(m: RollModel) {
-    Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-        Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
-        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+    Stack(Modifier.fillMaxWidth().gutters().footKeys()) {
+        Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note), Modifier.part(Part.TITLE))
+        KeyPlate(Modifier.part(Part.CONTROL)) {
             Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
             Button(stringResource(R.string.skip), kind = ButtonKind.KEYCAP) { m.skipBase() }
         }
     }
 }
 
-/** Every parameter at once, as the desktop's panel lays them, under its title and its close key. */
-@Composable
-private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
-    Column(modifier) {
-        Divider()
-        Row(Modifier.fillMaxWidth().padding(start = DS.SectionStyle.inset, end = DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Label(stringResource(R.string.settings), Modifier.weight(1f), role = TextRole.HEADING)
-            IconButton(Icons.cross, stringResource(R.string.close), size = ButtonSize.SMALL) { closed() }
-        }
-        // The two ways back under the title, apart from it so it is never cut short.
-        Row(Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.Space.s), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            // The photo back on its imported state, in one step the bar's Undo takes back.
-            Button(stringResource(R.string.reset), size = ButtonSize.SMALL, enabled = !m.busy) { m.reset() }
-            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !m.exporting) { m.startPrepare() }
-        }
-        Panel(m, Modifier.weight(1f))
-    }
-}
-
 /**
- * The panel as a sheet over the photo's foot, the photo risen above it; a tap on the photo closes it (see `Stage`),
- * the bar and the photo's gestures still in reach above it.
+ * Every parameter at once, as the desktop's panel lays them, in a sheet under its title and its close key, the two
+ * ways back under the title: risen over the photo's foot upright, docked down its side on a phone on its side.
  */
 @Composable
-private fun PanelSheet(m: RollModel, placed: Modifier, closed: () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Box(placed.fillMaxWidth().fillMaxHeight(DS.DialStyle.sheetShare).sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) {
-            PanelColumn(m, Modifier.fillMaxSize(), closed)
+private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, closed: () -> Unit) {
+    val blocks = ordered(m)
+    LazySheet(
+        stringResource(R.string.settings),
+        modifier,
+        kind = kind,
+        closed = closed,
+        actions = {
+            // The photo back on its imported state, in one step the bar's Undo takes back.
+            Button(stringResource(R.string.reset), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP, enabled = !m.busy) { m.reset() }
+            Button(stringResource(R.string.prepare_again), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP, enabled = !m.busy && !m.exporting) { m.startPrepare() }
+        },
+    ) {
+        // Blocks lie on air, no rule between them: a block's title folds it, as on the desktop, its controls a group.
+        stacked(blocks, key = { it.tab + it.name }, first = { Part.SECTION }, last = { if (it.name in m.folded) Part.SECTION else Part.GROUP }) { block ->
+            val open = block.name !in m.folded
+            BlockHead(block.name, open, Modifier.part(Part.SECTION)) { m.fold(block.name) }
+            if (open) Group(modifier = Modifier.part(Part.GROUP)) { for (c in block.controls) ControlRow(m, c) }
         }
     }
 }
-
-/** The panel down the photo's edge on a phone on its side. */
-@Composable
-private fun Docked(m: RollModel, closed: () -> Unit) {
-    Box(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).sheetVeil(DS.Radius.none), contentAlignment = Alignment.TopStart) {
-        PanelColumn(m, Modifier.fillMaxSize(), closed)
-    }
-}
-
-/** A sheet's veil docked to the screen's edge, its top corners `radius` as it rises over the canvas; what it holds inside. */
-private fun Modifier.sheetVeil(radius: Dp) = this
-    .veil(radius, docked = true)
-    .clip(RoundedCornerShape(topStart = radius, topEnd = radius))
-    .pointerInput(Unit) { detectTapGestures { } }
 
 /** The panel's blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
 internal fun ordered(m: RollModel): List<Block> {
@@ -618,31 +606,6 @@ internal fun ordered(m: RollModel): List<Block> {
 }
 
 /** The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them. */
-@Composable
-private fun Panel(m: RollModel, modifier: Modifier) {
-    val blocks = ordered(m)
-    Column(modifier.fillMaxWidth()) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(blocks, key = { it.tab + it.name }) { block ->
-                val open = block.name !in m.folded
-                // The block's title folds it, as on the desktop: a long list keeps to the blocks a hand uses.
-                Column(Modifier.fillMaxWidth()) {
-                    Divider()
-                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset)) { m.fold(block.name) }
-                    if (open) Column(
-                        Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),
-                        verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
-                    ) {
-                        for (c in block.controls) ControlRow(m, c)
-                    }
-                }
-            }
-            // The list runs on under the navigation bar, its last block scrolling clear of it.
-            item { Box(Modifier.safeBottom().height(DS.Space.l)) }
-        }
-    }
-}
-
 @Composable
 private fun ControlRow(m: RollModel, c: Control) {
     when (c) {
@@ -671,14 +634,14 @@ private fun ControlRow(m: RollModel, c: Control) {
             )
             if (c.keys.isNotEmpty()) Keys(m, c.keys)
         }
-        is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(c.label, tone = Tone.SECONDARY)
-            Choices(c.options.map { it.key to it.name }, c.chosen) { m.choose(c.id, it) }
+        is Control.Choice -> Stack {
+            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
+            Choices(c.options.map { it.key to it.name }, c.chosen, Modifier.part(Part.CONTROL)) { m.choose(c.id, it) }
         }
         is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { m.switch(c.id, it) }
-        is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(c.label, tone = Tone.SECONDARY)
-            Keys(m, c.keys)
+        is Control.Keys -> Stack {
+            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
+            Keys(m, c.keys, Modifier.part(Part.CONTROL))
         }
     }
 }
@@ -705,12 +668,12 @@ internal fun painted(lit: Lit): SliderFill = when (lit) {
 
 /** A block's keys as the desktop segments them, the one pressed lit; a lone key stays a key. */
 @Composable
-private fun Keys(m: RollModel, keys: List<Key>) {
+private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier) {
     if (keys.size == 1) {
         val k = keys[0]
-        return Button(k.label, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) { m.press(k.id) }
+        return Button(k.label, modifier, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) { m.press(k.id) }
     }
-    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, enabled = !m.busy) { m.press(keys[it].id) }
+    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, modifier, enabled = !m.busy) { m.press(keys[it].id) }
 }
 
 /** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */
@@ -746,7 +709,7 @@ private fun Written(m: RollModel, e: Exported) {
     // What was written goes on at once: to another app, or to the Gallery to be seen whole.
     val context = LocalContext.current
     val files = e.files.map { java.io.File(it) }.filter { it.isFile }
-    if (files.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = DS.Space.xs), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+    if (files.isNotEmpty()) KeyPlate(Modifier.fillMaxWidth()) {
         val unlent = stringResource(R.string.cannot_lend)
         Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { if (!view(context, files.first())) m.tell(unlent) }
         Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { if (!share(context, files)) m.tell(unlent) }
@@ -754,8 +717,8 @@ private fun Written(m: RollModel, e: Exported) {
 }
 
 /**
- * Export as the desktop's column lays it, a sheet under the photo, which stays in view: its head, the format and what
- * is written, then Close and EXPORT at its foot, Stop in their place while it runs.
+ * Export as the desktop's column lays it, a sheet under the photo, which stays in view: what it writes, the format and
+ * what was written, then EXPORT alone at its foot, Stop in its place while it runs; its close key is its way out.
  */
 @Composable
 internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
@@ -763,13 +726,20 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
     var roll by remember { mutableStateOf(false) }
     // The open photo's whole decode starts as the sheet opens, while the format is chosen.
     LaunchedEffect(Unit) { m.readyExport() }
-    val sheet = @Composable {
-        Column(Modifier.fillMaxWidth().safeBottom()) {
-            Divider()
-            Column(Modifier.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-                Label(stringResource(R.string.export), role = TextRole.HEADING)
-                Note(stringResource(R.string.export_note))
-            }
+    val sheet = @Composable { modifier: Modifier, kind: SheetKind ->
+        Sheet(
+            stringResource(R.string.export),
+            modifier,
+            kind = kind,
+            // A file being written is not left: the close key holds until it is done or stopped.
+            closed = closed,
+            closable = !m.exporting,
+            foot = {
+                if (m.exporting) Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+                else Button(stringResource(R.string.export), Modifier.fillMaxWidth(), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
+            },
+        ) {
+            Note(stringResource(R.string.export_note), Modifier.part(Part.CONTROL))
             Section(stringResource(R.string.export_as)) {
                 // While a file is written the choice stays legible and holds: a press then changes nothing.
                 Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0) { if (!m.exporting) roll = it == 1 }
@@ -777,7 +747,8 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
             Section(stringResource(R.string.format)) {
                 Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
             }
-            if (m.exporting) Section("") {
+            // What runs and what was written, a card a group's air under the format.
+            if (m.exporting) Group(modifier = Modifier.part(Part.GROUP)) {
                 val p = m.progress?.takeIf { it.running && it.total > 0u }
                 val total = m.exportNames.size
                 val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
@@ -787,16 +758,7 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                     Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
                 }
                 Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
-            } else m.exported?.let { e -> Section("") { Written(m, e) } }
-            Divider()
-            Row(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-                if (m.exporting) {
-                    Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
-                } else {
-                    Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
-                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
-                }
-            }
+            } else m.exported?.let { e -> Group(modifier = Modifier.part(Part.GROUP)) { Written(m, e) } }
         }
     }
     // Over the photo, a tap closes the sheet unless a file is being written; nothing under it takes the touch.
@@ -805,12 +767,10 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
         // On its side the sheet stands down the right edge, the photo in view beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Box(away.weight(1f).fillMaxHeight())
-            Box(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).sheetVeil(DS.Radius.none), contentAlignment = Alignment.TopStart) {
-                Box(Modifier.verticalScroll(rememberScrollState())) { sheet() }
-            }
+            sheet(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE)
         } else Column(Modifier.fillMaxSize()) {
             Box(away.fillMaxWidth().weight(1f))
-            Box(Modifier.fillMaxWidth().sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) { sheet() }
+            sheet(Modifier.fillMaxWidth(), SheetKind.RISEN)
         }
     }
 }

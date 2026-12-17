@@ -4,7 +4,16 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import fr.courtillon.onimobile.ds.LocalCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
@@ -308,11 +317,35 @@ fun exportedRoll() = Exported(
     total = 74.9,
 )
 
-/** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget. */
+/** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget and kept from rules. */
 fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(
     deviceConfig = device,
     theme = "android:Theme.Material.NoActionBar",
     maxPercentDifference = 0.0,
-    snapshotHandler = AccentGuard.around(device.density.dpiValue / 160f),
+    snapshotHandler = RuleGuard(AccentGuard.around(device.density.dpiValue / 160f), device.density.dpiValue / 160f),
     useDeviceResolution = true,
 )
+
+/** The cutout a phone on its side shows on its left, as wide as a front camera's notch. */
+val CUTOUT = 32.dp
+
+/** `content` on a phone whose cutout, where `on`, lies on its left (on its right, `end`): drawn there and told to the gutters. */
+@Composable
+fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> Unit) {
+    val inset = if (!on) WindowInsets(0.dp) else if (end) WindowInsets(right = CUTOUT) else WindowInsets(left = CUTOUT)
+    CompositionLocalProvider(LocalCutout provides inset) {
+        Box(Modifier.fillMaxSize()) {
+            content()
+            if (on) Box(
+                Modifier
+                    .align(if (end) Alignment.CenterEnd else Alignment.CenterStart)
+                    .width(CUTOUT)
+                    .height(CUTOUT * 3)
+                    .background(
+                        Color.Black,
+                        if (end) RoundedCornerShape(topStart = CUTOUT, bottomStart = CUTOUT) else RoundedCornerShape(topEnd = CUTOUT, bottomEnd = CUTOUT),
+                    ),
+            )
+        }
+    }
+}

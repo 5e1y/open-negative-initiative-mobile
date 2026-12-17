@@ -8,7 +8,8 @@ import java.io.File
 /** Every public component of the design system shows in the specimen, so a new one cannot be left out of it. */
 class CanonTest {
     private val ds = File("src/main/java/fr/courtillon/onimobile/ds")
-    private val specimen = File("src/debug/java/fr/courtillon/onimobile/ds/Specimen.kt")
+    /** The specimen and its plates. */
+    private val specimen = File("src/debug/java/fr/courtillon/onimobile/ds")
 
     /** What the specimen shows only inside others, or no phone screen lays. */
     private val exempt = setOf(
@@ -32,7 +33,7 @@ class CanonTest {
     @Test
     fun everyComponentShowsInTheSpecimen() {
         val sources = ds.listFiles { f -> f.extension == "kt" }.orEmpty().associate { it.name to it.readText() }
-        val shown = specimen.readText()
+        val shown = specimen.listFiles { f -> f.extension == "kt" }.orEmpty().joinToString("\n") { it.readText() }
         assertEquals(emptyList<String>(), missing(sources, shown))
         // The scan finds the components, so a pass is not an empty scan's.
         val found = sources.values.flatMap { components(it) }.toSet()

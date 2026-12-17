@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -213,7 +215,7 @@ private fun Veils() {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                 Name(R.string.specimen_float)
                 Box(Modifier.fillMaxWidth().height(DS.Touch.target * 2).background(photo), contentAlignment = Alignment.Center) {
-                    Box(Modifier.veil(DS.Radius.card, over = true).padding(horizontal = DS.Space.m, vertical = DS.Space.s)) {
+                    Box(Modifier.veil(DS.Corner.card, over = true).padding(horizontal = DS.Space.m, vertical = DS.Space.s)) {
                         Label(stringResource(R.string.specimen_exposure), role = TextRole.VALUE)
                     }
                 }
@@ -279,16 +281,51 @@ private fun ProgressShelf() {
     }
 }
 
-/** A block's head folded and open, then the rule and section the trays replace. */
+/** A block's head folded and open, then sections on air: a single control bare, rows in a group. */
 @Composable
 private fun Blocks() {
     val title = stringResource(R.string.specimen_block)
     Shelf(R.string.specimen_blocks, null, shown = false) {
         BlockHead(title, open = false, folded = {})
         BlockHead(title, open = true, folded = {})
-        Name(R.string.specimen_pending)
-        Section(title) { Note(stringResource(R.string.not_measured_note)) }
-        Divider()
+        Stack(Modifier.fillMaxWidth()) {
+            Section(title) { Note(stringResource(R.string.not_measured_note)) }
+            Section(title, rows = true) {
+                Label(stringResource(R.string.specimen_rows))
+                Label(stringResource(R.string.specimen_rows))
+            }
+        }
+    }
+}
+
+/** A screen's head, then a sheet risen with its close keycap, body and foot, and a lazy one with its actions. */
+@Composable
+private fun Sheets() {
+    val block = stringResource(R.string.specimen_block)
+    Shelf(R.string.specimen_sheets, DS.Material.VEIL) {
+        Head(stringResource(R.string.step_of, 1, 2), stringResource(R.string.prepare_title))
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 8)) {
+            Sheet(
+                stringResource(R.string.export),
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+                closed = {},
+                foot = { Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) {} },
+            ) {
+                Note(stringResource(R.string.export_note), Modifier.part(Part.CONTROL))
+                Section(stringResource(R.string.format)) { Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), 0) {} }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 5)) {
+            LazySheet(
+                stringResource(R.string.settings),
+                Modifier.fillMaxSize(),
+                kind = SheetKind.SIDE,
+                closed = {},
+                actions = { Button(stringResource(R.string.reset), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP) {} },
+            ) {
+                items(3) { BlockHead(block, open = false, folded = {}) }
+            }
+        }
     }
 }
 
@@ -332,6 +369,9 @@ private fun HapticsShelf() {
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
     { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { Sheets() },
+    { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
+    { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },
 )
 
 /**

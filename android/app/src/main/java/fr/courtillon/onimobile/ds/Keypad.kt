@@ -181,7 +181,7 @@ private fun Lcd(text: String, large: Boolean = false) {
 private fun Modifier.scanlines(): Modifier = drawWithContent {
     drawContent()
     val pitch = DS.ScannerStyle.scanlinePitch.toPx()
-    val line = DS.Stroke.line.toPx()
+    val line = DS.Stroke.hairline.toPx()
     var y = 0f
     while (y < size.height) {
         drawRect(DS.ScannerStyle.scanline, Offset(0f, y), Size(size.width, line))

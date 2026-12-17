@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -84,12 +85,47 @@ object DS {
         val cyan = Color(0xFF8CCFD6)
     }
 
+    /** The 4 dp scale, the studio's steps and the phone's own between them. */
     object Space {
         val xxs = Studio.Layout.spaceXxs.dp
         val xs = Studio.Layout.spaceXs.dp
         val s = Studio.Layout.spaceSm.dp
+        val sm = s + xs
         val m = Studio.Layout.spaceMd.dp
+        val ml = m + xs
         val l = Studio.Layout.spaceLg.dp
+        val xl = m * 2
+        val xxl = l * 2
+    }
+
+    /**
+     * The air between things by the roles they play, never by a number at a call site: `Stack` lays its children by
+     * the pair they make, `gutters` keeps a screen's sides.
+     */
+    object Rhythm {
+        /** A title to the control it names. */
+        val label = Space.s
+        /** Rows of a group, controls of one block, one under the other. */
+        val row = Space.sm
+        /** A title to the group it heads. */
+        val title = Space.sm
+        /** A group to whatever comes next, or comes before it. */
+        val group = Space.xl
+        /** A control's foot to the next title, and the last content to the keys at a foot. */
+        val foot = Space.ml
+        /** The least a key sits above the screen's foot, the system's gestures' inset if more. */
+        val keyFoot = Space.l
+        /** A screen's title under its top. */
+        val head = Space.l
+        /** Keys side by side. */
+        val keys = Space.sm
+        /** A glyph or a value beside words, on one line. */
+        val inline = Space.s
+        /** The lines of one text, a cover's words under it. */
+        val caption = Space.xs
+        /** A screen's sides upright, and on its side, past the cutout there. */
+        val gutter = Space.ml
+        val gutterWide = Space.m
     }
 
     /** The phone's own measures: the desktop's are a pointer's, these a thumb's. */
@@ -97,25 +133,36 @@ object DS {
         /** Android's least touch target. */
         val target = 48.dp
         /** The margin a screen keeps from the phone's sides. */
-        val edge = Space.m
+        val edge = Rhythm.gutter
         /** How far from a corner a finger still takes it. */
         val reach = target
     }
 
-    /** The radii the studio rounds with, by what they round. */
-    object Radius {
-        /** A surface square to the screen's edge, a sheet docked down its side. */
+    /**
+     * The corners, a scale of their own: a scan judged is square, a photo's tile all but, then wells, bands, cards and
+     * sheets. A shape inside another takes `inner`, its parent's corner less the padding between them.
+     */
+    object Corner {
         val none = 0.dp
-        val track = 6.dp
-        val badge = 8.dp
-        val card = 12.dp
+        val tile = 6.dp
+        val well = 12.dp
+        val band = 16.dp
+        val card = 22.dp
+        val sheet = 28.dp
+        /** A capsule, a pill or a chip: rounded by half its short side whatever its size. */
+        val full = RoundedCornerShape(percent = 50)
+
+        /** The corner concentric inside `outer` laid `pad` in: the outer's less the pad, never tighter than a tile's. */
+        fun inner(outer: Dp, pad: Dp): Dp = maxOf(outer - pad, tile)
+    }
+
+    /** The keycap's corner, decided apart from the scale (see `Caps`). */
+    object Radius {
         val control = phone(Studio.Keys.keyRadius)
-        val group = 22.dp
     }
 
     object Stroke {
         val hairline = 1.dp
-        val line = Studio.Layout.rule.dp
         val emphasis = 2.dp
     }
 
@@ -179,6 +226,8 @@ object DS {
     object ButtonStyle {
         val height = Touch.target
         val smallHeight = Touch.target
+        /** A key in a sheet's head: its close key and its actions. */
+        val compact = Touch.target - Space.s
         val radius = phone(Studio.Keys.keyRadius)
         val smallRadius = phone(Studio.Keys.keyRadius)
         val padding = phone(Studio.Keys.capPad)
@@ -188,6 +237,8 @@ object DS {
         val socket = Studio.Keys.socket
         val plateInset = Studio.Keys.keyRing.dp
         val icon = phone(Studio.Layout.icon)
+        /** A key's glyph to its word. */
+        val iconGap = Space.xs
         val smallIcon = phone(Studio.Layout.icon)
         val label = Type.label
         val legend = Type.chip
@@ -243,10 +294,6 @@ object DS {
     }
 
     object SectionStyle {
-        val inset = Touch.edge
-        val before = Space.m
-        val after = Space.m
-        val gap = Space.s
         /** A block title's groove a line above its letters, its lit edge a line below. */
         val groove = Studio.Surfaces.groove
         val grooveLight = Studio.Surfaces.grooveLight
@@ -356,9 +403,8 @@ object DS {
 
     /** A group of rows: a card one step above what it lies on, the veil's hairline, no shadow. */
     object GroupStyle {
-        val radius = Radius.group
+        val radius = Corner.card
         val padding = Space.m
-        val gap = 12.dp
     }
 
     /** A value that opens a picker, in a control's well. */
@@ -379,7 +425,7 @@ object DS {
         /** Caps made and kept, one a colour and size. */
         const val kept = 48
         /** The gap between keycaps laid side by side. */
-        val gap = 8.dp
+        val gap = Rhythm.keys
     }
 
     /** The haptic grammar (`Haptics.kt`): the words' gaps and lags in ms, their strengths, the carousel's curve. */
@@ -440,10 +486,18 @@ object DS {
         val width = 560.dp
     }
 
+    /**
+     * A sheet's anatomy: its title at the gutter under `top`, the close keycap at its right, its actions `actions` under
+     * it; the body scrolls between faded edges, the keys at its foot. Its wells round at its corner less `nest`.
+     */
     object SheetStyle {
-        val radius = Radius.card
-        val padding = Space.l
-        val gap = Space.m
+        val radius = Corner.sheet
+        val top = Rhythm.foot
+        val actions = Space.m
+        /** The body's edges fade out: under the head once it has scrolled, over the foot while more lies under it. */
+        val headFade = Space.sm
+        val footFade = Space.l
+        val nest = Rhythm.gutterWide
     }
 
     /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it. */
@@ -452,11 +506,14 @@ object DS {
         /** Three by two, as the desktop's strip: a 3:2 frame fills its tile and the ring stands even round it. */
         val height = tile * 2 / 3
         val gap = Space.s
-        val radius = Radius.badge
+        val radius = Corner.tile
         val ring = Stroke.emphasis
         val ringGap = Space.xs
         val ringInk = Studio.Palette.text
         val hover = Studio.Sliders.marker
+        /** The strip's run past its first and last tile down a photo's side, and its air under the tiles upright. */
+        val ends = Space.l
+        val foot = Space.s
     }
 
     /** Prepare's measuring window in white: the film it leaves out veiled, its corners and edges bars a finger finds. */
@@ -562,6 +619,20 @@ object DS {
         val sheetSide = 380.dp
         /** The bar as a rail down the photo's left on a phone on its side. */
         val railGap = Space.m
+        /** The readout's margin round its veil and its words' inset from the veil's top and foot; the hint's margin. */
+        val readoutMargin = Space.s
+        val readoutInset = Space.s
+        val hintMargin = Space.l
+        /** The block's name over the carousel, in from the photo's top. */
+        val blockMargin = Space.m
+    }
+
+    /** The editor's bar over the photo: its keys' inset from the sides and top, the air between pairs, a rail's ends. */
+    object BarStyle {
+        val inset = Space.s
+        val lift = Space.xs
+        val pairs = Space.m
+        val ends = Space.l
     }
 
     /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */
@@ -569,9 +640,12 @@ object DS {
         val mark = 72.sp
         val markLine = 72.sp
         val markTrack = (-2).sp
-        val top = Space.l
+        val top = Rhythm.head
+        /** The last cover's air above the screen's foot, the mark's and the rolls' heading's to what follows them. */
+        val foot = Rhythm.keyFoot
+        val under = Rhythm.label
         val gap = Space.m
-        val cardRadius = 14.dp
+        val cardRadius = Corner.card
         const val coverRatio = 1.5f
         const val heroRatio = 1.25f
         /** On a phone on its side: the hero a wide band, the mark's column a third of the width. */
@@ -589,6 +663,8 @@ object DS {
         val fill = Color(0x99000000)
         val height = phone(20f)
         val padding = Space.s
+        /** How far in from the photo's corner a tag or the photo's progress lies. */
+        val margin = Space.s
     }
 
     object ProgressStyle {
@@ -606,10 +682,10 @@ object DS {
         val wideKey = Tokens.Scanner.wideKeyWidth
         val legend = Tokens.Scanner.keyLegendSize.value.sp
         val keyPadding = Tokens.Scanner.keyPaddingH
-        val keyRadius = Radius.track
+        val keyRadius = Corner.tile
         val keyGap = Space.xxs
         const val keyHoldMs = ButtonStyle.holdMs
-        val socketRadius = Radius.badge
+        val socketRadius = keyRadius + keyGap
         val socket = Studio.Keys.socket
         val capLight = Studio.Palette.keycap
         val bandDark = Tokens.Scanner.bandDark

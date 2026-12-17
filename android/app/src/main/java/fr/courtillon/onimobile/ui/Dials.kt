@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +50,11 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.Part
+import fr.courtillon.onimobile.ds.Stack
+import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
@@ -597,9 +600,9 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                             cameraDistance = DS.DialStyle.camera * density
                         }
                         .drawBehind { if (first) drawRect(DS.Colour.separator, Offset(size.width * 0.3f, 0f), size.copy(width = size.width * 0.4f, height = DS.Stroke.hairline.toPx())) }
-                        .padding(horizontal = DS.DialStyle.inset + DS.Space.l),
+                        .padding(horizontal = DS.DialStyle.inset + DS.BarStyle.ends),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
+                    horizontalArrangement = Arranged.inline,
                 ) {
                     val on = i == lit
                     val tone = if (on) Tone.PRIMARY else Tone.SECONDARY
@@ -611,7 +614,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
         // The block's name, sliding to the next as the column crosses into it.
         AnimatedContent(
             all[lit].block,
-            Modifier.align(Alignment.TopCenter).padding(DS.Space.m),
+            Modifier.align(Alignment.TopCenter).padding(DS.DialStyle.blockMargin),
             transitionSpec = {
                 val down = all.indexOfFirst { it.block == targetState } > all.indexOfFirst { it.block == initialState }
                 (slideInVertically { if (down) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (down) -it else it } + fadeOut())
@@ -643,9 +646,9 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
             Modifier
                 .widthIn(max = DS.DialStyle.readoutWidth)
                 .fillMaxWidth()
-                .padding(DS.Space.s)
-                .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Radius.card))
-                .padding(horizontal = DS.SectionStyle.inset, vertical = DS.Space.s),
+                .padding(DS.DialStyle.readoutMargin)
+                .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Corner.card))
+                .padding(horizontal = DS.Touch.edge, vertical = DS.DialStyle.readoutInset),
         ) { Turned(hand, m, d) }
     }
 }
@@ -660,12 +663,13 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
         if (!on) hand.lifted++
     }
     when {
-        d.keyed || c is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(d.control.label(), tone = Tone.SECONDARY)
+        d.keyed || c is Control.Keys -> Stack {
+            Label(d.control.label(), Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
             val keys = d.keys
             val lit = if (hand.turning || hand.pending == d.id) hand.aimed else keys.indexOfFirst { it.pressed }
-            if (keys.size == 1) Button(keys[0].label, size = ButtonSize.SMALL, on = lit == 0, enabled = !m.busy) { m.press(keys[0].id) }
-            else Tabs(keys.map { it.label }, lit, enabled = !m.busy) { m.press(keys[it].id) }
+            val control = Modifier.part(Part.CONTROL)
+            if (keys.size == 1) Button(keys[0].label, control, size = ButtonSize.SMALL, on = lit == 0, enabled = !m.busy) { m.press(keys[0].id) }
+            else Tabs(keys.map { it.label }, lit, control, enabled = !m.busy) { m.press(keys[it].id) }
         }
         c is Control.Slider -> Slider(
             c.label,
@@ -693,11 +697,11 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
             notches = c.notches,
             turned = hand.turning,
         )
-        c is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(c.label, tone = Tone.SECONDARY)
+        c is Control.Choice -> Stack {
+            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
             val at = if ((hand.turning || hand.pending == d.id) && hand.aimed >= 0) hand.aimed else c.options.indexOfFirst { it.key == c.chosen }
             // The options either side, a tap taking one: the list goes on under the finger as it goes on here.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Row(Modifier.fillMaxWidth().part(Part.CONTROL), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arranged.inline) {
                 val side = @Composable { i: Int, mod: Modifier ->
                     c.options.getOrNull(i)?.let { o ->
                         Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, role = TextRole.VALUE, tone = Tone.TERTIARY)
@@ -717,11 +721,11 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
 internal fun Hint(modifier: Modifier) {
     Column(
         modifier
-            .padding(DS.Space.l)
+            .padding(DS.DialStyle.hintMargin)
             .widthIn(max = DS.DialStyle.readoutWidth)
-            .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Radius.card))
-            .padding(DS.SectionStyle.inset),
-        verticalArrangement = Arrangement.spacedBy(DS.Space.xs),
+            .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Corner.card))
+            .padding(DS.Touch.edge),
+        verticalArrangement = Arranged.lines,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Label(stringResource(R.string.hint_choose), wrap = true, centred = true)

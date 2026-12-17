@@ -1,6 +1,10 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -98,4 +102,16 @@ fun Engraved(text: String, modifier: Modifier = Modifier, role: TextRole = TextR
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier, warning: Boolean = false) {
     Label(text, modifier, role = TextRole.NOTE, tone = if (warning) Tone.WARNING else Tone.SECONDARY, wrap = true)
+}
+
+/** A screen's head at the gutters under its top: what the screen is part of, quiet, over its title. */
+@Composable
+fun Head(over: String, title: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().gutters().padding(vertical = DS.Rhythm.head),
+        verticalArrangement = Arrangement.spacedBy(DS.Space.xxs),
+    ) {
+        Label(over, role = TextRole.VALUE, tone = Tone.SECONDARY)
+        Label(title, role = TextRole.HEADING, wrap = true)
+    }
 }

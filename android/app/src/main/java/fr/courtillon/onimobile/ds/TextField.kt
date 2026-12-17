@@ -51,7 +51,7 @@ fun TextField(
                     .height(DS.FieldStyle.height)
                     .background(DS.Colour.ground, shape)
                     .border(
-                        if (focused) DS.Stroke.line else DS.Stroke.hairline,
+                        DS.Stroke.hairline,
                         if (focused) DS.Ink.primary else DS.Colour.separator,
                         shape,
                     )

@@ -55,7 +55,7 @@ private fun Inks() {
 @Composable
 private fun Layer(fill: Color, inner: @Composable () -> Unit = {}) {
     Column(
-        Modifier.fillMaxWidth().background(fill, RoundedCornerShape(DS.Radius.card)).padding(DS.Space.m),
+        Modifier.fillMaxWidth().background(fill, RoundedCornerShape(DS.Corner.card)).padding(DS.Space.m),
         verticalArrangement = Arrangement.spacedBy(DS.Space.m),
     ) {
         Inks()

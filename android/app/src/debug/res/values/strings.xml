@@ -44,7 +44,6 @@
     <string name="specimen_unknown">unknown</string>
     <string name="specimen_folded">folded</string>
     <string name="specimen_open">open</string>
-    <string name="specimen_pending">Section and Divider, pending removal in w1-04</string>
     <string name="specimen_lit">lit</string>
     <string name="specimen_dark">dark</string>
 
@@ -77,4 +76,11 @@
     <string name="specimen_hold">Hold</string>
     <string name="specimen_commit">Commit</string>
     <string name="specimen_refuse">Refuse</string>
+
+    <string name="specimen_rhythm">Rhythm</string>
+    <string name="specimen_nest">Nested corners</string>
+    <string name="specimen_well">well</string>
+    <string name="specimen_row">row</string>
+    <string name="specimen_tile">tile</string>
+    <string name="specimen_sheets">Sheets</string>
 </resources>

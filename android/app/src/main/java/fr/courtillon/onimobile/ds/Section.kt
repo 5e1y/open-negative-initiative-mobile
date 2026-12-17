@@ -2,18 +2,12 @@ package fr.courtillon.onimobile.ds
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,35 +18,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 
-/** A rule across the panel, between two blocks. */
+/**
+ * A titled part of a page, laid into the `Stack` round it a group's air apart: its engraved `title` (if any), then what
+ * it holds. Rows, two or more, lie in a `Group` a step above the page's ground; a single control lies bare under it.
+ */
 @Composable
-fun Divider(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(DS.Stroke.line).background(DS.Colour.separator))
-}
-
-/** `block_frame`: a rule above the block, its engraved title, then its controls a step apart; 16 all round. */
-@Composable
-fun Section(
-    title: String,
-    modifier: Modifier = Modifier,
-    separated: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(modifier.fillMaxWidth()) {
-        if (separated) Divider()
-        Column(
-            Modifier.padding(
-                start = DS.SectionStyle.inset,
-                end = DS.SectionStyle.inset,
-                top = DS.SectionStyle.before,
-                bottom = DS.SectionStyle.after,
-            ),
-            verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
-        ) {
-            if (title.isNotEmpty()) Engraved(title)
-            content()
-        }
-    }
+fun Section(title: String, modifier: Modifier = Modifier, rows: Boolean = false, content: @Composable () -> Unit) {
+    if (title.isNotEmpty()) Engraved(title, Modifier.part(Part.SECTION))
+    if (rows) Group(modifier = modifier.part(Part.GROUP), content = content)
+    else Stack(modifier.fillMaxWidth().part(Part.CONTROL), content)
 }
 
 /**

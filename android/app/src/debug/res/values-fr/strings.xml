@@ -44,7 +44,6 @@
     <string name="specimen_unknown">indéterminée</string>
     <string name="specimen_folded">replié</string>
     <string name="specimen_open">ouvert</string>
-    <string name="specimen_pending">Section et séparateur, à retirer en w1-04</string>
     <string name="specimen_lit">allumé</string>
     <string name="specimen_dark">éteint</string>
 
@@ -77,4 +76,11 @@
     <string name="specimen_hold">Appui</string>
     <string name="specimen_commit">Valider</string>
     <string name="specimen_refuse">Refus</string>
+
+    <string name="specimen_rhythm">Rythme</string>
+    <string name="specimen_nest">Coins imbriqués</string>
+    <string name="specimen_well">puits</string>
+    <string name="specimen_row">rangée</string>
+    <string name="specimen_tile">vignette</string>
+    <string name="specimen_sheets">Feuilles</string>
 </resources>

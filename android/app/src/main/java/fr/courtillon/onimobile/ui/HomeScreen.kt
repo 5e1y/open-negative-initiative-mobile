@@ -61,7 +61,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.Part
+import fr.courtillon.onimobile.ds.Stack
+import fr.courtillon.onimobile.ds.gutter
+import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
@@ -92,20 +97,21 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking:
     val grid = rememberLazyGridState()
     // The covers run on under the system's bars, the mark and the last cover kept clear of them.
     val safe = WindowInsets.safeDrawing.asPaddingValues()
-    val (top, bottom) = DS.HomeStyle.top + safe.calculateTopPadding() to DS.Space.l + safe.calculateBottomPadding()
+    val (top, bottom) = DS.HomeStyle.top + safe.calculateTopPadding() to DS.HomeStyle.foot + safe.calculateBottomPadding()
+    val side = gutter()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // On its side the mark and its key hold the left, the rolls scroll on the right under the thumb.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = DS.Touch.edge, top = top, bottom = bottom),
+                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = side, top = top, bottom = bottom),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Masthead()
                 Lead(m, pick, asking)
             }
-            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
+            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.weight(1f)) {}
         } else {
-            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
+            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.fillMaxSize()) {
                 item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead() }
                 item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick, asking) }
             }
@@ -116,7 +122,7 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking:
 /** The one key that opens a roll, its progress under it while one opens; a keycap while access is `asking`. */
 @Composable
 private fun Lead(m: RollModel, pick: () -> Unit, asking: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+    Stack {
         // The access dialog's Autoriser is then the screen's one blue.
         val kind = if (asking) ButtonKind.KEYCAP else ButtonKind.ACCENT
         Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), icon = Icons.plus, kind = kind, enabled = !m.busy) { pick() }
@@ -146,8 +152,8 @@ private fun Rolls(
         modifier,
         state = state,
         contentPadding = padding,
-        horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
-        verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
+        horizontalArrangement = Arranged.covers,
+        verticalArrangement = Arranged.covers,
     ) {
         head()
         if (rolls.isEmpty()) {
@@ -156,7 +162,7 @@ private fun Rolls(
             val first = rolls.first()
             item(span = whole, key = "hero:$first") { Hero(m, first, named(first, rolls), hero, !m.busy) { resume(first) } }
             if (rolls.size > 1) item(key = "rolls", span = whole) {
-                Label(stringResource(R.string.rolls), Modifier.padding(top = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+                Label(stringResource(R.string.rolls), Modifier.padding(top = DS.HomeStyle.under), role = TextRole.SECTION, tone = Tone.SECONDARY)
             }
             items(rolls.drop(1), key = { it }) { path -> Card(m, path, named(path, rolls), card, !m.busy) { resume(path) } }
         }
@@ -180,7 +186,7 @@ private fun named(path: String, rolls: List<String>): String {
 
 @Composable
 private fun Masthead() {
-    Column(Modifier.padding(bottom = DS.Space.s)) {
+    Column(Modifier.padding(bottom = DS.HomeStyle.under)) {
         BasicText(
             "ONI",
             style = TextStyle(
@@ -240,9 +246,9 @@ private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier) {
         when {
             tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations() })
             tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
+            else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arranged.seams) {
                 Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight(), contentScale = ContentScale.Crop)
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arranged.seams) {
                     Image(tiles[1], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
                     Image(tiles[2], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
                 }
@@ -257,9 +263,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations() {
     val pitch = DS.FilmStyle.holePitch.toPx()
     val rail = DS.FilmStyle.rail.toPx()
     val round = CornerRadius(DS.FilmStyle.holeRadius.toPx())
-    // Only whole holes, the row centred so its first and last stand as far from either edge.
-    val n = ((size.width - w) / pitch).toInt().coerceAtLeast(0) + 1
-    var x = (size.width - (n - 1) * pitch - w) / 2
+    // Only whole holes, kept a card's radius in from either side so no corner cuts one, the row centred between.
+    val clear = DS.HomeStyle.cardRadius.toPx()
+    val run = size.width - 2 * clear
+    val n = ((run - w) / pitch).toInt().coerceAtLeast(0) + 1
+    var x = clear + (run - (n - 1) * pitch - w) / 2
     repeat(n) {
         drawRoundRect(DS.FilmStyle.hole, Offset(x, (rail - h) / 2), Size(w, h), round)
         drawRoundRect(DS.FilmStyle.hole, Offset(x, size.height - (rail + h) / 2), Size(w, h), round)
@@ -284,7 +292,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
                 Brush.verticalGradient(DS.HomeStyle.shadeFrom to Color.Transparent, 1f to DS.HomeStyle.shade),
             ),
         )
-        Column(Modifier.align(Alignment.BottomStart).padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(DS.Touch.edge)) {
             Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             Label(name, role = TextRole.HEADING, wrap = true)
             Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
@@ -295,7 +303,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
 /** Another roll: its cover, its name and what it holds. */
 @Composable
 private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, open: () -> Unit) {
-    Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+    Column(Modifier.pressable(enabled, open), verticalArrangement = Arranged.lines) {
         Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
         Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
         Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
@@ -305,9 +313,9 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
 /** No roll yet: a bare film, what a roll is and where to begin. */
 @Composable
 private fun Empty(ratio: Float) {
-    Column(Modifier.padding(top = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
-        Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio))
-        Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
+    Stack(Modifier.padding(top = DS.HomeStyle.top)) {
+        Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio).part(Part.CONTROL))
+        Label(stringResource(R.string.empty_title), Modifier.part(Part.TITLE), role = TextRole.HEADING)
         Note(stringResource(R.string.empty_note))
     }
 }

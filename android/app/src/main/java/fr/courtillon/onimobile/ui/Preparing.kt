@@ -20,7 +20,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -67,6 +66,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LastBaseline
 import fr.courtillon.onimobile.ds.safeVertical
+import fr.courtillon.onimobile.ds.Arranged
+import fr.courtillon.onimobile.ds.Head
+import fr.courtillon.onimobile.ds.Part
+import fr.courtillon.onimobile.ds.Stack
+import fr.courtillon.onimobile.ds.footKeys
+import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.part
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -112,33 +118,32 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
     var stopping by remember { mutableStateOf(asked) }
     BackHandler(m.step == Step.PREPARING) { stopping = true }
     val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
-    val head = @Composable {
-        Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-            Label(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), role = TextRole.VALUE, tone = Tone.SECONDARY)
-            Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
-        }
-    }
+    val head = @Composable { Head(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), m.roll?.name ?: "") }
     // Until the first frame lands, the frame the window was laid on stands in.
     val hero = @Composable { modifier: Modifier ->
         Box(modifier.padding(DS.Touch.edge), contentAlignment = Alignment.Center) { Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m) }
     }
+    // The count, the bar and the film one under another by their roles, the stop key at the screen's foot.
     val count = @Composable {
-        val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
-        Label(name, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), role = TextRole.VALUE, tone = Tone.SECONDARY)
-        // The total and the time left stand on the big count's baseline.
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
-            Count(done, Modifier.alignByBaseline())
-            Label(" / $total", Modifier.alignByBaseline(), role = TextRole.SECTION, tone = Tone.SECONDARY)
-            Box(Modifier.weight(1f))
-            Column(Modifier.alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
-                Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
-                TimeLeft(m, done, total)
+        Stack(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().gutters()) {
+                val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
+                Label(name, Modifier.fillMaxWidth(), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                // The total and the time left stand on the big count's baseline, never closer than a line's air.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline) {
+                    Row(Modifier.alignBy(LastBaseline)) {
+                        Count(done, Modifier.alignByBaseline())
+                        Label(" / $total", Modifier.alignByBaseline(), role = TextRole.SECTION, tone = Tone.SECONDARY)
+                    }
+                    Column(Modifier.weight(1f).alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
+                        Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
+                        TimeLeft(m, done, total)
+                    }
+                }
             }
-        }
-        Progress(if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s))
-        Strip(m, photos, latest)
-        Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
-            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { stopping = true }
+            Progress(if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().gutters())
+            Strip(m, photos, latest)
+            Button(stringResource(R.string.stop), Modifier.fillMaxWidth().gutters().footKeys().part(Part.FOOT), kind = ButtonKind.KEYCAP) { stopping = true }
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {

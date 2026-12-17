@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -46,13 +47,16 @@ class TokensTest {
         assertNotEquals(DS.ScannerStyle.bandCool, DS.ScannerStyle.bandWarm)
     }
 
+    /** Every Kotlin file of the screens, however deep. */
+    private fun screens() = File(sources, "ui").walkTopDown().filter { it.extension == "kt" }.toList()
+
     /** A size, a colour or a duration written as a number in a screen, outside the design system. */
     private val literal = Regex("""\b\d+(\.\d+)?\.(dp|sp)\b|Color\(0x|Color\(\d""")
 
     @Test
     fun noScreenWritesALiteralSizeOrColour() {
-        val screens = File(sources, "ui").listFiles { f -> f.extension == "kt" }.orEmpty()
-        assertTrue(screens.isNotEmpty())
+        val screens = screens()
+        assertTrue(screens.any { it.name == "Voice.kt" })
         val found = screens.flatMap { file ->
             file.readLines().mapIndexedNotNull { i, line -> if (literal.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
         }
@@ -60,5 +64,71 @@ class TokensTest {
         // Twin: the screens' old literals are what the pattern finds.
         assertTrue(literal.containsMatchIn("Modifier.height(120.dp).clip(RoundedCornerShape(12.dp))"))
         assertTrue(literal.containsMatchIn("Text(\"Forget\", color = Color(0xFFFF6B5E))"))
+    }
+
+    /** A gap a screen would write itself: a list's or row's spacing, or a padding read off the spacing scale. */
+    private val spaced = Regex("""Arrangement\.spacedBy|(?i:padding)(Values)?\([^)]*DS\.Space\.|DS\.Rhythm\.""")
+
+    @Test
+    fun noScreenWritesItsOwnGaps() {
+        val found = screens().flatMap { file ->
+            file.readLines().mapIndexedNotNull { i, line -> if (spaced.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
+        }
+        assertEquals("a screen spaces by Stack's parts, gutters() and the named arrangements, and names no rhythm", emptyList<String>(), found)
+        // Twin: the screens' old gaps are what the pattern finds, a role's padding is not.
+        assertTrue(spaced.containsMatchIn("Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {"))
+        assertTrue(spaced.containsMatchIn("Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l)) {"))
+        assertTrue(spaced.containsMatchIn("contentPadding = PaddingValues(start = ringRoom + DS.Space.xs)"))
+        assertTrue(spaced.containsMatchIn("KeyPlate(Modifier.gutters().padding(top = DS.Rhythm.foot))"))
+        assertTrue(!spaced.containsMatchIn("Stack(Modifier.fillMaxWidth().padding(top = above)) {"))
+    }
+
+    /** A rule drawn across a surface: the deleted `Divider`, or the rule's stroke. */
+    private val rule = Regex("""\bDivider\(|Stroke\.line\b""")
+
+    @Test
+    fun nothingIsRuled() {
+        val all = sources.walkTopDown().filter { it.extension == "kt" }.toList() +
+            File("src/debug/java").walkTopDown().filter { it.extension == "kt" }.toList()
+        assertTrue(all.size > 10)
+        val found = all.flatMap { file ->
+            file.readLines().mapIndexedNotNull { i, line -> if (rule.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
+        }
+        assertEquals("things are parted by air and surface steps, never a rule", emptyList<String>(), found)
+        // Twin: the panel's old rule and its stroke are what the pattern finds.
+        assertTrue(rule.containsMatchIn("        Divider()"))
+        assertTrue(rule.containsMatchIn("Box(modifier.fillMaxWidth().height(DS.Stroke.line))"))
+        assertTrue(!rule.containsMatchIn("val hairline = Stroke.hairline"))
+    }
+
+    /** Every measure an object of the design system holds, by its name: a `Dp` is kept as a float. */
+    private fun measures(holder: Any): Map<String, Float> = holder.javaClass.declaredFields
+        .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == java.lang.Float.TYPE }
+        .associate { f -> f.isAccessible = true; f.name to f.getFloat(null) }
+
+    @Test
+    fun theRhythmIsBuiltFromTheScaleAndTheCornersAreTheirOwn() {
+        val scale = listOf(DS.Space.xxs, DS.Space.xs, DS.Space.s, DS.Space.sm, DS.Space.m, DS.Space.ml, DS.Space.l, DS.Space.xl, DS.Space.xxl)
+        assertEquals(listOf(2f, 4f, 8f, 12f, 16f, 20f, 24f, 32f, 48f), scale.map { it.value })
+        val rhythm = measures(DS.Rhythm)
+        assertEquals(
+            mapOf("label" to 8f, "row" to 12f, "title" to 12f, "group" to 32f, "foot" to 20f, "keyFoot" to 24f, "head" to 24f, "gutter" to 20f, "gutterWide" to 16f),
+            rhythm.filterKeys { it in setOf("label", "row", "title", "group", "foot", "keyFoot", "head", "gutter", "gutterWide") },
+        )
+        val steps = setOf(0f, 2f, 4f, 8f, 12f, 16f, 20f, 24f, 32f, 48f)
+        assertEquals("every rhythm on the 4 dp scale", emptyMap<String, Float>(), rhythm.filterValues { it !in steps })
+        assertEquals(DS.Rhythm.gutter, DS.Touch.edge)
+        val corners = measures(DS.Corner)
+        assertEquals(mapOf("none" to 0f, "tile" to 6f, "well" to 12f, "band" to 16f, "card" to 22f, "sheet" to 28f), corners)
+        // Fully round is a shape, half its short side whatever its size; the keycap's corner is decided apart.
+        assertEquals(RoundedCornerShape(percent = 50), DS.Corner.full)
+        assertEquals(setOf("control"), measures(DS.Radius).keys)
+        // Concentric: a group's rows, a sheet's wells; the floor holds however deep a shape lies.
+        assertEquals(DS.Corner.tile, DS.Corner.inner(DS.GroupStyle.radius, DS.GroupStyle.padding))
+        assertEquals(DS.Corner.well, DS.Corner.inner(DS.SheetStyle.radius, DS.SheetStyle.nest))
+        assertEquals(DS.Corner.tile, DS.Corner.inner(DS.Corner.tile, DS.Corner.tile))
+        // Twins: a corner written past the floor is not what the rule gives; a measure off the scale is found.
+        assertNotEquals(DS.Corner.none, DS.Corner.inner(DS.Corner.tile, DS.Corner.tile))
+        assertTrue(mapOf("odd" to 10f).filterValues { it !in steps }.isNotEmpty())
     }
 }
