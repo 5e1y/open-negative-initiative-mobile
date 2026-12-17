@@ -221,3 +221,28 @@ fun IconButton(
         Icon(icon, Modifier.size(DS.ButtonStyle.icon), DS.Ink.selected)
     }
 }
+
+/** A quiet key: its words alone in grey, a thumb's height, the hand's veil under the finger; for the choice aside. */
+@Composable
+fun TextKey(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    clicked: () -> Unit,
+) {
+    val pressed by interaction.collectIsPressedAsState()
+    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
+    Box(
+        modifier
+            .height(DS.Touch.target)
+            .clip(RoundedCornerShape(DS.Radius.badge))
+            .background(veil)
+            .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
+            .padding(horizontal = DS.Space.s)
+            .alpha(if (enabled) 1f else DS.State.disabled),
+        contentAlignment = Alignment.Center,
+    ) {
+        Label(text, role = TextRole.VALUE, tone = Tone.SECONDARY)
+    }
+}

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -114,6 +115,7 @@ private fun Keys() {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) {}
             Button(stringResource(R.string.export), Modifier.weight(1f), kind = ButtonKind.ACCENT) {}
         }
+        TextKey(stringResource(R.string.export_all_again, 23)) {}
     }
 }
 
@@ -303,6 +305,10 @@ private fun Marks() {
             Name(R.string.specimen_dark)
         }
         WarningBand(stringResource(R.string.not_measured))
+        // The strip's work marks, each in its band: retouched, exported, changed since.
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
+            for (work in listOf(Work.EDITED, Work.CURRENT, Work.STALE)) Box(Modifier.size(DS.StripStyle.markBand).workMark(work))
+        }
     }
 }
 

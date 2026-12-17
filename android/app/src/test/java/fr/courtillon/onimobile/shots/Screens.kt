@@ -40,6 +40,8 @@ import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Entry
 import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.FrameMark
+import uniffi.oni_mobile_ffi.Mark
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Lit
@@ -266,12 +268,14 @@ fun blocks(french: Boolean): List<Block> {
  * lazily on the first call, is never asked for: nothing loads the native library.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): RollModel {
+fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList()): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
     val app = FakeApp(context)
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
     val kept = app.getSharedPreferences("oni", 0).edit()
     rollFolders().zip(listOf("24;24", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    // Each roll's last export, as its last visit kept it.
+    rollFolders().zip(exported).forEach { (path, record) -> record?.let { kept.putString("exported:$path", it) } }
     return RollModel(app).apply {
         this.step = step
         rolls = rollFolders()
@@ -310,6 +314,25 @@ fun exportedRoll() = Exported(
     seconds = listOf(38.2, 61.7, 12.4, 3.1),
     total = 74.9,
 )
+
+/** 17 December 2026 at noon, in UTC: the day the shots' exports were written. */
+const val EXPORTED_AT = 1_797_508_800_000L
+
+/** The roll exported whole in JPEG, then the photos in `stale` retouched since; its flat-field never exported. */
+fun exportedMarks(stale: Set<Int> = emptySet(), unwritten: Set<Int> = emptySet()): List<FrameMark> = frames.indices.map { i ->
+    when {
+        i == frames.lastIndex || i in unwritten -> FrameMark(false, Mark.NONE, null)
+        i in stale -> FrameMark(true, Mark.STALE, true)
+        else -> FrameMark(false, Mark.CURRENT, true)
+    }
+}
+
+/** An export of the roll stopped after its first `written` photos, their files kept under the build. */
+fun stoppedRoll(written: Int): Exported {
+    val dir = File("build/shots-exports").apply { mkdirs() }
+    val files = frames.take(written).map { File(dir, it.replace(".CR3", ".jpg")).apply { if (!isFile) writeText("") }.absolutePath }
+    return exportedRoll().copy(files = files, photos = (0 until written).map { it.toUInt() }, stopped = true)
+}
 
 /** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget. */
 fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(

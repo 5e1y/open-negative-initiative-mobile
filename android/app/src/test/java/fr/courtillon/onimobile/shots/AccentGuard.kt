@@ -60,8 +60,14 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
         /** The finale reached while away, its open key the one blue it must show. */
         const val HELD = "prepare_3_preparing_finale_held"
 
-        /** The blues a shot must show: the held finale its open key. */
-        fun floor(name: String): Int = if (name.startsWith(HELD)) 1 else 0
+        /** The export sheet offering only the photos changed, its key the one blue. */
+        const val CHANGED = "export_changed"
+
+        /** The export stopped, its resume the one blue. */
+        const val STOPPED = "export_stopped"
+
+        /** The blues a shot must show: the held finale its open key, the stop dialog its Continuer, an export its next step. */
+        fun floor(name: String): Int = if (listOf(HELD, STOP, CHANGED, STOPPED).any { name.startsWith(it) }) 1 else 0
 
         /** What is wrong with `image` under `name`'s budget, or null. */
         fun overBudget(name: String, image: BufferedImage, density: Float): String? {

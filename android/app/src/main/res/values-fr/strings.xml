@@ -96,7 +96,6 @@
         <item quantity="one">%d fichier écrit</item>
         <item quantity="other">%d fichiers écrits</item>
     </plurals>
-    <string name="export_stopped">Arrêté · %1$s</string>
     <string name="export_times">%1$s au total · décodage %2$s\u202Fs · développement %3$s\u202Fs · compression %4$s\u202Fs · écriture %5$s\u202Fs</string>
     <string name="last_run_ended">Le téléphone a fermé ONI la dernière fois. Vos retouches sont gardées.</string>
     <string name="working">Travail sur le rouleau…</string>
@@ -124,4 +123,46 @@
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+    <plurals name="export_changed">
+        <item quantity="one">Exporter la photo modifiée</item>
+        <item quantity="other">Exporter les %d modifiées</item>
+    </plurals>
+    <string name="export_all_again">Tout réexporter (%1$d)</string>
+    <string name="export_replaces">Remplace les fichiers existants.</string>
+    <string name="export_current">Chaque photo est exportée telle qu’elle est.</string>
+    <plurals name="export_developed_stopped">
+        <item quantity="one">photo développée · arrêté</item>
+        <item quantity="other">photos développées · arrêté</item>
+    </plurals>
+    <plurals name="export_resume">
+        <item quantity="one">Reprendre la dernière photo</item>
+        <item quantity="other">Reprendre les %d</item>
+    </plurals>
+    <string name="exported_on">Exporté · %1$s</string>
+    <plurals name="exported_changed_since">
+        <item quantity="one">Exporté · %d modifiée depuis</item>
+        <item quantity="other">Exporté · %d modifiées depuis</item>
+    </plurals>
+    <plurals name="exported_changed">
+        <item quantity="one">Exporté · %d modifiée</item>
+        <item quantity="other">Exporté · %d modifiées</item>
+    </plurals>
+    <string name="tile_edited">%1$s, retouchée</string>
+    <string name="tile_exported">%1$s, exportée</string>
+    <string name="tile_stale">%1$s, modifiée depuis l’export</string>
+    <string name="stop_now">Arrêter maintenant\u202F?</string>
+    <plurals name="stop_commit_note">
+        <item quantity="one">%1$d photo sur %2$d mesurée — de quoi régler le rouleau.</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées — de quoi régler le rouleau.</item>
+    </plurals>
+    <plurals name="stop_measured_note">
+        <item quantity="one">%1$d photo sur %2$d mesurée pour l’instant.</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées pour l’instant.</item>
+    </plurals>
+    <plurals name="stop_commit">
+        <item quantity="one">Préparer avec cette photo</item>
+        <item quantity="other">Préparer avec ces %d photos</item>
+    </plurals>
+    <string name="stop_too_few">Trop peu de photos pour l’instant</string>
+    <string name="stop_discard">Abandonner et revenir à la fenêtre</string>
 </resources>

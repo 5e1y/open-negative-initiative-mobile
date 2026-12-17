@@ -457,6 +457,31 @@ object DS {
         val ringGap = Space.xs
         val ringInk = Studio.Palette.text
         val hover = Studio.Sliders.marker
+        /** The band under each tile its work mark stands in, at its right: grey, never blue, never over the photo. */
+        val markBand = 12.dp
+        val markInk = Ink.secondary
+        val markDot = 4.dp
+        val markCheckWidth = 7.dp
+        val markCheckHeight = 5.dp
+        val markCheckStroke = 1.25.dp
+        val markRing = 5.dp
+        val markRingStroke = 1.dp
+        /** An export's written marks popping in, from the open tile outwards, one `markStaggerMs` after the last. */
+        const val markFrom = 0.6f
+        const val markDamping = 0.6f
+        const val markStiffness = 800f
+        const val markStaggerMs = 30L
+    }
+
+    /** The export sheet: its count in the title face. */
+    object ExportStyle {
+        val count = 56.sp
+        val countLine = 56.sp
+    }
+
+    /** A Prepare stopped early is written from the frames it read once this many of them voted for the roll. */
+    object PrepareStyle {
+        const val commitAtLeast = 3
     }
 
     /** Prepare's measuring window in white: the film it leaves out veiled, its corners and edges bars a finger finds. */
@@ -611,6 +636,10 @@ object DS {
         const val pressed = 0.97f
         const val columns = 2
         const val wideColumns = 3
+        /** A roll's export said on its cover: a pill on the keycap's grey. */
+        val pill = 24.dp
+        val pillPadding = Space.s
+        val pillFill = Colour.lifted
         /** The hero's lower part shaded so its words read over any photo. */
         val shade = Color(0xE6000000)
         const val shadeFrom = 0.45f

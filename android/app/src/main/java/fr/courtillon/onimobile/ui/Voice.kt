@@ -5,6 +5,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import fr.courtillon.onimobile.R
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.TimeZone
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -34,3 +37,14 @@ fun duration(seconds: Double): String {
     val words = LocalContext.current.resources
     return duration(seconds) { id, args -> words.getString(id, *args) }
 }
+
+/**
+ * The day `atMs` falls on in `zone`, as `pattern` (the locale's best for "dMMM") writes it in `locale`, its words held
+ * together: 17 déc., Dec 17.
+ */
+fun day(atMs: Long, pattern: String, locale: Locale, zone: TimeZone = TimeZone.getDefault()): String =
+    SimpleDateFormat(pattern, locale).apply { timeZone = zone }.format(Date(atMs)).replace(' ', '\u00A0')
+
+/** A roll's export as its cover says it: the day it was written, or how many photos changed since. */
+fun exportedSaid(atMs: Long, changed: Int, day: (Long) -> String, on: (String) -> String, since: (Int) -> String): String =
+    if (changed > 0) since(changed) else on(day(atMs))

@@ -68,6 +68,16 @@ class AccentGuardTest {
     }
 
     @Test
+    fun anExportsNextStepIsItsOneBlue() {
+        val none = screen(0xFF0D0D0D.toInt())
+        val one = screen(accent, 20 to 20)
+        for (name in listOf(AccentGuard.CHANGED, "${AccentGuard.STOPPED}_landscape", "${AccentGuard.STOP}_commit")) {
+            assertNull(AccentGuard.overBudget(name, one, density))
+            assertNotNull(AccentGuard.overBudget(name, none, density))
+        }
+    }
+
+    @Test
     fun theTemperaturesColdEndIsNoAccent() {
         assertEquals(0, AccentGuard.regions(screen(sky, 20 to 20, 200 to 20), density).size)
     }

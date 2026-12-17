@@ -97,7 +97,6 @@
         <item quantity="one">%d file written</item>
         <item quantity="other">%d files written</item>
     </plurals>
-    <string name="export_stopped">Stopped · %1$s</string>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
     <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
@@ -125,4 +124,46 @@
     <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
+    <plurals name="export_changed">
+        <item quantity="one">Export the changed photo</item>
+        <item quantity="other">Export the %d changed</item>
+    </plurals>
+    <string name="export_all_again">Re-export all (%1$d)</string>
+    <string name="export_replaces">Replaces the existing files.</string>
+    <string name="export_current">Every photo is exported as it stands.</string>
+    <plurals name="export_developed_stopped">
+        <item quantity="one">photo developed · stopped</item>
+        <item quantity="other">photos developed · stopped</item>
+    </plurals>
+    <plurals name="export_resume">
+        <item quantity="one">Resume the last photo</item>
+        <item quantity="other">Resume the remaining %d</item>
+    </plurals>
+    <string name="exported_on">Exported · %1$s</string>
+    <plurals name="exported_changed_since">
+        <item quantity="one">Exported · %d changed since</item>
+        <item quantity="other">Exported · %d changed since</item>
+    </plurals>
+    <plurals name="exported_changed">
+        <item quantity="one">Exported · %d changed</item>
+        <item quantity="other">Exported · %d changed</item>
+    </plurals>
+    <string name="tile_edited">%1$s, edited</string>
+    <string name="tile_exported">%1$s, exported</string>
+    <string name="tile_stale">%1$s, changed since export</string>
+    <string name="stop_now">Stop now?</string>
+    <plurals name="stop_commit_note">
+        <item quantity="one">%1$d of %2$d photos measured — enough to set the roll.</item>
+        <item quantity="other">%1$d of %2$d photos measured — enough to set the roll.</item>
+    </plurals>
+    <plurals name="stop_measured_note">
+        <item quantity="one">%1$d of %2$d photos measured so far.</item>
+        <item quantity="other">%1$d of %2$d photos measured so far.</item>
+    </plurals>
+    <plurals name="stop_commit">
+        <item quantity="one">Prepare with this one</item>
+        <item quantity="other">Prepare with these %d</item>
+    </plurals>
+    <string name="stop_too_few">Too few photos yet</string>
+    <string name="stop_discard">Discard and go back to the window</string>
 </resources>

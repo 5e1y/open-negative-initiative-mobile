@@ -152,7 +152,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first. Once ready, both
     // open the roll, never the window.
     var stopping by remember { mutableStateOf(asked) }
-    LaunchedEffect(finale) { if (finale != null) stopping = false }
+    // A run that ends while the question is up, ready or refused, takes it away.
+    LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
     BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else stopping = true }
     val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
     val turned = { if (finale == null) 0f else Timeline.eyebrow(t()) }
@@ -247,13 +248,46 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             count()
         }
     }
-    // Going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare.
-    if (stopping && finale == null) Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), { stopping = false }) {
+    if (stopping && finale == null) {
+        if (m.measured.isEmpty()) StopDialog(m) { stopping = false } else CommitDialog(m, total) { stopping = false }
+    }
+}
+
+/** Before a frame is measured: going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare. */
+@Composable
+private fun StopDialog(m: RollModel, close: () -> Unit) {
+    Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), close) {
         Button(stringResource(R.string.stop), kind = ButtonKind.KEYCAP) {
-            stopping = false
+            close()
             m.stop()
         }
-        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { stopping = false }
+        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { close() }
+    }
+}
+
+/**
+ * Once frames are measured, a stop can keep them: the roll written from those read, the rest taking their reference,
+ * once enough of them voted; going on stays the blue, a discard back to the window the plainest key.
+ */
+@Composable
+private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
+    val read = m.measured.size
+    val voted = m.measured.count { it.voted }
+    val enough = voted >= DS.PrepareStyle.commitAtLeast
+    val note = if (enough) R.plurals.stop_commit_note else R.plurals.stop_measured_note
+    Dialog(stringResource(R.string.stop_now), pluralStringResource(note, read, read, total), close, stacked = true) {
+        Button(stringResource(R.string.keep_going), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { close() }
+        Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+            Button(pluralStringResource(R.plurals.stop_commit, read, read), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP, enabled = enough) {
+                close()
+                m.commit()
+            }
+            if (!enough) Label(stringResource(R.string.stop_too_few), Modifier.fillMaxWidth(), role = TextRole.VALUE, tone = Tone.SECONDARY, centred = true)
+        }
+        Button(stringResource(R.string.stop_discard), Modifier.fillMaxWidth(), kind = ButtonKind.PLAIN) {
+            close()
+            m.stop()
+        }
     }
 }
 

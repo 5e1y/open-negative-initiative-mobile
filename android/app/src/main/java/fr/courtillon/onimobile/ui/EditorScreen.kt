@@ -39,13 +39,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -124,6 +125,22 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.plan
+import fr.courtillon.onimobile.roll.rollExported
+import fr.courtillon.onimobile.roll.scope
+import fr.courtillon.onimobile.roll.work
+import fr.courtillon.onimobile.roll.Plan
+import fr.courtillon.onimobile.ds.Work
+import fr.courtillon.onimobile.ds.workMark
+import fr.courtillon.onimobile.ds.TextKey
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.BasicText
+import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Exported
@@ -498,18 +515,26 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
             m.startPrepare()
         }
     }
+    val pops = rewarded(m, list, open)
     val cell: @Composable (Int) -> Unit = { i ->
         LaunchedEffect(i) { m.load(i) }
         val tile = m.tiles[i]
         // A photo its roll has not measured opens nothing, and says so by its dimmed tile and, tapped, in words.
         val ready = roll.prepared[i] && i != m.flat
-        Box(
-            Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height).selectedRound(i == open).tile()
-                .alpha(if (ready) 1f else DS.State.disabled)
-                .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
-        ) {
-            if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
+        val work = m.marks.getOrNull(i)?.work() ?: Work.NONE
+        val said = described(roll.photos[i].substringAfterLast('/'), work)
+        Column(Modifier.width(DS.StripStyle.tile)) {
+            Box(
+                Modifier.fillMaxWidth().height(DS.StripStyle.height).selectedRound(i == open).tile()
+                    .alpha(if (ready) 1f else DS.State.disabled)
+                    .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true }
+                    .semantics { contentDescription = said },
+            ) {
+                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
+            }
+            // Under the tile, clear of the open one's ring: the photo itself is never marked over.
+            Box(Modifier.padding(top = ringRoom).fillMaxWidth().height(DS.StripStyle.markBand).workMark(work) { pops[i]?.value ?: 1f })
         }
     }
     // Its tiles keep the screen's margin from the glass's edge and rounded corners, the ring's room inside it.
@@ -520,11 +545,47 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
         verticalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
     ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
     else LazyRow(
-        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom + DS.Space.s),
+        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom + DS.StripStyle.markBand + DS.Space.s),
         state = list,
-        contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = ringRoom, bottom = ringRoom + DS.Space.s),
+        contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = ringRoom, bottom = DS.Space.s),
         horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
     ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
+}
+
+/** A tile's words: its photo's name, then whether it was retouched, exported, or changed since its export. */
+@Composable
+private fun described(name: String, work: Work): String = when (work) {
+    Work.NONE -> name
+    Work.EDITED -> stringResource(R.string.tile_edited, name)
+    Work.CURRENT -> stringResource(R.string.tile_exported, name)
+    Work.STALE -> stringResource(R.string.tile_stale, name)
+}
+
+/**
+ * The marks an export just wrote, popping in from the open tile outwards, one after another; a tile out of view
+ * just shows its new mark. The reward is taken once, so a strip laid again never plays it twice.
+ */
+@Composable
+private fun rewarded(m: RollModel, list: LazyListState, open: Int?): Map<Int, Animatable<Float, AnimationVector1D>> {
+    val pops = remember { mutableStateMapOf<Int, Animatable<Float, AnimationVector1D>>() }
+    val scope = rememberCoroutineScope()
+    val s = DS.StripStyle
+    LaunchedEffect(m.reward) {
+        val r = m.reward ?: return@LaunchedEffect
+        m.reward = null
+        val seen = list.layoutInfo.visibleItemsInfo.map { it.index }.toSet()
+        val order = r.photos.filter { it in seen }.sortedBy { abs(it - (open ?: it)) }
+        val springs = order.associateWith { Animatable(s.markFrom) }
+        pops.putAll(springs)
+        order.forEachIndexed { k, i ->
+            scope.launch {
+                delay(k * s.markStaggerMs)
+                springs.getValue(i).animateTo(1f, spring(s.markDamping, s.markStiffness))
+                pops.remove(i)
+            }
+        }
+    }
+    return pops
 }
 
 /** The strip's ends, felt as a drag or its fling runs into the roll's first or last photo, not as it follows a pick. */
@@ -737,13 +798,17 @@ private fun shown(folder: String): String = folder.removePrefix("/storage/emulat
 @Composable
 private fun Written(m: RollModel, e: Exported) {
     val n = e.files.size
-    val written = pluralStringResource(R.plurals.files_written, n, n)
-    Label(if (e.stopped) stringResource(R.string.export_stopped, written) else written, role = TextRole.SECTION, wrap = true)
+    Label(pluralStringResource(R.plurals.files_written, n, n), role = TextRole.SECTION, wrap = true)
     Label(shown(e.folder), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true)
     // Where the time went, summed over the photos: the next speed-up is aimed at the longest.
     val s = e.seconds.map { decimal(it, 1) }
     if (s.size == 4) Note(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]))
-    // What was written goes on at once: to another app, or to the Gallery to be seen whole.
+    Lent(m, e)
+}
+
+/** View and Share over the files `e` wrote, neutral keys: what was written goes on at once, to an app or the Gallery. */
+@Composable
+private fun Lent(m: RollModel, e: Exported) {
     val context = LocalContext.current
     val files = e.files.map { java.io.File(it) }.filter { it.isFile }
     if (files.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = DS.Space.xs), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
@@ -754,21 +819,62 @@ private fun Written(m: RollModel, e: Exported) {
 }
 
 /**
- * Export as the desktop's column lays it, a sheet under the photo, which stays in view: its head, the format and what
- * is written, then Close and EXPORT at its foot, Stop in their place while it runs.
+ * An export the hand stopped, no fault: the photos developed of the scope in the count's face, its files kept and
+ * lent, and the rest resumed in the same format, the sheet's one blue.
+ */
+@Composable
+private fun Stopped(m: RollModel, e: Exported, p: Plan, jpeg: Boolean) {
+    val done = p.all - p.changed
+    val face = textStyle(TextRole.HEADING).copy(fontSize = DS.ExportStyle.count, lineHeight = DS.ExportStyle.countLine)
+    Row {
+        BasicText("$done", Modifier.alignByBaseline(), style = face)
+        BasicText(" / ${p.all}", Modifier.alignByBaseline(), style = face.copy(color = DS.Ink.tertiary))
+    }
+    Label(pluralStringResource(R.plurals.export_developed_stopped, done), role = TextRole.VALUE, tone = Tone.SECONDARY)
+    Label(shown(e.folder), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true)
+    if (p.changed > 0) Button(
+        pluralStringResource(R.plurals.export_resume, p.changed, p.changed),
+        Modifier.fillMaxWidth().padding(top = DS.Space.s),
+        icon = Icons.share,
+        kind = ButtonKind.ACCENT,
+    ) { m.export(p.which, jpeg) }
+    Lent(m, e)
+}
+
+/** Every photo of the scope exported as it stands: how many, and where. */
+@Composable
+private fun Current(m: RollModel, p: Plan) {
+    Label(pluralStringResource(R.plurals.files_written, p.all, p.all), role = TextRole.SECTION, wrap = true)
+    m.folder?.let { Label(shown("$it/exports"), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true) }
+}
+
+/**
+ * Export as the desktop's column lays it, a sheet under the photo: its head, the scope, the format and what is written,
+ * Close and EXPORT at its foot; once the roll holds its files, only the photos changed are offered, a stop the rest.
  */
 @Composable
 internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
-    var jpeg by remember { mutableStateOf(true) }
-    var roll by remember { mutableStateOf(false) }
+    var jpeg by remember { mutableStateOf(m.jpeg) }
+    var roll by remember { mutableStateOf(rollExported(m.marks, m.flat)) }
     // The open photo's whole decode starts as the sheet opens, while the format is chosen.
     LaunchedEffect(Unit) { m.readyExport() }
+    val open = m.photo?.index?.toInt()
+    val p = plan(m.marks, m.flat, open, roll, jpeg)
+    val e = m.exported
+    // A stopped export resumes in its own format, over the scope it was asked.
+    val resume = e?.takeIf { it.stopped && !m.exporting }?.let { plan(m.marks, m.flat, open, m.exportNames.size > 1, m.jpeg) }
+    val everything = scope(m.marks, m.flat, open, roll)
+    val note = when {
+        roll && p.partial && p.replaces -> R.string.export_replaces
+        roll && p.current -> R.string.export_current
+        else -> R.string.export_note
+    }
     val sheet = @Composable {
         Column(Modifier.fillMaxWidth().safeBottom()) {
             Divider()
             Column(Modifier.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
                 Label(stringResource(R.string.export), role = TextRole.HEADING)
-                Note(stringResource(R.string.export_note))
+                Note(stringResource(note))
             }
             Section(stringResource(R.string.export_as)) {
                 // While a file is written the choice stays legible and holds: a press then changes nothing.
@@ -778,23 +884,49 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                 Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
             }
             if (m.exporting) Section("") {
-                val p = m.progress?.takeIf { it.running && it.total > 0u }
+                val progress = m.progress?.takeIf { it.running && it.total > 0u }
                 val total = m.exportNames.size
-                val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
+                val at = (progress?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
                 Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
+                    Label(stringResource(stageText(progress?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
                     Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
                 }
-                Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
-            } else m.exported?.let { e -> Section("") { Written(m, e) } }
+                Progress(progress?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
+            } else if (e != null && resume != null) Section("") { Stopped(m, e, resume, m.jpeg) }
+            else if (e != null) Section("") { Written(m, e) }
+            else if (roll && p.current) Section("") { Current(m, p) }
             Divider()
-            Row(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-                if (m.exporting) {
-                    Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
-                } else {
-                    Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
-                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
+            Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                val close = @Composable { Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() } }
+                // The whole roll again, the quiet choice beside Close, its words on the keys' right edge.
+                val again = @Composable {
+                    TextKey(stringResource(R.string.export_all_again, p.all), Modifier.offset(x = DS.Space.s)) { m.export(everything, jpeg) }
+                }
+                when {
+                    m.exporting -> Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+                    // Stopped, the rest is resumed above: the foot only closes.
+                    resume != null -> close()
+                    roll && p.current -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        close()
+                        Box(Modifier.weight(1f))
+                        again()
+                    }
+                    // Only the photos changed, the key whole on its own line, Close and the whole roll under it.
+                    roll && p.partial -> {
+                        Button(pluralStringResource(R.plurals.export_changed, p.changed, p.changed), Modifier.fillMaxWidth(), icon = Icons.share, kind = ButtonKind.ACCENT) {
+                            m.export(p.which, jpeg)
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            close()
+                            Box(Modifier.weight(1f))
+                            again()
+                        }
+                    }
+                    else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                        close()
+                        Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(p.which, jpeg) }
+                    }
                 }
             }
         }
@@ -805,8 +937,11 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
         // On its side the sheet stands down the right edge, the photo in view beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Box(away.weight(1f).fillMaxHeight())
+            // An export's end is told at the column's foot, scrolled into view as it comes, the choices above it.
+            val told = !m.exporting && e != null
+            val scroll = remember(told) { ScrollState(if (told) Int.MAX_VALUE else 0) }
             Box(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).sheetVeil(DS.Radius.none), contentAlignment = Alignment.TopStart) {
-                Box(Modifier.verticalScroll(rememberScrollState())) { sheet() }
+                Box(Modifier.verticalScroll(scroll)) { sheet() }
             }
         } else Column(Modifier.fillMaxSize()) {
             Box(away.fillMaxWidth().weight(1f))

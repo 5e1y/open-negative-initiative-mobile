@@ -113,11 +113,25 @@ class ScreensTest {
         paparazzi.snapshot("prepare_3_preparing_end") { Screen { PreparingStep(m) } }
     }
 
-    /** The stop asked for: Continuer, the safe choice, is the dialog's one blue. */
+    /** The stop asked for before a frame is measured: Continuer, the safe choice, is the dialog's one blue. */
     @Test
     fun preparingStop() {
-        underWay(m)
+        starting(m)
         paparazzi.snapshot(AccentGuard.STOP) { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    /** The stop asked for once frames are measured: go on, prepare with them, or go back to the window. */
+    @Test
+    fun preparingStopCommit() {
+        underWay(m)
+        paparazzi.snapshot("${AccentGuard.STOP}_commit") { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    /** Too few frames voted yet: Prepare with them is held, and says why. */
+    @Test
+    fun preparingStopTooFew() {
+        underWay(m, measured = 2)
+        paparazzi.snapshot("${AccentGuard.STOP}_too_few") { Screen { PreparingStep(m, asked = true) } }
     }
 
     /** The roll ready, mid-cascade: the marks fading, the big frame developing, the strip's frames wiping in turn. */
@@ -239,6 +253,34 @@ class ScreensTest {
         paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
     }
 
+    /** Three photos retouched since the roll was exported: only they are offered, the whole roll a quiet key aside. */
+    @Test
+    fun exportChanged() {
+        m.marks = exportedMarks(stale = setOf(2, 5, 9))
+        paparazzi.snapshot(AccentGuard.CHANGED) { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** An export stopped after 12 photos: no fault, its files lent, the 11 left resumed in its one blue. */
+    @Test
+    fun exportStopped() {
+        stopped(m)
+        paparazzi.snapshot(AccentGuard.STOPPED) { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The strip's work marks under its tiles: a dot retouched, a check exported, a ring changed since. */
+    @Test
+    fun editorStripMarks() {
+        m.marks = stripMarks()
+        paparazzi.snapshot("editor_strip_marks") { Screen { EditorScreen(m) } }
+    }
+
+    /** The covers say each roll's export: the day it was written, or how many photos changed since. */
+    @Test
+    fun homeExported() {
+        val m = model(paparazzi.context, step = Step.HOME, exported = listOf("$EXPORTED_AT;0", "$EXPORTED_AT;3"))
+        paparazzi.snapshot("home_exported") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
     /** The design system's colours: the stack nested, its inks on each, every ramp pair, the export key at rest and sunk. */
     @Test
     fun dsColours() {
@@ -246,12 +288,31 @@ class ScreensTest {
     }
 }
 
-/** Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote. */
-private fun underWay(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+/** Prepare under way: `measured` frames read, their negatives orange under the mask, the seventh left out of the vote. */
+private fun underWay(m: fr.courtillon.onimobile.roll.RollModel, measured: Int = 9) = m.apply {
     step = Step.PREPARING
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
-    for (i in 0 until 9) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
-    progress = Progress(9u, 24u, true, true, Stage.WAITING)
+    for (i in 0 until measured) this.measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
+    progress = Progress(measured.toUInt(), 24u, true, true, Stage.WAITING)
+}
+
+/** Prepare begun, its first frame still being read. */
+private fun starting(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    step = Step.PREPARING
+    prepareBegan = android.os.SystemClock.elapsedRealtime() - 2_000
+    progress = Progress(0u, 24u, true, true, Stage.WAITING)
+}
+
+/** The roll's export stopped after its first 12 photos, in JPEG. */
+private fun stopped(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    marks = exportedMarks(unwritten = (12 until frames.lastIndex).toSet())
+    exportNames = frames.dropLast(1)
+    exported = stoppedRoll(12)
+}
+
+/** The strip's first photos marked each way: retouched, exported, changed since, untouched. */
+private fun stripMarks() = exportedMarks(stale = setOf(2), unwritten = setOf(0, 4, 5)).mapIndexed { i, mark ->
+    if (i == 0 || i == 5) mark.copy(edited = true) else mark
 }
 
 /** Prepare as its last photo lands, the film run out to the flat-field's frame. */
@@ -443,6 +504,44 @@ class ScreensLandscapeTest {
     fun export() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("export_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportChanged() {
+        val m = model(paparazzi.context)
+        m.marks = exportedMarks(stale = setOf(2, 5, 9))
+        paparazzi.snapshot("${AccentGuard.CHANGED}_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportStopped() {
+        val m = stopped(model(paparazzi.context))
+        paparazzi.snapshot("${AccentGuard.STOPPED}_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun editorStripMarks() {
+        val m = model(paparazzi.context)
+        m.marks = stripMarks()
+        paparazzi.snapshot("editor_strip_marks_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun homeExported() {
+        val m = model(paparazzi.context, step = Step.HOME, exported = listOf("$EXPORTED_AT;0", "$EXPORTED_AT;3"))
+        paparazzi.snapshot("home_exported_landscape") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
+    fun preparingStopCommit() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("${AccentGuard.STOP}_commit_landscape") { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    @Test
+    fun preparingStopTooFew() {
+        val m = underWay(model(paparazzi.context), measured = 2)
+        paparazzi.snapshot("${AccentGuard.STOP}_too_few_landscape") { Screen { PreparingStep(m, asked = true) } }
     }
 
     @Test

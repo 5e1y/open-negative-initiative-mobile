@@ -11,6 +11,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -44,4 +47,43 @@ fun Modifier.selectedRound(on: Boolean = true): Modifier = drawWithContent {
     val out = gap + line / 2
     val r = DS.StripStyle.radius.toPx() + out
     drawRoundRect(DS.StripStyle.ringInk, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(r), style = Stroke(line))
+}
+
+/** How a photo stands in the roll's work: untouched, retouched, exported as it stands, or changed since its export. */
+enum class Work { NONE, EDITED, CURRENT, STALE }
+
+/**
+ * A photo's work mark in grey at its box's right, centred in its height: a dot once retouched, a check once exported as
+ * it stands, a ring once changed since; `scale` pops it as an export writes it.
+ */
+fun Modifier.workMark(work: Work, scale: () -> Float = { 1f }): Modifier = drawWithContent {
+    drawContent()
+    if (work == Work.NONE) return@drawWithContent
+    val s = DS.StripStyle
+    val k = scale()
+    val y = size.height / 2
+    when (work) {
+        Work.EDITED -> {
+            val r = s.markDot.toPx() / 2
+            drawCircle(s.markInk, r * k, Offset(size.width - r, y))
+        }
+        Work.STALE -> {
+            val line = s.markRingStroke.toPx()
+            val r = s.markRing.toPx() / 2
+            drawCircle(s.markInk, (r - line / 2) * k, Offset(size.width - r, y), style = Stroke(line))
+        }
+        else -> {
+            val line = s.markCheckStroke.toPx()
+            val (w, h) = s.markCheckWidth.toPx() to s.markCheckHeight.toPx()
+            // The check's box, its stroke inside it, scaled about its own centre.
+            val c = Offset(size.width - w / 2, y)
+            val (hw, hh) = (w - line) / 2 * k to (h - line) / 2 * k
+            val tick = Path().apply {
+                moveTo(c.x - hw, c.y)
+                lineTo(c.x - hw + 2 * hw * 0.36f, c.y + hh)
+                lineTo(c.x + hw, c.y - hh)
+            }
+            drawPath(tick, s.markInk, style = Stroke(line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
 }

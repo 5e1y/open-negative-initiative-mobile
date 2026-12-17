@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ui
 
 import android.graphics.BitmapFactory
+import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -71,6 +73,8 @@ import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.textStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import fr.courtillon.onimobile.roll.COVER_TILES
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.coverOf
@@ -274,6 +278,40 @@ private fun said(m: RollModel, path: String): String {
     return if (ready == 0) stringResource(R.string.roll_unprepared) else pluralStringResource(R.plurals.photos, count, count)
 }
 
+/**
+ * Roll `path`'s last export as its last visit left it, read again as its cover is: the day, or the photos changed since,
+ * in words that fit, the shorter after the longer.
+ */
+@Composable
+private fun exported(m: RollModel, path: String): List<String> {
+    val record = remember(path, m.covered) { m.exportedRecord(path) } ?: return emptyList()
+    val locale = LocalConfiguration.current.locales[0]
+    val words = LocalContext.current.resources
+    val pattern = remember(locale) { DateFormat.getBestDateTimePattern(locale, "dMMM") }
+    val day = { at: Long -> day(at, pattern, locale) }
+    val on = { d: String -> words.getString(R.string.exported_on, d) }
+    return listOf(R.plurals.exported_changed_since, R.plurals.exported_changed).map { id ->
+        exportedSaid(record.first, record.second, day, on) { words.getQuantityString(id, it, it) }
+    }.distinct()
+}
+
+/** A roll's export on its cover: a quiet pill on the keycap's grey, in the first of `said` its width holds. */
+@Composable
+private fun Pill(said: List<String>, modifier: Modifier = Modifier) {
+    if (said.isEmpty()) return
+    val style = textStyle(TextRole.CAPTION, Tone.SECONDARY)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth - 2 * with(LocalDensity.current) { DS.HomeStyle.pillPadding.roundToPx() }
+        val text = said.firstOrNull { measurer.measure(it, style).size.width <= room } ?: said.last()
+        Box(
+            Modifier.height(DS.HomeStyle.pill).clip(RoundedCornerShape(DS.HomeStyle.pill / 2)).background(DS.HomeStyle.pillFill)
+                .padding(horizontal = DS.HomeStyle.pillPadding),
+            contentAlignment = Alignment.Center,
+        ) { Label(text, role = TextRole.CAPTION, tone = Tone.SECONDARY) }
+    }
+}
+
 /** The roll left last, wide, its name over its cover: the way back in. */
 @Composable
 private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled: Boolean, open: () -> Unit) {
@@ -288,6 +326,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
             Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             Label(name, role = TextRole.HEADING, wrap = true)
             Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Pill(exported(m, path), Modifier.padding(top = DS.Space.xs))
         }
     }
 }
@@ -296,7 +335,10 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
 @Composable
 private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, open: () -> Unit) {
     Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
+        Box(Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio)) {
+            Mosaic(cover(m, path, wide), Modifier.fillMaxSize())
+            Pill(exported(m, path), Modifier.align(Alignment.BottomStart).padding(DS.Space.s))
+        }
         Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
         Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
     }
