@@ -102,9 +102,14 @@ class MainActivity : ComponentActivity() {
         // The bars lie over the app's own black: no scrim of the system's between them.
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
-        // The edits reach their sidecars as the app leaves the screen.
+        // The edits reach their sidecars as the app leaves the screen; a roll made ready meanwhile waits for its return.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                roll.inView(true)
+            }
+
             override fun onStop(owner: LifecycleOwner) {
+                roll.inView(false)
                 roll.flush()
             }
         })
@@ -144,9 +149,10 @@ class MainActivity : ComponentActivity() {
                     if (p == PICK) browse() else roll.openRoll(p)
                 }
             }
-            // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them.
+            // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them. A roll
+            // ready, its finale playing or waiting, has no work left to keep.
             val view = LocalView.current
-            val long = roll.step == Step.PREPARING || roll.exporting
+            val long = (roll.step == Step.PREPARING && roll.finale == null) || roll.exporting
             DisposableEffect(long) {
                 view.keepScreenOn = long
                 // A process whose screen is away is cached, then frozen ten seconds on: a foreground service keeps it running.

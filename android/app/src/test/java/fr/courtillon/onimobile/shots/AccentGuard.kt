@@ -12,7 +12,7 @@ import kotlin.math.ceil
 
 /**
  * The accent budget read as a reviewer sees it: every shot's pixels near the accent's hue, joined into regions, each
- * region of at least `AREA` dp² one blue. A screen state shows at most one; Preparing running shows none.
+ * region of at least `AREA` dp² one blue. A screen state shows at most one; Preparing running none, its finale held one.
  */
 class AccentGuard(private val inner: SnapshotHandler, private val density: Float) : SnapshotHandler {
     override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int): SnapshotHandler.FrameHandler {
@@ -49,6 +49,7 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
         fun budget(name: String): Int = when {
             name.startsWith("ds_specimen") -> SPECIMEN_ACCENTS
             name.startsWith(STOP) -> 1
+            name.startsWith(HELD) -> 1
             name.startsWith("prepare_3_preparing") -> 0
             else -> 1
         }
@@ -56,12 +57,18 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
         /** The stop dialog over Preparing, whose Continuer is its one blue. */
         const val STOP = "prepare_3_preparing_stop"
 
+        /** The finale reached while away, its open key the one blue it must show. */
+        const val HELD = "prepare_3_preparing_finale_held"
+
+        /** The blues a shot must show: the held finale its open key. */
+        fun floor(name: String): Int = if (name.startsWith(HELD)) 1 else 0
+
         /** What is wrong with `image` under `name`'s budget, or null. */
         fun overBudget(name: String, image: BufferedImage, density: Float): String? {
             val found = regions(image, density)
-            if (found.size <= budget(name)) return null
+            if (found.size in floor(name)..budget(name)) return null
             val where = found.joinToString { "(${it.x}, ${it.y}, ${it.width} x ${it.height})" }
-            return "$name shows ${found.size} accent regions, its budget ${budget(name)}: $where"
+            return "$name shows ${found.size} accent regions, its budget ${floor(name)} to ${budget(name)}: $where"
         }
 
         /** The regions of accent pixels, 8-connected, each at least `AREA` dp² at `density`, by their bounds. */

@@ -47,6 +47,20 @@
     <string name="prep_left_minutes">environ %1$d\u202Fmin restantes</string>
     <string name="prep_writing">Écriture des réglages…</string>
     <string name="prep_flat">Flat</string>
+    <string name="prep_ready">Prêt</string>
+    <plurals name="prep_ready_partial">
+        <item quantity="one">Prêt · %1$d photo mesurée sur %2$d</item>
+        <item quantity="other">Prêt · %1$d photos mesurées sur %2$d</item>
+    </plurals>
+    <plurals name="prep_took_minutes">
+        <item quantity="one">%1$d photo en %2$d\u202Fmin</item>
+        <item quantity="other">%1$d photos en %2$d\u202Fmin</item>
+    </plurals>
+    <plurals name="prep_took_seconds">
+        <item quantity="one">%1$d photo en %2$d\u202Fs</item>
+        <item quantity="other">%1$d photos en %2$d\u202Fs</item>
+    </plurals>
+    <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
     <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis touchez le film nu sur la photo.</string>
     <string name="pick_base">Pointer la base film</string>

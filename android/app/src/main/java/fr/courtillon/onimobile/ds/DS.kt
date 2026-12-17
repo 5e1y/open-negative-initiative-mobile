@@ -513,6 +513,37 @@ object DS {
         const val tableInk = 0.28f
     }
 
+    /**
+     * The roll ready on the Preparing screen, in ms from the finale's start: the marks fading, the big frame developing,
+     * the strip's frames wiping to positives one after another, a check for the total, then the editor.
+     */
+    object FinaleStyle {
+        /** How long the positives are waited for before the finale plays as a plain crossfade. */
+        const val waitMs = 1500L
+        const val fadeMs = 300f
+        const val heroMs = 400f
+        const val wipeMs = 240f
+        const val staggerMs = 60f
+        /** The total leaving, this far down, as the check comes in. */
+        const val totalOutMs = 150f
+        val slide = 8.dp
+        const val eyebrowMs = 200f
+        /** The editor opens this long after the start. */
+        const val totalMs = 1200f
+        /** With animations off: one crossfade, and the editor this long after the start. */
+        const val reducedMs = 200f
+        const val reducedOpenMs = 600f
+        /** A finale reached while away: the stop key giving way to the open key. */
+        const val heldMs = 200f
+        /** The check's disc in white at this share, its glyph, and its spring in from this scale. */
+        val check = 24.dp
+        val checkGlyph = 14.dp
+        const val checkFill = 0.16f
+        const val checkFrom = 0.8f
+        const val checkDamping = 0.6f
+        const val checkStiffness = 500f
+    }
+
     /** A word over the photo: `marks::tag`, on black at 60 %. */
     /**
      * The photo's own gestures: the carousel a vertical drag walks, its rows and the travel a row takes, the detent a

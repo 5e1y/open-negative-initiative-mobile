@@ -4,6 +4,7 @@ import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
@@ -117,6 +118,27 @@ class ScreensTest {
     fun preparingStop() {
         underWay(m)
         paparazzi.snapshot(AccentGuard.STOP) { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    /** The roll ready, mid-cascade: the marks fading, the big frame developing, the strip's frames wiping in turn. */
+    @Test
+    fun preparingFinale() {
+        ready(m)
+        paparazzi.snapshot("prepare_3_preparing_finale") { Screen { PreparingStep(m, at = MID_CASCADE) } }
+    }
+
+    /** The finale's end, as the editor takes over: Prêt, the check, the time it took. */
+    @Test
+    fun preparingFinaleEnd() {
+        ready(m)
+        paparazzi.snapshot("prepare_3_preparing_finale_end") { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
+    }
+
+    /** The finale reached while away: it waits on Ouvrir le rouleau, its one blue. */
+    @Test
+    fun preparingFinaleHeld() {
+        ready(m, held = true)
+        paparazzi.snapshot(AccentGuard.HELD) { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
     }
 
     @Test
@@ -238,6 +260,21 @@ private fun nearlyDone(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 41_000
     for (i in 0 until 23) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
     progress = Progress(23u, 23u, true, true, Stage.WAITING)
+}
+
+/** The finale's clock frozen mid-cascade: three frames in view at the strip's end, each a step behind the last. */
+private const val MID_CASCADE = 150f
+
+/**
+ * The roll ready after 52 min: every photo measured, the positives of the first photo and of the strip's frames in
+ * view developed (`frames`, the ones the strip lays at its end).
+ */
+private fun ready(m: fr.courtillon.onimobile.roll.RollModel, held: Boolean = false, frames: List<Int> = listOf(20, 21, 22)) = nearlyDone(m).apply {
+    progress = null
+    tiles.clear()
+    tiles[0] = placeholder(900, 600)
+    for (i in frames) tiles[i] = placeholder(96, 64, grey = 0x70 + (i * 13) % 0x40)
+    finale = fr.courtillon.onimobile.roll.Finale(0, 23, 23, 52 * 60 + 10, partial = false, held = held, cascade = true, frames = frames)
 }
 
 /** The guard's failing twins: states it must refuse, rendered but kept from the report. */
@@ -371,6 +408,24 @@ class ScreensLandscapeTest {
     fun preparingStop() {
         val m = underWay(model(paparazzi.context))
         paparazzi.snapshot("${AccentGuard.STOP}_landscape") { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    @Test
+    fun preparingFinale() {
+        val m = ready(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_finale_landscape") { Screen { PreparingStep(m, at = MID_CASCADE) } }
+    }
+
+    @Test
+    fun preparingFinaleEnd() {
+        val m = ready(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_finale_end_landscape") { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
+    }
+
+    @Test
+    fun preparingFinaleHeld() {
+        val m = ready(model(paparazzi.context), held = true)
+        paparazzi.snapshot("${AccentGuard.HELD}_landscape") { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
     }
 
     @Test

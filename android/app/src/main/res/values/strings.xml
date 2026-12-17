@@ -48,6 +48,20 @@
     <string name="prep_left_minutes">about %1$d\u202Fmin left</string>
     <string name="prep_writing">Saving the roll…</string>
     <string name="prep_flat">Flat</string>
+    <string name="prep_ready">Ready</string>
+    <plurals name="prep_ready_partial">
+        <item quantity="one">Ready · %1$d of %2$d photos measured</item>
+        <item quantity="other">Ready · %1$d of %2$d photos measured</item>
+    </plurals>
+    <plurals name="prep_took_minutes">
+        <item quantity="one">%1$d photo in %2$d\u202Fmin</item>
+        <item quantity="other">%1$d photos in %2$d\u202Fmin</item>
+    </plurals>
+    <plurals name="prep_took_seconds">
+        <item quantity="one">%1$d photo in %2$d\u202Fs</item>
+        <item quantity="other">%1$d photos in %2$d\u202Fs</item>
+    </plurals>
+    <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
     <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then touch bare film on the photo.</string>
     <string name="pick_base">Pick the film base</string>
