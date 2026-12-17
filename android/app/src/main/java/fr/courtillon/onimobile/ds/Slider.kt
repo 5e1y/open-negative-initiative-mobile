@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -179,7 +180,7 @@ fun Slider(
                 .fillMaxWidth()
                 .height(DS.SliderStyle.row)
                 .drawWithCache {
-                    val inks = RailInks(fill, size, DS.SliderStyle.track.toPx())
+                    val inks = RailInks(this, fill, size, DS.SliderStyle.track.toPx())
                     onDrawBehind {
                         val now = at()
                         drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx())
@@ -194,8 +195,9 @@ fun Slider(
 private fun relief(deep: Float) = DS.State.relief + (1f - DS.State.relief) * deep
 
 /** The rail's gradients that hang on its size alone, made once for it rather than at every frame drawn. */
-private class RailInks(fill: SliderFill, size: Size, thick: Float) {
+private class RailInks(density: Density, fill: SliderFill, size: Size, thick: Float) {
     val top = (size.height - thick) / 2
+    val well = density.hollow(Offset(0f, top), Size(size.width, thick), thick / 2, DS.HollowStyle.rail)
     val metal = Brush.verticalGradient(
         0f to DS.SliderStyle.metalDark, 1f / 3 to DS.SliderStyle.metalLight, 2f / 3 to DS.SliderStyle.metalLight, 1f to DS.SliderStyle.metalDark, startY = top, endY = top + thick,
     )
@@ -212,35 +214,35 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest
     // Two greys' gradient is the floor itself; a hue's ends lie over the rail's neutral.
     val plain = fill is SliderFill.Bipolar && !hued(fill.low) && !hued(fill.high)
     val floor = if (plain) Color.Transparent else DS.HollowStyle.rail.floor
-    drawHollow(well, whole, thick / 2, DS.HollowStyle.rail, floor, relief(deep)) {
-        when {
-            plain -> inks.plain?.let { drawRoundRect(it, well, whole, round) }
-            fill is SliderFill.Bipolar -> {
-                // Each end's hue fades out by the centre, so the centre is the rail's own neutral: low, grey, high.
-                val reach = DS.SliderStyle.hueReach
-                val hues = Brush.horizontalGradient(
-                    0f to fill.low.copy(alpha = ends), reach to fill.low.copy(alpha = deep), 0.5f to fill.low.copy(alpha = 0f),
-                    0.5f to fill.high.copy(alpha = 0f), 1f - reach to fill.high.copy(alpha = deep), 1f to fill.high.copy(alpha = ends),
-                )
-                drawRoundRect(hues, well, whole, round)
-            }
-        }
-        // The lit stretch runs from the rail's left end to the knob's centre.
-        val reachTo = knob / 2 + (size.width - knob) * at
-        val stretch = Size(reachTo, thick)
-        when (fill) {
-            SliderFill.Level -> drawRoundRect(DS.Colour.railLit, well, stretch, round)
-            is SliderFill.Ramp -> {
-                val lift = if (hued(fill.tint)) ends else 1f
-                val ramp = Brush.horizontalGradient(
-                    listOf(fill.tint.copy(alpha = DS.SliderStyle.rampStart * lift), fill.tint.copy(alpha = DS.SliderStyle.rampEnd * lift)), 0f, reachTo,
-                )
-                drawRoundRect(ramp, well, stretch, round)
-            }
-            SliderFill.Metal -> drawRoundRect(inks.metal, well, stretch, round)
-            is SliderFill.Bipolar -> {}
+    inks.well.under(this, floor)
+    when {
+        plain -> inks.plain?.let { drawRoundRect(it, well, whole, round) }
+        fill is SliderFill.Bipolar -> {
+            // Each end's hue fades out by the centre, so the centre is the rail's own neutral: low, grey, high.
+            val reach = DS.SliderStyle.hueReach
+            val hues = Brush.horizontalGradient(
+                0f to fill.low.copy(alpha = ends), reach to fill.low.copy(alpha = deep), 0.5f to fill.low.copy(alpha = 0f),
+                0.5f to fill.high.copy(alpha = 0f), 1f - reach to fill.high.copy(alpha = deep), 1f to fill.high.copy(alpha = ends),
+            )
+            drawRoundRect(hues, well, whole, round)
         }
     }
+    // The lit stretch runs from the rail's left end to the knob's centre.
+    val reachTo = knob / 2 + (size.width - knob) * at
+    val stretch = Size(reachTo, thick)
+    when (fill) {
+        SliderFill.Level -> drawRoundRect(DS.Colour.railLit, well, stretch, round)
+        is SliderFill.Ramp -> {
+            val lift = if (hued(fill.tint)) ends else 1f
+            val ramp = Brush.horizontalGradient(
+                listOf(fill.tint.copy(alpha = DS.SliderStyle.rampStart * lift), fill.tint.copy(alpha = DS.SliderStyle.rampEnd * lift)), 0f, reachTo,
+            )
+            drawRoundRect(ramp, well, stretch, round)
+        }
+        SliderFill.Metal -> drawRoundRect(inks.metal, well, stretch, round)
+        is SliderFill.Bipolar -> {}
+    }
+    inks.well.over(this, relief(deep))
     val tick = { x: Float, tall: Float, ink: Color ->
         val cx = knob / 2 + (size.width - knob) * x
         drawRect(ink, Offset(cx - 0.5.dp.toPx(), (size.height - tall) / 2), Size(1.dp.toPx(), tall))

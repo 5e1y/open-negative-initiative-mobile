@@ -42,7 +42,7 @@ import java.awt.image.BufferedImage
 import kotlin.math.abs
 
 /**
- * The hollows drawn by `drawHollow` keep the pixels of the wells they replaced: the tabs', a switch's slot and a
+ * The hollows drawn by `Hollow` keep the pixels of the wells they replaced: the tabs', a switch's slot and a
  * slider's rail, each beside a frozen copy of its former drawing, within one level a channel.
  */
 class HollowParityTest {
@@ -130,7 +130,7 @@ class HollowParityTest {
     }
 }
 
-// The wells as they were drawn before `drawHollow`, frozen: the parity's reference.
+// The wells as they were drawn before `Hollow`, frozen: the parity's reference.
 
 private fun Modifier.formerHollow(r: Dp, floor: Color = DS.TabsStyle.floor, edge: Color = DS.TabsStyle.wellEdge): Modifier = drawWithContent {
     val radius = CornerRadius(r.toPx())

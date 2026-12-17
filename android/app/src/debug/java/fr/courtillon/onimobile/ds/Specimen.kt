@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The accents the specimen shows: the accent key idle, pressed and on, and the accent pillow with its words. */
+/** The accents the specimen shows: the accent key idle, pressed and on, and the accent keycap with its words. */
 const val SPECIMEN_ACCENTS = 4
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
@@ -49,7 +49,7 @@ private fun Name(text: Int, modifier: Modifier = Modifier) {
 
 /** The material a shelf shows, said with what it means; a group is a step of the surfaces, no material. */
 private fun meaning(material: DS.Material?): Int = when (material) {
-    DS.Material.PILLOW -> R.string.specimen_pillow
+    DS.Material.KEYCAP -> R.string.specimen_capped
     DS.Material.HOLLOW -> R.string.specimen_hollowed
     DS.Material.VEIL -> R.string.specimen_veiled
     null -> R.string.specimen_step
@@ -69,12 +69,12 @@ private fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, con
 
 private val keyStates = listOf(R.string.specimen_idle, R.string.specimen_pressed, R.string.specimen_disabled, R.string.specimen_on, R.string.specimen_sunk)
 
-/** Every key's kind in every state, the bar's glyph key, then the pillows with their words a screen commits with. */
+/** Every key's kind in every state, the bar's glyph key, then the keycaps with their words a screen commits with. */
 @Composable
 private fun Keys() {
     val cell = DS.Touch.target + DS.Space.s
     val name = Modifier.width(DS.Touch.target * 2 - DS.Space.m)
-    Shelf(R.string.specimen_keys, DS.Material.PILLOW) {
+    Shelf(R.string.specimen_keys, DS.Material.KEYCAP) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             Box(name)
             for (s in keyStates) Box(Modifier.width(cell), contentAlignment = Alignment.Center) { Name(s, Modifier.wrapContentWidth(unbounded = true)) }

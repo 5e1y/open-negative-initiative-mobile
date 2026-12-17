@@ -18,13 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.selection.triStateToggleable
 
@@ -60,27 +61,37 @@ fun Switch(
     ) {
         val knob = DS.SliderStyle.knobWidth
         val travel = DS.SwitchStyle.travel
-        Box(Modifier.size(knob + travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawBehind { slot(along, deep) })
+        Box(Modifier.size(knob + travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
+            val well = SlotInks(this, size)
+            onDrawBehind { slot(well, along, deep) }
+        })
         Label(label, Modifier.weight(1f), wrap = true)
     }
 }
 
+/** The slot's hollow and the lamp's ring, made once a size rather than at every frame drawn. */
+private class SlotInks(density: Density, size: Size) {
+    val tall = with(density) { DS.SwitchStyle.slot.toPx() }
+    val top = (size.height - tall) / 2
+    val well = density.hollow(Offset(0f, top), Size(size.width, tall), tall / 2, DS.HollowStyle.slot)
+    val line = with(density) { DS.Stroke.hairline.toPx() }
+    val ring = Stroke(line)
+}
+
 /** The slot, its lit stretch and its lamp under its rim, then the knob `along` its travel. */
-private fun DrawScope.slot(along: Float, deep: Float) {
+private fun DrawScope.slot(inks: SlotInks, along: Float, deep: Float) {
     val knob = DS.SliderStyle.knobWidth.toPx()
     val travel = DS.SwitchStyle.travel.toPx()
-    val tall = DS.SwitchStyle.slot.toPx()
-    val top = (size.height - tall) / 2
+    val tall = inks.tall
     val x = knob / 2 + travel * along
-    drawHollow(Offset(0f, top), Size(size.width, tall), tall / 2, DS.HollowStyle.slot) {
-        drawRoundRect(DS.Colour.latch, Offset(0f, top), Size(x, tall), CornerRadius(tall / 2))
-        // The lamp the knob uncovers as it leaves: dark on its glass, its ring in the secondary ink.
-        val line = DS.Stroke.hairline.toPx()
-        val lamp = DS.ButtonStyle.lamp.toPx()
-        val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
-        drawCircle(DS.Colour.screen, lamp / 2, lampAt)
-        drawCircle(DS.Ink.secondary, lamp / 2 - line / 2, lampAt, style = Stroke(line))
-    }
+    inks.well.under(this, DS.HollowStyle.slot.floor)
+    drawRoundRect(DS.Colour.latch, Offset(0f, inks.top), Size(x, tall), CornerRadius(tall / 2))
+    // The lamp the knob uncovers as it leaves: dark on its glass, its ring in the secondary ink.
+    val lamp = DS.ButtonStyle.lamp.toPx()
+    val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
+    drawCircle(DS.Colour.screen, lamp / 2, lampAt)
+    drawCircle(DS.Ink.secondary, lamp / 2 - inks.line / 2, lampAt, style = inks.ring)
+    inks.well.over(this)
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (knob + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val origin = Offset(x - w / 2, (size.height - h) / 2)

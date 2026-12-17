@@ -18,7 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -59,7 +59,13 @@ fun ValueRow(
             .fillMaxWidth()
             .height(DS.ValueRowStyle.height)
             .alpha(if (enabled) 1f else DS.State.disabled)
-            .drawBehind { drawHollow(Offset.Zero, size, size.height / 2, DS.HollowStyle.control, floor) }
+            .drawWithCache {
+                val well = hollow(Offset.Zero, size, size.height / 2, DS.HollowStyle.control)
+                onDrawBehind {
+                    well.under(this, floor)
+                    well.over(this)
+                }
+            }
             .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = opened)
             .semantics { contentDescription = help }
             .padding(horizontal = DS.ValueRowStyle.padding),

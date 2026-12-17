@@ -274,10 +274,10 @@ object DS {
     }
 
     /**
-     * PILLOW (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`drawHollow`) holds: Tabs, the switch's slot, the
+     * KEYCAP (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`Hollow`) holds: Tabs, the switch's slot, the
      * rail, ValueRow, a sunk key. VEIL (`veil`) floats: Dialog, the sheets, the readout, Tag. Group is a surface step.
      */
-    enum class Material { PILLOW, HOLLOW, VEIL }
+    enum class Material { KEYCAP, HOLLOW, VEIL }
 
     /** The hollows' recipes, one set a well: today's tabs' well is the reference every other follows. */
     object HollowStyle {

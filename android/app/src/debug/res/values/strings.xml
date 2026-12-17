@@ -15,7 +15,7 @@
     <string name="specimen_blocks">Blocks</string>
     <string name="specimen_marks">Marks and signals</string>
 
-    <string name="specimen_pillow">Pillow: acts</string>
+    <string name="specimen_capped">Keycap: acts</string>
     <string name="specimen_hollowed">Hollow: holds</string>
     <string name="specimen_veiled">Veil: floats</string>
     <string name="specimen_step">A surface step, no material</string>

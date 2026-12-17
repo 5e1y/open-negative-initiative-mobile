@@ -190,50 +190,69 @@ class InnerShadow(shape: RoundRect, colour: Color, blur: Float, private val drop
     }
 }
 
-/** The blurred shade of a hollow of `box`, corners `r`, drawn by `style`: made once a size, as a cached layer. */
-fun Density.hollowShade(box: Size, r: Float, style: DS.HollowStyle.Set): InnerShadow =
-    InnerShadow(rounded(box, r), style.shade, style.blur.toPx(), style.drop.toPx())
-
 /**
- * A hollow at `at` of `box`, corners `r`, by `style`: its lip, its `floor`, what it holds, then its shade at `strength`
- * and its edge if it has one; a blurred set's shade comes made by `hollowShade` in a cache, never blurred a frame.
+ * A hollow at `at` of `box`, corners `r`, by `style`, its gradients, shade and stroke made once a size (in a cache):
+ * `under` lays its lip and `floor`, what it holds goes next, then `over` lays its shade at `strength` and its edge.
  */
-fun DrawScope.drawHollow(
-    at: Offset,
-    box: Size,
-    r: Float,
-    style: DS.HollowStyle.Set,
-    floor: Color = style.floor,
-    strength: Float = 1f,
-    shade: InnerShadow? = null,
-    inside: DrawScope.() -> Unit = {},
-) {
-    require(style.blur == 0.dp || shade != null) { "a blurred hollow draws its cached shade" }
-    val radius = CornerRadius(r)
-    val rise = style.lipRise.toPx()
-    val foot = style.lipFoot
-    if (foot == null) drawRoundRect(style.lip, at + Offset(0f, rise), box, radius)
-    else {
-        val tall = box.height + rise
-        val lip = Brush.verticalGradient(box.height / tall to style.lip, 1f to foot, startY = at.y, endY = at.y + tall)
-        drawRoundRect(lip, at, Size(box.width, tall), CornerRadius(r + style.lipFlare))
+class Hollow(density: Density, private val at: Offset, private val box: Size, r: Float, style: DS.HollowStyle.Set) {
+    private val radius = CornerRadius(r)
+    private val lip = style.lip
+    private val lipAt: Offset
+    private val lipSize: Size
+    private val lipRadius: CornerRadius
+    private val lipInk: Brush?
+    private val shade: InnerShadow?
+    private val shadeInk: Brush?
+    private val edge = style.edge
+    private val edgeAt: Offset
+    private val edgeSize: Size
+    private val stroke: Stroke?
+
+    init {
+        with(density) {
+            val rise = style.lipRise.toPx()
+            val foot = style.lipFoot
+            if (foot == null) {
+                lipAt = at + Offset(0f, rise)
+                lipSize = box
+                lipRadius = radius
+                lipInk = null
+            } else {
+                val tall = box.height + rise
+                lipAt = at
+                lipSize = Size(box.width, tall)
+                lipRadius = CornerRadius(r + style.lipFlare)
+                lipInk = Brush.verticalGradient(box.height / tall to style.lip, 1f to foot, startY = at.y, endY = at.y + tall)
+            }
+            shade = if (style.blur > 0.dp) InnerShadow(rounded(box, r), style.shade, style.blur.toPx(), style.drop.toPx()) else null
+            shadeInk = if (shade == null) {
+                val reach = style.reach?.toPx() ?: box.height
+                Brush.verticalGradient(listOf(style.shade, Color.Transparent), at.y, at.y + reach)
+            } else null
+            val line = DS.Stroke.hairline.toPx()
+            stroke = if (style.edge.alpha == 0f) null else Stroke(line)
+            val inset = if (style.edgeInside) line / 2 else 0f
+            edgeAt = at + Offset(inset, inset)
+            edgeSize = Size(box.width - 2 * inset, box.height - 2 * inset)
+        }
     }
-    drawRoundRect(floor, at, box, radius)
-    inside()
-    if (shade != null) shade.draw(this, at, strength)
-    else {
-        val ink = style.shade.copy(alpha = style.shade.alpha * strength)
-        val reach = style.reach?.toPx() ?: box.height
-        drawRoundRect(Brush.verticalGradient(listOf(ink, Color.Transparent), at.y, at.y + reach), at, box, radius)
+
+    /** Its lip under its foot and its `floor`. */
+    fun under(scope: DrawScope, floor: Color) = with(scope) {
+        if (lipInk == null) drawRoundRect(lip, lipAt, lipSize, lipRadius) else drawRoundRect(lipInk, lipAt, lipSize, lipRadius)
+        drawRoundRect(floor, at, box, radius)
     }
-    if (style.edge.alpha == 0f) return
-    val line = DS.Stroke.hairline.toPx()
-    if (style.edgeInside) {
-        drawRoundRect(style.edge, at + Offset(line / 2, line / 2), Size(box.width - line, box.height - line), radius, style = Stroke(line))
-    } else {
-        drawRoundRect(style.edge, at, box, radius, style = Stroke(line))
+
+    /** Its shade, at `strength` of its opacity, and its edge over what it holds. */
+    fun over(scope: DrawScope, strength: Float = 1f) = with(scope) {
+        if (shade != null) shade.draw(this, at, strength)
+        if (shadeInk != null) drawRoundRect(shadeInk, at, box, radius, alpha = strength)
+        if (stroke != null) drawRoundRect(edge, edgeAt, edgeSize, radius, style = stroke)
     }
 }
+
+/** The hollow of `box` at `at`, corners `r`, by `style`, to be made in a draw cache. */
+fun Density.hollow(at: Offset, box: Size, r: Float, style: DS.HollowStyle.Set) = Hollow(this, at, box, r, style)
 
 /**
  * A hollow filling the element, the tabs' unless told: the rim lies over what it holds where `over`, as a switch's,
@@ -245,14 +264,14 @@ fun Modifier.hollow(
     style: DS.HollowStyle.Set = DS.HollowStyle.tabs,
     floor: Color = style.floor,
 ): Modifier = drawWithCache {
-    val radius = r.toPx()
-    val shade = if (style.blur > 0.dp) hollowShade(size, radius, style) else null
+    val well = hollow(Offset.Zero, size, r.toPx(), style)
     onDrawWithContent {
-        val content = this
+        well.under(this, floor)
         if (over) {
-            drawHollow(Offset.Zero, size, radius, style, floor, shade = shade) { content.drawContent() }
+            drawContent()
+            well.over(this)
         } else {
-            drawHollow(Offset.Zero, size, radius, style, floor, shade = shade)
+            well.over(this)
             drawContent()
         }
     }
