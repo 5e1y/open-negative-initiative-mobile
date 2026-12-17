@@ -38,6 +38,8 @@
     <string name="rotate">Rotate</string>
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
+    <string name="export_as">Photos</string>
+    <string name="format">Format</string>
     <string name="export_photo">This Photo</string>
     <string name="export_roll">The Whole Roll</string>
     <string name="exporting">Exporting… %1$d of %2$d</string>

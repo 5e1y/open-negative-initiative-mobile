@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * `KeycapPlate`: the keys of one gesture family flush on one socket, a hairline showing between them;
- * a key given `Modifier.weight(1f)` shares the plate's width, as a filling plate's worded keys do.
+ * `keycap::plate`: keycaps side by side in one black socket, a joint of their rings between each; a key given
+ * `Modifier.weight(1f)` shares the plate's width.
  */
 @Composable
 fun KeyPlate(modifier: Modifier = Modifier, keys: @Composable RowScope.() -> Unit) {

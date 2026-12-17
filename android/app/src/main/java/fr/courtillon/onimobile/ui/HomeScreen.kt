@@ -22,6 +22,7 @@ import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
+import androidx.compose.ui.draw.alpha
 import java.io.File
 
 /** The one key that opens a roll, then every roll opened before, the last first, each one press away. */
@@ -34,10 +35,11 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(DS.Space.m, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Label("ONI", role = TextRole.TITLE)
+        Label("ONI", role = TextRole.HEADING)
         Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, enabled = !m.busy) { pick() }
         Note(stringResource(R.string.open_roll_note))
-        if (m.busy) Progress(null, Modifier.fillMaxWidth())
+        // Laid while idle too, so the column never jumps as a roll opens.
+        Progress(null, Modifier.fillMaxWidth().alpha(if (m.busy) 1f else 0f))
         if (rolls.isNotEmpty()) {
             Label(stringResource(R.string.rolls_opened), Modifier.fillMaxWidth().padding(top = DS.Space.m), role = TextRole.SECTION, tone = Tone.SECONDARY)
             for (path in rolls) {

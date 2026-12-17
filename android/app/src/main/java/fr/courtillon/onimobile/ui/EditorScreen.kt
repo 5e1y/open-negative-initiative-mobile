@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -72,6 +73,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.selectedRound
+import fr.courtillon.onimobile.ds.tile
+import fr.courtillon.onimobile.ds.Divider
+import fr.courtillon.onimobile.ds.BlockHead
+import fr.courtillon.onimobile.ds.Switch
+import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
@@ -128,7 +135,7 @@ private fun Bar(m: RollModel, export: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.groupGap),
     ) {
-        IconButton(Icons.chevronLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -139,7 +146,7 @@ private fun Bar(m: RollModel, export: () -> Unit) {
                 IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
                 IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
                 IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
-                Button(stringResource(R.string.export), size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
+                Button(stringResource(R.string.export), icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
             }
         }
     }
@@ -229,22 +236,14 @@ private fun Viewer(m: RollModel) {
         )
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
     }
 }
 
-/** A word laid over the photo's corner, on the canvas's own dark, so it reads over any picture. */
+/** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
 @Composable
 private fun Badge(text: String, modifier: Modifier = Modifier) {
-    Label(
-        text,
-        modifier
-            .padding(DS.Space.s)
-            .background(DS.Colour.canvas.copy(alpha = 0.72f), RoundedCornerShape(DS.Radius.badge))
-            .padding(horizontal = DS.Space.s, vertical = DS.Space.xxs),
-        role = TextRole.VALUE,
-        tone = Tone.SECONDARY,
-    )
+    Tag(text, modifier.padding(DS.Space.s))
 }
 
 /** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
@@ -338,19 +337,22 @@ private fun Strip(m: RollModel) {
     val list = rememberLazyListState()
     LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
     LazyRow(
-        Modifier.fillMaxWidth().height(DS.StripStyle.height),
+        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * (DS.StripStyle.ringGap + DS.StripStyle.ring)),
         state = list,
-        contentPadding = PaddingValues(horizontal = DS.Space.s),
+        // The open photo's ring lies a step out from its tile: the row keeps that room free round every tile.
+        contentPadding = PaddingValues(horizontal = DS.Space.s, vertical = DS.StripStyle.ringGap + DS.StripStyle.ring),
         horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
     ) {
         itemsIndexed(roll.photos) { i, _ ->
             LaunchedEffect(i) { m.load(i) }
             val tile = m.tiles[i]
-            val ring = if (i == open) Modifier.border(DS.StripStyle.ring, DS.Colour.accent) else Modifier
             // A photo its roll has not measured opens nothing, and says so by its dimmed tile.
             val ready = roll.prepared[i] && i != m.flat
-            Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).alpha(if (ready) 1f else DS.State.disabled).clickable(enabled = ready && i != open) { m.open(i) }.then(ring)) {
-                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(
+                Modifier.fillMaxHeight().width(DS.StripStyle.tile).selectedRound(i == open).tile()
+                    .alpha(if (ready) 1f else DS.State.disabled).clickable(enabled = ready && i != open) { m.open(i) },
+            ) {
+                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
             }
         }
@@ -363,8 +365,8 @@ private fun BaseBand(m: RollModel) {
     Column(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.ACCENT, on = m.picking) { m.picking = !m.picking }
-            Button(stringResource(R.string.skip)) { m.skipBase() }
+            Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
+            Button(stringResource(R.string.skip), kind = ButtonKind.KEYCAP) { m.skipBase() }
         }
     }
 }
@@ -379,18 +381,16 @@ private fun Panel(m: RollModel, modifier: Modifier) {
         LazyColumn(Modifier.fillMaxSize()) {
             items(blocks, key = { it.tab + it.name }) { block ->
                 val open = block.name !in m.folded
-                Section("") {
-                    // The block's title folds it, as on the desktop: a long list keeps to the blocks a hand uses.
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = DS.Touch.target).clickable { m.fold(block.name) },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
+                // The block's title folds it, as on the desktop: a long list keeps to the blocks a hand uses.
+                Column(Modifier.fillMaxWidth()) {
+                    Divider()
+                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset)) { m.fold(block.name) }
+                    if (open) Column(
+                        Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),
+                        verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
                     ) {
-                        Label(block.name, Modifier.weight(1f), role = TextRole.SECTION)
-                        val turn by animateFloatAsState(if (open) 90f else 0f, tween(DS.Motion.quickMs.toInt()), label = "fold")
-                        Icon(Icons.chevronRight, Modifier.size(DS.Space.m).rotate(turn))
+                        for (c in block.controls) ControlRow(m, c)
                     }
-                    if (open) for (c in block.controls) ControlRow(m, c)
                 }
             }
             item { Box(Modifier.height(DS.Space.l)) }
@@ -426,6 +426,8 @@ private fun ControlRow(m: RollModel, c: Control) {
                     }
                 },
                 enabled = !c.idle,
+                rest = c.rest,
+                notches = c.notches,
             )
             if (c.keys.isNotEmpty()) Keys(m, c.keys)
         }
@@ -433,7 +435,7 @@ private fun ControlRow(m: RollModel, c: Control) {
             Label(c.label, tone = Tone.SECONDARY)
             Choices(c.options.map { it.key to it.name }, c.chosen) { m.choose(c.id, it) }
         }
-        is Control.Switch -> Button(c.label, Modifier.fillMaxWidth(), on = c.on, enabled = !c.idle, lamp = c.on) { m.switch(c.id, !c.on) }
+        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { m.switch(c.id, it) }
         is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             Label(c.label, tone = Tone.SECONDARY)
             Keys(m, c.keys)
@@ -441,11 +443,14 @@ private fun ControlRow(m: RollModel, c: Control) {
     }
 }
 
+/** A block's keys as the desktop segments them, the one pressed lit; a lone key stays a key. */
 @Composable
 private fun Keys(m: RollModel, keys: List<Key>) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.groupGap)) {
-        for (k in keys) Button(k.label, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) { m.press(k.id) }
+    if (keys.size == 1) {
+        val k = keys[0]
+        return Button(k.label, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) { m.press(k.id) }
     }
+    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, enabled = !m.busy) { m.press(keys[it].id) }
 }
 
 /** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */
@@ -465,43 +470,67 @@ private fun stageText(stage: Stage?): Int = when (stage) {
     else -> R.string.stage_waiting
 }
 
+/** A folder as the person finds it in their files: from the phone's shared storage, not the system's mount. */
+private fun shown(folder: String): String = folder.removePrefix("/storage/emulated/0/")
+
 /** What the last export wrote and where, so the person finds the files. */
 @Composable
 private fun Written(e: Exported) {
     val n = e.files.size
     val said = if (e.stopped) stringResource(R.string.export_stopped, n) else LocalContext.current.resources.getQuantityString(R.plurals.export_done, n, n)
     Label(said, role = TextRole.SECTION, wrap = true)
-    Note(e.folder)
+    Label(shown(e.folder), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true)
     // Where the time went, summed over the frames: the next speed-up is aimed at the longest.
     val s = e.seconds.map { "%.1f".format(it) }
-    if (s.size == 4) Label(stringResource(R.string.export_times, "%.1f".format(e.total), s[0], s[1], s[2], s[3]), tone = Tone.TERTIARY, wrap = true)
+    if (s.size == 4) Note(stringResource(R.string.export_times, "%.1f".format(e.total), s[0], s[1], s[2], s[3]))
 }
 
-/** Export: the format, then the open photo or the whole roll, written in sRGB to the roll's exports folder. */
+/**
+ * Export as the desktop's column lays it, a sheet under the photo, which stays in view: its head, the format and what
+ * is written, then Close and EXPORT at its foot, Stop in their place while it runs.
+ */
 @Composable
-private fun ExportSheet(m: RollModel, closed: () -> Unit) {
+internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
     var jpeg by remember { mutableStateOf(true) }
+    var roll by remember { mutableStateOf(false) }
     // The open photo's whole decode starts as the sheet opens, while the format is chosen.
     LaunchedEffect(Unit) { m.readyExport() }
-    Surface(Modifier.fillMaxSize().clickable(enabled = false) {}, ground = Ground.GROUND) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
-            Label(stringResource(R.string.export), role = TextRole.HEADING)
-            Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1, enabled = !m.exporting) { jpeg = it == 0 }
-            Note(stringResource(R.string.export_note))
-            if (m.exporting) {
-                val p = m.progress?.takeIf { it.running && it.total > 0u }
-                val total = m.exportNames.size
-                val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
-                Label(stringResource(R.string.exporting_photo, at + 1, total, m.exportNames.getOrElse(at) { "" }), wrap = true)
-                Label(stringResource(stageText(p?.stage)), tone = Tone.SECONDARY, wrap = true)
-                Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
-                Label(stringResource(R.string.elapsed, m.elapsed), role = TextRole.VALUE, tone = Tone.TERTIARY)
-                Button(stringResource(R.string.stop)) { m.stop() }
-            } else {
-                m.exported?.let { Written(it) }
-                Button(stringResource(R.string.export_photo), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { m.export(false, jpeg) }
-                Button(stringResource(R.string.export_roll), Modifier.fillMaxWidth()) { m.export(true, jpeg) }
-                Button(stringResource(R.string.close), Modifier.fillMaxWidth()) { closed() }
+    Column(Modifier.fillMaxSize()) {
+        // Over the photo, a tap closes the sheet unless a file is being written; nothing under it takes the touch.
+        Box(Modifier.fillMaxWidth().weight(1f).pointerInput(Unit) { detectTapGestures { if (!m.exporting) closed() } })
+        Surface(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
+            Column(Modifier.fillMaxWidth()) {
+                Divider()
+                Column(Modifier.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+                    Label(stringResource(R.string.export), role = TextRole.HEADING)
+                    Note(stringResource(R.string.export_note))
+                }
+                Section(stringResource(R.string.export_as)) {
+                    Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0, enabled = !m.exporting) { roll = it == 1 }
+                }
+                Section(stringResource(R.string.format)) {
+                    Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1, enabled = !m.exporting) { jpeg = it == 0 }
+                }
+                if (m.exporting) Section("") {
+                    val p = m.progress?.takeIf { it.running && it.total > 0u }
+                    val total = m.exportNames.size
+                    val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
+                    Label(stringResource(R.string.exporting_photo, at + 1, total, m.exportNames.getOrElse(at) { "" }), wrap = true)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
+                        Label(stringResource(R.string.elapsed, m.elapsed), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                    }
+                    Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
+                } else m.exported?.let { e -> Section("") { Written(e) } }
+                Divider()
+                Row(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                    if (m.exporting) {
+                        Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+                    } else {
+                        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
+                        Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
+                    }
+                }
             }
         }
     }

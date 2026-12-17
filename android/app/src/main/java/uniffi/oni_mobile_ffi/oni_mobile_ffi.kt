@@ -1052,7 +1052,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture() != 37396) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 33386) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 65377) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render() != 33295) {
@@ -1722,7 +1722,8 @@ public interface CoreInterface {
     /**
      * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
      * the files written. Blocks until done: `progress` counts it, `stop` ends it.
-     * The open photo decoded whole into the decode cache while the export is chosen: its file then starts on the GPU.
+     * The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
+     * once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
      */
     fun `readyExport`()
     
@@ -2294,7 +2295,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     /**
      * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
      * the files written. Blocks until done: `progress` counts it, `stop` ends it.
-     * The open photo decoded whole into the decode cache while the export is chosen: its file then starts on the GPU.
+     * The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
+     * once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
      */override fun `readyExport`()
         = 
     callWithHandle {

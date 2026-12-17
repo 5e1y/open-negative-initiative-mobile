@@ -35,8 +35,10 @@ class TokensTest {
 
     @Test
     fun theDesignSystemReadsTheGeneratedTokens() {
-        assertEquals(Tokens.Palette.panel, DS.Colour.ground)
-        assertEquals(Tokens.Control.handleThickness, DS.SliderStyle.knobWidth)
+        // The panel and the slider are the studio's, the keypad's bands the Lab's own tokens.
+        assertEquals(Studio.Palette.panel, DS.Colour.ground)
+        assertEquals(Studio.Palette.canvas, DS.Colour.canvas)
+        assertEquals(DS.phone(Studio.Sliders.knobWidth), DS.SliderStyle.knobWidth)
         assertEquals(Tokens.Scanner.keyHeight, DS.ScannerStyle.keyHeight)
         assertEquals(Tokens.Scanner.bandCool, DS.ScannerStyle.bandCool)
         // Twin: two bands of the keypad are two tokens, so the check tells them apart.

@@ -16,7 +16,7 @@ interface over it (UniFFI).
   phone to the desktop and back. Its files are read in place (all-files access), never copied.
 - **The panel is laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open
   photo; the phone draws them and sends each gesture back as a command. No parameter is named in Kotlin.
-- **Android first** (Kotlin and Compose, `android/`, arm64 only, minSdk 29, GPU through Vulkan). The iPhone app
+- **Android first** (Kotlin and Compose, `android/`, arm64 only, minSdk 30, GPU through Vulkan). The iPhone app
   (`ONIMobile/`) is the remote of an earlier design, parked.
 - **GPUI was tried and left** (owner's call, 2026-12-17): its Android port's input did not work.
 - **The UniFFI Kotlin bindings are committed** and checked against the Rust output; `tools/uniffi-bindgen` of the

@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -19,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 
-/** `DSProgress`: a bar filled to `fraction`, or a segment sweeping to and fro while it is unknown. */
+/** `ds::progress`: a thin round track filled to `fraction` as the work goes, or a segment sweeping while it is unknown. */
 @Composable
 fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
     val sweep = rememberInfiniteTransition(label = "sweep")
@@ -32,10 +33,11 @@ fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .height(DS.ProgressStyle.height)
-            .background(DS.Colour.track, RoundedCornerShape(DS.Radius.track)),
+            .background(DS.Colour.track, RoundedCornerShape(DS.ProgressStyle.height)),
     ) {
-        val width = if (fraction != null) maxWidth * fraction.coerceIn(0f, 1f) else maxWidth * DS.ProgressStyle.segment
+        val eased by animateFloatAsState((fraction ?: 0f).coerceIn(0f, 1f), tween(240, easing = FastOutSlowInEasing), label = "done")
+        val width = if (fraction != null) maxWidth * eased else maxWidth * DS.ProgressStyle.segment
         val x = if (fraction != null) maxWidth * 0f else (maxWidth - width) * swing
-        Box(Modifier.offset(x = x).width(width).fillMaxHeight().background(DS.Colour.selected, RoundedCornerShape(DS.Radius.track)))
+        Box(Modifier.offset(x = x).width(width).fillMaxHeight().background(DS.Colour.selected, RoundedCornerShape(DS.ProgressStyle.height)))
     }
 }

@@ -37,6 +37,8 @@
     <string name="rotate">Pivoter</string>
     <string name="mirror">Miroir</string>
     <string name="export">Exporter</string>
+    <string name="export_as">Photos</string>
+    <string name="format">Format</string>
     <string name="export_photo">Cette photo</string>
     <string name="export_roll">Tout le rouleau</string>
     <string name="exporting">Export… %1$d sur %2$d</string>

@@ -1,11 +1,17 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.unit.times
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import kotlin.math.max
+import fr.courtillon.onimobile.ds.selectedRound
+import fr.courtillon.onimobile.ds.tile
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.Surface
@@ -59,7 +65,7 @@ import kotlin.math.min
 
 /** Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field. */
 @Composable
-fun FilmStep(m: RollModel) {
+fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     val roll = m.roll ?: return
     Column(Modifier.fillMaxSize()) {
         StepTitle(stringResource(R.string.prepare_title), 1)
@@ -75,7 +81,7 @@ fun FilmStep(m: RollModel) {
                 }
             }
             item {
-                Section(stringResource(R.string.stock)) { StockPicker(m) }
+                Section(stringResource(R.string.stock)) { StockPicker(m, stocksOpen) }
             }
             item {
                 Section(stringResource(R.string.flat_field)) {
@@ -85,7 +91,7 @@ fun FilmStep(m: RollModel) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.back), Modifier.weight(1f)) { m.home() }
+            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.home() }
             Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
     }
@@ -102,11 +108,11 @@ private fun StepTitle(title: String, step: Int) {
 
 /** The stock chosen, one key; pressed, every stock under its maker's name, the chosen one lit. */
 @Composable
-private fun StockPicker(m: RollModel) {
-    var open by remember { mutableStateOf(false) }
+private fun StockPicker(m: RollModel, opened: Boolean) {
+    var open by remember { mutableStateOf(opened) }
     val chosen = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
     Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        Button(chosen, Modifier.fillMaxWidth(), on = open, enabled = !m.busy) { open = !open }
+        Button(chosen, Modifier.fillMaxWidth(), enabled = !m.busy) { open = !open }
         if (open) for (brand in m.brands) {
             Label(brand.name, Modifier.padding(top = DS.Space.s), tone = Tone.SECONDARY)
             for (s in brand.stocks) {
@@ -124,13 +130,21 @@ private fun StockPicker(m: RollModel) {
 private fun FlatPicker(m: RollModel, count: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Button(stringResource(R.string.no_flat), Modifier.fillMaxWidth(), on = m.flat == null) { m.flat = null }
-        LazyRow(Modifier.fillMaxWidth().height(DS.StripStyle.height), horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap)) {
+        val list = rememberLazyListState()
+        // The flat-field chosen stays in sight, wherever in the roll it lies.
+        LaunchedEffect(Unit) { m.flat?.let { list.scrollToItem(max(0, it - 1)) } }
+        val room = DS.StripStyle.ringGap + DS.StripStyle.ring
+        LazyRow(
+            Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * room),
+            state = list,
+            contentPadding = PaddingValues(room),
+            horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
+        ) {
             items(count) { i ->
                 LaunchedEffect(i) { m.load(i) }
                 val tile = m.tiles[i]
-                val ring = if (i == m.flat) Modifier.border(DS.StripStyle.ring, DS.Colour.accent) else Modifier
-                Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).clickable { m.flat = i }.then(ring)) {
-                    if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).selectedRound(i == m.flat).tile().clickable { m.flat = i }) {
+                    if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
                 }
             }
@@ -183,7 +197,7 @@ fun WindowStep(m: RollModel) {
             Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight) { m.showFrame(1) }
         }
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.back), Modifier.weight(1f)) { m.startPrepare() }
+            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.startPrepare() }
             Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy) { m.prepare() }
         }
     }

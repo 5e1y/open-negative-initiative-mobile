@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("app.cash.paparazzi")
 }
 
 android {
@@ -14,8 +15,8 @@ android {
         minSdk = 30
         targetSdk = 35
         // Rises with every CI run, so a newer APK installs over the last one.
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "11").toInt()
-        versionName = "0.3.8"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "12").toInt()
+        versionName = "0.3.9"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -52,4 +53,6 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.15.0@aar")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation("junit:junit:4.13.2")
+    // The model's coroutines held on a dispatcher never run in the screenshots, so no call reaches the engine.
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }

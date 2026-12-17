@@ -19,7 +19,7 @@ fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Colo
     Image(rememberVectorPainter(glyph), null, modifier, colorFilter = ColorFilter.tint(ink))
 }
 
-/** The desktop's Trinil glyphs (the SVGs of `ui/icons`), their strokes and caps as drawn there. */
+/** The studio's glyphs (`assets/icons`), their strokes and caps as drawn there. */
 object Icons {
     val undo = trinil(24f, 1.5f, "M2.25 8.24995V15.75M2.25 15.75H9.75M2.25 15.75L6 12C12.75 5.24999 20.0996 8.3985 21.75 15")
     val redo = trinil(24f, 1.5f, "M21.75 8.24995V15.75M21.75 15.75H14.25M21.75 15.75L18 12C11.25 5.24999 3.90036 8.3985 2.25 15")
@@ -44,6 +44,19 @@ object Icons {
         "M12 16.5V17.25M12 13.5V9M10.678 3.94661L2.65935 18.787C2.11934 19.7864 2.84306 21 3.97903 21H19.9887" +
             "C21.1237 21 21.8475 19.7882 21.3094 18.7889L13.3184 3.94852C12.7525 2.89758 11.2455 2.89649 10.678 3.94661Z",
     )
+
+    /** The bar's BACK, and EXPORT's glyph. */
+    val arrowLeft = trinil(24f, 1.5f, "M2.25 12L9 18.75M2.25 12L9 5.25M2.25 12H21.75")
+    val share = trinil(
+        24f, 1.5f,
+        "M8.25 11.25H5.25C4.42157 11.25 3.75 11.9216 3.75 12.75V20.25C3.75 21.0784 4.42157 21.75 5.25 21.75H18.75" +
+            "C19.5784 21.75 20.25 21.0784 20.25 20.25V12.75C20.25 11.9216 19.5784 11.25 18.75 11.25H15.75M12 15.75V2.25" +
+            "M12 2.25L7.5 6.75M12 2.25L16.5 6.75",
+    )
+    /** A slider's `−` and `+`, and a done step's check. */
+    val plus = trinil(24f, 1.5f, "M12 3V12M12 12H3M12 12H21M12 12V21")
+    val minus = trinil(24f, 1.5f, "M3 12H21")
+    val check = trinil(24f, 1.5f, "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25")
 
     private fun trinil(side: Float, stroke: Float, path: String): ImageVector =
         ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side)

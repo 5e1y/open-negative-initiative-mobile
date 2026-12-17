@@ -9,6 +9,8 @@ android/.gradle/
 android/build/
 android/app/build/
 android/app/src/main/jniLibs/
+# Screens rendered on the JVM by gradle :app:recordPaparazziDebug.
+android/app/src/test/snapshots/
 android/local.properties
 CLAUDE.local.md
 out/

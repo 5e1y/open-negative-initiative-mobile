@@ -1,0 +1,269 @@
+package fr.courtillon.onimobile.shots
+
+import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
+import com.android.resources.NightMode
+import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Step
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import java.io.File
+import uniffi.oni_mobile_ffi.Block
+import uniffi.oni_mobile_ffi.Brand
+import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Entry
+import uniffi.oni_mobile_ffi.Exported
+import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.Key
+import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.Progress
+import uniffi.oni_mobile_ffi.Roll
+import uniffi.oni_mobile_ffi.Stage
+import uniffi.oni_mobile_ffi.Stock
+
+/** A phone of 412 by 915 dp at 2.625 (420 dpi), dark, in `locale`. */
+fun phone(locale: String) = DeviceConfig(
+    screenWidth = 1080,
+    screenHeight = 2400,
+    xdpi = 420,
+    ydpi = 420,
+    density = Density.create(420),
+    nightMode = NightMode.NIGHT,
+    locale = locale,
+)
+
+/** Preferences held in memory: the model reads and writes a few, none outlives the test. */
+private class Memory : SharedPreferences, SharedPreferences.Editor {
+    private val values = mutableMapOf<String, Any?>()
+    override fun getAll(): MutableMap<String, *> = values
+    override fun getString(key: String, defValue: String?) = values[key] as String? ?: defValue
+    @Suppress("UNCHECKED_CAST")
+    override fun getStringSet(key: String, defValues: MutableSet<String>?) = values[key] as MutableSet<String>? ?: defValues
+    override fun getInt(key: String, defValue: Int) = values[key] as Int? ?: defValue
+    override fun getLong(key: String, defValue: Long) = values[key] as Long? ?: defValue
+    override fun getFloat(key: String, defValue: Float) = values[key] as Float? ?: defValue
+    override fun getBoolean(key: String, defValue: Boolean) = values[key] as Boolean? ?: defValue
+    override fun contains(key: String) = key in values
+    override fun edit(): SharedPreferences.Editor = this
+    override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+    override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+    override fun putString(key: String, value: String?) = apply { values[key] = value }
+    override fun putStringSet(key: String, values: MutableSet<String>?) = apply { this.values[key] = values }
+    override fun putInt(key: String, value: Int) = apply { values[key] = value }
+    override fun putLong(key: String, value: Long) = apply { values[key] = value }
+    override fun putFloat(key: String, value: Float) = apply { values[key] = value }
+    override fun putBoolean(key: String, value: Boolean) = apply { values[key] = value }
+    override fun remove(key: String) = apply { values.remove(key) }
+    override fun clear() = apply { values.clear() }
+    override fun commit() = true
+    override fun apply() {}
+}
+
+/**
+ * The application the model is built on: layoutlib's context for resources and strings, preferences in memory, and
+ * no system service (the model then skips how the last run ended).
+ */
+class FakeApp(base: Context) : Application() {
+    init {
+        attachBaseContext(object : ContextWrapper(base) {
+            private val prefs = Memory()
+            override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = prefs
+            override fun getSystemServiceName(serviceClass: Class<*>): String? = null
+            override fun getSystemService(name: String): Any? = null
+            override fun getApplicationContext(): Context = this@FakeApp
+        })
+    }
+}
+
+/** The screen as `MainActivity` lays it: the window's ground under the step shown, Back taken by no one. */
+@Composable
+fun Screen(content: @Composable () -> Unit) {
+    val life = LocalLifecycleOwner.current
+    val back = remember {
+        object : OnBackPressedDispatcherOwner {
+            override val lifecycle: Lifecycle get() = life.lifecycle
+            override val onBackPressedDispatcher = OnBackPressedDispatcher()
+        }
+    }
+    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back) {
+        Surface(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) { content() } }
+    }
+}
+
+/** A grey picture of `w` by `h` with a soft gradient and a darker frame line, standing in for a photo or a tile. */
+fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBitmap {
+    val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    for (y in 0 until h) {
+        // A sky to ground gradient, warm at the bottom, so the image reads as a photo and not as a blank.
+        val t = y.toFloat() / h
+        val r = (grey + (if (sky) 40 * t - 20 else 0f)).toInt().coerceIn(0, 255)
+        val g = (grey + (if (sky) 10 * t - 5 else 0f)).toInt().coerceIn(0, 255)
+        val bl = (grey + (if (sky) -30 * t + 25 else 0f)).toInt().coerceIn(0, 255)
+        val row = IntArray(w) { (0xFF shl 24) or (r shl 16) or (g shl 8) or bl }
+        if (sky) {
+            // A horizon line and a dark subject in the lower third.
+            val horizon = (h * 0.62f).toInt()
+            if (y in horizon..horizon + 1) row.fill(0xFF3A3A3A.toInt())
+            if (y > horizon && y < h * 0.9f) for (x in (w * 0.35f).toInt() until (w * 0.5f).toInt()) row[x] = 0xFF2B2622.toInt()
+        }
+        b.setPixels(row, 0, w, 0, y, w, 1)
+    }
+    return b.asImageBitmap()
+}
+
+/** The roll on the screens: 24 frames, its flat-field last. */
+val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
+
+fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null)
+
+/** Three rolls opened before, as folders that exist: the home screen lists only folders still there. */
+fun rollFolders(): List<String> {
+    // One folder under the build, the same each run: nothing is left behind in the system's temporary folder.
+    val root = File("build/shots-rolls")
+    return listOf("2024-11 Portra 400", "2024-10 HP5 Plus", "2024-09 Ektar 100").map {
+        File(root, it).apply { mkdirs() }.absolutePath
+    }
+}
+
+fun brands() = listOf(
+    Brand("Kodak", listOf(Stock("portra160", "Portra 160"), Stock("portra400", "Portra 400"), Stock("ektar100", "Ektar 100"), Stock("gold200", "Gold 200"))),
+    Brand("Fujifilm", listOf(Stock("pro400h", "Pro 400H"), Stock("superia400", "Superia X-TRA 400"))),
+    Brand("Cinestill", listOf(Stock("800t", "800T"))),
+)
+
+private fun slider(id: String, label: String, position: Float, readout: String, keys: List<Key> = listOf(), idle: Boolean = false) =
+    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, keys)
+
+/** The panel as the engine lays it: the roll's tab first, the colour's after it. */
+fun blocks(french: Boolean): List<Block> {
+    fun t(fr: String, en: String) = if (french) fr else en
+    val rollTab = t("Pellicule", "Roll")
+    val colourTab = t("Couleur", "Colour")
+    return listOf(
+        Block(
+            rollTab,
+            t("Filtration", "Filtration"),
+            listOf(
+                slider("filtration.red", t("Rouge ↔ Cyan", "Red ↔ Cyan"), 0.56f, "+0.06"),
+                slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.47f, "−0.03"),
+                slider("filtration.blue", t("Bleu ↔ Jaune", "Blue ↔ Yellow"), 0.5f, "0.00"),
+            ),
+        ),
+        Block(
+            rollTab,
+            t("Conversion", "Conversion"),
+            listOf(
+                Control.Switch("camera_matrix", t("Matrice couleur de l'appareil", "Camera colour matrix"), true, false),
+                Control.Choice(
+                    "profile",
+                    t("Profil de sortie", "Output profile"),
+                    listOf(Entry("standard", t("Standard", "Standard"), ""), Entry("soft", t("Doux", "Soft"), ""), Entry("punchy", t("Contrasté", "Punchy"), "")),
+                    "standard",
+                    false,
+                ),
+            ),
+        ),
+        Block(
+            colourTab,
+            t("Couleur", "Colour"),
+            listOf(
+                Control.Keys(
+                    "balance",
+                    t("Balance", "Balance"),
+                    listOf(
+                        Key("original", t("Original", "Original"), false),
+                        Key("neutral", t("Neutre", "Neutral"), true),
+                        Key("soft", t("Doux", "Soft"), false),
+                        Key("warm", t("Chaud", "Warm"), false),
+                        Key("cool", t("Froid", "Cool"), false),
+                    ),
+                ),
+                slider("temperature", t("Température", "Temperature"), 0.38f, "−0.48 EV"),
+                slider("tint", t("Teinte", "Tint"), 0.53f, "+0.06"),
+                slider("saturation", t("Saturation", "Saturation"), 0.6f, "+12 %"),
+            ),
+        ),
+        Block(
+            colourTab,
+            t("Lumière", "Lighting"),
+            listOf(
+                slider("exposure", t("Exposition", "Exposure"), 0.58f, "+0.35 EV", listOf(Key("auto_exposure", t("Auto", "Auto"), true))),
+                slider("contrast", t("Contraste", "Contrast"), 0.55f, "+10"),
+                slider("highlights", t("Hautes lumières", "Highlights"), 0.32f, "−36"),
+                slider("shadows", t("Ombres", "Shadows"), 0.66f, "+32"),
+            ),
+        ),
+    )
+}
+
+/**
+ * A model whose state is laid by hand. Its coroutines go to a main dispatcher no one runs, and the engine, built
+ * lazily on the first call, is never asked for: nothing loads the native library.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): RollModel {
+    Dispatchers.setMain(StandardTestDispatcher())
+    return RollModel(FakeApp(context)).apply {
+        this.step = step
+        rolls = rollFolders()
+        folder = rolls.first()
+        roll = roll()
+        flat = frames.lastIndex
+        film = Film.COLOUR
+        brands = brands()
+        stock = "portra400"
+        photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false)
+        blocks = blocks(french)
+        // The photo is shown as pictures, never on a SurfaceView the engine draws on.
+        pictures = true
+        picture = placeholder(900, 600)
+        frame = placeholder(900, 600)
+        // The first frames' tiles are drawn, the rest still loading: their load waits on a frame that never lands.
+        for (i in 0 until 9) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+        waiting = -1
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+fun done() = Dispatchers.resetMain()
+
+/** The export sheet's states. */
+fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, stage = Stage.RENDERING)
+
+fun exportedRoll() = Exported(
+    folder = "/storage/emulated/0/DCIM/2024-11 Portra 400/exports",
+    files = frames.dropLast(1).map { it.replace(".CR3", ".jpg") },
+    stopped = false,
+    seconds = listOf(38.2, 61.7, 12.4, 3.1),
+    total = 74.9,
+)
+
+/** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high. */
+fun paparazzi(locale: String) = Paparazzi(
+    deviceConfig = phone(locale),
+    theme = "android:Theme.Material.NoActionBar",
+    maxPercentDifference = 0.0,
+    useDeviceResolution = true,
+)
