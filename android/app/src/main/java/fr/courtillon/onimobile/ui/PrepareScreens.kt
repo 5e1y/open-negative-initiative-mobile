@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.geometry.Rect
+import fr.courtillon.onimobile.ds.WindowPaths
 import fr.courtillon.onimobile.ds.measuringWindow
 import kotlin.math.max
 import fr.courtillon.onimobile.ds.selectedRound
@@ -244,6 +245,7 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
     val edge = with(density) { DS.WindowStyle.edge.toPx() }
     var grip by remember { mutableStateOf(Grip.MOVE) }
     var held by remember { mutableStateOf(false) }
+    val paths = remember { WindowPaths() }
     Canvas(
         Modifier.fillMaxSize().pointerInput(at, w, h) {
             detectDragGestures(
@@ -272,7 +274,7 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
         val r = now
         val (x, y, ww, hh) = listOf(r.x * w, r.y * h, r.width * w, r.height * h).map { it.toFloat() }
         // The window: the film it leaves out veiled, its border, brackets and edge bars in white.
-        measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), held)
+        measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), paths, held)
     }
 }
 

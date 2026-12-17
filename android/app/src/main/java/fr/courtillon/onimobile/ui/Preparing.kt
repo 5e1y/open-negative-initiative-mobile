@@ -81,6 +81,7 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.WindowPaths
 import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.RollModel
@@ -223,7 +224,8 @@ private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel) {
                 onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) } }
             }) {
                 Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                Canvas(Modifier.fillMaxSize()) { measuringWindow(Rect(Offset.Zero, size), window) }
+                val paths = remember { WindowPaths() }
+                Canvas(Modifier.fillMaxSize()) { measuringWindow(Rect(Offset.Zero, size), window, paths) }
                 // The beam, a line with its glow sweeping the window down and back while the roll is read, in a layer of
                 // its own: each frame of its sweep draws it again, not the picture under it.
                 Canvas(Modifier.fillMaxSize().graphicsLayer()) {
