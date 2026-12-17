@@ -233,6 +233,14 @@ class ScreensTest {
         paparazzi.snapshot("editor_base") { Screen { EditorScreen(m) } }
     }
 
+    /** Before held and slid sideways: split at 40 % of the photo, its tags at the foot either side of the seam. */
+    @Test
+    fun editorSplit() {
+        // The photo spans the screen's 1080 pixels upright.
+        split(m, 432f)
+        paparazzi.snapshot("editor_split") { Screen { EditorScreen(m) } }
+    }
+
     @Test
     fun exportIdle() {
         paparazzi.snapshot("export_1_idle") { Screen { EditorScreen(m, export = true) } }
@@ -289,6 +297,15 @@ class ScreensTest {
 }
 
 /** Prepare under way: `measured` frames read, their negatives orange under the mask, the seventh left out of the vote. */
+/** Before held over the photo and split at `seam`, in the screen's pixels, the photo back whole right of it. */
+private fun split(m: fr.courtillon.onimobile.roll.RollModel, seam: Float) = m.apply {
+    comparing = true
+    before = placeholder(900, 600, grey = 0xB4)
+    blend = 1f
+    splitAt = seam
+    splitAfter = 1f
+}
+
 private fun underWay(m: fr.courtillon.onimobile.roll.RollModel, measured: Int = 9) = m.apply {
     step = Step.PREPARING
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
@@ -451,6 +468,13 @@ class ScreensLandscapeTest {
     }
 
     /** The film base asked for on its side: the key's words beside the strip. */
+    /** The split on its side: the photo 1620 pixels wide from 128 into its stage, between the rail and the strip. */
+    @Test
+    fun editorSplit() {
+        val m = split(model(paparazzi.context), 776f)
+        paparazzi.snapshot("editor_split_landscape") { Screen { EditorScreen(m) } }
+    }
+
     @Test
     fun editorBase() {
         val m = model(paparazzi.context)

@@ -61,6 +61,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.input.pointer.pointerInput
@@ -147,6 +155,7 @@ import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** How long the zoom's readout stays after the hand's last change. */
@@ -210,6 +219,10 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
     val felt = remember(haptics) { ZoomFelt(haptics) }
+    val compare = remember(m, haptics) { Compare(m, haptics) { if (model.pictures) framing.span() else model.displayed?.span() } }
+    compare.scope = rememberCoroutineScope()
+    // A split's tags take the Before badge's place; read so only its start and end lay the stage again.
+    val split by remember { derivedStateOf { model.splitAt != null } }
     val hands = Modifier.pointerInput(Unit) {
         hands(hand, { zoom, at, pan ->
             if (model.pictures) {
@@ -225,8 +238,9 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         }) { if (!model.pictures) model.settle() }
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
-        Viewer(m, framing, inset, inset == covered, close)
-        if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
+        Viewer(m, hand, compare, framing, inset, inset == covered, close)
+        if (m.comparing && split) SplitTags(m, compare)
+        else if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
@@ -313,11 +327,11 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, hand: Hand, compare: Compare, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
-    if (m.pictures) return Box(above) { Pictures(m, framing, close) }
+    if (m.pictures) return Box(above) { Pictures(m, hand, compare, framing, close) }
     // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
     var told by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(inset, settled) {
@@ -358,22 +372,15 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                             model.toggleZoom(at.x, at.y)
                             haptics.tick()
                         },
-                        onLongPress = {
-                            if (!model.picking) {
-                                haptics.hold()
-                                model.compare(true)
-                            }
-                        },
-                        onPress = {
-                            tryAwaitRelease()
-                            if (model.comparing) model.compare(false)
-                        },
+                        // A hold is Compare's (`held`), never a tap as well.
+                        onLongPress = {},
                         onTap = { at ->
                             val sheet = closing
                             if (sheet != null) sheet() else model.tapped(at.x, at.y)
                         },
                     )
-                },
+                }
+                .pointerInput(compare) { held(compare) { !model.picking && !hand.listing && !hand.shown } },
         )
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
         if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
@@ -424,14 +431,84 @@ private class Framing {
         zoom = 1f
         pan = Offset.Zero
     }
+
+    /** The picture as zoomed and panned, met with its box; none before it is laid. */
+    fun span(): Span? {
+        if (fitted == Size.Zero) return null
+        val (cx, cy) = box.width / 2 + pan.x to box.height / 2 + pan.y
+        val (hw, hh) = fitted.width * zoom / 2 to fitted.height * zoom / 2
+        return Span(max(0f, cx - hw), max(0f, cy - hh), min(box.width, cx + hw), min(box.height, cy + hh))
+    }
+
+    /** `x` on the box as the framed picture's own, before its zoom and pan. */
+    fun unframed(x: Float): Float = (x - box.width / 2 - pan.x) / zoom + box.width / 2
+}
+
+/** Before as the held split lays it: `blend` of it left of the seam, `blend` less what came back right of it. */
+private fun ContentDrawScope.before(m: RollModel, framing: Framing) {
+    val seam = m.splitAt
+    if (seam == null) return faded(m.blend) { drawContent() }
+    val x = framing.unframed(seam)
+    clipRect(right = x) { faded(m.blend) { this@before.drawContent() } }
+    val right = m.blend * (1f - m.splitAfter)
+    if (right > 0f) clipRect(left = x) { faded(right) { this@before.drawContent() } }
+}
+
+/** `draw` at `alpha`, through a layer only when it is short of whole. */
+private fun DrawScope.faded(alpha: Float, draw: () -> Unit) {
+    if (alpha >= 1f) return draw()
+    if (alpha <= 0f) return
+    drawContext.canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { this.alpha = alpha })
+    draw()
+    drawContext.canvas.restore()
+}
+
+/** The seam the engine draws on its surface, drawn here over the pictures: upright and a pixel wide at any zoom. */
+private fun DrawScope.seam(m: RollModel, framing: Framing) {
+    val s = framing.span() ?: return
+    val st = DS.CompareStyle
+    // On the pixel under the finger, so its white is one pixel whole and not two halves.
+    val x = (m.splitAt ?: return).let { floor(it / st.seamPx) * st.seamPx + st.seamPx / 2 }
+    val line = Size(st.seamPx, s.foot - s.top)
+    drawRect(st.seamShade, Offset(x - 1.5f * st.seamPx, s.top), line)
+    drawRect(st.seamShade, Offset(x + 0.5f * st.seamPx, s.top), line)
+    drawRect(st.seamInk, Offset(x - 0.5f * st.seamPx, s.top), line)
+}
+
+/**
+ * A split's two tags, Before left of the seam and After right of it, at the photo's foot: moved by their layers alone
+ * as the seam follows the finger, each fading out as its side runs short of room, and with Before as it is let go.
+ */
+@Composable
+private fun SplitTags(m: RollModel, compare: Compare) {
+    val st = DS.CompareStyle
+    val (inset, gap) = with(LocalDensity.current) { st.labelInset.toPx() to st.labelGap.toPx() }
+    val (room, fade) = with(LocalDensity.current) { st.labelRoom.toPx() to st.labelFade.toPx() }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+        for (left in listOf(true, false)) Tag(
+            stringResource(if (left) R.string.before else R.string.after),
+            Modifier.graphicsLayer {
+                val s = compare.span()
+                val seam = m.splitAt
+                if (s == null || seam == null) {
+                    alpha = 0f
+                    return@graphicsLayer
+                }
+                translationX = if (left) seam - gap - size.width else seam + gap
+                translationY = s.foot - inset - size.height
+                val side = if (left) seam - s.left else s.right - seam
+                alpha = m.blend * ((side - room) / fade).coerceIn(0f, 1f)
+            },
+        )
+    }
 }
 
 /** The photo as pictures the engine renders, zoomed and panned by the view, when the surface cannot be drawn on. */
 @Composable
-private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
+private fun Pictures(m: RollModel, hand: Hand, compare: Compare, framing: Framing, close: (() -> Unit)?) {
     val photo = m.photo?.index
     LaunchedEffect(photo) { framing.reset() }
-    val shown = if (m.comparing) m.before ?: m.picture else m.picture
+    val shown = m.picture
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val haptics = LocalHaptics.current
@@ -442,6 +519,12 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
             return@BoxWithConstraints
         }
         val fit = min(bw / shown.width, bh / shown.height)
+        val framed = Modifier.graphicsLayer {
+            scaleX = framing.zoom
+            scaleY = framing.zoom
+            translationX = framing.pan.x
+            translationY = framing.pan.y
+        }
         SideEffect {
             framing.fitted = Size(shown.width * fit, shown.height * fit)
             framing.box = Size(bw, bh)
@@ -457,16 +540,7 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
                             if (framing.zoom != 1f) haptics.tick()
                             framing.reset()
                         },
-                        onLongPress = {
-                            if (!model.picking) {
-                                haptics.hold()
-                                model.compare(true)
-                            }
-                        },
-                        onPress = {
-                            tryAwaitRelease()
-                            if (model.comparing) model.compare(false)
-                        },
+                        onLongPress = {},
                         onTap = { at ->
                             val sheet = closing
                             if (sheet != null) sheet()
@@ -481,14 +555,16 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
                         },
                     )
                 }
-                .graphicsLayer {
-                    scaleX = framing.zoom
-                    scaleY = framing.zoom
-                    translationX = framing.pan.x
-                    translationY = framing.pan.y
-                },
+                .pointerInput(compare) { held(compare) { !model.picking && !hand.listing && !hand.shown } }
+                .then(framed),
             contentScale = ContentScale.Fit,
         )
+        // Before over the photo in the same framing: whole while held, left of a split's seam once it opens.
+        val over = m.before
+        if (m.comparing && over != null) {
+            Image(over, null, Modifier.fillMaxSize().then(framed).drawWithContent { before(model, framing) }, contentScale = ContentScale.Fit)
+        }
+        if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model, framing) })
         if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     }
 }

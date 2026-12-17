@@ -13,6 +13,7 @@ import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -212,6 +213,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     var comparing by mutableStateOf(false)
+    /** How much of Before a held Compare lays over the photo, 1 held, falling to 0 as a split is let go. */
+    var blend by mutableFloatStateOf(0f)
+    /** A split Compare's seam, its x in the surface's pixels, and how far right of it the photo has come back, 0 to 1. */
+    var splitAt by mutableStateOf<Float?>(null)
+    var splitAfter by mutableFloatStateOf(0f)
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     var zoomTold by mutableStateOf(0)
@@ -350,6 +356,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The screen's surface drawn on from now, `width` by `height` pixels. */
     fun attach(surface: Surface, width: Int, height: Int) {
         val e = engine ?: return
+        // A Compare held on the last surface ends with it: a split's seam counts that surface's pixels.
+        if (comparing) compare(false)
         // A surface laid over a photo already open draws it anew: its tile stands in until that first frame lands.
         if (!pictures) photo?.let { waiting = it.index.toInt() }
         runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure {
@@ -771,7 +779,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Photo `index` opened in the engine, the screen left as it is; false where it was refused. */
     private suspend fun openInEngine(index: Int): Boolean {
         picking = false
+        // The engine lays a photo opened whole, neither compared nor split.
         comparing = false
+        blend = 0f
+        splitAt = null
         zoom = null
         val p = call { it.openPhoto(index.toUInt()) } ?: return false
         photo = p
@@ -864,10 +875,25 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         launchBusy { edited { it.pickBase(x, y) }.join() }
     }
 
+    /** Before held over the photo whole, or let go at once; either ends a split. */
     fun compare(on: Boolean) {
         comparing = on
-        if (!pictures) engine?.compare(if (on) 1.0 else 0.0)
-        else if (on && before == null) viewModelScope.launch { before = call { it.render(SHARP.toUInt(), true) }?.image() }
+        if (splitAt != null) split(null, 0f)
+        fade(if (on) 1f else 0f)
+        if (pictures && on && before == null) viewModelScope.launch { before = call { it.render(SHARP.toUInt(), true) }?.image() }
+    }
+
+    /** Before laid over the photo by `t`, 0 to 1, frame by frame as a split is let go. */
+    fun fade(t: Float) {
+        blend = t
+        if (!pictures) engine?.compare(t.toDouble())
+    }
+
+    /** The photo split at `x`, in the surface's pixels, Before left of it, `after` of the photo back right of it; null whole. */
+    fun split(x: Float?, after: Float) {
+        splitAt = x
+        splitAfter = after
+        if (!pictures) engine?.split(x?.toDouble(), after.toDouble())
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */

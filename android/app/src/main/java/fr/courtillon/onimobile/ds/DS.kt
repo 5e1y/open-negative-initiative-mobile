@@ -645,6 +645,24 @@ object DS {
         const val shadeFrom = 0.45f
     }
 
+    /**
+     * Compare held on the photo and split by a sideways slide: the split's entry and the release's fades, the lean that
+     * reads a slide as sideways, the tags riding the seam and the room they need, the seam's inks as the engine lays them.
+     */
+    object CompareStyle {
+        const val splitInMs = 120
+        const val outMs = 120
+        const val dominance = 1.5f
+        val labelInset = 12.dp
+        val labelGap = 8.dp
+        val labelRoom = 48.dp
+        val labelFade = 16.dp
+        /** A pixel of white at 80 % on the seam, one of black at 35 % either side of it. */
+        const val seamPx = 1f
+        val seamInk = Color(0xCCFFFFFF)
+        val seamShade = Color(0x59000000)
+    }
+
     object TagStyle {
         val fill = Color(0x99000000)
         val height = phone(20f)

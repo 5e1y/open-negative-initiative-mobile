@@ -16,6 +16,7 @@
     <string name="app_name">ONI</string>
     <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
+    <string name="after">After</string>
     <string name="fitted">Fit</string>
     <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="step_of">Step %1$d of %2$d</string>
