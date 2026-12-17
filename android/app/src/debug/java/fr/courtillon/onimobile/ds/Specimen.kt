@@ -306,9 +306,31 @@ private fun Marks() {
     }
 }
 
+/** The eight words with their names, in the order the grammar lists them. */
+private val words = listOf(
+    Word.TICK to R.string.specimen_tick, Word.CHAPTER to R.string.specimen_chapter, Word.EDGE to R.string.specimen_edge,
+    Word.REST to R.string.specimen_rest_word, Word.LAND to R.string.specimen_land, Word.HOLD to R.string.specimen_hold,
+    Word.COMMIT to R.string.specimen_commit, Word.REFUSE to R.string.specimen_refuse,
+)
+
+/** The haptic vocabulary, a keycap a word: a tap says its word alone, the key's own press muted. */
+@Composable
+private fun HapticsShelf() {
+    val haptics = LocalHaptics.current
+    val muted = remember(haptics) { Grammar({ _, _ -> }, haptics::now) { _, _ -> } }
+    Shelf(R.string.specimen_haptics, null, shown = false) {
+        Name(R.string.specimen_haptics_note)
+        for (row in words.chunked(words.size / 2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.CapStyle.gap)) {
+            CompositionLocalProvider(LocalHaptics provides muted) {
+                for ((word, name) in row) Button(stringResource(name), Modifier.weight(1f), kind = ButtonKind.KEYCAP, size = ButtonSize.SMALL) { haptics.play(word) }
+            }
+        }
+    }
+}
+
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { Keys() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
+    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
     { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
 )
 

@@ -16,8 +16,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.delay
 import fr.courtillon.onimobile.ds.Icon
 import androidx.activity.compose.BackHandler
@@ -100,7 +98,14 @@ import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Dialog
+import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Grammar
+import fr.courtillon.onimobile.ds.LocalHaptics
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.snapshotFlow
+import kotlin.math.abs
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.IconButton
 import fr.courtillon.onimobile.ds.Icons
@@ -135,10 +140,14 @@ private const val ZOOM_SAID_MS = 1200L
  * Upright, the strip lies under the photo; on its side, down the photo's right edge.
  */
 @Composable
-internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sheet: Boolean = false, export: Boolean = false) {
+internal fun EditorScreen(
+    m: RollModel,
+    hand: Hand = LocalHaptics.current.let { haptics -> remember(m, haptics) { Hand(m, haptics) } },
+    sheet: Boolean = false,
+    export: Boolean = false,
+) {
     var exporting by remember { mutableStateOf(export) }
     var listing by remember { mutableStateOf(sheet) }
-    hand.haptic = LocalHapticFeedback.current
     hand.scope = rememberCoroutineScope()
     // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
     BackHandler(exporting) { if (!m.exporting) exporting = false }
@@ -181,9 +190,20 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
     val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
     val model by rememberUpdatedState(m)
     val framing = remember { Framing() }
+    val haptics = LocalHaptics.current
+    val felt = remember(haptics) { ZoomFelt(haptics) }
     val hands = Modifier.pointerInput(Unit) {
         hands(hand, { zoom, at, pan ->
-            if (model.pictures) framing.pinch(zoom, pan) else model.gesture(zoom, at.x, at.y, pan.x, pan.y)
+            if (model.pictures) {
+                val was = framing.zoom
+                framing.pinch(zoom, pan)
+                felt.pinched(was.toDouble(), zoom, framing.zoom.toDouble())
+            } else {
+                val was = model.zoom?.scale
+                model.gesture(zoom, at.x, at.y, pan.x, pan.y)
+                val now = model.zoom?.scale
+                if (zoom != 1f && was != null && now != null) felt.pinched(was, zoom, now)
+            }
         }) { if (!model.pictures) model.settle() }
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
@@ -193,6 +213,22 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         // The column comes at once under the finger and fades once it has lingered.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
         Readout(hand, m, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/**
+ * A pinch as the hand feels it: the edge where the engine holds the scale short of what was asked, at either end, and
+ * a tick as the scale passes 100 %.
+ */
+private class ZoomFelt(private val haptics: Grammar) {
+    private val bound = Bound(haptics)
+    private var limit = 0.0
+
+    fun pinched(was: Double, by: Float, now: Double) {
+        if (by == 1f || now <= 0.0) return
+        if (abs(now - was * by) > now * DS.HapticStyle.held) limit = now
+        if ((was - 1.0) * (now - 1.0) < 0.0) haptics.tick()
+        if (limit > 0.0) bound.at((now / limit).toFloat(), 1f)
     }
 }
 
@@ -271,7 +307,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
         told = inset
         model.inset(inset, settled)
     }
-    val haptic = LocalHapticFeedback.current
+    val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AndroidView(
             factory = { context ->
@@ -299,10 +335,14 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                 .fillMaxSize()
                 .pointerInput(Unit) {
                     detectTapGestures(
-                        onDoubleTap = { at -> model.toggleZoom(at.x, at.y) },
+                        onDoubleTap = { at ->
+                            // Fitted or at 100 %: either is a detent the view lands in.
+                            model.toggleZoom(at.x, at.y)
+                            haptics.tick()
+                        },
                         onLongPress = {
                             if (!model.picking) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                haptics.hold()
                                 model.compare(true)
                             }
                         },
@@ -376,7 +416,7 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
     val shown = if (m.comparing) m.before ?: m.picture else m.picture
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
-    val haptic = LocalHapticFeedback.current
+    val haptics = LocalHaptics.current
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
         if (shown == null) {
@@ -395,10 +435,13 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
                 .fillMaxSize()
                 .pointerInput(Unit) {
                     detectTapGestures(
-                        onDoubleTap = { framing.reset() },
+                        onDoubleTap = {
+                            if (framing.zoom != 1f) haptics.tick()
+                            framing.reset()
+                        },
                         onLongPress = {
                             if (!model.picking) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                haptics.hold()
                                 model.compare(true)
                             }
                         },
@@ -442,6 +485,7 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     val open = m.photo?.index?.toInt()
     val list = rememberLazyListState()
     LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
+    StripEnds(list)
     // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
     val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring
     // A frame the roll has not measured, tapped: what it lacks and the way to it.
@@ -480,6 +524,32 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
         contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = ringRoom, bottom = ringRoom + DS.Space.s),
         horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
     ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
+}
+
+/** The strip's ends, felt as a drag or its fling runs into the roll's first or last photo, not as it follows a pick. */
+@Composable
+private fun StripEnds(list: LazyListState) {
+    val haptics = LocalHaptics.current
+    val end = remember(haptics) { Bound(haptics) }
+    var handled by remember { mutableStateOf(false) }
+    LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) handled = true } }
+    LaunchedEffect(list) {
+        snapshotFlow { if (list.isScrollInProgress) along(list) else null }.collect { at ->
+            if (at == null) handled = false else if (handled) end.within(at, 0f, 1f)
+        }
+    }
+}
+
+/** How far along the roll the strip stands, 0 at its first photo, 1 at its last. */
+private fun along(list: LazyListState): Float {
+    if (!list.canScrollBackward) return 0f
+    if (!list.canScrollForward) return 1f
+    val info = list.layoutInfo
+    val first = info.visibleItemsInfo.firstOrNull() ?: return 0f
+    val room = max(1, info.totalItemsCount - info.visibleItemsInfo.size)
+    val inside = -first.offset.toFloat() / max(1, first.size)
+    // Short of an end it never reads as on it: only the list's own ends are.
+    return ((first.index + inside) / room).coerceIn(DS.HapticStyle.rearm, 1f - DS.HapticStyle.rearm)
 }
 
 /** The film base asked: what it is for, PICK FILM BASE and Skip. */
@@ -574,7 +644,6 @@ private fun Panel(m: RollModel, modifier: Modifier) {
 
 @Composable
 private fun ControlRow(m: RollModel, c: Control) {
-    val haptic = LocalHapticFeedback.current
     when (c) {
         is Control.Slider -> {
             Slider(
@@ -590,7 +659,6 @@ private fun ControlRow(m: RollModel, c: Control) {
                         m.release()
                     }
                     override fun reset() {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         m.rest(c.id)
                     }
                 },

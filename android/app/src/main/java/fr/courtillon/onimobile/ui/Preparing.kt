@@ -64,18 +64,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LastBaseline
 import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.times
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Progress
@@ -105,9 +104,9 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
     val total = p?.total?.toInt()?.takeIf { it > 0 } ?: (photos - if (m.flat != null) 1 else 0)
     val done = max(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(max(total, 0))
     val latest = m.measured.lastOrNull()
-    val haptic = LocalHapticFeedback.current
+    val haptics = LocalHaptics.current
     // A light tick as each frame lands, so the hand feels the roll go by.
-    LaunchedEffect(m.measured.size) { if (m.measured.isNotEmpty()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    LaunchedEffect(m.measured.size) { if (m.measured.isNotEmpty()) haptics.tick() }
     // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first.
     var stopping by remember { mutableStateOf(asked) }
     BackHandler(m.step == Step.PREPARING) { stopping = true }

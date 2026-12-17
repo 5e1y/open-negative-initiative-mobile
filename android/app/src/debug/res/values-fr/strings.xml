@@ -66,4 +66,15 @@
     <string name="specimen_waiting">Moteur en attente</string>
     <string name="specimen_block">Couleur</string>
     <string name="specimen_rows">Ses rangs</string>
+
+    <string name="specimen_haptics">Haptique</string>
+    <string name="specimen_haptics_note">huit mots, chaque touche dit le sien</string>
+    <string name="specimen_tick">Cran</string>
+    <string name="specimen_chapter">Bloc</string>
+    <string name="specimen_edge">Butée</string>
+    <string name="specimen_rest_word">Repos</string>
+    <string name="specimen_land">Pose</string>
+    <string name="specimen_hold">Appui</string>
+    <string name="specimen_commit">Valider</string>
+    <string name="specimen_refuse">Refus</string>
 </resources>

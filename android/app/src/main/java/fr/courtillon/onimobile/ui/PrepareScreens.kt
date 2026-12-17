@@ -53,7 +53,9 @@ import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
@@ -203,10 +205,18 @@ fun WindowStep(m: RollModel) {
             }
         }
     }
+    val haptics = LocalHaptics.current
     val keys = @Composable {
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.previous_frame), Modifier.weight(1f), icon = Icons.chevronLeft) { m.showFrame(-1) }
-            Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) { m.showFrame(1) }
+            // A frame stepped is a detent of the roll.
+            Button(stringResource(R.string.previous_frame), Modifier.weight(1f), icon = Icons.chevronLeft) {
+                haptics.tick()
+                m.showFrame(-1)
+            }
+            Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) {
+                haptics.tick()
+                m.showFrame(1)
+            }
         }
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.backToFilm() }
@@ -247,6 +257,9 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
     var grip by remember { mutableStateOf(Grip.MOVE) }
     var held by remember { mutableStateOf(false) }
     val paths = remember { WindowPaths() }
+    // The frame's four sides, left, top, right, bottom: each felt as the window is pressed against it.
+    val haptics = LocalHaptics.current
+    val sides = remember(haptics) { List(4) { Bound(haptics) } }
     Canvas(
         Modifier.fillMaxSize().pointerInput(at, w, h) {
             detectDragGestures(
@@ -268,7 +281,9 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
                 onDragCancel = { held = false },
             ) { change, by ->
                 change.consume()
-                moved(dragged(now, grip, by.x / w.toDouble(), by.y / h.toDouble()))
+                val (dx, dy) = by.x / w.toDouble() to by.y / h.toDouble()
+                felt(sides, now, grip, dx, dy)
+                moved(dragged(now, grip, dx, dy))
             }
         },
     ) {
@@ -277,6 +292,19 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
         // The window: the film it leaves out veiled, its border, brackets and edge bars in white.
         measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), paths, held)
     }
+}
+
+/** The sides a drag of `dx`, `dy` moves, where it asks them, each against the frame's edge it may be held at. */
+private fun felt(sides: List<Bound>, r: Window, grip: Grip, dx: Double, dy: Double) {
+    val left = grip == Grip.MOVE || grip == Grip.TL || grip == Grip.BL
+    val top = grip == Grip.MOVE || grip == Grip.TL || grip == Grip.TR
+    val right = grip == Grip.MOVE || grip == Grip.TR || grip == Grip.BR
+    val bottom = grip == Grip.MOVE || grip == Grip.BL || grip == Grip.BR
+    val asked = { side: Double -> side.coerceIn(0.0, 1.0).toFloat() }
+    if (left) sides[0].at(asked(r.x + dx), 0f)
+    if (top) sides[1].at(asked(r.y + dy), 0f)
+    if (right) sides[2].at(asked(r.x + r.width + dx), 1f)
+    if (bottom) sides[3].at(asked(r.y + r.height + dy), 1f)
 }
 
 /** The window moved or resized by a drag of `dx`, `dy` in fractions, kept inside the frame and never under 5 %. */

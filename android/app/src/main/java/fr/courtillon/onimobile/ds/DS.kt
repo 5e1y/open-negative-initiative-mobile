@@ -384,6 +384,44 @@ object DS {
         val gap = 8.dp
     }
 
+    /** The haptic grammar (`Haptics.kt`): the words' gaps and lags in ms, their strengths, the carousel's curve. */
+    object HapticStyle {
+        /** The least gap between two words, a chapter aside; a later word inside it is dropped, never queued. */
+        const val gapMs = 30L
+        /** The lags inside a word, and the signature's tick after its commit. */
+        const val chapterLagMs = 30
+        const val landLagMs = 40
+        const val refuseLagMs = 70
+        const val signatureLagMs = 80L
+        /** Files written within this window are felt as one tick. */
+        const val mergeMs = 150L
+        /** Each word's strengths, its echo's after it: a tick's own is the TICK primitive's amplitude. */
+        const val tick = 0.5f
+        const val chapter = 0.8f
+        const val chapterEcho = 0.4f
+        const val edge = 0.6f
+        const val edgeClick = 0.5f
+        const val rest = 0.6f
+        const val land = 0.9f
+        const val landEcho = 0.4f
+        const val commit = 1f
+        const val refuse = 0.6f
+        /** The carousel's ticks: `loud` to `slow` rows a second, `soft` from `fast`, every other row past `skip`. */
+        const val slow = 4f
+        const val fast = 20f
+        const val skip = 25f
+        const val loud = 1f
+        const val soft = 0.3f
+        /** The rows a walk crosses before its rest lands, a fling always landing. */
+        const val landRows = 3
+        /** The share of a span that counts as standing on a limit. */
+        const val on = 1e-4f
+        /** A bound re-armed once the hand is this share of its span back from it. */
+        const val rearm = 0.01f
+        /** The share a pinch may fall short of what it asked before the engine is read as holding it at a bound. */
+        const val held = 0.001f
+    }
+
     object SwitchStyle {
         val slot = phone(Studio.Sliders.switchSlot)
         val travel = phone(Studio.Sliders.switchTravel)

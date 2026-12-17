@@ -13,6 +13,7 @@ import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -138,6 +139,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
     var busy by mutableStateOf(false)
     var progress by mutableStateOf<Progress?>(null)
+    /** Counts of the rolls made ready and the folders refused this run, each felt as it moves (`Moments`). */
+    var readied by mutableIntStateOf(0)
+        private set
+    var refused by mutableIntStateOf(0)
+        private set
 
     var film by mutableStateOf(Film.COLOUR)
     var brands by mutableStateOf(listOf<Brand>())
@@ -446,6 +452,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         waiting = null
         val r = call { it.openRoll(path) } ?: return@launchBusy
         if (r.photos.isEmpty()) {
+            refused++
             tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
             return@launchBusy
         }
@@ -597,6 +604,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
         photo = p
         prefs.edit().putInt("photo:$folder", index).apply()
+        if (step == Step.PREPARING) readied++
         step = Step.EDITOR
         blocks = call { it.panel() } ?: listOf()
         picture = null

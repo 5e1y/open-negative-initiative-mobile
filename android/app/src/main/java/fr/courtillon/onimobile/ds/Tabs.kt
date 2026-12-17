@@ -46,6 +46,7 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
             .hollow(DS.TabsStyle.radius)
             .padding(DS.TabsStyle.inset),
     ) {
+        val haptics = LocalHaptics.current
         val pitch = maxWidth / maxOf(1, names.size)
         val at by animateDpAsState(pitch * selected.coerceAtLeast(0), spring(DS.Motion.lively, 500f, Dp.VisibilityThreshold), label = "pill")
         if (selected >= 0) Box(Modifier.offset(x = at).width(pitch).fillMaxHeight().pill())
@@ -56,7 +57,11 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
                         .weight(1f)
                         .fillMaxHeight()
                         .semantics { role = Role.Tab; this.selected = i == selected }
-                        .clickable(remember { MutableInteractionSource() }, null, enabled = enabled) { picked(i) },
+                        .clickable(remember { MutableInteractionSource() }, null, enabled = enabled) {
+                            // Another tab taken is a step of the option; the one taken already says nothing.
+                            if (i != selected) haptics.tick()
+                            picked(i)
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     // The chosen tab's words in the selection's white, the others faded to the unchosen ink, both ways alike.

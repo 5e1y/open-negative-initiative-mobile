@@ -43,6 +43,7 @@ fun Switch(
     flipped: (Boolean) -> Unit,
 ) {
     val pressed by interaction.collectIsPressedAsState()
+    val haptics = LocalHaptics.current
     val along by animateFloatAsState(
         when (on) { true -> 1f; false -> 0f; null -> 0.5f },
         spring(DS.Motion.lively, 500f, 0.001f),
@@ -55,7 +56,10 @@ fun Switch(
             .fillMaxWidth()
             .heightIn(min = DS.Touch.target)
             .alpha(if (enabled) 1f else DS.State.disabled)
-            .triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) { flipped(on != true) },
+            .triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
+                haptics.tick()
+                flipped(on != true)
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {

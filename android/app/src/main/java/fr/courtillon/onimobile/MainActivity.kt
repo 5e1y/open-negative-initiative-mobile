@@ -16,6 +16,7 @@ import androidx.activity.enableEdgeToEdge
 import fr.courtillon.onimobile.ui.shareLog
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.ProvideHaptics
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleIn
@@ -61,6 +62,7 @@ import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 
@@ -112,7 +114,9 @@ class MainActivity : ComponentActivity() {
             roll.openRoll(last)
         }
 
-        setContent {
+        // One haptic grammar for the whole app, so its gap holds from one screen to the next.
+        setContent { ProvideHaptics {
+            Moments(roll)
             var asking by remember { mutableStateOf(false) }
             // What the person asked while access was missing, done once they come back with it.
             var pending by rememberSaveable { mutableStateOf<String?>(null) }
@@ -214,6 +218,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
+        } }
     }
 }

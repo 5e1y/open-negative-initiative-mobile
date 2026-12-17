@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -101,9 +102,11 @@ fun Button(
 ) {
     val small = size == ButtonSize.SMALL
     val pressed by interaction.collectIsPressedAsState()
-    // A tap however short keeps the cap down `holdMs`, so the press is seen.
+    // A tap however short keeps the cap down `holdMs`, so the press is seen; a keycap is felt as it goes down.
+    val haptics = LocalHaptics.current
     var down by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
+        if (pressed && enabled && (kind == ButtonKind.KEYCAP || kind == ButtonKind.AWAITED)) haptics.tick()
         if (pressed) down = true else if (down) {
             delay(DS.ButtonStyle.holdMs)
             down = false
@@ -117,7 +120,11 @@ fun Button(
     val base = modifier
         .height(height)
         .defaultMinSize(minWidth = height)
-        .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
+        // A commit is felt as it is let go, once it has been done; a flat key says nothing.
+        .clickable(interaction, null, enabled = enabled, role = Role.Button) {
+            if (kind == ButtonKind.ACCENT) haptics.commit()
+            clicked()
+        }
         .semantics { contentDescription = help }
     val words: @Composable () -> Unit = {
         Row(
@@ -194,14 +201,20 @@ fun IconButton(
     val side = if (size == ButtonSize.SMALL) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
     val pressed by interaction.collectIsPressedAsState()
     val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
+    // Felt as it goes down; disabled, a tap is still taken, to be refused.
+    val haptics = LocalHaptics.current
+    LaunchedEffect(pressed) { if (pressed && enabled) haptics.tick() }
     Box(
         modifier
             .size(side)
             .width(side)
             .clip(RoundedCornerShape(DS.Radius.badge))
             .background(veil)
-            .clickable(interaction, null, enabled = enabled, role = Role.Button) { clicked() }
-            .semantics { contentDescription = help }
+            .clickable(interaction, null, role = Role.Button) { if (enabled) clicked() else haptics.refuse() }
+            .semantics {
+                contentDescription = help
+                if (!enabled) disabled()
+            }
             .alpha(if (enabled) 1f else DS.State.disabled),
         contentAlignment = Alignment.Center,
     ) {

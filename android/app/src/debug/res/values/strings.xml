@@ -66,4 +66,15 @@
     <string name="specimen_waiting">Engine waiting</string>
     <string name="specimen_block">Colour</string>
     <string name="specimen_rows">Its rows</string>
+
+    <string name="specimen_haptics">Haptics</string>
+    <string name="specimen_haptics_note">eight words, each key says its own</string>
+    <string name="specimen_tick">Tick</string>
+    <string name="specimen_chapter">Block</string>
+    <string name="specimen_edge">Edge</string>
+    <string name="specimen_rest_word">Rest</string>
+    <string name="specimen_land">Land</string>
+    <string name="specimen_hold">Hold</string>
+    <string name="specimen_commit">Commit</string>
+    <string name="specimen_refuse">Refuse</string>
 </resources>

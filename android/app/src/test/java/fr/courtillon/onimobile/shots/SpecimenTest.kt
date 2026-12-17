@@ -8,7 +8,11 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import fr.courtillon.onimobile.ds.Ground
+import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.SPECIMEN_ACCENTS
 import fr.courtillon.onimobile.ds.Specimen
 import fr.courtillon.onimobile.ds.Surface
@@ -85,7 +89,9 @@ private class Camera(device: DeviceConfig, inner: SnapshotHandler? = null) : Sna
     fun shoot(name: String) {
         val view = ComposeView(paparazzi.context).apply {
             setContent {
-                Surface(ground = Ground.GROUND, alignment = Alignment.TopCenter) { Specimen(Modifier.onSizeChanged { tall = it.height }) }
+                CompositionLocalProvider(LocalHaptics provides remember { recording() }) {
+                    Surface(ground = Ground.GROUND, alignment = Alignment.TopCenter) { Specimen(Modifier.onSizeChanged { tall = it.height }) }
+                }
             }
         }
         paparazzi.gif(view, name, 0, SETTLED, FPS)

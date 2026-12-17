@@ -8,6 +8,7 @@ import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
+import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
@@ -127,7 +128,7 @@ class ScreensTest {
     /** A vertical drag held between two rows: every parameter over the dimmed photo, Contrast lit. */
     @Test
     fun editorCarousel() {
-        val hand = Hand(m).apply {
+        val hand = Hand(m, recording()).apply {
             listing = true
             at = 7.2f
         }
@@ -138,7 +139,7 @@ class ScreensTest {
     @Test
     fun editorTurningSlider() {
         m.pick("temperature")
-        val hand = Hand(m).apply {
+        val hand = Hand(m, recording()).apply {
             turning = true
             shown = true
             live = 0.31f
@@ -150,7 +151,7 @@ class ScreensTest {
     @Test
     fun editorTurningChoice() {
         m.pick("profile")
-        val hand = Hand(m).apply {
+        val hand = Hand(m, recording()).apply {
             turning = true
             shown = true
             aimed = 1

@@ -23,6 +23,8 @@ import com.android.resources.Density
 import com.android.resources.NightMode
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.LocalDialogInPlace
+import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -105,7 +107,7 @@ class FakeApp(base: Context) : Application() {
     }
 }
 
-/** The screen as `MainActivity` lays it: the window's ground under the step shown, Back taken by no one, dialogs in place. */
+/** The screen as `MainActivity` lays it: the window's ground under the step shown, Back taken by no one, dialogs in place, haptics recorded. */
 @Composable
 fun Screen(content: @Composable () -> Unit) {
     val life = LocalLifecycleOwner.current
@@ -115,7 +117,9 @@ fun Screen(content: @Composable () -> Unit) {
             override val onBackPressedDispatcher = OnBackPressedDispatcher()
         }
     }
-    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back, LocalDialogInPlace provides true) {
+    // The words a screen would say are kept, never played.
+    val haptics = remember { recording() }
+    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back, LocalDialogInPlace provides true, LocalHaptics provides haptics) {
         Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }

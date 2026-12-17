@@ -104,6 +104,9 @@ fun Slider(
     // Read where it is drawn, so a drag or the well deepening redraws the rail and not the whole row.
     val at = { (if (held) dragged else resting).coerceIn(0f, 1f) }
     val owner by rememberUpdatedState(hand)
+    // A notch crossed under the finger ticks, a rest by double tap lands on its rest.
+    val haptics = LocalHaptics.current
+    val marks by rememberUpdatedState(notches)
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
     val deep = animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
@@ -134,6 +137,7 @@ fun Slider(
                     if (down.uptimeMillis - lastTap <= doubleTap) {
                         lastTap = 0L
                         down.consume()
+                        haptics.rest()
                         owner.reset()
                         waitForUpOrCancellation()
                         return@awaitEachGesture
@@ -159,7 +163,9 @@ fun Slider(
                         horizontalDrag(grabbed.id) { change ->
                             dx += change.positionChange().x
                             change.consume()
+                            val was = dragged
                             dragged = (start + dx / travel).coerceIn(0f, 1f)
+                            if (marks.any { n -> (was - n) * (dragged - n) < 0f }) haptics.tick()
                             owner.slide(dragged)
                         }
                     } finally {

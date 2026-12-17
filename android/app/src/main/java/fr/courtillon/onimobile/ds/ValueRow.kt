@@ -20,8 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,9 +48,9 @@ fun ValueRow(
         tween(DS.Motion.fadeInMs),
         label = "floor",
     )
-    // The detent: the text handle's tick, the platform's lightest.
-    val haptic = LocalHapticFeedback.current
-    LaunchedEffect(touched) { if (touched && enabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    // The detent, felt as the floor lifts.
+    val haptics = LocalHaptics.current
+    LaunchedEffect(touched) { if (touched && enabled) haptics.tick() }
     val help = stringResource(R.string.value_change, title, value)
     Row(
         modifier

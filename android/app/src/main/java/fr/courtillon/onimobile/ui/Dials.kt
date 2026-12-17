@@ -46,8 +46,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
@@ -55,7 +53,11 @@ import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Detent
+import fr.courtillon.onimobile.ds.Grammar
+import fr.courtillon.onimobile.ds.Magnet
 import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Slider
@@ -89,6 +91,8 @@ import kotlin.math.roundToInt
 
 /** A slider's keys as a dial of their own: its id is the slider's with this mark. */
 private const val KEYS = "#keys"
+
+private const val MS_PER_S = 1000f
 
 /** One thing a sideways drag on the photo turns: a control of the engine's panel, or the keys a slider carries. */
 internal data class Dial(val block: String, val control: Control, val keyed: Boolean = false) {
@@ -155,11 +159,10 @@ private fun said(d: Dial): String {
 
 /**
  * The photo's hand: a vertical drag walks the carousel of every parameter and lifts on the one it lights, a sideways
- * drag turns that one, a slider by the finger's travel, an option, a key or a switch by detents. Each detent ticks.
+ * drag turns that one, a slider by the finger's travel, an option, a key or a switch by detents, felt through `haptics`.
  */
 @Stable
-internal class Hand(private val m: RollModel) {
-    var haptic: HapticFeedback? = null
+internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     /** Where the column glides on and lingers once the finger lifts. */
     var scope: CoroutineScope? = null
     /** The photo's width and the screen's density, in pixels, which the travel is laid against. */
@@ -189,7 +192,18 @@ internal class Hand(private val m: RollModel) {
     private var settling: Job? = null
     private var landing: Job? = null
     private var raw = 0f
-    private var magnetised = false
+    /** The rows felt as the column runs, its two ends, an option rail's ends, a slider's rest. */
+    private val rows = Detent(haptics)
+    private val ends = Bound(haptics)
+    private val rail = Bound(haptics)
+    private val magnet = Magnet(haptics)
+    /** When the last row was crossed, and the rows crossed since the column came. */
+    private var crossedAt = 0L
+    private var walked = 0
+    /** The column arrived on an end row by crossing onto it, its edge felt then: pressing on past it says nothing more. */
+    private var arrived = false
+    /** An idle dial pushed sideways: refused once a push. */
+    private var refused = false
     private var cached = emptyList<Dial>()
     private var cachedFor: List<Block>? = null
 
@@ -210,7 +224,20 @@ internal class Hand(private val m: RollModel) {
     /** A finger on the photo edits nothing while the base is picked or the photo before its edits is held. */
     fun free(): Boolean = !m.picking && !m.comparing && m.blocks.isNotEmpty()
 
-    private fun tick() = haptic?.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    /**
+     * The column moved from row `was` to `now`: a row's detent, a chapter where it enters another block, an edge where
+     * it arrives on either end.
+     */
+    private fun crossed(was: Int, now: Int) {
+        val t = haptics.now()
+        val rate = abs(now - was) * MS_PER_S / max(1L, t - crossedAt)
+        crossedAt = t
+        walked += abs(now - was)
+        val all = all()
+        rows.block(all.getOrNull(now)?.block != all.getOrNull(was)?.block)
+        rows.end(now == 0 || now == all.size - 1)
+        arrived = rows.cross(now, rate)
+    }
 
     private val row: Float get() = DS.DialStyle.step.value * density
     private val last: Float get() = max(0, all().size - 1).toFloat()
@@ -230,7 +257,10 @@ internal class Hand(private val m: RollModel) {
     fun list() {
         if (!listing) {
             at = current(all()).toFloat()
-            tick()
+            crossedAt = haptics.now()
+            walked = 0
+            arrived = false
+            haptics.tick()
         }
         from = at
         listing = true
@@ -241,7 +271,8 @@ internal class Hand(private val m: RollModel) {
     fun walk(dy: Float) {
         val was = at.roundToInt()
         at = (from - dy / row).coerceIn(0f, last)
-        if (at.roundToInt() != was) tick()
+        if (at.roundToInt() != was) crossed(was, at.roundToInt())
+        atEnds()
     }
 
     /**
@@ -253,19 +284,28 @@ internal class Hand(private val m: RollModel) {
         settling?.cancel()
         settling = scope.launch {
             val st = DS.DialStyle
-            val rows = -velocity / row
-            if (abs(rows) > st.flingFloor) {
+            val speed = -velocity / row
+            val flung = abs(speed) > st.flingFloor
+            // A glide stopped by the column's end lands on its edge, which was the arrival.
+            var walled = false
+            if (flung) {
                 var passed = at.roundToInt()
-                AnimationState(at, rows).animateDecay(exponentialDecay(st.friction)) {
+                AnimationState(at, speed).animateDecay(exponentialDecay(st.friction)) {
                     at = value.coerceIn(0f, last)
                     if (at.roundToInt() != passed) {
+                        crossed(passed, at.roundToInt())
                         passed = at.roundToInt()
-                        tick()
                     }
-                    if (value != at) cancelAnimation()
+                    if (value != at) {
+                        walled = true
+                        atEnds()
+                        cancelAnimation()
+                    }
                 }
             }
             animate(at, at.roundToInt().toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> at = v }
+            // The lens catches its row: felt after a glide or a walk of a few rows, not a nudge to the next.
+            if (!walled && (flung || walked >= DS.HapticStyle.landRows)) haptics.land()
             all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
             m.learnt()
             delay(st.lingerMs)
@@ -294,6 +334,7 @@ internal class Hand(private val m: RollModel) {
         shown = true
         settled()
         step = 0
+        refused = false
         if (d.idle) return
         pending = d.id
         val c = d.control
@@ -308,7 +349,7 @@ internal class Hand(private val m: RollModel) {
                 m.grab()
                 raw = c.position
                 live = c.position
-                magnetised = abs(c.position - c.rest) < DS.DialStyle.magnet
+                magnet.start(abs(c.position - c.rest) < DS.DialStyle.magnet)
             }
             c is Control.Choice -> {
                 m.grab()
@@ -325,7 +366,11 @@ internal class Hand(private val m: RollModel) {
     /** The finger moved `dx` pixels in `ms`, `total` since the drag was taken for a turn. */
     fun turn(dx: Float, ms: Long, total: Float) {
         val d = dial ?: return
-        if (d.idle) return
+        // A parameter the photo does not use cannot be turned: the push is refused, once.
+        if (d.idle) {
+            if (!refused) refused = haptics.refuse()
+            return
+        }
         val c = d.control
         val st = DS.DialStyle
         val pos = total / (st.detent.value * density)
@@ -342,10 +387,11 @@ internal class Hand(private val m: RollModel) {
                 }
                 // Each detent lays its key at once, the photo following under the finger.
                 if (next != aimed && next >= 0) {
-                    tick()
+                    haptics.tick()
                     m.aim(d.keys[next].id)
                 }
                 aimed = next
+                if (n > 1) railEnds(start, pos, n)
             }
             c is Control.Slider -> {
                 val speed = abs(dx) / ms.coerceAtLeast(1L) / density
@@ -354,11 +400,9 @@ internal class Hand(private val m: RollModel) {
                 val was = live ?: raw
                 raw = (raw + dx / (width * st.reach) * gain).coerceIn(0f, 1f)
                 // The rest lets go wider than it catches, so a tremor at its edge neither drops nor buzzes it again.
-                val near = abs(raw - c.rest) < if (magnetised) st.magnetOff else st.magnet
+                val near = abs(raw - c.rest) < if (magnet.caught) st.magnetOff else st.magnet
                 val now = if (near) c.rest else raw
-                if (near && !magnetised) haptic?.performHapticFeedback(HapticFeedbackType.LongPress)
-                else if (c.notches.any { n -> (was - n) * (now - n) < 0f || (now == n && was != n) }) tick()
-                magnetised = near
+                if (!magnet.near(near) && c.notches.any { n -> (was - n) * (now - n) < 0f || (now == n && was != n) }) haptics.tick()
                 live = now
                 m.slide(c.id, now)
             }
@@ -366,9 +410,10 @@ internal class Hand(private val m: RollModel) {
                 val next = (start + step).coerceIn(0, max(0, c.options.size - 1))
                 if (next != aimed && c.options.isNotEmpty()) {
                     aimed = next
-                    tick()
+                    haptics.tick()
                     m.choose(c.id, c.options[next].key)
                 }
+                if (c.options.size > 1) railEnds(start, pos, c.options.size)
             }
             c is Control.Switch -> {
                 val on = when {
@@ -378,11 +423,22 @@ internal class Hand(private val m: RollModel) {
                 }
                 if (on != aimed) {
                     aimed = on
-                    tick()
+                    haptics.tick()
                     m.switch(c.id, on == 1)
                 }
             }
         }
+    }
+
+    /** The column pressed against its first or last row, unless it arrived there by a crossing that said so. */
+    private fun atEnds() {
+        if (last > 0f && !arrived) ends.within(at, 0f, last)
+    }
+
+    /** A rail of `n` steps walked from `start` by `pos` detents: its end felt half a detent past its last step. */
+    private fun railEnds(start: Int, pos: Float, n: Int) {
+        val (lo, hi) = -0.5f to n - 0.5f
+        rail.within((start + pos).coerceIn(lo, hi), lo, hi)
     }
 
     fun lift() {
@@ -623,7 +679,6 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
                     m.release()
                 }
                 override fun reset() {
-                    hand.haptic?.performHapticFeedback(HapticFeedbackType.LongPress)
                     held(false)
                     m.rest(c.id)
                 }

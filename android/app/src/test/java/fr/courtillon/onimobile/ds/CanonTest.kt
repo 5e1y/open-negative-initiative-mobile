@@ -16,6 +16,8 @@ class CanonTest {
         "Icon", "Engraved",
         // The desktop Lab's scanner keypad, kept for its screen: no screen of the phone lays it.
         "Keypad", "KeyRow", "Key", "LabScreen",
+        // The haptic grammar's provider, laid once at the root: nothing to see.
+        "ProvideHaptics",
     )
 
     /** A public composable named as a component: a capital after `@Composable fun`, a receiver allowed, no visibility. */

@@ -18,8 +18,10 @@ class SpecimenActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(state)
         setContent {
-            Surface(Modifier.fillMaxSize(), ground = Ground.GROUND, alignment = Alignment.TopCenter) {
-                Box(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())) { Specimen() }
+            ProvideHaptics {
+                Surface(Modifier.fillMaxSize(), ground = Ground.GROUND, alignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())) { Specimen() }
+                }
             }
         }
     }
