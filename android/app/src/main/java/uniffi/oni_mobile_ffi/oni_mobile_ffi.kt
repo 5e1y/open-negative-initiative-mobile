@@ -732,6 +732,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_screen_info(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_settle(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom(
@@ -836,6 +838,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_detach(`ptr`: Long,uniffi_out_
 external fun uniffi_oni_mobile_ffi_fn_method_core_gesture(`ptr`: Long,`zoom`: Double,`x`: Double,`y`: Double,`dx`: Double,`dy`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_on_photo(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_screen_info(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_settle(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -1064,6 +1068,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_on_photo() != 17587) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_screen_info() != 17755) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_settle() != 63438) {
@@ -1746,6 +1753,11 @@ public interface CoreInterface {
     fun `onPhoto`(`x`: kotlin.Double, `y`: kotlin.Double): List<kotlin.Double>?
     
     /**
+     * The surface as configured and the frames laid on it, a line the screen shows while phones are checked.
+     */
+    fun `screenInfo`(): kotlin.String
+    
+    /**
      * The finger lifted: the view rendered sharp.
      */
     fun `settle`()
@@ -2403,6 +2415,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_on_photo(
         it,
         FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The surface as configured and the frames laid on it, a line the screen shows while phones are checked.
+     */override fun `screenInfo`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_screen_info(
+        it,
+        _status)
 }
     }
     )

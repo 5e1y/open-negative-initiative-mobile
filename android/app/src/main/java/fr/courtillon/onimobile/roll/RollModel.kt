@@ -134,6 +134,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The photo drawn on the surface, or as pictures where a phone's surface misbehaves. */
+    fun togglePictures() {
+        pictures = !pictures
+        picture = null
+        before = null
+        redraw()
+    }
+
     /** The open photo rendered again as a picture, when pictures stand in for the surface. */
     private fun redraw() {
         if (!pictures) return

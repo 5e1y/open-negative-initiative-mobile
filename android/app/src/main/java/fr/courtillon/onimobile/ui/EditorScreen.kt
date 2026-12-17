@@ -84,7 +84,7 @@ fun EditorScreen(m: RollModel) {
         Surface(Modifier.fillMaxWidth().weight(1f), ground = Ground.CANVAS) { Viewer(m) }
         Label(
             m.photo?.name ?: "",
-            Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.xxs),
+            Modifier.fillMaxWidth().clickable { m.togglePictures() }.padding(horizontal = DS.Touch.edge, vertical = DS.Space.xxs),
             role = TextRole.VALUE,
             tone = Tone.TERTIARY,
             centred = true,
@@ -161,6 +161,7 @@ private fun Viewer(m: RollModel) {
         val waiting = m.waiting
         val standIn = waiting?.let { m.tiles[it] }
         if (standIn != null) Image(standIn, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
         Box(
             Modifier
                 .fillMaxSize()
