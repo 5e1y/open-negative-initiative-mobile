@@ -45,6 +45,9 @@ import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Stock
 
+/** The same phone on its side. */
+fun phoneOnItsSide(locale: String) = phone(locale).copy(screenWidth = 2400, screenHeight = 1080, orientation = com.android.resources.ScreenOrientation.LANDSCAPE)
+
 /** A phone of 412 by 915 dp at 2.625 (420 dpi), dark, in `locale`. */
 fun phone(locale: String) = DeviceConfig(
     screenWidth = 1080,
@@ -265,6 +268,8 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
         stock = "portra400"
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false)
         blocks = blocks(french)
+        // The gestures' hint shows only until they are used: its own shot lays it.
+        taught = true
         // The photo is shown as pictures, never on a SurfaceView the engine draws on.
         pictures = true
         picture = placeholder(900, 600)
@@ -290,8 +295,8 @@ fun exportedRoll() = Exported(
 )
 
 /** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high. */
-fun paparazzi(locale: String) = Paparazzi(
-    deviceConfig = phone(locale),
+fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(
+    deviceConfig = device,
     theme = "android:Theme.Material.NoActionBar",
     maxPercentDifference = 0.0,
     useDeviceResolution = true,

@@ -9,9 +9,17 @@ interface over it (UniFFI).
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
   Prepare is full-screen steps (film type, stock and flat-field, then the measuring window); the editor is the photo
-  on top (pinch zoom, Compare while held), the strip under it, the parameters below. Negatives alone, colour and
+  nearly whole and the strip under it (beside it on a phone on its side). Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
+- **Nothing is out of reach, not everything is in view** (owner's call, 2026-12-17): the editor's parameters live on
+  the photo, as Snapseed lays them. One finger edits: a vertical drag walks a carousel of every parameter with its
+  value and lifts on the one lit, a sideways drag turns it (a slider by the finger's travel, finer when slow, held a
+  moment on its rest; an option, a key or a switch by detents), each detent a tick, its control laid over the photo's
+  top while it turns and a moment after. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
+  Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and docked in
+  the strip's place on its side, so every value and key stays a tap away. A hand's sweep through a choice is one undo
+  step (`Core::begin_gesture` holds every command until it lifts).
 - **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the
   phone to the desktop and back. Its files are read in place (all-files access), never copied.
 - **The panel is laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open

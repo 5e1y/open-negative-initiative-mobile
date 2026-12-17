@@ -337,6 +337,34 @@ object DS {
     }
 
     /** A word over the photo: `marks::tag`, on black at 60 %. */
+    /**
+     * The photo's own gestures: the carousel a vertical drag walks, its rows and the travel a row takes, the detent a
+     * sideways drag crosses for an option, and the readout laid over the photo while a value turns.
+     */
+    object DialStyle {
+        val item = phone(32f)
+        val step = phone(22f)
+        val detent = phone(36f)
+        val width = 340.dp
+        val inset = Space.m
+        val scrim = Color(0xB3000000)
+        /** A row's ink lost per row away from the one lit, and the least it keeps. */
+        const val fade = 0.16f
+        const val floor = 0.1f
+        /** The whole track in this share of the photo's width at speed; slow, a fifth of that, in finger speed dp per ms. */
+        const val reach = 1.1f
+        const val fine = 0.2f
+        const val fineSpeed = 0.12f
+        const val fastSpeed = 0.7f
+        /** The share of the track round a rest that holds the knob on it. */
+        const val magnet = 0.012f
+        const val readoutMs = 1000L
+        val readoutWidth = 420.dp
+        /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
+        const val sheetShare = 0.62f
+        val sheetSide = 380.dp
+    }
+
     object TagStyle {
         val fill = Color(0x99000000)
         val height = phone(20f)

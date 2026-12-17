@@ -78,7 +78,8 @@ interface SliderHand {
 
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
- * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it.
+ * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
+ * stands as under the finger while a hand elsewhere moves it.
  */
 @Composable
 fun Slider(
@@ -92,6 +93,7 @@ fun Slider(
     enabled: Boolean = true,
     rest: Float? = null,
     notches: List<Float> = emptyList(),
+    turned: Boolean = false,
 ) {
     var held by remember { mutableStateOf(false) }
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -101,7 +103,7 @@ fun Slider(
     val owner by rememberUpdatedState(hand)
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
-    val deep by animateFloatAsState(if (held) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
+    val deep by animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
     val knobWidth = DS.SliderStyle.knobWidth
 
     Column(
@@ -161,7 +163,7 @@ fun Slider(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f))
-            Label(readout, role = TextRole.VALUE, tone = if (held) Tone.PRIMARY else Tone.SECONDARY)
+            Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
         }
         val albedo = knobFace(knob)
         Box(

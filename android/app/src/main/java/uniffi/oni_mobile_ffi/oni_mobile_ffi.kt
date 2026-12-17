@@ -999,7 +999,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_trim() != 26952) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture() != 15283) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture() != 31896) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_choose() != 622) {
@@ -1649,7 +1649,7 @@ public interface CoreInterface {
     fun `trim`(`deep`: kotlin.Boolean)
     
     /**
-     * A finger lands on a slider: what it moves is one step, recorded as it lifts.
+     * A finger lands on a control: what it moves, choices and switches included, is one step, recorded as it lifts.
      */
     fun `beginGesture`()
     
@@ -2014,7 +2014,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * A finger lands on a slider: what it moves is one step, recorded as it lifts.
+     * A finger lands on a control: what it moves, choices and switches included, is one step, recorded as it lifts.
      */override fun `beginGesture`()
         = 
     callWithHandle {

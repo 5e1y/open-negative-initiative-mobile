@@ -276,16 +276,21 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         zoomTold++
     }
 
-    /** Whether the photo is fitted to the screen, where a sideways swipe goes to the next photo. */
-    fun fitted(): Boolean = engine?.zoom()?.fitted ?: true
+    /** The parameter a sideways drag on the photo turns, kept from one run to the next. */
+    var dial by mutableStateOf(prefs.getString("dial", null))
 
-    /** The prepared photo `by` steps from the open one, the flat-field passed over; none past the roll's ends. */
-    fun neighbour(by: Int) {
-        val r = roll ?: return
-        val at = photo?.index?.toInt() ?: return
-        var i = at + by
-        while (i in r.photos.indices && (i == flat || !r.prepared[i])) i += by
-        if (i in r.photos.indices) open(i)
+    fun pick(id: String) {
+        dial = id
+        prefs.edit().putString("dial", id).apply()
+    }
+
+    /** Whether the hand has used the photo's gestures once, which lifts their hint for good. */
+    var taught by mutableStateOf(prefs.getBoolean("taught", false))
+
+    fun learnt() {
+        if (taught) return
+        taught = true
+        prefs.edit().putBoolean("taught", true).apply()
     }
 
     fun fold(block: String) {

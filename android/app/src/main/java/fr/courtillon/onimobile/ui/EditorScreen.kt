@@ -104,6 +104,7 @@ import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
+import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Key
@@ -111,35 +112,59 @@ import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** A swipe's share of the photo's width that goes to the next photo. */
-private const val SWIPE = 0.18f
-
 /** How long the zoom's readout stays after the hand's last change. */
 private const val ZOOM_SAID_MS = 1200L
 
-/** The editor: the photo on top, the roll's strip under it, the parameters below. */
+/**
+ * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
+ * brings the carousel, a sideways one turns what it lit; the bar's Settings key lays the whole panel in a sheet.
+ * Upright, the strip lies under the photo; on its side, down the photo's right edge.
+ */
 @Composable
-fun EditorScreen(m: RollModel) {
+internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sheet: Boolean = false) {
     var exporting by remember { mutableStateOf(false) }
-    // Back closes the sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
+    var listing by remember { mutableStateOf(sheet) }
+    hand.haptic = LocalHapticFeedback.current
+    // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
     BackHandler(exporting) { if (!m.exporting) exporting = false }
+    BackHandler(listing) { listing = false }
     BackHandler(m.picking) { m.picking = false }
-    Column(Modifier.fillMaxSize()) {
-        Bar(m) { exporting = true }
-        Surface(Modifier.fillMaxWidth().weight(1f), ground = Ground.CANVAS) { Viewer(m) }
-        Strip(m)
-        if (m.photo?.awaitingBase == true) BaseBand(m)
-        Panel(m, Modifier.weight(1f))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize()) {
+            Bar(m, { listing = true }) { exporting = true }
+            // On its side the panel lies in the strip's place, the photo beside it still in the hand.
+            if (wide) Row(Modifier.fillMaxWidth().weight(1f)) {
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight())
+                if (listing) Docked(m) { listing = false } else Strip(m, vertical = true)
+            } else {
+                Stage(m, hand, Modifier.fillMaxWidth().weight(1f))
+                Strip(m, vertical = false)
+            }
+            if (m.photo?.awaitingBase == true) BaseBand(m)
+        }
+        if (listing && !wide) PanelSheet(m) { listing = false }
+        if (exporting) ExportSheet(m) { exporting = false }
     }
-    if (exporting) ExportSheet(m) { exporting = false }
+}
+
+/** The photo with what lies over it: the carousel, the turned dial's readout, the zoom, the hint until it is learnt. */
+@Composable
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier) {
+    Surface(modifier, ground = Ground.CANVAS) {
+        Viewer(m, hand)
+        if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
+        if (hand.listing) Carousel(hand, m)
+        Readout(hand, m, Modifier.align(Alignment.TopCenter))
+    }
 }
 
 /**
- * Back on the left; history, then the photo's turns, then Export on the right, each pair apart. Export keeps its word
- * while the bar's width holds it, and is its glyph alone on a phone too narrow, so no key ever leaves the screen.
+ * Back on the left; history, then the photo's turns, then the panel and Export on the right, each pair apart. Export
+ * keeps its word while the bar's width holds it, and is its glyph alone on a phone too narrow, so no key ever leaves.
  */
 @Composable
-private fun Bar(m: RollModel, export: () -> Unit) {
+private fun Bar(m: RollModel, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
@@ -148,8 +173,8 @@ private fun Bar(m: RollModel, export: () -> Unit) {
         val legend = with(density) { measurer.measure(word.uppercase(), textStyle(TextRole.CAPTION).copy(fontWeight = FontWeight.Bold)).size.width.toDp() }
         val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
-        val spaced = 5 * DS.Touch.target + 2 * DS.Space.m + export <= maxWidth
-        val worded = spaced || 5 * DS.Touch.target + export <= maxWidth
+        val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
+        val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
             Box(Modifier.weight(1f))
@@ -159,19 +184,22 @@ private fun Bar(m: RollModel, export: () -> Unit) {
             IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
             IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
             if (spaced) Box(Modifier.width(DS.Space.m))
+            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+            if (spaced) Box(Modifier.width(DS.Space.m))
             Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
         }
     }
 }
 
 /**
- * The photo, drawn by the engine straight on a texture: pinched to zoom and dragged to pan, the region shown rendered at
- * the screen's own definition; a double tap goes to 100 % and back; held, it shows the photo before any edit; while the
- * base is picked, a tap reads the bare film under the finger. Until its first frame lands, its tile stands in for it.
+ * The photo, drawn by the engine straight on a texture: one finger edits it (see `hands`), two pinch and pan it, the
+ * region shown rendered at the screen's own definition; a double tap goes to 100 % and back; held, it shows the photo
+ * before any edit; while the base is picked, a tap reads the bare film under the finger. Until its first frame lands,
+ * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel) {
-    if (m.pictures) return Pictures(m)
+private fun Viewer(m: RollModel, hand: Hand) {
+    if (m.pictures) return Pictures(m, hand)
     val model by rememberUpdatedState(m)
     val haptic = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -200,34 +228,7 @@ private fun Viewer(m: RollModel) {
             Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        // Fitted, a one-finger drag has nothing to pan: sideways, it goes to the next or the last photo.
-                        val fitted = model.fitted()
-                        var (moved, pinched, slop) = Triple(false, false, 0f)
-                        var travel = Offset.Zero
-                        do {
-                            val event = awaitPointerEvent()
-                            val zoom = event.calculateZoom()
-                            val pan = event.calculatePan()
-                            travel += pan
-                            pinched = pinched || event.changes.count { it.pressed } > 1
-                            if (!moved) {
-                                slop += pan.getDistance() + kotlin.math.abs(zoom - 1f) * size.width
-                                moved = slop > viewConfiguration.touchSlop
-                            }
-                            if (moved && (zoom != 1f || pan != Offset.Zero)) {
-                                if (pinched || !fitted) {
-                                    val at = event.calculateCentroid()
-                                    model.gesture(zoom, at.x, at.y, pan.x, pan.y)
-                                }
-                                event.changes.forEach { if (it.positionChanged()) it.consume() }
-                            }
-                        } while (event.changes.any { it.pressed })
-                        val swiped = fitted && !pinched && kotlin.math.abs(travel.x) > size.width * SWIPE && kotlin.math.abs(travel.x) > 1.5f * kotlin.math.abs(travel.y)
-                        if (swiped && !model.picking) model.neighbour(if (travel.x < 0) 1 else -1)
-                        else if (moved && (pinched || !fitted)) model.settle()
-                    }
+                    hands(hand, { zoom, at, pan -> model.gesture(zoom, at.x, at.y, pan.x, pan.y) }) { model.settle() }
                 }
                 .pointerInput(Unit) {
                     detectTapGestures(
@@ -276,7 +277,7 @@ private fun ZoomReadout(m: RollModel, modifier: Modifier) {
 
 /** The photo as pictures the engine renders, zoomed and panned by the view, when the surface cannot be drawn on. */
 @Composable
-private fun Pictures(m: RollModel) {
+private fun Pictures(m: RollModel, hand: Hand) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     val photo = m.photo?.index
@@ -300,12 +301,12 @@ private fun Pictures(m: RollModel) {
             Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    detectTransformGestures { _, by, scale, _ ->
+                    hands(hand, { scale, _, by ->
                         zoom = (zoom * scale).coerceIn(1f, 8f)
                         val limitX = max(0f, (dw * zoom - bw) / 2)
                         val limitY = max(0f, (dh * zoom - bh) / 2)
                         pan = Offset((pan.x + by.x).coerceIn(-limitX, limitX), (pan.y + by.y).coerceIn(-limitY, limitY))
-                    }
+                    }) {}
                 }
                 .pointerInput(Unit) {
                     detectTapGestures(
@@ -341,34 +342,40 @@ private fun Pictures(m: RollModel) {
     }
 }
 
-/** The roll's photos in a row, the open one ringed; a tap opens one. */
+/** The roll's photos in a row, or a column beside a photo on its side, the open one ringed; a tap opens one. */
 @Composable
-private fun Strip(m: RollModel) {
+private fun Strip(m: RollModel, vertical: Boolean) {
     val roll = m.roll ?: return
     val open = m.photo?.index?.toInt()
     val list = rememberLazyListState()
     LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
-    LazyRow(
-        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * (DS.StripStyle.ringGap + DS.StripStyle.ring)),
-        state = list,
-        // The open photo's ring lies a step out from its tile: the row keeps that room free round every tile.
-        contentPadding = PaddingValues(horizontal = DS.Space.s, vertical = DS.StripStyle.ringGap + DS.StripStyle.ring),
-        horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
-    ) {
-        itemsIndexed(roll.photos) { i, _ ->
-            LaunchedEffect(i) { m.load(i) }
-            val tile = m.tiles[i]
-            // A photo its roll has not measured opens nothing, and says so by its dimmed tile.
-            val ready = roll.prepared[i] && i != m.flat
-            Box(
-                Modifier.fillMaxHeight().width(DS.StripStyle.tile).selectedRound(i == open).tile()
-                    .alpha(if (ready) 1f else DS.State.disabled).clickable(enabled = ready && i != open) { m.open(i) },
-            ) {
-                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
-            }
+    // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
+    val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring
+    val cell: @Composable (Int) -> Unit = { i ->
+        LaunchedEffect(i) { m.load(i) }
+        val tile = m.tiles[i]
+        // A photo its roll has not measured opens nothing, and says so by its dimmed tile.
+        val ready = roll.prepared[i] && i != m.flat
+        Box(
+            Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height).selectedRound(i == open).tile()
+                .alpha(if (ready) 1f else DS.State.disabled).clickable(enabled = ready && i != open) { m.open(i) },
+        ) {
+            if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
         }
     }
+    if (vertical) LazyColumn(
+        Modifier.fillMaxHeight().width(DS.StripStyle.tile + 2 * ringRoom + 2 * DS.Space.xs),
+        state = list,
+        contentPadding = PaddingValues(horizontal = ringRoom + DS.Space.xs, vertical = DS.Space.s),
+        verticalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
+    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
+    else LazyRow(
+        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom),
+        state = list,
+        contentPadding = PaddingValues(horizontal = DS.Space.s, vertical = ringRoom),
+        horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
+    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
 }
 
 /** The film base asked: what it is for, PICK FILM BASE and Skip. */
@@ -383,12 +390,48 @@ private fun BaseBand(m: RollModel) {
     }
 }
 
+/** Every parameter at once, as the desktop's panel lays them, under its title and its close key. */
+@Composable
+private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
+    Column(modifier) {
+        Divider()
+        Row(Modifier.fillMaxWidth().padding(start = DS.SectionStyle.inset, end = DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Label(stringResource(R.string.settings), Modifier.weight(1f), role = TextRole.HEADING)
+            IconButton(Icons.cross, stringResource(R.string.close), size = ButtonSize.SMALL) { closed() }
+        }
+        Panel(m, Modifier.weight(1f))
+    }
+}
+
+/** The panel as a sheet under the photo, which stays in view; a tap on the photo closes it. */
+@Composable
+private fun PanelSheet(m: RollModel, closed: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().weight(1f - DS.DialStyle.sheetShare).pointerInput(Unit) { detectTapGestures { closed() } })
+        Surface(Modifier.fillMaxWidth().weight(DS.DialStyle.sheetShare).pointerInput(Unit) { detectTapGestures { } }, alignment = Alignment.TopStart) {
+            PanelColumn(m, Modifier.fillMaxSize(), closed)
+        }
+    }
+}
+
+/** The panel down the photo's edge on a phone on its side. */
+@Composable
+private fun Docked(m: RollModel, closed: () -> Unit) {
+    Surface(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), alignment = Alignment.TopStart) {
+        PanelColumn(m, Modifier.fillMaxSize(), closed)
+    }
+}
+
+/** The panel's blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
+internal fun ordered(m: RollModel): List<Block> {
+    val tabs = m.blocks.map { it.tab }.distinct()
+    return m.blocks.sortedBy { -tabs.indexOf(it.tab) }
+}
+
 /** The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them. */
 @Composable
 private fun Panel(m: RollModel, modifier: Modifier) {
-    val tabs = m.blocks.map { it.tab }.distinct()
-    // The engine lists the film's tab first; the colour's, the one a photo is edited in, leads here.
-    val blocks = m.blocks.sortedBy { -tabs.indexOf(it.tab) }
+    val blocks = ordered(m)
     Column(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize()) {
             items(blocks, key = { it.tab + it.name }) { block ->
@@ -470,7 +513,7 @@ private fun ink(i: Ink): Color = when (i) {
 }
 
 /** A track lit as the engine names it: Temperature blue to yellow, Tint green to magenta, a filter in its own hue. */
-private fun painted(lit: Lit): SliderFill = when (lit) {
+internal fun painted(lit: Lit): SliderFill = when (lit) {
     is Lit.Level -> SliderFill.Level
     is Lit.Ramp -> SliderFill.Ramp(ink(lit.hue))
     is Lit.Bipolar -> SliderFill.Bipolar(ink(lit.low), ink(lit.high))

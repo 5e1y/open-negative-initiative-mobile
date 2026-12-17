@@ -70,4 +70,10 @@
     <string name="export_stopped">Arrêté : %1$d écrit(s) dans</string>
     <string name="last_run_ended">Le système a arrêté ONI lors de la dernière utilisation (%1$s : %2$s, signal %3$d, %4$d Mo utilisés).</string>
     <string name="working">Travail sur la pellicule…</string>
+    <string name="settings">Réglages</string>
+    <string name="switch_on">Activé</string>
+    <string name="switch_off">Désactivé</string>
+    <string name="hint_choose">Glissez vers le haut ou le bas pour choisir un réglage</string>
+    <string name="hint_turn">Glissez de côté pour l’ajuster</string>
+    <string name="hint_more">Deux doigts : zoom · appui long : avant · double appui : 100 %</string>
 </resources>

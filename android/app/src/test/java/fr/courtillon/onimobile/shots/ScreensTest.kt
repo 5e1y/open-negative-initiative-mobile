@@ -8,6 +8,7 @@ import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.ExportSheet
 import fr.courtillon.onimobile.ui.FilmStep
+import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
@@ -88,24 +89,59 @@ class ScreensTest {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
     }
 
+    /** The gestures said over the photo, the first time it opens. */
     @Test
-    fun editorFolded() {
-        m.folded = setOf("Couleur")
-        paparazzi.snapshot("editor_folded") { Screen { EditorScreen(m) } }
+    fun editorHint() {
+        m.taught = false
+        m.waiting = null
+        paparazzi.snapshot("editor_hint") { Screen { EditorScreen(m) } }
     }
 
-    /** The colour's blocks folded, so the roll's (Filtration, the camera matrix switch, a choice) come up. */
+    /** A vertical drag held between two rows: every parameter over the dimmed photo, Contrast lit. */
     @Test
-    fun editorFilmBlocks() {
+    fun editorCarousel() {
+        val hand = Hand(m).apply {
+            listing = true
+            at = 7.2f
+        }
+        paparazzi.snapshot("editor_carousel") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A sideways drag turning Temperature: its own rail over the photo, in its hues. */
+    @Test
+    fun editorTurningSlider() {
+        m.pick("temperature")
+        val hand = Hand(m).apply {
+            turning = true
+            shown = true
+            live = 0.31f
+        }
+        paparazzi.snapshot("editor_turning_slider") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A sideways drag through a choice's options, the next one lit by a detent. */
+    @Test
+    fun editorTurningChoice() {
+        m.pick("profile")
+        val hand = Hand(m).apply {
+            turning = true
+            shown = true
+            aimed = 1
+        }
+        paparazzi.snapshot("editor_turning_choice") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** The bar's Settings key: the whole panel in a sheet under the photo. */
+    @Test
+    fun editorSheet() {
+        paparazzi.snapshot("editor_sheet") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** The sheet with the colour's blocks folded, so the roll's (Filtration, the camera matrix switch, a choice) come up. */
+    @Test
+    fun editorSheetFilmBlocks() {
         m.folded = setOf("Couleur", "Lumière")
-        paparazzi.snapshot("editor_film_blocks") { Screen { EditorScreen(m) } }
-    }
-
-    /** Every block folded but the conversion's: the camera matrix switch and a choice. */
-    @Test
-    fun editorSwitchChoice() {
-        m.folded = setOf("Couleur", "Lumière", "Filtration")
-        paparazzi.snapshot("editor_switch_choice") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m, sheet = true) } }
     }
 
     /** The photo on the engine's surface, its tile standing in: the Before badge and the zoom readout over it. */
@@ -166,5 +202,26 @@ class ScreensEnglishTest {
     fun editor() {
         val m = model(paparazzi.context, french = false)
         paparazzi.snapshot("editor_en") { Screen { EditorScreen(m) } }
+    }
+}
+
+/** The editor on a phone on its side, the strip down the photo's right edge. */
+class ScreensLandscapeTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr"))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun editor() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun sheet() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
     }
 }
