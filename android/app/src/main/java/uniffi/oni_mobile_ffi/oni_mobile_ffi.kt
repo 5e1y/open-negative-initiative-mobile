@@ -744,6 +744,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_watch(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_zoom(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_watcher_landed(
@@ -855,6 +857,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_toggle_zoom(`ptr`: Long,`x`: D
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_watch(`ptr`: Long,`watcher`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_zoom(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_init_callback_vtable_watcher(`vtable`: UniffiVTableCallbackInterfaceWatcher,
 ): Unit
 external fun ffi_oni_mobile_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1094,6 +1098,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_watch() != 35609) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_zoom() != 54921) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_constructor_core_new() != 13625) {
@@ -1794,6 +1801,11 @@ public interface CoreInterface {
      * Told each time a photo's first frame lands.
      */
     fun `watch`(`watcher`: Watcher)
+    
+    /**
+     * How the photo is shown now: fitted to the screen or not, and its scale, 1 at 100 %.
+     */
+    fun `zoom`(): Zoom
     
     companion object
 }
@@ -2535,6 +2547,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
 
     
+    /**
+     * How the photo is shown now: fitted to the screen or not, and its scale, 1 at 100 %.
+     */override fun `zoom`(): Zoom {
+            return FfiConverterTypeZoom.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_zoom(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
 
     
 
@@ -3097,6 +3125,47 @@ public object FfiConverterTypeWindow: FfiConverterRustBuffer<Window> {
             FfiConverterDouble.write(value.`y`, buf)
             FfiConverterDouble.write(value.`width`, buf)
             FfiConverterDouble.write(value.`height`, buf)
+    }
+}
+
+
+
+/**
+ * The view's zoom, as the screen's readout says it.
+ */
+data class Zoom (
+    var `fitted`: kotlin.Boolean
+    , 
+    var `scale`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeZoom: FfiConverterRustBuffer<Zoom> {
+    override fun read(buf: ByteBuffer): Zoom {
+        return Zoom(
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Zoom) = (
+            FfiConverterBoolean.allocationSize(value.`fitted`) +
+            FfiConverterDouble.allocationSize(value.`scale`)
+    )
+
+    override fun write(value: Zoom, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`fitted`, buf)
+            FfiConverterDouble.write(value.`scale`, buf)
     }
 }
 

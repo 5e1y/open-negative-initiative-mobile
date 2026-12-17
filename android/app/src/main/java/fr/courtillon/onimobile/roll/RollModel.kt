@@ -33,6 +33,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
@@ -105,6 +106,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     var comparing by mutableStateOf(false)
+    /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
+    var zoom by mutableStateOf<Zoom?>(null)
+    var zoomTold by mutableStateOf(0)
+    /** The panel's blocks folded by the hand, remembered by title as the desktop does. */
+    var folded by mutableStateOf(prefs.getStringSet("folded", emptySet())!!.toSet())
     /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
     var pictures by mutableStateOf(false)
     var picture by mutableStateOf<ImageBitmap?>(null)
@@ -252,7 +258,31 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** A pinch and a drag on the photo, in screen pixels. */
     fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float) {
-        engine?.gesture(zoom.toDouble(), x.toDouble(), y.toDouble(), dx.toDouble(), dy.toDouble())
+        val e = engine ?: return
+        e.gesture(zoom.toDouble(), x.toDouble(), y.toDouble(), dx.toDouble(), dy.toDouble())
+        if (zoom != 1f) told(e)
+    }
+
+    private fun told(e: Core) {
+        zoom = e.zoom()
+        zoomTold++
+    }
+
+    /** Whether the photo is fitted to the screen, where a sideways swipe goes to the next photo. */
+    fun fitted(): Boolean = engine?.zoom()?.fitted ?: true
+
+    /** The prepared photo `by` steps from the open one, the flat-field passed over; none past the roll's ends. */
+    fun neighbour(by: Int) {
+        val r = roll ?: return
+        val at = photo?.index?.toInt() ?: return
+        var i = at + by
+        while (i in r.photos.indices && (i == flat || !r.prepared[i])) i += by
+        if (i in r.photos.indices) open(i)
+    }
+
+    fun fold(block: String) {
+        folded = if (block in folded) folded - block else folded + block
+        prefs.edit().putStringSet("folded", folded).apply()
     }
 
     fun settle() {
@@ -260,7 +290,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleZoom(x: Float, y: Float) {
-        engine?.toggleZoom(x.toDouble(), y.toDouble())
+        val e = engine ?: return
+        e.toggleZoom(x.toDouble(), y.toDouble())
+        told(e)
     }
 
     /** A tap at `x`, `y` on the screen while the base is picked: the bare film under it, if it lies on the photo. */
@@ -369,6 +401,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val left = photo?.index?.toInt()
         picking = false
         comparing = false
+        zoom = null
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
         val p = call { it.openPhoto(index.toUInt()) }

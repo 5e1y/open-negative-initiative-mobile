@@ -1,5 +1,14 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.LaunchedEffect
+import fr.courtillon.onimobile.ds.Ground
+import fr.courtillon.onimobile.ds.Surface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -48,12 +57,12 @@ import uniffi.oni_mobile_ffi.Window
 import kotlin.math.abs
 import kotlin.math.min
 
-/** Prepare's first step, full screen: the film type, its stock and the photo taken as the roll's flat-field. */
+/** Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field. */
 @Composable
 fun FilmStep(m: RollModel) {
     val roll = m.roll ?: return
     Column(Modifier.fillMaxSize()) {
-        Label(stringResource(R.string.prepare_title), Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), role = TextRole.HEADING, wrap = true)
+        StepTitle(stringResource(R.string.prepare_title), 1)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item {
                 Section(stringResource(R.string.film_type), separated = false) {
@@ -66,22 +75,12 @@ fun FilmStep(m: RollModel) {
                 }
             }
             item {
-                Section(stringResource(R.string.flat_field)) {
-                    Choices(
-                        listOf(null to stringResource(R.string.no_flat)) + roll.photos.mapIndexed { i, name -> i to name },
-                        m.flat,
-                    ) { m.flat = it }
-                }
+                Section(stringResource(R.string.stock)) { StockPicker(m) }
             }
-            item { Section(stringResource(R.string.stock)) {} }
-            for (brand in m.brands) {
-                item { Label(brand.name, Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.s), tone = Tone.SECONDARY) }
-                items(brand.stocks) { s ->
-                    Button(
-                        s.name,
-                        Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.xxs),
-                        on = s.key == m.stock,
-                    ) { m.stock = s.key }
+            item {
+                Section(stringResource(R.string.flat_field)) {
+                    Note(stringResource(R.string.flat_note))
+                    FlatPicker(m, roll.photos.size)
                 }
             }
         }
@@ -89,6 +88,54 @@ fun FilmStep(m: RollModel) {
             Button(stringResource(R.string.back), Modifier.weight(1f)) { m.home() }
             Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
+    }
+}
+
+/** A step's title and where it stands among Prepare's two. */
+@Composable
+private fun StepTitle(title: String, step: Int) {
+    Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+        Label(stringResource(R.string.step_of, step, 2), role = TextRole.VALUE, tone = Tone.TERTIARY)
+        Label(title, role = TextRole.HEADING, wrap = true)
+    }
+}
+
+/** The stock chosen, one key; pressed, every stock under its maker's name, the chosen one lit. */
+@Composable
+private fun StockPicker(m: RollModel) {
+    var open by remember { mutableStateOf(false) }
+    val chosen = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
+    Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+        Button(chosen, Modifier.fillMaxWidth(), on = open, enabled = !m.busy) { open = !open }
+        if (open) for (brand in m.brands) {
+            Label(brand.name, Modifier.padding(top = DS.Space.s), tone = Tone.SECONDARY)
+            for (s in brand.stocks) {
+                Button(s.name, Modifier.fillMaxWidth(), on = s.key == m.stock) {
+                    m.stock = s.key
+                    open = false
+                }
+            }
+        }
+    }
+}
+
+/** The roll's photos as tiles, the flat-field ringed, a press taking another; None leaves the roll without one. */
+@Composable
+private fun FlatPicker(m: RollModel, count: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Button(stringResource(R.string.no_flat), Modifier.fillMaxWidth(), on = m.flat == null) { m.flat = null }
+        LazyRow(Modifier.fillMaxWidth().height(DS.StripStyle.height), horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap)) {
+            items(count) { i ->
+                LaunchedEffect(i) { m.load(i) }
+                val tile = m.tiles[i]
+                val ring = if (i == m.flat) Modifier.border(DS.StripStyle.ring, DS.Colour.accent) else Modifier
+                Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).clickable { m.flat = i }.then(ring)) {
+                    if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
+                }
+            }
+        }
+        m.flat?.let { Label(m.roll?.photos?.getOrNull(it) ?: "", role = TextRole.VALUE, tone = Tone.SECONDARY) }
     }
 }
 
@@ -114,7 +161,7 @@ private enum class Grip { MOVE, TL, TR, BL, BR }
 @Composable
 fun WindowStep(m: RollModel) {
     Column(Modifier.fillMaxSize()) {
-        Label(stringResource(R.string.window_title), Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), role = TextRole.HEADING, wrap = true)
+        StepTitle(stringResource(R.string.window_title), 2)
         Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
         // The picture keeps a finger's reach clear around it, so a corner on its edge is still taken whole.
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {

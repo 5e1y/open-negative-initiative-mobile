@@ -1,5 +1,20 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.delay
+import fr.courtillon.onimobile.ds.Icon
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -79,6 +94,13 @@ import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
+import kotlin.math.roundToInt
+
+/** A swipe's share of the photo's width that goes to the next photo. */
+private const val SWIPE = 0.18f
+
+/** How long the zoom's readout stays after the hand's last change. */
+private const val ZOOM_SAID_MS = 1200L
 
 /** The editor: the photo on top, the roll's strip under it, the parameters below. */
 @Composable
@@ -132,6 +154,7 @@ private fun Bar(m: RollModel, export: () -> Unit) {
 private fun Viewer(m: RollModel) {
     if (m.pictures) return Pictures(m)
     val model by rememberUpdatedState(m)
+    val haptic = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AndroidView(
             factory = { context ->
@@ -160,29 +183,42 @@ private fun Viewer(m: RollModel) {
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
-                        var moved = false
-                        var slop = 0f
+                        // Fitted, a one-finger drag has nothing to pan: sideways, it goes to the next or the last photo.
+                        val fitted = model.fitted()
+                        var (moved, pinched, slop) = Triple(false, false, 0f)
+                        var travel = Offset.Zero
                         do {
                             val event = awaitPointerEvent()
                             val zoom = event.calculateZoom()
                             val pan = event.calculatePan()
+                            travel += pan
+                            pinched = pinched || event.changes.count { it.pressed } > 1
                             if (!moved) {
                                 slop += pan.getDistance() + kotlin.math.abs(zoom - 1f) * size.width
                                 moved = slop > viewConfiguration.touchSlop
                             }
                             if (moved && (zoom != 1f || pan != Offset.Zero)) {
-                                val at = event.calculateCentroid()
-                                model.gesture(zoom, at.x, at.y, pan.x, pan.y)
+                                if (pinched || !fitted) {
+                                    val at = event.calculateCentroid()
+                                    model.gesture(zoom, at.x, at.y, pan.x, pan.y)
+                                }
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
                             }
                         } while (event.changes.any { it.pressed })
-                        if (moved) model.settle()
+                        val swiped = fitted && !pinched && kotlin.math.abs(travel.x) > size.width * SWIPE && kotlin.math.abs(travel.x) > 1.5f * kotlin.math.abs(travel.y)
+                        if (swiped && !model.picking) model.neighbour(if (travel.x < 0) 1 else -1)
+                        else if (moved && (pinched || !fitted)) model.settle()
                     }
                 }
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onDoubleTap = { at -> model.toggleZoom(at.x, at.y) },
-                        onLongPress = { if (!model.picking) model.compare(true) },
+                        onLongPress = {
+                            if (!model.picking) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                model.compare(true)
+                            }
+                        },
                         onPress = {
                             tryAwaitRelease()
                             if (model.comparing) model.compare(false)
@@ -191,7 +227,39 @@ private fun Viewer(m: RollModel) {
                     )
                 },
         )
+        if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
+        ZoomReadout(m, Modifier.align(Alignment.TopEnd))
         if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+    }
+}
+
+/** A word laid over the photo's corner, on the canvas's own dark, so it reads over any picture. */
+@Composable
+private fun Badge(text: String, modifier: Modifier = Modifier) {
+    Label(
+        text,
+        modifier
+            .padding(DS.Space.s)
+            .background(DS.Colour.canvas.copy(alpha = 0.72f), RoundedCornerShape(DS.Radius.badge))
+            .padding(horizontal = DS.Space.s, vertical = DS.Space.xxs),
+        role = TextRole.VALUE,
+        tone = Tone.SECONDARY,
+    )
+}
+
+/** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
+@Composable
+private fun ZoomReadout(m: RollModel, modifier: Modifier) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(m.zoomTold) {
+        if (m.zoomTold == 0) return@LaunchedEffect
+        shown = true
+        delay(ZOOM_SAID_MS)
+        shown = false
+    }
+    val z = m.zoom ?: return
+    AnimatedVisibility(shown, modifier, enter = fadeIn(), exit = fadeOut()) {
+        Badge(if (z.fitted) stringResource(R.string.fitted) else "${(z.scale * 100).roundToInt()} %")
     }
 }
 
@@ -279,7 +347,9 @@ private fun Strip(m: RollModel) {
             LaunchedEffect(i) { m.load(i) }
             val tile = m.tiles[i]
             val ring = if (i == open) Modifier.border(DS.StripStyle.ring, DS.Colour.accent) else Modifier
-            Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).clickable { if (i != open && roll.prepared[i]) m.open(i) }.then(ring)) {
+            // A photo its roll has not measured opens nothing, and says so by its dimmed tile.
+            val ready = roll.prepared[i] && i != m.flat
+            Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).alpha(if (ready) 1f else DS.State.disabled).clickable(enabled = ready && i != open) { m.open(i) }.then(ring)) {
                 if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
             }
@@ -307,9 +377,20 @@ private fun Panel(m: RollModel, modifier: Modifier) {
     val blocks = m.blocks.sortedBy { -tabs.indexOf(it.tab) }
     Column(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize()) {
-            items(blocks) { block ->
-                Section(block.name) {
-                    for (c in block.controls) ControlRow(m, c)
+            items(blocks, key = { it.tab + it.name }) { block ->
+                val open = block.name !in m.folded
+                Section("") {
+                    // The block's title folds it, as on the desktop: a long list keeps to the blocks a hand uses.
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = DS.Touch.target).clickable { m.fold(block.name) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
+                    ) {
+                        Label(block.name, Modifier.weight(1f), role = TextRole.SECTION)
+                        val turn by animateFloatAsState(if (open) 90f else 0f, tween(DS.Motion.quickMs.toInt()), label = "fold")
+                        Icon(Icons.chevronRight, Modifier.size(DS.Space.m).rotate(turn))
+                    }
+                    if (open) for (c in block.controls) ControlRow(m, c)
                 }
             }
             item { Box(Modifier.height(DS.Space.l)) }
@@ -319,6 +400,7 @@ private fun Panel(m: RollModel, modifier: Modifier) {
 
 @Composable
 private fun ControlRow(m: RollModel, c: Control) {
+    val haptic = LocalHapticFeedback.current
     when (c) {
         is Control.Slider -> {
             Slider(
@@ -339,6 +421,7 @@ private fun ControlRow(m: RollModel, c: Control) {
                         m.release()
                     }
                     override fun reset() {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         m.rest(c.id)
                     }
                 },

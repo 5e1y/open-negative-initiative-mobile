@@ -2,6 +2,10 @@
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
     <string name="open_roll_note">Un dossier contenant les scans d\'un rouleau : RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
+    <string name="before">Avant</string>
+    <string name="fitted">Ajusté</string>
+    <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
+    <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="rolls_opened">Rouleaux ouverts</string>
     <string name="resume">Reprendre %1$s</string>
     <string name="access_title">Accès aux photos</string>
