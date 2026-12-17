@@ -458,10 +458,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
             return@launchBusy
         }
-        // The system's own words go to the log, where a fault is read; the person is told what it means.
+        // The system's own words go to the log, which the dialog then offers; the person is told what it means.
         r.refusal?.let {
             appendLog(getApplication(), "roll unwritable: $it")
-            tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable))
+            said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable)
         }
         folder = path
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
