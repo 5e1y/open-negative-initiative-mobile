@@ -257,11 +257,12 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     fun list() {
         if (!listing) {
             at = current(all()).toFloat()
-            crossedAt = haptics.now()
-            walked = 0
             arrived = false
             haptics.tick()
         }
+        // Each drag walks anew, on a lingering column too, so a nudge after a long walk never lands.
+        crossedAt = haptics.now()
+        walked = 0
         from = at
         listing = true
         shown = false
@@ -391,7 +392,8 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                     m.aim(d.keys[next].id)
                 }
                 aimed = next
-                if (n > 1) railEnds(start, pos, n)
+                // With none pressed the walk stands before the first key, a detent either way lighting it.
+                if (n > 1) railEnds(pos, if (start < 0) 1 else start, n - 1 - start)
             }
             c is Control.Slider -> {
                 val speed = abs(dx) / ms.coerceAtLeast(1L) / density
@@ -413,7 +415,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                     haptics.tick()
                     m.choose(c.id, c.options[next].key)
                 }
-                if (c.options.size > 1) railEnds(start, pos, c.options.size)
+                if (c.options.size > 1) railEnds(pos, start, c.options.size - 1 - start)
             }
             c is Control.Switch -> {
                 val on = when {
@@ -435,10 +437,10 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         if (last > 0f && !arrived) ends.within(at, 0f, last)
     }
 
-    /** A rail of `n` steps walked from `start` by `pos` detents: its end felt half a detent past its last step. */
-    private fun railEnds(start: Int, pos: Float, n: Int) {
-        val (lo, hi) = -0.5f to n - 0.5f
-        rail.within((start + pos).coerceIn(lo, hi), lo, hi)
+    /** A rail walked `pos` detents, `back` steps behind where it started and `on` ahead: each end felt half a detent past. */
+    private fun railEnds(pos: Float, back: Int, on: Int) {
+        val (lo, hi) = -back - 0.5f to on + 0.5f
+        rail.within(pos.coerceIn(lo, hi), lo, hi)
     }
 
     fun lift() {

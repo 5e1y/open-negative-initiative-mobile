@@ -373,5 +373,5 @@ private fun Balanced(gap: androidx.compose.ui.unit.Dp, between: androidx.compose
 @Preview(widthDp = 412, heightDp = 3000, backgroundColor = 0xFF0D0D0D, showBackground = true)
 @Composable
 private fun SpecimenPreview() {
-    Surface(ground = Ground.GROUND, alignment = Alignment.TopCenter) { Specimen() }
+    ProvideHaptics { Surface(ground = Ground.GROUND, alignment = Alignment.TopCenter) { Specimen() } }
 }

@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.shots
 
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.snapshots.Snapshot
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.FakeTime
@@ -7,6 +8,10 @@ import fr.courtillon.onimobile.ds.RecordingActuator
 import fr.courtillon.onimobile.ds.Word
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.Hand
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import uniffi.oni_mobile_ffi.Control
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -110,5 +115,73 @@ class HandHapticsTest {
             hand.turn(8f * hand.density, 40, 8f * i * hand.density)
         }
         assertEquals(listOf(Word.REFUSE), heard.words)
+    }
+
+    /** A row of keys with none pressed stands before its first: a push on toward them is no edge. */
+    @Test
+    fun aPushIntoARowOfKeysWithNonePressedIsNoEdge() = alone {
+        val colour = m.blocks.first { b -> b.controls.any { it is Control.Keys && it.keys.size > 1 } }
+        val keys = colour.controls.filterIsInstance<Control.Keys>().first { it.keys.size > 1 }
+        val none = keys.copy(keys = keys.keys.map { it.copy(pressed = false) })
+        m.blocks = m.blocks.map { b -> if (b === colour) b.copy(controls = b.controls.map { if (it === keys) none else it }) else b }
+        val hand = Hand(m, recording(heard, time))
+        m.pick(keys.id)
+        hand.grab()
+        for (i in 1..4) {
+            time.advance(40)
+            hand.turn(4f * hand.density, 40, 4f * i * hand.density)
+        }
+        assertTrue(heard.words.none { it == Word.EDGE })
+        // Pushed back the other way past the first key, the rail's start is felt.
+        for (i in 1..20) {
+            time.advance(40)
+            hand.turn(-8f * hand.density, 40, (16f - 8f * i) * hand.density)
+        }
+        assertEquals(1, heard.words.count { it == Word.EDGE })
+    }
+
+    /** A column taken again while it lingers walks anew: a nudge of one row after a long walk does not land. */
+    @Test
+    fun aNudgeOnALingeringColumnDoesNotLand() = alone {
+        runTest(Frames()) {
+            val hand = Hand(m, recording(heard, time))
+            hand.scope = this
+            hand.list()
+            val row = DS.DialStyle.step.value * hand.density
+            for (i in 1..DS.HapticStyle.landRows) {
+                time.advance(250)
+                hand.walk(-i * row)
+            }
+            time.advance(250)
+            hand.chosen(0f)
+            advanceTimeBy(DS.DialStyle.lingerMs / 2)
+            assertEquals(Word.LAND, heard.words.last())
+            heard.heard.clear()
+            assertTrue(hand.hold())
+            hand.list()
+            time.advance(250)
+            hand.walk(-row)
+            time.advance(250)
+            hand.chosen(0f)
+            advanceUntilIdle()
+            assertEquals(1, heard.words.size)
+            assertTrue(Word.LAND !in heard.words)
+        }
+    }
+}
+
+/** Frames a sixtieth of a second apart, on the test's own clock. */
+private class Frames : MonotonicFrameClock {
+    private var nanos = 0L
+
+    override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+        delay(FRAME_MS)
+        nanos += FRAME_MS * NS_PER_MS
+        return onFrame(nanos)
+    }
+
+    private companion object {
+        const val FRAME_MS = 16L
+        const val NS_PER_MS = 1_000_000L
     }
 }

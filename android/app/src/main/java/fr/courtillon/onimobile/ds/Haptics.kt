@@ -153,10 +153,11 @@ class Magnet(private val grammar: Grammar) {
  * constant; silent where the system's touch feedback is off.
  */
 class ViewActuator(private val view: View) : Actuator {
-    /** The phone's motor, none where it has no vibrator: asked once, its primitives cached as they are first asked. */
-    private val motor: Vibrator? =
+    /** The phone's motor, none where it has no vibrator: asked at the first word, never in a preview, its primitives cached. */
+    private val motor: Vibrator? by lazy {
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) view.context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         else @Suppress("DEPRECATION") view.context.getSystemService(Vibrator::class.java))?.takeIf { it.hasVibrator() }
+    }
     private val supported = HashMap<Int, Boolean>()
 
     private class Step(val primitive: Int, val scale: Float, val lagMs: Int = 0)
