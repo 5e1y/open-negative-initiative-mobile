@@ -298,7 +298,7 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
 fun done() = Dispatchers.resetMain()
 
 /** The export sheet's states. */
-fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, stage = Stage.RENDERING)
+fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING)
 
 fun exportedRoll() = Exported(
     folder = "/storage/emulated/0/DCIM/2024-11 Portra 400/exports",

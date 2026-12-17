@@ -256,6 +256,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
         }
 
+        override fun presented(width: UInt, height: UInt) = Unit
+
         override fun displayed(at: Displayed) {
             viewModelScope.launch(Dispatchers.Main) { this@RollModel.displayed = at }
         }
@@ -698,7 +700,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun compare(on: Boolean) {
         comparing = on
-        if (!pictures) engine?.compare(on)
+        if (!pictures) engine?.compare(if (on) 1.0 else 0.0)
         else if (on && before == null) viewModelScope.launch { before = call { it.render(SHARP.toUInt(), true) }?.image() }
     }
 

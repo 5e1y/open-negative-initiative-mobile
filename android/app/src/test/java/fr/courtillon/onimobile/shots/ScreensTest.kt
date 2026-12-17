@@ -229,7 +229,7 @@ private fun underWay(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     step = Step.PREPARING
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
     for (i in 0 until 9) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
-    progress = Progress(9u, 24u, true, Stage.WAITING)
+    progress = Progress(9u, 24u, true, true, Stage.WAITING)
 }
 
 /** Prepare as its last photo lands, the film run out to the flat-field's frame. */
@@ -237,7 +237,7 @@ private fun nearlyDone(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     step = Step.PREPARING
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 41_000
     for (i in 0 until 23) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
-    progress = Progress(23u, 23u, true, Stage.WAITING)
+    progress = Progress(23u, 23u, true, true, Stage.WAITING)
 }
 
 /** The guard's failing twins: states it must refuse, rendered but kept from the report. */
