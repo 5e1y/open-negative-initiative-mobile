@@ -15,12 +15,17 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.util.Locale
 import java.util.concurrent.Executors
+import android.view.Surface
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
@@ -35,9 +40,6 @@ import uniffi.oni_mobile_ffi.Window
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
 enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
 
-/** The side the open photo renders at: a finger's drag on a lighter one, the rest on the sharp one. */
-private const val SHARP = 2400
-private const val LIGHT = 1200
 private const val TILE = 256
 
 fun Picture.bitmap(): ImageBitmap {
@@ -47,8 +49,9 @@ fun Picture.bitmap(): ImageBitmap {
 }
 
 /**
- * The roll open on the phone: the engine behind one thread for the photo's edits and renders, another for the
- * strip's tiles, so a tile never waits behind a render. Every value the screens show is read back from the engine.
+ * The roll open on the phone: the engine behind one thread for the photo's edits, another for the strip's tiles; the
+ * photo itself the engine draws straight on the screen's surface, on its own thread. Every value the screens show is
+ * read back from the engine.
  */
 class RollModel(app: Application) : AndroidViewModel(app) {
     private val work = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
@@ -74,30 +77,61 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     var photo by mutableStateOf<Photo?>(null)
     var blocks by mutableStateOf(listOf<Block>())
-    var picture by mutableStateOf<ImageBitmap?>(null)
-    var before by mutableStateOf<ImageBitmap?>(null)
+    /** The photo whose first frame the screen still waits for, its tile standing in for it. */
+    var waiting by mutableStateOf<Int?>(null)
     var comparing by mutableStateOf(false)
     var picking by mutableStateOf(false)
     var exporting by mutableStateOf(false)
 
-    private val renders = Channel<Int>(Channel.CONFLATED)
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
 
     init {
         viewModelScope.launch {
-            for (side in renders) call { it.render(side.toUInt(), false) }?.let { picture = it.bitmap() }
-        }
-        viewModelScope.launch {
-            for ((id, at) in slides) {
-                call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
-                renders.trySend(LIGHT)
-            }
+            for ((id, at) in slides) call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
         }
     }
 
     private fun core(): Core = engine ?: run {
         val app = getApplication<Application>()
-        Core(File(app.filesDir, "support").path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also { engine = it }
+        Core(File(app.filesDir, "support").path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
+            it.watch(object : Watcher {
+                override fun landed(photo: UInt) {
+                    viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
+                }
+            })
+            engine = it
+        }
+    }
+
+    /** The screen's surface drawn on from now, `width` by `height` pixels. */
+    fun attach(surface: Surface, width: Int, height: Int) {
+        val e = engine ?: return
+        runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure { said = it.message }
+    }
+
+    /** The surface let go before it is destroyed. */
+    fun detach() {
+        engine?.detach()
+    }
+
+    /** A pinch and a drag on the photo, in screen pixels. */
+    fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float) {
+        engine?.gesture(zoom.toDouble(), x.toDouble(), y.toDouble(), dx.toDouble(), dy.toDouble())
+    }
+
+    fun settle() {
+        engine?.settle()
+    }
+
+    fun toggleZoom(x: Float, y: Float) {
+        engine?.toggleZoom(x.toDouble(), y.toDouble())
+    }
+
+    /** A tap at `x`, `y` on the screen while the base is picked: the bare film under it, if it lies on the photo. */
+    fun tapped(x: Float, y: Float) {
+        if (!picking) return
+        val at = engine?.onPhoto(x.toDouble(), y.toDouble()) ?: return
+        pickAt(at[0], at[1])
     }
 
     /** `f` on the engine's thread; what it refused is said on the screen and answers null. */
@@ -121,10 +155,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         tiles.clear()
         roll = r
         photo = null
-        picture = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
-        val waiting = r.prepared.withIndex().any { (i, p) -> !p && i != flat }
-        if (waiting) startPrepare() else open(firstPhoto())
+        val ready = r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
+        if (ready == null) startPrepare() else open(ready)
     }
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
@@ -190,29 +223,31 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun open(index: Int) = viewModelScope.launch {
         val left = photo?.index?.toInt()
         picking = false
-        before = null
-        val p = call { it.openPhoto(index.toUInt()) } ?: return@launch
+        comparing = false
+        waiting = index
+        val p = call { it.openPhoto(index.toUInt()) }
+        if (p == null) {
+            waiting = null
+            return@launch
+        }
         photo = p
         step = Step.EDITOR
         blocks = call { it.panel() } ?: listOf()
-        picture = null
-        renders.trySend(SHARP)
         if (left != null && left != index) tile(left, true)
     }
 
-    /** Tile `i` of the strip, drawn once, again when `fresh` says its photo changed. */
+    /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
         if (!fresh && tiles.containsKey(i)) return
         viewModelScope.launch {
+            snapshotFlow { waiting }.first { it == null }
             call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.let { tiles[i] = it.bitmap() }
         }
     }
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
-        before = null
         blocks = call { f(it); it.panel() } ?: return@launch
         photo = call { it.photo() } ?: photo
-        renders.trySend(SHARP)
     }
 
     fun slide(id: String, at: Float) {
@@ -250,9 +285,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun compare(on: Boolean) {
         comparing = on
-        if (on && before == null) viewModelScope.launch {
-            before = call { it.render(SHARP.toUInt(), true) }?.bitmap()
-        }
+        engine?.compare(on)
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */

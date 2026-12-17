@@ -15,6 +15,8 @@
     <string name="flat_field">Flat-field</string>
     <string name="no_flat">None</string>
     <string name="next">Next</string>
+    <string name="previous_frame">Previous Frame</string>
+    <string name="next_frame">Next Frame</string>
     <string name="back">Back</string>
     <string name="window_title">Measuring Window</string>
     <string name="window_note">Lay the window over the image alone, inside the frame\'s edges: every photo of the roll is measured inside it.</string>

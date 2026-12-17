@@ -69,7 +69,7 @@ interface SliderHand {
 }
 
 /**
- * `DSSlider`: the label and its readout, then a track whose whole row grabs. A drag moves the knob
+ * `DSSlider`: the label and its readout, then a track; label and track alike grab. A drag moves the knob
  * by the finger's travel from where it stood, never jumping to the touch; a double tap resets it.
  */
 @Composable
@@ -92,6 +92,9 @@ fun Slider(
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     val grow by animateFloatAsState(if (held) DS.SliderStyle.knobGrow else 1f, tween(DS.Motion.quickMs.toInt()), label = "grow")
 
+    val knobWidth = DS.SliderStyle.knobWidth * DS.SliderStyle.knobTouch
+    val knobHeight = DS.SliderStyle.knobHeight * DS.SliderStyle.knobTouch
+
     Column(
         modifier
             .alpha(if (enabled) 1f else DS.State.disabled)
@@ -106,10 +109,48 @@ fun Slider(
                         true
                     }
                 }
+            }
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                awaitEachGesture {
+                    // The label grabs as the track does, so the thumb need not find the rail; the travel is the rail's.
+                    val travel = (size.width - knobWidth.toPx()).coerceAtLeast(1f)
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (down.uptimeMillis - lastTap <= doubleTap) {
+                        lastTap = 0L
+                        down.consume()
+                        owner.reset()
+                        waitForUpOrCancellation()
+                        return@awaitEachGesture
+                    }
+                    val start = resting
+                    var dx = 0f
+                    val grabbed = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                        change.consume()
+                        dx = over
+                    }
+                    if (grabbed == null) {
+                        // A tap, maybe a double tap's first; a vertical swipe is the page's scroll.
+                        val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                        if (up != null && up.changedToUpIgnoreConsumed() && !up.isConsumed) lastTap = up.uptimeMillis
+                        return@awaitEachGesture
+                    }
+                    held = true
+                    dragged = (start + dx / travel).coerceIn(0f, 1f)
+                    owner.slide(dragged)
+                    horizontalDrag(grabbed.id) { change ->
+                        dx += change.positionChange().x
+                        change.consume()
+                        dragged = (start + dx / travel).coerceIn(0f, 1f)
+                        owner.slide(dragged)
+                    }
+                    held = false
+                    owner.release()
+                }
             },
         verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f))
             Label(readout, role = TextRole.VALUE, tone = Tone.SECONDARY)
         }
@@ -117,53 +158,16 @@ fun Slider(
             Modifier
                 .fillMaxWidth()
                 .height(DS.SliderStyle.row)
-                .padding(horizontal = DS.SliderStyle.knobWidth / 2)
-                .pointerInput(enabled) {
-                    if (!enabled) return@pointerInput
-                    awaitEachGesture {
-                        val travel = size.width.toFloat().coerceAtLeast(1f)
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        if (down.uptimeMillis - lastTap <= doubleTap) {
-                            lastTap = 0L
-                            down.consume()
-                            owner.reset()
-                            waitForUpOrCancellation()
-                            return@awaitEachGesture
-                        }
-                        val start = resting
-                        var dx = 0f
-                        val grabbed = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                            change.consume()
-                            dx = over
-                        }
-                        if (grabbed == null) {
-                            // A tap, maybe a double tap's first; a vertical swipe is the page's scroll.
-                            val up = currentEvent.changes.firstOrNull { it.id == down.id }
-                            if (up != null && up.changedToUpIgnoreConsumed() && !up.isConsumed) lastTap = up.uptimeMillis
-                            return@awaitEachGesture
-                        }
-                        held = true
-                        dragged = (start + dx / travel).coerceIn(0f, 1f)
-                        owner.slide(dragged)
-                        horizontalDrag(grabbed.id) { change ->
-                            dx += change.positionChange().x
-                            change.consume()
-                            dragged = (start + dx / travel).coerceIn(0f, 1f)
-                            owner.slide(dragged)
-                        }
-                        held = false
-                        owner.release()
-                    }
-                },
+                .padding(horizontal = knobWidth / 2),
             contentAlignment = Alignment.CenterStart,
         ) {
             val travel = maxWidth
-            val half = DS.SliderStyle.knobWidth / 2
+            val half = knobWidth / 2
             // Drawn past the travel by the knob's half-width at both ends, filled up to the value.
             Box(
                 Modifier
                     .offset(x = -half)
-                    .requiredWidth(travel + DS.SliderStyle.knobWidth)
+                    .requiredWidth(travel + knobWidth)
                     .height(DS.SliderStyle.track)
                     .clip(RoundedCornerShape(DS.SliderStyle.trackRadius))
                     .background(rail(fill)),
@@ -174,9 +178,9 @@ fun Slider(
             }
             Box(
                 Modifier
-                    .offset(x = travel * at - DS.SliderStyle.knobWidth * grow / 2)
-                    .requiredWidth(DS.SliderStyle.knobWidth * grow)
-                    .requiredHeight(DS.SliderStyle.knobHeight * grow)
+                    .offset(x = travel * at - knobWidth * grow / 2)
+                    .requiredWidth(knobWidth * grow)
+                    .requiredHeight(knobHeight * grow)
                     .clip(RoundedCornerShape(DS.SliderStyle.knobRadius))
                     .background(knobFace(knob))
                     .border(DS.Stroke.line, DS.SliderStyle.knobEdge, RoundedCornerShape(DS.SliderStyle.knobRadius)),

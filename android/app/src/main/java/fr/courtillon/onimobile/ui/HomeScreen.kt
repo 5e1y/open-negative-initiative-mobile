@@ -24,7 +24,7 @@ import java.io.File
 @Composable
 fun HomeScreen(m: RollModel, pick: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(DS.Space.l),
+        Modifier.fillMaxSize().padding(horizontal = DS.Touch.edge, vertical = DS.Space.l),
         verticalArrangement = Arrangement.spacedBy(DS.Space.m, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

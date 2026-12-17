@@ -71,7 +71,7 @@ fun Button(
     val fill by animateColorAsState(buttonFill(kind, on, enabled && pressed), tween(DS.Motion.quickMs.toInt()), label = "fill")
     val height = if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
     val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
-    val glyph = if (small) DS.ButtonStyle.smallIcon else DS.ButtonStyle.icon
+    val glyph = if (small && text.isNotEmpty()) DS.ButtonStyle.smallIcon else DS.ButtonStyle.icon
     val tone = buttonInk(kind, on)
     Box(
         modifier
@@ -106,6 +106,14 @@ fun Button(
 
 /** A square key holding one glyph; its `help` is its name. */
 @Composable
-fun IconButton(icon: ImageVector, help: String, modifier: Modifier = Modifier, enabled: Boolean = true, clicked: () -> Unit) {
-    Button("", modifier.width(DS.ButtonStyle.height), icon = icon, help = help, enabled = enabled, clicked = clicked)
+fun IconButton(
+    icon: ImageVector,
+    help: String,
+    modifier: Modifier = Modifier,
+    size: ButtonSize = ButtonSize.REGULAR,
+    enabled: Boolean = true,
+    clicked: () -> Unit,
+) {
+    val side = if (size == ButtonSize.SMALL) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
+    Button("", modifier.width(side), icon = icon, help = help, size = size, enabled = enabled, clicked = clicked)
 }

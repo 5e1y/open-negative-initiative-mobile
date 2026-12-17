@@ -6,9 +6,11 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
+import kotlin.math.roundToInt
 
 /**
  * The desktop's `ui/ds/theme.slint`, group for group: what each value is for, bound to the generated
@@ -63,6 +65,16 @@ object DS {
         val l = Tokens.Space.lg
     }
 
+    /** The phone's own measures: the desktop's are a pointer's, these a thumb's. */
+    object Touch {
+        /** Android's least touch target. */
+        val target = 48.dp
+        /** The margin a screen keeps from the phone's sides. */
+        val edge = Space.m
+        /** How far from a corner a finger still takes it. */
+        val reach = target
+    }
+
     /** The four radii `DSShape.rounded` allows, by what they round. */
     object Radius {
         val track = Tokens.Radius.track
@@ -89,12 +101,15 @@ object DS {
         val brandFamily = FontFamily(Font(R.font.enriqueta))
         val regular = FontWeight(Tokens.Typo.labelWeight)
         val strong = FontWeight.SemiBold
-        val label = Tokens.Typo.labelSize.value.sp
-        val value = Tokens.Typo.valueSize.value.sp
-        val chip = Tokens.Typo.chipSize.value.sp
-        val title = Tokens.Typo.titleSize.value.sp
-        val section = Tokens.Typo.sectionSize.value.sp
+        val label = phone(Tokens.Typo.labelSize)
+        val value = phone(Tokens.Typo.valueSize)
+        val chip = phone(Tokens.Typo.chipSize)
+        val title = phone(Tokens.Typo.titleSize)
+        val section = phone(Tokens.Typo.sectionSize)
         val heading = Tokens.Typo.boxTitleSize.value.sp
+
+        /** A desktop size read at a phone's distance: a quarter larger, never under the body's 15 points. */
+        private fun phone(size: Dp) = maxOf(size.value * 1.25f, 15f).roundToInt().sp
     }
 
     /** Opacities of a state, never of a colour. */
@@ -110,31 +125,33 @@ object DS {
     }
 
     object ButtonStyle {
-        val height = Tokens.Control.fieldHeight
-        val smallHeight = Tokens.Control.iconButtonSize
+        val height = Touch.target + Space.xs
+        val smallHeight = Touch.target
         val radius = Radius.badge
-        val smallRadius = Radius.track
+        val smallRadius = Radius.badge
         val padding = Space.m
-        val smallPadding = Space.s
-        val groupGap = Space.xxs
+        val smallPadding = Space.s + Space.xs
+        val groupGap = Space.xs
         /** `KeycapPlate`'s socket: the keys sit flush on it, a hairline showing between them. */
         val socket = Tokens.Palette.tile
         val plateInset = Stroke.hairline
-        val icon = Tokens.Control.iconSize
-        val smallIcon = Tokens.Control.toggleGlyph
+        val icon = Tokens.Control.iconSize * 1.5f
+        val smallIcon = Tokens.Control.iconSize * 1.25f
         val label = Type.chip
         val weight = Type.strong
         val tracking = Stroke.hairline.value.sp
-        val lamp = Tokens.Control.lampSize
+        val lamp = Space.s
     }
 
     object SliderStyle {
-        val row = Tokens.Control.handleLength
-        val track = Tokens.Control.trackHeight
-        val trackRadius = Radius.track
+        val row = Touch.target
+        val track = Tokens.Control.trackHeight + Stroke.emphasis
+        val trackRadius = Radius.badge
         val knobWidth = Tokens.Control.handleThickness
         val knobHeight = Tokens.Control.handleLength
         val knobRadius = Radius.badge
+        /** The desktop's handle at a finger's size, 28 by 40 points at rest. */
+        const val knobTouch = 7f / 6f
         const val knobGrow = Tokens.Control.knobGrow
         val grip = Tokens.Control.knobLine.dp
         val gripGap = Tokens.Control.knobLineGap.dp
@@ -143,14 +160,14 @@ object DS {
         val gripInk = Colour.inkSecondary
         const val rampStart = 0.45f
         const val rampEnd = 0.9f
-        val labelGap = Space.xs
+        val labelGap = Space.xxs
     }
 
     object SectionStyle {
-        val inset = Space.m
-        val before = Space.l
+        val inset = Touch.edge
+        val before = Space.m
         val after = Space.l
-        val gap = Space.s
+        val gap = Space.s + Space.xs
     }
 
     object TabsStyle {
@@ -161,15 +178,32 @@ object DS {
     }
 
     object FieldStyle {
-        val height = Tokens.Control.fieldHeight
+        val height = Touch.target
         val radius = ButtonStyle.radius
-        val padding = Space.s
+        val padding = Space.s + Space.xs
     }
 
     object SheetStyle {
         val radius = Radius.card
         val padding = Space.l
         val gap = Space.m
+    }
+
+    /** The roll's strip under the photo: tiles a thumb picks, the open one ringed. */
+    object StripStyle {
+        val height = 76.dp
+        val tile = 104.dp
+        val gap = Space.xs
+        val ring = Stroke.emphasis + Stroke.line
+    }
+
+    /** Prepare's measuring window: its corners drawn as brackets a finger finds. */
+    object WindowStyle {
+        val corner = Space.l
+        val cornerStroke = Space.xs
+        val edge = Stroke.emphasis
+        /** The frame around the window, dimmed so the window reads. */
+        const val shade = 0.55f
     }
 
     object ProgressStyle {

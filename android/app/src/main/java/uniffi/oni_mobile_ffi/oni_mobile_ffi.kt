@@ -613,6 +613,28 @@ internal open class UniffiForeignFutureResultVoid(
 internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
     fun callback(`callbackData`: Long,`result`: UniffiForeignFutureResultVoid.UniffiByValue,)
 }
+internal interface UniffiCallbackInterfaceWatcherMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`photo`: Int,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "landed")
+internal open class UniffiVTableCallbackInterfaceWatcher(
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+    @JvmField internal var `landed`: UniffiCallbackInterfaceWatcherMethod0? = null,
+) : Structure() {
+    class UniffiByValue(
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+        `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+        `landed`: UniffiCallbackInterfaceWatcherMethod0? = null,
+    ): UniffiVTableCallbackInterfaceWatcher(`uniffiFree`,`uniffiClone`,`landed`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceWatcher) {
+        `uniffiFree` = other.`uniffiFree`
+        `uniffiClone` = other.`uniffiClone`
+        `landed` = other.`landed`
+    }
+
+}
 
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
@@ -694,7 +716,25 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_thumbnail(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_attach(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_compare(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_detach(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_gesture(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_settle(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_watch(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_landed(
     ): Int
     external fun ffi_oni_mobile_ffi_uniffi_contract_version(
     ): Int
@@ -712,6 +752,7 @@ internal object UniffiLib {
 
     init {
         Native.register(UniffiLib::class.java, findLibraryName(componentName = "oni_mobile_ffi"))
+        uniffiCallbackInterfaceWatcher.register(this)
         
     }
     external fun uniffi_oni_mobile_ffi_fn_clone_core(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -778,6 +819,24 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_stocks(`ptr`: Long,`film`: Rus
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_thumbnail(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_attach(`ptr`: Long,`window`: Long,`width`: Int,`height`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_compare(`ptr`: Long,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_detach(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_gesture(`ptr`: Long,`zoom`: Double,`x`: Double,`y`: Double,`dx`: Double,`dy`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_on_photo(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_settle(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_toggle_zoom(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_watch(`ptr`: Long,`watcher`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_init_callback_vtable_watcher(`vtable`: UniffiVTableCallbackInterfaceWatcher,
+): Unit
 external fun ffi_oni_mobile_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun ffi_oni_mobile_ffi_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -984,7 +1043,34 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_thumbnail() != 45696) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_attach() != 49534) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_compare() != 2179) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_detach() != 19968) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_gesture() != 54118) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_on_photo() != 17587) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_settle() != 63438) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom() != 28394) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_watch() != 35609) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_constructor_core_new() != 13625) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_landed() != 29301) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1078,7 +1164,38 @@ object UniffiWithHandle
  *
  * @suppress
  * */
-object NoHandle
+object NoHandle// Magic number for the Rust proxy to call using the same mechanism as every other method,
+// to free the callback once it's dropped by Rust.
+internal const val IDX_CALLBACK_FREE = 0
+// Callback return codes
+internal const val UNIFFI_CALLBACK_SUCCESS = 0
+internal const val UNIFFI_CALLBACK_ERROR = 1
+internal const val UNIFFI_CALLBACK_UNEXPECTED_ERROR = 2
+
+/**
+ * @suppress
+ */
+public abstract class FfiConverterCallbackInterface<CallbackInterface: Any>: FfiConverter<CallbackInterface, Long> {
+    internal val handleMap = UniffiHandleMap<CallbackInterface>()
+
+    internal fun drop(handle: Long) {
+        handleMap.remove(handle)
+    }
+
+    override fun lift(value: Long): CallbackInterface {
+        return handleMap.get(value)
+    }
+
+    override fun read(buf: ByteBuffer) = lift(buf.getLong())
+
+    override fun lower(value: CallbackInterface) = handleMap.insert(value)
+
+    override fun allocationSize(value: CallbackInterface) = 8UL
+
+    override fun write(value: CallbackInterface, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
 /**
  * The cleaner interface for Object finalization code to run.
  * This is the entry point to any implementation that we're using.
@@ -1187,6 +1304,29 @@ public object FfiConverterInt: FfiConverter<Int, Int> {
 
     override fun write(value: Int, buf: ByteBuffer) {
         buf.putInt(value)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterULong: FfiConverter<ULong, Long> {
+    override fun lift(value: Long): ULong {
+        return value.toULong()
+    }
+
+    override fun read(buf: ByteBuffer): ULong {
+        return lift(buf.getLong())
+    }
+
+    override fun lower(value: ULong): Long {
+        return value.toLong()
+    }
+
+    override fun allocationSize(value: ULong) = 8UL
+
+    override fun write(value: ULong, buf: ByteBuffer) {
+        buf.putLong(value.toLong())
     }
 }
 
@@ -1567,6 +1707,47 @@ public interface CoreInterface {
      * Photo `index` of the strip, `side` on its long side: as developed once prepared, else as its file holds it.
      */
     fun `thumbnail`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture
+    
+    /**
+     * Draws from now on `window`, a reference from `Native.window` the screen keeps, `width` by `height` pixels.
+     */
+    fun `attach`(`window`: kotlin.ULong, `width`: kotlin.UInt, `height`: kotlin.UInt)
+    
+    /**
+     * While a finger holds the photo, its reference before any edit in its place.
+     */
+    fun `compare`(`on`: kotlin.Boolean)
+    
+    /**
+     * The window let go, before its surface is destroyed.
+     */
+    fun `detach`()
+    
+    /**
+     * A pinch of `zoom` about `x`, `y` and a drag of `dx`, `dy`, in screen pixels, rendered lighter until `settle`;
+     * never smaller than fitted.
+     */
+    fun `gesture`(`zoom`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `dx`: kotlin.Double, `dy`: kotlin.Double)
+    
+    /**
+     * Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
+     */
+    fun `onPhoto`(`x`: kotlin.Double, `y`: kotlin.Double): List<kotlin.Double>?
+    
+    /**
+     * The finger lifted: the view rendered sharp.
+     */
+    fun `settle`()
+    
+    /**
+     * A double tap: from fitted to 100 % about the tap, else fitted again.
+     */
+    fun `toggleZoom`(`x`: kotlin.Double, `y`: kotlin.Double)
+    
+    /**
+     * Told each time a photo's first frame lands.
+     */
+    fun `watch`(`watcher`: Watcher)
     
     companion object
 }
@@ -2137,6 +2318,129 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * Draws from now on `window`, a reference from `Native.window` the screen keeps, `width` by `height` pixels.
+     */
+    @Throws(OniException::class)override fun `attach`(`window`: kotlin.ULong, `width`: kotlin.UInt, `height`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_attach(
+        it,
+        FfiConverterULong.lower(`window`),FfiConverterUInt.lower(`width`),FfiConverterUInt.lower(`height`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * While a finger holds the photo, its reference before any edit in its place.
+     */override fun `compare`(`on`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_compare(
+        it,
+        FfiConverterBoolean.lower(`on`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The window let go, before its surface is destroyed.
+     */override fun `detach`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_detach(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * A pinch of `zoom` about `x`, `y` and a drag of `dx`, `dy`, in screen pixels, rendered lighter until `settle`;
+     * never smaller than fitted.
+     */override fun `gesture`(`zoom`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `dx`: kotlin.Double, `dy`: kotlin.Double)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_gesture(
+        it,
+        FfiConverterDouble.lower(`zoom`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`dx`),FfiConverterDouble.lower(`dy`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
+     */override fun `onPhoto`(`x`: kotlin.Double, `y`: kotlin.Double): List<kotlin.Double>? {
+            return FfiConverterOptionalSequenceDouble.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_on_photo(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The finger lifted: the view rendered sharp.
+     */override fun `settle`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_settle(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * A double tap: from fitted to 100 % about the tap, else fitted again.
+     */override fun `toggleZoom`(`x`: kotlin.Double, `y`: kotlin.Double)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_toggle_zoom(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Told each time a photo's first frame lands.
+     */override fun `watch`(`watcher`: Watcher)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_watch(
+        it,
+        FfiConverterTypeWatcher.lower(`watcher`),_status)
+}
+    }
+    
     
 
     
@@ -2933,6 +3237,69 @@ public object FfiConverterTypeOniError : FfiConverterRustBuffer<OniException> {
 
 
 
+
+/**
+ * Told when a photo's first frame lands, so the screen lifts what stood in for it.
+ */
+public interface Watcher {
+    
+    fun `landed`(`photo`: kotlin.UInt)
+    
+    companion object
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceWatcher {
+    internal object `landed`: UniffiCallbackInterfaceWatcherMethod0 {
+        override fun callback(`uniffiHandle`: Long,`photo`: Int,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeWatcher.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`landed`(
+                    FfiConverterUInt.lift(`photo`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeWatcher.handleMap.remove(handle)
+        }
+    }
+
+    internal object uniffiClone: UniffiCallbackInterfaceClone {
+        override fun callback(handle: Long): Long {
+            return FfiConverterTypeWatcher.handleMap.clone(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceWatcher.UniffiByValue(
+        uniffiFree,
+        uniffiClone,
+        `landed`,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_oni_mobile_ffi_fn_init_callback_vtable_watcher(vtable)
+    }
+}
+
+/**
+ * The ffiConverter which transforms the Callbacks in to handles to pass to Rust.
+ *
+ * @suppress
+ */
+public object FfiConverterTypeWatcher: FfiConverterCallbackInterface<Watcher>()
+
+
+
+
 /**
  * @suppress
  */
@@ -3000,6 +3367,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalSequenceDouble: FfiConverterRustBuffer<List<kotlin.Double>?> {
+    override fun read(buf: ByteBuffer): List<kotlin.Double>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceDouble.read(buf)
+    }
+
+    override fun allocationSize(value: List<kotlin.Double>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceDouble.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<kotlin.Double>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceDouble.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>> {
     override fun read(buf: ByteBuffer): List<kotlin.UInt> {
         val len = buf.getInt()
@@ -3046,6 +3445,34 @@ public object FfiConverterSequenceFloat: FfiConverterRustBuffer<List<kotlin.Floa
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterFloat.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceDouble: FfiConverterRustBuffer<List<kotlin.Double>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Double> {
+        val len = buf.getInt()
+        return List<kotlin.Double>(len) {
+            FfiConverterDouble.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Double>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterDouble.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Double>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterDouble.write(it, buf)
         }
     }
 }

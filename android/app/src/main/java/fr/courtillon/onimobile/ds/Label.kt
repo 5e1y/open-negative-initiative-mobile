@@ -27,7 +27,7 @@ fun ink(tone: Tone): Color = when (tone) {
 fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = false): TextStyle = TextStyle(
     color = ink(tone),
     fontFamily = if (role == TextRole.HEADING) DS.Type.brandFamily else DS.Type.family,
-    fontWeight = if (role == TextRole.BUTTON) DS.Type.strong else DS.Type.regular,
+    fontWeight = if (role == TextRole.BUTTON || role == TextRole.SECTION) DS.Type.strong else DS.Type.regular,
     fontSize = when (role) {
         TextRole.VALUE -> DS.Type.value
         TextRole.CAPTION, TextRole.BUTTON -> DS.Type.chip
