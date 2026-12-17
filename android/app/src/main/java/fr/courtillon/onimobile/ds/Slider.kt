@@ -36,7 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -67,6 +67,8 @@ enum class Knob { GREY, WHITE, BLACK }
 
 /** What a hand does to a slider; the owner holds the value and writes the readout. */
 interface SliderHand {
+    /** The hand on the knob, once as a drag begins, before its first `slide`. */
+    fun grab()
     /** The knob at `position` on the track, 0 to 1, at every move of a held drag. */
     fun slide(position: Float)
     /** The hand off the knob. */
@@ -98,12 +100,13 @@ fun Slider(
     var held by remember { mutableStateOf(false) }
     var dragged by remember { mutableFloatStateOf(0f) }
     var lastTap by remember { mutableLongStateOf(0L) }
-    val at = (if (held) dragged else fraction).coerceIn(0f, 1f)
     val resting by rememberUpdatedState(fraction)
+    // Read where it is drawn, so a drag or the well deepening redraws the rail and not the whole row.
+    val at = { (if (held) dragged else resting).coerceIn(0f, 1f) }
     val owner by rememberUpdatedState(hand)
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
-    val deep by animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
+    val deep = animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
     val knobWidth = DS.SliderStyle.knobWidth
 
     Column(
@@ -112,9 +115,10 @@ fun Slider(
             .semantics {
                 contentDescription = label
                 stateDescription = readout
-                progressBarRangeInfo = ProgressBarRangeInfo(at, 0f..1f)
+                progressBarRangeInfo = ProgressBarRangeInfo(at(), 0f..1f)
                 if (enabled) {
                     setProgress { target ->
+                        owner.grab()
                         owner.slide(target.coerceIn(0f, 1f))
                         owner.release()
                         true
@@ -148,15 +152,20 @@ fun Slider(
                     }
                     held = true
                     dragged = (start + dx / travel).coerceIn(0f, 1f)
-                    owner.slide(dragged)
-                    horizontalDrag(grabbed.id) { change ->
-                        dx += change.positionChange().x
-                        change.consume()
-                        dragged = (start + dx / travel).coerceIn(0f, 1f)
+                    owner.grab()
+                    // A drag cut off (the row scrolled away, the screen left) still lets the hand go.
+                    try {
                         owner.slide(dragged)
+                        horizontalDrag(grabbed.id) { change ->
+                            dx += change.positionChange().x
+                            change.consume()
+                            dragged = (start + dx / travel).coerceIn(0f, 1f)
+                            owner.slide(dragged)
+                        }
+                    } finally {
+                        held = false
+                        owner.release()
                     }
-                    held = false
-                    owner.release()
                 }
             },
         verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap),
@@ -170,9 +179,13 @@ fun Slider(
             Modifier
                 .fillMaxWidth()
                 .height(DS.SliderStyle.row)
-                .drawBehind {
-                    drawRail(fill, at, rest, notches, deep, knobWidth.toPx())
-                    drawKnob(albedo, at, deep, knobWidth.toPx())
+                .drawWithCache {
+                    val inks = RailInks(fill, size, DS.SliderStyle.track.toPx(), 1.dp.toPx() * 2)
+                    onDrawBehind {
+                        val now = at()
+                        drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx())
+                        drawKnob(albedo, now, deep.value, knobWidth.toPx())
+                    }
                 },
         )
     }
@@ -181,22 +194,28 @@ fun Slider(
 /** The relief's share `deep` of the way from rest to under the finger. */
 private fun relief(deep: Float) = DS.State.relief + (1f - DS.State.relief) * deep
 
-/** `rail::well` and `rail::lit`: the lip, the ground, the stretch lit up to the knob, the shade under the top, the ticks. */
-private fun DrawScope.drawRail(fill: SliderFill, at: Float, rest: Float?, notches: List<Float>, deep: Float, knob: Float) {
-    val thick = DS.SliderStyle.track.toPx()
+/** The rail's gradients that hang on its size alone, made once for it rather than at every frame drawn. */
+private class RailInks(fill: SliderFill, size: Size, thick: Float, val rise: Float) {
     val top = (size.height - thick) / 2
-    val round = CornerRadius(thick / 2)
-    val lip = 1.dp.toPx() * 2
-    drawRoundRect(
-        Brush.verticalGradient(thick / (thick + lip) to DS.SliderStyle.lip, 1f to Studio.Sliders.wellLip.second, startY = top, endY = top + thick + lip),
-        Offset(0f, top), Size(size.width, thick + lip), CornerRadius(thick / 2 + 1),
+    val lip = Brush.verticalGradient(thick / (thick + rise) to DS.SliderStyle.lip, 1f to Studio.Sliders.wellLip.second, startY = top, endY = top + thick + rise)
+    val metal = Brush.verticalGradient(
+        0f to DS.Colour.metalDark, 1f / 3 to DS.Colour.metalLight, 2f / 3 to DS.Colour.metalLight, 1f to DS.Colour.metalDark, startY = top, endY = top + thick,
     )
+    val plain = (fill as? SliderFill.Bipolar)?.let { Brush.horizontalGradient(listOf(it.low, it.high)) }
+}
+
+/** `rail::well` and `rail::lit`: the lip, the ground, the stretch lit up to the knob, the shade under the top, the ticks. */
+private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest: Float?, notches: List<Float>, deep: Float, knob: Float) {
+    val thick = DS.SliderStyle.track.toPx()
+    val top = inks.top
+    val round = CornerRadius(thick / 2)
+    drawRoundRect(inks.lip, Offset(0f, top), Size(size.width, thick + inks.rise), CornerRadius(thick / 2 + 1))
     val ends = DS.SliderStyle.hueRest + (1f - DS.SliderStyle.hueRest) * deep
     val well = Offset(0f, top)
     val whole = Size(size.width, thick)
     when {
         fill is SliderFill.Bipolar && !hued(fill.low) && !hued(fill.high) ->
-            drawRoundRect(Brush.horizontalGradient(listOf(fill.low, fill.high)), well, whole, round)
+            inks.plain?.let { drawRoundRect(it, well, whole, round) }
         fill is SliderFill.Bipolar -> {
             drawRoundRect(DS.Colour.rail, well, whole, round)
             val reach = DS.SliderStyle.hueReach
@@ -221,11 +240,7 @@ private fun DrawScope.drawRail(fill: SliderFill, at: Float, rest: Float?, notche
             )
             drawRoundRect(ramp, well, stretch, round)
         }
-        SliderFill.Metal -> {
-            val (edge, middle) = DS.Colour.metalDark to DS.Colour.metalLight
-            val metal = Brush.verticalGradient(0f to edge, 1f / 3 to middle, 2f / 3 to middle, 1f to edge, startY = top, endY = top + thick)
-            drawRoundRect(metal, well, stretch, round)
-        }
+        SliderFill.Metal -> drawRoundRect(inks.metal, well, stretch, round)
         is SliderFill.Bipolar -> {}
     }
     val shade = DS.SliderStyle.shade * relief(deep)
@@ -239,23 +254,18 @@ private fun DrawScope.drawRail(fill: SliderFill, at: Float, rest: Float?, notche
     if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), DS.Colour.inkSecondary)
 }
 
-/** `rail::handle`: a small level keycap of `albedo` in a black edge darkening under the finger, its two grips. */
+/** The rail's handle: a soft keycap of `albedo` growing under the finger, its two grips. */
 private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Float) {
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (width + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val cx = width / 2 + (size.width - width) * at
     val origin = Offset(cx - w / 2, (size.height - h) / 2)
-    val radius = DS.SliderStyle.knobRadius.toPx()
-    drawRoundRect(Color.Black.copy(alpha = relief(deep)), origin, Size(w, h), CornerRadius(radius))
-    val ring = 1.dp.toPx()
-    val inner = Size(w - 2 * ring, h - 2 * ring)
-    val points = inner.height / density / DS.PHONE
-    keycap(albedo, origin + Offset(ring, ring), inner, radius - ring, DS.SliderStyle.wall.toPx(), DS.SliderStyle.foot.toPx(), true, points)
+    pillow(albedo, origin, Size(w, h), minOf(w, h) / 2)
     val grip = if (lightness(albedo) > Studio.Sliders.gripTurn) Studio.Sliders.gripInk.second else Studio.Sliders.gripInk.first
     val tall = DS.SliderStyle.grip.toPx()
     val gap = DS.SliderStyle.gripGap.toPx()
     val line = 1.dp.toPx()
-    for (side in listOf(-1f, 1f)) {
+    for (side in -1..1 step 2) {
         drawRect(grip, Offset(cx + side * gap / 2 - line / 2, origin.y + (h - tall) / 2), Size(line, tall))
     }
 }

@@ -79,7 +79,7 @@ private fun Color.compositeOver(under: Color): Color {
 }
 
 /**
- * The studio's keys: a commit is a keycap raised in its socket, its legend in capitals, sinking under the finger and
+ * The studio's keys: a commit is a soft keycap standing on the panel, its words calm, sinking under the finger and
  * held down while `on`; any other a flat key on the face grey, lit while `on`. A `lamp` says whether what it names holds.
  */
 @Composable
@@ -110,7 +110,7 @@ fun Button(
     val height = if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
     val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
     val tone = buttonInk(kind, on && !capped(kind))
-    val shape = RoundedCornerShape(DS.ButtonStyle.radius)
+    val shape = RoundedCornerShape(height / 2)
     val base = modifier
         .height(height)
         .defaultMinSize(minWidth = height)
@@ -125,8 +125,7 @@ fun Button(
             // A glyph that points on, as Next's chevron, follows its words.
             if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
             if (text.isNotEmpty()) {
-                if (capped(kind)) Label(text.uppercase(), role = TextRole.CAPTION, tone = tone, weight = FontWeight.Bold)
-                else Label(text, role = TextRole.BUTTON, tone = tone)
+                Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
             }
             if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
         }
@@ -134,8 +133,8 @@ fun Button(
     if (capped(kind)) {
         val depth by animateFloatAsState(if (enabled && (down || pressed || on)) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "press")
         val face = if (enabled) capFace(kind) else DS.Colour.raised
-        Box(base.drawBehind { cap(face, depth, height.toPx()) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.padding(top = DS.ButtonStyle.travel * depth).alpha(if (enabled) 1f else DS.State.disabled)) { words() }
+        Box(base.drawBehind { cap(face, depth) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.padding(top = DS.PillowStyle.travel * depth * 2).alpha(if (enabled) 1f else DS.State.disabled)) { words() }
             if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
         }
         return
@@ -147,16 +146,9 @@ fun Button(
     }
 }
 
-/** A keycap of `face` in its socket, the ring widening and the cap sinking as `depth` goes from rest to pressed. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float, tall: Float) {
-    val radius = DS.ButtonStyle.radius.toPx()
-    drawRoundRect(DS.Colour.socket, cornerRadius = CornerRadius(radius))
-    val ring = DS.ButtonStyle.ring.toPx() + DS.ButtonStyle.pressInset.toPx() * depth
-    val travel = DS.ButtonStyle.travel.toPx() * depth
-    val at = Offset(ring, ring + travel)
-    val box = Size(size.width - 2 * ring, size.height - 2 * ring)
-    val points = tall / density / DS.PHONE
-    keycap(face, at, box, radius - ring, DS.ButtonStyle.wall.toPx(), DS.ButtonStyle.foot.toPx() - travel, false, points)
+/** A soft keycap of `face` filling the key, sinking as `depth` goes from rest to pressed. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float) {
+    pillow(face, Offset.Zero, size, size.height / 2, depth)
 }
 
 /** A latch's lamp: dark on its glass, lit in the phosphor's light while what it latches holds. */

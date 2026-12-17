@@ -6,6 +6,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -81,4 +85,41 @@ fun DrawScope.keycap(albedo: Color, at: Offset, size: Size, radius: Float, wall:
         startY = face.y, endY = face.y + faceSize.height,
     )
     drawRoundRect(dished, face, faceSize, CornerRadius(max(0f, radius - wall)))
+}
+
+/**
+ * A soft keycap of `face` at `at` of `box`, its corners `r`: lit from above, sheened over its upper half, its foot in
+ * shade, standing on the panel by the shadow it casts; `depth` 0 at rest to 1 pressed sinks it and dims its light.
+ */
+fun DrawScope.pillow(face: Color, at: Offset, box: Size, r: Float, depth: Float = 0f) {
+    if (box.width <= 0f || box.height <= 0f) return
+    val p = DS.PillowStyle
+    val rest = 1f - depth
+    val sunk = at + Offset(0f, p.travel.toPx() * depth)
+    val corner = CornerRadius(r)
+    drawIntoCanvas { canvas ->
+        val paint = android.graphics.Paint().apply {
+            color = android.graphics.Color.TRANSPARENT
+            setShadowLayer(p.blur.toPx() * (0.35f + 0.65f * rest), 0f, p.drop.toPx() * (0.25f + 0.75f * rest), p.shadow.toArgb())
+        }
+        canvas.nativeCanvas.drawRoundRect(sunk.x, sunk.y, sunk.x + box.width, sunk.y + box.height, r, r, paint)
+    }
+    val lit = toward(face, 0f, p.pressedSink * depth)
+    val body = Brush.verticalGradient(
+        0f to toward(lit, 1f, p.lift * rest), 0.5f to lit, 1f to toward(lit, 0f, p.sink),
+        startY = sunk.y, endY = sunk.y + box.height,
+    )
+    drawRoundRect(body, sunk, box, corner)
+    val inset = box.height * p.sheenInset
+    val sheenBox = Size(box.width - 2 * inset, box.height * p.sheenReach)
+    val sheen = p.sheen.copy(alpha = p.sheen.alpha * (p.pressedSheen + (1f - p.pressedSheen) * rest))
+    drawRoundRect(
+        Brush.verticalGradient(listOf(sheen, Color.Transparent), sunk.y + inset * 0.5f, sunk.y + inset * 0.5f + sheenBox.height),
+        sunk + Offset(inset, inset * 0.5f), sheenBox, CornerRadius(max(0f, r - inset)),
+    )
+    val line = density
+    val edge = Size(box.width - line, box.height - line)
+    val edgeAt = sunk + Offset(line / 2, line / 2)
+    drawRoundRect(Brush.verticalGradient(listOf(p.rim, Color.Transparent), sunk.y, sunk.y + box.height * 0.5f), edgeAt, edge, corner, style = Stroke(line))
+    drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, p.footRim), sunk.y + box.height * 0.5f, sunk.y + box.height), edgeAt, edge, corner, style = Stroke(line))
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
-    <string name="open_roll_note">Un dossier contenant les scans d’un rouleau : RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
+    <string name="open_roll_note">Un dossier contenant les scans d’un rouleau\u202F: RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
     <string name="before">Avant</string>
     <string name="fitted">Ajusté</string>
     <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
@@ -9,7 +9,7 @@
     <string name="rolls_opened">Rouleaux ouverts</string>
     <string name="resume">Reprendre %1$s</string>
     <string name="access_title">Accès aux photos</string>
-    <string name="access_note">ONI lit les fichiers du rouleau là où ils sont et écrit ses réglages à côté, comme l\'app de bureau. Autorisez l\'accès à tous les fichiers, puis rouvrez le rouleau.</string>
+    <string name="access_note">ONI lit les fichiers du rouleau là où ils sont et écrit ses réglages à côté, comme l’app de bureau. Autorisez l’accès à tous les fichiers pour continuer.</string>
     <string name="allow">Autoriser</string>
     <string name="prepare_title">Préparer le rouleau</string>
     <string name="film_type">Type de pellicule</string>
@@ -23,17 +23,17 @@
     <string name="next_frame">Suivante</string>
     <string name="back">Retour</string>
     <string name="window_title">Fenêtre de mesure</string>
-    <string name="window_note">Posez la fenêtre sur l\'image seule, à l\'intérieur des bords du cadre : chaque photo du rouleau est mesurée dedans.</string>
+    <string name="window_note">Posez la fenêtre sur l’image seule, à l’intérieur des bords du cadre\u202F: chaque photo du rouleau est mesurée dedans.</string>
     <string name="prepare_roll">PRÉPARER LE ROULEAU</string>
     <string name="prep_head">Préparation · %1$s</string>
     <string name="prep_reading">Lecture du rouleau…</string>
-    <string name="prep_left">environ %1$d s restantes</string>
-    <string name="prep_left_minutes">environ %1$d min restantes</string>
+    <string name="prep_left">environ %1$d\u00A0s restantes</string>
+    <string name="prep_left_minutes">environ %1$d\u00A0min restantes</string>
     <string name="prep_writing">Écriture des réglages…</string>
     <string name="prep_flat">FF</string>
     <string name="preparing">Préparation du rouleau… %1$d sur %2$d</string>
     <string name="stop">Arrêter</string>
-    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau : appuyez sur la touche, puis touchez le film nu sur la photo.</string>
+    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis touchez le film nu sur la photo.</string>
     <string name="pick_base">POINTER LA BASE FILM</string>
     <string name="picking_base">Touchez le film nu</string>
     <string name="skip">Passer</string>
@@ -50,33 +50,36 @@
     <string name="exporting">Export… %1$d sur %2$d</string>
     <string name="exported">Écrit dans %1$s</string>
     <string name="no_photo">Ce dossier ne contient aucune photo que ONI sache lire.</string>
-    <string name="unwritable">Le téléphone ne peut pas écrire dans le dossier de ce rouleau, rien de ce qui est fait ici n\'est gardé : %1$s</string>
+    <string name="unwritable">Le téléphone ne peut pas écrire dans le dossier de ce rouleau, rien de ce qui est fait ici n’est gardé\u202F: %1$s</string>
     <string name="close">Fermer</string>
     <string name="ok">OK</string>
-    <string name="tiff">TIFF 16 bits</string>
+    <string name="tiff">TIFF 16\u00A0bits</string>
     <string name="jpeg">JPEG</string>
     <string name="export_note">Écrit en sRGB à pleine définition, dans le dossier exports du rouleau.</string>
-    <string name="exporting_photo">Photo %1$d sur %2$d : %3$s</string>
+    <string name="exporting_photo">Photo %1$d sur %2$d\u202F: %3$s</string>
     <string name="stage_waiting">En attente de son tour…</string>
     <string name="stage_decoding">Lecture du fichier RAW…</string>
     <string name="stage_rendering">Développement en pleine définition…</string>
     <string name="stage_encoding">Compression du fichier…</string>
     <string name="stage_writing">Écriture du fichier…</string>
-    <string name="elapsed">%1$d s</string>
+    <string name="elapsed">%1$d\u00A0s</string>
     <plurals name="export_done">
-        <item quantity="one">Terminé : %d fichier écrit dans</item>
-        <item quantity="other">Terminé : %d fichiers écrits dans</item>
+        <item quantity="one">Terminé\u202F: %d fichier écrit dans</item>
+        <item quantity="other">Terminé\u202F: %d fichiers écrits dans</item>
     </plurals>
-    <string name="export_times">%1$s s au total · décodage %2$s s · développement %3$s s · compression %4$s s · écriture %5$s s</string>
-    <string name="export_stopped">Arrêté : %1$d écrit(s) dans</string>
-    <string name="last_run_ended">Le système a arrêté ONI lors de la dernière utilisation (%1$s : %2$s, signal %3$d, %4$d Mo utilisés).</string>
-    <string name="working">Travail sur la pellicule…</string>
+    <string name="export_times">%1$s\u00A0s au total · décodage %2$s\u00A0s · développement %3$s\u00A0s · compression %4$s\u00A0s · écriture %5$s\u00A0s</string>
+    <plurals name="export_stopped">
+        <item quantity="one">Arrêté\u202F: %d fichier écrit dans</item>
+        <item quantity="other">Arrêté\u202F: %d fichiers écrits dans</item>
+    </plurals>
+    <string name="last_run_ended">Le système a arrêté ONI lors de la dernière utilisation (%1$s\u202F: %2$s, signal %3$d, %4$d\u00A0Mo utilisés).</string>
+    <string name="working">Travail sur le rouleau…</string>
     <string name="settings">Réglages</string>
     <string name="switch_on">Activé</string>
     <string name="switch_off">Désactivé</string>
-    <string name="hint_choose">Glissez vers le haut ou le bas pour choisir un réglage</string>
+    <string name="hint_choose">Glissez vers le haut ou le bas pour choisir un\u00A0réglage</string>
     <string name="hint_turn">Glissez de côté pour l’ajuster</string>
-    <string name="hint_more">Deux doigts : zoom · appui long : avant · double appui : 100 %</string>
+    <string name="hint_more">Deux\u00A0doigts\u202F: zoom · appui\u00A0long\u202F: avant · double\u00A0appui\u202F: 100\u202F%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="carry_on">Reprendre</string>
     <string name="rolls">Rouleaux</string>
@@ -87,4 +90,12 @@
     <string name="share">Partager</string>
     <string name="view">Voir</string>
     <string name="share_log">Partager le journal</string>
+    <string name="percent">%1$d\u202F%%</string>
+    <string name="cannot_lend">Ce fichier ne peut pas être confié à une autre app.</string>
+    <string name="not_measured">Cette image n’a pas été mesurée</string>
+    <string name="not_measured_note">Préparez à nouveau le rouleau pour la retoucher.</string>
+    <string name="prepare_again">Préparer à nouveau</string>
+    <string name="stop_title">Arrêter la préparation\u202F?</string>
+    <string name="stop_note">Les images déjà mesurées sont abandonnées.</string>
+    <string name="keep_going">Continuer</string>
 </resources>

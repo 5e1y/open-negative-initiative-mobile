@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
@@ -69,7 +71,7 @@ import kotlin.math.min
 @Composable
 fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     val roll = m.roll ?: return
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().safeVertical()) {
         StepTitle(stringResource(R.string.prepare_title), 1)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item {
@@ -93,7 +95,7 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.home() }
+            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.leaveFilm() }
             Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
     }
@@ -136,10 +138,16 @@ private fun FlatPicker(m: RollModel, count: Int) {
         // The flat-field chosen stays in sight, wherever in the roll it lies.
         LaunchedEffect(Unit) { m.flat?.let { list.scrollToItem(max(0, it - 1)) } }
         val room = DS.StripStyle.ringGap + DS.StripStyle.ring
+        // The row runs out under the section's margins to the screen's edges, its first tile in line with the words.
         LazyRow(
-            Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * room),
+            Modifier.layout { row, c ->
+                val e = DS.SectionStyle.inset.roundToPx()
+                val wide = c.maxWidth + 2 * e
+                val p = row.measure(c.copy(minWidth = wide, maxWidth = wide))
+                layout(c.maxWidth, p.height) { p.place(-e, 0) }
+            }.height(DS.StripStyle.height + 2 * room),
             state = list,
-            contentPadding = PaddingValues(room),
+            contentPadding = PaddingValues(horizontal = DS.SectionStyle.inset, vertical = room),
             horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
         ) {
             items(count) { i ->
@@ -199,11 +207,11 @@ fun WindowStep(m: RollModel) {
             Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) { m.showFrame(1) }
         }
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.startPrepare() }
+            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.backToFilm() }
             Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy) { m.prepare() }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
         // On its side the frame takes the height, the words and keys a column beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             picture(Modifier.weight(1f).fillMaxHeight())

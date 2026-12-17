@@ -17,10 +17,14 @@ private fun typeOf(file: File): String = when (file.extension.lowercase()) {
     else -> "text/plain"
 }
 
-/** The system's share sheet on `files`, each readable by the app chosen for as long as it holds it. */
-fun share(context: Context, files: List<File>) {
-    if (files.isEmpty()) return
-    val uris = files.map { uri(context, it) }
+/** A file's uri, none for one outside every folder the provider names, which no other app may then be lent. */
+private fun uriOrNone(context: Context, file: File): Uri? =
+    try { uri(context, file) } catch (_: IllegalArgumentException) { null }
+
+/** The system's share sheet on `files`, each readable by the app chosen for as long as it holds it; false if one cannot be lent. */
+fun share(context: Context, files: List<File>): Boolean {
+    if (files.isEmpty()) return true
+    val uris = files.map { uriOrNone(context, it) ?: return false }
     val types = files.map(::typeOf).distinct()
     val intent = if (uris.size == 1) {
         Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -32,13 +36,16 @@ fun share(context: Context, files: List<File>) {
     intent.clipData = ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    return true
 }
 
-/** `file` opened in the app the phone shows such a file in, the Gallery for a photo. */
-fun view(context: Context, file: File) {
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri(context, file), typeOf(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
+/** `file` opened in the app the phone shows such a file in, the Gallery for a photo; false if it cannot be lent. */
+fun view(context: Context, file: File): Boolean {
+    val u = uriOrNone(context, file) ?: return false
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(u, typeOf(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
         context.startActivity(intent)
+        true
     } catch (_: ActivityNotFoundException) {
         share(context, listOf(file))
     }

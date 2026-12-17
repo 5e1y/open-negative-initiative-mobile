@@ -129,6 +129,8 @@ object DS {
         val heading = sized(Studio.Text.headingSize)
         val headingLine = sized(Studio.Text.headingLine)
         val headline = sized(Studio.Text.headlineSize)
+        /** The air between capitals, which set tight read cramped. */
+        val capsTrack = 1.sp
 
         /** Every role scaled alike, so the desktop's steps between them hold and a readout stays under its label. */
         private fun sized(points: Float): TextUnit = (points * PHONE).roundToInt().sp
@@ -255,6 +257,30 @@ object DS {
         const val lightEnd = Studio.Surfaces.raiseLightEnd
     }
 
+    /**
+     * The phone's soft keycap: a convex face lit from above standing on the panel, the mirror of the tabs' hollow; its
+     * top lifted toward white and its foot sunk toward black, a sheen over its upper half, a lit rim, a cast shadow.
+     */
+    object PillowStyle {
+        const val lift = 0.10f
+        const val sink = 0.22f
+        /** How much darker a pressed face reads, and how much of its sheen it keeps. */
+        const val pressedSink = 0.08f
+        const val pressedSheen = 0.35f
+        val sheen = Color(0x26FFFFFF)
+        const val sheenReach = 0.55f
+        const val sheenInset = 0.12f
+        val rim = Color(0x33FFFFFF)
+        val footRim = Color(0x66000000)
+        val shadow = Color(0x8C000000)
+        val drop = 3.dp
+        val blur = 10.dp
+        /** How far a press sinks the face. */
+        val travel = 1.5.dp
+        /** The gap between pillows laid side by side. */
+        val gap = 8.dp
+    }
+
     object SwitchStyle {
         val slot = phone(Studio.Sliders.switchSlot)
         val travel = phone(Studio.Sliders.switchTravel)
@@ -274,8 +300,9 @@ object DS {
 
     /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it. */
     object StripStyle {
-        val height = 76.dp
         val tile = 104.dp
+        /** Three by two, as the desktop's strip: a 3:2 frame fills its tile and the ring stands even round it. */
+        val height = tile * 2 / 3
         val gap = Space.s
         val radius = Radius.badge
         val ring = Stroke.emphasis
@@ -355,13 +382,28 @@ object DS {
         /** A row's ink lost per row away from the one lit, and the least it keeps. */
         const val fade = 0.16f
         const val floor = 0.1f
+        /** The lens the lit row lies in, a breath taller than a row, and how it swells as a row lands. */
+        val lens = phone(40f)
+        const val pop = 1.045f
+        const val popDamping = 0.42f
+        const val popStiffness = 700f
+        /** The drum: a row's lean per row away and its most, its shrink per row and its least, the eye's distance. */
+        const val tilt = 11f
+        const val tiltMax = 55f
+        const val shrink = 0.035f
+        const val shrinkFloor = 0.82f
+        const val camera = 24f
+        val blockTrack = 2.sp
         /** The whole track in this share of the photo's width at speed; slow, a fifth of that, in finger speed dp per ms. */
         const val reach = 1.1f
         const val fine = 0.2f
         const val fineSpeed = 0.12f
         const val fastSpeed = 0.7f
-        /** The share of the track round a rest that holds the knob on it. */
+        /** The share of the track round a rest that catches the knob, and the wider share it must leave to be let go. */
         const val magnet = 0.012f
+        const val magnetOff = 0.02f
+        /** How far past a detent's half the finger goes before it is crossed, in detents, either way. */
+        const val detentHold = 0.15f
         const val readoutMs = 1000L
         /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay and fade. */
         const val friction = 1f

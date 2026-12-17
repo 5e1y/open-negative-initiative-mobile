@@ -85,8 +85,5 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.slot(along: Float, 
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (knob + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val origin = Offset(x - w / 2, (size.height - h) / 2)
-    val radius = DS.SliderStyle.knobRadius.toPx()
-    drawRoundRect(Color.Black.copy(alpha = DS.State.relief + (1 - DS.State.relief) * deep), origin, Size(w, h), CornerRadius(radius))
-    val inner = Size(w - 2 * line, h - 2 * line)
-    keycap(DS.SliderStyle.knob, origin + Offset(line, line), inner, radius - line, DS.SliderStyle.wall.toPx(), DS.SliderStyle.foot.toPx(), true, inner.height / density / DS.PHONE)
+    pillow(DS.SliderStyle.knob, origin, Size(w, h), minOf(w, h) / 2)
 }

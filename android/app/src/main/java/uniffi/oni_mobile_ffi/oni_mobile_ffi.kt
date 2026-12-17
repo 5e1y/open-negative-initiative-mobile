@@ -1081,7 +1081,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stocks() != 42344) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_thumbnail() != 45696) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_thumbnail() != 3856) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_attach() != 49534) {
@@ -1772,7 +1772,8 @@ public interface CoreInterface {
     fun `stocks`(`film`: Film): List<Brand>
     
     /**
-     * Photo `index` of the strip, `side` on its long side: as developed once prepared, else as its file holds it.
+     * Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
+     * disk and drawn again only once the photo's sidecar no longer depicts it, so a roll reopens on its tiles at once.
      */
     fun `thumbnail`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture
     
@@ -2435,7 +2436,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Photo `index` of the strip, `side` on its long side: as developed once prepared, else as its file holds it.
+     * Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
+     * disk and drawn again only once the photo's sidecar no longer depicts it, so a roll reopens on its tiles at once.
      */
     @Throws(OniException::class)override fun `thumbnail`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture {
             return FfiConverterTypePicture.lift(

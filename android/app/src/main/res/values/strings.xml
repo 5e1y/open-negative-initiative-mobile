@@ -10,7 +10,7 @@
     <string name="rolls_opened">Rolls opened</string>
     <string name="resume">Resume %1$s</string>
     <string name="access_title">Access to the photos</string>
-    <string name="access_note">ONI reads the roll\'s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files, then open the roll again.</string>
+    <string name="access_note">ONI reads the roll\'s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
     <string name="allow">Allow</string>
     <string name="prepare_title">Prepare the Roll</string>
     <string name="film_type">Film type</string>
@@ -30,7 +30,7 @@
     <string name="prep_reading">Reading the roll…</string>
     <string name="prep_left">about %1$d s left</string>
     <string name="prep_left_minutes">about %1$d min left</string>
-    <string name="prep_writing">Writing the sidecars…</string>
+    <string name="prep_writing">Saving the roll…</string>
     <string name="prep_flat">FF</string>
     <string name="preparing">Preparing the roll… %1$d of %2$d</string>
     <string name="stop">Stop</string>
@@ -69,7 +69,10 @@
         <item quantity="other">Done: %d files written to</item>
     </plurals>
     <string name="export_times">%1$s s in all · decoding %2$s s · developing %3$s s · compressing %4$s s · writing %5$s s</string>
-    <string name="export_stopped">Stopped: %1$d written to</string>
+    <plurals name="export_stopped">
+        <item quantity="one">Stopped: %d file written to</item>
+        <item quantity="other">Stopped: %d files written to</item>
+    </plurals>
     <string name="last_run_ended">The system ended ONI on its last run (%1$s: %2$s, signal %3$d, %4$d MB in use).</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
@@ -88,4 +91,12 @@
     <string name="share">Share</string>
     <string name="view">View</string>
     <string name="share_log">Share the log</string>
+    <string name="percent">%1$d %%</string>
+    <string name="cannot_lend">This file cannot be handed to another app.</string>
+    <string name="not_measured">This frame was not measured</string>
+    <string name="not_measured_note">Prepare the roll again to edit it.</string>
+    <string name="prepare_again">Prepare again</string>
+    <string name="stop_title">Stop preparing?</string>
+    <string name="stop_note">The frames measured so far are discarded.</string>
+    <string name="keep_going">Keep going</string>
 </resources>

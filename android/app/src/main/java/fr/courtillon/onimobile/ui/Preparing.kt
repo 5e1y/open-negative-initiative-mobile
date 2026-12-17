@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.foundation.layout.fillMaxHeight
 
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
@@ -40,13 +41,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -62,6 +66,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LastBaseline
+import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -70,6 +76,7 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
@@ -78,6 +85,7 @@ import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Shown
+import fr.courtillon.onimobile.roll.Step
 import kotlinx.coroutines.delay
 import uniffi.oni_mobile_ffi.Film
 import kotlin.math.max
@@ -98,14 +106,16 @@ fun PreparingStep(m: RollModel) {
     val haptic = LocalHapticFeedback.current
     // A light tick as each frame lands, so the hand feels the roll go by.
     LaunchedEffect(m.measured.size) { if (m.measured.isNotEmpty()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(500)
-            now = SystemClock.elapsedRealtime()
+    // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first.
+    var stopping by remember { mutableStateOf(false) }
+    BackHandler(m.step == Step.PREPARING) { stopping = true }
+    if (stopping) Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), { stopping = false }) {
+        Button(stringResource(R.string.keep_going), kind = ButtonKind.KEYCAP) { stopping = false }
+        Button(stringResource(R.string.stop), kind = ButtonKind.ACCENT) {
+            stopping = false
+            m.stop()
         }
     }
-    val spent = (now - m.prepareBegan) / 1000f
     val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
     val head = @Composable {
         Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
@@ -119,28 +129,24 @@ fun PreparingStep(m: RollModel) {
     }
     val count = @Composable {
         val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
-        Label(name, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), role = TextRole.VALUE, tone = Tone.SECONDARY, centred = true)
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), verticalAlignment = Alignment.Bottom) {
-            Count(done)
-            Label(" / $total", Modifier.padding(bottom = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+        Label(name, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), role = TextRole.VALUE, tone = Tone.SECONDARY)
+        // The total and the time left stand on the big count's baseline.
+        Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
+            Count(done, Modifier.alignByBaseline())
+            Label(" / $total", Modifier.alignByBaseline(), role = TextRole.SECTION, tone = Tone.SECONDARY)
             Box(Modifier.weight(1f))
-            Column(Modifier.padding(bottom = DS.Space.s), horizontalAlignment = Alignment.End) {
-                Label(if (total > 0) "${(100f * done / total).roundToInt()} %" else "", role = TextRole.SECTION)
-                val said = when {
-                    done == 0 -> stringResource(R.string.prep_reading)
-                    done >= total -> stringResource(R.string.prep_writing)
-                    else -> left(max(1, (spent / done * (total - done)).roundToInt()))
-                }
-                Label(said, role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Column(Modifier.alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
+                Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
+                TimeLeft(m, done, total)
             }
         }
         Progress(if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s))
         Strip(m, photos, latest)
         Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
-            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { stopping = true }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
         // On its side the frame being read takes the height, the count and the film a column beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             hero(Modifier.weight(1f).fillMaxHeight())
@@ -157,12 +163,32 @@ fun PreparingStep(m: RollModel) {
     }
 }
 
+/** What the Prepare has left to do, its clock ticking here alone so the screen around it is not composed again. */
+@Composable
+private fun TimeLeft(m: RollModel, done: Int, total: Int) {
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(500)
+            now = SystemClock.elapsedRealtime()
+        }
+    }
+    val spent = (now - m.prepareBegan) / 1000f
+    val said = when {
+        done == 0 -> stringResource(R.string.prep_reading)
+        done >= total -> stringResource(R.string.prep_writing)
+        else -> left(max(1, (spent / done * (total - done)).roundToInt()))
+    }
+    Label(said, role = TextRole.VALUE, tone = Tone.SECONDARY)
+}
+
 /** The count in the title face, each new figure sliding up over the last. */
 @Composable
-private fun Count(done: Int) {
+private fun Count(done: Int, modifier: Modifier = Modifier) {
     val style = textStyle(TextRole.HEADING).copy(fontSize = DS.FilmStyle.count, lineHeight = DS.FilmStyle.countLine)
     AnimatedContent(
         done,
+        modifier,
         transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
         label = "count",
     ) { n -> BasicText("%02d".format(n), style = style) }
@@ -184,22 +210,21 @@ private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel) {
             val scale = min(bw / shown.width, bh / shown.height)
             val (w, h) = shown.width * scale to shown.height * scale
             val sized = with(density) { Modifier.size(w.toDp(), h.toDp()) }
+            val r = m.window
+            val window = Rect(Offset((r.x * w).toFloat(), (r.y * h).toFloat()), Size((r.width * w).toFloat(), (r.height * h).toFloat()))
             // The negative on a light table: its light spilling softly past the frame.
-            Box(sized.drawBehind {
-                drawIntoCanvas { canvas ->
-                    val paint = android.graphics.Paint().apply {
-                        color = android.graphics.Color.TRANSPARENT
-                        setShadowLayer(DS.FilmStyle.tableGlow.toPx(), 0f, 0f, DS.Colour.white.copy(alpha = DS.FilmStyle.tableInk).toArgb())
-                    }
-                    canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
+            Box(sized.drawWithCache {
+                val paint = android.graphics.Paint().apply {
+                    color = android.graphics.Color.TRANSPARENT
+                    setShadowLayer(DS.FilmStyle.tableGlow.toPx(), 0f, 0f, DS.Colour.white.copy(alpha = DS.FilmStyle.tableInk).toArgb())
                 }
+                onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) } }
             }) {
                 Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                Canvas(Modifier.fillMaxSize()) {
-                    val r = m.window
-                    val window = Rect(Offset((r.x * w).toFloat(), (r.y * h).toFloat()), Size((r.width * w).toFloat(), (r.height * h).toFloat()))
-                    measuringWindow(Rect(Offset.Zero, size), window)
-                    // The beam: a line with its glow, sweeping the window down and back while the roll is read.
+                Canvas(Modifier.fillMaxSize()) { measuringWindow(Rect(Offset.Zero, size), window) }
+                // The beam, a line with its glow sweeping the window down and back while the roll is read, in a layer of
+                // its own: each frame of its sweep draws it again, not the picture under it.
+                Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                     val y = window.top + beam * window.height
                     val glow = DS.FilmStyle.beamGlow.toPx()
                     val ink = DS.WindowStyle.ink
@@ -224,7 +249,7 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
     val colour = m.film == Film.COLOUR
     val base = if (colour) DS.FilmStyle.base else DS.FilmStyle.monoBase
     val edge = if (colour) DS.FilmStyle.edgeInk else DS.FilmStyle.monoEdgeInk
-    val landed = m.measured.associateBy { it.photo }
+    val landed = remember(m.measured.size) { m.measured.associateBy { it.photo } }
     val list = rememberLazyListState()
     LaunchedEffect(latest?.photo) { latest?.let { list.animateScrollToItem(max(0, it.photo - 1)) } }
     val s = DS.FilmStyle
@@ -233,7 +258,7 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
         state = list,
         contentPadding = PaddingValues(horizontal = s.frameGap / 2),
     ) {
-        items((0 until photos).toList(), key = { it }) { i ->
+        items(photos, key = { it }) { i ->
             Box(
                 Modifier.width(s.frameWidth + s.frameGap).height(s.frameHeight + 2 * s.rail).drawBehind {
                     // The perforations, a pitch apart along both rails, the canvas showing through.

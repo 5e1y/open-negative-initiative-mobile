@@ -27,12 +27,15 @@ import java.util.concurrent.Executors
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Zoom
@@ -61,6 +64,8 @@ private const val ROLLS_KEPT = 30
 /** The tiles a roll's cover keeps, and their JPEG quality. */
 const val COVER_TILES = 3
 private const val COVER_QUALITY = 85
+/** The side the open photo's cover is rendered at: the home screen's wide cover shows it at about this size. */
+private const val COVER_SIDE = 1024
 
 /** Where a roll's cover lies in the app's cache: its tiles, `0.jpg` the photo left open. */
 fun coverOf(context: android.content.Context, path: String) = File(context.cacheDir, "covers/${Integer.toHexString(path.hashCode())}")
@@ -75,8 +80,13 @@ private fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thr
 fun Picture.bitmap(): ImageBitmap {
     val b = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
     b.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
+    // Its upload to the GPU starts now, off the frame that first draws it.
+    b.prepareToDraw()
     return b.asImageBitmap()
 }
+
+/** A picture made a bitmap off the main thread: a large one is megabytes to copy, a frame's time and more. */
+private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
 
 /** A frame Prepare has measured: its photo, its negative as read, and whether it voted for the roll's reference. */
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
@@ -105,7 +115,24 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         (prefs.getString("rolls", null)?.split('\n') ?: listOfNotNull(folder)).filter { it.isNotEmpty() },
     )
     val tiles = mutableStateMapOf<Int, ImageBitmap>()
-    var said by mutableStateOf<String?>(null)
+    /** Bumped as the tiles are cleared for another roll or a new Prepare: a tile drawn for the last one is dropped. */
+    private var generation = 0
+    private var saying by mutableStateOf<String?>(null)
+    /** Whether what is said came from the engine, whose log then holds its cause; the app's own words share no log. */
+    var fault by mutableStateOf(true)
+        private set
+    var said: String?
+        get() = saying
+        set(value) {
+            saying = value
+            fault = true
+        }
+
+    /** The app's own words said: what the person did or the phone refused, which no log explains. */
+    fun tell(words: String) {
+        said = words
+        fault = false
+    }
     var busy by mutableStateOf(false)
     var progress by mutableStateOf<Progress?>(null)
 
@@ -160,7 +187,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             for ((id, at) in slides) {
                 call { it.setSlider(id, at); it.panel() }?.let { blocks = it }
-                if (pictures) call { it.render((SHARP / 2).toUInt(), false) }?.let { picture = it.bitmap() }
+                if (pictures) call { it.render((SHARP / 2).toUInt(), false) }?.let { picture = it.image() }
             }
         }
     }
@@ -270,43 +297,66 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private fun redraw() {
         if (!pictures) return
         viewModelScope.launch {
-            call { it.render(SHARP.toUInt(), false) }?.let { picture = it.bitmap() }
+            call { it.render(SHARP.toUInt(), false) }?.let { picture = it.image() }
         }
     }
 
-    /** The open photo's edits written now, on the engine's thread, so a long Prepare never holds the screen. */
     /** Roll `path`'s photo count and prepared count, as it was left. */
     fun meta(path: String): Pair<Int, Int>? = metaOf(prefs, path)
 
     /** A count bumped as a roll's cover is written, which the home screen reads again. */
     var covered by mutableStateOf(0)
 
-    /**
-     * The open roll's cover kept for the home screen: the tiles shown last, the open photo's first, and its counts. A
-     * roll is shown there as it was left, with no engine opened on it.
-     */
-    private fun keepCover() {
+    /** One cover written at a time: the home screen's and the one kept as the app leaves the screen meet otherwise. */
+    private val covering = Mutex()
+
+    /** The open roll's photo count and prepared count, kept for its cover. */
+    private fun keepMeta() {
         val path = folder ?: return
         val r = roll ?: return
-        val open = photo?.index?.toInt()
-        val order = listOfNotNull(open) + tiles.keys.sorted().filter { it != open && it != flat }
-        val kept = order.mapNotNull { tiles[it]?.asAndroidBitmap() }.take(COVER_TILES)
         val count = r.photos.indices.count { it != flat }
         val ready = r.prepared.withIndex().count { (i, p) -> p && i != flat }
         prefs.edit().putString("meta:$path", "$count;$ready").apply()
-        if (kept.isEmpty()) return
-        val app = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
-            val dir = coverOf(app, path)
-            dir.mkdirs()
-            kept.forEachIndexed { k, b -> runCatching { File(dir, "$k.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, it) } } }
-            for (k in kept.size until COVER_TILES) File(dir, "$k.jpg").delete()
-            withContext(Dispatchers.Main) { covered++ }
-        }
     }
 
+    /** The strip's tiles a cover keeps beside the open photo's, in the strip's order. */
+    private fun others(): List<Bitmap> {
+        val open = photo?.index?.toInt()
+        return tiles.keys.sorted().filter { it != open && it != flat }.mapNotNull { tiles[it]?.asAndroidBitmap() }.take(COVER_TILES - 1)
+    }
+
+    /**
+     * Roll `path`'s cover for the home screen, the open photo's tile first: a roll is shown there as it was left, with
+     * no engine opened on it. Each tile is written whole then renamed, so the home screen never reads one half written.
+     */
+    private suspend fun keepTiles(path: String, kept: List<Bitmap>) {
+        if (kept.isEmpty()) return
+        val dir = coverOf(getApplication(), path)
+        covering.withLock {
+            withContext(Dispatchers.IO) {
+                dir.mkdirs()
+                kept.take(COVER_TILES).forEachIndexed { k, b ->
+                    runCatching {
+                        val part = File(dir, "$k.tmp")
+                        part.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, it) }
+                        part.renameTo(File(dir, "$k.jpg"))
+                    }
+                }
+                for (k in kept.size until COVER_TILES) File(dir, "$k.jpg").delete()
+            }
+        }
+        covered++
+    }
+
+    /** The open photo's edits written now, on the engine's thread, so a long Prepare never holds the screen. */
     fun flush() = viewModelScope.launch {
-        keepCover()
+        // A roll left for the home screen has had its cover kept as it was left, from its photo drawn anew.
+        if (step != Step.HOME) {
+            keepMeta()
+            val path = folder
+            val kept = listOfNotNull(photo?.index?.toInt()?.let { tiles[it]?.asAndroidBitmap() }) + others()
+            if (path != null) launch { keepTiles(path, kept) }
+        }
         // No engine, nothing to write: a launch left at once builds none.
         if (engine != null) call { it.flush() }?.let { said = it }
     }
@@ -382,16 +432,26 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openRoll(path: String) = launchBusy {
+        // No first frame is coming for the photo left: a tile asked from now waits for none.
+        waiting = null
         val r = call { it.openRoll(path) } ?: return@launchBusy
         if (r.photos.isEmpty()) {
-            said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo)
+            tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
             return@launchBusy
         }
-        r.refusal?.let { said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable, it) }
+        r.refusal?.let { tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable, it)) }
         folder = path
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
         prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()
+        // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         tiles.clear()
+        generation++
+        exported = null
+        exportNames = emptyList()
+        picture = null
+        before = null
+        frame = null
+        measured.clear()
         roll = r
         photo = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
@@ -402,10 +462,23 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
+    /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
     fun startPrepare() = launchBusy {
+        framing?.cancel()
         brands = call { it.stocks(film) } ?: listOf()
         stock = call { it.defaultStock(film) }
         step = Step.FILM
+    }
+
+    /** Back from the window to the film's step, the stock chosen there kept. */
+    fun backToFilm() {
+        framing?.cancel()
+        step = Step.FILM
+    }
+
+    /** Back from the film's step: to the photo still open, else home. */
+    fun leaveFilm() {
+        if (photo != null) step = Step.EDITOR else home()
     }
 
     fun chooseFilm(f: Film) = launchBusy {
@@ -426,26 +499,49 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         var next = shown
         do { next = (next + by + count) % count } while (next == flat && count > 1)
         shown = next
-        viewModelScope.launch { loadFrame() }
+        // Only the frame shown last is read: one left queued would hold the engine's thread for nothing.
+        framing?.cancel()
+        framing = viewModelScope.launch { loadFrame() }
     }
+
+    /** The frame the window step is reading, if one is in flight. */
+    private var framing: Job? = null
 
     private suspend fun loadFrame() {
         frame = null
-        frame = call { it.preparePicture(shown.toUInt(), film, 1600u) }?.bitmap()
+        frame = call { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
+    }
+
+    /** A stop asked of the Prepare or export under way, and whether the engine has begun it, which then hears it. */
+    private var stopAsked = false
+    private var begun = false
+
+    /** The engine's step seen begun: until then its counts are the last step's, and a stop would be cleared by it. */
+    private fun seen(p: Progress?): Boolean {
+        if (!begun && p?.running == true) {
+            begun = true
+            if (stopAsked) engine?.stop()
+        }
+        return begun
     }
 
     fun prepare() = viewModelScope.launch {
         val chosen = stock ?: return@launch
+        stopAsked = false
+        begun = false
         measured.clear()
         prepareBegan = SystemClock.elapsedRealtime()
         step = Step.PREPARING
         val watch = launch {
             while (isActive) {
                 // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
-                progress = withContext(Dispatchers.Default) { engine?.progress() }
-                val since = measured.size.toUInt()
-                val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
-                if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+                val p = withContext(Dispatchers.Default) { engine?.progress() }
+                if (seen(p)) {
+                    progress = p
+                    val since = measured.size.toUInt()
+                    val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
+                    if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+                }
                 delay(150)
             }
         }
@@ -454,17 +550,23 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         progress = null
         val path = folder
         if (written == null || path == null) {
-            step = Step.FILM
+            // A stop the person asked is no fault: back to the window they laid.
+            if (stopAsked) {
+                said = null
+                step = Step.WINDOW
+            } else step = Step.FILM
             return@launch
         }
         call { it.openRoll(path) }?.let { roll = it }
         tiles.clear()
+        generation++
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
         open(roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto())
     }
 
     fun stop() {
-        engine?.stop()
+        stopAsked = true
+        if (begun) engine?.stop()
     }
 
     fun open(index: Int) = viewModelScope.launch {
@@ -494,14 +596,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
         if (!fresh && tiles.containsKey(i)) return
-        viewModelScope.launch { load(i) }
+        viewModelScope.launch { load(i, fresh) }
     }
 
-    /** Tile `i` drawn on the caller's own scope, so a cell scrolled away before its turn drops its tile. */
-    suspend fun load(i: Int) {
-        if (tiles.containsKey(i)) return
+    /** Tile `i` drawn on the caller's own scope, so a cell scrolled away before its turn drops its tile; the old one shown until then. */
+    suspend fun load(i: Int, fresh: Boolean = false) {
+        if (!fresh && tiles.containsKey(i)) return
         snapshotFlow { waiting }.first { it == null }
-        call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.let { tiles[i] = it.bitmap() }
+        val g = generation
+        val tile = call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return
+        if (g == generation) tiles[i] = tile
     }
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
@@ -524,11 +628,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         aims.trySend(id)
     }
 
-    /** The value or key still waiting lands before the step ends, never after it as a step of its own. */
-    fun release() {
+    /** The value or key still waiting lands before the step ends, never after it as a step of its own; done once it lands. */
+    fun release(): Job {
         val last = slides.tryReceive().getOrNull()
         val key = aims.tryReceive().getOrNull()
-        edited {
+        return edited {
             if (last != null) it.setSlider(last.first, last.second)
             // A key that finds nothing to read still lets the hand go.
             if (key != null) runCatching { it.press(key) }.onFailure { e -> said = (e as? OniException.Failed)?.reason ?: e.message }
@@ -569,7 +673,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun compare(on: Boolean) {
         comparing = on
         if (!pictures) engine?.compare(on)
-        else if (on && before == null) viewModelScope.launch { before = call { it.render(SHARP.toUInt(), true) }?.bitmap() }
+        else if (on && before == null) viewModelScope.launch { before = call { it.render(SHARP.toUInt(), true) }?.image() }
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
@@ -582,11 +686,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
         exported = null
         exporting = true
+        stopAsked = false
+        begun = false
         val began = SystemClock.elapsedRealtime()
         val watch = launch {
             while (isActive) {
                 // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
-                progress = withContext(Dispatchers.Default) { engine?.progress() }
+                val p = withContext(Dispatchers.Default) { engine?.progress() }
+                if (seen(p)) progress = p
                 elapsed = ((SystemClock.elapsedRealtime() - began) / 1000).toInt()
                 delay(250)
             }
@@ -601,13 +708,27 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Back to the home screen at once; the photo's edits are written behind it, its tile drawn again after them. */
+    /**
+     * Back to the home screen at once; the photo's edits are written behind it, then its cover kept, the open photo
+     * rendered after them at the size the home screen shows it.
+     */
     fun home() {
-        keepCover()
+        keepMeta()
         step = Step.HOME
+        // No first frame is coming once the editor is left: a tile asked from now waits for none.
+        waiting = null
+        val path = folder ?: return
+        val open = photo?.index?.toInt()
+        val stale = open?.let { tiles[it]?.asAndroidBitmap() }
+        val others = others()
         viewModelScope.launch {
-            call { it.flush() }
-            photo?.index?.toInt()?.let { tile(it, true) }
+            // The open photo drawn on the engine's thread behind its edits, before any other roll it is asked to open;
+            // a photo that cannot be drawn keeps its strip tile, its own failure said where it is edited.
+            val main = call { core ->
+                core.flush()
+                open?.let { runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }
+            }?.image()?.asAndroidBitmap()
+            keepTiles(path, listOfNotNull(main ?: stale) + others)
         }
     }
 

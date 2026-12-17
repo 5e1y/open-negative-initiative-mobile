@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,12 +24,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,7 +52,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,23 +82,30 @@ import java.io.File
  */
 @Composable
 fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit) {
-    // A roll whose folder is gone, moved or its card out, is not offered.
-    val rolls = remember(m.rolls) { m.rolls.filter { File(it).isDirectory } }
+    // A roll whose folder is gone, moved or its card out, is not offered; looked at again each time the app comes back.
+    var back by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { back++ }
+    val rolls = remember(m.rolls, back) { m.rolls.filter { File(it).isDirectory } }
+    // One scroll for both layouts, so turning the phone keeps the roll in view.
+    val grid = rememberLazyGridState()
+    // The glow and the covers run on under the system's bars, the mark and the last cover kept clear of them.
+    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    val (top, bottom) = DS.HomeStyle.top + safe.calculateTopPadding() to DS.Space.l + safe.calculateBottomPadding()
     BoxWithConstraints(Modifier.fillMaxSize().drawBehind { glow() }) {
         // On its side the mark and its key hold the left, the rolls scroll on the right under the thumb.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = DS.Touch.edge, top = DS.HomeStyle.top, bottom = DS.Space.l),
+                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = DS.Touch.edge, top = top, bottom = bottom),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Masthead()
                 Lead(m, pick)
             }
-            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, Modifier.weight(1f)) {}
+            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
         } else {
-            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, Modifier.fillMaxSize()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { Masthead() }
-                item(span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick) }
+            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
+                item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead() }
+                item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick) }
             }
         }
     }
@@ -110,27 +129,32 @@ private fun Rolls(
     columns: Int,
     hero: Float,
     resume: (String) -> Unit,
+    state: LazyGridState,
+    padding: PaddingValues,
     modifier: Modifier,
     head: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     val whole: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    // A card is at most a column of the screen wide, in pixels: its cover is read no larger.
+    val card = with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp.dp / columns).roundToPx() }
     LazyVerticalGrid(
         GridCells.Fixed(columns),
         modifier,
-        contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = DS.HomeStyle.top, bottom = DS.Space.l),
+        state = state,
+        contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
         verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
     ) {
         head()
         if (rolls.isEmpty()) {
-            item(span = whole) { Empty(hero) }
+            item(key = "empty", span = whole) { Empty(hero) }
         } else {
             val first = rolls.first()
             item(span = whole, key = "hero:$first") { Hero(m, first, named(first, rolls), hero, !m.busy) { resume(first) } }
-            if (rolls.size > 1) item(span = whole) {
+            if (rolls.size > 1) item(key = "rolls", span = whole) {
                 Label(stringResource(R.string.rolls), Modifier.padding(top = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
             }
-            items(rolls.drop(1), key = { it }) { path -> Card(m, path, named(path, rolls), !m.busy) { resume(path) } }
+            items(rolls.drop(1), key = { it }) { path -> Card(m, path, named(path, rolls), card, !m.busy) { resume(path) } }
         }
     }
 }
@@ -162,21 +186,33 @@ private fun Masthead() {
                 color = DS.Colour.ink,
             ),
         )
-        Label(stringResource(R.string.tagline).uppercase(), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        Label(stringResource(R.string.tagline).uppercase(), role = TextRole.CAPTION, tone = Tone.TERTIARY, tracking = DS.Type.capsTrack)
     }
 }
 
-/** A roll's cover tiles as its last visit kept them, read off the main thread; none for a roll never left. */
+/**
+ * A roll's cover tiles as its last visit kept them, read off the main thread, each no larger than `least` pixels on its
+ * long side needs; none for a roll never left.
+ */
 @Composable
-private fun cover(m: RollModel, path: String): List<ImageBitmap> {
+private fun cover(m: RollModel, path: String, least: Int = Int.MAX_VALUE): List<ImageBitmap> {
     val context = LocalContext.current
-    val tiles by produceState(emptyList<ImageBitmap>(), path, m.covered) {
+    val tiles by produceState(emptyList<ImageBitmap>(), path, m.covered, least) {
         value = withContext(Dispatchers.IO) {
             val dir = coverOf(context, path)
-            (0 until COVER_TILES).mapNotNull { k -> File(dir, "$k.jpg").takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
+            (0 until COVER_TILES).mapNotNull { k -> File(dir, "$k.jpg").takeIf { it.isFile }?.let { decoded(it, least) } }
         }
     }
     return tiles
+}
+
+/** `file` read at the coarsest halving that keeps `least` pixels on its long side: a card holds no hero's cover whole. */
+private fun decoded(file: File, least: Int): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (2 * sample) >= least) sample *= 2
+    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }
 
 /** Shrinks a hair under the finger, as a print pressed on the table. */
@@ -215,8 +251,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations() {
     val pitch = DS.FilmStyle.holePitch.toPx()
     val rail = DS.FilmStyle.rail.toPx()
     val round = CornerRadius(DS.FilmStyle.holeRadius.toPx())
-    var x = pitch / 2
-    while (x < size.width) {
+    // Only whole holes, the row centred so its first and last stand as far from either edge.
+    val n = ((size.width - w) / pitch).toInt().coerceAtLeast(0) + 1
+    var x = (size.width - (n - 1) * pitch - w) / 2
+    repeat(n) {
         drawRoundRect(DS.FilmStyle.hole, Offset(x, (rail - h) / 2), Size(w, h), round)
         drawRoundRect(DS.FilmStyle.hole, Offset(x, size.height - (rail + h) / 2), Size(w, h), round)
         x += pitch
@@ -241,7 +279,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
             ),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-            Label(stringResource(R.string.carry_on).uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(stringResource(R.string.carry_on).uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY, tracking = DS.Type.capsTrack)
             Label(name, role = TextRole.HEADING, wrap = true)
             Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
         }
@@ -250,9 +288,9 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
 
 /** Another roll: its cover, its name and what it holds. */
 @Composable
-private fun Card(m: RollModel, path: String, name: String, enabled: Boolean, open: () -> Unit) {
+private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, open: () -> Unit) {
     Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        Mosaic(cover(m, path), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
+        Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
         Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
         Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
     }
