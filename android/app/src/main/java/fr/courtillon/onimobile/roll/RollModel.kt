@@ -418,6 +418,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
+    fun readyExport() = viewModelScope.launch(Dispatchers.IO) { engine?.readyExport() }
+
     fun export(all: Boolean, jpeg: Boolean) = viewModelScope.launch {
         val r = roll ?: return@launch
         val open = photo?.index ?: return@launch

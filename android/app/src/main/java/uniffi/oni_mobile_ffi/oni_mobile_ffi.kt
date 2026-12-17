@@ -710,6 +710,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_render(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
@@ -817,6 +819,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: Ru
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_picture(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_ready_export(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_render(`ptr`: Long,`side`: Int,`compare`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -1013,7 +1017,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_default_stock() != 59004) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 52779) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 34695) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 15769) {
@@ -1035,6 +1039,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture() != 37396) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 33386) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render() != 33295) {
@@ -1654,10 +1661,6 @@ public interface CoreInterface {
      */
     fun `defaultStock`(`film`: Film): kotlin.String?
     
-    /**
-     * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
-     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
-     */
     fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): Exported
     
     /**
@@ -1695,6 +1698,13 @@ public interface CoreInterface {
      * Photo `index` as Prepare reads it on `film`, through the flat-field, uninverted and whole, `side` on its long side.
      */
     fun `preparePicture`(`index`: kotlin.UInt, `film`: Film, `side`: kotlin.UInt): Picture
+    
+    /**
+     * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
+     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
+     * The open photo decoded whole into the decode cache while the export is chosen: its file then starts on the GPU.
+     */
+    fun `readyExport`()
     
     /**
      * The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
@@ -2106,10 +2116,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
 
     
-    /**
-     * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
-     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
-     */
     @Throws(OniException::class)override fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean): Exported {
             return FfiConverterTypeExported.lift(
     callWithHandle {
@@ -2241,6 +2247,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
+     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
+     * The open photo decoded whole into the decode cache while the export is chosen: its file then starts on the GPU.
+     */override fun `readyExport`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_ready_export(
+        it,
+        _status)
+}
+    }
+    
     
 
     
@@ -2655,6 +2678,16 @@ data class Exported (
     var `files`: List<kotlin.String>
     , 
     var `stopped`: kotlin.Boolean
+    , 
+    /**
+     * Seconds spent decoding, rendering, encoding and writing, summed over the frames, which overlap in a roll.
+     */
+    var `seconds`: List<kotlin.Double>
+    , 
+    /**
+     * Seconds from the press to the last file.
+     */
+    var `total`: kotlin.Double
     
 ){
     
@@ -2674,19 +2707,25 @@ public object FfiConverterTypeExported: FfiConverterRustBuffer<Exported> {
             FfiConverterString.read(buf),
             FfiConverterSequenceString.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterSequenceDouble.read(buf),
+            FfiConverterDouble.read(buf),
         )
     }
 
     override fun allocationSize(value: Exported) = (
             FfiConverterString.allocationSize(value.`folder`) +
             FfiConverterSequenceString.allocationSize(value.`files`) +
-            FfiConverterBoolean.allocationSize(value.`stopped`)
+            FfiConverterBoolean.allocationSize(value.`stopped`) +
+            FfiConverterSequenceDouble.allocationSize(value.`seconds`) +
+            FfiConverterDouble.allocationSize(value.`total`)
     )
 
     override fun write(value: Exported, buf: ByteBuffer) {
             FfiConverterString.write(value.`folder`, buf)
             FfiConverterSequenceString.write(value.`files`, buf)
             FfiConverterBoolean.write(value.`stopped`, buf)
+            FfiConverterSequenceDouble.write(value.`seconds`, buf)
+            FfiConverterDouble.write(value.`total`, buf)
     }
 }
 

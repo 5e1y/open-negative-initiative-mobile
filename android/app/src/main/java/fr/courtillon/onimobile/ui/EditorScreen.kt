@@ -397,12 +397,17 @@ private fun Written(e: Exported) {
     val said = if (e.stopped) stringResource(R.string.export_stopped, n) else LocalContext.current.resources.getQuantityString(R.plurals.export_done, n, n)
     Label(said, role = TextRole.SECTION, wrap = true)
     Note(e.folder)
+    // Where the time went, summed over the frames: the next speed-up is aimed at the longest.
+    val s = e.seconds.map { "%.1f".format(it) }
+    if (s.size == 4) Label(stringResource(R.string.export_times, "%.1f".format(e.total), s[0], s[1], s[2], s[3]), tone = Tone.TERTIARY, wrap = true)
 }
 
 /** Export: the format, then the open photo or the whole roll, written in sRGB to the roll's exports folder. */
 @Composable
 private fun ExportSheet(m: RollModel, closed: () -> Unit) {
     var jpeg by remember { mutableStateOf(true) }
+    // The open photo's whole decode starts as the sheet opens, while the format is chosen.
+    LaunchedEffect(Unit) { m.readyExport() }
     Surface(Modifier.fillMaxSize().clickable(enabled = false) {}, ground = Ground.GROUND) {
         Column(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
             Label(stringResource(R.string.export), role = TextRole.HEADING)

@@ -55,6 +55,7 @@
         <item quantity="one">Done: %d file written to</item>
         <item quantity="other">Done: %d files written to</item>
     </plurals>
+    <string name="export_times">%1$s s in all · decoding %2$s s · developing %3$s s · compressing %4$s s · writing %5$s s</string>
     <string name="export_stopped">Stopped: %1$d written to</string>
     <string name="last_run_ended">The system ended ONI on its last run (%1$s: %2$s, signal %3$d, %4$d MB in use).</string>
     <string name="working">Working on the roll…</string>
