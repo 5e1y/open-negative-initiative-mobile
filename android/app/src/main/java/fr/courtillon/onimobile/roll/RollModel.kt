@@ -76,6 +76,9 @@ private const val COVER_SIDE = 1024
 private const val STRIP_KEPT = 8
 private const val STRIP_BEFORE = 2
 
+/** The longest a new surface's stand-in waits for its first frame, should the engine never say it landed. */
+private const val FIRST_FRAME_MS = 1500L
+
 /** Where a roll's cover lies in the app's cache: its tiles, `0.jpg` the photo left open. */
 fun coverOf(context: android.content.Context, path: String) = File(context.cacheDir, "covers/${Integer.toHexString(path.hashCode())}")
 
@@ -126,7 +129,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Tiles read back from the cover's cache: shown until the engine draws each again. */
     private val stale = mutableSetOf<Int>()
     /** Bumped as the tiles are cleared for another roll or a new Prepare: a tile drawn for the last one is dropped. */
-    private var generation = 0
+    internal var generation = 0
+        private set
     /** False while the screen shows a roll restored from its snapshot, before the engine has opened it. */
     var live by mutableStateOf(true)
     /** Bumped as an open is abandoned: what the engine answers it after is dropped. */
@@ -269,7 +273,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
         }
 
-        override fun presented(width: UInt, height: UInt) = Unit
+        override fun presented(width: UInt, height: UInt) {
+            viewModelScope.launch(Dispatchers.Main) { surfaced() }
+        }
 
         override fun displayed(at: Displayed) {
             viewModelScope.launch(Dispatchers.Main) { this@RollModel.displayed = at }
@@ -303,6 +309,17 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         override fun onLowMemory() {}
     })
 
+    /** The wait for a new surface's first frame, let go after [FIRST_FRAME_MS] should the engine never tell it. */
+    private var standing: Job? = null
+
+    /** A new surface's first frame laid: the open photo's stand-in goes, unless another photo is opening meanwhile. */
+    private fun surfaced() {
+        val open = photo?.index?.toInt() ?: return
+        if (waiting != open) return
+        standing?.cancel()
+        waiting = null
+    }
+
     /** The screen's surface drawn on from now, `width` by `height` pixels. */
     fun attach(surface: Surface, width: Int, height: Int) {
         // A restored editor lays its surface before the engine is built: it waits for the photo.
@@ -313,7 +330,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         parked = null
         val e = engine ?: return
         // A surface laid over a photo already open draws it anew: its tile stands in until that first frame lands.
-        if (!pictures) photo?.let { waiting = it.index.toInt() }
+        if (!pictures) photo?.let { p ->
+            val index = p.index.toInt()
+            waiting = index
+            standing?.cancel()
+            standing = viewModelScope.launch {
+                delay(FIRST_FRAME_MS)
+                if (waiting == index) waiting = null
+            }
+        }
         runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure {
             said = (it as? OniException.Failed)?.reason ?: it.message
             pictures = true
@@ -561,17 +586,32 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         frame = null
         measured.clear()
         roll = r
-        photo = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
         val last = (moved ?: prefs.getInt("photo:$path", -1)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
-        if (ready == null) startPrepare() else open(ready)
+        // The last roll's photo stays laid under Home until this one's replaces it: its editor is never torn down.
+        if (ready == null) startPrepare(anew = true) else open(ready, anew = true)
+    }
+
+    /**
+     * Whether roll `path` is the one open, its folder still there: going back into it reads nothing again. A roll
+     * restored and not yet opened by the engine is never held.
+     */
+    fun holds(path: String): Boolean = live && path == folder && roll != null && File(path).isDirectory
+
+    /** Back into the open roll: its editor never left the screen, so only Home goes; one never prepared starts Prepare. */
+    fun reenter() {
+        if (!live) return
+        if (photo != null) step = Step.EDITOR else startPrepare()
     }
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
-    /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
-    fun startPrepare() = launchBusy {
+    /**
+     * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. A
+     * roll opened `anew` lets the last roll's photo go only as the step changes, so Home never shows on its own between.
+     */
+    fun startPrepare(anew: Boolean = false) = launchBusy {
         val t = ticket
         framing?.cancel()
         // A roll prepared before starts again from its own film and stock.
@@ -579,6 +619,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         brands = call { it.stocks(film) } ?: listOf()
         stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
         if (t != ticket) return@launchBusy
+        if (anew) photo = null
         step = Step.FILM
         live = true
     }
@@ -683,9 +724,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (begun) engine?.stop()
     }
 
-    fun open(index: Int) = viewModelScope.launch {
+    /** Photo `index` opened; `anew`, the first of a roll just opened, the photo still shown being the last roll's. */
+    fun open(index: Int, anew: Boolean = false) = viewModelScope.launch {
         val t = ticket
-        val left = photo?.index?.toInt()
+        val left = if (anew) null else photo?.index?.toInt()
         picking = false
         comparing = false
         zoom = null
@@ -695,6 +737,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (t != ticket) return@launch
         if (p == null) {
             waiting = null
+            // The last roll's photo is not this roll's to edit.
+            if (anew) photo = null
             // A restored roll whose photo cannot open is no editor to stay in.
             if (!live) folder?.let { drop(it) }
             // A refused open leaves no photo behind it: the progress screen is not the place to stay.
@@ -842,8 +886,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (!live) return abandon()
         keepMeta()
         step = Step.HOME
-        // No first frame is coming once the editor is left: a tile asked from now waits for none.
-        waiting = null
+        // A photo open stays on its surface under Home, its first frame still awaited; with none, tiles wait for no frame.
+        if (photo == null) waiting = null
         val path = folder ?: return
         val open = photo?.index?.toInt()
         val small = open?.let { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }

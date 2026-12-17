@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.shots
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
+import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
@@ -37,6 +38,19 @@ class ScreensTest {
     fun home() {
         m.step = Step.HOME
         paparazzi.snapshot("home") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    /** Home over the open roll's editor, laid under it all along: the same pixels as Home alone. */
+    @Test
+    fun homeOverRoll() {
+        m.step = Step.HOME
+        paparazzi.snapshot("home_over_roll") { Screen { RollScene(m) { HomeScreen(m, {}, {}) } } }
+    }
+
+    /** Home half faded off the photo already in place under it, its strip and bar where they were. */
+    @Test
+    fun homeOverRollLeaving() {
+        paparazzi.snapshot("home_over_roll_leaving") { Leaving(m) }
     }
 
     @Test
@@ -366,6 +380,18 @@ class ScreensLandscapeTest {
     fun openingUnprepared() {
         val m = model(paparazzi.context, step = Step.OPENING).apply { live = false }
         paparazzi.snapshot("opening_unprepared_landscape") { Screen { OpeningScreen(m, said = true) } }
+    }
+
+    @Test
+    fun homeOverRoll() {
+        val m = model(paparazzi.context, step = Step.HOME)
+        paparazzi.snapshot("home_over_roll_landscape") { Screen { RollScene(m) { HomeScreen(m, {}, {}) } } }
+    }
+
+    @Test
+    fun homeOverRollLeaving() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("home_over_roll_leaving_landscape") { Leaving(m) }
     }
 
     @Test

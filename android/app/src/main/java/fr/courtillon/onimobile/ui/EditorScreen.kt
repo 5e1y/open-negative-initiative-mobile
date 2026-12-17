@@ -146,7 +146,7 @@ private const val ZOOM_SAID_MS = 1200L
 /**
  * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
  * brings the carousel, a sideways one turns what it lit; the bar's Settings key lays the whole panel in a sheet.
- * Upright, the strip lies under the photo; on its side, down the photo's right edge.
+ * Upright, the strip lies under the photo; on its side, down its right edge. Not `shown`, it lies still under Home.
  */
 @Composable
 internal fun EditorScreen(
@@ -154,14 +154,17 @@ internal fun EditorScreen(
     hand: Hand = LocalHaptics.current.let { haptics -> remember(m, haptics) { Hand(m, haptics) } },
     sheet: Boolean = false,
     export: Boolean = false,
+    shown: Boolean = true,
 ) {
     var exporting by remember { mutableStateOf(export) }
     var listing by remember { mutableStateOf(sheet) }
     hand.scope = rememberCoroutineScope()
     // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
-    BackHandler(exporting) { if (!m.exporting) exporting = false }
-    BackHandler(listing) { listing = false }
-    BackHandler(m.picking) { m.picking = false }
+    BackHandler(shown && exporting) { if (!m.exporting) exporting = false }
+    BackHandler(shown && listing) { listing = false }
+    BackHandler(shown && m.picking) { m.picking = false }
+    // Nothing lingers over a photo Home hides: the column and the readout are put away at once.
+    LaunchedEffect(shown) { if (!shown) hand.hide() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         // Where the photo's stage ends and the sheet begins, in the screen's pixels: what of the stage the sheet covers.
@@ -177,9 +180,9 @@ internal fun EditorScreen(
                     Ghosted(m.live) { Rail(m, exporting, { listing = !listing }) { exporting = true } }
                     Waiting(m.waiting != null || m.busy, Modifier.align(Alignment.CenterEnd).padding(vertical = DS.BarStyle.ends), vertical = true)
                 }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null, shown)
                 if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
-                else Strip(m, hand, vertical = true)
+                else Strip(m, hand, vertical = true, shown)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
@@ -187,8 +190,8 @@ internal fun EditorScreen(
                 Ghosted(m.live) { Bar(m, exporting, { listing = true }) { exporting = true } }
                 Waiting(m.waiting != null || m.busy, Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.BarStyle.inset))
             }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
-            Strip(m, hand, vertical = false)
+            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null, shown)
+            Strip(m, hand, vertical = false, shown)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
         if (listing && !wide) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -215,7 +218,7 @@ private fun Ghosted(live: Boolean, content: @Composable () -> Unit) {
  * The hand takes every finger on it, over the readout too; a tap on it closes the sheet, `close`, when one is open.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?, shown: Boolean) {
     // The photo rises above the panel's sheet as it opens.
     val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
     val model by rememberUpdatedState(m)
@@ -238,9 +241,9 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         }) { if (!model.pictures) model.settle() }
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
-        Viewer(m, framing, inset, inset == covered, close)
+        Viewer(m, framing, inset, inset == covered, close, shown)
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
-        if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
+        if (shown && !m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
         Readout(hand, m, Modifier.align(Alignment.BottomCenter))
@@ -326,16 +329,18 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?, shown: Boolean) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
     if (m.pictures) return Box(above) { Pictures(m, framing, close) }
-    // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
-    var told by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(inset, settled) {
-        if (inset == 0f && told == 0f) return@LaunchedEffect
-        told = inset
+    // A photo with nothing over its foot is drawn as it stands; under Home it is laid again only once back in view.
+    val told = remember { floatArrayOf(0f, 1f) }
+    LaunchedEffect(inset, settled, shown) {
+        val now = if (settled) 1f else 0f
+        if (!shown || (inset == told[0] && now == told[1])) return@LaunchedEffect
+        told[0] = inset
+        told[1] = now
         model.inset(inset, settled)
     }
     val haptics = LocalHaptics.current
@@ -385,7 +390,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                     )
                 },
         )
-        ZoomReadout(m, Modifier.align(Alignment.TopEnd))
+        ZoomReadout(m, shown, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -437,7 +442,7 @@ private fun Badge(text: String, modifier: Modifier = Modifier) {
 
 /** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
 @Composable
-private fun ZoomReadout(m: RollModel, modifier: Modifier) {
+private fun ZoomReadout(m: RollModel, visible: Boolean, modifier: Modifier) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(m.zoomTold) {
         if (m.zoomTold == 0) return@LaunchedEffect
@@ -446,7 +451,7 @@ private fun ZoomReadout(m: RollModel, modifier: Modifier) {
         shown = false
     }
     val z = m.zoom ?: return
-    AnimatedVisibility(shown, modifier, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(visible && shown, modifier, enter = fadeIn(), exit = fadeOut()) {
         Badge(if (z.fitted) stringResource(R.string.fitted) else stringResource(R.string.percent, (z.scale * 100).roundToInt()))
     }
 }
@@ -547,16 +552,18 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
  * the hand turns a dial, which would go on writing the last photo's value onto the next.
  */
 @Composable
-private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
+private fun Strip(m: RollModel, hand: Hand, vertical: Boolean, shown: Boolean) {
     val roll = m.roll ?: return
     // A restored roll rings the photo it waits for, so the strip stands as it will once the photo opens.
     val open = m.photo?.index?.toInt() ?: m.waiting
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = max(0, (open ?: 0) - 2))
-    // The strip comes in already on the open photo; only a photo opened after glides to it.
+    // Laid on the open photo from its first frame; it glides to the next one opened in view, and jumps while hidden.
+    val lead = { at: Int -> max(0, min(at, roll.photos.lastIndex) - 2) }
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = open?.let(lead) ?: 0)
+    val seen by rememberUpdatedState(shown)
     val laid = remember { booleanArrayOf(false) }
-    LaunchedEffect(open) {
-        if (open == null) return@LaunchedEffect
-        if (laid[0]) list.animateScrollToItem(max(0, open - 2)) else list.scrollToItem(max(0, open - 2))
+    LaunchedEffect(roll, open) {
+        val to = open?.let(lead) ?: return@LaunchedEffect
+        if (laid[0] && seen) list.animateScrollToItem(to) else list.scrollToItem(to)
         laid[0] = true
     }
     StripEnds(list)

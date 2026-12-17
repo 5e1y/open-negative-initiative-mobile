@@ -5,6 +5,14 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.runtime.LaunchedEffect
+import fr.courtillon.onimobile.RollScene
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ui.HomeScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -21,6 +29,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
@@ -331,6 +340,19 @@ fun restored(m: RollModel) = m.apply {
 @OptIn(ExperimentalCoroutinesApi::class)
 fun done() = Dispatchers.resetMain()
 
+/**
+ * `body` in a snapshot of its own, dropped once it ends: a test that renders no frame writes its states there, or they
+ * would post their news to the UI dispatcher of a session that renders none, and stall a later test's effects.
+ */
+fun alone(body: () -> Unit) {
+    val own = Snapshot.takeMutableSnapshot()
+    try {
+        own.enter(body)
+    } finally {
+        own.dispose()
+    }
+}
+
 /** The export sheet's states. */
 fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING, at = 4u)
 
@@ -375,4 +397,19 @@ fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> 
             )
         }
     }
+}
+
+/** The share of Home's exit at which its fade has gone half way. */
+fun halfFaded(): Float {
+    val ms = DS.Motion.screenOutMs
+    return (0..ms).first { FastOutSlowInEasing.transform(it.toFloat() / ms) >= 0.5f }.toFloat() / ms
+}
+
+/** Home leaving the open roll as the hero is tapped, held half faded; `m`'s step is back on the editor. */
+@OptIn(ExperimentalTransitionApi::class)
+@Composable
+fun Leaving(m: RollModel) {
+    val peek = remember { SeekableTransitionState(true) }
+    LaunchedEffect(peek) { peek.seekTo(halfFaded(), targetState = false) }
+    Screen { RollScene(m, rememberTransition(peek)) { HomeScreen(m, {}, {}) } }
 }

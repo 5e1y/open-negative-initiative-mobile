@@ -26,6 +26,11 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
@@ -97,6 +102,50 @@ fun documentOf(path: String): Uri? {
 /** What [MainActivity] does once all-files access is granted, when it is a pick: else it is the roll's path. */
 private const val PICK = ""
 
+/**
+ * What the screen lays: the editor, its photo open or still awaited, and Home over a photo open are one scene, so the
+ * editor and its surface are never laid again; each other step is its own.
+ */
+internal enum class Scene { ROLL, HOME, OPENING, FILM, WINDOW, PREPARING }
+
+internal fun sceneOf(step: Step, hasPhoto: Boolean): Scene = when (step) {
+    Step.HOME -> if (hasPhoto) Scene.ROLL else Scene.HOME
+    Step.EDITOR -> Scene.ROLL
+    Step.OPENING -> Scene.OPENING
+    Step.FILM -> Scene.FILM
+    Step.WINDOW -> Scene.WINDOW
+    Step.PREPARING -> Scene.PREPARING
+}
+
+/**
+ * The open roll's editor, always laid so its surface is never torn down, and `home` over it while Home is the step:
+ * going back in only fades Home off a photo already in place.
+ */
+@Composable
+internal fun RollScene(m: RollModel, home: @Composable () -> Unit) =
+    RollScene(m, updateTransition(m.step == Step.HOME, "peek"), home)
+
+/** The same, `peek` whether Home lies over the editor, as it moves: a shot holds it part way. */
+@Composable
+internal fun RollScene(m: RollModel, peek: Transition<Boolean>, home: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        EditorScreen(m, shown = m.step != Step.HOME)
+        peek.AnimatedVisibility(
+            { it },
+            enter = fadeIn(tween(DS.Motion.screenMs)) + scaleIn(tween(DS.Motion.screenMs), DS.Motion.screenFrom),
+            exit = fadeOut(tween(DS.Motion.screenOutMs)),
+        ) {
+            // Opaque, and every touch its own: nothing of the editor under it shows or answers.
+            Surface(Modifier.fillMaxSize().ownTouches(), ground = Ground.GROUND) { home() }
+        }
+    }
+}
+
+/** Every touch on this layer kept by it, none reaching what lies under it. */
+private fun Modifier.ownTouches() = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+}
+
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
 
@@ -142,8 +191,10 @@ class MainActivity : ComponentActivity() {
                     asking = true
                 }
             }
+            // The roll still open is gone back into as it was left; any other is read.
             val resume: (String) -> Unit = { path ->
-                if (Environment.isExternalStorageManager()) roll.openRoll(path) else {
+                if (roll.holds(path)) roll.reenter()
+                else if (Environment.isExternalStorageManager()) roll.openRoll(path) else {
                     pending = path
                     asking = true
                 }
@@ -152,7 +203,7 @@ class MainActivity : ComponentActivity() {
                 val p = pending
                 if (p != null && Environment.isExternalStorageManager()) {
                     pending = null
-                    if (p == PICK) browse() else roll.openRoll(p)
+                    if (p == PICK) browse() else if (roll.holds(p)) roll.reenter() else roll.openRoll(p)
                 }
             }
             // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them.
@@ -191,22 +242,22 @@ class MainActivity : ComponentActivity() {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
                 AnimatedContent(
-                    roll.step,
+                    sceneOf(roll.step, roll.photo != null),
                     Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                     transitionSpec = {
                         (fadeIn(tween(DS.Motion.screenMs)) + scaleIn(tween(DS.Motion.screenMs), DS.Motion.screenFrom)) togetherWith
                             fadeOut(tween(DS.Motion.screenOutMs))
                     },
                     label = "screen",
-                ) { step ->
+                ) { scene ->
                     Box(Modifier.fillMaxSize()) {
-                        when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume, asking)
-                            Step.OPENING -> OpeningScreen(roll)
-                            Step.FILM -> FilmStep(roll)
-                            Step.WINDOW -> WindowStep(roll)
-                            Step.PREPARING -> PreparingStep(roll)
-                            Step.EDITOR -> EditorScreen(roll)
+                        when (scene) {
+                            Scene.ROLL -> RollScene(roll) { HomeScreen(roll, pick, resume, asking) }
+                            Scene.HOME -> HomeScreen(roll, pick, resume, asking)
+                            Scene.OPENING -> OpeningScreen(roll)
+                            Scene.FILM -> FilmStep(roll)
+                            Scene.WINDOW -> WindowStep(roll)
+                            Scene.PREPARING -> PreparingStep(roll)
                         }
                     }
                 }

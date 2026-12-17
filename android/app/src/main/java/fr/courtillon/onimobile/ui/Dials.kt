@@ -328,6 +328,15 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         m.learnt()
     }
 
+    /** The column and the readout put away at once, the row lit taken, with no readout after: the photo is hidden. */
+    fun hide() {
+        settling?.cancel()
+        settling = null
+        if (listing) all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
+        listing = false
+        if (!turning) shown = false
+    }
+
     fun grab() {
         // A sideways drag over the lingering column turns the row it lit.
         if (listing) close()
