@@ -4,6 +4,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.Settings
@@ -63,6 +66,7 @@ import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
+import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 
@@ -108,10 +112,17 @@ class MainActivity : ComponentActivity() {
                 roll.flush()
             }
         })
-        // A launch goes back to the roll left, on the photo left: a new model, from a cold start or a process the system took.
-        val last = roll.folder
-        if (roll.roll == null && !roll.busy && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
-            roll.openRoll(last)
+        // A restored photo is the first frame: it is held, the system's splash on the ground, until its stand-in is read.
+        if (!roll.live) {
+            val content = findViewById<View>(android.R.id.content)
+            val deadline = SystemClock.uptimeMillis() + DS.Motion.coldHoldMs
+            content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (!roll.drawable && SystemClock.uptimeMillis() < deadline) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            })
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
@@ -168,9 +179,9 @@ class MainActivity : ComponentActivity() {
                 bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 if (wide) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
             }
-            // Preparing holds its own Back, which asks before it stops.
-            BackHandler(roll.step != Step.HOME && roll.step != Step.PREPARING) {
-                when (roll.step) {
+            // Preparing holds its own Back, which asks before it stops; a restored roll's Back stops its open.
+            BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING)) {
+                if (!roll.live) roll.abandon() else when (roll.step) {
                     Step.FILM -> roll.leaveFilm()
                     Step.WINDOW -> roll.backToFilm()
                     else -> roll.home()
@@ -191,6 +202,7 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
                             Step.HOME -> HomeScreen(roll, pick, resume, asking)
+                            Step.OPENING -> OpeningScreen(roll)
                             Step.FILM -> FilmStep(roll)
                             Step.WINDOW -> WindowStep(roll)
                             Step.PREPARING -> PreparingStep(roll)

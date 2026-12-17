@@ -112,6 +112,8 @@ class FakeApp(base: Context) : Application() {
             override fun getSystemServiceName(serviceClass: Class<*>): String? = null
             override fun getSystemService(name: String): Any? = null
             override fun getApplicationContext(): Context = this@FakeApp
+            // The covers' cache under the build, the same each run.
+            override fun getCacheDir(): File = File("build/shots-cache").apply { mkdirs() }
         })
     }
 }
@@ -311,6 +313,19 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
         for (i in 0 until 9) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
         waiting = -1
     }
+}
+
+/** The editor restored from its snapshot on a cold launch: the roll and its tiles, photo 12 waiting, no engine behind. */
+fun restored(m: RollModel) = m.apply {
+    photo = null
+    blocks = emptyList()
+    pictures = false
+    live = false
+    // The cover kept as the roll was left stands in for photo 12, the same picture the editor shot shows; the strip's
+    // tiles round it were kept beside it.
+    tiles[11] = placeholder(900, 600)
+    for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+    waiting = 11
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

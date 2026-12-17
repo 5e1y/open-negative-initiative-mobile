@@ -10,6 +10,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
@@ -122,6 +123,21 @@ class ScreensTest {
     @Test
     fun editor() {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
+    }
+
+    /** A cold launch: the last photo where the engine will draw it, the strip on it, the bar dimmed until the roll opens. */
+    @Test
+    fun editorRestored() {
+        restored(m)
+        paparazzi.snapshot("editor_restored") { Screen { EditorScreen(m) } }
+    }
+
+    /** A cold launch on a roll still to prepare: its name over the ground, a sweep under it. */
+    @Test
+    fun openingUnprepared() {
+        m.step = Step.OPENING
+        m.live = false
+        paparazzi.snapshot("opening_unprepared") { Screen { OpeningScreen(m, said = true) } }
     }
 
     /** The gestures said over the photo, the first time it opens. */
@@ -312,6 +328,12 @@ class ScreensEnglishTest {
         m.exported = exportedRoll()
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
+
+    @Test
+    fun editorRestored() {
+        val m = restored(model(paparazzi.context, french = false))
+        paparazzi.snapshot("editor_restored_en") { Screen { EditorScreen(m) } }
+    }
 }
 
 /** The editor on a phone on its side, the strip down the photo's right edge. */
@@ -332,6 +354,18 @@ class ScreensLandscapeTest {
     fun home() {
         val m = model(paparazzi.context, step = Step.HOME)
         paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
+    fun editorRestored() {
+        val m = restored(model(paparazzi.context))
+        paparazzi.snapshot("editor_restored_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun openingUnprepared() {
+        val m = model(paparazzi.context, step = Step.OPENING).apply { live = false }
+        paparazzi.snapshot("opening_unprepared_landscape") { Screen { OpeningScreen(m, said = true) } }
     }
 
     @Test

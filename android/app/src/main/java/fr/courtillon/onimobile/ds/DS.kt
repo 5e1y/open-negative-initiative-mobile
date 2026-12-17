@@ -202,6 +202,8 @@ object DS {
         const val locked = Studio.Palette.locked
         /** A well's shade and a knob's edge at rest, a share of their strength under the hand. */
         const val relief = Studio.Sliders.reliefAtRest
+        /** Chrome shown before the engine stands behind it: in view, not yet in the hand. */
+        const val ghost = 0.3f
     }
 
     object Motion {
@@ -220,6 +222,12 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** A stand-in fading off the engine's first frame under it. */
+        const val handoverMs = 160
+        /** A wait said only once it outlasts this: a quicker one shows nothing. */
+        const val graceMs = 300L
+        /** The longest a cold launch holds its first frame for the restored photo, the system's splash on the ground. */
+        const val coldHoldMs = 350L
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -670,6 +678,18 @@ object DS {
     object ProgressStyle {
         val height = Studio.Sliders.progressHeight.dp
         const val segment = Studio.Sliders.progressSegment
+        /** A wait under a roll's name: the accent, held back. */
+        val waiting = Signal.accent.copy(alpha = 0.6f)
+        /** The editor's wait on its chrome's edge: neutral, the export key holding the screen's one blue. */
+        val working = Ink.secondary
+    }
+
+    /** A roll still to prepare opening cold: its name a little above the middle, a sweep under it. */
+    object OpeningStyle {
+        /** Where the name's middle stands, as a share of the screen's height. */
+        const val at = 0.42f
+        val gap = 12.dp
+        val sweep = 120.dp
     }
 
     object StatusStyle {

@@ -6,6 +6,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -168,14 +173,20 @@ internal fun EditorScreen(
         // between them its whole height, still in the hand.
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, exporting, { listing = !listing }) { exporting = true }
+                Box {
+                    Ghosted(m.live) { Rail(m, exporting, { listing = !listing }) { exporting = true } }
+                    Waiting(m.waiting != null || m.busy, Modifier.align(Alignment.CenterEnd).padding(vertical = DS.BarStyle.ends), vertical = true)
+                }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
                 if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
                 else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
-            Bar(m, exporting, { listing = true }) { exporting = true }
+            Box {
+                Ghosted(m.live) { Bar(m, exporting, { listing = true }) { exporting = true } }
+                Waiting(m.waiting != null || m.busy, Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.BarStyle.inset))
+            }
             Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
@@ -185,6 +196,17 @@ internal fun EditorScreen(
             PanelSheet(m, placed.fillMaxWidth().fillMaxHeight(DS.DialStyle.sheetShare), SheetKind.RISEN) { listing = false }
         }
         if (exporting) ExportSheet(m) { exporting = false }
+    }
+}
+
+/** The bar or the rail, dimmed and out of the hand's reach while a restored roll waits for the engine behind it. */
+@Composable
+private fun Ghosted(live: Boolean, content: @Composable () -> Unit) {
+    val shown by animateFloatAsState(if (live) 1f else DS.State.ghost, tween(DS.Motion.slideMs.toInt(), easing = FastOutSlowInEasing), label = "ghost")
+    Box(Modifier.alpha(shown)) {
+        content()
+        // Laid over the keys, it takes every touch before them.
+        if (!live) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } })
     }
 }
 
@@ -200,7 +222,8 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
     val felt = remember(haptics) { ZoomFelt(haptics) }
-    val hands = Modifier.pointerInput(Unit) {
+    // A restored photo is a picture of the last visit: no hand reaches it before the engine holds it.
+    val hands = if (!m.live) Modifier else Modifier.pointerInput(Unit) {
         hands(hand, { zoom, at, pan ->
             if (model.pictures) {
                 val was = framing.zoom
@@ -334,11 +357,8 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
             },
             modifier = Modifier.fillMaxSize(),
         )
-        val waiting = m.waiting
-        val standIn = waiting?.let { m.tiles[it] }
-        if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
-        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
-        Box(
+        PhotoStandIn(m, above)
+        if (m.live) Box(
             Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
@@ -366,8 +386,47 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                 },
         )
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.TagStyle.margin))
     }
+}
+
+/**
+ * Until the engine's first frame lands, the ground covers the fresh surface's black and the photo's tile stands in at
+ * the photo's own fitted place, then both fade off the frame under them. The cold launch and a return share it.
+ */
+@Composable
+private fun PhotoStandIn(m: RollModel, above: Modifier) {
+    val waiting = m.waiting
+    val tile = waiting?.let { m.tiles[it] }
+    // The last tile shown, held through its fade once the frame has landed.
+    val held = remember { arrayOfNulls<ImageBitmap>(1) }
+    if (waiting != null) held[0] = tile
+    val fade by animateFloatAsState(
+        if (waiting != null) 1f else 0f,
+        if (waiting != null) snap() else tween(DS.Motion.handoverMs, easing = LinearOutSlowInEasing),
+        label = "handover",
+    ) { if (it == 0f) held[0] = null }
+    if (fade == 0f) return
+    Surface(above.fillMaxSize().alpha(fade), ground = Ground.GROUND) {
+        val image = held[0] ?: return@Surface
+        Image(image, null, Modifier.align(Alignment.Center).aspectRatio(image.width.toFloat() / image.height), contentScale = ContentScale.Crop)
+    }
+}
+
+/**
+ * A wait said on the chrome's edge, never over the photo, once it outlasts its grace: a neutral sweep, since the
+ * export key holds the screen's one blue. Along the bar's foot upright, down the rail's inner edge on its side.
+ */
+@Composable
+private fun Waiting(on: Boolean, modifier: Modifier, vertical: Boolean = false) {
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(on) {
+        late = false
+        if (!on) return@LaunchedEffect
+        delay(DS.Motion.graceMs)
+        late = true
+    }
+    val shown by animateFloatAsState(if (late) 1f else 0f, tween(DS.Motion.slideMs.toInt()), label = "waiting")
+    if (shown > 0f) Progress(null, modifier.alpha(shown), ink = DS.ProgressStyle.working, track = Color.Transparent, vertical = vertical)
 }
 
 /** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
@@ -490,9 +549,16 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
 @Composable
 private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     val roll = m.roll ?: return
-    val open = m.photo?.index?.toInt()
-    val list = rememberLazyListState()
-    LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
+    // A restored roll rings the photo it waits for, so the strip stands as it will once the photo opens.
+    val open = m.photo?.index?.toInt() ?: m.waiting
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = max(0, (open ?: 0) - 2))
+    // The strip comes in already on the open photo; only a photo opened after glides to it.
+    val laid = remember { booleanArrayOf(false) }
+    LaunchedEffect(open) {
+        if (open == null) return@LaunchedEffect
+        if (laid[0]) list.animateScrollToItem(max(0, open - 2)) else list.scrollToItem(max(0, open - 2))
+        laid[0] = true
+    }
     StripEnds(list)
     // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
     val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring
@@ -513,7 +579,7 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
         Box(
             Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height).selectedRound(i == open).tile()
                 .alpha(if (ready) 1f else DS.State.disabled)
-                .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
+                .clickable(enabled = m.live && i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
         ) {
             if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
