@@ -52,6 +52,9 @@ private const val TILE = 256
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
 
+/** The rolls the home screen offers again. */
+private const val ROLLS_KEPT = 30
+
 /** One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. */
 private fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
 
@@ -80,6 +83,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var step by mutableStateOf(Step.HOME)
     var roll by mutableStateOf<Roll?>(null)
     var folder by mutableStateOf(prefs.getString("folder", null))
+    /** Every roll opened on this phone, the last first. */
+    var rolls by mutableStateOf(
+        (prefs.getString("rolls", null)?.split('\n') ?: listOfNotNull(folder)).filter { it.isNotEmpty() },
+    )
     val tiles = mutableStateMapOf<Int, ImageBitmap>()
     var said by mutableStateOf<String?>(null)
     var busy by mutableStateOf(false)
@@ -285,7 +292,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
         r.refusal?.let { said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable, it) }
         folder = path
-        prefs.edit().putString("folder", path).apply()
+        rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
+        prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()
         tiles.clear()
         roll = r
         photo = null

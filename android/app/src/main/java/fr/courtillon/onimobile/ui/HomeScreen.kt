@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,24 +20,33 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
 import java.io.File
 
-/** The one key that opens a roll, and the roll open last. */
+/** The one key that opens a roll, then every roll opened before, the last first, each one press away. */
 @Composable
 fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit) {
+    // A roll whose folder is gone, moved or its card out, is not offered.
+    val rolls = remember(m.rolls) { m.rolls.filter { File(it).isDirectory } }
     Column(
-        Modifier.fillMaxSize().padding(horizontal = DS.Touch.edge, vertical = DS.Space.l),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = DS.Touch.edge, vertical = DS.Space.l),
         verticalArrangement = Arrangement.spacedBy(DS.Space.m, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Label("ONI", role = TextRole.TITLE)
         Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, enabled = !m.busy) { pick() }
-        val last = m.folder
-        if (last != null && File(last).isDirectory) {
-            Button(stringResource(R.string.resume, File(last).name), Modifier.fillMaxWidth(), enabled = !m.busy) { resume(last) }
-        }
         Note(stringResource(R.string.open_roll_note))
         if (m.busy) Progress(null, Modifier.fillMaxWidth())
+        if (rolls.isNotEmpty()) {
+            Label(stringResource(R.string.rolls_opened), Modifier.fillMaxWidth().padding(top = DS.Space.m), role = TextRole.SECTION, tone = Tone.SECONDARY)
+            for (path in rolls) {
+                val name = File(path).name
+                // Two rolls of one name are told apart by the folder holding them.
+                val twin = rolls.count { File(it).name == name } > 1
+                val shown = if (twin) "${File(path).parentFile?.name ?: ""}/$name" else name
+                Button(shown, Modifier.fillMaxWidth(), enabled = !m.busy) { resume(path) }
+            }
+        }
     }
 }

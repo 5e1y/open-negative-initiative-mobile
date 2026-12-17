@@ -3,6 +3,7 @@
     <string name="app_name">ONI</string>
     <string name="open_roll">Open a Roll</string>
     <string name="open_roll_note">A folder holding one roll\'s scans: RAW, TIFF or JPEG, its flat-field among them.</string>
+    <string name="rolls_opened">Rolls opened</string>
     <string name="resume">Resume %1$s</string>
     <string name="access_title">Access to the photos</string>
     <string name="access_note">ONI reads the roll\'s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files, then open the roll again.</string>

@@ -90,13 +90,6 @@ fun EditorScreen(m: RollModel) {
     Column(Modifier.fillMaxSize()) {
         Bar(m) { exporting = true }
         Surface(Modifier.fillMaxWidth().weight(1f), ground = Ground.CANVAS) { Viewer(m) }
-        Label(
-            m.photo?.name ?: "",
-            Modifier.fillMaxWidth().clickable { m.togglePictures() }.padding(horizontal = DS.Touch.edge, vertical = DS.Space.xxs),
-            role = TextRole.VALUE,
-            tone = Tone.TERTIARY,
-            centred = true,
-        )
         Strip(m)
         if (m.photo?.awaitingBase == true) BaseBand(m)
         Panel(m, Modifier.weight(1f))
@@ -306,16 +299,15 @@ private fun BaseBand(m: RollModel) {
     }
 }
 
-/** The parameters, tab by tab, block by block, as the engine lays them on the open photo. */
+/** The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them. */
 @Composable
 private fun Panel(m: RollModel, modifier: Modifier) {
     val tabs = m.blocks.map { it.tab }.distinct()
-    var tab by remember { mutableIntStateOf(1) }
-    val at = tab.coerceIn(0, max(0, tabs.size - 1))
+    // The engine lists the film's tab first; the colour's, the one a photo is edited in, leads here.
+    val blocks = m.blocks.sortedBy { -tabs.indexOf(it.tab) }
     Column(modifier.fillMaxWidth()) {
-        if (tabs.size > 1) Tabs(tabs, at, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s)) { tab = it }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(m.blocks.filter { it.tab == tabs.getOrNull(at) }) { block ->
+            items(blocks) { block ->
                 Section(block.name) {
                     for (c in block.controls) ControlRow(m, c)
                 }

@@ -163,10 +163,10 @@ fun Slider(
         ) {
             val travel = maxWidth
             val half = knobWidth / 2
-            // Drawn past the travel by the knob's half-width at both ends, filled up to the value.
+            // Drawn past the travel by the knob's half-width at both ends, filled up to the value: a required width past
+            // the box's is centred on it by Compose, so the rail needs no offset of its own.
             Box(
                 Modifier
-                    .offset(x = -half)
                     .requiredWidth(travel + knobWidth)
                     .height(DS.SliderStyle.track)
                     .clip(RoundedCornerShape(DS.SliderStyle.trackRadius))

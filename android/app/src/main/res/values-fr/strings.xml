@@ -2,6 +2,7 @@
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
     <string name="open_roll_note">Un dossier contenant les scans d\'un rouleau : RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
+    <string name="rolls_opened">Rouleaux ouverts</string>
     <string name="resume">Reprendre %1$s</string>
     <string name="access_title">Accès aux photos</string>
     <string name="access_note">ONI lit les fichiers du rouleau là où ils sont et écrit ses réglages à côté, comme l\'app de bureau. Autorisez l\'accès à tous les fichiers, puis rouvrez le rouleau.</string>
