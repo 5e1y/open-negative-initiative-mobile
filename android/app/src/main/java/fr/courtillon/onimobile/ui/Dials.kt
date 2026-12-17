@@ -8,7 +8,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import fr.courtillon.onimobile.ds.pillow
+import fr.courtillon.onimobile.ds.cap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -507,7 +507,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                     scaleX = pop.value
                     scaleY = pop.value
                 }
-                .drawBehind { pillow(DS.Colour.raised, Offset.Zero, size, size.height / 2) },
+                .drawBehind { cap(DS.Colour.raised, Offset.Zero, size, size.height / 2) },
         )
         Column(
             Modifier

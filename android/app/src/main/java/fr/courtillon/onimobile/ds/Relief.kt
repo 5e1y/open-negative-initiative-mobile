@@ -4,12 +4,19 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import android.graphics.Bitmap
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -88,38 +95,83 @@ fun DrawScope.keycap(albedo: Color, at: Offset, size: Size, radius: Float, wall:
 }
 
 /**
- * A soft keycap of `face` at `at` of `box`, its corners `r`: lit from above, sheened over its upper half, its foot in
- * shade, standing on the panel by the shadow it casts; `depth` 0 at rest to 1 pressed sinks it and dims its light.
+ * A keycap of one shape: its round rect filled with the dished face, the walls only the light and shade each throws
+ * inside the edge, a Gaussian of `CapStyle.blur` in its wall's own tint, so no line parts the face from a wall.
  */
-fun DrawScope.pillow(face: Color, at: Offset, box: Size, r: Float, depth: Float = 0f) {
-    if (box.width <= 0f || box.height <= 0f) return
-    val p = DS.PillowStyle
-    val rest = 1f - depth
-    val sunk = at + Offset(0f, p.travel.toPx() * depth)
-    val corner = CornerRadius(r)
-    drawIntoCanvas { canvas ->
-        val paint = android.graphics.Paint().apply {
-            color = android.graphics.Color.TRANSPARENT
-            setShadowLayer(p.blur.toPx() * (0.35f + 0.65f * rest), 0f, p.drop.toPx() * (0.25f + 0.75f * rest), p.shadow.toArgb())
-        }
-        canvas.nativeCanvas.drawRoundRect(sunk.x, sunk.y, sunk.x + box.width, sunk.y + box.height, r, r, paint)
+object Caps {
+    // A bitmap a key, made once for its colour and size: a cap is drawn every frame while it sinks or grows.
+    private val made = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>) = size > DS.CapStyle.kept
     }
-    val lit = toward(face, 0f, p.pressedSink * depth)
-    val body = Brush.verticalGradient(
-        0f to toward(lit, 1f, p.lift * rest), 0.5f to lit, 1f to toward(lit, 0f, p.sink),
-        startY = sunk.y, endY = sunk.y + box.height,
-    )
-    drawRoundRect(body, sunk, box, corner)
-    val inset = box.height * p.sheenInset
-    val sheenBox = Size(box.width - 2 * inset, box.height * p.sheenReach)
-    val sheen = p.sheen.copy(alpha = p.sheen.alpha * (p.pressedSheen + (1f - p.pressedSheen) * rest))
-    drawRoundRect(
-        Brush.verticalGradient(listOf(sheen, Color.Transparent), sunk.y + inset * 0.5f, sunk.y + inset * 0.5f + sheenBox.height),
-        sunk + Offset(inset, inset * 0.5f), sheenBox, CornerRadius(max(0f, r - inset)),
-    )
-    val line = density
-    val edge = Size(box.width - line, box.height - line)
-    val edgeAt = sunk + Offset(line / 2, line / 2)
-    drawRoundRect(Brush.verticalGradient(listOf(p.rim, Color.Transparent), sunk.y, sunk.y + box.height * 0.5f), edgeAt, edge, corner, style = Stroke(line))
-    drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, p.footRim), sunk.y + box.height * 0.5f, sunk.y + box.height), edgeAt, edge, corner, style = Stroke(line))
+
+    fun image(face: Color, w: Int, h: Int, r: Float, blur: Float, points: Float): ImageBitmap =
+        synchronized(made) { made.getOrPut("${face.toArgb()} $w $h $r $blur $points") { paint(face, w, h, r, blur, points) } }
+
+    private fun sdf(px: Float, py: Float, bx: Float, by: Float, r: Float): Float {
+        val qx = abs(px) - (bx - r)
+        val qy = abs(py) - (by - r)
+        return hypot(max(qx, 0f), max(qy, 0f)) + min(max(qx, qy), 0f) - r
+    }
+
+    /** The normal law's cumulative share at `x` (Abramowitz and Stegun 7.1.26). */
+    private fun phi(x: Float): Float {
+        val z = abs(x) / sqrt(2f)
+        val t = 1f / (1f + 0.3275911f * z)
+        val erf = 1f - (((((1.0614054f * t - 1.4531521f) * t) + 1.4214138f) * t - 0.28449672f) * t + 0.2548296f) * t * exp(-z * z)
+        return 0.5f * (1f + if (x < 0f) -erf else erf)
+    }
+
+    private fun paint(face: Color, w: Int, h: Int, r: Float, blur: Float, points: Float): ImageBitmap {
+        val (top, sole, left, right) = Relief.shades(false).let { listOf(it[0], it[1], it[2], it[3]) }
+        val dishTop = Relief.lit(face, Relief.dish(0f, points))
+        val dishFoot = Relief.lit(face, Relief.dish(1f, points))
+        val shift = blur * DS.CapStyle.reach
+        val sigma = blur * DS.CapStyle.sigma
+        // Each wall's shade: the cap's outside moved inward by `shift` toward that wall and blurred.
+        val walls = listOf(
+            Triple(shift, 0f, Relief.lit(face, left)), Triple(-shift, 0f, Relief.lit(face, right)),
+            Triple(0f, shift, Relief.lit(face, top)), Triple(0f, -shift, Relief.lit(face, sole)),
+        )
+        val bx = w / 2f
+        val by = h / 2f
+        val pixels = IntArray(w * h)
+        for (j in 0 until h) for (i in 0 until w) {
+            val px = i + 0.5f - bx
+            val py = j + 0.5f - by
+            val cover = (0.5f - sdf(px, py, bx, by, r)).coerceIn(0f, 1f)
+            if (cover <= 0f) continue
+            val ty = (j + 0.5f) / h
+            var cr = dishTop.red + (dishFoot.red - dishTop.red) * ty
+            var cg = dishTop.green + (dishFoot.green - dishTop.green) * ty
+            var cb = dishTop.blue + (dishFoot.blue - dishTop.blue) * ty
+            for ((dx, dy, tint) in walls) {
+                val a = phi(sdf(px - dx, py - dy, bx, by, r) / sigma)
+                cr += (tint.red - cr) * a
+                cg += (tint.green - cg) * a
+                cb += (tint.blue - cb) * a
+            }
+            pixels[j * w + i] = ((cover * 255).toInt() shl 24) or ((cr.coerceIn(0f, 1f) * 255).toInt() shl 16) or
+                ((cg.coerceIn(0f, 1f) * 255).toInt() shl 8) or (cb.coerceIn(0f, 1f) * 255).toInt()
+        }
+        return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+    }
+}
+
+/**
+ * A keycap of `face` laid in `box` at `at`, its corners `r`; `depth` 0 at rest to 1 pressed softens its walls. It is
+ * made at `made`'s size and stretched to `box`, so a cap that grows or sinks is never made again.
+ */
+fun DrawScope.cap(face: Color, at: Offset, box: Size, r: Float, depth: Float = 0f, made: Size = box) {
+    val w = made.width.roundToInt()
+    val h = made.height.roundToInt()
+    if (w <= 0 || h <= 0 || box.width <= 0f || box.height <= 0f) return
+    val radius = min(r * min(made.width, made.height) / min(box.width, box.height), min(w, h) / 2f)
+    val blur = DS.CapStyle.blur.toPx()
+    val points = h / density / DS.PHONE
+    val dst = IntOffset(at.x.roundToInt(), at.y.roundToInt())
+    val dstSize = IntSize(box.width.roundToInt(), box.height.roundToInt())
+    drawImage(Caps.image(face, w, h, radius, blur, points), dstOffset = dst, dstSize = dstSize)
+    if (depth > 0f) {
+        drawImage(Caps.image(face, w, h, radius, blur * DS.CapStyle.pressed, points), dstOffset = dst, dstSize = dstSize, alpha = depth.coerceIn(0f, 1f))
+    }
 }

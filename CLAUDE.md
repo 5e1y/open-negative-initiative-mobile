@@ -30,6 +30,9 @@ interface over it (UniFFI).
 - **The home screen is the rolls' covers** (owner's call, 2026-12-17): ONI's mark and its one key, the roll left last as
   a wide cover to go back into, the others in a grid; each cover is three tiles the roll's last visit kept in the
   app's cache (`coverOf`), with its photo count; on its side the mark holds the left, the rolls the right.
+- **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
+  walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
+  no line parts the face from a wall; the slider's and the switch's knobs and the carousel's lens are drawn the same.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error
   dialog shares the log, so a failure seen on the phone reaches the desktop with its words.
 - **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the

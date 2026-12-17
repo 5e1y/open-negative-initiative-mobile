@@ -85,5 +85,5 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.slot(along: Float, 
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (knob + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val origin = Offset(x - w / 2, (size.height - h) / 2)
-    pillow(DS.SliderStyle.knob, origin, Size(w, h), minOf(w, h) / 2)
+    cap(DS.SliderStyle.knob, origin, Size(w, h), minOf(w, h) / 2, made = Size(knob, DS.SliderStyle.knobHeight.toPx()))
 }

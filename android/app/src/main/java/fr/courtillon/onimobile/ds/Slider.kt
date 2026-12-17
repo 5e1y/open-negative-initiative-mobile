@@ -254,13 +254,14 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest
     if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), DS.Colour.inkSecondary)
 }
 
-/** The rail's handle: a soft keycap of `albedo` growing under the finger, its two grips. */
+/** The rail's handle: a keycap of `albedo` growing under the finger, its two grips. */
 private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Float) {
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (width + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val cx = width / 2 + (size.width - width) * at
     val origin = Offset(cx - w / 2, (size.height - h) / 2)
-    pillow(albedo, origin, Size(w, h), minOf(w, h) / 2)
+    val rest = Size(width, DS.SliderStyle.knobHeight.toPx())
+    cap(albedo, origin, Size(w, h), minOf(w, h) / 2, made = rest)
     val grip = if (lightness(albedo) > Studio.Sliders.gripTurn) Studio.Sliders.gripInk.second else Studio.Sliders.gripInk.first
     val tall = DS.SliderStyle.grip.toPx()
     val gap = DS.SliderStyle.gripGap.toPx()

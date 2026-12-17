@@ -257,27 +257,17 @@ object DS {
         const val lightEnd = Studio.Surfaces.raiseLightEnd
     }
 
-    /**
-     * The phone's soft keycap: a convex face lit from above standing on the panel, the mirror of the tabs' hollow; its
-     * top lifted toward white and its foot sunk toward black, a sheen over its upper half, a lit rim, a cast shadow.
-     */
-    object PillowStyle {
-        const val lift = 0.10f
-        const val sink = 0.22f
-        /** How much darker a pressed face reads, and how much of its sheen it keeps. */
-        const val pressedSink = 0.08f
-        const val pressedSheen = 0.35f
-        val sheen = Color(0x26FFFFFF)
-        const val sheenReach = 0.55f
-        const val sheenInset = 0.12f
-        val rim = Color(0x33FFFFFF)
-        val footRim = Color(0x66000000)
-        val shadow = Color(0x8C000000)
-        val drop = 3.dp
-        val blur = 10.dp
-        /** How far a press sinks the face. */
-        val travel = 1.5.dp
-        /** The gap between pillows laid side by side. */
+    /** The phone's keycap of one shape (`cap`): its walls are blurred inner shadows in each wall's tint. */
+    object CapStyle {
+        /** The walls' blur, Android's radius: its Gaussian's sigma is `sigma` of it, moved `reach` of it inward. */
+        val blur = 3.dp
+        const val sigma = 0.577f
+        const val reach = 0.6f
+        /** A pressed cap's walls, as a share of its rest's blur. */
+        const val pressed = 0.7f
+        /** Caps made and kept, one a colour and size. */
+        const val kept = 48
+        /** The gap between keycaps laid side by side. */
         val gap = 8.dp
     }
 
