@@ -20,15 +20,15 @@ enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NO
 enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE }
 
 fun ink(tone: Tone): Color = when (tone) {
-    Tone.PRIMARY -> DS.Colour.ink
-    Tone.SECONDARY -> DS.Colour.inkSecondary
-    Tone.TERTIARY -> DS.Colour.inkTertiary
-    Tone.ON_FILL -> DS.Colour.inkOnFill
-    Tone.ON_LIGHT -> DS.Colour.inkOnLight
-    Tone.ON_WARNING -> DS.Colour.inkOnWarning
-    Tone.SELECTED -> DS.Colour.selected
-    Tone.WARNING -> DS.Colour.warning
-    Tone.DESTRUCTIVE -> DS.Colour.destructive
+    Tone.PRIMARY -> DS.Ink.primary
+    Tone.SECONDARY -> DS.Ink.secondary
+    Tone.TERTIARY -> DS.Ink.tertiary
+    Tone.ON_FILL -> DS.Ink.onFill
+    Tone.ON_LIGHT -> DS.Ink.onLight
+    Tone.ON_WARNING -> DS.Ink.onWarning
+    Tone.SELECTED -> DS.Ink.selected
+    Tone.WARNING -> DS.Signal.warning
+    Tone.DESTRUCTIVE -> DS.Signal.destructive
 }
 
 fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = false): TextStyle = TextStyle(

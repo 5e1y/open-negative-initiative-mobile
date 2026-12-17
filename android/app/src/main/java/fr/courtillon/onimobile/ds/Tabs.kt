@@ -67,5 +67,5 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
 private fun Modifier.pill(): Modifier = drawBehind {
     val r = size.height / 2
     castShadow(r, DS.RaiseStyle.drop.toPx(), DS.RaiseStyle.blur.toPx())
-    raised(DS.Colour.pill, Offset.Zero, size, r)
+    raised(DS.TabsStyle.pill, Offset.Zero, size, r)
 }

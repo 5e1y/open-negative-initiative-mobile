@@ -77,7 +77,7 @@ fun BlockHead(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {
-        Icon(Icons.chevronRight, Modifier.size(DS.SectionStyle.chevron).rotate(turn), DS.Colour.ink)
+        Icon(Icons.chevronRight, Modifier.size(DS.SectionStyle.chevron).rotate(turn), DS.Ink.primary)
         Engraved(title, Modifier.weight(1f))
         end()
     }

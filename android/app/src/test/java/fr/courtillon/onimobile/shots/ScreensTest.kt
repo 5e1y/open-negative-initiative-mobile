@@ -1,23 +1,25 @@
 package fr.courtillon.onimobile.shots
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import app.cash.paparazzi.Paparazzi
+import app.cash.paparazzi.Snapshot
+import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
-import fr.courtillon.onimobile.ui.ExportSheet
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Zoom
+import java.awt.image.BufferedImage
 
 /** Every screen of the app in French, rendered by layoutlib on the JVM: `gradle :app:recordPaparazziDebug`. */
 class ScreensTest {
@@ -47,6 +49,18 @@ class ScreensTest {
         m.step = Step.HOME
         m.busy = true
         paparazzi.snapshot("home_busy") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    /** All-files access asked for: Autoriser is the one blue, the open key a keycap under the dialog. */
+    @Test
+    fun homeAccess() {
+        m.step = Step.HOME
+        paparazzi.snapshot("home_access") {
+            Screen {
+                HomeScreen(m, {}, {}, asking = true)
+                AccessDialog({}) {}
+            }
+        }
     }
 
     @Test
@@ -83,12 +97,15 @@ class ScreensTest {
 
     @Test
     fun preparing() {
-        m.step = Step.PREPARING
-        m.prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
-        // Nine frames measured, their negatives orange under the mask, the seventh left out of the roll's vote.
-        for (i in 0 until 9) m.measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
-        m.progress = Progress(9u, 24u, true, Stage.WAITING)
+        underWay(m)
         paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m) } }
+    }
+
+    /** The stop asked for: Continuer, the safe choice, is the dialog's one blue. */
+    @Test
+    fun preparingStop() {
+        underWay(m)
+        paparazzi.snapshot(AccentGuard.STOP) { Screen { PreparingStep(m, asked = true) } }
     }
 
     @Test
@@ -171,7 +188,7 @@ class ScreensTest {
 
     @Test
     fun exportIdle() {
-        paparazzi.snapshot("export_1_idle") { Screen { Sheet() } }
+        paparazzi.snapshot("export_1_idle") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test
@@ -180,21 +197,74 @@ class ScreensTest {
         m.exportNames = frames.dropLast(1)
         m.progress = exportingProgress()
         m.elapsed = 47
-        paparazzi.snapshot("export_2_running") { Screen { Sheet() } }
+        paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test
     fun exportDone() {
         m.exported = exportedRoll()
-        paparazzi.snapshot("export_3_done") { Screen { Sheet() } }
+        paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
     }
 
-    /** The sheet over the editor, as the editor lays it once Export is pressed. */
-    @Composable
-    private fun Sheet() = Box(Modifier.fillMaxSize()) {
-        EditorScreen(m)
-        ExportSheet(m) {}
+    /** The design system's colours: the stack nested, its inks on each, every ramp pair, the export key at rest and sunk. */
+    @Test
+    fun dsColours() {
+        paparazzi.snapshot("ds_colours") { Screen { Colours() } }
     }
+}
+
+/** Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote. */
+private fun underWay(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    step = Step.PREPARING
+    prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
+    for (i in 0 until 9) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
+    progress = Progress(9u, 24u, true, Stage.WAITING)
+}
+
+/** The guard's failing twins: states it must refuse, rendered but kept from the report. */
+class AccentTwinsTest {
+    private val capture = Capture()
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = phone("fr"),
+        theme = "android:Theme.Material.NoActionBar",
+        snapshotHandler = capture,
+        useDeviceResolution = true,
+    )
+
+    @After
+    fun after() = done()
+
+    /** The open key left blue under the access dialog: two blues, which the guard refuses. */
+    @Test
+    fun homeAccessWithTheKeyStillBlue() {
+        val m = model(paparazzi.context, step = Step.HOME)
+        paparazzi.snapshot("home_access") {
+            Screen {
+                HomeScreen(m, {}, {})
+                AccessDialog({}) {}
+            }
+        }
+        val density = phone("fr").density.dpiValue / 160f
+        assertEquals(2, AccentGuard.regions(capture.image!!, density).size)
+        assertNotNull(AccentGuard.overBudget("home_access", capture.image!!, density))
+    }
+}
+
+/** A handler that keeps the last frame rendered and writes nothing. */
+private class Capture : SnapshotHandler {
+    var image: BufferedImage? = null
+
+    override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int) = object : SnapshotHandler.FrameHandler {
+        override fun handle(image: BufferedImage) {
+            this@Capture.image = image
+        }
+
+        override fun close() {}
+    }
+
+    override fun close() {}
 }
 
 /** The editor in English, once. */
@@ -246,17 +316,36 @@ class ScreensLandscapeTest {
 
     @Test
     fun preparing() {
-        val m = model(paparazzi.context, step = Step.PREPARING)
-        m.prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
-        for (i in 0 until 9) m.measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
-        m.progress = Progress(9u, 24u, true, Stage.WAITING)
+        val m = underWay(model(paparazzi.context))
         paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m) } }
+    }
+
+    @Test
+    fun preparingStop() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("${AccentGuard.STOP}_landscape") { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    @Test
+    fun homeAccess() {
+        val m = model(paparazzi.context, step = Step.HOME)
+        paparazzi.snapshot("home_access_landscape") {
+            Screen {
+                HomeScreen(m, {}, {}, asking = true)
+                AccessDialog({}) {}
+            }
+        }
     }
 
     @Test
     fun export() {
         val m = model(paparazzi.context)
-        paparazzi.snapshot("export_landscape") { Screen { Box(Modifier.fillMaxSize()) { EditorScreen(m); ExportSheet(m) {} } } }
+        paparazzi.snapshot("export_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun dsColours() {
+        paparazzi.snapshot("ds_colours_landscape") { Screen { Colours() } }
     }
 
     @Test

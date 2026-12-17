@@ -35,9 +35,10 @@ class TokensTest {
 
     @Test
     fun theDesignSystemReadsTheGeneratedTokens() {
-        // The panel and the slider are the studio's, the keypad's bands the Lab's own tokens.
-        assertEquals(Studio.Palette.panel, DS.Colour.ground)
-        assertEquals(Studio.Palette.canvas, DS.Colour.canvas)
+        // The stack and the slider are the studio's, the keypad's bands the Lab's own tokens.
+        assertEquals(Studio.Palette.canvas, DS.Colour.ground)
+        assertEquals(Studio.Palette.panel, DS.Colour.raised)
+        assertEquals(Studio.Palette.keycap, DS.Colour.lifted)
         assertEquals(DS.phone(Studio.Sliders.knobWidth), DS.SliderStyle.knobWidth)
         assertEquals(Tokens.Scanner.keyHeight, DS.ScannerStyle.keyHeight)
         assertEquals(Tokens.Scanner.bandCool, DS.ScannerStyle.bandCool)

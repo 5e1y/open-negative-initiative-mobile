@@ -22,56 +22,66 @@ object DS {
     /** A desktop length in points, at a phone's scale, rounded to a whole dp. */
     fun phone(points: Float): Dp = (points * PHONE).roundToInt().dp
 
-    /** `Colour`: surfaces from back to front, then inks, then the meaning colours. */
+    /**
+     * `Colour`: the neutral stack, hollow < ground < raised < lifted, a surface one step from its parent, then its veils;
+     * every one a grey (R = G = B), so the photo holds the only colour and no ambient light reaches a screen.
+     */
     object Colour {
-        val ground = Studio.Palette.panel
-        val canvas = Studio.Palette.canvas
-        val well = Studio.Palette.tile
-        val raised = Studio.Palette.keycap
-        val face = Studio.Palette.face
-        val pill = Studio.Palette.pill
-        val socket = Studio.Keys.socket
-        val raisedHover = Studio.Palette.keycap
-        val raisedPressed = Studio.Palette.keycap
-        val ink = Studio.Palette.text
-        val inkSecondary = Studio.Palette.textSecondary
-        val inkTertiary = Studio.Palette.textTertiary
-        val inkOnFill = Studio.Sliders.white
-        val inkOnLight = Studio.Sliders.gripInk.second
-        val inkOnWarning = Studio.Palette.onAwaited
-        val warning = Studio.Palette.warning
-        val warningSoft = Studio.Palette.warning
-        val awaited = Studio.Palette.awaited
-        val accent = Studio.Palette.accent
-        /** A flat key that is on: its face lifted toward white, never the white of a selection. */
-        val on = Studio.Palette.onFace
-        val flat = Studio.Palette.flat
+        val hollow = Studio.Keys.socket
+        val ground = Studio.Palette.canvas
+        val raised = Studio.Palette.panel
+        val lifted = Studio.Palette.keycap
         val hand = Studio.Palette.hand
         val pressed = Studio.Palette.pressed
-        val destructive = Studio.Palette.destructive
-        val destructivePressed = Studio.Palette.destructive
         /** A latch's lit lamp and a switch's lit slot: the scanner's phosphor, not a green. */
-        val confirm = Studio.Palette.latch
         val latch = Studio.Palette.latch
         val screen = Studio.Palette.screen
         val separator = Studio.Palette.separator
-        val selected = Studio.Palette.selected
         val track = Studio.Palette.track
-        val trackFill = Studio.Sliders.railLit
         val rail = Studio.Sliders.rail
         val railLit = Studio.Sliders.railLit
         val skeleton = Studio.Palette.hand
         val scrim = Studio.Palette.sheetScrim
         val white = Studio.Sliders.white
         val black = Studio.Sliders.black
-        val metalDark = Studio.Sliders.metal.first
-        val metalLight = Studio.Sliders.metal.second
-        val channelRed = Studio.Sliders.channelRed
-        val channelCyan = Studio.Sliders.channelCyan
-        val channelBlue = Studio.Sliders.channelBlue
-        val channelYellow = Studio.Sliders.channelYellow
-        val channelGreen = Studio.Sliders.channelGreen
-        val channelMagenta = Studio.Sliders.channelMagenta
+    }
+
+    /** The words' and glyphs' inks, from the most read down; `full` is the measure's white. */
+    object Ink {
+        val primary = Studio.Palette.text
+        val secondary = Studio.Palette.textSecondary
+        // The phone's own: the studio's 0x87 cannot be told from secondary's 0x8C at a phone's distance.
+        val tertiary = Color(0x5CFFFFFF)
+        val full = Color(0xFFF2F2F2)
+        /** A chosen thing's words, a bar's glyphs. */
+        val selected = Studio.Palette.selected
+        val onFill = Studio.Sliders.white
+        val onLight = Studio.Sliders.gripInk.second
+        val onWarning = Studio.Palette.onAwaited
+
+        /** `of` as a disabled control shows it. */
+        fun disabled(of: Color): Color = of.copy(alpha = of.alpha * State.disabled)
+    }
+
+    /** The hues that mean something: the accent marks the next step, once a screen. */
+    object Signal {
+        val accent = Studio.Palette.accent
+        val warning = Studio.Palette.warning
+        val awaited = Studio.Palette.awaited
+        val destructive = Studio.Palette.destructive
+    }
+
+    /**
+     * The hues a track is lit in, physical and muted, each pair one family of lightness (L* 65 to 80): blue and yellow
+     * the blackbody's ends at 9000 K and 2500 K, so no ramp sits on the accent's hue.
+     */
+    object Ramp {
+        val blue = Color(0xFF9DBBFF)
+        val yellow = Color(0xFFFFB46B)
+        val green = Color(0xFF8DB894)
+        val magenta = Color(0xFFC48DBE)
+        val red = Color(0xFFE58A82)
+        val cyan = Color(0xFF8CCFD6)
     }
 
     object Space {
@@ -138,7 +148,8 @@ object DS {
 
     /** Opacities of a state, never of a colour. */
     object State {
-        const val disabled = Studio.Palette.disabled
+        // The phone's own, a touch above the studio's 0.36 so a disabled word still reads in daylight.
+        const val disabled = 0.38f
         val idle = Studio.Palette.idle.first
         const val locked = Studio.Palette.locked
         /** A well's shade and a knob's edge at rest, a share of their strength under the hand. */
@@ -158,6 +169,9 @@ object DS {
         const val screenFrom = 0.96f
         /** `motion::LIVELY`'s overshoot as a spring's damping ratio, the tabs' pill and a switch's knob. */
         const val lively = 0.62f
+        /** Only opacity tweens: in this fast, out faster. */
+        const val fadeInMs = 120
+        const val fadeOutMs = 90
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -185,8 +199,12 @@ object DS {
         val foot = Studio.Keys.smallFoot.dp
         val travel = Studio.Keys.keyTravel.dp
         val pressInset = Studio.Keys.keyPressInset.dp
+        /** The hollow a key that is on sinks into, concentric in its cap's place. */
+        val sunk = 40.dp
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
         const val holdMs = 140L
+        /** A flat key that is on: its face lifted toward white, never the white of a selection. */
+        val on = Studio.Palette.onFace
     }
 
     object SliderStyle {
@@ -206,6 +224,8 @@ object DS {
         val knob = Studio.Palette.keycap
         val knobEdge = Studio.Sliders.black
         val gripInk = Studio.Sliders.gripInk.first
+        val metalDark = Studio.Sliders.metal.first
+        val metalLight = Studio.Sliders.metal.second
         const val rampStart = 0.45f
         const val rampEnd = 0.9f
         /** A rail of hues rests this faint at its ends and clear `hueReach` in; the hand brings it out whole. */
@@ -243,6 +263,9 @@ object DS {
         val reach = Studio.Surfaces.tabsReach.dp
         val drop = Studio.Surfaces.tabsDrop.dp
         val wellEdge = Studio.Surfaces.wellEdge
+        /** The hollow's floor and the pill raised in it, the tabs' own. */
+        val floor = Studio.Palette.canvas
+        val pill = Studio.Palette.pill
     }
 
     /** A surface raised off the window, a sheet's or a dialog's card: sheen, shade, lit edge and cast shadow. */
@@ -282,6 +305,12 @@ object DS {
         val padding = Space.s + Space.xs
     }
 
+    /** A dialog's window: the screen under its card dimmed this much, as the platform's own dim. */
+    object DialogStyle {
+        const val dim = 0.6f
+        val veil = Color.Black.copy(alpha = dim)
+    }
+
     object SheetStyle {
         val radius = Radius.card
         val padding = Space.l
@@ -301,20 +330,18 @@ object DS {
         val hover = Studio.Sliders.marker
     }
 
-    /** Prepare's measuring window, in its own teal: its outside hatched, its corners and edges drawn as bars a finger finds. */
+    /** Prepare's measuring window in white: the film it leaves out veiled, its corners and edges bars a finger finds. */
     object WindowStyle {
-        val ink = Studio.Canvas.windowInk
+        val ink = Ink.full.copy(alpha = 0.9f)
         val corner = phone(Studio.Canvas.cropCorner)
         val cornerStroke = phone(Studio.Canvas.cropStroke)
         val edgeBar = phone(Studio.Canvas.cropEdge)
         val edge = Studio.Canvas.guideLine.dp
         val halo = Studio.Canvas.cropHalo.dp
         val haloInk = Studio.Canvas.contrastIdle
-        val hatchTile = 12.dp
-        val hatchStroke = 2.dp
-        const val hatchInk = 0.6f
-        /** The frame around the window, dimmed so the window reads, where a hatch is not drawn. */
+        /** The film outside the window, dimmed flat so the window reads. */
         const val shade = 0.55f
+        val veil = Color.Black.copy(alpha = shade)
     }
 
     /**
@@ -351,7 +378,7 @@ object DS {
         val beamGlow = 36.dp
         val beamLine = 2.dp
         const val beamMs = 1600
-        const val beamGlowInk = 0.45f
+        const val beamGlowInk = 0.30f
         /** The light table under the negative, its glow reaching this far past the frame at this share of white. */
         val tableGlow = 28.dp
         const val tableInk = 0.28f
@@ -427,8 +454,6 @@ object DS {
         /** The hero's lower part shaded so its words read over any photo. */
         val shade = Color(0xE6000000)
         const val shadeFrom = 0.45f
-        val glow = Color(0x330A84FF)
-        val glowRadius = 260.dp
     }
 
     object TagStyle {

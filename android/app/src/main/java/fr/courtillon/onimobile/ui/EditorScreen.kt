@@ -133,8 +133,8 @@ private const val ZOOM_SAID_MS = 1200L
  * Upright, the strip lies under the photo; on its side, down the photo's right edge.
  */
 @Composable
-internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sheet: Boolean = false) {
-    var exporting by remember { mutableStateOf(false) }
+internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sheet: Boolean = false, export: Boolean = false) {
+    var exporting by remember { mutableStateOf(export) }
     var listing by remember { mutableStateOf(sheet) }
     hand.haptic = LocalHapticFeedback.current
     hand.scope = rememberCoroutineScope()
@@ -153,13 +153,13 @@ internal fun EditorScreen(m: RollModel, hand: Hand = remember(m) { Hand(m) }, sh
         // between them its whole height, still in the hand.
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, { listing = !listing }) { exporting = true }
+                Rail(m, exporting, { listing = !listing }) { exporting = true }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
                 if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
-            Bar(m, { listing = true }) { exporting = true }
+            Bar(m, exporting, { listing = true }) { exporting = true }
             Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
@@ -184,7 +184,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
             if (model.pictures) framing.pinch(zoom, pan) else model.gesture(zoom, at.x, at.y, pan.x, pan.y)
         }) { if (!model.pictures) model.settle() }
     }
-    Surface(modifier.then(hands), ground = Ground.CANVAS) {
+    Surface(modifier.then(hands), ground = Ground.GROUND) {
         Viewer(m, framing, inset, inset == covered, close)
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
@@ -199,7 +199,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
  * keeps its word while the bar's width holds it, and is its glyph alone on a phone too narrow, so no key ever leaves.
  */
 @Composable
-private fun Bar(m: RollModel, list: () -> Unit, export: () -> Unit) {
+private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
@@ -221,14 +221,15 @@ private fun Bar(m: RollModel, list: () -> Unit, export: () -> Unit) {
             if (spaced) Box(Modifier.width(DS.Space.m))
             IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
+            // Sunk while its sheet is open: the sheet's own Export is the one blue.
+            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
         }
     }
 }
 
-/** The bar down the photo's left on a phone on its side: Back at its top, Export at its foot, the photo's keys between. */
+/** The bar down the photo's left on a phone on its side: Back at its top, the photo's keys, Export at its foot. */
 @Composable
-private fun Rail(m: RollModel, list: () -> Unit, export: () -> Unit) {
+private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
     Column(
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
@@ -245,7 +246,7 @@ private fun Rail(m: RollModel, list: () -> Unit, export: () -> Unit) {
         IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
         Box(Modifier.weight(1f))
         val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) { export() }
+        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
     }
 }
 
@@ -445,7 +446,7 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     var unmeasured by remember { mutableStateOf(false) }
     if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
         Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { unmeasured = false }
-        Button(stringResource(R.string.prepare_again), kind = ButtonKind.ACCENT) {
+        Button(stringResource(R.string.prepare_again), kind = ButtonKind.KEYCAP) {
             unmeasured = false
             m.startPrepare()
         }
@@ -608,14 +609,14 @@ private fun ControlRow(m: RollModel, c: Control) {
     }
 }
 
-/** A hue as the desktop's palette paints it. */
+/** A hue as the phone's ramps paint it: physical and muted, never the accent. */
 private fun ink(i: Ink): Color = when (i) {
-    Ink.RED -> DS.Colour.channelRed
-    Ink.GREEN -> DS.Colour.channelGreen
-    Ink.BLUE -> DS.Colour.channelBlue
-    Ink.CYAN -> DS.Colour.channelCyan
-    Ink.MAGENTA -> DS.Colour.channelMagenta
-    Ink.YELLOW -> DS.Colour.channelYellow
+    Ink.RED -> DS.Ramp.red
+    Ink.GREEN -> DS.Ramp.green
+    Ink.BLUE -> DS.Ramp.blue
+    Ink.CYAN -> DS.Ramp.cyan
+    Ink.MAGENTA -> DS.Ramp.magenta
+    Ink.YELLOW -> DS.Ramp.yellow
     Ink.WHITE -> DS.Colour.white
     Ink.BLACK -> DS.Colour.black
 }

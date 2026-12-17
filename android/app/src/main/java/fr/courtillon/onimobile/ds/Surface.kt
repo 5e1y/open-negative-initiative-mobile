@@ -24,20 +24,19 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 
-enum class Ground { GROUND, CANVAS, WELL, SKELETON }
+enum class Ground { RAISED, GROUND, SKELETON }
 
 fun ground(ground: Ground) = when (ground) {
+    Ground.RAISED -> DS.Colour.raised
     Ground.GROUND -> DS.Colour.ground
-    Ground.CANVAS -> DS.Colour.canvas
-    Ground.WELL -> DS.Colour.well
     Ground.SKELETON -> DS.Colour.skeleton
 }
 
-/** A screen's ground: the panel's, the canvas's dark or a photo's well, rounded or not, its content centred unless told. */
+/** A surface of the stack: raised for a sheet or a card, the ground under a screen, rounded or not, its content centred unless told. */
 @Composable
 fun Surface(
     modifier: Modifier = Modifier,
-    ground: Ground = Ground.GROUND,
+    ground: Ground = Ground.RAISED,
     rounded: Boolean = false,
     alignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit = {},
@@ -83,10 +82,10 @@ fun toward(fill: Color, to: Float, share: Float): Color =
     Color(fill.red + (to - fill.red) * share, fill.green + (to - fill.green) * share, fill.blue + (to - fill.blue) * share, fill.alpha)
 
 /**
- * A hollow sunk in the panel (the tabs', a switch's slot): its canvas floor, the shade under its rim, its dark edge and
- * its lit lower lip; the rim lies over what it holds where `over`, as a switch's, else under it, as the tabs' pill.
+ * A hollow sunk in the panel (the tabs', a switch's slot, a key that is on): its `floor`, the shade under its rim, its
+ * dark edge and its lit lower lip; the rim lies over what it holds where `over`, as a switch's, else under the pill.
  */
-fun Modifier.hollow(r: Dp, over: Boolean = false): Modifier = drawWithContent {
+fun Modifier.hollow(r: Dp, over: Boolean = false, floor: Color = DS.TabsStyle.floor): Modifier = drawWithContent {
     val radius = CornerRadius(r.toPx())
     val line = 1f * density
     val rim = {
@@ -95,7 +94,7 @@ fun Modifier.hollow(r: Dp, over: Boolean = false): Modifier = drawWithContent {
         drawRoundRect(DS.TabsStyle.wellEdge, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), radius, style = Stroke(line))
     }
     drawRoundRect(DS.SliderStyle.lip, Offset(0f, line), size, radius)
-    drawRoundRect(DS.Colour.canvas, cornerRadius = radius)
+    drawRoundRect(floor, cornerRadius = radius)
     if (!over) rim()
     drawContent()
     if (over) rim()

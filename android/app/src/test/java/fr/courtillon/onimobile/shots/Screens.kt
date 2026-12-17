@@ -22,6 +22,7 @@ import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.android.resources.NightMode
 import fr.courtillon.onimobile.ds.Ground
+import fr.courtillon.onimobile.ds.LocalDialogInPlace
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -103,7 +104,7 @@ class FakeApp(base: Context) : Application() {
     }
 }
 
-/** The screen as `MainActivity` lays it: the window's ground under the step shown, Back taken by no one. */
+/** The screen as `MainActivity` lays it: the window's ground under the step shown, Back taken by no one, dialogs in place. */
 @Composable
 fun Screen(content: @Composable () -> Unit) {
     val life = LocalLifecycleOwner.current
@@ -113,8 +114,8 @@ fun Screen(content: @Composable () -> Unit) {
             override val onBackPressedDispatcher = OnBackPressedDispatcher()
         }
     }
-    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back) {
-        Surface(Modifier.fillMaxSize(), ground = Ground.CANVAS) { Box(Modifier.fillMaxSize()) { content() } }
+    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back, LocalDialogInPlace provides true) {
+        Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }
 
@@ -299,10 +300,11 @@ fun exportedRoll() = Exported(
     total = 74.9,
 )
 
-/** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high. */
+/** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget. */
 fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(
     deviceConfig = device,
     theme = "android:Theme.Material.NoActionBar",
     maxPercentDifference = 0.0,
+    snapshotHandler = AccentGuard.around(device.density.dpiValue / 160f),
     useDeviceResolution = true,
 )

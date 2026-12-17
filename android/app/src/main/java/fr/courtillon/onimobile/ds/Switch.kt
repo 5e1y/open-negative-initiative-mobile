@@ -68,14 +68,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.slot(along: Float, 
     val r = CornerRadius(tall / 2)
     val line = 1.dp.toPx()
     drawRoundRect(DS.SliderStyle.lip, Offset(0f, top + line), Size(size.width, tall), r)
-    drawRoundRect(DS.Colour.canvas, Offset(0f, top), Size(size.width, tall), r)
+    drawRoundRect(DS.Colour.ground, Offset(0f, top), Size(size.width, tall), r)
     val x = knob / 2 + travel * along
     drawRoundRect(DS.Colour.latch, Offset(0f, top), Size(x, tall), r)
     // The lamp the knob uncovers as it leaves: dark on its glass, its ring in the secondary ink.
     val lamp = DS.ButtonStyle.lamp.toPx()
     val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
     drawCircle(DS.Colour.screen, lamp / 2, lampAt)
-    drawCircle(DS.Colour.inkSecondary, lamp / 2 - line / 2, lampAt, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+    drawCircle(DS.Ink.secondary, lamp / 2 - line / 2, lampAt, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
     val reach = DS.TabsStyle.reach.toPx()
     drawRoundRect(
         androidx.compose.ui.graphics.Brush.verticalGradient(listOf(DS.TabsStyle.shade, Color.Transparent), top, top + reach),

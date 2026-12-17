@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,10 +48,10 @@ enum class ButtonSize { REGULAR, SMALL }
 
 /** A flat key's face: lit while `on`, the hand's veil laid over it while pressed. */
 fun buttonFill(kind: ButtonKind, on: Boolean, pressed: Boolean): Color = when {
-    on -> DS.Colour.on
+    on -> DS.ButtonStyle.on
     capped(kind) -> capFace(kind)
-    pressed -> DS.Colour.pressed.compositeOver(DS.Colour.face)
-    else -> DS.Colour.face
+    pressed -> DS.Colour.pressed.compositeOver(DS.Colour.lifted)
+    else -> DS.Colour.lifted
 }
 
 /** The words' ink on a key of `kind`. */
@@ -66,9 +67,9 @@ fun buttonInk(kind: ButtonKind, on: Boolean): Tone = when {
 private fun capped(kind: ButtonKind) = kind == ButtonKind.ACCENT || kind == ButtonKind.KEYCAP || kind == ButtonKind.AWAITED
 
 private fun capFace(kind: ButtonKind): Color = when (kind) {
-    ButtonKind.ACCENT -> DS.Colour.accent
-    ButtonKind.AWAITED -> DS.Colour.awaited
-    else -> DS.Colour.raised
+    ButtonKind.ACCENT -> DS.Signal.accent
+    ButtonKind.AWAITED -> DS.Signal.awaited
+    else -> DS.Colour.lifted
 }
 
 private fun Color.compositeOver(under: Color): Color {
@@ -79,8 +80,8 @@ private fun Color.compositeOver(under: Color): Color {
 }
 
 /**
- * The studio's keys: a commit is a keycap in its socket, its words calm, sinking under the finger and
- * held down while `on`; any other a flat key on the face grey, lit while `on`. A `lamp` says whether what it names holds.
+ * The studio's keys: a commit is a keycap in its socket, sinking under the finger, held down while `on`, given way to a
+ * hollow holding its words while `sunk`; any other a flat key on the face grey, lit while `on`. A `lamp` says it holds.
  */
 @Composable
 fun Button(
@@ -94,6 +95,7 @@ fun Button(
     enabled: Boolean = true,
     lamp: Boolean? = null,
     iconAfter: Boolean = false,
+    sunk: Boolean = false,
     clicked: () -> Unit,
 ) {
     val small = size == ButtonSize.SMALL
@@ -109,7 +111,8 @@ fun Button(
     }
     val height = if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
     val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
-    val tone = buttonInk(kind, on && !capped(kind))
+    // A sunk key's words keep the bar's ink, never the white over a fill.
+    val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
     val shape = RoundedCornerShape(height / 2)
     val base = modifier
         .height(height)
@@ -132,9 +135,18 @@ fun Button(
     }
     if (capped(kind)) {
         val depth by animateFloatAsState(if (enabled && (down || pressed || on)) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "press")
-        val face = if (enabled) capFace(kind) else DS.Colour.raised
-        Box(base.drawBehind { cap(face, depth) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.padding(top = DS.ButtonStyle.travel * depth * 2).alpha(if (enabled) 1f else DS.State.disabled)) { words() }
+        val face = if (enabled) capFace(kind) else DS.Colour.lifted
+        // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
+        val sink by animateFloatAsState(if (sunk) 1f else 0f, tween(if (sunk) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "sink")
+        Box(base, contentAlignment = Alignment.Center) {
+            if (sink < 1f) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - sink }.drawBehind { cap(face, depth) })
+            if (sink > 0f) {
+                // Concentric with the cap: inset alike on every side, its corners the cap's less the inset.
+                val inset = (height - DS.ButtonStyle.sunk) / 2
+                // The layer spans the key, so the ridge under the hollow's foot is not cut while it fades.
+                Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.padding(inset).hollow(DS.ButtonStyle.radius - inset, floor = DS.Colour.hollow))
+            }
+            Box(Modifier.padding(top = DS.ButtonStyle.travel * depth * (1f - sink) * 2).alpha(if (enabled) 1f else DS.State.disabled)) { words() }
             if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
         }
         return
@@ -149,7 +161,7 @@ fun Button(
 /** A keycap of `face` in its socket, the ring widening and the cap sinking as `depth` goes from rest to pressed. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float) {
     val radius = DS.ButtonStyle.radius.toPx()
-    drawRoundRect(DS.Colour.socket, cornerRadius = CornerRadius(radius))
+    drawRoundRect(DS.Colour.hollow, cornerRadius = CornerRadius(radius))
     val ring = DS.ButtonStyle.ring.toPx()
     val sunk = ring + DS.ButtonStyle.pressInset.toPx() * depth
     val at = Offset(sunk, sunk + DS.ButtonStyle.travel.toPx() * depth)
@@ -164,7 +176,7 @@ fun Lamp(lit: Boolean, modifier: Modifier = Modifier) {
         modifier
             .size(DS.ButtonStyle.lamp)
             .background(if (lit) DS.Colour.latch else DS.Colour.screen, CircleShape)
-            .border(DS.Stroke.line, if (lit) DS.Colour.latch else DS.Colour.inkSecondary, CircleShape),
+            .border(DS.Stroke.line, if (lit) DS.Colour.latch else DS.Ink.secondary, CircleShape),
     )
 }
 
@@ -193,6 +205,6 @@ fun IconButton(
             .alpha(if (enabled) 1f else DS.State.disabled),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, Modifier.size(DS.ButtonStyle.icon), DS.Colour.selected)
+        Icon(icon, Modifier.size(DS.ButtonStyle.icon), DS.Ink.selected)
     }
 }

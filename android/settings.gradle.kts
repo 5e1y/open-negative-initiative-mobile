@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ONIMobile"
 include(":app")
+include(":lint-rules")

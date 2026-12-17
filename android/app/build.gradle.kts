@@ -41,6 +41,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    // The app's own checks fail the build: the desktop's palette or a teal read outside DS.kt is an error.
+    lint { error += setOf("DesktopPalette", "DesktopTeal") }
 }
 
 dependencies {
@@ -52,7 +54,13 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("net.java.dev.jna:jna:5.15.0@aar")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    lintChecks(project(":lint-rules"))
     testImplementation("junit:junit:4.13.2")
     // The model's coroutines held on a dispatcher never run in the screenshots, so no call reaches the engine.
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+}
+
+// The screenshots' accent guard reads their pixels through java.awt, which android.jar lacks: unit tests see the JDK.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name.endsWith("UnitTestKotlin")) compilerOptions.noJdk.set(false)
 }

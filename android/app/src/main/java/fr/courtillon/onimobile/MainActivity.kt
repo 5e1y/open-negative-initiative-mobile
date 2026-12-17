@@ -57,6 +57,7 @@ import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
@@ -171,7 +172,7 @@ class MainActivity : ComponentActivity() {
                     else -> roll.home()
                 }
             }
-            Surface(Modifier.fillMaxSize(), ground = Ground.CANVAS) {
+            Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
                 AnimatedContent(
@@ -185,7 +186,7 @@ class MainActivity : ComponentActivity() {
                 ) { step ->
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume)
+                            Step.HOME -> HomeScreen(roll, pick, resume, asking)
                             Step.FILM -> FilmStep(roll)
                             Step.WINDOW -> WindowStep(roll)
                             Step.PREPARING -> PreparingStep(roll)
@@ -193,20 +194,16 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (asking) {
-                    Dialog(stringResource(R.string.access_title), stringResource(R.string.access_note), {
-                        asking = false
-                        pending = null
-                    }) {
-                        Button(stringResource(R.string.allow), kind = ButtonKind.ACCENT) {
-                            asking = false
-                            // Some systems hold no page for this app alone: the list of every app takes its place.
-                            try {
-                                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                            } catch (_: ActivityNotFoundException) {
-                                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                            }
-                        }
+                if (asking) AccessDialog({
+                    asking = false
+                    pending = null
+                }) {
+                    asking = false
+                    // Some systems hold no page for this app alone: the list of every app takes its place.
+                    try {
+                        startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                    } catch (_: ActivityNotFoundException) {
+                        startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                     }
                 }
                 roll.said?.let { said ->

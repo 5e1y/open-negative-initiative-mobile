@@ -95,9 +95,10 @@ import kotlin.math.roundToInt
 /**
  * The roll being prepared: the frame just read large under the measuring window, its beam sweeping it while the next is
  * read; the count turning over, the time left; the roll's strip of film filling with each negative as it is measured.
+ * A stop is asked first, the question already up when `asked`.
  */
 @Composable
-fun PreparingStep(m: RollModel) {
+fun PreparingStep(m: RollModel, asked: Boolean = false) {
     val p = m.progress
     val photos = m.roll?.photos?.size ?: 0
     val total = p?.total?.toInt()?.takeIf { it > 0 } ?: (photos - if (m.flat != null) 1 else 0)
@@ -107,15 +108,8 @@ fun PreparingStep(m: RollModel) {
     // A light tick as each frame lands, so the hand feels the roll go by.
     LaunchedEffect(m.measured.size) { if (m.measured.isNotEmpty()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first.
-    var stopping by remember { mutableStateOf(false) }
+    var stopping by remember { mutableStateOf(asked) }
     BackHandler(m.step == Step.PREPARING) { stopping = true }
-    if (stopping) Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), { stopping = false }) {
-        Button(stringResource(R.string.keep_going), kind = ButtonKind.KEYCAP) { stopping = false }
-        Button(stringResource(R.string.stop), kind = ButtonKind.ACCENT) {
-            stopping = false
-            m.stop()
-        }
-    }
     val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name ?: ""
     val head = @Composable {
         Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
@@ -161,6 +155,14 @@ fun PreparingStep(m: RollModel) {
             count()
         }
     }
+    // Going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare.
+    if (stopping) Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), { stopping = false }) {
+        Button(stringResource(R.string.stop), kind = ButtonKind.KEYCAP) {
+            stopping = false
+            m.stop()
+        }
+        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { stopping = false }
+    }
 }
 
 /** What the Prepare has left to do, its clock ticking here alone so the screen around it is not composed again. */
@@ -195,7 +197,7 @@ private fun Count(done: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * The frame just measured, as its negative was read, the measuring window hatched over it and the beam sweeping the
+ * The frame just measured, as its negative was read, the measuring window laid over it and the beam sweeping the
  * window, a new frame dissolving over the last.
  */
 @Composable
@@ -227,7 +229,7 @@ private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel) {
                 Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                     val y = window.top + beam * window.height
                     val glow = DS.FilmStyle.beamGlow.toPx()
-                    val ink = DS.WindowStyle.ink
+                    val ink = DS.Ink.full
                     drawRect(
                         Brush.verticalGradient(listOf(Color.Transparent, ink.copy(alpha = DS.FilmStyle.beamGlowInk), Color.Transparent), y - glow / 2, y + glow / 2),
                         Offset(window.left, y - glow / 2),
@@ -285,13 +287,13 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
 private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
     val s = DS.FilmStyle
     val grown by animateFloatAsState(if (shown != null) 1f else 0f, tween(s.landMs), label = "land")
-    // A frame landing flashes in the window's teal, the flash fading as its negative settles.
+    // A frame landing flashes white, the flash fading as its negative settles.
     val flash = if (grown > 0f && grown < 1f) 1f - grown else 0f
     Box(
-        Modifier.size(s.frameWidth, s.frameHeight).clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(DS.Colour.canvas) }
+        Modifier.size(s.frameWidth, s.frameHeight).clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(DS.Colour.ground) }
             .drawWithContent {
                 drawContent()
-                if (flash > 0f) drawRect(DS.WindowStyle.ink.copy(alpha = flash), style = Stroke(DS.FilmStyle.beamLine.toPx() * 2))
+                if (flash > 0f) drawRect(DS.Ink.full.copy(alpha = flash), style = Stroke(DS.FilmStyle.beamLine.toPx() * 2))
             },
         contentAlignment = Alignment.Center,
     ) {

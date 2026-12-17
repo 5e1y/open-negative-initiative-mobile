@@ -271,7 +271,7 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
     ) {
         val r = now
         val (x, y, ww, hh) = listOf(r.x * w, r.y * h, r.width * w, r.height * h).map { it.toFloat() }
-        // The desktop's window: the film it leaves out hatched in teal, its border, brackets and edge bars.
+        // The window: the film it leaves out veiled, its border, brackets and edge bars in white.
         measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), held)
     }
 }

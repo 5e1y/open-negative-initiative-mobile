@@ -30,17 +30,17 @@ fun TextField(value: String, placeholder: String, modifier: Modifier = Modifier,
         onValueChange = edited,
         singleLine = true,
         textStyle = textStyle(TextRole.LABEL),
-        cursorBrush = SolidColor(DS.Colour.accent),
+        cursorBrush = SolidColor(DS.Ink.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         decorationBox = { field ->
             Box(
                 Modifier
                     .height(DS.FieldStyle.height)
-                    .background(DS.Colour.canvas, shape)
+                    .background(DS.Colour.ground, shape)
                     .border(
                         if (focused) DS.Stroke.line else DS.Stroke.hairline,
-                        if (focused) DS.Colour.accent else DS.Colour.separator,
+                        if (focused) DS.Ink.primary else DS.Colour.separator,
                         shape,
                     )
                     .padding(horizontal = DS.FieldStyle.padding),

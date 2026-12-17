@@ -199,7 +199,7 @@ private class RailInks(fill: SliderFill, size: Size, thick: Float, val rise: Flo
     val top = (size.height - thick) / 2
     val lip = Brush.verticalGradient(thick / (thick + rise) to DS.SliderStyle.lip, 1f to Studio.Sliders.wellLip.second, startY = top, endY = top + thick + rise)
     val metal = Brush.verticalGradient(
-        0f to DS.Colour.metalDark, 1f / 3 to DS.Colour.metalLight, 2f / 3 to DS.Colour.metalLight, 1f to DS.Colour.metalDark, startY = top, endY = top + thick,
+        0f to DS.SliderStyle.metalDark, 1f / 3 to DS.SliderStyle.metalLight, 2f / 3 to DS.SliderStyle.metalLight, 1f to DS.SliderStyle.metalDark, startY = top, endY = top + thick,
     )
     val plain = (fill as? SliderFill.Bipolar)?.let { Brush.horizontalGradient(listOf(it.low, it.high)) }
 }
@@ -218,11 +218,11 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest
             inks.plain?.let { drawRoundRect(it, well, whole, round) }
         fill is SliderFill.Bipolar -> {
             drawRoundRect(DS.Colour.rail, well, whole, round)
+            // Each end's hue fades out by the centre, so the centre is the rail's own neutral: low, grey, high.
             val reach = DS.SliderStyle.hueReach
-            val near = mix(fill.low, fill.high, reach).copy(alpha = deep)
-            val far = mix(fill.low, fill.high, 1f - reach).copy(alpha = deep)
             val hues = Brush.horizontalGradient(
-                0f to fill.low.copy(alpha = ends), reach to near, 1f - reach to far, 1f to fill.high.copy(alpha = ends),
+                0f to fill.low.copy(alpha = ends), reach to fill.low.copy(alpha = deep), 0.5f to fill.low.copy(alpha = 0f),
+                0.5f to fill.high.copy(alpha = 0f), 1f - reach to fill.high.copy(alpha = deep), 1f to fill.high.copy(alpha = ends),
             )
             drawRoundRect(hues, well, whole, round)
         }
@@ -251,7 +251,7 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest
         drawRect(ink, Offset(cx - 0.5.dp.toPx(), (size.height - tall) / 2), Size(1.dp.toPx(), tall))
     }
     for (n in notches) tick(n, DS.SliderStyle.notchTick.toPx(), DS.SliderStyle.notchInk)
-    if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), DS.Colour.inkSecondary)
+    if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), DS.Ink.secondary)
 }
 
 /** The rail's handle: a keycap of `albedo` growing under the finger, its two grips. */
@@ -277,11 +277,6 @@ private fun hued(c: Color): Boolean {
     val least = minOf(c.red, c.green, c.blue)
     return most > 0f && (most - least) / most > Studio.Sliders.hued
 }
-
-/** `share` of the way from `a` to `b`, in sRGB. */
-private fun mix(a: Color, b: Color, share: Float) = Color(
-    a.red + (b.red - a.red) * share, a.green + (b.green - a.green) * share, a.blue + (b.blue - a.blue) * share, a.alpha + (b.alpha - a.alpha) * share,
-)
 
 /** OKLab's lightness, past which a knob's grips turn dark. */
 private fun lightness(c: Color): Float {

@@ -507,7 +507,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                     scaleX = pop.value
                     scaleY = pop.value
                 }
-                .drawBehind { cap(DS.Colour.raised, Offset.Zero, size, size.height / 2) },
+                .drawBehind { cap(DS.Colour.lifted, Offset.Zero, size, size.height / 2) },
         )
         Column(
             Modifier

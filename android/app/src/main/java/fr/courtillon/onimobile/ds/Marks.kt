@@ -31,7 +31,7 @@ fun Tag(text: String, modifier: Modifier = Modifier) {
 }
 
 /** A photo's tile in the strip: its corners rounded on the tile's dark, as the studio's column lays its photos. */
-fun Modifier.tile(): Modifier = clip(RoundedCornerShape(DS.StripStyle.radius)).background(DS.Colour.well)
+fun Modifier.tile(): Modifier = clip(RoundedCornerShape(DS.StripStyle.radius)).background(DS.Colour.ground)
 
 /**
  * `marks::selected_round`: the open photo's ring on the ground a step out from its tile, covering none of the photo,

@@ -38,6 +38,6 @@ fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
         val eased by animateFloatAsState((fraction ?: 0f).coerceIn(0f, 1f), tween(240, easing = FastOutSlowInEasing), label = "done")
         val width = if (fraction != null) maxWidth * eased else maxWidth * DS.ProgressStyle.segment
         val x = if (fraction != null) maxWidth * 0f else (maxWidth - width) * swing
-        Box(Modifier.offset(x = x).width(width).fillMaxHeight().background(DS.Colour.selected, RoundedCornerShape(DS.ProgressStyle.height)))
+        Box(Modifier.offset(x = x).width(width).fillMaxHeight().background(DS.Ink.selected, RoundedCornerShape(DS.ProgressStyle.height)))
     }
 }

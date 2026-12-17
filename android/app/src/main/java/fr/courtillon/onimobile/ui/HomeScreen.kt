@@ -63,6 +63,7 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
@@ -78,20 +79,20 @@ import java.io.File
 
 /**
  * ONI's mark over its one key, then the roll left last as a wide cover to go back into, the others in a grid of
- * covers, each one press away; a phone with no roll yet is told what a roll is.
+ * covers, each one press away; a phone with no roll yet is told what a roll is. While access is `asking`, the key is grey.
  */
 @Composable
-fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit) {
+fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking: Boolean = false) {
     // A roll whose folder is gone, moved or its card out, is not offered; looked at again each time the app comes back.
     var back by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { back++ }
     val rolls = remember(m.rolls, back) { m.rolls.filter { File(it).isDirectory } }
     // One scroll for both layouts, so turning the phone keeps the roll in view.
     val grid = rememberLazyGridState()
-    // The glow and the covers run on under the system's bars, the mark and the last cover kept clear of them.
+    // The covers run on under the system's bars, the mark and the last cover kept clear of them.
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val (top, bottom) = DS.HomeStyle.top + safe.calculateTopPadding() to DS.Space.l + safe.calculateBottomPadding()
-    BoxWithConstraints(Modifier.fillMaxSize().drawBehind { glow() }) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         // On its side the mark and its key hold the left, the rolls scroll on the right under the thumb.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Column(
@@ -99,23 +100,25 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit) {
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Masthead()
-                Lead(m, pick)
+                Lead(m, pick, asking)
             }
             Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
         } else {
             Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
                 item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead() }
-                item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick) }
+                item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick, asking) }
             }
         }
     }
 }
 
-/** The one key that opens a roll, its progress under it while one opens. */
+/** The one key that opens a roll, its progress under it while one opens; a keycap while access is `asking`. */
 @Composable
-private fun Lead(m: RollModel, pick: () -> Unit) {
+private fun Lead(m: RollModel, pick: () -> Unit, asking: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-        Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), icon = Icons.plus, kind = ButtonKind.ACCENT, enabled = !m.busy) { pick() }
+        // The access dialog's Autoriser is then the screen's one blue.
+        val kind = if (asking) ButtonKind.KEYCAP else ButtonKind.ACCENT
+        Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), icon = Icons.plus, kind = kind, enabled = !m.busy) { pick() }
         // Laid while idle too, so the column never jumps as a roll opens.
         Progress(null, Modifier.fillMaxWidth().alpha(if (m.busy) 1f else 0f))
     }
@@ -159,17 +162,19 @@ private fun Rolls(
     }
 }
 
+/** Asks for all-files access, which the roll's files are read through in place; `allowed` opens the system's page. */
+@Composable
+fun AccessDialog(dismissed: () -> Unit, allowed: () -> Unit) {
+    Dialog(stringResource(R.string.access_title), stringResource(R.string.access_note), dismissed) {
+        Button(stringResource(R.string.allow), kind = ButtonKind.ACCENT) { allowed() }
+    }
+}
+
 /** A roll by its folder's name; two rolls of one name are told apart by the folder holding them. */
 private fun named(path: String, rolls: List<String>): String {
     val name = File(path).name
     val twin = rolls.count { File(it).name == name } > 1
     return if (twin) "${File(path).parentFile?.name ?: ""}/$name" else name
-}
-
-/** A faint light behind the mark, the accent's own, so the black has depth. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.glow() {
-    val r = DS.HomeStyle.glowRadius.toPx()
-    drawCircle(Brush.radialGradient(listOf(DS.HomeStyle.glow, Color.Transparent), Offset(size.width * 0.15f, 0f), r), r, Offset(size.width * 0.15f, 0f))
 }
 
 @Composable
@@ -183,7 +188,7 @@ private fun Masthead() {
                 fontSize = DS.HomeStyle.mark,
                 lineHeight = DS.HomeStyle.markLine,
                 letterSpacing = DS.HomeStyle.markTrack,
-                color = DS.Colour.ink,
+                color = DS.Ink.primary,
             ),
         )
         Label(stringResource(R.string.tagline).uppercase(), role = TextRole.CAPTION, tone = Tone.TERTIARY, tracking = DS.Type.capsTrack)

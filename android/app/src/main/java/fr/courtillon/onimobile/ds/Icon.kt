@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 
 /** A glyph tinted by an ink, square at the size it is given; its words are its owner's. */
 @Composable
-fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Colour.inkSecondary) {
+fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Ink.secondary) {
     Image(rememberVectorPainter(glyph), null, modifier, colorFilter = ColorFilter.tint(ink))
 }
 
