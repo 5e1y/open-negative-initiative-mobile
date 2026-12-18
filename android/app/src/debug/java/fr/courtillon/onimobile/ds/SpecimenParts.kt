@@ -304,6 +304,7 @@ internal fun DialogShelf() {
                 Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), {}) {
                     Key(stringResource(R.string.prepare_again)) {}
                     Key(stringResource(R.string.close)) {}
+                    Discard(stringResource(R.string.stop_discard)) {}
                 }
             }
         }
