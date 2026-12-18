@@ -225,7 +225,7 @@ fun HomeScreen(
                 // Side by side the Stop would cut the key's words: it rises above the key instead.
                 // The column follows the band's size itself, so the mark and the key make room as it comes.
                 Column(Modifier.widthIn(max = DS.HomeStyle.sideKey).animateContentSize(DS.Spring.settle(IntSize.VisibilityThreshold)), horizontalAlignment = Alignment.End) {
-                    StopKey(wait?.keyed == true && wait.stoppable, Modifier.padding(bottom = DS.Rhythm.keys), stop)
+                    StopKey(wait?.keyed == true && wait.stoppable, Modifier.padding(bottom = DS.HomeStyle.stopGap), stop)
                     OpenKey(m, key, carded, wait, Modifier.fillMaxWidth())
                     SlipSlot(m, wide = true, browse)
                 }
@@ -412,7 +412,7 @@ private fun Modifier.shaken(m: RollModel, path: String): Modifier =
 private fun KeyAndStop(stopShown: Boolean, stop: () -> Unit, key: @Composable () -> Unit) {
     val share by animateFloatAsState(if (stopShown) 1f else 0f, DS.Spring.pop(), label = "stop")
     val natural = remember { IntArray(1) }
-    val gap = with(LocalDensity.current) { DS.Rhythm.keys.roundToPx() }
+    val gap = with(LocalDensity.current) { DS.HomeStyle.stopGap.roundToPx() }
     Layout({
         key()
         if (share > 0f) StopKey(true, Modifier.graphicsLayer { alpha = share.coerceIn(0f, 1f) }, stop)
@@ -508,7 +508,7 @@ private fun Modifier.track(shown: Boolean): Modifier {
             drawContent()
             if (alpha == 0f || bar.width <= 0f) return@onDrawWithContent
             clipPath(clip) {
-                drawRect(DS.HomeStyle.track, at, bar, alpha = alpha)
+                drawRect(DS.HomeStyle.trackFill, at, bar, alpha = alpha)
                 var x = at.x - (run.floatValue * speed) % pitch
                 while (x < at.x + bar.width) {
                     drawRoundRect(DS.HomeStyle.dash, Offset(x, at.y), dash, corner, alpha = alpha)
@@ -767,12 +767,12 @@ private fun Card(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
     Column(
         modifier.shaken(m, path).alpha(dimmed(wait?.shown == true && !mine)).pressable(m.opening == null, mine, open)
             .then(if (shown) Modifier.told(wait!!.opening) else Modifier),
-        verticalArrangement = Arrangement.spacedBy(DS.Space.xxs),
+        verticalArrangement = Arranged.cardLines,
     ) {
         Box {
             val print = Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio).track(shown)
             Print(tiles, DS.HomeStyle.cardRadius, PrintLayout.CONTACT, scrim = false, modifier = print, footFree = shown)
-            StopKey(mine && wait!!.stoppable, Modifier.align(Alignment.TopEnd).padding(top = DS.HomeStyle.stopTop, end = DS.Space.s), stop)
+            StopKey(mine && wait!!.stoppable, Modifier.align(Alignment.TopEnd).padding(top = DS.HomeStyle.stopTop, end = DS.HomeStyle.stopEnd), stop)
         }
         Spacer(Modifier.height(DS.HomeStyle.cardGap - DS.Space.xxs))
         BasicText(

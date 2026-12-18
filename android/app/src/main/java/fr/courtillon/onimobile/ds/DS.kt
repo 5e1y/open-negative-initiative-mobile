@@ -762,7 +762,7 @@ object DS {
         val trackHeight = 3.dp
         val trackInset = Space.m
         val trackFoot = (FilmStyle.rail - trackHeight) / 2
-        val track = Color(0x1FFFFFFF)
+        val trackFill = Color(0x1FFFFFFF)
         val dash = Color(0xB3FFFFFF)
         val dashWidth = FilmStyle.holeWidth
         /** A hole of the film shrunk to the track: its length the hole's, its corners the hole's at the track's scale. */
