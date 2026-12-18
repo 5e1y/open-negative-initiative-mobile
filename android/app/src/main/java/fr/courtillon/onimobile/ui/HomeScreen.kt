@@ -86,7 +86,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -601,11 +600,12 @@ private fun goneWords(gone: Presence): String = stringResource(if (gone == Prese
  */
 @Composable
 private fun Said(said: String, words: String?, strong: String? = null) {
-    val marked = remember(said, strong) {
+    val loud = textStyle(TextRole.CAPTION, Tone.INK, emphasis = true).toSpanStyle()
+    val marked = remember(said, strong, loud) {
         buildAnnotatedString {
             append(said)
             val at = strong?.let { said.indexOf(it) } ?: -1
-            if (at >= 0) addStyle(SpanStyle(color = DS.Colour.ink, fontWeight = DS.Type.captionMedium.fontWeight), at, at + strong!!.length)
+            if (at >= 0) addStyle(loud, at, at + strong!!.length)
         }
     }
     // The share is read in draw only; composition sees just which lines are laid.

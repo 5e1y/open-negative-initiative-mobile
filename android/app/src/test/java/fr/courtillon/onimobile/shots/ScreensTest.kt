@@ -323,6 +323,13 @@ class ScreensTest {
         paparazzi.snapshot("editor_whisper") { Screen { Over(m) { EditorScreen(m) } } }
     }
 
+    /** The strip's marks named once, the first time a tile with a mark shows. */
+    @Test
+    fun editorWhisperMarks() {
+        val m = whispering(model(paparazzi.context, marksNamed = false), Whisper.MARKS)
+        paparazzi.snapshot("editor_whisper_marks") { Screen { Over(m) { EditorScreen(m) } } }
+    }
+
 
 
 

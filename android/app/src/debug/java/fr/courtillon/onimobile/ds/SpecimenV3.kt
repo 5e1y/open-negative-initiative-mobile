@@ -233,11 +233,12 @@ internal fun TagShelf() {
     }
 }
 
-/** The menu card laid in place: glyphs, a trailing state, the current row, a pressed one, a rule between groups. */
+/** The menu card laid in place: a scope caption, glyphs, a trailing state, the current row, a rule between groups. */
 @Composable
 internal fun MenuCardShelf() {
     Shelf(R.string.specimen_menu, DS.Material.VEIL) {
         MenuCard() {
+            MenuCaption(stringResource(R.string.menu_scope_photo))
             MenuRow(stringResource(R.string.share_tiffs), Icons.share) {}
             MenuRow(stringResource(R.string.share_as_jpeg), Icons.export, current = true) {}
             MenuRule()

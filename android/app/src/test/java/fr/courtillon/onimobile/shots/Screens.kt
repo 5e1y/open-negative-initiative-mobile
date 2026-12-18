@@ -660,7 +660,10 @@ val fixtureBlockGlyphs = mapOf(
  * lazily on the first call, is never asked for: nothing loads the native library.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList(), learnt: Int = 2): RollModel {
+fun model(
+    context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList(), learnt: Int = 2,
+    marksNamed: Boolean = true,
+): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
     val app = FakeApp(context)
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
@@ -671,6 +674,8 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
     rollFolders().forEach { kept.pile(it) }
     // The ring round the flat-field was drawn on before: the shots show it whole, not drawing.
     kept.putBoolean("flatShown:", true)
+    // The strip's marks were named before, so no whisper lands after a first frame: their own shot lays it.
+    kept.putBoolean(Whisper.MARKS.key, marksNamed)
     // Each roll's last export, as its last visit kept it.
     rollFolders().zip(exported).forEach { (path, record) -> record?.let { kept.putString("exported:$path", it) } }
     return RollModel(app).held().apply {

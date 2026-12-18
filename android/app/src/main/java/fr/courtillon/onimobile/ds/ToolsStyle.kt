@@ -18,7 +18,7 @@ object ToolsStyle {
     val zoneBand = DS.Space.xxl + DS.Space.s
     val zoneBandCompact = DS.Touch.target
     val carousel = 88.dp
-    val carouselCompact = DS.Space.xxl + DS.Space.m
+    val carouselCompact = DS.Space.xxl + DS.Space.xl
     /** The ground under the row, down to the tools' foot. */
     val rowFoot = DS.Space.m
     val rowFootCompact = DS.Space.s
@@ -144,14 +144,19 @@ object ToolsStyle {
         val line = maxOf(zoneLine, (2 * body).dp)
         val band = if (compact) zoneBandCompact else zoneBand
         val ringSide = if (compact) ringCompact else ring
-        // A label takes two lines at most: the row holds both always, so it never jumps.
-        val row = maxOf(if (compact) carouselCompact else carousel, ringTop + ringSide + labelGap + (2 * caption).dp + itemBottom)
-        return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot)
+        // Labels take two lines while both fit the row's least, else one: larger type never takes the photo's room.
+        val least = if (compact) carouselCompact else carousel
+        val bare = ringTop + ringSide + labelGap + itemBottom
+        val lines = if (bare + (2 * caption).dp <= least) 2 else 1
+        val row = maxOf(least, bare + (lines * caption).dp)
+        return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines)
     }
 }
 
 /** The tools' bands as laid: the overline, the zone's line and band, the ring, the row and the ground under it. */
-data class ToolsSize(val compact: Boolean, val overline: Dp, val line: Dp, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp) {
+data class ToolsSize(
+    val compact: Boolean, val overline: Dp, val line: Dp, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp, val labelLines: Int = 1,
+) {
     val zone: Dp get() = line + band
     val total: Dp get() = overline + line + band + carousel + foot
 }

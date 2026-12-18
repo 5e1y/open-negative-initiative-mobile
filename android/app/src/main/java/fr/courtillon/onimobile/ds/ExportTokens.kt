@@ -12,6 +12,8 @@ object MenuStyle {
     val narrowest = 240.dp
     val widest = 280.dp
     val glyph = DS.Touch.chevron
+    /** The air under a docked menu's last row, over the system's bar: its row inset and a step. */
+    val foot = DS.Rhythm.rowInset + DS.Space.m
 }
 
 /** The line under the export's format: what the format is for and what it will weigh. */

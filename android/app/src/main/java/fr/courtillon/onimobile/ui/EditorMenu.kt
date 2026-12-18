@@ -77,7 +77,7 @@ internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
             HalfKey(stringResource(R.string.mirror), stringResource(if (p?.mirrored == true) R.string.yes else R.string.no), live) { turning.mirror() }
         }
         val scroll = rememberScrollState()
-        Column(Modifier.weight(1f, fill = false).cut(scroll).verticalScroll(scroll).safeBottom().padding(bottom = DS.Rhythm.rowInset + DS.Space.m)) {
+        Column(Modifier.weight(1f, fill = false).cut(scroll).verticalScroll(scroll).safeBottom().padding(bottom = MenuStyle.foot)) {
             MenuCaption(stringResource(R.string.menu_scope_photo))
             MenuRow(stringResource(R.string.copy_look), enabled = live && p != null) { m.copyLook() }
             // The paste only once a look is held: nothing to lay before.

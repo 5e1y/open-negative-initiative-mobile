@@ -14,16 +14,18 @@ class ToolsLayoutTest {
     private val small = 568.dp
 
     @Test
-    fun theToolsAre224AndCompact184() {
+    fun theToolsAre224AndCompact200() {
         assertEquals(224.dp, toolsHeight(tall, 1f))
-        assertEquals(184.dp, toolsHeight(small, 1f))
+        assertEquals(200.dp, toolsHeight(small, 1f))
         assertEquals(88.dp, ToolsStyle.sized(false, 1f).carousel)
-        assertEquals(64.dp, ToolsStyle.sized(true, 1f).carousel)
+        assertEquals(80.dp, ToolsStyle.sized(true, 1f).carousel)
+        assertEquals(2, ToolsStyle.sized(true, 1f).labelLines)
+        assertEquals(1, ToolsStyle.sized(false, 1.3f).labelLines)
         assertEquals(16.dp, ToolsStyle.sized(false, 1f).overline)
         assertEquals(490.dp, stageHeight(tall, toolsHeight(tall, 1f)))
-        assertEquals(240.dp, stageHeight(small, toolsHeight(small, 1f)))
+        assertEquals(224.dp, stageHeight(small, toolsHeight(small, 1f)))
         // Twin: just under 700 between the insets is compact, at 700 it is not.
-        assertEquals(184.dp, toolsHeight(699.dp, 1f))
+        assertEquals(200.dp, toolsHeight(699.dp, 1f))
         assertEquals(224.dp, toolsHeight(700.dp, 1f))
     }
 

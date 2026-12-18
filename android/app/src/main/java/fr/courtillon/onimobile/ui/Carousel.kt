@@ -164,20 +164,20 @@ internal fun rememberSettled(list: LazyListState, centred: () -> Int?): State<In
 
 /** Each effect's item width in the row (§4.1, §4.2), measured in Caption Medium so opening never widens one. */
 @Composable
-private fun itemWidths(names: List<String>, compact: Boolean): List<Dp> {
+private fun itemWidths(names: List<String>, compact: Boolean, lines: Int): List<Dp> {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val style = rowLabel(textStyle(TextRole.CAPTION, emphasis = true))
-    return remember(names, compact, density, style) {
+    return remember(names, compact, lines, density, style) {
         with(density) {
             val pad = ToolsStyle.labelPad * 2
             names.map { label ->
-                // Two balanced lines: grown in steps until the name and its longest word fit, ellipsized past the most.
+                // Its lines (two, one under large type): grown in steps until the name and its longest word fit, ellipsized past the most.
                 val word = label.split(' ').maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() + pad
                 var w = if (compact) ToolsStyle.itemLeastCompact else ToolsStyle.item
                 while (w < ToolsStyle.itemMost) {
                     val inner = (w - pad).roundToPx().coerceAtLeast(1)
-                    val fits = !measurer.measure(label, style, maxLines = ROW_LINES, constraints = Constraints(maxWidth = inner)).hasVisualOverflow
+                    val fits = !measurer.measure(label, style, maxLines = lines, constraints = Constraints(maxWidth = inner)).hasVisualOverflow
                     if (fits && w >= word) break
                     w += ToolsStyle.itemStep
                 }
@@ -187,9 +187,7 @@ private fun itemWidths(names: List<String>, compact: Boolean): List<Dp> {
     }
 }
 
-/** A row label's lines: two, broken for balance, so a long name never reads as cut. */
-internal const val ROW_LINES = 2
-
+/** A row label breaks for balance, so a long name never reads as cut. */
 private fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading)
 
 /** An effect's name as its item reads it. */
@@ -223,7 +221,7 @@ internal fun Carousel(
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
-    val widths = itemWidths(names, size.compact)
+    val widths = itemWidths(names, size.compact, size.labelLines)
     val section = centred?.let { effects.getOrNull(it) }?.category
     val n = effects.size
     val next = stringResource(R.string.effect_next)
@@ -595,7 +593,7 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = { markInk }) }
             }
-            val lines = if (vertical) 1 else ROW_LINES
+            val lines = if (vertical) 1 else size.labelLines
             val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
             Box(Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot)) {
                 BasicText(

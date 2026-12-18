@@ -67,9 +67,7 @@
     <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
     <string name="skip_base">Skip · blacks estimated</string>
-    <string name="picking_base">Press bare film, lift to pick</string>
     <string name="base_uneven">Uneven spot: grain or dust</string>
-    <string name="skip">Skip</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="reset">Reset</string>
@@ -519,7 +517,7 @@
     <string name="choice_next">Next option</string>
     <string name="choice_all">All options</string>
     <string name="base_tile">Bare film</string>
-    <string name="base_note_short">Touch the photo on bare film, between two frames, for true blacks.</string>
+    <string name="base_note_short">Touch the photo on bare film, between two photos, for true blacks.</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>
