@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -32,6 +30,8 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.timed
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
@@ -81,7 +81,7 @@ internal fun ReadOnlyPill(m: RollModel, modifier: Modifier = Modifier, bare: Boo
         AnimatedVisibility(
             entered && m.readOnly != null,
             enter = slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { from } + fadeIn(Motion.settle()),
-            exit = fadeOut(tween(s.leaveMs)),
+            exit = fadeOut(Motion.timed(s.leaveMs, reducedMotion())),
         ) {
             Chip(
                 Icons.lock,

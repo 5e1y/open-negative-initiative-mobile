@@ -4,11 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -61,6 +57,14 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Motion
+import fr.courtillon.onimobile.ds.timed
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.paced
+import fr.courtillon.onimobile.ds.healing
+import fr.courtillon.onimobile.ds.easeTo
+import fr.courtillon.onimobile.ds.springTo
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
@@ -176,7 +180,7 @@ internal fun holding(held: RollHold, path: String): () -> Unit {
 /** A ghost's share of its light: dimmed `to` at once as its folder goes, lit again slowly as it comes back, in silence. */
 @Composable
 internal fun ghostDim(gone: Presence?, to: Float = RollStyle.missing): Float {
-    val dim by animateFloatAsState(if (gone != null) to else 1f, if (gone != null) snap() else RollStyle.heal, label = "ghost")
+    val dim by healing(if (gone != null) to else 1f, RollStyle.healMs)
     return dim
 }
 
@@ -193,7 +197,7 @@ private fun <T : Any> lasting(value: T?): T? {
 @Composable
 internal fun GhostDisc(gone: Presence?, modifier: Modifier = Modifier) {
     val why = lasting(gone)
-    AnimatedVisibility(gone != null, modifier, enter = EnterTransition.None, exit = fadeOut(tween(RollStyle.markMs))) {
+    AnimatedVisibility(gone != null, modifier, enter = EnterTransition.None, exit = fadeOut(Motion.timed(RollStyle.markMs, reducedMotion()))) {
         Box(Modifier.padding(RollStyle.discInset).size(RollStyle.disc).background(RollStyle.discFill, CircleShape), contentAlignment = Alignment.Center) {
             Icon(if (why == Presence.CARD_OUT) Icons.cardOut else Icons.folderLost, Modifier.size(RollStyle.glyph), RollStyle.glyphInk)
         }
@@ -203,7 +207,7 @@ internal fun GhostDisc(gone: Presence?, modifier: Modifier = Modifier) {
 /** A cover's last line: what the roll `holds` in `tone`, with its lock, or why it is out of reach, one fading into the other. */
 @Composable
 internal fun GhostMeta(gone: Presence?, holds: String, role: TextRole, tone: Tone, locked: Boolean = false) {
-    Crossfade(gone, animationSpec = tween(RollStyle.markMs), label = "meta") { why ->
+    Crossfade(gone, animationSpec = Motion.timed(RollStyle.markMs, reducedMotion()), label = "meta") { why ->
         when (why) {
             null, Presence.LIVE -> RollMeta(holds, locked, role, tone)
             Presence.CARD_OUT -> Label(stringResource(R.string.roll_card_out), role = TextRole.CAPTION, tone = Tone.INK2)
@@ -215,7 +219,7 @@ internal fun GhostMeta(gone: Presence?, holds: String, role: TextRole, tone: Ton
 /** How much light is left to what lies under a cover's menu while one is up; all of it to `path`'s own cover. */
 @Composable
 private fun dim(held: RollHold, path: String?): State<Float> =
-    animateFloatAsState(if (held.menu != null && held.menu != path) RollStyle.dimmed else 1f, tween(RollStyle.dimMs), label = "dim")
+    paced(if (held.menu != null && held.menu != path) RollStyle.dimmed else 1f, RollStyle.dimMs)
 
 /** Dimmed while a cover's menu is up. */
 @Composable
@@ -230,7 +234,7 @@ internal fun Modifier.dimmed(held: RollHold): Modifier {
  */
 @Composable
 internal fun Modifier.place(m: RollModel, held: RollHold, path: String): Modifier {
-    val fold by animateFloatAsState(if (m.removed == path) 0f else 1f, tween(RollStyle.collapseMs), label = "fold")
+    val fold by paced(if (m.removed == path) 0f else 1f, RollStyle.collapseMs)
     val dim = dim(held, path)
     DisposableEffect(path) { onDispose { held.covers.remove(path) } }
     return onPlaced { held.covers[path] = it }.graphicsLayer {
@@ -260,17 +264,18 @@ internal fun RollLayers(m: RollModel, held: RollHold, acts: RollActs) {
 private fun RollMenu(m: RollModel, held: RollHold, acts: RollActs) {
     val up = held.menu != null
     val path = held.menuOf ?: return
-    val scale = remember { Animatable(if (up) 1f else RollStyle.menuFrom) }
-    val alpha = remember { Animatable(if (up) 1f else 0f) }
+    val reduced = reducedMotion()
+    val scale = remember { motionShare(if (up) 1f else RollStyle.menuFrom) }
+    val alpha = remember { motionShare(if (up) 1f else 0f) }
     LaunchedEffect(up) {
         if (up) {
             // It grows from its anchor each time it opens, never from where it was left.
             if (alpha.value == 0f) scale.snapTo(RollStyle.menuFrom)
-            launch { alpha.animateTo(1f, tween(DS.Motion.fadeInMs)) }
-            scale.animateTo(1f, RollStyle.pop)
+            launch { alpha.easeTo(1f, DS.Motion.fadeInMs, reduced) }
+            scale.springTo(1f, RollStyle.popDamping, RollStyle.popStiffness, reduced)
         } else {
-            launch { alpha.animateTo(0f, tween(DS.Motion.fadeOutMs)) }
-            scale.animateTo(RollStyle.menuTo, tween(DS.Motion.fadeOutMs))
+            launch { alpha.easeTo(0f, DS.Motion.fadeOutMs, reduced) }
+            scale.easeTo(RollStyle.menuTo, DS.Motion.fadeOutMs, reduced)
         }
     }
     BackHandler(up) { held.drop() }
@@ -323,12 +328,13 @@ private fun GoneSheet(m: RollModel, held: RollHold, acts: RollActs) {
     val seen = remember { MutableTransitionState(up) }.apply { targetState = up }
     val path = held.sheetOf ?: return
     val why = lasting(m.gone(path))
+    val reduced = reducedMotion()
     BackHandler(up) { held.close() }
-    AnimatedVisibility(seen, enter = fadeIn(tween(DS.Motion.fadeInMs)), exit = fadeOut(tween(DS.Motion.fadeOutMs))) {
+    AnimatedVisibility(seen, enter = fadeIn(Motion.timed(DS.Motion.fadeInMs, reduced)), exit = fadeOut(Motion.timed(DS.Motion.fadeOutMs, reduced))) {
         Box(Modifier.fillMaxSize().background(DS.Colour.scrim).pointerInput(Unit) { detectTapGestures { held.close() } })
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        val slide = tween<IntOffset>(DS.Motion.fadeInMs.toInt())
+        val slide = Motion.timed<IntOffset>(DS.Motion.fadeInMs, reduced)
         AnimatedVisibility(seen, enter = slideInVertically(slide) { it }, exit = slideOutVertically(slide) { it }) {
             Column(
                 Modifier

@@ -2,9 +2,6 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -34,6 +31,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Motion
+import fr.courtillon.onimobile.ds.timed
+import fr.courtillon.onimobile.ds.styled
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.springTo
+import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.NoticeCapsule
@@ -78,9 +81,9 @@ internal fun OrientNotice(m: RollModel, modifier: Modifier = Modifier) {
         modifier,
         transitionSpec = {
             val ms = if (targetState == null) DS.NoticeStyle.exitMs else DS.NoticeStyle.swapMs
-            val enter = if (still) fadeIn(tween(ms))
-            else slideInVertically(spring(OrientStyle.damping, OrientStyle.stiffness)) { slide } + fadeIn(tween(DS.Motion.fadeInMs))
-            val leave = if (still) fadeOut(tween(ms)) else slideOutVertically(tween(ms)) { exit } + fadeOut(tween(ms))
+            val enter = if (still) fadeIn(Motion.timed(ms, false))
+            else slideInVertically(Motion.styled(OrientStyle.damping, OrientStyle.stiffness)) { slide } + fadeIn(Motion.timed(DS.Motion.fadeInMs, false))
+            val leave = if (still) fadeOut(Motion.timed(ms, false)) else slideOutVertically(Motion.timed(ms, false)) { exit } + fadeOut(Motion.timed(ms, false))
             (enter togetherWith leave).using(SizeTransform(clip = false))
         },
         contentAlignment = Alignment.BottomCenter,
@@ -140,8 +143,8 @@ internal fun Turning(m: RollModel, i: Int, tile: ImageBitmap, first: () -> Int, 
     // The wave already played as this cell came into view is not its own to play.
     val came = remember { m.wave?.serial }
     var held by remember { mutableStateOf<Wave?>(null) }
-    val turn = remember { Animatable(0f) }
-    val cross = remember { Animatable(0f) }
+    val turn = remember { motionShare(0f) }
+    val cross = remember { motionShare(0f) }
     val still = reducedMotion()
     // A wave let go by the model plays on to its end here: only a later one takes its place.
     LaunchedEffect(m, i) {
@@ -154,10 +157,10 @@ internal fun Turning(m: RollModel, i: Int, tile: ImageBitmap, first: () -> Int, 
             val turned = wave.by != null && !still
             if (turned) {
                 delay(max(0, i - first()) * OrientStyle.staggerMs)
-                turn.animateTo(1f, spring(OrientStyle.damping, OrientStyle.stiffness))
+                turn.springTo(1f, OrientStyle.damping, OrientStyle.stiffness, still)
             }
             snapshotFlow { m.tiles[i] }.first { it !== old }
-            cross.animateTo(1f, tween(if (turned) OrientStyle.handoverMs else OrientStyle.stillMs))
+            cross.easeTo(1f, if (turned) OrientStyle.handoverMs else OrientStyle.stillMs, still)
             held = null
         }
     }

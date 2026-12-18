@@ -52,18 +52,17 @@ class TokensTest {
      * parts: named so the debt is seen and shrinks, every other file held to the rules.
      */
     private val unmovedMotion = setOf(
-        "BarKey.kt", "BarKeyStyle.kt", "BaseLoupe.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
+        "BarKey.kt", "BarKeyStyle.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
         "DS.kt", "Develop.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
-        "ExportKey.kt", "Flight.kt", "Halo.kt", "Handoff.kt",
-        "HomeScreen.kt", "Idle.kt", "Loupe.kt", "Odometer.kt", "OptionRail.kt", "Orient.kt", "PanelFolds.kt",
-        "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
+        "ExportKey.kt", "Flight.kt", "Halo.kt",
+        "Loupe.kt", "Odometer.kt", "OptionRail.kt", "Orient.kt", "PanelFolds.kt",
+        "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
         "Rolling.kt", "Sheet.kt", "Slider.kt", "Strip.kt", "Surfacing.kt", "Switch.kt",
-        "Turning.kt", "Weight.kt",
+        "Weight.kt",
     )
     /** Screens still choosing a raw spring or tween: each one leaves this list when it moves to the verbs. */
     private val rawSpecs = setOf(
-        "BaseLoupe.kt", "EditorScreen.kt", "Handoff.kt", "HomeScreen.kt", "Idle.kt",
-        "Loupe.kt", "Orient.kt", "PanelFolds.kt", "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "Strip.kt", "Turning.kt",
+        "EditorScreen.kt", "PanelFolds.kt", "Strip.kt",
     )
     private val unmovedGaps = setOf(
         "Dock.kt", "EditorScreen.kt", "Ending.kt", "Export.kt", "FlatTeach.kt", "HomeScreen.kt", "Idle.kt",

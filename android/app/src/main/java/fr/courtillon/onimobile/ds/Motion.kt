@@ -207,10 +207,10 @@ fun pressDepth(down: Boolean): State<Float> {
 
 /** Anything chrome moves to, on CHROME: the tabs' face, a switch's thumb, a chevron, a sheet, a fold. */
 @Composable
-fun animateChrome(target: Float): State<Float> = animateFloatAsState(target, CHROME.spec(FLOAT), label = "chrome")
+fun animateChrome(target: Float): State<Float> = animateFloatAsState(target, CHROME.spec(FLOAT).unless(LocalMotion.current.reduced), label = "chrome")
 
 @Composable
-fun animateChrome(target: Dp): State<Dp> = animateDpAsState(target, CHROME.spec(Dp.VisibilityThreshold), label = "chrome")
+fun animateChrome(target: Dp): State<Dp> = animateDpAsState(target, CHROME.spec(Dp.VisibilityThreshold).unless(LocalMotion.current.reduced), label = "chrome")
 
 /** Something the finger drags along one axis and lets go: it follows the finger at once, then settles on CHROME. */
 @Stable
@@ -612,7 +612,7 @@ fun rememberSheetState(initial: Rest, key: Any?, confirm: (Rest) -> Boolean = { 
 
 /** 0 at rest to 1 held, on PRESS: a handle widening under the thumb. */
 @Composable
-fun animatePress(held: Boolean): State<Float> = animateFloatAsState(if (held) 1f else 0f, PRESS.spec(FLOAT), label = "grab")
+fun animatePress(held: Boolean): State<Float> = animateFloatAsState(if (held) 1f else 0f, PRESS.spec(FLOAT).unless(LocalMotion.current.reduced), label = "grab")
 
 /**
  * 1 while what `moves` reads holds still, 0 the moment it changes, back on FADE_IN once it has held `stillMs`: a line
@@ -857,3 +857,43 @@ fun reducedMotion(): Boolean = LocalMotion.current.reduced
 
 /** This spring, or the move made at once while animations are off. */
 fun <T> SpringSpec<T>.unless(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else this
+
+/** The curve a timed run follows: eased both ways, slowing in, speeding out, or at an even pace. */
+enum class Curve(internal val easing: Easing) { STANDARD(FastOutSlowInEasing), DECELERATE(LinearOutSlowInEasing), ACCELERATE(FastOutLinearInEasing), LINEAR(LinearEasing) }
+
+/** A share run to `target` over `ms` on `curve`; the crossfade alone, at its own pace, when animations are off. */
+@Composable
+fun paced(target: Float, ms: Int, curve: Curve = Curve.STANDARD): State<Float> = Run(ms, curve.easing).let { runTo(target, it, it) }
+
+/** A share run to `target` over `ms` on `curve`; the crossfade alone, at its own pace, when `reduced`. */
+suspend fun Share.easeTo(target: Float, ms: Int, reduced: Boolean, curve: Curve = Curve.STANDARD) = fadeTo(target, Run(ms, curve.easing), reduced)
+
+/** A share sprung to `target` on CHROME, keeping its speed, `each` told every frame; set at once when `reduced`. */
+suspend fun Share.settleOn(target: Float, reduced: Boolean, each: (Float) -> Unit = {}) {
+    if (!reduced) return animateTo(target, CHROME.spec(FLOAT)) { each(value) }.let {}
+    snapTo(target)
+    each(target)
+}
+
+/** A share sprung to `target` on its own damping and stiffness (a style's turn, a menu's pop); at once when `reduced`. */
+suspend fun Share.springTo(target: Float, damping: Float, stiffness: Float, reduced: Boolean) {
+    if (reduced) snapTo(target) else animateTo(target, Physics(damping, stiffness).spec(FLOAT))
+}
+
+/** A light dropped to `target` at once and brought back up over `ms`, eased: a roll coming back in reach. */
+@Composable
+fun healing(target: Float, ms: Int): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val share = remember { Animatable(target) }
+    LaunchedEffect(target) { if (target < share.value) share.snapTo(target) else share.fadeTo(target, Run(ms, FastOutSlowInEasing), reduced) }
+    return share.asState()
+}
+
+/** A zoom's spring on its own damping and stiffness, resting within `threshold`: a view coming to rest. */
+fun <T> Motion.zoom(damping: Float, stiffness: Float, threshold: T): SpringSpec<T> = Physics(damping, stiffness).spec(threshold)
+
+/** A spring of a style's own damping and stiffness, for a slide built where it plays; its caller drops it when reduced. */
+fun <T> Motion.styled(damping: Float, stiffness: Float, threshold: T? = null): SpringSpec<T> = Physics(damping, stiffness).spec(threshold)
+
+/** A timed spec over `ms` on `curve`, for a transition built where it plays; the crossfade alone when `reduced`. */
+fun <T> Motion.timed(ms: Int, reduced: Boolean, curve: Curve = Curve.STANDARD): TweenSpec<T> = (if (reduced) CROSSFADE else Run(ms, curve.easing)).spec()
