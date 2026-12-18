@@ -52,7 +52,7 @@
     <string name="undo">Annuler</string>
     <string name="redo">Rétablir</string>
     <string name="reset">Réinitialiser</string>
-    <string name="rotate">Pivoter</string>
+    <string name="rotate">Pivoter 90°</string>
     <string name="mirror">Miroir</string>
     <string name="export">Exporter</string>
     <string name="export_as">Photos</string>

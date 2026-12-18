@@ -138,7 +138,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import fr.courtillon.onimobile.ds.Ground
+import androidx.compose.runtime.CompositionLocalProvider
 import fr.courtillon.onimobile.ds.IconButton
+import fr.courtillon.onimobile.ds.IconStyle
+import fr.courtillon.onimobile.ds.LocalCaptionAside
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LockPillStyle
@@ -253,7 +256,8 @@ internal fun EditorScreen(
                         list(Rest.OPEN)
                     } else list(if (listing) Rest.CLOSED else Rest.OPEN)
                 }
-                Box(faded) { Rail(m, exporting, settings) { exporting = true } }
+                // Down the rail a held key's caption lies beside it, over the photo, where under it the next key is.
+                Box(faded) { CompositionLocalProvider(LocalCaptionAside provides true) { Rail(m, exporting, settings) { exporting = true } } }
                 // A tap on the photo puts the island away, unless it is the base's pick.
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside)
                 Box(faded.under(place, mode != null)) { Strip(m, hand, vertical = true) }
@@ -338,7 +342,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs)) {
         val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
-        val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
+        val export = 2 * DS.ButtonStyle.smallPadding + IconStyle.side + DS.Space.xs + legend
         // A read-only roll's pill beside Back keeps its word while the keys leave it room, else is its glyph alone;
         // a bar too narrow for that leaves it to the stage.
         val said = with(density) { measurer.measure(stringResource(R.string.readonly), textStyle(TextRole.CAPTION).copy(fontWeight = LockPillStyle.weight)).size.width.toDp() }
@@ -354,15 +358,15 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
         val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= room
         val worded = spaced || 6 * DS.Touch.target + export <= room
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
+            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL, felt = null) { flight.back(m) }
             // The round's own target keeps it a step from Back; the worded slip is set that step apart.
             if (held) ReadOnlyPill(m, if (labelled) Modifier.padding(start = DS.Space.s) else Modifier, bare = !labelled)
             Box(Modifier.weight(1f))
-            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
-            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
+            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true, state = nothing(p?.canUndo, R.string.nothing_to_undo)) { m.undo() }
+            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true, state = nothing(p?.canRedo, R.string.nothing_to_redo)) { m.redo() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL, enabled = live) { m.rotate(1) }
-            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL, enabled = live) { m.mirror() }
+            RotateKey(m, live)
+            MirrorKey(m, live)
             if (spaced) Box(Modifier.width(DS.Space.m))
             IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
@@ -382,16 +386,16 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
+        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL, felt = null) { flight.back(m) }
         // A read-only roll's lock under Back takes the room of the gaps between the pairs: the rail keeps its height.
         ReadOnlyPill(m, bare = true)
         val apart = m.readOnly == null
         Box(Modifier.weight(1f))
-        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
-        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
+        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true, state = nothing(p?.canUndo, R.string.nothing_to_undo)) { m.undo() }
+        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true, state = nothing(p?.canRedo, R.string.nothing_to_redo)) { m.redo() }
         if (apart) Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL, enabled = live) { m.rotate(1) }
-        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL, enabled = live) { m.mirror() }
+        RotateKey(m, live)
+        MirrorKey(m, live)
         if (apart) Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
         Box(Modifier.weight(1f))
@@ -851,7 +855,7 @@ internal fun ExportBody(m: RollModel, choice: ExportChoice, titled: Boolean = tr
                 Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
                 // One export at a time, of any roll; and none the phone has no room for, which waits for another choice.
                 val free = !Exports.running && !lacksRoom(m.weight(choice.roll, choice.jpeg), m.free)
-                Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT, enabled = free) {
+                Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.export, kind = ButtonKind.ACCENT, enabled = free) {
                     if (choice.roll) ask { m.export(true, choice.jpeg) } else m.export(false, choice.jpeg)
                 }
             }

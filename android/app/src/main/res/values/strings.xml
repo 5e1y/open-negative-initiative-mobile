@@ -53,7 +53,7 @@
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="reset">Reset</string>
-    <string name="rotate">Rotate</string>
+    <string name="rotate">Rotate 90°</string>
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
     <string name="export_as">Photos</string>

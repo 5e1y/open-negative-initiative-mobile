@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rotated_by">Pivotée de %1$d°</string>
+    <string name="as_scanned">Comme scannée</string>
+    <string name="mirror_on">Miroir activé</string>
+    <string name="mirror_off">Miroir désactivé</string>
+    <string name="nothing_to_undo">Rien à annuler</string>
+    <string name="nothing_to_redo">Rien à rétablir</string>
+</resources>

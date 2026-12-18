@@ -39,6 +39,7 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icon
+import fr.courtillon.onimobile.ds.IconStyle
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.RingState
 import fr.courtillon.onimobile.ds.RingStyle
@@ -135,8 +136,8 @@ private fun ExportGlyph(checked: Boolean, ink: Color) {
         if (checked) spring(RingStyle.popDamping, RingStyle.popStiffness) else snap(RingStyle.returnMs),
         label = "pop",
     )
-    Box(Modifier.size(DS.ButtonStyle.icon)) {
-        Icon(Icons.share, Modifier.matchParentSize().graphicsLayer { alpha = 1f - shown }, ink)
+    Box(Modifier.size(IconStyle.side)) {
+        Icon(Icons.export, Modifier.matchParentSize().graphicsLayer { alpha = 1f - shown }, ink)
         Icon(Icons.check, Modifier.matchParentSize().graphicsLayer {
             alpha = shown
             scaleX = scale

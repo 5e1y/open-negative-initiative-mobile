@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -136,14 +134,14 @@ fun Button(
             horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // A glyph that points on, as Next's chevron, follows its words.
+            // A glyph that points on, as Next's chevron, follows its words; each is drawn at its own size, so at its weight.
             // A glyph that changes as its key's work goes is its owner's to draw, in the key's ink.
             if (glyph != null) glyph(ink(tone))
-            else if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            else if (icon != null && !iconAfter) Icon(icon, Modifier.size(icon.defaultWidth), ink(tone))
             if (text.isNotEmpty()) {
                 Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
             }
-            if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            if (icon != null && iconAfter) Icon(icon, Modifier.size(icon.defaultWidth), ink(tone))
         }
     }
     if (capped(kind)) {
@@ -193,7 +191,7 @@ fun Lamp(lit: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-/** A bar's key: its glyph alone on no face, the hand's veil under the finger (`interaction`'s press); `help` is its name. */
+/** A bar's key around the glyph `icon`, drawn at its own size: see the key that takes any glyph. */
 @Composable
 fun IconButton(
     icon: ImageVector,
@@ -201,29 +199,10 @@ fun IconButton(
     modifier: Modifier = Modifier,
     size: ButtonSize = ButtonSize.REGULAR,
     enabled: Boolean = true,
+    lit: Boolean = false,
+    state: String? = null,
+    felt: Word? = Word.TICK,
+    caption: String = help,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
-) {
-    val side = if (size == ButtonSize.SMALL) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
-    val pressed by interaction.collectIsPressedAsState()
-    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
-    // Felt as it goes down; disabled, a tap is still taken, to be refused.
-    val haptics = LocalHaptics.current
-    LaunchedEffect(pressed) { if (pressed && enabled) haptics.tick() }
-    Box(
-        modifier
-            .size(side)
-            .width(side)
-            .clip(RoundedCornerShape(DS.Radius.badge))
-            .background(veil)
-            .clickable(interaction, null, role = Role.Button) { if (enabled) clicked() else haptics.refuse() }
-            .semantics {
-                contentDescription = help
-                if (!enabled) disabled()
-            }
-            .alpha(if (enabled) 1f else DS.State.disabled),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, Modifier.size(DS.ButtonStyle.icon), DS.Ink.selected)
-    }
-}
+) = IconButton(help, { ink -> Glyph(icon, ink = ink) }, modifier, size, enabled, lit, state, felt, caption, interaction, clicked)
