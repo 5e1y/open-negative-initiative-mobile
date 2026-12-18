@@ -698,6 +698,8 @@ object DS {
         const val shortReasonLines = 4
         /** A window less tall than this folds the reason shorter and the privacy line into Details. */
         val shortWindow = 360.dp
+        /** Under this, a phone on its side: Details opened shows its log, the words above scrolled under a fade. */
+        val lowWindow = 480.dp
         val foot = Touch.target
         val shareGlyph = Touch.chevron
         /** The same reason again within this is not shown again. */
@@ -791,13 +793,14 @@ object DS {
         val reason = Rhythm.label
         /** The film choice's air under the head and over the foot, upright and on its side; then over the value rows. */
         val choiceTop = Rhythm.content
-        /** Upright, the roll's photo right under the head. */
-        val pictureTop = Space.m
+        /** Upright, the roll's photo a group's 24 under the head. */
+        val pictureTop = Rhythm.content
         /** The narrowest a frame is taken to be when sizing it, so a strip never grows past the screen. */
         const val leastAspect = 0.5f
         val choiceTopWide = Space.l
         val choiceFoot = Rhythm.content
-        val rowsTop = Rhythm.content
+        /** The rows' own 8 of air added, the value rows stand 24 under the film type. */
+        val rowsTop = Rhythm.content - ValueRowStyle.stackedPad
         val rowsTopWide = Space.none
         const val commitAtLeast = 3
     }

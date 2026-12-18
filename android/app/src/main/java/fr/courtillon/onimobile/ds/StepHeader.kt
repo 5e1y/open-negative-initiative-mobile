@@ -58,12 +58,12 @@ fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifie
 
 /** Back as the editor draws it: the arrow in a `surface` disc, in a 48 target. */
 @Composable
-private fun BackKey(back: () -> Unit) {
+fun BackKey(back: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val said = stringResource(R.string.back)
     Box(
-        Modifier.size(DS.Touch.target).clickable(interaction, null, role = Role.Button, onClick = back).semantics { contentDescription = said },
+        modifier.size(DS.Touch.target).clickable(interaction, null, role = Role.Button, onClick = back).semantics { contentDescription = said },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(DS.StepHeadStyle.disc).veil(DS.StepHeadStyle.disc / 2), contentAlignment = Alignment.Center) {

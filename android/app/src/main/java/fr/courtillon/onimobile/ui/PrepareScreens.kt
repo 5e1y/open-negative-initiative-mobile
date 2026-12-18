@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +50,7 @@ import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Arranged
+import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
@@ -133,6 +139,12 @@ internal fun PrepareSide(
                 StepExchange(m.step, Modifier.fillMaxSize().cardLane()) { if (it == Step.FILM) FilmColumn(m, sheets, wide = true) else WindowColumn(hand) }
             },
         )
+        // Back over the photo's top-start corner, where the editor's rail holds it, whichever step is up.
+        BackKey(
+            if (m.step == Step.FILM) m::leaveFilm else m::backToFilm,
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)).clearsCutout()
+                .padding(start = DS.EditorStyle.railEnd, top = DS.EditorStyle.railEnd),
+        )
     }
     FilmSheetsShown(m, sheets)
 }
@@ -182,7 +194,7 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
     // On its side the count alone, so the head keeps to two lines and the three rows clear the key.
     val fact = m.roll?.name?.takeIf { !wide }?.let { it.replace(' ', '\u00A0') + stringResource(R.string.dot_between) + photos } ?: photos
     PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
-        StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
+        StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), if (wide) null else m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
         // Its height its own, right under the head: the room it leaves goes over the foot, not around the picture.
         if (hand != null) BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = DS.PrepareStyle.pictureTop)) {

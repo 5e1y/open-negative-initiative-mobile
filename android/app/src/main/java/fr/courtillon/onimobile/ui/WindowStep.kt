@@ -201,12 +201,12 @@ internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolea
 
 /** The step's head: Back, the title, the step and what to do in its grey line, where the window came from. */
 @Composable
-internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Modifier) {
+internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Modifier, backed: Boolean = true) {
     Column(modifier.fillMaxWidth()) {
         StepHead(
             stringResource(R.string.window_title),
             stepLine(2, stringResource(R.string.window_note)),
-            hand.m::backToFilm,
+            if (backed) hand.m::backToFilm else null,
             wide = wide,
         )
         Box(Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)) {
@@ -215,10 +215,10 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
     }
 }
 
-/** The step's words over its key, the column beside the film on a phone on its side. */
+/** The step's words over its key, the column beside the film on a phone on its side; Back stands over the film. */
 @Composable
 internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier) {
-    PaneColumn(foot = { StepFoot(wide = true) { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = false) }
+    PaneColumn(foot = { StepFoot(wide = true) { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = false, backed = false) }
 }
 
 /** The frame with the window over it, its counter under it, in the room given. */
