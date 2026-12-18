@@ -40,13 +40,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
-/** REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's, its close key and its actions. */
-enum class ButtonSize { REGULAR, SMALL, COMPACT }
+/**
+ * REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's, its close key and its actions; BAR is the
+ * editor bar's Export, a round face in the box its bar gives it, a pill as tall when it shows its words.
+ */
+enum class ButtonSize { REGULAR, SMALL, COMPACT, BAR }
 
 /** A flat key's face: lit while `on`, the hand's veil laid over it while pressed. */
 fun buttonFill(kind: ButtonKind, on: Boolean, pressed: Boolean): Color = when {
@@ -102,6 +109,7 @@ fun Button(
     clicked: () -> Unit,
 ) {
     val small = size != ButtonSize.REGULAR
+    val bar = size == ButtonSize.BAR
     val pressed by interaction.collectIsPressedAsState()
     // A tap however short keeps the cap down `holdMs`, so the press is seen; a keycap is felt as it goes down.
     val haptics = LocalHaptics.current
@@ -117,14 +125,15 @@ fun Button(
         ButtonSize.REGULAR -> DS.ButtonStyle.height
         ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
         ButtonSize.COMPACT -> DS.ButtonStyle.compact
+        ButtonSize.BAR -> DS.BarStyle.key
     }
-    val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
+    val pad = if (bar) DS.BarStyle.wordPad else if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
+    val glyph = if (bar && text.isNotEmpty()) DS.BarStyle.wordGlyph else DS.ButtonStyle.icon
     // A sunk key's words keep the bar's ink, never the white over a fill.
     val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
     val shape = RoundedCornerShape(height / 2)
-    val base = modifier
-        .height(height)
-        .defaultMinSize(minWidth = height)
+    // A bar's key takes the box its bar gives it, its face laid inside.
+    val base = (if (bar) modifier.defaultMinSize(height, height) else modifier.height(height).defaultMinSize(minWidth = height))
         // A commit is felt as it is let go, once it has been done; a flat key says nothing.
         .clickable(interaction, null, enabled = enabled, role = Role.Button) {
             if (kind == ButtonKind.ACCENT) haptics.commit()
@@ -134,15 +143,15 @@ fun Button(
     val words: @Composable () -> Unit = {
         Row(
             Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad),
-            horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.iconGap),
+            horizontalArrangement = Arrangement.spacedBy(if (bar) DS.BarStyle.wordGap else DS.ButtonStyle.iconGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
-            if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            if (icon != null && !iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
             if (text.isNotEmpty()) {
                 Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
             }
-            if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            if (icon != null && iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
         }
     }
     if (capped(kind)) {
@@ -150,13 +159,20 @@ fun Button(
         val face = if (enabled) capFace(kind) else DS.Colour.lifted
         // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
         val sink by animateFloatAsState(if (sunk) 1f else 0f, tween(if (sunk) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "sink")
+        // A bar's face is round, `export` tall in whatever box its bar gives it; its hollow a circle as concentric.
+        val hollowRadius = if (bar) DS.ButtonStyle.sunk / 2 else DS.ButtonStyle.radius - (height - DS.ButtonStyle.sunk) / 2
         Box(base, contentAlignment = Alignment.Center) {
-            if (sink < 1f) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - sink }.drawBehind { cap(face, depth) })
+            if (sink < 1f) Box(
+                Modifier.matchParentSize().graphicsLayer { alpha = 1f - sink }.drawBehind {
+                    val ring = DS.ButtonStyle.ring.toPx()
+                    if (bar) cap(face, depth, (this.size.height - DS.BarStyle.export.toPx()) / 2 - ring, DS.BarStyle.export.toPx() / 2 + ring)
+                    else cap(face, depth, 0f, DS.ButtonStyle.radius.toPx())
+                },
+            )
             if (sink > 0f) {
-                // Concentric with the cap: inset alike on every side, its corners the cap's less the inset.
-                val inset = (height - DS.ButtonStyle.sunk) / 2
-                // The layer spans the key, so the ridge under the hollow's foot is not cut while it fades.
-                Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.padding(inset).hollow(DS.ButtonStyle.radius - inset, floor = DS.Colour.hollow))
+                // Concentric with the cap, inset alike on every side; the layer spans the key, so the ridge under the
+                // hollow's foot is not cut while it fades.
+                Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.inset(DS.ButtonStyle.sunk).hollow(hollowRadius, floor = DS.Colour.hollow))
             }
             Box(Modifier.padding(top = DS.ButtonStyle.travel * depth * (1f - sink) * 2).alpha(if (enabled) 1f else DS.State.disabled)) { words() }
             if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
@@ -170,15 +186,25 @@ fun Button(
     }
 }
 
-/** A keycap of `face` in its socket, the ring widening and the cap sinking as `depth` goes from rest to pressed. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float) {
-    val radius = DS.ButtonStyle.radius.toPx()
-    drawRoundRect(DS.Colour.hollow, cornerRadius = CornerRadius(radius))
-    val ring = DS.ButtonStyle.ring.toPx()
+/**
+ * A keycap of `face` in its socket `margin` inside the box, its corners `radius`, the ring widening and the cap sinking
+ * as `depth` goes from rest to pressed.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float, margin: Float, radius: Float) {
+    drawRoundRect(DS.Colour.hollow, Offset(margin, margin), Size(size.width - 2 * margin, size.height - 2 * margin), CornerRadius(radius))
+    val ring = margin + DS.ButtonStyle.ring.toPx()
     val sunk = ring + DS.ButtonStyle.pressInset.toPx() * depth
     val at = Offset(sunk, sunk + DS.ButtonStyle.travel.toPx() * depth)
     val rest = Size(size.width - 2 * ring, size.height - 2 * ring)
-    cap(face, at, Size(size.width - 2 * sunk, size.height - 2 * sunk), radius - ring, depth, rest)
+    cap(face, at, Size(size.width - 2 * sunk, size.height - 2 * sunk), radius - DS.ButtonStyle.ring.toPx(), depth, rest)
+}
+
+/** Laid inside its box `tall` high on whole pixels, as a layout centres a box, the margin alike on every side. */
+private fun Modifier.inset(tall: Dp): Modifier = layout { measurable, constraints ->
+    val gap = (constraints.maxHeight - tall.roundToPx()).coerceAtLeast(0)
+    val inner = measurable.measure(Constraints.fixed(constraints.maxWidth - gap, constraints.maxHeight - gap))
+    val by = (gap / 2f).roundToInt()
+    layout(constraints.maxWidth, constraints.maxHeight) { inner.place(by, by) }
 }
 
 /** A latch's lamp: dark on its glass, lit in the phosphor's light while what it latches holds. */
@@ -207,6 +233,7 @@ fun IconButton(
         ButtonSize.REGULAR -> DS.ButtonStyle.height
         ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
         ButtonSize.COMPACT -> DS.ButtonStyle.compact
+        ButtonSize.BAR -> DS.BarStyle.key
     }
     val pressed by interaction.collectIsPressedAsState()
     val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")

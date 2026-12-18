@@ -46,7 +46,8 @@ object Icons {
     )
 
     /** The bar's BACK, and EXPORT's glyph. */
-    val arrowLeft = trinil(24f, 1.5f, "M2.25 12L9 18.75M2.25 12L9 5.25M2.25 12H21.75")
+    // Back points the way the layout reads: it mirrors right to left.
+    val arrowLeft = trinil(24f, 1.5f, "M2.25 12L9 18.75M2.25 12L9 5.25M2.25 12H21.75", mirrors = true)
     val share = trinil(
         24f, 1.5f,
         "M8.25 11.25H5.25C4.42157 11.25 3.75 11.9216 3.75 12.75V20.25C3.75 21.0784 4.42157 21.75 5.25 21.75H18.75" +
@@ -64,8 +65,8 @@ object Icons {
     val cross = trinil(24f, 1.5f, "M21 3L12 12M12 12L3 21M12 12L3 3M12 12L21 21")
     val check = trinil(24f, 1.5f, "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25")
 
-    private fun trinil(side: Float, stroke: Float, path: String): ImageVector =
-        ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side)
+    private fun trinil(side: Float, stroke: Float, path: String, mirrors: Boolean = false): ImageVector =
+        ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side, autoMirror = mirrors)
             .addPath(
                 pathData = addPathNodes(path),
                 stroke = SolidColor(Color.Black),

@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,8 +34,8 @@ import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The accents the specimen shows: the accent key idle, pressed and on, and the accent keycap with its words. */
-const val SPECIMEN_ACCENTS = 4
+/** The accents the specimen shows: the accent key idle, pressed and on, the accent keycap, the bar's Export. */
+const val SPECIMEN_ACCENTS = 5
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
 class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : MutableInteractionSource {
@@ -117,6 +118,38 @@ private fun Keys() {
             Button(stringResource(R.string.export), Modifier.weight(1f), kind = ButtonKind.ACCENT) {}
         }
     }
+}
+
+/** The editor's bar at rest. */
+@Composable
+private fun BarShelf() {
+    Shelf(R.string.specimen_bar, null, shown = false) {
+        Name(R.string.specimen_rest)
+        SpecimenBar()
+    }
+}
+
+/** The editor's bar across the shelf as `chrome` lays it, Back's ink and Export's face as far in from its ends. */
+@Composable
+private fun SpecimenBar() {
+    val bar = DS.BarStyle
+    ChromeKeys(
+        Orientation.Horizontal,
+        listOf(
+            listOf { IconButton(Icons.arrowLeft, stringResource(R.string.back)) {} },
+            listOf({ IconButton(Icons.undo, stringResource(R.string.undo)) {} }, { IconButton(Icons.redo, stringResource(R.string.redo), enabled = false) {} }),
+            listOf({ IconButton(Icons.rotate, stringResource(R.string.rotate)) {} }, { IconButton(Icons.mirror, stringResource(R.string.mirror)) {} }),
+            listOf { IconButton(Icons.sliders, stringResource(R.string.settings)) {} },
+        ),
+        { worded ->
+            val word = stringResource(R.string.export)
+            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.BAR, kind = ButtonKind.ACCENT) {}
+        },
+        stringResource(R.string.export),
+        (bar.key - bar.backInk) / 2,
+        (bar.key - bar.export) / 2,
+        Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -367,7 +400,7 @@ private fun HapticsShelf() {
 
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
+    { Keys() }, { BarShelf() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
     { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },

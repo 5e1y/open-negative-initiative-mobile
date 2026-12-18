@@ -636,8 +636,6 @@ object DS {
         /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
         const val sheetShare = 0.62f
         val sheetSide = 380.dp
-        /** The bar as a rail down the photo's left on a phone on its side. */
-        val railGap = Space.m
         /** The readout's margin round its veil and its words' inset from the veil's top and foot; the hint's margin. */
         val readoutMargin = Space.s
         val readoutInset = Space.s
@@ -646,12 +644,37 @@ object DS {
         val blockMargin = Space.m
     }
 
-    /** The editor's bar over the photo: its keys' inset from the sides and top, the air between pairs, a rail's ends. */
+    /**
+     * The editor's bar, and its rail on a phone on its side: keys and gaps `chrome` lays, Export a raised face, its
+     * word beside its glyph when the bar has the room.
+     */
     object BarStyle {
-        val inset = Space.s
+        /** A key's box, and the box under `narrow`, still a thumb's least target; `narrow` a bar's length. */
+        val key = Touch.target
+        val tight = 44.dp
+        val narrow = 380.dp
+        val glyph = ButtonStyle.icon
+        // Back's arrow strokes 1.5 of its glyph's 24 units in from each side, and 4.5 from its top and foot.
+        val backInk = glyph * (21f / 24f)
+        val backInkTall = glyph * (15f / 24f)
+        /** Export's face: a circle, or with its word a pill as tall. */
+        val export = 44.dp
+        /** The air between groups, at its most and its least, and what Export keeps more than the others. */
+        val gap = Space.sm
+        val gapLeast = Space.xs + Space.xxs
+        val exportAir = Space.xs
+        /** Export's word shows only with this much more room than the word; its pill's padding, glyph and gap. */
+        val wordAir = Space.s
+        val wordPad = Space.sm
+        val wordGlyph = glyph - Space.xxs
+        val wordGap = Space.xs + Space.xxs
+        /** The bar's air over and under its keys upright; the carousel's rows held in from the photo's sides. */
         val lift = Space.xs
-        val pairs = Space.m
         val ends = Space.l
+        /** The rail's width; Back's ink a landscape gutter under its top, Export `railFoot` or more over its foot. */
+        val rail = 64.dp
+        val railTop = Rhythm.gutterWide
+        val railFoot = Rhythm.keyFoot
     }
 
     /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */

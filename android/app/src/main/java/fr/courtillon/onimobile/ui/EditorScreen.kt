@@ -20,6 +20,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -80,10 +83,7 @@ import uniffi.oni_mobile_ffi.Lit
 import uniffi.oni_mobile_ffi.Ink
 import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.SliderFill
-import fr.courtillon.onimobile.ds.textStyle
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.ds.tile
 import fr.courtillon.onimobile.ds.Arranged
@@ -115,6 +115,7 @@ import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.IconButton
+import fr.courtillon.onimobile.ds.ChromeKeys
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
@@ -139,7 +140,6 @@ import kotlin.math.max
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.glideTo
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -147,6 +147,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import fr.courtillon.onimobile.ds.fadeEnds
 import androidx.compose.ui.unit.Dp
 import uniffi.oni_mobile_ffi.Roll
+import androidx.compose.ui.unit.max
 import kotlin.math.roundToInt
 
 /** How long the zoom's readout stays after the hand's last change. */
@@ -255,60 +256,50 @@ private class ZoomFelt(private val haptics: Grammar) {
 }
 
 /**
- * Back on the left; history, then the photo's turns, then the panel and Export on the right, each pair apart. Export
- * keeps its word while the bar's width holds it, and is its glyph alone on a phone too narrow, so no key ever leaves.
+ * Back on the left; history, then the photo's turns, then the panel and Export on the right, laid by `chrome`: Back's
+ * arrow and Export's face as far from either side, the groups' air given up first, Export's word next, never a key.
  */
 @Composable
 private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
-    val p = m.photo
-    val word = stringResource(R.string.export)
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
     // The work signal runs along the bar's foot, never over the photo.
-    BoxWithConstraints(Modifier.fillMaxWidth().workEdge(m.signalling, WorkEdge.BOTTOM).padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.lift)) {
-        val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
-        val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.ButtonStyle.iconGap + legend
-        // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
-        val spaced = 6 * DS.Touch.target + 3 * DS.BarStyle.pairs + export <= maxWidth
-        val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
-            Box(Modifier.weight(1f))
-            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
-            if (spaced) Box(Modifier.width(DS.BarStyle.pairs))
-            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
-            if (spaced) Box(Modifier.width(DS.BarStyle.pairs))
-            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
-            if (spaced) Box(Modifier.width(DS.BarStyle.pairs))
-            // Sunk while its sheet is open: the sheet's own Export is the one blue.
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
-        }
+    Box(Modifier.fillMaxWidth().workEdge(m.signalling, WorkEdge.BOTTOM).padding(vertical = DS.BarStyle.lift)) {
+        ChromeKeys(
+            Orientation.Horizontal, barKeys(m, list), exportKey(exporting, export), stringResource(R.string.export),
+            DS.Touch.edge, DS.Touch.edge, Modifier.fillMaxWidth(),
+        )
     }
 }
 
-/** The bar down the photo's left on a phone on its side: Back at its top, the photo's keys, Export at its foot. */
+/** The bar down the photo's left on a phone on its side, in the bar's order: Back at its top, Export at its foot. */
 @Composable
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
-    val p = m.photo
-    Column(
-        Modifier.fillMaxHeight().workEdge(m.signalling, WorkEdge.END).padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.ends),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
-        Box(Modifier.weight(1f))
-        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
-        Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
-        Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
-        Box(Modifier.weight(1f))
-        val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
-    }
+    // Its foot clear of the system's gestures; the work signal runs down its inner edge.
+    val gestures = with(LocalDensity.current) { WindowInsets.mandatorySystemGestures.getBottom(this).toDp() }
+    ChromeKeys(
+        Orientation.Vertical, barKeys(m, list), exportKey(exporting, export), stringResource(R.string.export),
+        DS.BarStyle.railTop, max(DS.BarStyle.railFoot, gestures),
+        Modifier.width(DS.BarStyle.rail).fillMaxHeight().workEdge(m.signalling, WorkEdge.END),
+    )
+}
+
+/** The bar's keys by group: Back; Undo and Redo; Rotate and Mirror; Settings. */
+private fun barKeys(m: RollModel, list: () -> Unit): List<List<@Composable () -> Unit>> = listOf(
+    listOf({ IconButton(Icons.arrowLeft, stringResource(R.string.back)) { m.home() } }),
+    listOf(
+        { IconButton(Icons.undo, stringResource(R.string.undo), enabled = m.photo?.canUndo == true) { m.undo() } },
+        { IconButton(Icons.redo, stringResource(R.string.redo), enabled = m.photo?.canRedo == true) { m.redo() } },
+    ),
+    listOf(
+        { IconButton(Icons.rotate, stringResource(R.string.rotate)) { m.rotate(1) } },
+        { IconButton(Icons.mirror, stringResource(R.string.mirror)) { m.mirror() } },
+    ),
+    listOf({ IconButton(Icons.sliders, stringResource(R.string.settings)) { list() } }),
+)
+
+/** Export, sunk while its sheet is open: the sheet's own Export is then the one blue. */
+private fun exportKey(exporting: Boolean, export: () -> Unit): @Composable (Boolean) -> Unit = { worded ->
+    val word = stringResource(R.string.export)
+    Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.BAR, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
 }
 
 /**

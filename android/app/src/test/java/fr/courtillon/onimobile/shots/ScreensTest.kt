@@ -518,7 +518,10 @@ class ScreensLandscapePageTest {
 /** Prepare's whole first step on its side, in pixels. */
 private const val FILM_PAGE = 1900
 
-/** A phone of 360 dp: the longest French question breaks before its words, never before its mark. */
+/**
+ * A phone of 360 dp: the longest French question breaks before its words, never before its mark; the bar's keys in
+ * 44 dp boxes, its groups still apart.
+ */
 class ScreensNarrowTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = NARROW))
@@ -531,7 +534,29 @@ class ScreensNarrowTest {
         val m = underWay(model(paparazzi.context))
         paparazzi.snapshot("${AccentGuard.STOP}_narrow") { Screen { PreparingStep(m, asked = true) } }
     }
+
+    @Test
+    fun editor() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_narrow") { Screen { EditorScreen(m) } }
+    }
 }
 
-/** 360 dp at 2.625. */
+/** The editor on a wide screen, 600 dp: Export shows its word. */
+class ScreensWideTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = WIDE))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun editor() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_wide") { Screen { EditorScreen(m) } }
+    }
+}
+
+/** 360 and 600 dp at the phone's 2.625. */
 private const val NARROW = 945
+private const val WIDE = 1575
