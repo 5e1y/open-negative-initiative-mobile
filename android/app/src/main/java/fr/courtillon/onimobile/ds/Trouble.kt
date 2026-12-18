@@ -43,6 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -143,6 +148,7 @@ private fun CardLayer(
                     translationY = low * DS.TroubleStyle.rise * size.height
                     alpha = seen
                 }
+                .drawBehind { hush(DS.TroubleStyle.hush.toPx(), DS.TroubleStyle.margin.toPx()) }
                 .veil(DS.TroubleStyle.radius)
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(DS.TroubleStyle.padding),
@@ -151,6 +157,17 @@ private fun CardLayer(
             CompositionLocalProvider(LocalAccentHeld provides false) { content(leave) }
         }
     }
+}
+
+/** The ground deepening over half of `band` above the card, whole over the rest, so nothing behind peeks out at its edge. */
+private fun DrawScope.hush(band: Float, side: Float) {
+    val clear = DS.Colour.ground.copy(alpha = 0f)
+    val below = DS.TroubleStyle.radius.toPx()
+    drawRect(
+        Brush.verticalGradient(0f to clear, band / 2 / (band + below) to DS.Colour.ground, startY = -band, endY = below),
+        topLeft = Offset(-side, -band),
+        size = Size(size.width + 2 * side, band + below),
+    )
 }
 
 /** A card's title: a heading TalkBack lands on as the card comes. */
@@ -192,7 +209,8 @@ fun TroubleCard(
         CardTitle(title)
         CardWords(kept, Modifier.padding(top = DS.TroubleStyle.keptGap))
         // The reason gives up its height first when the window is short of room, and scrolls.
-        if (reason.isNotEmpty()) Details(reason, Modifier.padding(top = DS.TroubleStyle.detailsGap).weight(1f, fill = false), details) {
+        // The engine's own words, in its language, only ever inside the technical fold.
+        if (reason.isNotEmpty()) Details(reason, Modifier.padding(top = DS.TroubleStyle.detailsGap).weight(1f, fill = false), details, stringResource(R.string.ending_technical)) {
             if (short && onShare != null) Privacy(Modifier.padding(top = DS.TroubleStyle.keptGap))
         }
         val key = Modifier.fillMaxWidth()

@@ -162,6 +162,8 @@
     <string name="tile_mark_exported">Exported</string>
     <string name="tile_mark_todo">To measure</string>
     <string name="tile_mark_unread">Picture couldn’t be read</string>
+    <string name="tile_why_todo">Photo %1$d, not measured yet: it opens as it is</string>
+    <string name="tile_why_unread">Photo %1$d, its picture couldn’t be read</string>
     <string name="tile_mark_stale">Changed since export</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>
@@ -320,7 +322,6 @@
     <string name="trouble_read_only_exports">Exports still go to Pictures/ONI.</string>
     <string name="allow_access">Allow access</string>
     <string name="notice_closed_memory">The phone closed ONI to free memory.</string>
-    <string name="notice_closed_crash">ONI closed unexpectedly.</string>
     <string name="sheet_handle">Panel handle</string>
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>

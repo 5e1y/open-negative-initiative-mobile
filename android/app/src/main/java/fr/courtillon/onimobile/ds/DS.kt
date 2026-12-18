@@ -76,7 +76,7 @@ object DS {
         /** The measuring window's and a print's border white, the photo's black: marks drawn on pictures, not chrome. */
         val white = Color(0xFFFFFFFF)
         val black = Color(0xFF000000)
-        /** The Preparing film strip only: its base and its edge print. */
+        /** The film strip's base and its edge print: Preparing's strip, and the editor strip's tiles not yet developed. */
         val filmBase = Color(0xFF24160C)
         val filmInk = Color(0xFFE3A257)
     }
@@ -670,6 +670,8 @@ object DS {
         val padding = Rhythm.rowInset + Rhythm.rowText
         /** The screen under it, dimmed in the canvas's own grey, never the system's. */
         val scrim = Colour.scrim
+        /** The ground deepening this far above the card, so nothing behind it peeks out as a sliver at its edge. */
+        val hush = Space.xxl
         /** Over the navigation bar. */
         val lift = Space.sm
         /** It rises from this share of its height below its rest. */
@@ -950,6 +952,8 @@ object DS {
         val markInset = Space.xs
         val markDisc = Space.m
         val markFace = Colour.ink
+        /** A warning's '!' in `ink2` on a ground disc, quieter than the white marks yet apart from them. */
+        val markQuiet = Colour.ink2
         val dot = 5.dp
         val dotRing = 1.5.dp
         val check = Space.m
@@ -966,8 +970,8 @@ object DS {
         const val developMs = Motion.fadeInMs
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A tile still to draw: the stage's skeleton, still, never breathing. */
-        val skeleton = Colour.surface
+        /** A tile still to draw: bare film base, still, never breathing, apart from a missing photo's grey. */
+        val skeleton = Colour.filmBase
         val skeletonEdge = Colour.hairline
         val skeletonEdgeWidth = Stroke.hairline
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
