@@ -85,14 +85,18 @@ fun ChromeKeys(
         val wordWidth = if (vertical) null else measurer.measure(word, legend).size.width.toDp()
         val c = chrome(length, edgeStart, edgeEnd, wordWidth, vertical, keys.size, groups.size)
         val box = c.box.roundToPx()
-        val placed = keys.mapIndexed { i, key -> subcompose(i) { key() }.first().measure(Constraints.fixed(box, box)) }
-        val exportWidth = if (vertical) box else c.exportBox.roundToPx()
-        val face = subcompose("export") { export(c.worded) }.first().measure(Constraints.fixed(exportWidth, box))
+        // A tight box still takes a 48 target: each key is measured that large and centred on its box, so its target
+        // overlaps the air beside it and nothing drawn moves.
+        val hit = maxOf(box, DS.Touch.target.roundToPx())
+        val over = (hit - box) / 2
+        val placed = keys.mapIndexed { i, key -> subcompose(i) { key() }.first().measure(Constraints.fixed(hit, hit)) }
+        val exportWidth = (if (vertical) box else c.exportBox.roundToPx()) + hit - box
+        val face = subcompose("export") { export(c.worded) }.first().measure(Constraints.fixed(exportWidth, hit))
         val across = if (vertical) constraints.maxWidth else box
         layout(if (vertical) across else constraints.maxWidth, if (vertical) constraints.maxHeight else across) {
             var at = c.start
             fun lay(p: Placeable, along: Dp) {
-                val x = at.roundToPx()
+                val x = at.roundToPx() - over
                 if (vertical) p.placeRelative((across - p.width) / 2, x) else p.placeRelative(x, (across - p.height) / 2)
                 at += along
             }
