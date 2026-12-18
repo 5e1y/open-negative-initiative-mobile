@@ -91,7 +91,9 @@ import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Dialog
+import fr.courtillon.onimobile.ds.UnmeasuredStyle
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.SideEffect
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Print
 import fr.courtillon.onimobile.ds.capSpan
@@ -230,7 +232,8 @@ private class Shapes(aspects: List<Float>) {
 internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook = StripLook.EDITOR) {
     val roll = m.roll ?: return
     val s = DS.StripStyle
-    val open = m.photo?.index?.toInt()
+    // The ring is on the photo on show, measured or not.
+    val open = m.unmeasured ?: m.photo?.index?.toInt()
     val opened by rememberUpdatedState(open)
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
@@ -308,15 +311,6 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
         label = "dim",
     )
     val shift by animateFloatAsState(if (stepped) 1f else 0f, DS.Spring.reveal, label = "shift")
-    // A frame the roll has not measured, tapped: what it lacks and the way to it.
-    var unmeasured by remember { mutableStateOf(false) }
-    if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
-        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { unmeasured = false }
-        Button(stringResource(R.string.prepare_again), kind = ButtonKind.KEYCAP) {
-            unmeasured = false
-            m.startPrepare()
-        }
-    }
     val count = frameCount(roll.photos.size, m.flat)
     val adjusting = stringResource(R.string.strip_adjusting)
     val opens = stringResource(R.string.strip_open)
@@ -324,16 +318,17 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
         val length = with(density) { lay.length(shapes[i]).toDp() }
         val rest = with(density) { lay.length(tileAspect(m.aspects.getOrNull(i))).toDp() }
         val number = frameNumber(i, m.flat)
-        // A photo its roll has not measured opens nothing, and says so by its dimmed tile and, tapped, in words.
-        val ready = openable(i)
+        // A photo its roll never measured stands grey over a hollow dot and opens as it is; the flat-field opens nothing.
+        val todo = !roll.prepared.getOrElse(i) { true } && i != m.flat
         val said = number?.let { stringResource(R.string.strip_frame, it, count) }
         val (wide, tall) = if (vertical) across to length else length to across
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Tile(
                 m, i, breath,
                 rest = if (vertical) across to rest else rest to across,
-                dim = { (if (ready) 1f else DS.State.disabled) * (if (abs(i - gated) > 1) s.beyond else 1f) },
-                Modifier.size(wide, tall)
+                dim = { (if (i != m.flat) 1f else DS.State.disabled) * (if (abs(i - gated) > 1) s.beyond else 1f) },
+                todo,
+                Modifier.size(wide, tall).unmeasuredDot(vertical, dotShown(todo, i == open))
                     .semantics {
                         if (said != null) contentDescription = said
                         if (back) stateDescription = adjusting
@@ -341,10 +336,8 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
                     .clickable(enabled = i != open && i != m.flat, onClickLabel = opens) {
                         // A locked strip hears the tap and does nothing with it.
                         if (hand.turning || m.comparing) return@clickable
-                        if (!ready) unmeasured = true else {
-                            moved.value = false
-                            m.open(i)
-                        }
+                        moved.value = false
+                        m.open(i)
                     },
             )
             if (look.print) Box(Modifier.padding(top = s.rim).size(wide, s.printLine)) {
@@ -475,12 +468,15 @@ private fun EdgeNumber(whole: String, gated: Boolean, rested: State<Float>) {
 
 /**
  * Photo `i`'s tile: its picture cut to the tile's shape, coming up once from a skeleton that breathes while it is
- * drawn. `rest` is the box it glides to; a picture its photo has turned past is turned with it until the new one lands.
+ * drawn, grey while it is `todo`. `rest` is the box it glides to; a picture its photo has turned past is turned with it until the new one lands.
  */
 @Composable
-private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>, dim: () -> Float, modifier: Modifier) {
+private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>, dim: () -> Float, todo: Boolean, modifier: Modifier) {
     val s = DS.StripStyle
     val picture = m.tiles[i]
+    // A photo still to measure is grey and faded, and so is its picture once measured, until its own tile lands over it.
+    val unmeasured = remember { arrayOfNulls<ImageBitmap>(1) }
+    SideEffect { if (todo) unmeasured[0] = picture }
     val develop = remember(i, picture != null) { Animatable(if (picture != null && i in m.revealed) 1f else 0f) }
     LaunchedEffect(develop) {
         if (picture == null || develop.value == 1f) return@LaunchedEffect
@@ -517,7 +513,17 @@ private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>
             // A quarter turn off, it is laid in the box it was drawn for, which the turn brings onto the tile's.
             val laid = if (turns[0] % 2 != 0) Modifier.requiredSize(rest.second, rest.first) else Modifier.fillMaxSize()
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Image(shown, null, laid.graphicsLayer { rotationZ = turn }, contentScale = ContentScale.Crop)
+                val stale = todo || shown === unmeasured[0]
+                Image(
+                    shown,
+                    if (todo) stringResource(R.string.photo_unmeasured, i + 1) else null,
+                    laid.graphicsLayer {
+                        rotationZ = turn
+                        if (stale) alpha = UnmeasuredStyle.tileAlpha
+                    },
+                    contentScale = ContentScale.Crop,
+                    colorFilter = if (stale) greyed else null,
+                )
             }
         } else if (i in m.failed) Print(FAILED)
     }

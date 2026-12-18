@@ -227,7 +227,7 @@ internal fun EditorScreen(
         // On its side the bar is a rail down the photo's left, the strip down its right; Settings, Export and the film
         // base's request share one island over the stage's end, the row under it never laid again.
         if (wide) Box(Modifier.fillMaxSize().safeVertical()) {
-            val mode = dockMode(exporting, listing, m.photo?.awaitingBase == true)
+            val mode = dockMode(exporting, listing, m.photo?.awaitingBase == true && m.unmeasured == null)
             // What puts the island's mode away: nothing while an export runs, nor for the base, which its own keys end.
             val close: (() -> Unit)? = when {
                 mode == Dock.EXPORT && !m.exporting -> ({ exporting = false })
@@ -258,7 +258,8 @@ internal fun EditorScreen(
             // Measured before the stage, which takes what is left: the photo is fitted above the sheet in one pass.
             Column(faded.onSizeChanged { under = it.height }) {
                 Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) }
-                if (m.photo?.awaitingBase == true) BaseBand(m)
+                // The base's request acts on the photo the engine holds: none while an unmeasured one is on show.
+                if (m.photo?.awaitingBase == true && m.unmeasured == null) BaseBand(m)
             }
         }
         // The sheet stands under the screen's foot by what its lift has yet to rise, read as it is drawn.
@@ -294,7 +295,8 @@ private fun Stage(
     val loupe = rememberLoupe(m)
     // The engine's points are the surface's: the stage's own, moved by its corner; the pictures' box is the stage's.
     val surfaced = { at: Offset -> if (model.pictures) at else at + staged.origin }
-    val hands = Modifier.pointerInput(loupe) {
+    // An unmeasured photo on show takes no gesture of the hand: `Unmeasured` refuses a drag itself.
+    val hands = if (m.unmeasured != null) Modifier else Modifier.pointerInput(loupe) {
         hands(hand, { zoom, at, pan -> loupe.pinch(zoom, surfaced(at), pan) }) { loupe.release(it) }
     }
     // A clear region over the surface: its place there is the bands the engine is told.
@@ -306,6 +308,7 @@ private fun Stage(
             // The column comes at once under the finger and fades once it has lingered.
             AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
             Readout(hand, m, Modifier.align(Alignment.BottomCenter))
+            Unmeasured(m, close)
         }
     }
 }
@@ -318,6 +321,8 @@ private fun Stage(
 private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
     val flight = LocalFlight.current
+    // Nothing acts on an unmeasured photo on show: its band's key is then the one blue.
+    val live = m.unmeasured == null
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -330,16 +335,16 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
             Box(Modifier.weight(1f))
-            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
+            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL, enabled = live) { m.rotate(1) }
+            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL, enabled = live) { m.mirror() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
             // Sunk while its sheet is open: the sheet's own Export is the one blue.
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, enabled = live, sunk = exporting) { export() }
         }
     }
 }
@@ -349,22 +354,23 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
     val flight = LocalFlight.current
+    val live = m.unmeasured == null
     Column(
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
         Box(Modifier.weight(1f))
-        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
+        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
         Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL, enabled = live) { m.rotate(1) }
+        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL, enabled = live) { m.mirror() }
         Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
         Box(Modifier.weight(1f))
         val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, enabled = live, sunk = exporting) { export() }
     }
 }
 

@@ -101,8 +101,6 @@
     <string name="share_log">Share the log</string>
     <string name="percent">%1$d%%</string>
     <string name="cannot_lend">No app here can open this file.</string>
-    <string name="not_measured">This photo hasn’t been measured yet.</string>
-    <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
     <string name="stop_title">Stop preparing?</string>
     <string name="stop_note">The photos measured so far are discarded.</string>

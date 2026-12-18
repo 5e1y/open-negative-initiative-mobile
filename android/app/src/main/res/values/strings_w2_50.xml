@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_measured_yet">Not measured yet</string>
+    <string name="measure_photo">Measure this photo</string>
+    <string name="photo_unmeasured">Photo %1$d, not measured yet</string>
+</resources>
