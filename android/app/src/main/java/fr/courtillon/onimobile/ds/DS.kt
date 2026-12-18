@@ -259,6 +259,9 @@ object DS {
         const val fadeInMs = 150
         const val fadeOutMs = 100
         const val arrivalMs = 160
+        /** A screen giving way to the next: out fast, in decelerating; chrome keeps the fades above. */
+        const val screenOutMs = 90
+        const val screenInMs = 210
         /** Every fade while the system's animations are off. */
         const val crossfadeMs = 90
         /** A screen at the end of a back swipe, before it is let go (Material's predictive Back). */
