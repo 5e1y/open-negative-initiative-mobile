@@ -60,6 +60,9 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.LocalShutter
+import fr.courtillon.onimobile.ui.Shutter
+import androidx.compose.runtime.CompositionLocalProvider
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
@@ -96,6 +99,29 @@ private const val PICK = ""
 
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
+    /** Takes the photo's still as the phone turns, and the side the phone was last laid for. */
+    private val shutter = Shutter()
+    private var facing = Configuration.ORIENTATION_UNDEFINED
+
+    /**
+     * On its side the phone gives the photo its whole height: the system's bars hide, a swipe from an edge brings
+     * them back awhile.
+     */
+    private fun bars(config: Configuration) {
+        facing = config.orientation
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (facing == Configuration.ORIENTATION_LANDSCAPE) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        // The photo's still is taken and the bars change before the new layout, so one frame commits them all.
+        if (newConfig.orientation != facing) {
+            shutter.take()
+            bars(newConfig)
+        }
+        super.onConfigurationChanged(newConfig)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,6 +131,7 @@ class MainActivity : ComponentActivity() {
         window.isStatusBarContrastEnforced = false
         // The JPEG copies the last run made to be shared are let go.
         fr.courtillon.onimobile.roll.sweepShared(this)
+        bars(resources.configuration)
         // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
@@ -174,14 +201,6 @@ class MainActivity : ComponentActivity() {
                     WorkingService.wanted = false
                 }
             }
-            // On its side the phone gives the photo its whole height: the system's bars hide, a swipe from an edge
-            // brings them back awhile.
-            val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-            LaunchedEffect(wide) {
-                val bars = WindowCompat.getInsetsController(window, window.decorView)
-                bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                if (wide) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
-            }
             // Preparing holds its own Back, which asks before it stops.
             BackHandler(roll.step != Step.HOME && roll.step != Step.PREPARING) {
                 when (roll.step) {
@@ -209,7 +228,7 @@ class MainActivity : ComponentActivity() {
                             Step.FILM -> FilmStep(roll)
                             Step.WINDOW -> WindowStep(roll)
                             Step.PREPARING -> PreparingStep(roll)
-                            Step.EDITOR -> EditorScreen(roll)
+                            Step.EDITOR -> CompositionLocalProvider(LocalShutter provides shutter) { EditorScreen(roll) }
                         }
                     }
                 }
