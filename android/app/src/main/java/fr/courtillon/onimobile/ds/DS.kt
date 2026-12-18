@@ -275,24 +275,27 @@ object DS {
         const val relief = Studio.Sliders.reliefAtRest
     }
 
+    /** The runs `Motion` eases, in milliseconds; its springs come from `Tokens.Motion`, the sheet's from here. */
     object Motion {
-        /** `motion::QUICK`, `SLIDE`, `SWEEP`, `RISE` and `GRAB` in milliseconds. */
-        const val quickMs = 140f
-        const val slideMs = 200f
-        const val sweepMs = 1200f
-        const val riseMs = 120f
-        const val grabMs = 220f
-        /** A stand-in giving way to what it stood for: a value's ink as it leaves or reaches its rest. */
-        const val handoverMs = 160
-        /** A screen coming in, from this share of its size, and the one it leaves fading. */
-        const val screenMs = 320
-        const val screenOutMs = 180
-        const val screenFrom = 0.96f
-        /** `motion::LIVELY`'s overshoot as a spring's damping ratio, the tabs' pill and a switch's knob. */
-        const val lively = 0.62f
-        /** Only opacity tweens: in this fast, out faster. */
+        /** Opacity: anything appearing, anything leaving, the carousel dissolving at rest, a stand-in giving way. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** Every opacity's run while the system's animations are off, whatever it would be otherwise. */
+        const val crossfadeMs = 90
+        const val dissolveMs = 220
+        const val handoverMs = 160
+        /** The next frame surfacing, a negative developing, a digit rolling. */
+        const val surfaceMs = 220
+        const val developMs = 600
+        const val rollMs = 160
+        /** The loops: the work's sweep there and back, a skeleton's breath. */
+        val sweepMs = Tokens.Motion.sweepDurationMs.toInt()
+        const val breathMs = 1600
+        /** Sheets and the photo refitted under them, the phone's own spring: 0.3 % overshoot. */
+        const val sheetDamping = 0.88f
+        const val sheetStiffness = 380f
+        /** A screen coming in grows from this share of its size. */
+        const val screenFrom = 0.98f
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -384,7 +387,7 @@ object DS {
         /** The hollow's floor and the pill raised in it, the tabs' own. */
         val floor = Studio.Palette.canvas
         val pill = Studio.Palette.pill
-        /** A tab not taken: its words' ink, faded to over `fadeInMs`. */
+        /** A tab not taken: its words' ink, handed over to as the choice moves. */
         val unchosen = Color(0x73FFFFFF)
     }
 
@@ -629,9 +632,10 @@ object DS {
         val holePitch = 13.dp
         /** A frame left out of the roll's measure is shown at this share. */
         const val unvoted = 0.55f
-        /** A frame's negative growing in as it lands. */
-        const val landMs = 420
+        /** A frame's negative growing in as it lands, from this share of its size. */
         const val landFrom = 0.85f
+        /** A new figure rises from this share of its height as the last leaves upward. */
+        const val countRise = 0.5f
         /** The beam sweeping the window while a frame is read: its glow, its line and one sweep's time. */
         val beamGlow = 36.dp
         val beamLine = 2.dp
@@ -660,8 +664,6 @@ object DS {
         /** The lens the lit row lies in, a breath taller than a row, and how it swells as a row lands. */
         val lens = phone(40f)
         const val pop = 1.045f
-        const val popDamping = 0.42f
-        const val popStiffness = 700f
         /** The drum: a row's lean per row away and its most, its shrink per row and its least, the eye's distance. */
         const val tilt = 11f
         const val tiltMax = 55f
@@ -679,11 +681,10 @@ object DS {
         /** How far past a detent's half the finger goes before it is crossed, in detents, either way. */
         const val detentHold = 0.15f
         const val readoutMs = 1000L
-        /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay and fade. */
+        /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay. */
         const val friction = 1f
         const val flingFloor = 1.5f
         const val lingerMs = 450L
-        const val fadeMs = 220
         val readoutWidth = 420.dp
         /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
         const val sheetShare = 0.62f

@@ -162,4 +162,27 @@ class TokensTest {
         assertTrue(!hyphen("Label(\"\u22120.48 EV\")"))
         assertTrue(!hyphen("val x = \"a\" + (total-1) + \"b\""))
     }
+
+    /** A spec, an animation or the motion clock chosen outside `Motion.kt`, whose verbs own every one. */
+    private val motion = Regex(
+        """\b(spring|tween|keyframes|infiniteRepeatable|snap|exponentialDecay|Animatable|fadeIn|fadeOut)\(|\bSpring\.|\banimate\w*AsState\(|\banimateScrollTo|""" +
+            """import androidx\.compose\.animation\.|\bMotionDurationScale\b""",
+    )
+
+    @Test
+    fun noMotionIsChosenOutsideItsVerbs() {
+        val app = File("src")
+        val files = app.walkTopDown().filter { it.extension == "kt" && "/test/" !in it.path && it.name != "Motion.kt" }.toList()
+        assertTrue(files.any { it.path.endsWith("ui/Dials.kt") } && files.any { it.path.endsWith("ds/Button.kt") })
+        val found = files.flatMap { file ->
+            file.readLines().mapIndexedNotNull { i, line -> if (motion.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
+        }
+        assertEquals(emptyList<String>(), found)
+        // Twin: the call sites' old choices are what the pattern finds.
+        assertTrue(motion.containsMatchIn("animateFloatAsState(1f, tween(DS.Motion.riseMs.toInt()), label = \"press\")"))
+        assertTrue(motion.containsMatchIn("transitionSpec = { fadeIn() togetherWith fadeOut() }"))
+        assertTrue(motion.containsMatchIn("animate(at, to, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))"))
+        assertTrue(motion.containsMatchIn("import androidx.compose.animation.AnimatedVisibility"))
+        assertTrue(motion.containsMatchIn("list.animateScrollToItem(max(0, open - 2))"))
+    }
 }

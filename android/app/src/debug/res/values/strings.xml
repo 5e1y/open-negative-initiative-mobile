@@ -101,4 +101,11 @@
     <string name="specimen_widest">−5.00</string>
     <string name="specimen_cold">Cold</string>
     <string name="specimen_figure_plus">+0.06</string>
+
+    <string name="specimen_motion">Motion</string>
+    <string name="specimen_springs">springs over 800 ms, a tick where each settles</string>
+    <string name="specimen_runs">opacity and loops over 1,600 ms, under their easing</string>
+    <string name="specimen_spring">%1$s / %2$s</string>
+    <string name="specimen_run">%1$s · %2$s ms</string>
+    <string name="specimen_ms">%1$s ms</string>
 </resources>

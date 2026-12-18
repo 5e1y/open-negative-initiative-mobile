@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +29,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,7 +62,8 @@ fun RowScope.Key(
             down = false
         }
     }
-    val face by animateColorAsState(if (down || pressed) darker(fill, 0.2f) else fill, tween(DS.Motion.quickMs.toInt()), label = "key")
+    val held by fade(down || pressed)
+    val face = lerp(fill, darker(fill, 0.2f), held)
     val sized = if (wide) modifier.width(DS.ScannerStyle.wideKey) else modifier.weight(1f)
     Box(
         sized

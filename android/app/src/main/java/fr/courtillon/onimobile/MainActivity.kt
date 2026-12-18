@@ -15,14 +15,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import fr.courtillon.onimobile.ui.shareLog
 import fr.courtillon.onimobile.ds.Ground
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.ProvideHaptics
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.AnimatedContent
+import fr.courtillon.onimobile.ds.LocalMotion
+import fr.courtillon.onimobile.ds.MotionPolicy
+import fr.courtillon.onimobile.ds.Screens
+import fr.courtillon.onimobile.ds.animationsOff
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
@@ -96,6 +97,19 @@ private const val PICK = ""
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
 
+    /** Whether the system's animations are off (Remove animations), read again whenever the setting changes. */
+    private val reduced = mutableStateOf(false)
+    private val scale = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            reduced.value = animationsOff(this@MainActivity)
+        }
+    }
+
+    override fun onDestroy() {
+        contentResolver.unregisterContentObserver(scale)
+        super.onDestroy()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         roll.speak(newConfig.locales[0].language)
@@ -107,6 +121,9 @@ class MainActivity : ComponentActivity() {
         // The bars lie over the app's own black: no scrim of the system's between them.
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
+        // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
+        contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
+        reduced.value = animationsOff(this)
         // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
@@ -122,7 +139,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { ProvideHaptics {
+        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics {
             Moments(roll)
             var asking by remember { mutableStateOf(false) }
             // What the person asked while access was missing, done once they come back with it.
@@ -186,15 +203,7 @@ class MainActivity : ComponentActivity() {
             Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
-                AnimatedContent(
-                    roll.step,
-                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                    transitionSpec = {
-                        (fadeIn(tween(DS.Motion.screenMs)) + scaleIn(tween(DS.Motion.screenMs), DS.Motion.screenFrom)) togetherWith
-                            fadeOut(tween(DS.Motion.screenOutMs))
-                    },
-                    label = "screen",
-                ) { step ->
+                Screens(roll.step, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { step ->
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
                             Step.HOME -> HomeScreen(roll, pick, resume, asking)
@@ -225,6 +234,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        } }
+        } } }
     }
 }

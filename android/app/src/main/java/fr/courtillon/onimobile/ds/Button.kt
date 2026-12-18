@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -145,10 +142,10 @@ fun Button(
         }
     }
     if (capped(kind)) {
-        val depth by animateFloatAsState(if (enabled && (down || pressed || on)) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "press")
+        val depth by pressDepth(enabled && (down || pressed || on))
         val face = if (enabled) capFace(kind) else DS.Colour.lifted
         // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
-        val sink by animateFloatAsState(if (sunk) 1f else 0f, tween(if (sunk) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "sink")
+        val sink by fade(sunk)
         Box(base, contentAlignment = Alignment.Center) {
             if (sink < 1f) Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - sink }.drawBehind { cap(face, depth) })
             if (sink > 0f) {
@@ -162,7 +159,7 @@ fun Button(
         }
         return
     }
-    val fill by animateColorAsState(buttonFill(kind, on, enabled && (pressed || down)), tween(DS.Motion.quickMs.toInt()), label = "fill")
+    val fill = buttonFill(kind, on, enabled && (pressed || down))
     Box(base.alpha(if (enabled) 1f else DS.State.disabled).clip(shape).background(fill), contentAlignment = Alignment.Center) {
         words()
         if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
@@ -208,7 +205,7 @@ fun IconButton(
         ButtonSize.COMPACT -> DS.ButtonStyle.compact
     }
     val pressed by interaction.collectIsPressedAsState()
-    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
+    val veil by fade(enabled && pressed)
     // Felt as it goes down; disabled, a tap is still taken, to be refused.
     val haptics = LocalHaptics.current
     LaunchedEffect(pressed) { if (pressed && enabled) haptics.tick() }
@@ -217,7 +214,7 @@ fun IconButton(
             .size(side)
             .width(side)
             .clip(RoundedCornerShape(DS.Corner.well))
-            .background(veil)
+            .background(DS.Colour.pressed.copy(alpha = DS.Colour.pressed.alpha * veil))
             .clickable(interaction, null, role = Role.Button) { if (enabled) clicked() else haptics.refuse() }
             .semantics {
                 contentDescription = help

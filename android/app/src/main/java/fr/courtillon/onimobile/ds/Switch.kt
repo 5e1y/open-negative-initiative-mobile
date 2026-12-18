@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -30,7 +27,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.selection.triStateToggleable
 
 /**
- * `ds::switch`, its words after it: the slider's knob sliding on a lively spring in a slot sunk to the canvas, the slot
+ * `ds::switch`, its words after it: the slider's knob popping along a slot sunk to the canvas, the slot
  * lit up to it while on, a lamp where it leaves while off; `on` null for photos standing apart, the knob halfway.
  */
 @Composable
@@ -44,12 +41,8 @@ fun Switch(
 ) {
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHaptics.current
-    val along by animateFloatAsState(
-        when (on) { true -> 1f; false -> 0f; null -> 0.5f },
-        spring(DS.Motion.lively, 500f, 0.001f),
-        label = "switch",
-    )
-    val deep by animateFloatAsState(if (enabled && pressed) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
+    val along by animatePop(when (on) { true -> 1f; false -> 0f; null -> 0.5f })
+    val deep by pressDepth(enabled && pressed)
     val state = when (on) { true -> ToggleableState.On; false -> ToggleableState.Off; null -> ToggleableState.Indeterminate }
     Row(
         modifier

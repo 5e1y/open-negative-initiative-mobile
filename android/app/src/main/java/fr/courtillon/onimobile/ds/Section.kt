@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -41,7 +39,7 @@ fun BlockHead(
     end: @Composable RowScope.() -> Unit = {},
     folded: () -> Unit,
 ) {
-    val turn by animateFloatAsState(if (open) 90f else 0f, tween(DS.Motion.quickMs.toInt()), label = "fold")
+    val turn by animatePop(if (open) 90f else 0f)
     Row(
         modifier
             .fillMaxWidth()

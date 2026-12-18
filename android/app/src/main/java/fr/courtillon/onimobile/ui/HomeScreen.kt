@@ -1,8 +1,6 @@
 package fr.courtillon.onimobile.ui
 
 import android.graphics.BitmapFactory
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,6 +57,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Arranged
+import fr.courtillon.onimobile.ds.pressDepth
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.Part
 import fr.courtillon.onimobile.ds.Stack
@@ -212,7 +211,8 @@ private fun decoded(file: File, least: Int): ImageBitmap? {
 private fun Modifier.pressable(enabled: Boolean, pressed: () -> Unit): Modifier {
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (down) DS.HomeStyle.pressed else 1f, tween(DS.Motion.quickMs.toInt()), label = "press")
+    val depth by pressDepth(down)
+    val scale = 1f - (1f - DS.HomeStyle.pressed) * depth
     return graphicsLayer {
         scaleX = scale
         scaleY = scale

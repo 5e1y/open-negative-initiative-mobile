@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.Interaction
@@ -26,6 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +40,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import uniffi.oni_mobile_ffi.Readout
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
+import fr.courtillon.onimobile.ui.decimal
+import androidx.compose.foundation.layout.widthIn
 
 /** The accents the specimen shows: the accent key idle, pressed and on, and the accent keycap with its words. */
 const val SPECIMEN_ACCENTS = 4
@@ -376,6 +383,51 @@ private fun HapticsShelf() {
     }
 }
 
+/** How long the springs' plots run, past SETTLE's and TRAVEL's settling, and the step their curves are sampled at, in ms. */
+private const val SPRING_SPAN = 800L
+private const val SAMPLE = 4L
+
+/** Where a share lies across a plot `tall` high: 0 near its foot, 1 near its head, room above for an overshoot. */
+private fun rise(v: Float, tall: Float, pad: Float): Float {
+    val (low, high) = -0.05f to 1.2f
+    return pad + (tall - 2 * pad) * (1f - (v - low) / (high - low))
+}
+
+/** A spring's answer from 0 to 1 over the first 800 ms, the start and end levels, a tick each 100 ms, one where it settles. */
+@Composable
+private fun SpringPlot(named: Motion.Named) {
+    Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(DS.Touch.target * 3)) {
+            Label(named.name, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            val spring = stringResource(R.string.specimen_spring, decimal(named.damping.toDouble(), 2), decimal(named.stiffness.toDouble(), 0))
+            Label(spring, role = TextRole.CAPTION, tone = Tone.TERTIARY)
+            Label(stringResource(R.string.specimen_ms, decimal(named.ms.toDouble(), 0)), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        }
+        Canvas(Modifier.weight(1f).height(DS.Touch.target + DS.Space.m)) {
+            val line = DS.Stroke.hairline.toPx()
+            val pad = DS.Space.xs.toPx()
+            val x = { t: Long -> size.width * t / SPRING_SPAN }
+            for (level in listOf(0f, 1f)) {
+                val y = rise(level, size.height, pad)
+                drawLine(DS.Colour.separator, Offset(0f, y), Offset(size.width, y), line)
+            }
+            val foot = rise(0f, size.height, pad)
+            for (t in 100L until SPRING_SPAN step 100L) {
+                drawLine(DS.Colour.separator, Offset(x(t), foot), Offset(x(t), foot - DS.Space.xs.toPx()), line)
+            }
+            if (named.ms <= SPRING_SPAN) {
+                drawLine(DS.Ink.tertiary, Offset(x(named.ms.toLong()), foot), Offset(x(named.ms.toLong()), rise(1f, size.height, pad)), line)
+            }
+            val curve = Path()
+            for (t in 0L..SPRING_SPAN step SAMPLE) {
+                val y = rise(named.at(t), size.height, pad)
+                if (t == 0L) curve.moveTo(x(t), y) else curve.lineTo(x(t), y)
+            }
+            drawPath(curve, DS.Ink.primary, style = Stroke(DS.Stroke.emphasis.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
 /** The type roles in the order of their size, each with its name and size, and the sample it is shown in. */
 private val roles = listOf(
     TextRole.MICRO to R.string.specimen_micro, TextRole.PRINT to R.string.specimen_print, TextRole.CAPTION to R.string.specimen_caption,
@@ -435,14 +487,67 @@ fun FigureColumn(modifier: Modifier = Modifier) {
     }
 }
 
+/** A run as a bar as long as it lasts on a scale of `span` ms, filled under its easing, its line along the top. */
+@Composable
+private fun RunBar(named: Motion.Named, span: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+        Label(
+            stringResource(R.string.specimen_run, named.name, decimal(named.ms.toDouble(), 0)),
+            Modifier.width(DS.Touch.target * 3),
+            role = TextRole.CAPTION,
+            tone = Tone.SECONDARY,
+        )
+        Canvas(Modifier.weight(1f).height(DS.Space.l)) {
+            val line = DS.Stroke.hairline.toPx()
+            drawLine(DS.Colour.separator, Offset(0f, size.height - line / 2), Offset(size.width, size.height - line / 2), line)
+            val long = size.width * named.ms / span
+            val top = Path()
+            val under = Path().apply { moveTo(0f, size.height) }
+            for (t in 0L..named.ms.toLong() step SAMPLE) {
+                val at = Offset(long * t / named.ms, size.height * (1f - named.at(t)))
+                if (t == 0L) top.moveTo(at.x, at.y) else top.lineTo(at.x, at.y)
+                under.lineTo(at.x, at.y)
+            }
+            under.lineTo(long, 0f)
+            under.lineTo(long, size.height)
+            under.close()
+            drawPath(under, DS.Colour.track)
+            top.lineTo(long, 0f)
+            drawPath(top, DS.Ink.primary, style = Stroke(DS.Stroke.emphasis.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** The motion verbs' named springs and runs, each drawn from its own spec, so a curve can be held to its table. */
+@Composable
+private fun MotionShelf() {
+    Shelf(R.string.specimen_motion, null, shown = false) {
+        Name(R.string.specimen_springs)
+        for (spring in Motion.springs) SpringPlot(spring)
+        val span = Motion.runs.maxOf { it.ms }
+        Name(R.string.specimen_runs)
+        for (run in Motion.runs) RunBar(run, span)
+    }
+}
+
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { TypeShelf() }, { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() }, { MotionShelf() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },
 )
+
+/** The motion shelf alone, as the specimen lays it, for a close look at its curves. */
+@Composable
+fun MotionSpecimen(modifier: Modifier = Modifier) {
+    // On its side the shelf keeps one of the specimen's two columns, so its plots read at the specimen's scale.
+    BoxWithConstraints(modifier.fillMaxWidth().padding(DS.Touch.edge)) {
+        val column = if (maxWidth > DS.Touch.target * 12) (maxWidth - DS.Space.l * 2) / 2 else maxWidth
+        Box(Modifier.widthIn(max = column)) { MotionShelf() }
+    }
+}
 
 /**
  * The design system's specimen: every component in every state under the one light, its material named, as long as

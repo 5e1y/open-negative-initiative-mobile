@@ -1,13 +1,11 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.unit.times
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import fr.courtillon.onimobile.ds.Appear
+import fr.courtillon.onimobile.ds.Dissolve
+import fr.courtillon.onimobile.ds.animateSheet
+import fr.courtillon.onimobile.ds.settleTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -198,7 +196,7 @@ internal fun EditorScreen(
 @Composable
 private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
     // The photo rises above the panel's sheet as it opens.
-    val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
+    val inset by animateSheet(covered)
     val model by rememberUpdatedState(m)
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
@@ -222,7 +220,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         if (m.comparing) Badge(stringResource(R.string.tag_before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
-        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
+        Dissolve(hand.listing) { Carousel(hand, m) }
         Readout(hand, m, Modifier.align(Alignment.BottomCenter))
     }
 }
@@ -390,7 +388,7 @@ private fun ZoomReadout(m: RollModel, modifier: Modifier) {
         shown = false
     }
     val z = m.zoom ?: return
-    AnimatedVisibility(shown, modifier, enter = fadeIn(), exit = fadeOut()) {
+    Appear(shown, modifier) {
         if (z.fitted) Badge(stringResource(R.string.tag_fit)) else Badge(stringResource(R.string.percent, (z.scale * 100).roundToInt()), figure = true)
     }
 }
@@ -495,7 +493,7 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     val roll = m.roll ?: return
     val open = m.photo?.index?.toInt()
     val list = rememberLazyListState()
-    LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
+    LaunchedEffect(open) { if (open != null) list.settleTo(max(0, open - 2)) }
     StripEnds(list)
     // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
     val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring

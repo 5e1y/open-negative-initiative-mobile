@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
@@ -48,11 +46,8 @@ const val UNIT_SPACE = "\u202F"
  */
 @Composable
 fun Figure(readout: Readout, modifier: Modifier = Modifier, role: FigureRole = FigureRole.BODY) {
-    val number by animateColorAsState(
-        ink(if (readout.atRest) Tone.TERTIARY else Tone.PRIMARY),
-        tween(DS.Motion.handoverMs, easing = LinearOutSlowInEasing),
-        label = "figure",
-    )
+    val lit by animateHandover(if (readout.atRest) 0f else 1f)
+    val number = lerp(ink(Tone.TERTIARY), ink(Tone.PRIMARY), lit)
     val style = figureStyle(role)
     val joiner = if (readout.spaced) UNIT_SPACE else ""
     val unit = ink(Tone.SECONDARY)

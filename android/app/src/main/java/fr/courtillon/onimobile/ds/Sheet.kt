@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -181,8 +179,8 @@ private fun Modifier.fades(state: ScrollableState): Modifier {
     val back by remember(state) { derivedStateOf { state.canScrollBackward } }
     // A scroll not yet measured holds its most as unknown, not as more to come: the foot opens unfaded.
     val on by remember(state) { derivedStateOf { state.canScrollForward && (state as? ScrollState)?.maxValue != Int.MAX_VALUE } }
-    val head by animateFloatAsState(if (back) 1f else 0f, tween(DS.Motion.fadeInMs), label = "head")
-    val foot by animateFloatAsState(if (on) 1f else 0f, tween(DS.Motion.fadeInMs), label = "foot")
+    val head by fade(back)
+    val foot by fade(on)
     return graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
         // What the content keeps is the mask's opacity: whole, but toward the faded edge.

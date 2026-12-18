@@ -1,0 +1,397 @@
+package fr.courtillon.onimobile.ds
+
+import android.content.Context
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.PI
+
+/** A spring from the desktop's pair: `response` the seconds of one swing, so its stiffness is (2π / response)². */
+private class Physics(val damping: Float, val stiffness: Float) {
+    fun <T> spec(threshold: T? = null): SpringSpec<T> = spring(damping, stiffness, threshold)
+
+    companion object {
+        fun of(response: Float, damping: Float): Physics {
+            val omega = 2 * PI / response
+            return Physics(damping, (omega * omega).toFloat())
+        }
+    }
+}
+
+/** A timed run of what is not a place: an opacity, a colour, a loop's phase. */
+private class Run(val ms: Int, val easing: Easing) {
+    fun <T> spec(): TweenSpec<T> = tween(ms, easing = easing)
+}
+
+// A key down, a knob grabbed; a release, a chosen pill, a chevron, a landing; a held handle growing.
+private val PRESS = Physics.of(Tokens.Motion.riseResponse, Tokens.Motion.riseDamping)
+private val POP = Physics.of(Tokens.Motion.liftResponse, Tokens.Motion.liftDamping)
+private val GRAB = Physics.of(Tokens.Motion.grabResponse, Tokens.Motion.grabDamping)
+// The view and what is caught on a place, critically; chrome's content and folds; sheets; a screen coming in.
+private val REVEAL = Physics.of(Tokens.Motion.revealResponse, Tokens.Motion.revealDamping)
+private val SETTLE = Physics.of(Tokens.Motion.settleResponse, Tokens.Motion.settleDamping)
+private val SHEET = Physics(DS.Motion.sheetDamping, DS.Motion.sheetStiffness)
+private val TRAVEL = Physics.of(Tokens.Motion.travelResponse, Tokens.Motion.travelDamping)
+
+private val FADE_IN = Run(DS.Motion.fadeInMs, LinearOutSlowInEasing)
+private val FADE_OUT = Run(DS.Motion.fadeOutMs, FastOutLinearInEasing)
+private val DISSOLVE = Run(DS.Motion.dissolveMs, FastOutSlowInEasing)
+private val HANDOVER = Run(DS.Motion.handoverMs, LinearOutSlowInEasing)
+private val SURFACE = Run(DS.Motion.surfaceMs, FastOutSlowInEasing)
+private val DEVELOP = Run(DS.Motion.developMs, EaseOutCubic)
+private val ROLL = Run(DS.Motion.rollMs, FastOutSlowInEasing)
+private val SWEEP = Run(DS.Motion.sweepMs, LinearEasing)
+private val BREATH = Run(DS.Motion.breathMs, EaseInOut)
+// Every opacity's run while the system's animations are off; the measuring window's beam.
+private val CROSSFADE = Run(DS.Motion.crossfadeMs, LinearEasing)
+private val BEAM = Run(DS.FilmStyle.beamMs, LinearEasing)
+
+/** Where a spring of a share may stop. */
+private const val FLOAT = 0.001f
+
+/** How the app moves: `reduced` while the system's animations are off, so only opacity and the finger's own motion play. */
+data class MotionPolicy(val reduced: Boolean)
+
+/** The policy every verb reads where it is composed, provided once at the root from the system's setting. */
+val LocalMotion = staticCompositionLocalOf { MotionPolicy(false) }
+
+/** Whether the system's animations are off: Remove animations sets the animator scale to 0. */
+fun animationsOff(context: Context): Boolean =
+    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+/**
+ * The app's motion clock. Springs ride the system's animator scale, so they cut at once when animations are off; only
+ * what the finger drives and the opacity crossfade run on [Driven], at their own pace.
+ */
+object Motion {
+    /** A clock at its own pace whatever the system's scale. */
+    val Driven: MotionDurationScale = object : MotionDurationScale {
+        override val scaleFactor = 1f
+    }
+
+    private const val MS = 1_000_000L
+    private val ZERO = AnimationVector1D(0f)
+    private val ONE = AnimationVector1D(1f)
+
+    /** A named motion as the specimen draws it: its spring's pair or its run's length, sampled from its own spec. */
+    class Named internal constructor(
+        val name: String,
+        val damping: Float,
+        val stiffness: Float,
+        /** A run's length, or how long a spring takes to settle from 0 to 1. */
+        val ms: Int,
+        internal val spec: FiniteAnimationSpec<Float>,
+    ) {
+        private val vector = spec.vectorize(Float.VectorConverter)
+
+        /** Where it stands `t` ms after leaving 0 for 1. */
+        fun at(t: Long): Float = vector.getValueFromNanos(t * MS, ZERO, ONE, ZERO).value
+    }
+
+    val springs: List<Named> = listOf(
+        "PRESS" to PRESS, "POP" to POP, "GRAB" to GRAB, "REVEAL" to REVEAL, "SETTLE" to SETTLE, "SHEET" to SHEET, "TRAVEL" to TRAVEL,
+    ).map { (name, p) ->
+        val spec = p.spec(FLOAT)
+        val settles = spec.vectorize(Float.VectorConverter).getDurationNanos(ZERO, ONE, ZERO)
+        Named(name, p.damping, p.stiffness, (settles / MS).toInt(), spec)
+    }
+
+    val runs: List<Named> = listOf(
+        "FADE_IN" to FADE_IN, "FADE_OUT" to FADE_OUT, "DISSOLVE" to DISSOLVE, "HANDOVER" to HANDOVER, "SURFACE" to SURFACE,
+        "DEVELOP" to DEVELOP, "ROLL" to ROLL, "SWEEP" to SWEEP, "BREATH" to BREATH,
+    ).map { (name, r) -> Named(name, 0f, 0f, r.ms, r.spec()) }
+
+}
+
+/** An opacity run to `target`, at the system's pace; the crossfade alone, at its own pace, when animations are off. */
+private suspend fun Animatable<Float, AnimationVector1D>.fadeTo(target: Float, run: Run, reduced: Boolean) {
+    if (value == target && !isRunning) return
+    if (reduced) withContext(Motion.Driven) { animateTo(target, CROSSFADE.spec()) } else animateTo(target, run.spec())
+}
+
+/** A share run to `target` on `rise` going up and `fall` going down. */
+@Composable
+private fun runTo(target: Float, rise: Run, fall: Run): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val share = remember { Animatable(target) }
+    LaunchedEffect(target) { share.fadeTo(target, if (target >= share.value) rise else fall, reduced) }
+    return share.asState()
+}
+
+/**
+ * A press's depth, 0 at rest to 1 down: down on PRESS, back on POP; POP's swing past rest draws as rest, so the keycap
+ * never rises above its socket.
+ */
+@Composable
+fun pressDepth(down: Boolean): State<Float> {
+    val depth = animateFloatAsState(if (down) 1f else 0f, if (down) PRESS.spec(FLOAT) else POP.spec(FLOAT), label = "press")
+    return remember(depth) { derivedStateOf { depth.value.coerceIn(0f, 1f) } }
+}
+
+/** A place a choice moves to, on POP: the tabs' pill, a switch's knob, a chevron, a frame landing. */
+@Composable
+fun animatePop(target: Float): State<Float> = animateFloatAsState(target, POP.spec(FLOAT), label = "pop")
+
+@Composable
+fun animatePop(target: Dp): State<Dp> = animateDpAsState(target, POP.spec(Dp.VisibilityThreshold), label = "pop")
+
+/** A sheet and what it moves, on SHEET: the photo rising above the panel. */
+@Composable
+fun animateSheet(target: Float): State<Float> = animateFloatAsState(target, SHEET.spec(FLOAT), label = "sheet")
+
+/** Chrome's content coming to rest, on SETTLE: a progress filling, a fold. */
+@Composable
+fun animateSettle(target: Float): State<Float> = animateFloatAsState(target, SETTLE.spec(FLOAT), label = "settle")
+
+@Composable
+fun animateSettle(target: Dp): State<Dp> = animateDpAsState(target, SETTLE.spec(Dp.VisibilityThreshold), label = "settle")
+
+/** A capsule let go by the finger: back to its place, or away by `to`, on SETTLE from the finger's `velocity` a second. */
+suspend fun Animatable<Float, AnimationVector1D>.release(to: Float, velocity: Float) {
+    animateTo(to, SETTLE.spec(FLOAT), velocity)
+}
+
+/** A list brought to `index`, `offset` past its start, on REVEAL at the system's pace; cut at once when animations are off. */
+suspend fun LazyListState.settleTo(index: Int, offset: Int = 0) {
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (item == null) {
+        // Out of view, it is laid at once a screen short of its place (the list measured again there), then caught on it.
+        val near = if (index > firstVisibleItemIndex) index - layoutInfo.visibleItemsInfo.size.coerceAtLeast(1) else index + 1
+        scrollToItem(near.coerceAtLeast(0))
+    }
+    val at = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return scrollToItem(index, offset)
+    animateScrollBy((at.offset - offset).toFloat(), REVEAL.spec(FLOAT))
+}
+
+/** An opacity shown or not: FADE_IN as it comes, FADE_OUT as it goes. */
+@Composable
+fun fade(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, FADE_OUT)
+
+/** An opacity handed over to `target`, a word's: HANDOVER either way. */
+@Composable
+fun animateHandover(target: Float): State<Float> = runTo(target, HANDOVER, HANDOVER)
+
+private val level: State<Float> = mutableStateOf(1f)
+
+/** The lens's landing: `from` each time `key` changes, back to 1 on POP; a flourish, left out when animations are off. */
+@Composable
+fun animateLanding(key: Any?, from: Float): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(key, reduced) {
+        if (reduced) return@LaunchedEffect scale.snapTo(1f)
+        scale.snapTo(from)
+        scale.animateTo(1f, POP.spec(FLOAT))
+    }
+    return if (reduced) level else scale.asState()
+}
+
+/**
+ * A flick's glide from `from` at `velocity` a second, slowed by `friction`, at the finger's pace even when animations
+ * are off; it stops once `each` says no. The speed it is left with, none if stopped.
+ */
+suspend fun glide(from: Float, velocity: Float, friction: Float, each: (Float) -> Boolean): Float = withContext(Motion.Driven) {
+    val state = AnimationState(from, velocity)
+    var stopped = false
+    state.animateDecay(exponentialDecay(friction)) {
+        if (!each(value)) {
+            stopped = true
+            cancelAnimation()
+        }
+    }
+    if (stopped) 0f else state.velocity
+}
+
+/** Caught on `to` from `from` at `velocity` a second, critically, on REVEAL: the dial's snap after a flick. */
+suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) {
+    animate(from, to, velocity, REVEAL.spec(FLOAT)) { value, _ -> each(value) }
+}
+
+/** The one loop while real work runs, 0 to 1 and back on SWEEP: kept when animations are off, the work's only sign. */
+@Composable
+fun sweep(): State<Float> {
+    val phase = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        withContext(Motion.Driven) {
+            while (true) {
+                phase.animateTo(1f, SWEEP.spec())
+                phase.animateTo(0f, SWEEP.spec())
+            }
+        }
+    }
+    return phase.asState()
+}
+
+/** A skeleton's breath, 0 to 1 and back on BREATH; a flourish, held at 1 when animations are off. */
+@Composable
+fun breath(): State<Float> {
+    val phase = rememberInfiniteTransition(label = "breath").animateFloat(0f, 1f, infiniteRepeatable(BREATH.spec(), RepeatMode.Reverse), label = "breath")
+    return if (LocalMotion.current.reduced) level else phase
+}
+
+/** The measuring window's beam, 0 to 1 and back, tied to the frames being read. */
+@Composable
+fun beam(): State<Float> =
+    rememberInfiniteTransition(label = "beam").animateFloat(0f, 1f, infiniteRepeatable(BEAM.spec(), RepeatMode.Reverse), label = "beam")
+
+/** `content` while `shown`, FADE_IN as it comes and FADE_OUT as it leaves, held until it has gone. */
+@Composable
+fun Appear(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Present(shown, modifier, FADE_IN, FADE_OUT, content)
+
+/** `content` at once while `shown`, dissolving once it is not. */
+@Composable
+fun Dissolve(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Present(shown, modifier, null, DISSOLVE, content)
+
+@Composable
+private fun Present(shown: Boolean, modifier: Modifier, rise: Run?, fall: Run, content: @Composable () -> Unit) {
+    val reduced = LocalMotion.current.reduced
+    val alpha = remember { Animatable(if (shown) 1f else 0f) }
+    LaunchedEffect(shown) {
+        when {
+            !shown -> alpha.fadeTo(0f, fall, reduced)
+            rise == null -> alpha.snapTo(1f)
+            else -> alpha.fadeTo(1f, rise, reduced)
+        }
+    }
+    val there by remember { derivedStateOf { alpha.value > 0f } }
+    if (!shown && !there) return
+    val now = shown && rise == null
+    // Its constraints passed on whole, as the platform's AnimatedVisibility does.
+    Box(modifier.graphicsLayer { this.alpha = if (now) 1f else alpha.value }, propagateMinConstraints = true) { content() }
+}
+
+/** One content in an exchange, its opacity and how far it still lies from its place. */
+private class Given<T>(val value: T, alpha: Float, shift: Float, var reach: Float) {
+    val alpha = Animatable(alpha)
+    val shift = Animatable(shift)
+}
+
+/**
+ * One content handed to the next: the newcomer in on HANDOVER over the last leaving on FADE_OUT; with `rise`, the
+ * newcomer comes from that share of its height below (above if negative) on REVEAL as the last leaves the other way.
+ */
+@Composable
+fun <T> Handover(
+    target: T,
+    modifier: Modifier = Modifier,
+    align: Alignment = Alignment.TopStart,
+    rise: ((from: T, to: T) -> Float)? = null,
+    content: @Composable (T) -> Unit,
+) = Exchange(target, modifier, align, HANDOVER, REVEAL, rise, null, content)
+
+/** The screens: each comes in over the last on FADE_IN, from `screenFrom` of its size on TRAVEL, the last fading out. */
+@Composable
+fun <T> Screens(target: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) =
+    Exchange(target, modifier, Alignment.TopStart, FADE_IN, TRAVEL, null, DS.Motion.screenFrom, content)
+
+@Composable
+private fun <T> Exchange(
+    target: T,
+    modifier: Modifier,
+    align: Alignment,
+    rise: Run,
+    travel: Physics,
+    slide: ((T, T) -> Float)?,
+    grow: Float?,
+    content: @Composable (T) -> Unit,
+) {
+    val reduced = LocalMotion.current.reduced
+    // The contents held, the newest last; one leaves the list once it has faded.
+    val held = remember { mutableStateListOf(Given(target, 1f, 0f, 0f)) }
+    // The newcomer is derived here and joins the list once this composition is applied, never during it; one still
+    // leaving comes back from where it is, and a new one lies in its place at once under reduced motion.
+    val newest = remember(target) {
+        held.firstOrNull { it.value == target }
+            ?: Given(target, 0f, if (!reduced && (grow != null || slide != null)) 1f else 0f, slide?.invoke(held.last().value, target) ?: 0f)
+    }
+    SideEffect {
+        if (held.lastOrNull() !== newest) {
+            held.remove(newest)
+            held.add(newest)
+        }
+    }
+    val laid = held.filter { it !== newest } + newest
+    val sliding = slide != null && laid.size > 1
+    // No size transform: the box takes the largest content held, so a leaving one never jumps as the newcomer lands.
+    Box(if (sliding) modifier.clipToBounds() else modifier, contentAlignment = align) {
+        for (h in laid) key(h.value) {
+            val leaving = h !== newest
+            LaunchedEffect(leaving) {
+                coroutineScope {
+                    if (!leaving) {
+                        launch { h.alpha.fadeTo(1f, rise, reduced) }
+                        launch { h.shift.animateTo(0f, travel.spec(FLOAT)) }
+                    } else {
+                        launch { h.alpha.fadeTo(0f, FADE_OUT, reduced) }
+                        if (slide != null && !reduced) {
+                            h.reach = newest.reach
+                            launch { h.shift.animateTo(-1f, travel.spec(FLOAT)) }
+                        } else launch { h.shift.snapTo(0f) }
+                    }
+                }
+                if (leaving) held.remove(h)
+            }
+            Box(
+                Modifier.graphicsLayer {
+                    alpha = h.alpha.value
+                    if (grow != null) {
+                        val s = 1f - h.shift.value * (1f - grow)
+                        scaleX = s
+                        scaleY = s
+                    } else {
+                        translationY = h.shift.value * h.reach * size.height
+                    }
+                },
+            ) { content(h.value) }
+        }
+    }
+}

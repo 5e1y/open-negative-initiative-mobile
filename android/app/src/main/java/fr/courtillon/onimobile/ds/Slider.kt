@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -111,7 +109,7 @@ fun Slider(
     val marks by rememberUpdatedState(notches)
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
-    val deep = animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
+    val deep = pressDepth(held || turned)
     val knobWidth = DS.SliderStyle.knobWidth
 
     Column(
@@ -191,7 +189,8 @@ fun Slider(
                     val inks = RailInks(this, fill, size, DS.SliderStyle.track.toPx())
                     onDrawBehind {
                         val now = at()
-                        drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx())
+                        // The knob may pop past rest; the rail's inks are shares, so they stop at it.
+                        drawRail(fill, inks, now, rest, notches, deep.value.coerceIn(0f, 1f), knobWidth.toPx())
                         drawKnob(albedo, now, deep.value, knobWidth.toPx())
                     }
                 },

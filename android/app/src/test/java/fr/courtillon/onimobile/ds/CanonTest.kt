@@ -19,6 +19,8 @@ class CanonTest {
         "Keypad", "KeyRow", "Key", "LabScreen",
         // The haptic grammar's provider, laid once at the root: nothing to see.
         "ProvideHaptics",
+        // Motion's verbs: they lay nothing of their own, only how their content comes and goes; its shelf draws them.
+        "Appear", "Dissolve",
     )
 
     /** A public composable named as a component: a capital after `@Composable fun`, a receiver allowed, no visibility. */
