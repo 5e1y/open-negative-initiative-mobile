@@ -34,6 +34,8 @@
     <string name="previous_frame">Previous</string>
     <string name="next_frame">Next</string>
     <string name="back">Back</string>
+    <string name="back_where">Back to rolls, %1$s, photo %2$d of %3$d</string>
+    <string name="back_roll">Back to rolls, %1$s</string>
     <string name="window_title">Measuring window</string>
     <string name="window_note">Lay the window over the photo alone, inside the film’s border: every photo of the roll is measured inside it.</string>
     <string name="prepare_roll">Prepare the roll</string>

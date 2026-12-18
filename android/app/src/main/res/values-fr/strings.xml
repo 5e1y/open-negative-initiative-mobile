@@ -33,6 +33,8 @@
     <string name="previous_frame">Précédente</string>
     <string name="next_frame">Suivante</string>
     <string name="back">Retour</string>
+    <string name="back_where">Retour aux rouleaux, %1$s, photo %2$d sur %3$d</string>
+    <string name="back_roll">Retour aux rouleaux, %1$s</string>
     <string name="window_title">Fenêtre de mesure</string>
     <string name="window_note">Posez la fenêtre sur la photo seule, à l’intérieur des bords du cadre\u202F: chaque photo du rouleau est mesurée dedans.</string>
     <string name="prepare_roll">Préparer le rouleau</string>

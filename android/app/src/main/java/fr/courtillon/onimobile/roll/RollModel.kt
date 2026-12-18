@@ -94,6 +94,18 @@ fun exportedOf(prefs: android.content.SharedPreferences, path: String): Pair<Lon
         at.toLongOrNull()?.let { a -> changed.toIntOrNull()?.let { a to it } }
     }
 
+/**
+ * Photo `i`'s number among the roll's `count` photos but its flat-field, from 1, and that total; none for the
+ * flat-field itself or a roll of one photo. The strip's edge print reads the same numbers.
+ */
+fun numbered(i: Int, count: Int, flat: Int?): Pair<Int, Int>? {
+    if (i !in 0 until count || i == flat) return null
+    val flatIn = flat != null && flat in 0 until count
+    val total = count - if (flatIn) 1 else 0
+    if (total <= 1) return null
+    return (i + 1 - if (flatIn && flat!! < i) 1 else 0) to total
+}
+
 /** An export just ended: the photos it wrote, whose marks pop in the strip, told apart by `serial`. */
 data class Reward(val photos: List<Int>, val serial: Int)
 
@@ -209,6 +221,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
 
     var photo by mutableStateOf<Photo?>(null)
+    /** The open photo's number in the roll and the roll's count, its flat-field left out (`numbered`). */
+    val where: Pair<Int, Int>? get() = photo?.index?.toInt()?.let { i -> roll?.photos?.size?.let { numbered(i, it, flat) } }
     var blocks by mutableStateOf(listOf<Block>())
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)

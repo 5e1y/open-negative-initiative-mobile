@@ -281,7 +281,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
         val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
         val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+            IconButton(Icons.arrowLeft, backSaid(m), size = ButtonSize.SMALL) { m.home() }
             Box(Modifier.weight(1f))
             IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
             IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
@@ -297,6 +297,14 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     }
 }
 
+/** Back's words: where it leads, and the roll and the photo the hand is on, so a screen reader never loses its place. */
+@Composable
+private fun backSaid(m: RollModel): String {
+    val name = m.folder?.takeIf { m.roll != null }?.let { java.io.File(it).name } ?: return stringResource(R.string.back)
+    val where = m.where ?: return stringResource(R.string.back_roll, name)
+    return stringResource(R.string.back_where, name, where.first, where.second)
+}
+
 /** The bar down the photo's left on a phone on its side: Back at its top, the photo's keys, Export at its foot. */
 @Composable
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
@@ -305,7 +313,7 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+        IconButton(Icons.arrowLeft, backSaid(m), size = ButtonSize.SMALL) { m.home() }
         Box(Modifier.weight(1f))
         IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
         IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
