@@ -201,7 +201,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
         moving++
         launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                a.animateTo(to, spring(DS.TurnStyle.damping, DS.TurnStyle.stiffness)) { each(value) }
+                a.animateTo(to, spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)) { each(value) }
             } finally {
                 moving--
             }
@@ -214,7 +214,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
             val f = framing ?: return null
             if (f.zoom != 1f || f.pan != Offset.Zero) {
                 val (z, p) = f.zoom to f.pan
-                Animatable(0f).animateTo(1f, spring(DS.TurnStyle.fitDamping, DS.TurnStyle.fitStiffness)) {
+                Animatable(0f).animateTo(1f, spring(DS.Motion.revealDamping, DS.Motion.revealStiffness)) {
                     f.zoom = z + (1f - z) * value
                     f.pan = p * (1f - value)
                 }
@@ -240,7 +240,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
         val stage = d.stage.rect()
         val cx = ((stage.center.x - photo.left) / photo.width).toDouble()
         val cy = ((stage.center.y - photo.top) / photo.height).toDouble()
-        Animatable(0f).animateTo(1f, spring(DS.TurnStyle.fitDamping, DS.TurnStyle.fitStiffness)) {
+        Animatable(0f).animateTo(1f, spring(DS.Motion.revealDamping, DS.Motion.revealStiffness)) {
             val t = value.toDouble()
             m.view(d.scale + (d.fit - d.scale) * t, cx + (0.5 - cx) * t, cy + (0.5 - cy) * t)
         }

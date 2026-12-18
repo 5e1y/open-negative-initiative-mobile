@@ -16,6 +16,8 @@
     <string name="open_roll">Ouvrir un rouleau</string>
     <string name="before">Avant</string>
     <string name="after">Après</string>
+    <string name="without_setting">Sans ce réglage</string>
+    <string name="already_rest">Déjà au repos</string>
     <string name="fitted">Ajusté</string>
     <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
@@ -65,9 +67,10 @@
     </plurals>
     <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
-    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis touchez le film nu sur la photo.</string>
+    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis appuyez sur le film nu sur la photo.</string>
     <string name="pick_base">Pointer la base film</string>
-    <string name="picking_base">Touchez le film nu</string>
+    <string name="picking_base">Appuyez sur le film nu, relâchez pour le prendre</string>
+    <string name="base_uneven">Zone irrégulière\u202F: grain ou poussière</string>
     <string name="skip">Passer</string>
     <string name="undo">Annuler</string>
     <string name="redo">Rétablir</string>

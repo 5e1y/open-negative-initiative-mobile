@@ -1,23 +1,16 @@
 package fr.courtillon.onimobile.ui
 
 import android.graphics.BitmapFactory
+import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextDecoration
-import android.text.format.DateFormat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,32 +21,36 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -61,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,14 +66,23 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -88,13 +95,13 @@ import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.textStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import fr.courtillon.onimobile.roll.COVER_TILES
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.coverOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * ONI's mark over its one key, then the roll left last as a wide cover to go back into, the others in a grid of
@@ -378,12 +385,20 @@ internal fun Empty(ratio: Float, pick: () -> Unit, enabled: Boolean, told: Boole
 }
 
 /** "No scans on this phone?" as a quiet underlined question, its answer unfolding in place under it and folding again. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NoScans(told: Boolean) {
     var open by rememberSaveable { mutableStateOf(told) }
     val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
-    val h = DS.HomeStyle
-    Column {
+    // The answer kept in view as it unfolds, the pane's foot margin under it, where the pane ends (a phone on its side).
+    val seen = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val foot = with(LocalDensity.current) { DS.Space.l.toPx() }
+    Column(
+        Modifier.bringIntoViewRequester(seen).onSizeChanged { size ->
+            if (open) scope.launch { seen.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + foot)) }
+        },
+    ) {
         Row(
             Modifier
                 .heightIn(min = DS.Touch.target)
@@ -396,8 +411,8 @@ private fun NoScans(told: Boolean) {
         }
         AnimatedVisibility(
             open,
-            enter = expandVertically(spring(h.foldDamping, h.foldStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
-            exit = shrinkVertically(spring(h.foldDamping, h.foldStiffness)) + fadeOut(tween(DS.Motion.fadeOutMs)),
+            enter = expandVertically(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
+            exit = shrinkVertically(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)) + fadeOut(tween(DS.Motion.fadeOutMs)),
         ) {
             Label(stringResource(R.string.empty_no_scans_how), Modifier.padding(top = DS.Space.xs), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
         }

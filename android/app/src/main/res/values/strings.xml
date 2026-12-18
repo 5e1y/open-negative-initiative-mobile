@@ -17,6 +17,8 @@
     <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
     <string name="after">After</string>
+    <string name="without_setting">Without this setting</string>
+    <string name="already_rest">Already at rest</string>
     <string name="fitted">Fit</string>
     <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="step_of">Step %1$d of %2$d</string>
@@ -66,9 +68,10 @@
     </plurals>
     <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
-    <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then touch bare film on the photo.</string>
+    <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then press bare film on the photo.</string>
     <string name="pick_base">Pick the film base</string>
-    <string name="picking_base">Touch bare film</string>
+    <string name="picking_base">Press bare film, lift to pick</string>
+    <string name="base_uneven">Uneven spot: grain or dust</string>
     <string name="skip">Skip</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>

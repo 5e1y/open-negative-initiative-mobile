@@ -20,6 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.math.roundToInt
+import uniffi.oni_mobile_ffi.BaseProbe
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,6 +36,10 @@ import java.util.concurrent.Executors
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -57,6 +67,7 @@ import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.PrepareStep
 import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
@@ -105,6 +116,26 @@ fun numbered(i: Int, count: Int, flat: Int?): Pair<Int, Int>? {
     return (i + 1 - if (flatIn && flat!! < i) 1 else 0) to total
 }
 
+/**
+ * The film base's loupe under the pressing finger at `finger`, over the photo's point `fx`, `fy`, the photo `shown` that
+ * large in pixels; its `picture` centred on `seen`, what a pick would read; `leaving` once lifted, `committed` if it picked.
+ */
+data class Loupe(
+    val press: Int,
+    val finger: Offset,
+    val fx: Double,
+    val fy: Double,
+    val shown: Size,
+    val picture: ImageBitmap?,
+    val seen: Offset,
+    val probe: BaseProbe?,
+    val leaving: Boolean,
+    val committed: Boolean = false,
+)
+
+/** Where the loupe is asked for: the photo's point, its shown size, the picture to crop when pictures stand in. */
+private data class Aim(val press: Int, val fx: Double, val fy: Double, val shown: Size, val source: ImageBitmap?)
+
 /** An export just ended: the photos it wrote, whose marks pop in the strip, told apart by `serial`. */
 data class Reward(val photos: List<Int>, val serial: Int)
 
@@ -117,6 +148,23 @@ fun Picture.bitmap(): ImageBitmap {
     // Its upload to the GPU starts now, off the frame that first draws it.
     b.prepareToDraw()
     return b.asImageBitmap()
+}
+
+/**
+ * The loupe's square of `side` pixels cut from `source`, the pictures standing in for the surface: centred on `a`'s
+ * point at `DS.LoupeStyle.magnify` times its shown scale, the ground off the photo as the engine lays it.
+ */
+private fun cropped(source: ImageBitmap, a: Aim, side: Int): ImageBitmap {
+    val src = source.asAndroidBitmap()
+    val scale = DS.LoupeStyle.magnify * a.shown.width / src.width
+    val (cx, cy) = (a.fx * src.width).toFloat() to (a.fy * src.height).toFloat()
+    val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(out)
+    canvas.drawColor(DS.Colour.ground.toArgb())
+    canvas.translate(side / 2f - cx * scale, side / 2f - cy * scale)
+    canvas.scale(scale, scale)
+    canvas.drawBitmap(src, 0f, 0f, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+    return out.asImageBitmap()
 }
 
 /** A picture made a bitmap off the main thread: a large one is megabytes to copy, a frame's time and more. */
@@ -231,6 +279,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** A split Compare's seam, its x in the surface's pixels, and how far right of it the photo has come back, 0 to 1. */
     var splitAt by mutableStateOf<Float?>(null)
     var splitAfter by mutableFloatStateOf(0f)
+    /** The control whose Before a held finger shows (the photo without it), and the one a hold found already at rest. */
+    var peeking by mutableStateOf<String?>(null)
+    var atRest by mutableStateOf<String?>(null)
+    private var peeked: Job? = null
+    private var peeks = 0
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     var zoomTold by mutableStateOf(0)
@@ -238,6 +291,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var displayed by mutableStateOf<Displayed?>(null)
     /** A turn's snapshot covers the photo: the stage takes no gesture, so nothing edits a photo that cannot be seen. */
     var veiled by mutableStateOf(false)
+    /** The Settings panel laid over the photo, kept across Prepare so an idle control's way back lands on it. */
+    var panelOpen by mutableStateOf(false)
+    /** The control a Prepare opened from its idle reason comes back on, and the Prepare step it opened at. */
+    var returnTo by mutableStateOf<String?>(null)
+    var prepareAt by mutableStateOf<PrepareStep?>(null)
     /** The panel's blocks folded by the hand, remembered by title as the desktop does. */
     var folded by mutableStateOf(prefs.getStringSet("folded", emptySet())!!.toSet())
     /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
@@ -245,6 +303,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var picture by mutableStateOf<ImageBitmap?>(null)
     var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
+    /** The film base's loupe while a finger presses the photo to pick it; null otherwise. */
+    var loupe by mutableStateOf<Loupe?>(null)
+    private val aimed = MutableStateFlow<Aim?>(null)
+    private var presses = 0
     var exporting by mutableStateOf(false)
     /** The photos the export under way writes, every run of it, in order, and how many earlier runs wrote. */
     var exportNames by mutableStateOf(listOf<String>())
@@ -277,6 +339,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 photo = call { it.photo() } ?: photo
             }
         }
+        // Every aim read in turn, the latest once one ends: a newer one never cuts a read short, so a slide keeps landing.
+        viewModelScope.launch { aimed.collect { a -> if (a != null) looked(a) } }
         viewModelScope.launch {
             for ((id, at) in slides) {
                 // The slider alone is read back under the finger; the whole panel once the hand lifts.
@@ -534,11 +598,55 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         told(e)
     }
 
-    /** A tap at `x`, `y` on the screen while the base is picked: the bare film under it, if it lies on the photo. */
-    fun tapped(x: Float, y: Float) {
-        if (!picking) return
-        val at = engine?.onPhoto(x.toDouble(), y.toDouble()) ?: return
-        pickAt(at[0], at[1])
+    /** The finger pressing at `x`, `y` on the engine's surface while the base is picked: false off the photo. */
+    fun loupeAt(x: Float, y: Float): Boolean {
+        if (!picking || veiled) return false
+        val at = engine?.onPhoto(x.toDouble(), y.toDouble()) ?: return false
+        val p = displayed?.photo ?: return false
+        aim(Offset(x, y), at[0], at[1], Size((p.right - p.left).toFloat(), (p.bottom - p.top).toFloat()), null)
+        return true
+    }
+
+    /** The finger pressing at `finger` on the pictures, over the photo's point `fx`, `fy`, the photo `shown` that large. */
+    fun loupeAt(finger: Offset, fx: Double, fy: Double, shown: Size) {
+        if (picking && !veiled) aim(finger, fx, fy, shown, picture)
+    }
+
+    private fun aim(finger: Offset, fx: Double, fy: Double, shown: Size, source: ImageBitmap?) {
+        val l = loupe
+        loupe = if (l == null || l.leaving) Loupe(++presses, finger, fx, fy, shown, null, Offset(fx.toFloat(), fy.toFloat()), null, false)
+        else l.copy(finger = finger, fx = fx, fy = fy, shown = shown)
+        aimed.value = Aim(presses, fx, fy, shown, source)
+    }
+
+    /** The finger lifted: the base picked where the loupe stood when `commit`, else nothing; the loupe leaves either way. */
+    fun loupeLift(commit: Boolean) {
+        val l = loupe ?: return
+        aimed.value = null
+        if (l.leaving) return
+        val gone = l.copy(leaving = true, committed = commit)
+        loupe = gone
+        if (commit) pickAt(l.fx, l.fy)
+        viewModelScope.launch {
+            delay(DS.LoupeStyle.outMs.toLong())
+            if (loupe === gone) loupe = null
+        }
+    }
+
+    /** What the loupe shows at `a` and what a pick there reads, laid on it unless another press or a lift came since. */
+    private suspend fun looked(a: Aim) {
+        val side = (DS.LoupeStyle.diameter.value * getApplication<Application>().resources.displayMetrics.density).roundToInt()
+        val e = engine ?: return
+        val (picture, probe) = withContext(work) {
+            val p = a.source?.let { cropped(it, a, side) }
+                ?: runCatching { e.loupe(a.fx, a.fy, DS.LoupeStyle.magnify.toDouble(), side.toUInt()) }.getOrNull()?.bitmap()
+            p to runCatching { e.probeBase(a.fx, a.fy) }.getOrNull()
+        }
+        val l = loupe ?: return
+        if (l.press != a.press || l.leaving) return
+        // A picture that failed leaves the last one where it was read, never under another point.
+        val seen = if (picture != null) Offset(a.fx.toFloat(), a.fy.toFloat()) else l.seen
+        loupe = l.copy(picture = picture ?: l.picture, seen = seen, probe = probe)
     }
 
     /** `f` on the engine's thread; what it refused is said on the screen and answers null. */
@@ -596,14 +704,33 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
-    /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
-    fun startPrepare() = launchBusy {
-        framing?.cancel()
-        // A roll prepared before starts again from its own film and stock.
-        roll?.film?.let { film = it }
-        brands = call { it.stocks(film) } ?: listOf()
-        stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
-        step = Step.FILM
+    /**
+     * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. `at`
+     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends.
+     */
+    fun startPrepare(at: PrepareStep? = null, back: String? = null): Job {
+        prepareAt = at
+        returnTo = back
+        // Opened for no control, the editor comes back as it always did, its panel closed.
+        if (back == null) panelOpen = false
+        return launchBusy {
+            framing?.cancel()
+            // A roll prepared before starts again from its own film and stock.
+            roll?.film?.let { film = it }
+            brands = call { it.stocks(film) } ?: listOf()
+            stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
+            step = Step.FILM
+            if (at == PrepareStep.WINDOW) toWindowNow()
+        }
+    }
+
+    /** The editor shown again, its panel open on the control a Prepare was opened for, that control's block unfolded. */
+    private fun toEditor() {
+        step = Step.EDITOR
+        prepareAt = null
+        val id = returnTo ?: return
+        panelOpen = true
+        blocks.firstOrNull { b -> b.controls.any { it.id() == id } }?.name?.let { if (it in folded) fold(it) }
     }
 
     /** Back from the window to the film's step, the stock chosen there kept. */
@@ -614,7 +741,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** Back from the film's step: to the photo still open, else home. */
     fun leaveFilm() {
-        if (photo != null) step = Step.EDITOR else home()
+        if (photo != null) toEditor() else home()
     }
 
     fun chooseFilm(f: Film) = launchBusy {
@@ -623,8 +750,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         stock = call { it.defaultStock(f) }
     }
 
-    fun toWindow() = launchBusy {
-        call { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
+    fun toWindow() = launchBusy { toWindowNow() }
+
+    private suspend fun toWindowNow() {
+        call { it.setFlat(flat?.toUInt()) } ?: return
         shown = firstPhoto()
         step = Step.WINDOW
         loadFrame()
@@ -762,10 +891,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             handing = null
             if (!opened) {
                 // A refused open leaves no photo behind it: the progress screen is not the place to stay.
-                step = if (photo != null) Step.EDITOR else Step.HOME
+                if (photo != null) toEditor() else step = Step.HOME
                 return@launch
             }
-            step = Step.EDITOR
+            toEditor()
             redraw()
         }
     }
@@ -802,6 +931,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         comparing = false
         blend = 0f
         splitAt = null
+        peeking = null
         zoom = null
         val p = call { it.openPhoto(index.toUInt()) } ?: return false
         photo = p
@@ -877,9 +1007,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
 
-    fun undo() = edited { it.undo() }
+    // Undone or redone, never under a held Before of one control: the step would land under the photo without it.
+    fun undo() { if (peeking == null) edited { it.undo() } }
 
-    fun redo() = edited { it.redo() }
+    fun redo() { if (peeking == null) edited { it.redo() } }
 
     fun reset() = edited { it.reset() }
 
@@ -929,6 +1060,53 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun fade(t: Float) {
         blend = t
         if (!pictures) engine?.compare(t.toDouble())
+    }
+
+    /**
+     * The photo without control `id` while a finger holds it, crossfading in as Before does; null brings the edit back.
+     * Nothing is written and no step is made; a control already at rest says so awhile instead.
+     */
+    fun peek(id: String?) {
+        // Under a turn's snapshot the photo cannot be seen: a hold begun there shows nothing.
+        if (id != null && veiled) return
+        val mine = ++peeks
+        peeked?.cancel()
+        // Frame by frame, on the clock the screen draws by.
+        peeked = viewModelScope.launch(AndroidUiDispatcher.Main) {
+            if (id == null) {
+                if (blend > 0f) animate(blend, 0f, animationSpec = tween((DS.Motion.peekOutMs * blend).toInt(), easing = LinearEasing)) { v, _ -> without(v) }
+                // The reference made the photo before any edit again, whatever a hold left in flight.
+                if (!pictures) call { it.compareWithout(null) }
+                if (mine == peeks) {
+                    peeking = null
+                    if (pictures) before = null
+                }
+                return@launch
+            }
+            val shown = if (pictures) {
+                val p = call { it.renderWithout(SHARP.toUInt(), id) }
+                p?.image()?.also { before = it } != null
+            } else call { it.compareWithout(id) } == true
+            if (mine != peeks) return@launch
+            if (!shown) return@launch rested(id)
+            peeking = id
+            animate(0f, 1f, animationSpec = tween(DS.Motion.peekInMs, easing = LinearEasing)) { v, _ -> if (mine == peeks) without(v) }
+        }
+    }
+
+    /** One control's Before laid over the photo by `t`, the engine's crossfade or the pictures'. */
+    private fun without(t: Float) {
+        blend = t
+        if (!pictures) engine?.compare(t.toDouble())
+    }
+
+    /** A hold on control `id`, which already stands at rest: said awhile, nothing rendered. */
+    private fun rested(id: String) {
+        atRest = id
+        viewModelScope.launch {
+            delay(DS.DialStyle.atRestMs)
+            if (atRest == id) atRest = null
+        }
     }
 
     /** The photo split at `x`, in the surface's pixels, Before left of it, `after` of the photo back right of it; null whole. */
@@ -1011,6 +1189,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun home() {
         keepMeta()
         finale = null
+        returnTo = null
+        prepareAt = null
+        panelOpen = false
         step = Step.HOME
         // No first frame is coming once the editor is left: a tile asked from now waits for none.
         waiting = null

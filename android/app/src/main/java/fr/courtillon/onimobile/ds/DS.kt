@@ -175,6 +175,18 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** One control's Before: the photo without it in, back out, and the strike drawn through its value. */
+        const val peekInMs = 80
+        const val peekOutMs = 120
+        const val strikeMs = 160
+        /**
+         * SETTLE (chrome: folds, bands, a print turning) and REVEAL (the view fitting), as damping and stiffness; w1-06's
+         * `DS.Spring.SETTLE` and `REVEAL` once it lands.
+         */
+        const val settleDamping = Tokens.Motion.settleDamping
+        val settleStiffness = stiffness(Tokens.Motion.settleResponse)
+        const val revealDamping = Tokens.Motion.revealDamping
+        val revealStiffness = stiffness(Tokens.Motion.revealResponse)
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -242,6 +254,9 @@ object DS {
         val notchTick = phone(Studio.Sliders.ticks.second)
         val notchInk = Studio.Sliders.notchInk
         val labelGap = Space.xs
+        /** Held this long on a control's first line without moving, the photo shows without it; its knob's ghost there. */
+        const val holdMs = 350L
+        const val ghost = 0.4f
     }
 
     object SectionStyle {
@@ -499,16 +514,14 @@ object DS {
         /** The log's privacy line under its key. */
         val privacy = 11.sp
         const val detailsLines = 6
-        const val detailsDamping = 1f
-        const val detailsStiffness = 500f
         const val countMs = 500
         const val fadeMs = 160
     }
 
     /**
      * Rotate and Mirror moving the photo: a snapshot turned and flipped over the stage's ground, handed back to the
-     * engine's frame once it lays the new geometry. The springs are SETTLE and REVEAL, the fade HANDOVER (w1-06's
-     * `DS.Spring.SETTLE`, `REVEAL` and `HANDOVER` once it lands).
+     * engine's frame once it lays the new geometry, on `Motion`'s SETTLE and REVEAL; the fade is HANDOVER (w1-06's
+     * `DS.Spring.HANDOVER` once it lands).
      */
     object TurnStyle {
         /** The print edge-on darkens this much, and its eye's distance in multiples of the density. */
@@ -517,10 +530,6 @@ object DS {
         /** A frame later than this past the settle is logged; past `giveUpMs` the overlay fades without it. */
         const val lateMs = 600L
         const val giveUpMs = 3000L
-        const val damping = Tokens.Motion.settleDamping
-        val stiffness = stiffness(Tokens.Motion.settleResponse)
-        const val fitDamping = Tokens.Motion.revealDamping
-        val fitStiffness = stiffness(Tokens.Motion.revealResponse)
         const val handoverMs = 160
         /** A quarter turn and a flip, in degrees. */
         const val quarter = 90f
@@ -666,6 +675,9 @@ object DS {
         val sheetSide = 380.dp
         /** The bar as a rail down the photo's left on a phone on its side. */
         val railGap = Space.m
+        /** How long a hold on a control at rest says so, and its tag's gap above the readout. */
+        const val atRestMs = 1000L
+        val peekGap = 6.dp
     }
 
     /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */
@@ -691,9 +703,6 @@ object DS {
         /** The hero's lower part shaded so its words read over any photo. */
         val shade = Color(0xE6000000)
         const val shadeFrom = 0.45f
-        /** The empty Home's "no scans" answer folding on the SETTLE spring (w1-06's `DS.Spring.SETTLE` once it lands). */
-        const val foldDamping = Tokens.Motion.settleDamping
-        val foldStiffness = stiffness(Tokens.Motion.settleResponse)
     }
 
     /**
@@ -712,6 +721,46 @@ object DS {
         const val seamPx = 1f
         val seamInk = Color(0xCCFFFFFF)
         val seamShade = Color(0x59000000)
+    }
+
+    /**
+     * The film base's loupe: a disc lifted over the pressing finger, the photo `magnify` times as shown under a
+     * crosshair whose gap is the disc read, the bare film's colour in a swatch on its rim at `swatchAngle` (clockwise from noon).
+     */
+    object LoupeStyle {
+        val diameter = 96.dp
+        val lift = 72.dp
+        val margin = 8.dp
+        const val magnify = 4f
+        val arm = 12.dp
+        val gap = 4.dp
+        val rim = 2.dp
+        val dash = 6.dp
+        val dashGap = 4.dp
+        val swatch = 24.dp
+        const val swatchAngle = 135f
+        /** The caption's distance from the disc's edge. */
+        val captionGap = 8.dp
+        const val inMs = 120
+        const val outMs = 160
+        const val startScale = 0.9f
+        /** The crosshair a pixel of white at 70 % on a pixel of black at 40 % either side of it. */
+        const val crossPx = 1f
+        val crossInk = Color(0xB3FFFFFF)
+        val haloInk = Color(0x66000000)
+        val rimInk = Color(0x4DFFFFFF)
+        val swatchRing = Color(0x33FFFFFF)
+        val captionInk = Color(0xB3FFFFFF)
+        /** The caption's halo, so a white word reads over a pale film. */
+        val captionHalo = Color(0x99000000)
+        val captionBlur = 4f
+    }
+
+    /** A panel's idle control: its reason's gap under it, the key to Prepare's chevron and its touch height. */
+    object PanelStyle {
+        val reasonGap = 6.dp
+        val chevron = 16.dp
+        val reasonKey = 40.dp
     }
 
     object TagStyle {

@@ -67,17 +67,23 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.PrepareStep
 import uniffi.oni_mobile_ffi.Window
 import kotlin.math.abs
 import kotlin.math.min
 
-/** Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field. */
+/**
+ * Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field;
+ * `flatOpen`, opened on the flat-field, as an idle control's way to Prepare asks.
+ */
 @Composable
-fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
+fun FilmStep(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = m.prepareAt == PrepareStep.FLAT_FIELD) {
     val roll = m.roll ?: return
+    val list = rememberLazyListState()
+    LaunchedEffect(flatOpen) { if (flatOpen) list.animateScrollToItem(FLAT_ITEM) }
     Column(Modifier.fillMaxSize().safeVertical()) {
         StepTitle(stringResource(R.string.prepare_title), 1)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
             item {
                 Section(stringResource(R.string.film_type), separated = false) {
                     val films = listOf(Film.COLOUR, Film.MONOCHROME)
@@ -104,6 +110,9 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
         }
     }
 }
+
+/** The flat-field's place in the film step's list, after the film type and the stock. */
+private const val FLAT_ITEM = 2
 
 /** A step's title and where it stands among Prepare's two. */
 @Composable

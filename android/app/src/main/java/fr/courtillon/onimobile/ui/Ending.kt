@@ -84,7 +84,7 @@ import kotlin.math.roundToInt
  * words and the timings folded under Details, then the one next step; Close at the head, the choices one key away.
  */
 @Composable
-internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, again: () -> Unit, closed: () -> Unit) {
+internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean, again: () -> Unit, closed: () -> Unit) {
     val st = DS.ExportStyle
     BoxWithConstraints(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset)) {
         val small = side || maxWidth < st.figureFits
@@ -94,7 +94,7 @@ internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, again: () -> Un
                 Label(head(m, e), Modifier.weight(1f).padding(top = DS.Space.xs), role = TextRole.HEADING, wrap = true)
                 Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
             }
-            if (e.asked.size > 1 && e.written.isNotEmpty()) Figure(e, small, Modifier.padding(top = DS.Space.s))
+            if (e.asked.size > 1 && e.written.isNotEmpty()) Figure(e, landed, small, Modifier.padding(top = DS.Space.s))
             Line(e, Modifier.padding(top = DS.Space.xs))
             Row(Modifier.fillMaxWidth().padding(top = DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
                 Chip(m, e.folder)
@@ -135,10 +135,10 @@ private fun head(m: RollModel, e: Ending): String {
 
 /**
  * The photos kept, in the title face: counted up once as a whole export lands, or faded in, no celebration, with what
- * was asked after it when some are missing.
+ * was asked after it when some are missing; at rest when the ending was told before it was laid (`landed` false).
  */
 @Composable
-private fun Figure(e: Ending, small: Boolean, modifier: Modifier) {
+private fun Figure(e: Ending, landed: Boolean, small: Boolean, modifier: Modifier) {
     val st = DS.ExportStyle
     val n = e.written.size
     val face = TextStyle(
@@ -151,9 +151,9 @@ private fun Figure(e: Ending, small: Boolean, modifier: Modifier) {
         fontFeatureSettings = "tnum",
     )
     val still = reducedMotion()
-    val counted = e.how == How.DONE && !still
+    val counted = landed && e.how == How.DONE && !still
     val shown = remember(e) { Animatable(if (counted) 0f else n.toFloat()) }
-    val seen = remember(e) { Animatable(if (e.how == How.DONE || still) 1f else 0f) }
+    val seen = remember(e) { Animatable(if (!landed || e.how == How.DONE || still) 1f else 0f) }
     LaunchedEffect(e) {
         if (counted) shown.animateTo(n.toFloat(), tween(st.countMs, easing = FastOutSlowInEasing))
         else seen.animateTo(1f, tween(st.fadeMs))
@@ -244,7 +244,7 @@ private fun openFolder(context: Context, folder: String): Boolean {
 @Composable
 private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
     val st = DS.ExportStyle
-    val turn by animateFloatAsState(if (open) 180f else 0f, spring(st.detailsDamping, st.detailsStiffness), label = "chevron")
+    val turn by animateFloatAsState(if (open) 180f else 0f, spring(DS.Motion.settleDamping, DS.Motion.settleStiffness), label = "chevron")
     val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
     Row(
         modifier
@@ -270,7 +270,7 @@ private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
 internal fun Details(e: Ending, open: Boolean, readOnly: Boolean) {
     val st = DS.ExportStyle
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().animateContentSize(spring(st.detailsDamping, st.detailsStiffness)), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+    Column(Modifier.fillMaxWidth().animateContentSize(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
         if (!open) return@Column
         val failed = e.how == How.FAILED
         val reason = e.reason
