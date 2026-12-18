@@ -1473,6 +1473,14 @@ class ScreensLandscapeFontScaleTest {
         val m = model(paparazzi.context, step = Step.WINDOW)
         paparazzi.snapshot("prepare_2_window_landscape_fontscale") { Screen { WindowStep(m) } }
     }
+
+    @Test
+    fun exportSkipped() {
+        val m = model(paparazzi.context)
+        m.marks = exportedMarks(unwritten = setOf(12))
+        m.ending = skippedRoll()
+        paparazzi.snapshot("export_3g_skipped_landscape_fontscale") { Screen { EditorScreen(m, export = true) } }
+    }
 }
 
 /** The film beside both steps lies in the same place to the pixel: the step changes only the column. */

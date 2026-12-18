@@ -51,7 +51,7 @@ interface over it (UniFFI).
   does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one sheet says it, and "Rouleau
-  développé" ends a whole roll's export.
+  exporté" ends a whole roll's export.
 - **Owner's calls, 2026-12-17**: a folder holding several rolls opens the system's picker inside it, no in-app list; a
   roll card to share comes later; a switch that is on is neutral grey, never the accent; a cold launch lands on the
   last photo of the last roll, and Back leads to Home.
