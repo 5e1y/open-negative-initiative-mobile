@@ -149,7 +149,8 @@ internal fun ExportSheet(m: RollModel, modifier: Modifier, resting: Resting?, pi
 internal fun ExportPane(m: RollModel, modifier: Modifier, closed: () -> Unit) {
     val parts = exportParts(m, true, closed)
     Column(modifier) {
-        Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).gutters()) { Stack { parts.body() } }
+        // The keys stay at the island's foot in every phase, as the done phase lays them.
+        Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).gutters()) { Stack { parts.body() } }
         Box(Modifier.fillMaxWidth().gutters().padding(top = DS.Rhythm.keyFoot, bottom = DS.Rhythm.keyFoot)) { parts.foot() }
     }
 }
