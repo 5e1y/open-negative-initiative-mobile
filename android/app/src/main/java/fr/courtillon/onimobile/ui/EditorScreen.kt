@@ -196,6 +196,8 @@ internal fun EditorScreen(
                 Box(Modifier.fillMaxSize().drawBehind { m.displayed?.let { hairline(it, line.value) } })
                 // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it. Over the
                 // bare ground Handoff lays before a first frame, so a restored photo stands on its own tile.
+                // The strip's scrub under the develop-in, which takes over with the same preview once the roll rests.
+                Scrub(m, Modifier.zIndex(1f), staged.stage)
                 DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key), staged.stage)
                 // Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage.
                 val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
@@ -625,6 +627,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         val flight = LocalFlight.current
         val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
+        Scrub(m, Modifier.zIndex(1f))
         DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
         // The photo's own preview (a RAW's embedded JPEG), else its tile, drawn until its picture comes, then faded under.
         val awaited = m.waiting?.let { m.preview(it) ?: m.tiles[it] }

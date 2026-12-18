@@ -264,6 +264,8 @@ object DS {
         const val screenInMs = 210
         /** Every fade while the system's animations are off. */
         const val crossfadeMs = 90
+        /** One preview giving way to the next as the strip scrubs the stage: quick, a cut while animations are off. */
+        const val scrubMs = 120
         /** A screen at the end of a back swipe, before it is let go (Material's predictive Back). */
         const val backScale = 0.9f
         /** The indeterminate progress's one pass, linear: the only loop. */
