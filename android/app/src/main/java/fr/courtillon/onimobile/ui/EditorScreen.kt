@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -132,7 +133,7 @@ import fr.courtillon.onimobile.roll.controlOf
 import uniffi.oni_mobile_ffi.Control
 
 /**
- * The editor (direction §3): bar, stage, strip, parameters top to bottom; on its side, stage, strip, then a column of
+ * The editor (direction §3): bar, stage, parameters, strip top to bottom; on its side, stage, strip, then a column of
  * bar and parameters. The photo takes no edit; not `shown`, it lies still under Home.
  */
 @Composable
@@ -209,11 +210,11 @@ internal fun EditorScreen(
         val bar = @Composable {
             Box(faded) { EditorBar(m, exporting || entering != null || choosing != null, { val was = menuing; others(); menuing = !was }, exportTapped) }
         }
-        // On its side a notice keeps to the column, off the photo; upright it lies at the screen's foot.
+        // On its side a notice keeps to the column, off the photo; upright it stands above the tools.
         val parameters = @Composable { size: ToolsSize ->
             Tools(m, tools, size, asks, faded.then(if (shown && side) Modifier.noticeLane() else Modifier))
         }
-        // What lies over the parameters: Export's sheet, a figure's entry or the menu, a tap above them closing them.
+        // What lies over the parameters and the strip: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp ->
             Sheets(m, top, side, shown, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
             ToolSheets(m, top, side, shown, choosing, baseWhy, blockMenu, { choosing = null }, { baseWhy = false }, { blockMenu = null })
@@ -242,11 +243,16 @@ internal fun EditorScreen(
             val stage = stageHeight(tall, size.total)
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
-                // Above the strip, so the base's loupe near the photo's foot is seen whole.
+                // Above the tools, so the base's loupe near the photo's foot is seen whole.
                 Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f).then(behind).laid("stage"), staged)
-                Box(faded.laid("strip")) { Strip(m, vertical = false) }
                 Spacer(Modifier.weight(1f))
-                parameters(size)
+                // The tools, then the strip at the foot: notices stand above both, the strip clear of the gesture bar.
+                Column(if (shown) Modifier.noticeFloor() else Modifier) {
+                    parameters(size)
+                    Box(faded.windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)).laid("strip")) {
+                        Strip(m, vertical = false)
+                    }
+                }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage) }

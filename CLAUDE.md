@@ -16,10 +16,10 @@ interface over it (UniFFI).
   Settings, Details, De-dust, projects and contact sheets.
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Before, Undo, Redo and More, then Export), the photo centred on a stage that depends on the
-  window alone, the roll's strip under it, then the tools: three fixed bands that never move. The parameters are two
-  tiers: categories under an effects carousel; one effect open at a time in a fixed zone (owner's call, 2026-12-18).
-  The zone holds the open effect's slider, tabs, stepper or switch; the carousel its category's effects as keycap
-  tiles, the open one ringed; the rail the engine's blocks, its long press resting a block. On its side the photo at
+  window alone, then the tools, then the roll's strip at the screen's foot (owner's call, 2026-12-18), nothing of it
+  ever moving. The parameters are one row of bare icons run like the strip: the centred one is the open one, its
+  slider, tabs, stepper or switch shown in a fixed zone just above the row, its section named over the zone (owner's
+  call, 2026-12-18); a long press on an icon offers its block's menu. On its side the photo at
   the left, the strip a column beside it, then one column of about 360 dp holding the bar (Export a round key) and the
   tools at its foot, nothing over the photo. A tap on a value opens a small sheet to type it or step it with − and +;
   a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
