@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.fitted
 import android.graphics.Bitmap
@@ -9,10 +8,6 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.PixelCopy
 import android.view.SurfaceView
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -36,12 +31,15 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.settleOn
+import fr.courtillon.onimobile.ds.easeTo
+import fr.courtillon.onimobile.ds.Curve
 import fr.courtillon.onimobile.ds.HandoffStyle
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Taken
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import uniffi.oni_mobile_ffi.Bounds
 import uniffi.oni_mobile_ffi.Displayed
@@ -194,18 +192,17 @@ private fun HeldStill(m: RollModel, h: Still, staged: Staged, held: Float?) {
     val reduced = reducedMotion()
     // A still taken fitted glides; one zoomed, or a tile laid where the photo lies, stays and gives way in place.
     val glides = h.from?.zoomed == false && !reduced
-    val share = remember { Animatable(held ?: if (glides) 0f else 1f) }
-    val fade = remember { Animatable(1f) }
+    val share = remember { motionShare(held ?: if (glides) 0f else 1f) }
+    val fade = remember { motionShare(1f) }
     var glided by remember { mutableStateOf(!glides) }
     if (held == null) {
         LaunchedEffect(Unit) {
-            if (glides) share.animateTo(1f, Motion.sheet(0.001f))
+            if (glides) share.settleOn(1f, reduced)
             glided = true
         }
         LaunchedEffect(Unit) {
             handBack(snapshotFlow { ready(glided, m.handoff?.size, m.presented) }, h.since) { SystemClock.uptimeMillis() }
-            if (reduced) withContext(Motion.Driven) { fade.animateTo(0f, tween(DS.Motion.fadeOutMs, easing = LinearEasing)) }
-            else fade.animateTo(0f, tween(HandoffStyle.handoverMs, easing = LinearOutSlowInEasing))
+            fade.easeTo(0f, HandoffStyle.handoverMs, reduced, Curve.DECELERATE)
             if (m.handoff?.since == h.since) m.handoff = null
         }
     }

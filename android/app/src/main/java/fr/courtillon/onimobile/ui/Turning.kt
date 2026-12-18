@@ -5,10 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -35,6 +31,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.Share
+import fr.courtillon.onimobile.ds.settleOn
+import fr.courtillon.onimobile.ds.easeTo
+import fr.courtillon.onimobile.ds.Curve
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.ground
@@ -74,9 +75,9 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     var print by mutableStateOf<Print?>(null)
         private set
     /** The print's turn and its flip, in degrees; the Rotate glyph may turn with `angleZ`. */
-    val angleZ = Animatable(0f)
-    val angleY = Animatable(0f)
-    val shown = Animatable(1f)
+    val angleZ = motionShare(0f)
+    val angleY = motionShare(0f)
+    val shown = motionShare(1f)
 
     /** Taps not yet sent, Rotate true and Mirror false, and the springs moving. */
     private val taps = mutableStateListOf<Boolean>()
@@ -183,7 +184,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
                     break
                 }
                 watch.cancel()
-                shown.animateTo(0f, tween(DS.TurnStyle.handoverMs, easing = LinearOutSlowInEasing))
+                shown.easeTo(0f, DS.TurnStyle.handoverMs, still, Curve.DECELERATE)
             }
         } finally {
             print = null
@@ -196,11 +197,11 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     }
 
     /** `a` sprung to `to` on SETTLE, keeping its speed; counted while it moves, `each` told every frame. */
-    private fun CoroutineScope.move(a: Animatable<Float, *>, to: Float, each: (Float) -> Unit) {
+    private fun CoroutineScope.move(a: Share, to: Float, each: (Float) -> Unit) {
         moving++
         launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                a.animateTo(to, spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) { each(value) }
+                a.settleOn(to, still, each)
             } finally {
                 moving--
             }
@@ -225,8 +226,8 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
         val stage = d.stage.rect()
         val cx = ((stage.center.x - photo.left) / photo.width).toDouble()
         val cy = ((stage.center.y - photo.top) / photo.height).toDouble()
-        Animatable(0f).animateTo(1f, spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) {
-            val t = value.toDouble()
+        motionShare(0f).settleOn(1f, still) { v ->
+            val t = v.toDouble()
             m.view(d.scale + (d.fit - d.scale) * t, cx + (0.5 - cx) * t, cy + (0.5 - cy) * t)
         }
         m.fitView()

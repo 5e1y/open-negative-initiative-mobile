@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.layout
@@ -26,6 +23,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.paced
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
@@ -70,7 +68,7 @@ internal fun IdleNote(m: RollModel, idle: Idle, back: String, modifier: Modifier
 private fun PrepareKey(enabled: Boolean, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.control else Color.Transparent, tween(DS.Motion.fadeInMs.toInt()), label = "veil")
+    val veil by paced(if (enabled && pressed) 1f else 0f, DS.Motion.fadeInMs)
     Row(
         Modifier
             // Laid as one caption line beside the reason's first, its touch the key's whole height round it.
@@ -81,7 +79,7 @@ private fun PrepareKey(enabled: Boolean, clicked: () -> Unit) {
             }
             .height(DS.PanelStyle.reasonKey)
             .clip(RoundedCornerShape(DS.Corner.tile))
-            .background(veil)
+            .background(DS.Colour.control.copy(alpha = DS.Colour.control.alpha * veil))
             .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
             .padding(horizontal = DS.Space.xs),
         verticalAlignment = Alignment.CenterVertically,

@@ -1,9 +1,7 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
@@ -23,7 +21,7 @@ object RollStyle {
     val sleeveDash = 6.dp
     val sleeveGap = 4.dp
     /** A roll back in reach lights up again; its disc and its reason leave faster. */
-    val heal = tween<Float>(320, easing = FastOutSlowInEasing)
+    const val healMs = 320
     const val markMs = 160
 
     /** The sheet a ghost's tap raises, capped and centred on a phone on its side. */
@@ -48,7 +46,8 @@ object RollStyle {
     val menuRoom = DS.Space.m
     const val menuFrom = 0.92f
     const val menuTo = 0.96f
-    val pop = spring<Float>(0.75f, 600f)
+    const val popDamping = 0.75f
+    const val popStiffness = 600f
     val row = DS.Touch.target
     val rowRadius = 16.dp
     val rowPressed = Color(0x14FFFFFF)

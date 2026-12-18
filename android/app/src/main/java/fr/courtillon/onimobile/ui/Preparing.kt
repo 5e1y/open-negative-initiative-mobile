@@ -1,9 +1,6 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -36,7 +33,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -72,6 +68,9 @@ import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Motion
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.runTo
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.crossfade
@@ -126,7 +125,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val latest = m.measured.lastOrNull()
     // The finale's one clock: the marks fade, the positives come in, then the editor takes over.
     val reduced = reducedMotion()
-    val clock = remember(finale) { Animatable(0f) }
+    val clock = remember(finale) { motionShare(0f) }
     // With animations off the clock runs on the one crossfade instead.
     val quick = remember(finale) { mutableFloatStateOf(0f) }
     val t: () -> Float = { at ?: if (reduced) quick.floatValue else clock.value }
@@ -138,13 +137,13 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             // Animations off: the positives come in on the one crossfade, and the editor takes over right after.
             crossfade(0f, end) { quick.floatValue = it }
             m.ready()
-        } else withContext(RealTime) {
+        } else withContext(Motion.Driven) {
             // Real time whatever the system's animator scale, which would end it at once: the hand-over waits on it.
             launch {
                 snapshotFlow { clock.value >= Timeline.readyAt() }.first { it }
                 m.ready()
             }
-            clock.animateTo(end, tween(end.roundToInt(), easing = LinearEasing))
+            clock.runTo(end, end.roundToInt(), linear = true)
         }
         if (!finale.held) m.handOver()
     }
@@ -321,11 +320,6 @@ private fun prepTime(context: android.content.Context, e: Estimate, measured: In
     val text = context.getString(R.string.prep_eta, value)
     val at = text.indexOf(value)
     return Said(text, if (at < 0) IntRange.EMPTY else at until at + value.length)
-}
-
-/** The finale's clock in real time: a system animator scale of 0 would end it at its first frame. */
-private object RealTime : MotionDurationScale {
-    override val scaleFactor = 1f
 }
 
 /** The progress's words once ready: Ready, or how many photos a run ended early had measured. */

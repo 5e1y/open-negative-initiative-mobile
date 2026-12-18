@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +33,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.reducedMotion
@@ -119,10 +118,10 @@ internal fun BaseLoupe(m: RollModel, image: () -> Rect? = { null }) {
     val l = m.loupe ?: return
     val st = DS.LoupeStyle
     val reduced = reducedMotion()
-    val appear = remember(l.press) { Animatable(if (l.press == laid) 1f else 0f) }
-    val leave = remember(l.press) { Animatable(0f) }
-    LaunchedEffect(l.press) { appear.animateTo(1f, tween(st.inMs, easing = FastOutSlowInEasing)) }
-    LaunchedEffect(l.press, l.leaving) { if (l.leaving) leave.animateTo(1f, tween(st.outMs, easing = FastOutSlowInEasing)) }
+    val appear = remember(l.press) { motionShare(if (l.press == laid) 1f else 0f) }
+    val leave = remember(l.press) { motionShare(0f) }
+    LaunchedEffect(l.press) { appear.easeTo(1f, st.inMs, reduced) }
+    LaunchedEffect(l.press, l.leaving) { if (l.leaving) leave.easeTo(1f, st.outMs, reduced) }
     val measurer = rememberTextMeasurer()
     val words = stringResource(R.string.base_uneven)
     val style = textStyle(TextRole.CAPTION).copy(color = st.captionInk, shadow = Shadow(st.captionHalo, Offset.Zero, st.captionBlur))

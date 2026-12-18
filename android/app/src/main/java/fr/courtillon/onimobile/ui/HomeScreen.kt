@@ -4,14 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -108,6 +100,9 @@ import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Corners
 import fr.courtillon.onimobile.ds.CoverLook
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.animatePress
+import fr.courtillon.onimobile.ds.animateChrome
+import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.Dock
 import fr.courtillon.onimobile.ds.Flight
 import fr.courtillon.onimobile.ds.Icon
@@ -614,7 +609,7 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
     val mine = p.wait?.opening?.path == path
     val lifted = p.hold.menu == path
     val depth by pressDepth((down || mine) && !lifted)
-    val lift by animateFloatAsState(if (lifted) 1f else 0f, RollStyle.grab, label = "lift")
+    val lift by animatePress(lifted)
     val flight = LocalFlight.current
     val context = LocalContext.current
     val rows = rollRows(m, path, gone != null, p.acts)
@@ -680,16 +675,12 @@ private fun NoScans(told: Boolean) {
     var open by rememberSaveable { mutableStateOf(told) }
     val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val turn by animateFloatAsState(if (open) 90f else 0f, spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness), label = "fold")
+        val turn by animateChrome(if (open) 90f else 0f)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextKey(stringResource(R.string.empty_no_scans), Modifier.semantics { stateDescription = state }) { open = !open }
             Icon(Icons.chevronRight, Modifier.size(DS.Touch.chevron).rotate(turn).clearAndSetSemantics {})
         }
-        AnimatedVisibility(
-            open,
-            enter = expandVertically(spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
-            exit = shrinkVertically(spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) + fadeOut(tween(DS.Motion.fadeOutMs)),
-        ) {
+        Fold(open) {
             Label(stringResource(R.string.empty_no_scans_how), tone = Tone.INK2, centred = true, wrap = true)
         }
     }

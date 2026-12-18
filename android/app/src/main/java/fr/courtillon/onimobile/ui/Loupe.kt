@@ -2,13 +2,13 @@ package fr.courtillon.onimobile.ui
 
 import fr.courtillon.onimobile.ds.coast
 import fr.courtillon.onimobile.ds.Motion
+import fr.courtillon.onimobile.ds.zoom
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector3D
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -149,7 +149,7 @@ internal class Loupe(
             AnimationVector3D(ln(to.scale ?: laid.fit).toFloat(), to.cx.toFloat(), to.cy.toFloat()),
             // A pan of the photo moves the point at the stage's centre the other way.
             AnimationVector3D(0f, -velocity.x / width, -velocity.y / height),
-            spring(
+            Motion.zoom(
                 ZoomStyle.revealDamping,
                 ZoomStyle.revealStiffness,
                 AnimationVector3D(ZoomStyle.restScale, ZoomStyle.restPixels / width, ZoomStyle.restPixels / height),
