@@ -624,6 +624,8 @@ object DS {
         val height = Touch.target
         val radius = Corner.well
         val padding = Rhythm.rowText
+        /** The entry's field at its narrowest beside − and +; a narrower pane stacks it over them. */
+        val entryMin = 140.dp
     }
 
     /** A passing fact on the chrome's edge: a pill that floats in, stays its life and leaves, or is swiped away. */
