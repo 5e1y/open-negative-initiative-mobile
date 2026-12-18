@@ -4,6 +4,13 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -43,7 +50,7 @@ import androidx.compose.ui.unit.Dp
 
 /** A bottom sheet docked at the foot, its place's width, under a scrim from `top`, risen in, a pane named `title`; a tap
  *  outside or Back, its swipe followed, says `dismissed`. `whole`, it takes all the height under `top`, replacing what lies there.
- *  A `pane` docks it that wide against the end edge; the scrim leaves the window rect `clear` gives uncovered. */
+ *  A `pane` docks it that wide against the end edge, under the end cutout; the scrim leaves the window rect `clear` gives uncovered. */
 @Composable
 fun Overlay(
     shown: Boolean,
@@ -58,6 +65,7 @@ fun Overlay(
     content: @Composable () -> Unit,
 ) {
     val s = DS.SheetStyle
+    val edge = RoundedCornerShape(topStart = s.radius, topEnd = s.radius)
     val close by rememberUpdatedState(dismissed)
     val veil by band(shown)
     // The back swipe's share, followed on CHROME so a cancelled one settles back rather than jumps.
@@ -108,7 +116,14 @@ fun Overlay(
                             // A touch on the card is the card's, never the scrim's.
                             .pointerInput(Unit) { detectTapGestures { } },
                         propagateMinConstraints = true,
-                    ) { content() }
+                    ) {
+                        if (pane == null) content() else Box(
+                            // Docked at the end, its fill runs under the cutout to the window's edge, its content clear of it.
+                            Modifier.drawBehind { drawOutline(edge.createOutline(size, layoutDirection, this), DS.Colour.surface) }
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
+                            propagateMinConstraints = true,
+                        ) { content() }
+                    }
                 }
             }
         }

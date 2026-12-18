@@ -252,8 +252,9 @@ internal fun EditorScreen(
                     Strip(m, vertical = true, Modifier.fillMaxHeight())
                 }
             }
-            // The sheets dock in the side pane; their scrim leaves the stage uncovered.
-            Box(Modifier.fillMaxSize().safeVertical()) { sheets(DS.Space.none, DS.Space.none, sidePaneOf(this@BoxWithConstraints.maxWidth, this@BoxWithConstraints.maxHeight)) { stageAt } }
+            // The sheets dock in the side pane, from the stage's end at most; their scrim leaves the stage uncovered.
+            val pane = sidePaneOf(maxWidth, maxHeight, ends.calculateEndPadding(direction) + across + DS.StripStyle.column)
+            Box(Modifier.fillMaxSize().safeVertical()) { sheets(DS.Space.none, DS.Space.none, pane) { stageAt } }
         } else {
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
@@ -367,14 +368,17 @@ private fun Sheets(
         ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
     Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, pane = pane, clear = clear) {
-        typed.value?.let { Entry(m, it, entered) }
+        typed.value?.let { Entry(m, it, entered, stacked = pane != null) }
     }
-    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, turning, menued) }
+    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live, pane = pane, clear = clear) {
+        // In the side pane, the menu stands its margin from the pane's sides and foot.
+        Box(if (pane != null) Modifier.padding(DS.EditorStyle.menuMargin) else Modifier, propagateMinConstraints = true) { EditorMenu(m, turning, menued) }
+    }
 }
 
 /** A slider's figure typed (direction §4.9 c): − and + one shown step each, Appliquer sets what was typed. */
 @Composable
-private fun Entry(m: RollModel, c: Control.Slider, closed: () -> Unit) {
+private fun Entry(m: RollModel, c: Control.Slider, closed: () -> Unit, stacked: Boolean = false) {
     val shown = c.readout.value
     var typed by remember(c.id) { mutableStateOf(shown) }
     // A step from − or + lands as the engine reads it back.
@@ -396,6 +400,7 @@ private fun Entry(m: RollModel, c: Control.Slider, closed: () -> Unit) {
         SheetKind.DOCKED,
         // The lean holds while the figure is the engine's; a typed one waits for Apply to be read.
         lean = c.readout.lean.takeIf { typed == shown },
+        stacked = stacked,
     )
 }
 

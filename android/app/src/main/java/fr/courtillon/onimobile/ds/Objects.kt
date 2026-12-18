@@ -57,7 +57,21 @@ fun ProgressLine(words: String, fraction: Float?, modifier: Modifier = Modifier,
  * round it names the parameter and holds "Appliquer" at its foot.
  */
 @Composable
-fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: () -> Unit, modifier: Modifier = Modifier, applied: () -> Unit = {}, lean: String? = null) {
+fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: () -> Unit, modifier: Modifier = Modifier, applied: () -> Unit = {}, lean: String? = null, stacked: Boolean = false) {
+    // In a narrow pane the lean and the figure take the whole width, − and + under them at its ends.
+    if (stacked) return Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        lean?.let { Label(it, tone = Tone.INK2) }
+        TextField(
+            value, "", Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onDone = { applied() }),
+            edited = edited,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Button("", icon = Icons.minus, help = stringResource(R.string.entry_less), size = ButtonSize.SMALL, clicked = less)
+            Button("", icon = Icons.plus, help = stringResource(R.string.entry_more), size = ButtonSize.SMALL, clicked = more)
+        }
+    }
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
@@ -90,6 +104,7 @@ fun EntrySheet(
     modifier: Modifier = Modifier,
     kind: SheetKind = SheetKind.FLOATING,
     lean: String? = null,
+    stacked: Boolean = false,
 ) {
     Sheet(
         name,
@@ -98,5 +113,5 @@ fun EntrySheet(
         closed = closed,
         pinned = true,
         foot = { Button(stringResource(R.string.entry_apply), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, clicked = applied) },
-    ) { EntryRow(value, edited, less, more, applied = applied, lean = lean) }
+    ) { EntryRow(value, edited, less, more, applied = applied, lean = lean, stacked = stacked) }
 }
