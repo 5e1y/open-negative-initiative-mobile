@@ -194,8 +194,9 @@ internal fun EditorScreen(
         val e = DS.EditorStyle
         val side = sideBySide(maxWidth, maxHeight)
         val staged = remember { Staged() }
-        // The engine's one surface under the whole editor: the bands tell it what of it the chrome covers.
-        Box(Modifier.fillMaxSize().safeVertical().onGloballyPositioned { staged.box(it) }) {
+        // The engine's one surface under the whole window, bars included: zoomed, the photo runs under the chrome's clear
+        // grounds; the bands tell it what the chrome covers, so at fit it stays in the stage.
+        Box(Modifier.fillMaxSize().onGloballyPositioned { staged.box(it) }) {
             if (!m.pictures) {
                 Live(m, staged, glass, turning)
                 // A dark frame keeps its edge: a line just outside the print, while it holds still.
@@ -269,7 +270,7 @@ internal fun EditorScreen(
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
                     }
                     CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
-                        .background(DS.Colour.ground).onGloballyPositioned { rowAt = it.boundsInWindow() }
+                        .onGloballyPositioned { rowAt = it.boundsInWindow() }
                         .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none)) }
                 }
                 SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.padding(start = e.tierAir).width(across).fillMaxHeight().tierRule(side = true)
@@ -291,14 +292,15 @@ internal fun EditorScreen(
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
             val size = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale)
             // No strip (owner, 2026-12-18): what it took goes to the photo, its rule held in air on both sides.
-            val stage = stageHeight(tall, size.total, fontScale)
+            val stage = stageHeight(tall, size.total - size.foot, fontScale)
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.
                 Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged)
                 // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
                 // Each tier ruled off from the one above, edge to edge, in air (owner, 2026-12-18).
-                Column((if (shown) Modifier.noticeFloor() else Modifier).windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom))) {
+                // Its foot a token off the safe area's (owner, 2026-12-18: no dead band under the row).
+                Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) {
                     Box(Modifier.fillMaxWidth().height(e.tierAir * 2).gridChrome(gridFlight).tierRule(side = false, middle = true))
                     parameters(size)
                 }

@@ -1056,6 +1056,8 @@ object DS {
         val tierRule = Colour.hairline
         /** The air each side of a tier's rule, so it never touches the photo or the controls (owner, 2026-12-18). */
         val tierAir = Space.sm
+        /** The tools' foot off the safe area's bottom, upright: no dead band under the row (owner, 2026-12-18). */
+        val toolsFoot = Space.xs
         /** The photo paged at fit: the gap between two passing, a third to commit, a fling's speed, the ends' rubber. */
         val pageGap = Space.l
         const val pageCommit = 0.33f

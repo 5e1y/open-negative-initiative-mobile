@@ -430,8 +430,9 @@ class MainActivity : ComponentActivity() {
             // swipe; the editor's photo is scrubbed toward its pile, and once let go flies onto it.
             val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW)
             val editing = roll.live && roll.step == Step.EDITOR
+            // A restored editor's Back goes to its grid too (cold launch, before the engine stands behind it); its grid's stops the open.
             BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack && !editing)) {
-                if (!roll.live) roll.abandon() else flight.back(roll)
+                if (!roll.live && roll.step == Step.EDITOR && !roll.grid) roll.grid = true else if (!roll.live) roll.abandon() else flight.back(roll)
             }
             // The editor's Back goes to the roll's grid (RollScene's GridBack shrinks its photo home, swipe or press), the grid's Home.
             BackHandler(editing) { if (roll.grid) flight.gridBack(roll) else roll.grid = true }
