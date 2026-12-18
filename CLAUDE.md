@@ -49,6 +49,9 @@ interface over it (UniFFI).
   no inversion, no tile, no grey shape, the bare canvas until it is read. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
   does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
+  While a finger scrubs the strip (owner's list, 2026-12-18) the stage shows the preview of each frame passing the
+  gate, live, crossfaded 120 ms (a cut under reduced motion); only the frame the roll rests on is opened (settings,
+  RAW, render). The photo last asked owns the selection: an earlier open ending late never moves the strip or stage.
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one sheet says it, and "Rouleau
   exporté" ends a whole roll's export.

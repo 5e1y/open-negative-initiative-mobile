@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -256,8 +257,9 @@ private class Shapes(aspects: List<Float>) {
 internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifier) {
     val roll = m.roll ?: return
     val s = DS.StripStyle
-    // A restored roll has no photo open yet: its gate stands on the one awaited.
-    val open = m.unmeasured ?: m.photo?.index?.toInt() ?: m.waiting?.takeIf { it >= 0 }
+    // The photo last asked holds the gate while it opens, so an earlier open ending late never takes it back; a
+    // restored roll has no photo open yet: its gate stands on the one awaited.
+    val open = m.unmeasured ?: m.askedPhoto ?: m.photo?.index?.toInt() ?: m.waiting?.takeIf { it >= 0 }
     val opened by rememberUpdatedState(open)
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
@@ -299,12 +301,23 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
     LaunchedEffect(list, haptics, lay) {
         snapshotFlow { gated }.drop(1).collect { if (moved.value && openable(it)) haptics.tick() }
     }
+    // As a finger moves the roll, the stage shows the preview of each frame passing the gate; back on the open one,
+    // the photo itself.
+    LaunchedEffect(list, m) {
+        snapshotFlow { Triple(list.isScrollInProgress && moved.value, gated, opened) }.collect { (scrubbing, at, on) ->
+            if (scrubbing && at != on && openable(at)) m.scrub(at) else if (scrubbing && at == on) m.scrub(null)
+        }
+    }
+    DisposableEffect(m) { onDispose { m.scrub(null) } }
     // A frame only crossed is never asked for: the photo opens once the roll has rested on it.
     LaunchedEffect(list, m, lay) {
         snapshotFlow { list.isScrollInProgress to gated }.collectLatest { (moving, at) ->
             if (moving) return@collectLatest
             m.want(at, seen(list.layoutInfo))
-            if (!moved.value || at == opened || !openable(at)) return@collectLatest
+            if (!moved.value || at == opened || !openable(at)) {
+                m.scrub(null)
+                return@collectLatest
+            }
             delay(s.restMs)
             asked = true
             m.open(at)
@@ -445,7 +458,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         val ends by remember(shapes, lay, roll) { derivedStateOf { lay.length(shapes[0]) to lay.length(shapes[roll.photos.lastIndex]) } }
         val lead = with(density) { ((viewport - ends.first) / 2).coerceAtLeast(0).toDp() }
         val trail = with(density) { ((viewport - ends.second) / 2 - lay.extra).coerceAtLeast(0).toDp() }
-        Gate(list, roll, open, viewport, lay, centred, { dragged }, { moving = true }, {
+        Gate(list, roll, open, viewport, lay, centred, { dragged || m.scrubbing != null }, { moving = true }, {
             repeat(GateStyle.settleFrames) { withFrameNanos { } }
             lock.snapTo(target())
         }) { moved.value = false }
