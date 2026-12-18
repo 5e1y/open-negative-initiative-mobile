@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.shots
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
+import fr.courtillon.onimobile.roll.Ended
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ds.Grip
 import fr.courtillon.onimobile.ds.WindowLook
@@ -21,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Zoom
@@ -166,6 +168,33 @@ class ScreensTest {
         paparazzi.snapshot("ds_specimen_window") { Screen { WindowSpecimen() } }
     }
 
+    /** A failed Prepare back on the window, on the photo shown before: the notice, and Réessayer the one blue. */
+    @Test
+    fun prepareWindowFailed() {
+        failed(m)
+        paparazzi.snapshot("prepare_2_window_failed") { Screen { WindowStep(m) } }
+    }
+
+    /** The failure's Details: the engine's words and the log, over the window step. */
+    @Test
+    fun prepareWindowFailedDetails() {
+        failed(m)
+        paparazzi.snapshot("prepare_2_window_failed_details") { Screen { WindowStep(m, detailed = true) } }
+    }
+
+    /** The roll measured but not written: the notice says so and asks only for another try. */
+    @Test
+    fun prepareWindowUnwritten() {
+        failed(m, PrepareFault.UNWRITTEN)
+        paparazzi.snapshot("prepare_2_window_unwritten") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun prepareWindowStopped() {
+        stopped(m)
+        paparazzi.snapshot("prepare_2_window_stopped") { Screen { WindowStep(m) } }
+    }
+
     @Test
     fun preparing() {
         underWay(m)
@@ -307,6 +336,22 @@ private fun nearlyDone(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     progress = Progress(23u, 23u, true, true, Stage.WAITING, null)
 }
 
+/** Prepare failed, its measure or else its writing, the photo shown kept and the engine's words kept for Details. */
+internal fun failed(m: fr.courtillon.onimobile.roll.RollModel, kind: PrepareFault = PrepareFault.UNMEASURED) = m.apply {
+    step = Step.WINDOW
+    ended = Ended.FAILED
+    endedKind = kind
+    endedWhy = "No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance."
+    notice = true
+}
+
+/** Prepare stopped by the person, the frame shown kept. */
+internal fun stopped(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    step = Step.WINDOW
+    ended = Ended.STOPPED
+    notice = true
+}
+
 /** The guard's failing twins: states it must refuse, rendered but kept from the report. */
 class AccentTwinsTest {
     private val capture = Capture()
@@ -397,6 +442,39 @@ class ScreensEnglishTest {
         m.exported = exportedRoll()
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
+
+    @Test
+    fun windowFailed() {
+        val m = failed(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_failed_en") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun windowStopped() {
+        val m = stopped(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_stopped_en") { Screen { WindowStep(m) } }
+    }
+}
+
+/** Prepare's ends in English on a phone on its side. */
+class ScreensEnglishLandscapeTest {
+    @get:Rule
+    val paparazzi = paparazzi("en", phoneOnItsSide("en"))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun windowFailed() {
+        val m = failed(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_failed_en_landscape") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun windowStopped() {
+        val m = stopped(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_stopped_en_landscape") { Screen { WindowStep(m) } }
+    }
 }
 
 /** The editor on a phone on its side, the strip down the photo's right edge. */
@@ -459,6 +537,18 @@ class ScreensLandscapeTest {
     fun window() {
         val m = model(paparazzi.context, step = Step.WINDOW)
         paparazzi.snapshot("prepare_2_window_landscape") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun windowFailed() {
+        val m = failed(model(paparazzi.context))
+        paparazzi.snapshot("prepare_2_window_failed_landscape") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun windowStopped() {
+        val m = stopped(model(paparazzi.context))
+        paparazzi.snapshot("prepare_2_window_stopped_landscape") { Screen { WindowStep(m) } }
     }
 
     @Test

@@ -142,4 +142,11 @@
     <string name="window_from_previous">Fenêtre du rouleau précédent</string>
     <string name="window_adjusted">Fenêtre ajustée</string>
     <string name="dot_between">\u00A0·\u0020</string>
+    <string name="prep_stopped">Mesure arrêtée. Votre fenêtre est gardée.</string>
+    <string name="prep_failed">La mesure a échoué. Vos choix sont gardés.</string>
+    <string name="prep_failed_hint">Ajustez la fenêtre ou relancez.</string>
+    <string name="prep_unwritten">Le rouleau n’a pas pu être enregistré. Vos choix sont gardés.</string>
+    <string name="prep_unwritten_hint">Réessayez.</string>
+    <string name="try_again">Réessayer</string>
+    <string name="details">Détails</string>
 </resources>

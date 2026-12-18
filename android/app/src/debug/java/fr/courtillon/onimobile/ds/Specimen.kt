@@ -409,11 +409,20 @@ fun WindowSpecimen(modifier: Modifier = Modifier) {
     }
 }
 
+/** A notice in the screen's flow: one line with its close key, then two lines with a key to see more. */
+@Composable
+private fun InlineNotices() {
+    Shelf(R.string.specimen_inline_notice, null) {
+        InlineNotice(true, stringResource(R.string.prep_stopped), {})
+        InlineNotice(true, stringResource(R.string.prep_failed), {}, hint = stringResource(R.string.prep_failed_hint), action = stringResource(R.string.details))
+    }
+}
+
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
     { SheetShelf() }, { DialogShelf() }, { StepHeaders() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
-    { Counters() },
+    { Counters() }, { InlineNotices() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

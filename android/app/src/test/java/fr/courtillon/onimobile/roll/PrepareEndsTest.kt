@@ -1,0 +1,170 @@
+package fr.courtillon.onimobile.roll
+
+import fr.courtillon.onimobile.shots.done
+import fr.courtillon.onimobile.shots.model
+import fr.courtillon.onimobile.shots.paparazzi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import uniffi.oni_mobile_ffi.Core
+import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.Measured
+import uniffi.oni_mobile_ffi.NoHandle
+import uniffi.oni_mobile_ffi.OniException
+import uniffi.oni_mobile_ffi.Picture
+import uniffi.oni_mobile_ffi.PrepareFailure
+import uniffi.oni_mobile_ffi.PrepareFault
+import uniffi.oni_mobile_ffi.Progress
+import uniffi.oni_mobile_ffi.Stage
+import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Window
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** An engine whose Prepare measures `photos`, then fails as `fault`, or waits for a stop when `stopped` is given. */
+private class FakeCore(
+    private val photos: List<Int>,
+    private val stopped: CountDownLatch? = null,
+    private val fault: PrepareFault = PrepareFault.UNMEASURED,
+) : Core(NoHandle) {
+    private val landed = java.util.Collections.synchronizedList(mutableListOf<Measured>())
+    @Volatile private var running = false
+    @Volatile private var failure: PrepareFailure? = null
+
+    override fun watch(watcher: Watcher) {}
+    override fun flush(): String? = null
+    override fun progress() = Progress(landed.size.toUInt(), 23u, running, running, Stage.RENDERING, null)
+    override fun measured(since: UInt): List<Measured> = synchronized(landed) { landed.drop(since.toInt()) }
+    override fun stop() { stopped?.countDown() }
+    override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16))
+    override fun prepareFailure(): PrepareFailure? = failure
+
+    override fun prepare(film: Film, stock: String, window: Window): UInt {
+        running = true
+        failure = null
+        for (p in photos) landed.add(Measured(p.toUInt(), null, true))
+        if (stopped != null) {
+            stopped.await(10, TimeUnit.SECONDS)
+            running = false
+            throw OniException.Failed("Prepare the Roll was stopped.")
+        }
+        running = false
+        failure = PrepareFailure(fault, "The files could not be read.")
+        throw OniException.Failed("Prepare the Roll failed.")
+    }
+}
+
+/** A Prepare that ends short of the editor lands on the window step with every choice and the photo shown kept. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class PrepareEndsTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr")
+
+    @After
+    fun after() {
+        Engines.core = null
+        done()
+    }
+
+    /** A model on `core`, its flat-field the second photo, its coroutines run by the returned scheduler. */
+    private fun on(core: Core): Pair<RollModel, TestCoroutineScheduler> {
+        Engines.core = core
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        m.flat = 1
+        val main = StandardTestDispatcher()
+        Dispatchers.setMain(main)
+        return m to main.scheduler
+    }
+
+    /** The model's coroutines run, the engine's threads let through, until `what` holds. */
+    private fun TestCoroutineScheduler.until(what: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!what() && System.currentTimeMillis() < end) {
+            advanceTimeBy(150)
+            runCurrent()
+            Thread.sleep(5)
+        }
+        assertTrue("timed out", what())
+    }
+
+    @Test
+    fun aFailureLandsOnTheWindowOnThePhotoShownAndNamesNone() {
+        val (m, clock) = on(FakeCore(listOf(0, 2, 3)))
+        val window = Window(0.1, 0.12, 0.7, 0.66)
+        m.adjust(window)
+        m.shown = 2
+        m.prepare()
+        clock.until { m.ended != null }
+        assertEquals(Step.WINDOW, m.step)
+        assertEquals(Ended.FAILED, m.ended)
+        assertEquals(PrepareFault.UNMEASURED, m.endedKind)
+        assertEquals(2, m.shown)
+        assertEquals(Film.COLOUR, m.film)
+        assertEquals("portra400", m.stock)
+        assertEquals(window, m.window)
+        assertEquals(1, m.flat)
+        assertNull(m.said)
+        assertTrue(m.notice)
+        assertTrue(m.retrying)
+        assertEquals("The files could not be read.", m.endedWhy)
+    }
+
+    @Test
+    fun aRollNotWrittenIsToldAsSuch() {
+        val (m, clock) = on(FakeCore(listOf(0, 2, 3), fault = PrepareFault.UNWRITTEN))
+        m.prepare()
+        clock.until { m.ended != null }
+        assertEquals(PrepareFault.UNWRITTEN, m.endedKind)
+        assertNull(m.said)
+    }
+
+    @Test
+    fun aStopLandsOnTheWindowOnThePhotoShown() {
+        val latch = CountDownLatch(1)
+        val (m, clock) = on(FakeCore(listOf(0, 2), latch))
+        m.shown = 7
+        m.prepare()
+        clock.until { m.step == Step.PREPARING && m.measured.size == 2 }
+        m.stop()
+        clock.until { m.ended != null }
+        assertEquals(Step.WINDOW, m.step)
+        assertEquals(Ended.STOPPED, m.ended)
+        assertNull(m.endedKind)
+        assertEquals(7, m.shown)
+        assertNull(m.said)
+        assertFalse(m.retrying)
+    }
+
+    @Test
+    fun touchingTheWindowForgetsTheFailure() {
+        val (m, clock) = on(FakeCore(listOf(0, 2, 3)))
+        m.prepare()
+        clock.until { m.ended != null }
+        assertTrue(m.retrying)
+        m.adjust(Window(0.2, 0.2, 0.5, 0.5))
+        assertNull(m.ended)
+        assertFalse(m.notice)
+        assertFalse(m.retrying)
+    }
+
+    @Test
+    fun aFrameSteppedSendsTheNoticeAndKeepsTheRetry() {
+        val (m, clock) = on(FakeCore(listOf(0, 2, 3)))
+        m.shown = 0
+        m.prepare()
+        clock.until { m.ended != null }
+        m.showFrame(1)
+        assertFalse(m.notice)
+        assertEquals(2, m.shown)
+        assertTrue(m.retrying)
+    }
+}

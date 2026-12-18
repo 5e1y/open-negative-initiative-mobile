@@ -50,6 +50,7 @@ import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
@@ -57,6 +58,9 @@ import uniffi.oni_mobile_ffi.Window
 
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
 enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
+
+/** How a Prepare ended short of the editor: stopped by the person, or failed in the engine. */
+enum class Ended { STOPPED, FAILED }
 
 private const val TILE = 256
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
@@ -99,7 +103,7 @@ private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Defau
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
 
 /** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
-private object Engines {
+internal object Engines {
     @Volatile var core: Core? = null
 }
 
@@ -188,6 +192,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Where the window step's window came from when it opened. */
     var windowSource by mutableStateOf(WindowSource.DEFAULT)
     private val windows = WindowMemory(prefs)
+    /** How the last Prepare ended on the window step, every choice kept; none once the window is touched or left. */
+    var ended by mutableStateOf<Ended?>(null)
+    /** What failed in that end, the engine's measure or the roll's writing, which the notice names. */
+    var endedKind by mutableStateOf<PrepareFault?>(null)
+    /** The engine's words on that end, shown only under Details and carried by the log. */
+    var endedWhy = ""
+    /** Whether the notice telling that end still shows: a hand on the window, a frame stepped or its close key sends it. */
+    var notice by mutableStateOf(false)
 
     var photo by mutableStateOf<Photo?>(null)
     var blocks by mutableStateOf(listOf<Block>())
@@ -551,6 +563,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun startPrepare() = launchBusy {
         framing?.cancel()
         latest?.cancel()
+        settled()
         val r = roll ?: return@launchBusy
         val path = folder ?: return@launchBusy
         val p = Prepare(prefs, path, viewModelScope, lastStock)
@@ -570,8 +583,23 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Back from the window to the film's step, the stock chosen there kept. */
     fun backToFilm() {
         framing?.cancel()
+        settled()
         prep.backToFilm()
         step = Step.FILM
+    }
+
+    /** The window laid anew by the hand: a choice of its own, so the last Prepare's end is no longer told. */
+    fun adjust(to: Window) {
+        moveWindow(to)
+        settled()
+    }
+
+    /** The last Prepare's end forgotten, its notice gone. */
+    private fun settled() {
+        ended = null
+        endedKind = null
+        endedWhy = ""
+        notice = false
     }
 
     /**
@@ -631,6 +659,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         var next = shown
         do { next = (next + by + count) % count } while (next == flat && count > 1)
         shown = next
+        notice = false
         // Only the frame shown last is read: one left queued would hold the engine's thread for nothing.
         framing?.cancel()
         framing = viewModelScope.launch { loadFrame() }
@@ -675,6 +704,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         folder?.let { windows.write(it, window) }
         stopAsked = false
         begun = false
+        settled()
         measured.clear()
         prepareBegan = SystemClock.elapsedRealtime()
         step = Step.PREPARING
@@ -684,23 +714,20 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 val p = withContext(Dispatchers.Default) { engine?.progress() }
                 if (seen(p)) {
                     progress = p
-                    val since = measured.size.toUInt()
-                    val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
-                    if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+                    catchUp()
                 }
                 delay(150)
             }
         }
-        val written = call { it.prepare(film, chosen, window) }
+        // Prepare's end is its own to tell on the window step: a stop or a failure never reaches the app's dialog.
+        val written = withContext(work) { runCatching { core().prepare(film, chosen, window) } }
         watch.cancel()
         progress = null
         val path = folder
-        if (written == null || path == null) {
-            // A stop the person asked is no fault: back to the window they laid.
-            if (stopAsked) {
-                said = null
-                step = Step.WINDOW
-            } else step = Step.FILM
+        if (written.isFailure || path == null) {
+            val failure = if (stopAsked) null else withContext(work) { runCatching { core().prepareFailure() }.getOrNull() }
+            val e = written.exceptionOrNull()
+            ended(if (stopAsked) Ended.STOPPED else Ended.FAILED, failure?.kind, failure?.reason ?: (e as? OniException.Failed)?.reason ?: e?.message ?: "")
             return@launch
         }
         call { it.openRoll(path) }?.let { roll = it }
@@ -709,6 +736,30 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
         open(roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto())
     }
+
+    /** The frames measured since the last read added to `measured`, in the order the engine measured them. */
+    private suspend fun catchUp() {
+        val since = measured.size.toUInt()
+        val fresh = withContext(Dispatchers.Default) {
+            runCatching { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }.getOrNull()
+        }
+        if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+    }
+
+    /**
+     * Back on the window step with the film, stock, flat-field, window and shown photo kept: the engine names no photo,
+     * so the end names none either.
+     */
+    private fun ended(how: Ended, kind: PrepareFault?, why: String) {
+        ended = how
+        endedKind = if (how == Ended.FAILED) kind ?: PrepareFault.UNMEASURED else null
+        endedWhy = why
+        notice = true
+        step = Step.WINDOW
+    }
+
+    /** The window step's key: a retry after a failure, else the Prepare it starts. */
+    val retrying: Boolean get() = ended == Ended.FAILED
 
     fun stop() {
         stopAsked = true
@@ -862,6 +913,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
      */
     fun home() {
         keepMeta()
+        settled()
         step = Step.HOME
         // No first frame is coming once the editor is left: a tile asked from now waits for none.
         waiting = null

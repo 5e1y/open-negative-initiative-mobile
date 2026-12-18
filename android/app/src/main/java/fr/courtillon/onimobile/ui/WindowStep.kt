@@ -58,8 +58,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.Button
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalContext
 import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.Dialog
+import fr.courtillon.onimobile.ds.InlineNotice
+import fr.courtillon.onimobile.roll.Ended
+import uniffi.oni_mobile_ffi.PrepareFault
+import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.Counter
 import fr.courtillon.onimobile.ds.counterHeight
 import fr.courtillon.onimobile.ds.DS
@@ -112,6 +118,8 @@ internal class WindowHand(val m: RollModel, val grips: WindowGrips, private val 
     )
     /** The window a reset left, offered back for a while. */
     var undo by mutableStateOf<Window?>(null)
+    /** Whether a failure's details show over the step. */
+    var detailing by mutableStateOf(false)
     private var gliding: Job? = null
 
     fun glide(to: Window, word: Word) {
@@ -119,7 +127,7 @@ internal class WindowHand(val m: RollModel, val grips: WindowGrips, private val 
         gliding = scope.launch {
             val from = m.window
             if (!reduced) Animatable(0f).animateTo(1f, DS.Motion.REVEAL.spec()) { m.window = WindowGeometry.mix(from, to, value) }
-            m.moveWindow(to)
+            m.adjust(to)
             haptics.play(word)
         }
     }
@@ -134,9 +142,10 @@ internal class WindowHand(val m: RollModel, val grips: WindowGrips, private val 
         undo = null
     }
 
-    /** The first touch of the window is a choice: the line says so, a glide under way stops. */
+    /** The first touch of the window is a choice: the line says so, a glide under way stops, the notice goes. */
     fun taken() {
         gliding?.cancel()
+        m.notice = false
         line = when {
             undo != null -> Line.NONE
             line == Line.ROLL || line == Line.PREVIOUS -> Line.ADJUSTED
@@ -165,11 +174,13 @@ internal fun rememberWindowHand(m: RollModel): WindowHand {
 
 /**
  * Prepare's second step, full screen: the measuring window laid on the roll's frames, which pass under it while it
- * stays; one key prepares the roll. `look` forces the window's held look, for a picture of it.
+ * stays; one key prepares the roll. `look` forces the window's held look, `detailed` a failure's details, for a picture.
  */
 @Composable
-fun WindowStep(m: RollModel, look: WindowLook? = null) {
+fun WindowStep(m: RollModel, look: WindowLook? = null, detailed: Boolean = false) {
     val hand = rememberWindowHand(m)
+    remember(hand) { hand.detailing = detailed }
+    if (hand.detailing && m.ended == Ended.FAILED) EndDetails(m) { hand.detailing = false }
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
         // On its side the frame takes the height, the words and the key a column beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
@@ -194,6 +205,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
             role = if (wide) TextRole.SCREEN_WIDE else TextRole.SCREEN,
             wrap = true,
         )
+        EndNotice(hand)
         Label(
             stringResource(R.string.window_note),
             Modifier.gutters().padding(top = DS.WindowStyle.noteTop),
@@ -202,6 +214,55 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
             lines = if (wide) 2 else 1,
         )
         SourceLine(hand.line, hand.undo != null, hand::reset, hand::undone)
+    }
+}
+
+/**
+ * How the last Prepare ended, between the title and the note: a stop leaves after a while, a failure stays until the
+ * window is taken, a frame stepped or its close key.
+ */
+@Composable
+private fun EndNotice(hand: WindowHand) {
+    val m = hand.m
+    var said by remember { mutableStateOf(m.ended) }
+    var kind by remember { mutableStateOf(m.endedKind) }
+    if (m.ended != null) {
+        said = m.ended
+        kind = m.endedKind
+    }
+    LaunchedEffect(m.notice, m.ended) {
+        if (!m.notice || m.ended != Ended.STOPPED) return@LaunchedEffect
+        delay(DS.InlineNoticeStyle.lifeMs)
+        m.notice = false
+    }
+    val failed = said == Ended.FAILED
+    val unwritten = kind == PrepareFault.UNWRITTEN
+    InlineNotice(
+        shown = m.notice && m.ended != null,
+        text = stringResource(
+            when {
+                !failed -> R.string.prep_stopped
+                unwritten -> R.string.prep_unwritten
+                else -> R.string.prep_failed
+            },
+        ),
+        onGone = { m.notice = false },
+        modifier = Modifier.gutters(),
+        padding = PaddingValues(top = DS.InlineNoticeStyle.above),
+        hint = if (!failed) null else stringResource(if (unwritten) R.string.prep_unwritten_hint else R.string.prep_failed_hint),
+        action = if (failed) stringResource(R.string.details) else null,
+        onAction = { hand.detailing = true },
+    )
+}
+
+/** A failure's details: the engine's own words, and its log to share; a stand-in for the trouble card. */
+@Composable
+private fun EndDetails(m: RollModel, closed: () -> Unit) {
+    val context = LocalContext.current
+    val title = stringResource(if (m.endedKind == PrepareFault.UNWRITTEN) R.string.prep_unwritten else R.string.prep_failed)
+    Dialog(title, m.endedWhy, closed) {
+        Button(stringResource(R.string.share_log), kind = ButtonKind.KEYCAP) { shareLog(context) }
+        Button(stringResource(R.string.close), clicked = closed)
     }
 }
 
@@ -288,12 +349,12 @@ private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, pic
     Canvas(
         Modifier
             .fillMaxSize()
-            .windowGrips(grips, { m.window }, { picture }) { m.moveWindow(it) }
+            .windowGrips(grips, { m.window }, { picture }) { m.adjust(it) }
             .semantics {
                 contentDescription = spoken
                 customActions = listOf(
-                    CustomAccessibilityAction(enlarge) { m.moveWindow(WindowGeometry.grown(m.window, DS.WindowStyle.nudge)); true },
-                    CustomAccessibilityAction(shrink) { m.moveWindow(WindowGeometry.grown(m.window, -DS.WindowStyle.nudge)); true },
+                    CustomAccessibilityAction(enlarge) { m.adjust(WindowGeometry.grown(m.window, DS.WindowStyle.nudge)); true },
+                    CustomAccessibilityAction(shrink) { m.adjust(WindowGeometry.grown(m.window, -DS.WindowStyle.nudge)); true },
                     CustomAccessibilityAction(resetting) { reset(); true },
                 )
             },
@@ -377,8 +438,8 @@ private fun ResetKey(undoing: Boolean, reset: () -> Unit, undo: () -> Unit) {
 }
 
 /**
- * The step's one key: Prepare and the count of photos, the short verb where those words would not fit; the same key as
- * the first step's Continuer. Before any frame is read it waits in the accent, faint, and takes no press.
+ * The step's one key: Prepare and the count of photos, the short verb where those words would not fit, Try again after a
+ * failure; the same key as the first step's Continuer. Before any frame is read it waits faint and takes no press.
  */
 @Composable
 internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
@@ -386,7 +447,8 @@ internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
     val ready = m.frame != null
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val long = pluralStringResource(R.plurals.prepare_photos, count, count)
-        val label = fittingLabel(long, stringResource(R.string.prepare_short), textStyle(TextRole.BUTTON), maxWidth - DS.ButtonStyle.padding * 2)
+        val fitted = fittingLabel(long, stringResource(R.string.prepare_short), textStyle(TextRole.BUTTON), maxWidth - DS.ButtonStyle.padding * 2)
+        val label = if (m.retrying) stringResource(R.string.try_again) else fitted
         Button(
             label,
             Modifier.fillMaxWidth().alpha(if (ready) 1f else DS.WindowStyle.waiting),

@@ -87,4 +87,5 @@
     <string name="specimen_sheet_shelf">Feuille</string>
     <string name="specimen_working">au travail</string>
     <string name="specimen_step_header">En-tête d’étape</string>
+    <string name="specimen_inline_notice">Avis en ligne</string>
 </resources>
