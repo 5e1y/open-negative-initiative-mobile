@@ -82,6 +82,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -195,7 +196,11 @@ internal fun EditorScreen(
         // The engine's one surface under the whole editor, the same size through a sheet or the island: the bar, the
         // strip and the island lie over it, and a turn's still between them.
         Box(Modifier.fillMaxSize().safeVertical().onGloballyPositioned { staged.box(it) }) {
-            if (!m.pictures) Live(m, staged, glass)
+            if (!m.pictures) {
+                Live(m, staged, glass)
+                // Laid on the surface, whose pixels the engine's rects are in.
+                DevelopIn(m.develop, m.tiles, m.laid)
+            }
             Handoff(m, staged, held)
         }
         val chrome = turned(wide)
@@ -358,9 +363,6 @@ private fun Viewer(m: RollModel, loupe: Loupe, staged: Staged, close: (() -> Uni
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val waiting = m.waiting
-        val standIn = waiting?.let { m.tiles[it] }
-        if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
-        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
         Box(
             Modifier
                 .fillMaxSize()
@@ -469,10 +471,9 @@ private fun Pictures(m: RollModel, loupe: Loupe, close: (() -> Unit)?) {
     val closing by rememberUpdatedState(close)
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { model.stage(it.width, it.height) }, contentAlignment = Alignment.Center) {
-        if (shown == null) {
-            Progress(null, Modifier.fillMaxWidth(0.4f))
-            return@Box
-        }
+        // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
+        DevelopIn(m.develop, m.tiles, m.laid, Modifier.zIndex(1f))
+        if (shown == null) return@Box
         Image(
             shown,
             null,

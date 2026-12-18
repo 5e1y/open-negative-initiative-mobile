@@ -189,6 +189,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var handoff by mutableStateOf<Handoff?>(null)
     var presented by mutableStateOf<IntSize?>(null)
         private set
+    /** What stands over the stage while that frame is awaited, and where the engine says the photo will lie. */
+    var develop by mutableStateOf(Develop())
+    var laid by mutableStateOf<Laid?>(null)
+    /** The surface as it stands has shown no frame yet: nothing lies there to hold while one is awaited. */
+    private var bare by mutableStateOf(true)
     var comparing by mutableStateOf(false)
     /** The view's zoom as last told, and whether its tag still says it: awhile after each change, however the screen is laid. */
     var zoom by mutableStateOf<Zoom?>(null)
@@ -224,6 +229,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     init {
         lastEnded(app)?.let { said = it }
         Engines.core?.let { listen(it) }
+        viewModelScope.launch {
+            val awaited = snapshotFlow {
+                waiting?.let { Awaited(it, tiles[it] != null && laid?.photo == it, if (pictures) picture != null else !bare) }
+            }
+            develop(awaited, android.os.SystemClock::uptimeMillis) { develop = it }
+        }
         viewModelScope.launch {
             for (id in aims) {
                 call { it.press(id) }
@@ -294,6 +305,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
         override fun presented(width: UInt, height: UInt) {
             viewModelScope.launch(Dispatchers.Main) { presented = IntSize(width.toInt(), height.toInt()) }
+            viewModelScope.launch(Dispatchers.Main) { bare = false }
         }
 
         override fun displayed(at: Displayed) {
@@ -340,6 +352,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             handoff = null
             redraw()
         }
+        // A new surface shows nothing yet, and lays the photo anew: what stands in for it lies there at once.
+        bare = true
+        if (!pictures) photo?.let { laid = Laid(it.index.toInt(), e.displayed()) }
     }
 
     /**
@@ -368,8 +383,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The open photo rendered again as a picture, when pictures stand in for the surface. */
     private fun redraw() {
         if (!pictures) return
+        // The picture is the frame awaited here: the wait lifts as it lands, and as it fails.
+        val index = photo?.index?.toInt()
+        waiting = index
         viewModelScope.launch {
-            call { it.render(SHARP.toUInt(), false) }?.let { picture = it.image() }
+            picture = call { it.render(SHARP.toUInt(), false) }?.image()
+            if (waiting == index) waiting = null
         }
     }
 
@@ -436,6 +455,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The surface let go before it is destroyed. */
     fun detach() {
         presented = null
+        bare = true
         engine?.detach()
     }
 
@@ -767,8 +787,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         picking = false
         comparing = false
         opening++
-        // The pictures stand in for the surface, which lands no first frame to lift the wait.
-        waiting = if (pictures) null else index
+        // Its first frame is awaited, a picture's as the surface's; where it will lie is not known until it opens.
+        waiting = index
+        laid = null
         val p = call { it.openPhoto(index.toUInt()) }
         if (p == null) {
             waiting = null
@@ -780,11 +801,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         unweigh()
         // The loupe the engine kept from the frame left is said as this one lands; a fitted view says nothing.
         engine?.let { e -> e.zoom().let { if (it.fitted) zoom = it else told(e) } }
+        laid = Laid(index, engine?.displayed())
         prefs.edit().putInt("photo:$folder", index).apply()
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
         blocks = call { it.panel() } ?: listOf()
-        picture = null
         before = null
         redraw()
         if (left != null && left != index) tile(left, true)

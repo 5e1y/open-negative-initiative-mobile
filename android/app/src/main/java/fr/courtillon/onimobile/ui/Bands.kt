@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.toSize
 import uniffi.oni_mobile_ffi.Bands
+import uniffi.oni_mobile_ffi.Bounds
 import kotlin.math.max
 
 /**
@@ -23,6 +24,9 @@ internal fun bands(box: Rect, stage: Rect, covered: Float, end: Float = 0f, rtl:
     max(0f, box.right - stage.right + if (rtl) 0f else end).toDouble(),
     max(0f, box.bottom - stage.bottom + covered).toDouble(),
 )
+
+/** A rect the engine tells, in the surface's pixels, as Compose draws it. */
+internal fun Bounds.rect() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
 
 /**
  * Where the photo's stage lies on the engine's surface, as the layout last placed them, in the surface's pixels: the

@@ -50,8 +50,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import fr.courtillon.onimobile.roll.Handoff as Still
 
-internal fun Bounds.rect() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
-
 /** A still's place as a move of where the photo now lies: its scale across and down and its centre's shift, none at rest. */
 internal data class Pose(val scaleX: Float, val scaleY: Float, val dx: Float, val dy: Float) {
     /** `share` of the way to rest. */

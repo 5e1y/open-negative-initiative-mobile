@@ -176,7 +176,7 @@ internal fun gateDelta(start: Int, size: Int, viewport: Int): Float {
 }
 
 /** The strip's measures in pixels: a tile's side across the run, and what an item holds past its tile along it. */
-private data class Lay(val vertical: Boolean, val across: Int, val extra: Int) {
+private data class Laying(val vertical: Boolean, val across: Int, val extra: Int) {
     /** A tile's length, an even number of pixels: every tile's middle then falls on the gate's, none half a pixel off. */
     fun length(aspect: Float): Int = (tileLength(across.toFloat(), aspect, vertical) / 2f).roundToInt() * 2
     fun tile(item: LazyListItemInfo): Int = item.size - extra
@@ -236,7 +236,7 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
     val density = LocalDensity.current
     val across = if (vertical) look.column else look.cross
     val lay = remember(density, vertical, look) {
-        with(density) { Lay(vertical, across.roundToPx(), if (vertical && look.print) s.rim.roundToPx() + s.printLine.roundToPx() else 0) }
+        with(density) { Laying(vertical, across.roundToPx(), if (vertical && look.print) s.rim.roundToPx() + s.printLine.roundToPx() else 0) }
     }
     val shapes = remember(roll) { Shapes(m.aspects.toList()) }
     // An item's offset from the list's start that rests its tile in the gate, each end padded for its own tile.
@@ -530,7 +530,7 @@ private const val FAILED = "!"
 
 /** The strip's fling: the roll runs on as it was thrown, then rests with a frame that opens in the gate. */
 @Composable
-private fun gateFling(list: LazyListState, lay: Lay, openable: (Int) -> Boolean): FlingBehavior {
+private fun gateFling(list: LazyListState, lay: Laying, openable: (Int) -> Boolean): FlingBehavior {
     val opens by rememberUpdatedState(openable)
     val flick = with(LocalDensity.current) { DS.StripStyle.flick.toPx() }
     val provider = remember(list, lay, flick) {
@@ -553,7 +553,7 @@ private fun gateFling(list: LazyListState, lay: Lay, openable: (Int) -> Boolean)
  * (a turn, a sheet docking), glided there when another opens, left alone while a finger drags the roll.
  */
 @Composable
-private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, lay: Lay, centred: (Int) -> Int, dragged: () -> Boolean, glided: () -> Unit) {
+private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, lay: Laying, centred: (Int) -> Int, dragged: () -> Boolean, glided: () -> Unit) {
     var placed by remember(roll) { mutableIntStateOf(-1) }
     LaunchedEffect(roll, open, viewport) {
         if (open == null) return@LaunchedEffect
