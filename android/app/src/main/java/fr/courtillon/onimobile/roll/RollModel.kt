@@ -203,8 +203,34 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The photo the roll just opened was left on, which its cover shows; none once a photo has opened. */
     private var arriving: Int? = null
 
-    /** The picture standing in for photo `index` until its first frame lands. */
-    fun standIn(index: Int): ImageBitmap? = standIn?.takeIf { it.first == index }?.second ?: tiles[index]
+    /** The cover a roll was opened from, by the photo it shows: it stands in for that photo until its first frame. */
+    var coverStandIn by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
+    /** The open photo as the screen showed it when the editor was left, and the cover count it was taken at. */
+    var lastCover by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
+    var coveredAt = 0
+    private val landing = Landing()
+
+    /** What stands in for photo `i` until its first frame: the cover it was flown from, else what the phone held of it. */
+    fun standIn(i: Int): ImageBitmap? =
+        coverStandIn?.takeIf { it.first == i }?.second ?: standIn?.takeIf { it.first == i }?.second ?: tiles[i]
+
+    /** The photo roll `path` was left on, as kept when it was opened. */
+    fun leftOn(path: String): Int? = prefs.getInt("photo:$path", -1).takeIf { it >= 0 }
+
+    /** A picture flies to the photo's place: the photo's first frame waits under it until `touchdown`. */
+    fun takeOff() {
+        landing.flying = true
+    }
+
+    fun touchdown() {
+        landing.touchdown()?.let { if (waiting == it) arrived(it) }
+    }
+
+    /** Photo `i`'s first frame is on the screen: nothing stands in for it any more. */
+    private fun arrived(i: Int) {
+        waiting = null
+        if (coverStandIn?.first == i) coverStandIn = null
+    }
     var comparing by mutableStateOf(false)
     /** The view's zoom as last told, and whether its tag still says it: awhile after each change, however the screen is laid. */
     var zoom by mutableStateOf<Zoom?>(null)
@@ -311,7 +337,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** This model told when a photo's first frame lands or the screen refuses; the engine tells one model at a time. */
     private fun listen(core: Core) = core.watch(object : Watcher {
         override fun landed(photo: UInt) {
-            viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
+            viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt() && landing.landed(photo.toInt())) arrived(photo.toInt()) }
         }
 
         override fun presented(width: UInt, height: UInt) {
@@ -399,7 +425,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         waiting = index
         viewModelScope.launch {
             picture = call { it.render(SHARP.toUInt(), false) }?.image()
-            if (waiting == index) waiting = null
+            // Under a flight the picture waits for touchdown, as a surface's first frame does.
+            if (waiting == index) if (index == null) waiting = null else if (landing.landed(index)) arrived(index)
         }
     }
 
@@ -468,6 +495,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         presented = null
         bare = true
         engine?.detach()
+        // Where the photo lay was this surface's: the next one tells its own.
+        displayed = null
     }
 
     /** A pinch and a drag on the photo, in screen pixels, and what the engine says the hand felt of it. */
@@ -632,6 +661,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         keepRemoval()
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         waiting = null
+        displayed = null
         val r = call { it.openRoll(path) } ?: return@launchBusy
         if (r.photos.isEmpty()) {
             refused++
@@ -678,7 +708,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         arriving = last
-        if (ready == null || prepare) startPrepare() else open(ready)
+        // Busy until the photo is open: the home screen's progress runs on to the editor.
+        if (ready == null || prepare) startPrepare() else open(ready).join()
     }
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
@@ -817,6 +848,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // Its first frame is awaited, a picture's as the surface's; where it will lie is not known until it opens.
         waiting = index
         laid = null
+        displayed = null
+        lastCover = null
+        if (coverStandIn?.first != index) coverStandIn = null
         val kept = arriving
         arriving = null
         val path = folder
@@ -1117,6 +1151,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // No first frame is coming once the editor is left: a tile asked from now waits for none.
         waiting = null
         standIn = null
+        coverStandIn = null
         val path = folder ?: return
         val open = photo?.index?.toInt()
         val stale = open?.let { tiles[it]?.asAndroidBitmap() }

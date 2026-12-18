@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.fitted
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
@@ -71,13 +72,6 @@ internal fun glide(from: Rect, oldBox: Size, newBox: Size, to: Rect): Pose {
     val cx = (from.center.x / oldBox.width * newBox.width).coerceIn(w / 2, newBox.width - w / 2)
     val cy = (from.center.y / oldBox.height * newBox.height).coerceIn(h / 2, newBox.height - h / 2)
     return Pose(w / to.width, h / to.height, cx - to.center.x, cy - to.center.y)
-}
-
-/** A photo of `aspect`, its width over its height, fitted whole in the middle of `stage`. */
-internal fun fittedIn(stage: Rect, aspect: Float): Rect {
-    if (stage.isEmpty || aspect <= 0f) return stage
-    val w = min(stage.width, stage.height * aspect)
-    return Rect(stage.center - Offset(w / 2, w / aspect / 2), Size(w, w / aspect))
 }
 
 /** Where the engine says the photo lies, once it tells of it fitted in `stage` as it now stands; none while it tells of another. */
@@ -215,7 +209,7 @@ private fun Held(m: RollModel, h: Still, staged: Staged, held: Float?) {
             clipRect(stage.left, stage.top, stage.right, stage.bottom) { drawImage(still, at) }
         } else {
             val aspect = from?.at?.let { it.width / it.height } ?: (still.width.toFloat() / still.height)
-            val to = told(m.displayed, stage) ?: fittedIn(stage, aspect)
+            val to = told(m.displayed, stage) ?: fitted(stage, aspect)
             val pose = if (from != null) glide(from.at, from.box, size, to).at(share.value) else Pose.REST
             val (w, tall) = to.width * pose.scaleX to to.height * pose.scaleY
             val centre = to.center + Offset(pose.dx, pose.dy)

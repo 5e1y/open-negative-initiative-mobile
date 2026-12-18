@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.fitted
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
@@ -75,13 +76,13 @@ class HandoffTest {
 
     @Test
     fun aPhotoIsFittedWholeInTheMiddleOfItsStage() {
-        assertEquals(Rect(330f, 0f, 1950f, 1080f), fittedIn(Rect(150f, 0f, 2130f, 1080f), 1.5f))
-        val tall = fittedIn(Rect(0f, 200f, 1080f, 1700f), 2f / 3f)
+        assertEquals(Rect(330f, 0f, 1950f, 1080f), fitted(Rect(150f, 0f, 2130f, 1080f), 1.5f))
+        val tall = fitted(Rect(0f, 200f, 1080f, 1700f), 2f / 3f)
         near(40f, tall.left)
         near(200f, tall.top)
         near(1040f, tall.right)
         near(1700f, tall.bottom)
-        assertEquals(Rect(0f, 590f, 1080f, 1310f), fittedIn(Rect(0f, 200f, 1080f, 1700f), 1.5f))
+        assertEquals(Rect(0f, 590f, 1080f, 1310f), fitted(Rect(0f, 200f, 1080f, 1700f), 1.5f))
     }
 
     private fun displayed(photo: Rect, stage: Rect, fitted: Boolean) = Displayed(

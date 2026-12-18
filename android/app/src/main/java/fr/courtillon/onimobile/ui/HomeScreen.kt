@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -70,6 +71,8 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.LocalFlight
+import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.RollStyle
@@ -234,13 +237,16 @@ internal val LocalCovers = staticCompositionLocalOf<((String) -> List<ImageBitma
 private fun cover(m: RollModel, path: String, least: Int = Int.MAX_VALUE): List<ImageBitmap> {
     LocalCovers.current?.let { return it(path) }
     val context = LocalContext.current
-    val tiles by produceState(emptyList<ImageBitmap>(), path, m.covered, least) {
-        value = withContext(Dispatchers.IO) {
+    val tiles by produceState(-1 to emptyList<ImageBitmap>(), path, m.covered, least) {
+        val count = m.covered
+        value = count to withContext(Dispatchers.IO) {
             val dir = coverOf(context, path)
             (0 until COVER_TILES).mapNotNull { k -> File(dir, "$k.jpg").takeIf { it.isFile }?.let { decoded(it, least) } }
         }
     }
-    return tiles
+    // The open roll's photo as the screen last showed it is its cover until the one written since has been read.
+    val own = m.lastCover?.second?.takeIf { path == m.folder && tiles.first <= m.coveredAt }
+    return remember(own, tiles) { if (own != null) listOf(own) + tiles.second.drop(1) else tiles.second }
 }
 
 /** `file` read at the coarsest halving that keeps `least` pixels on its long side: a card holds no hero's cover whole. */
@@ -282,16 +288,16 @@ private fun Modifier.pressable(enabled: Boolean, lifted: Boolean = false, rows: 
 
 /** The tiles laid as a contact print: the photo left open wide, two more stacked beside it; a bare film when none. */
 @Composable
-private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier, sleeve: Boolean = false) {
+private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier, sleeve: Boolean = false, source: String? = null, shade: Brush? = null) {
     // A ghost never seen is an empty sleeve, not a film: no base, its holes in the sleeve's own line.
     val empty = sleeve && tiles.isEmpty()
     val ground = if (empty) Modifier.sleeve(DS.HomeStyle.cardRadius) else Modifier.background(DS.FilmStyle.base)
     Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).then(ground)) {
         when {
             tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations(if (empty) RollStyle.sleeve else DS.FilmStyle.hole) })
-            tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize().coverSource(source, tiles.size, shade), contentScale = ContentScale.Crop)
             else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
-                Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight(), contentScale = ContentScale.Crop)
+                Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight().coverSource(source, tiles.size, shade), contentScale = ContentScale.Crop)
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
                     Image(tiles[1], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
                     Image(tiles[2], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
@@ -331,15 +337,21 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
     val gone = m.gone(path)
     val tiles = cover(m, path)
     val seen = gone == null || tiles.isNotEmpty()
-    Box(Modifier.fillMaxWidth().aspectRatio(ratio).pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), open)) {
-        Mosaic(tiles, Modifier.fillMaxSize().alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null)
-        if (seen) Box(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(
-                Brush.verticalGradient(DS.HomeStyle.shadeFrom to Color.Transparent, 1f to DS.HomeStyle.shade),
-            ),
-        )
+    val flight = LocalFlight.current
+    val context = LocalContext.current
+    val shade = remember { Brush.verticalGradient(DS.HomeStyle.shadeFrom to Color.Transparent, 1f to DS.HomeStyle.shade) }
+    // The words wait for the photo flown back to be down on the cover, then come over it.
+    val worded by animateFloatAsState(if (flight.flies(flightKey(path))) 0f else 1f, tween(DS.Motion.fadeInMs, easing = LinearOutSlowInEasing), label = "words")
+    // A roll within reach flies its cover to the photo's place; a ghost asks where it went instead.
+    val entered = {
+        if (gone == null) flight.arm(m, context, path, tiles, true, shade)
+        open()
+    }
+    Box(Modifier.fillMaxWidth().aspectRatio(ratio).pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), entered)) {
+        Mosaic(tiles, Modifier.fillMaxSize().alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null, source = path.takeIf { gone == null }, shade = shade)
+        if (seen) Box(Modifier.fillMaxSize().clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(shade))
         GhostDisc(gone, Modifier.align(Alignment.TopEnd))
-        Column(Modifier.align(Alignment.BottomStart).padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+        Column(Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = worded }.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
             Label(stringResource(if (gone != null) R.string.roll_ghost_hint else R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.HEADING, wrap = true)
             GhostMeta(gone, said(m, path), TextRole.VALUE, Tone.SECONDARY)
@@ -353,9 +365,15 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
     val gone = m.gone(path)
     val tiles = cover(m, path, wide)
     val seen = gone == null || tiles.isNotEmpty()
-    Column(Modifier.pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+    val flight = LocalFlight.current
+    val context = LocalContext.current
+    val entered = {
+        if (gone == null) flight.arm(m, context, path, tiles, false, null)
+        open()
+    }
+    Column(Modifier.pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), entered), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
         Box {
-            Mosaic(tiles, Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio).alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null)
+            Mosaic(tiles, Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio).alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null, source = path.takeIf { gone == null })
             GhostDisc(gone, Modifier.align(Alignment.TopEnd))
         }
         Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.LABEL, weight = DS.Type.strong)

@@ -72,8 +72,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import android.view.View
+import java.lang.ref.WeakReference
+import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ds.FlightMotion
+import fr.courtillon.onimobile.ds.LocalFlight
+import fr.courtillon.onimobile.ds.flightChrome
+import fr.courtillon.onimobile.ds.flightHidden
+import fr.courtillon.onimobile.ds.flightKey
+import fr.courtillon.onimobile.ds.flightStage
+import fr.courtillon.onimobile.ds.fitted
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.onSizeChanged
@@ -183,6 +195,8 @@ internal fun EditorScreen(
     BackHandler(listing) { list(Rest.CLOSED) }
     BackHandler(exporting) { if (!m.exporting) exporting = false }
     BackHandler(m.picking) { m.picking = false }
+    val flight = LocalFlight.current
+    val key = flightKey(m.folder)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         // The sheet is this tall, its lift's whole way up; on its side no sheet rises and the lift lands at once.
@@ -198,13 +212,18 @@ internal fun EditorScreen(
         Box(Modifier.fillMaxSize().safeVertical().onGloballyPositioned { staged.box(it) }) {
             if (!m.pictures) {
                 Live(m, staged, glass)
-                // Laid on the surface, whose pixels the engine's rects are in.
-                DevelopIn(m.develop, m::standIn, m.laid)
+                // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it.
+                Sharp(m) { DevelopIn(m.develop, m::standIn, m.laid, Modifier.flightHidden(flight, key)) }
+                // Where a cover's picture lands and the photo leaves from: the engine's rect, else the stage clear.
+                val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
+                val at = m.displayed?.photo?.rect() ?: aspect?.let { a -> staged.free.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
+                PhotoPlace(at, aspect, key)
             }
             Handoff(m, staged, held)
         }
         val chrome = turned(wide)
-        val faded = Modifier.graphicsLayer { alpha = chrome() }
+        // The bar and the strip come just after a cover's picture has left for the photo's place, and after a turn.
+        val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }
         // On its side the bar is a rail down the photo's left, the strip down its right; Settings, Export and the film
         // base's request share one island over the stage's end, the row under it never laid again.
         if (wide) Box(Modifier.fillMaxSize().safeVertical()) {
@@ -298,6 +317,7 @@ private fun Stage(
 @Composable
 private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    val flight = LocalFlight.current
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -308,7 +328,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
         val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
         val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
             Box(Modifier.weight(1f))
             IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
             IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
@@ -328,11 +348,12 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
 @Composable
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    val flight = LocalFlight.current
     Column(
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
         Box(Modifier.weight(1f))
         IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
         IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
@@ -399,6 +420,7 @@ private fun Viewer(m: RollModel, loupe: Loupe, staged: Staged, close: (() -> Uni
 @Composable
 private fun Live(m: RollModel, staged: Staged, glass: Glass) {
     val model by rememberUpdatedState(m)
+    val flight = LocalFlight.current
     val shutter = LocalShutter.current
     LaunchedEffect(staged) {
         var told = false
@@ -413,6 +435,7 @@ private fun Live(m: RollModel, staged: Staged, glass: Glass) {
         factory = { context ->
             SurfaceView(context).apply {
                 glass.view = this
+                flight.surface = WeakReference(this)
                 // The compositor takes every frame the engine presents, whether or not the interface draws.
                 holder.addCallback(object : SurfaceHolder.Callback {
                     override fun surfaceCreated(holder: SurfaceHolder) {}
@@ -426,7 +449,9 @@ private fun Live(m: RollModel, staged: Staged, glass: Glass) {
                 shutter?.lend(this, model)
             }
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().flightStage(flight),
+        // A surface is a hole no fade reaches: it goes with the step, never seen through the editor as it leaves.
+        update = { it.visibility = if (model.step == Step.EDITOR) View.VISIBLE else View.INVISIBLE },
         onRelease = {
             glass.view = null
             shutter?.back(it)
@@ -452,6 +477,13 @@ private fun turned(wide: Boolean): () -> Float {
     return { if (faced == wide) shown.value else 0f }
 }
 
+/** What stands in for the photo kept sharp where it is the cover just flown in, so it does not blur as it lands. */
+@Composable
+private fun Sharp(m: RollModel, content: @Composable () -> Unit) {
+    val flown = m.coverStandIn?.first.let { it != null && it == m.waiting }
+    CompositionLocalProvider(LocalSoftFocus provides (LocalSoftFocus.current && !flown), content = content)
+}
+
 /** A picture of `w` by `h` whole in `box`, centred: where it stands until the engine tells where the photo lies. */
 private fun wholeIn(box: Size, w: Int, h: Int): Rect {
     val fit = min(box.width / w, box.height / h)
@@ -469,9 +501,18 @@ private fun Pictures(m: RollModel, loupe: Loupe, close: (() -> Unit)?) {
     val closing by rememberUpdatedState(close)
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { model.stage(it.width, it.height) }, contentAlignment = Alignment.Center) {
+        val flight = LocalFlight.current
+        val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
-        DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f))
-        if (shown == null) return@Box
+        Sharp(m) { DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key)) }
+        val awaited = m.waiting?.let(m::standIn)
+        if (shown == null) {
+            // The cover the roll was opened from stands for its picture until the engine has rendered it.
+            if (awaited != null) PhotoPlace(m.displayed?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
+            return@Box
+        }
+        // Only a picture shown whole has a place a flight can leave from.
+        if (m.zoom?.fitted != false) PhotoPlace(m.displayed?.photo?.rect(), shown.width.toFloat() / shown.height, key)
         Image(
             shown,
             null,
