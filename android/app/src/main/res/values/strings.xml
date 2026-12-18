@@ -151,6 +151,7 @@
     <string name="tile_mark_edited">Retouched</string>
     <string name="tile_mark_exported">Exported</string>
     <string name="tile_mark_todo">To measure</string>
+    <string name="tile_mark_unread">Picture couldn’t be read</string>
     <string name="tile_mark_stale">Changed since export</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>

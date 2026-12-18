@@ -150,6 +150,7 @@
     <string name="tile_mark_edited">Retouchée</string>
     <string name="tile_mark_exported">Exportée</string>
     <string name="tile_mark_todo">À mesurer</string>
+    <string name="tile_mark_unread">Image illisible</string>
     <string name="tile_mark_stale">Modifiée depuis l’export</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d photo sur %2$d mesurée — de quoi régler le rouleau. Arrêter efface ces mesures.</item>
