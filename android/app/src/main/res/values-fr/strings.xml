@@ -411,6 +411,12 @@
     <string name="prep_unwritten">Le rouleau n’a pas pu être enregistré. Vos choix sont gardés.</string>
     <string name="prep_unwritten_hint">Réessayez.</string>
     <string name="prep_reading">Lecture du rouleau…</string>
+    <string name="stop_reading">Arrêter la lecture</string>
+    <string name="reading_count">Lecture · %1$d sur %2$d</string>
+    <plurals name="roll_ready_all">
+        <item quantity="one">Prêt · %d photo</item>
+        <item quantity="other">Prêt · %d photos</item>
+    </plurals>
     <string name="exporting_photo">Export · %1$d sur %2$d</string>
     <string name="share_log">Partager le journal</string>
     <plurals name="block_moved">

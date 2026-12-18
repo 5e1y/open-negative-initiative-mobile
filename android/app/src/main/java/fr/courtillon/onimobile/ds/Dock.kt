@@ -35,7 +35,7 @@ class DockState {
         internal set
 
     /** The foot a list under the dock pads itself with, so its last item scrolls whole above the dock's top. */
-    val reserve: Dp get() = clearance + DS.DockStyle.gap
+    val reserve: Dp get() = clearance + max(DS.DockStyle.gap, DS.DockStyle.headroom)
 }
 
 @Composable
@@ -60,12 +60,12 @@ fun BoxScope.Dock(state: DockState, modifier: Modifier = Modifier, content: @Com
                 val parent = placed.parentLayoutCoordinates?.size?.height ?: return@onPlaced
                 state.clearance = with(density) { (parent - placed.positionInParent().y).toDp() }
             }
-            // The fade reaches past the slot's top, as tall as its content asks and never shorter than its own.
+            // Ground as tall as the key, its foot and `headroom`: whole from the slot's top, fading over the headroom.
             .drawBehind {
-                val tall = maxOf(size.height + DS.DockStyle.headroom.toPx(), (DS.DockStyle.fade + bar).toPx())
-                val top = size.height - tall
-                val fade = Brush.verticalGradient(0f to ground.copy(alpha = 0f), DS.DockStyle.solid to ground, startY = top, endY = size.height)
-                drawRect(fade, Offset(0f, top), Size(size.width, tall))
+                val air = DS.DockStyle.headroom.toPx()
+                val fade = Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground), startY = -air, endY = 0f)
+                drawRect(fade, Offset(0f, -air), Size(size.width, air))
+                drawRect(ground, Offset.Zero, size)
             },
     ) {
         Column(
