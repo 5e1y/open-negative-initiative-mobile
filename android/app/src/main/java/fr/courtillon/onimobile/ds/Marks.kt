@@ -14,6 +14,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.abs
+import kotlin.math.min
 
 /** `marks::tag`: a few words over the photo, white on black at 60 %, so they read over any picture. */
 @Composable
@@ -44,4 +52,27 @@ fun Modifier.selectedRound(on: Boolean = true): Modifier = drawWithContent {
     val out = gap + line / 2
     val r = DS.StripStyle.radius.toPx() + out
     drawRoundRect(DS.StripStyle.ringInk, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(r), style = Stroke(line))
+}
+
+/**
+ * A list's two ends dissolved into what lies under it over `StripStyle.fade`, along its axis: `start` and `end` are each
+ * end's strength, 0 drawing it whole, so an end with nothing more to scroll stays sharp.
+ */
+fun Modifier.fadeEnds(vertical: Boolean, start: Float, end: Float): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val reach = DS.StripStyle.fade.toPx()
+        val length = if (vertical) size.height else size.width
+        fade(vertical, start, 0f, reach)
+        fade(vertical, end, length, length - reach)
+    }
+
+/** One end's mask, from `from` (kept at `1 - strength`) to `to` (kept whole): the content's alpha times the brush's. */
+private fun DrawScope.fade(vertical: Boolean, strength: Float, from: Float, to: Float) {
+    if (strength <= 0f) return
+    val ramp = listOf(Color.Black.copy(alpha = 1f - strength.coerceAtMost(1f)), Color.Black)
+    val lead = min(from, to)
+    val reach = abs(to - from)
+    if (vertical) drawRect(Brush.verticalGradient(ramp, from, to), Offset(0f, lead), Size(size.width, reach), blendMode = BlendMode.DstIn)
+    else drawRect(Brush.horizontalGradient(ramp, from, to), Offset(lead, 0f), Size(reach, size.height), blendMode = BlendMode.DstIn)
 }

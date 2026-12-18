@@ -313,6 +313,19 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
     }
 }
 
+/** The model with its `i`th frame open; at the roll's end, its flat-field set aside so that frame is the strip's last. */
+fun RollModel.opened(i: Int) = apply {
+    if (i == frames.lastIndex) flat = null
+    photo = Photo(i.toUInt(), frames[i], awaitingBase = false, canUndo = true, canRedo = false)
+}
+
+/** The model on a roll of one photo, open. */
+fun RollModel.single() = apply {
+    roll = Roll("2024-12 Portra 400", frames.take(1), listOf(true), null, Film.COLOUR, "portra400", "Portra 400")
+    flat = null
+    opened(0)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 fun done() = Dispatchers.resetMain()
 

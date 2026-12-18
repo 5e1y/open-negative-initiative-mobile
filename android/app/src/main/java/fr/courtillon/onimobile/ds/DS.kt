@@ -515,7 +515,7 @@ object DS {
         val nest = Rhythm.gutterWide
     }
 
-    /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it. */
+    /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it, in the middle. */
     object StripStyle {
         val tile = 104.dp
         /** Three by two, as the desktop's strip: a 3:2 frame fills its tile and the ring stands even round it. */
@@ -524,11 +524,15 @@ object DS {
         val radius = Corner.tile
         val ring = Stroke.emphasis
         val ringGap = Space.xs
+        /** The room kept round every tile for the open one's ring, and the ring's least air to anything past it. */
+        val ringRoom = ringGap + ring
+        val clear = Space.xs
         val ringInk = Studio.Palette.text
         val hover = Studio.Sliders.marker
-        /** The strip's run past its first and last tile down a photo's side, and its air under the tiles upright. */
-        val ends = Space.l
-        val foot = Space.s
+        /** How far the tiles dissolve into the ground at an end with more to scroll. */
+        val fade = Space.l
+        /** The air under the strip upright, and each side of its column on its side. */
+        val margin = Space.sm
     }
 
     /** Prepare's measuring window in white: the film it leaves out veiled, its corners and edges bars a finger finds. */

@@ -141,7 +141,7 @@ private fun FlatPicker(m: RollModel, count: Int) {
         val list = rememberLazyListState()
         // The flat-field chosen stays in sight, wherever in the roll it lies.
         LaunchedEffect(Unit) { m.flat?.let { list.scrollToItem(max(0, it - 1)) } }
-        val room = DS.StripStyle.ringGap + DS.StripStyle.ring
+        val room = DS.StripStyle.ringRoom
         // The row runs out past the gutters and the cutout to the screen's edges, its first tile in line with the words.
         val run = bleed()
         LazyRow(

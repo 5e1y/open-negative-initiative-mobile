@@ -42,6 +42,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -135,6 +136,17 @@ import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
+import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.glideTo
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import fr.courtillon.onimobile.ds.fadeEnds
+import androidx.compose.ui.unit.Dp
+import uniffi.oni_mobile_ffi.Roll
 import kotlin.math.roundToInt
 
 /** How long the zoom's readout stays after the hand's last change. */
@@ -482,18 +494,19 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
 }
 
 /**
- * The roll's photos in a row, or a column beside a photo on its side, the open one ringed; a tap opens one, not while
- * the hand turns a dial, which would go on writing the last photo's value onto the next.
+ * The roll's photos in a row, or a column beside a photo on its side, the open one ringed in its middle, the gate; a tap
+ * opens one, not while the hand turns a dial, which would go on writing the last photo's value onto the next.
  */
 @Composable
 private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     val roll = m.roll ?: return
     val open = m.photo?.index?.toInt()
-    val list = rememberLazyListState()
-    LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
+    // The open photo is laid in the gate from the first frame, before any scroll can run.
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = open ?: 0)
+    val dragged by list.interactionSource.collectIsDraggedAsState()
     StripEnds(list)
     // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
-    val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring
+    val ringRoom = DS.StripStyle.ringRoom
     // A frame the roll has not measured, tapped: what it lacks and the way to it.
     var unmeasured by remember { mutableStateOf(false) }
     if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
@@ -517,19 +530,74 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
             else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
         }
     }
-    // Its tiles keep the screen's margin from the glass's edge and rounded corners, the ring's room inside it.
-    if (vertical) LazyColumn(
-        Modifier.fillMaxHeight().width(DS.StripStyle.tile + 2 * ringRoom + DS.StripStyle.ringGap + gutter()),
-        state = list,
-        contentPadding = PaddingValues(start = ringRoom + DS.StripStyle.ringGap, end = ringRoom + gutter(), top = DS.StripStyle.ends, bottom = DS.StripStyle.ends),
-        verticalArrangement = Arranged.tiles,
-    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
-    else LazyRow(
-        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom + DS.StripStyle.foot),
-        state = list,
-        contentPadding = PaddingValues(start = gutter(), end = gutter(), top = ringRoom, bottom = ringRoom + DS.StripStyle.foot),
-        horizontalArrangement = Arranged.tiles,
-    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
+    // An end fades only while there is more of the roll past it; until the list is laid, the open frame in the gate says.
+    val more by remember(list, open, roll) {
+        derivedStateOf {
+            if (list.layoutInfo.totalItemsCount == 0) (open ?: 0).let { (it > 0) to (it < roll.photos.lastIndex) }
+            else list.canScrollBackward to list.canScrollForward
+        }
+    }
+    val back by fade(more.first)
+    val ahead by fade(more.second)
+    // Upright, air under the row and a breath over it; on its side, a column its tile wide, kept off the cutout's side.
+    val band = if (vertical) Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
+        .width(DS.StripStyle.tile + 2 * ringRoom + 2 * DS.StripStyle.margin).padding(horizontal = DS.StripStyle.margin)
+    else Modifier.fillMaxWidth().padding(top = DS.StripStyle.clear, bottom = DS.StripStyle.margin)
+    BoxWithConstraints(band) {
+        val viewport = if (vertical) maxHeight else maxWidth
+        // Half the viewport less half a tile each end: any frame, the first and the last too, can rest in the middle.
+        val gate = ((viewport - if (vertical) DS.StripStyle.height else DS.StripStyle.tile) / 2).coerceAtLeast(Dp(0f))
+        Gate(list, roll, open, with(LocalDensity.current) { viewport.roundToPx() }, vertical) { dragged }
+        if (vertical) LazyColumn(
+            Modifier.fillMaxSize().fadeEnds(vertical = true, back, ahead),
+            state = list,
+            contentPadding = PaddingValues(horizontal = ringRoom, vertical = gate),
+            verticalArrangement = Arranged.tiles,
+        ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
+        else LazyRow(
+            Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom).fadeEnds(vertical = false, back, ahead),
+            state = list,
+            contentPadding = PaddingValues(horizontal = gate, vertical = ringRoom),
+            horizontalArrangement = Arranged.tiles,
+        ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
+    }
+}
+
+/**
+ * Keeps the open photo in the strip's gate: laid there at once when the strip is first laid or its viewport changes
+ * (a turn, a sheet docking), glided there when another opens, left alone while a finger drags the roll.
+ */
+@Composable
+private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, vertical: Boolean, dragged: () -> Boolean) {
+    var placed by remember(roll) { mutableIntStateOf(-1) }
+    LaunchedEffect(roll, open, viewport) {
+        if (open == null) return@LaunchedEffect
+        if (placed != viewport) {
+            placed = viewport
+            list.scrollToItem(open)
+            return@LaunchedEffect
+        }
+        if (dragged()) return@LaunchedEffect
+        val layout = list.layoutInfo
+        // Off the screen, it is laid in the gate at once: a glide across the roll would only blur it.
+        val item = layout.visibleItemsInfo.firstOrNull { it.index == open }
+        if (item == null) {
+            list.scrollToItem(open)
+            return@LaunchedEffect
+        }
+        val length = if (vertical) layout.viewportSize.height else layout.viewportSize.width
+        val delta = gateDelta(item.offset - layout.viewportStartOffset, item.size, length)
+        if (delta != 0f) list.glideTo(delta)
+    }
+}
+
+/**
+ * How far a list scrolls to bring an item `start` px from its viewport's start, `size` px long, to the viewport's middle;
+ * nothing when it is there within a pixel.
+ */
+internal fun gateDelta(start: Int, size: Int, viewport: Int): Float {
+    val delta = start + size / 2f - viewport / 2f
+    return if (abs(delta) < 1f) 0f else delta
 }
 
 /** The strip's ends, felt as a drag or its fling runs into the roll's first or last photo, not as it follows a pick. */
