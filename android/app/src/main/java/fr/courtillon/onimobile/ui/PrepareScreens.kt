@@ -239,6 +239,8 @@ private fun StockValue(m: RollModel, open: () -> Unit) {
 private fun FlatRow(m: RollModel, noted: Boolean, open: () -> Unit) {
     val flat = m.flat
     val name = flat?.let { m.roll?.photos?.getOrNull(it) }?.let { bare(it) } ?: stringResource(R.string.flat_none_value)
+    // Read as the flat sheet's strip reads its frames: the row shows the frame itself, never a stand-in.
+    if (flat != null) LaunchedEffect(flat) { m.load(flat) }
     val tile = flat?.let { m.tiles[it] }
     val thumb: (@Composable () -> Unit)? = if (flat == null) null else {
         {

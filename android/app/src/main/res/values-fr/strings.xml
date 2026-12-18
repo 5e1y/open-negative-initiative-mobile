@@ -243,6 +243,8 @@
     </plurals>
     <string name="export_stopped_at">Export arrêté · %1$d sur %2$d</string>
     <string name="export_failed_at">Export interrompu · %1$d sur %2$d</string>
+    <string name="roll_preparing">Préparation · %1$d sur %2$d</string>
+    <string name="prepare_busy">Une pellicule est en préparation. Ouvrez-la pour la suivre ou l’arrêter ; une autre s’ouvrira ensuite.</string>
     <string name="prepare_waits">Un export est en cours. La préparation attend qu’il se termine.</string>
 
     <string name="export_no_room">Pas assez de place\u202F: %1$s pour %2$s libres</string>

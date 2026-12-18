@@ -363,7 +363,7 @@ class MainActivity : ComponentActivity() {
                 roll.access = now
                 if (given != null) run = given
                 // Access taken back under an open roll: Home, where the card says so; the roll stays one of the rolls.
-                if (now.phase != Phase.GRANTED && roll.step != Step.HOME && roll.step != Step.PREPARING) roll.home()
+                if (now.phase != Phase.GRANTED && roll.step != Step.HOME && roll.step != Step.PREPARING && !roll.prepRunning) roll.home()
             }
             // Access just given: its check is drawn and held, then what was asked runs on its own.
             LaunchedEffect(roll.access.justGranted) {
@@ -381,9 +381,9 @@ class MainActivity : ComponentActivity() {
             // A Prepare runs for minutes: a screen that sleeps would stop the app and starve it. A roll ready, its finale
             // playing or waiting, has no work left to keep.
             val view = LocalView.current
-            val long = roll.step == Step.PREPARING && roll.finale == null
-            // An export runs on under a sleeping screen: only its sheet, watched, keeps the screen lit.
-            val lit = long || (roll.exportShown && roll.exporting)
+            val long = roll.prepRunning && roll.finale == null
+            // An export or a Prepare runs on under a sleeping screen: only its own screen, watched, keeps it lit.
+            val lit = (long && roll.step == Step.PREPARING) || (roll.exportShown && roll.exporting)
             DisposableEffect(lit) {
                 view.keepScreenOn = lit
                 onDispose { view.keepScreenOn = false }
@@ -480,6 +480,7 @@ class MainActivity : ComponentActivity() {
     private fun asked(intent: Intent?) {
         if (intent?.getBooleanExtra(WorkingService.ASK_STOP, false) != true) return
         intent.removeExtra(WorkingService.ASK_STOP)
+        if (roll.step != Step.PREPARING && roll.prepRunning) roll.reenter()
         if (roll.step == Step.PREPARING) roll.askingStop = true
     }
 

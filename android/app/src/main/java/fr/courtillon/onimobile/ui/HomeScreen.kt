@@ -492,7 +492,11 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
     val day = visit(facts?.seenAt)
     val export = exported(m, path)
     val joined = { first: String -> if (day == null) first else words.getString(R.string.roll_said, first, day) }
-    val line = when (promise(meta)) {
+    // The roll preparing behind Home says how far it is, live, in place of its state.
+    val running = m.prepRunning && path == m.folder
+    val p = m.progress
+    val total = p?.total?.toInt()?.takeIf { it > 0 } ?: meta?.count ?: 0
+    val line = if (running) words.getString(R.string.roll_preparing, maxOf(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(total), total) else when (promise(meta)) {
         Promise.PREPARE -> joined(words.getQuantityString(R.plurals.roll_prepare_count, meta!!.count, meta.count))
         Promise.PARTIAL -> joined(words.getString(R.string.roll_ready, meta!!.ready, meta.count))
         Promise.AT -> export ?: joined(words.getString(R.string.roll_at, meta!!.pos ?: 0, meta.count))
@@ -502,7 +506,7 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
     // The slot that asks for a hand: the state of a roll to prepare, the count of photos to export again.
     val changed = remember(path, m.covered) { m.exportedRecord(path) }?.second ?: 0
     val strong = when {
-        promise(meta) == Promise.PREPARE -> line.substringBefore('·').trim()
+        running || promise(meta) == Promise.PREPARE -> line.substringBefore('·').trim()
         export != null && changed > 0 && line == export -> line.substringAfter('·').trim()
         else -> null
     }?.takeIf { it.isNotEmpty() }

@@ -244,6 +244,8 @@
     </plurals>
     <string name="export_stopped_at">Export stopped · %1$d of %2$d</string>
     <string name="export_failed_at">Export failed · %1$d of %2$d</string>
+    <string name="roll_preparing">Preparing · %1$d of %2$d</string>
+    <string name="prepare_busy">A roll is being prepared. Open it to follow or stop it; another opens once it ends.</string>
     <string name="prepare_waits">An export is running. Prepare waits until it ends.</string>
 
     <string name="export_no_room">Not enough space: %1$s needed, %2$s free</string>

@@ -282,7 +282,7 @@ private fun FilmStage(
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val edge = with(density) { DS.Touch.edge.toPx() }
-        val below = if (bare) -2 * edge else with(density) { (DS.Touch.edge + counterHeight()).toPx() }
+        val below = if (bare) -2 * edge else with(density) { (DS.Touch.edge + counterHeight(captionLines = 2)).toPx() }
         val pane = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val fit = filmRect(pane, m.frameAspect, 1f, edge, below).size
         val size by animateReveal(fit)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -59,11 +60,13 @@ fun Counter(index: Int, total: Int, caption: String, onStep: (Int) -> Unit, modi
         onStep(by)
     }
     val s = DS.CounterStyle
+    // A caption too long for one line at large type takes a second: the capsule grows, its ends keep their round.
+    val tall = counterHeight()
     Row(
         modifier
             .defaultMinSize(minWidth = s.minWidth)
-            .height(counterHeight())
-            .clip(RoundedCornerShape(percent = 50))
+            .heightIn(min = tall)
+            .clip(RoundedCornerShape(tall / 2))
             .background(DS.Colour.surface),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -77,22 +80,25 @@ fun Counter(index: Int, total: Int, caption: String, onStep: (Int) -> Unit, modi
                 Rolling(index, way)
                 BasicText(stringResource(R.string.counter_of, total), style = numberStyle())
             }
-            Handover(caption, align = Alignment.TopCenter) { Label(it, role = TextRole.CAPTION, tone = Tone.INK2) }
+            Handover(caption, align = Alignment.TopCenter) { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, lines = 2) }
         }
         StepKey(Icons.chevronRight, stringResource(R.string.frame_next), many) { step(1) }
     }
 }
 
-/** A counter's height: a thumb's target, or its two lines where the type is set larger than that holds. */
+/**
+ * A counter's height: a thumb's target, or its lines where the type is set larger than that holds; `captionLines` 2
+ * for the room a caption wrapping at large type takes.
+ */
 @Composable
-fun counterHeight(): Dp {
+fun counterHeight(captionLines: Int = 1): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val numberStyle = numberStyle()
     val caption = textStyle(TextRole.CAPTION)
-    return remember(density) {
+    return remember(density, captionLines) {
         val lines = measurer.measure("0", numberStyle, density = density).size.height +
-            measurer.measure("0", caption, density = density).size.height
+            measurer.measure("0", caption, density = density).size.height * captionLines
         maxOf(DS.CounterStyle.height, with(density) { lines.toDp() })
     }
 }

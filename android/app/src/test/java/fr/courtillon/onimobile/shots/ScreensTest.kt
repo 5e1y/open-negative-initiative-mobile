@@ -33,6 +33,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.EndingDetails
 import fr.courtillon.onimobile.ui.TurningPrint
+import fr.courtillon.onimobile.ui.Timeline
 import fr.courtillon.onimobile.ui.fitted
 import fr.courtillon.onimobile.ui.pictured
 import androidx.compose.ui.Modifier
@@ -248,14 +249,14 @@ class ScreensTest {
     @Test
     fun preparingFinaleEnd() {
         ready(m)
-        paparazzi.snapshot("prepare_3_preparing_finale_end") { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
+        paparazzi.snapshot("prepare_3_preparing_finale_end") { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
     }
 
     /** The finale reached while away: it waits on Ouvrir le rouleau, its one blue. */
     @Test
     fun preparingFinaleHeld() {
         ready(m, held = true)
-        paparazzi.snapshot(AccentGuard.HELD) { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
+        paparazzi.snapshot(AccentGuard.HELD) { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
     }
 
     /** Before the engine has begun: the window's brackets dimmed, no beam, every frame pending. */
@@ -1259,13 +1260,13 @@ class ScreensLandscapeTest {
     @Test
     fun preparingFinaleEnd() {
         val m = ready(model(paparazzi.context))
-        paparazzi.snapshot("prepare_3_preparing_finale_end_landscape") { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
+        paparazzi.snapshot("prepare_3_preparing_finale_end_landscape") { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
     }
 
     @Test
     fun preparingFinaleHeld() {
         val m = ready(model(paparazzi.context), held = true)
-        paparazzi.snapshot("${AccentGuard.HELD}_landscape") { Screen { PreparingStep(m, at = DS.FinaleStyle.totalMs) } }
+        paparazzi.snapshot("${AccentGuard.HELD}_landscape") { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
     }
 
     @Test
