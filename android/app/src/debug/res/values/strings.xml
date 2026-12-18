@@ -22,6 +22,7 @@
 
     <string name="specimen_capped">Keycap: acts</string>
     <string name="specimen_hollowed">Hollow: holds</string>
+    <string name="specimen_flat">Flat: marks</string>
     <string name="specimen_veiled">Veil: floats</string>
     <string name="specimen_step">A surface step, no material</string>
 

@@ -45,7 +45,7 @@ object DS {
         val surface = Color(0xFF232323)
         /** A neutral key's face, the close disc, a pressed row on a surface, count pills, the sleeve's body. */
         val control = Color(0xFF383838)
-        /** The chosen segment's face, the strip's pad, the OFF switch's thumb and rim, every slider and progress track. */
+        /** The chosen segment's flat face, the OFF switch's thumb and rim, every slider and progress track. */
         val chosen = Color(0xFF666666)
         /** The ON switch's track only: lit, yet dark enough that its `ink` knob stands 3.6:1 on it. */
         val switchOn = Color(0xFF7A7A7A)
@@ -446,21 +446,26 @@ object DS {
         val height = Touch.target
         val radius = Touch.target / 2
         val inset = Studio.Surfaces.tabsInset.dp
-        val pillRadius = Touch.target / 2
+        /** The chosen option's flat face: concentric in the hollow, its corner the hollow's less the inset. */
+        val faceRadius = Corner.inner(radius, inset)
+        /** Idle, the face is no fill but this outline, so the value in force still reads (3.38:1). */
+        val idleEdge = Colour.inkOff
+        val idleStroke = Stroke.hairline
         val shade = Studio.Surfaces.tabsShade
         val reach = Studio.Surfaces.tabsReach.dp
         val drop = Studio.Surfaces.tabsDrop.dp
         val wellEdge = Studio.Surfaces.wellEdge
-        /** The hollow's floor, and the chosen option's `cap()` face (3.38:1 to the ground). */
+        /** The hollow's floor, under the chosen option's flat face (3.38:1 to the ground). */
         val floor = Studio.Palette.canvas
-        val pill = Colour.chosen
+        val face = Colour.chosen
     }
 
     /**
-     * KEYCAP (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`Hollow`) holds: Tabs, the switch's slot, the rail,
-     * ValueRow, a sunk key. VEIL (`veil`) floats: the trouble card, Dialog, the notice, the sheets, the readout, Tag.
+     * KEYCAP (`cap`) acts: Button, the knobs, the switch's ON thumb. HOLLOW (`Hollow`) holds: Tabs, the switch's slot, the
+     * rail, ValueRow, a sunk key. FLAT marks a state: the chosen segment's face, the strip's gate, a tab's underline.
+     * VEIL (`veil`) floats: the trouble card, Dialog, the notice, the sheets, the readout, Tag.
      */
-    enum class Material { KEYCAP, HOLLOW, VEIL }
+    enum class Material { KEYCAP, HOLLOW, FLAT, VEIL }
 
     /** The hollows' recipes, one set a well: today's tabs' well is the reference every other follows. */
     object HollowStyle {
@@ -928,8 +933,8 @@ object DS {
     }
 
     /**
-     * The roll's strip under the photo: tiles of each frame's own shape sliding through the gate, a keycap pad fixed in
-     * its middle, the edge print under them; and Prepare's flat-field picker, its tiles alike and the chosen one ringed.
+     * The roll's strip under the photo: tiles of each frame's own shape sliding through the gate, the open frame held in
+     * the gate's brackets at its middle (`GateStyle`), the edge print under them; and Prepare's flat-field picker, its tiles alike and the chosen one ringed.
      */
     object StripStyle {
         /** Direction §4.10. Upright: 8 over the tiles, tiles 52 tall, 4, the caption's line, 8: 88 at font scale 1. */

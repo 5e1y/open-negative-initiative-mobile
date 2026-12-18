@@ -22,6 +22,7 @@
 
     <string name="specimen_capped">Relief\u202F: agit</string>
     <string name="specimen_hollowed">Creux\u202F: contient</string>
+    <string name="specimen_flat">À plat\u202F: indique</string>
     <string name="specimen_veiled">Voile\u202F: flotte</string>
     <string name="specimen_step">Une marche de surface, sans matière</string>
 

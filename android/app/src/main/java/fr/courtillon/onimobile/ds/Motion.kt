@@ -204,7 +204,7 @@ fun pressDepth(down: Boolean): State<Float> {
     return remember(depth) { derivedStateOf { depth.value.coerceIn(0f, 1f) } }
 }
 
-/** Anything chrome moves to, on CHROME: the tabs' pill, a switch's thumb, a chevron, a sheet, a fold. */
+/** Anything chrome moves to, on CHROME: the tabs' face, a switch's thumb, a chevron, a sheet, a fold. */
 @Composable
 fun animateChrome(target: Float): State<Float> = animateFloatAsState(target, CHROME.spec(FLOAT), label = "chrome")
 

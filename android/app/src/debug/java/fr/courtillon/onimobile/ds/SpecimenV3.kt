@@ -102,12 +102,13 @@ internal fun GlyphShelf() {
     }
 }
 
-/** Two, three and four equal choices in the hollow, none and each taken, and idle; five wrap as chips. */
+/** Two, three and four equal choices in the hollow, none and each taken on its flat face, and idle; five wrap as chips. */
 @Composable
 internal fun SegmentedShelf() {
-    Shelf(R.string.specimen_segmented, DS.Material.HOLLOW) {
+    Shelf(R.string.specimen_segmented, DS.Material.FLAT) {
         val two = listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll))
         val four = listOf("JPEG", "TIFF", "DNG", "PNG")
+        Tabs(two, -1) {}
         Tabs(two, 0) {}
         Tabs(two, 1) {}
         Tabs(four.take(3), 1) {}
@@ -173,7 +174,7 @@ internal fun ProgressV3Shelf() {
     }
 }
 
-/** Strip tiles at their true aspect, the open frame on its pad, the number line, and their marks. */
+/** Strip tiles at their true aspect, the number line, and their marks. */
 @Composable
 internal fun StripShelf() {
     val s = DS.StripStyle
@@ -183,10 +184,7 @@ internal fun StripShelf() {
             tiles.forEachIndexed { i, tile ->
                 val open = i == 2
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-                    Box(
-                        Modifier
-                            .then(if (open) Modifier.clip(RoundedCornerShape(s.padRadius)).background(s.padFace).padding(s.rim) else Modifier.padding(s.rim)),
-                    ) {
+                    Box(Modifier.padding(DS.Space.xs)) {
                         Image(tile, null, Modifier.height(s.tile).width(s.tile).clip(RoundedCornerShape(s.radius)), contentScale = ContentScale.Crop)
                         if (i == 4) Icon(Icons.check, Modifier.align(Alignment.TopEnd).padding(DS.Space.xs).size(DS.Space.sm), DS.Colour.ink)
                     }

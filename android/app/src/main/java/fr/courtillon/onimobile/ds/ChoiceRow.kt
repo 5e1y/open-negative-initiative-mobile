@@ -69,7 +69,7 @@ internal fun choiceScroll(start: Int, wide: Int, room: Int, total: Int, air: Int
 }
 
 /**
- * One choice among names of any length: the tabs' hollow, each name in its own cell, the keycap pill sliding to the
+ * One choice among names of any length: the tabs' hollow, each name in its own cell, the flat face sliding to the
  * one taken; names that do not fit scroll. `departed`, what the chosen name laid has moved since: said, not drawn.
  */
 @Composable
@@ -112,16 +112,16 @@ fun ChoiceRow(
             if (!runs || to == scroll.value) return@LaunchedEffect
             if (still) scroll.scrollTo(to) else scroll.animateScrollTo(to, Motion.reveal())
         }
-        // The pill's place and width go together, so it stretches to a longer name as it slides.
-        val at = animateFloatAsState(starts.getOrElse(chosen) { 0 }.toFloat(), Motion.pop<Float>().unless(still), label = "pill")
-        val wide = animateFloatAsState(cells.getOrElse(chosen) { 0 }.toFloat(), Motion.pop<Float>().unless(still), label = "pill width")
+        // The face's place and width go together, so it stretches to a longer name as it slides.
+        val at = animateFloatAsState(starts.getOrElse(chosen) { 0 }.toFloat(), Motion.pop<Float>().unless(still), label = "face")
+        val wide = animateFloatAsState(cells.getOrElse(chosen) { 0 }.toFloat(), Motion.pop<Float>().unless(still), label = "face width")
         Row(
             Modifier
                 .fillMaxSize()
                 .then(if (runs) Modifier.clip(CircleShape).fadingEdges(scroll).horizontalScroll(scroll, enabled = enabled) else Modifier)
                 .drawBehind {
-                    // Its width changes every frame of the slide: one cap made, its middle stretched.
-                    if (chosen in cells.indices) capSpan(DS.TabsStyle.pill, Offset(at.value, 0f), Size(wide.value, size.height), size.height / 2, vertical = false)
+                    // Its width changes every frame of the slide: the flat face, stretched to the name.
+                    if (chosen in cells.indices) segmentFace(at.value, wide.value, enabled, 1f)
                 },
         ) {
             cells.forEachIndexed { i, cell ->
