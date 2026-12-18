@@ -35,7 +35,7 @@ object DS {
         val lifted = Studio.Palette.keycap
         val hand = Studio.Palette.hand
         val pressed = Studio.Palette.pressed
-        /** A latch's lit lamp and a switch's lit slot: the scanner's phosphor, not a green. */
+        /** A latch's lit lamp: the scanner's phosphor, not a green. */
         val latch = Studio.Palette.latch
         val screen = Studio.Palette.screen
         val separator = Studio.Palette.separator

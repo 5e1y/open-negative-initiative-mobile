@@ -124,6 +124,7 @@ import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.ds.tile
 import fr.courtillon.onimobile.ds.Divider
 import fr.courtillon.onimobile.ds.BlockHead
+import fr.courtillon.onimobile.ds.ChoiceRow
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -666,19 +667,23 @@ private fun Panel(m: RollModel, list: LazyListState, modifier: Modifier, lead: (
             items(blocks, key = { it.tab + it.name }) { block ->
                 val open = block.name !in m.folded
                 // The block's title folds it, as on the desktop: a long list keeps to the blocks a hand uses.
-                Column(Modifier.fillMaxWidth()) {
+                Column(gliding().fillMaxWidth()) {
                     Divider()
-                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset)) { m.fold(block.name) }
-                    if (open) Column(
-                        Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),
-                        verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
-                    ) {
-                        for (c in block.controls) ControlRow(m, c)
+                    // Folded, the head says what the block holds, so a hand need not open it to know.
+                    val told = teased(block)
+                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset), told.line, told.faint, told.said) { m.fold(block.name) }
+                    Fold(open) {
+                        Column(
+                            Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),
+                            verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
+                        ) {
+                            for (c in block.controls) ControlRow(m, c)
+                        }
                     }
                 }
             }
             // The list runs on under the navigation bar, its last block scrolling clear of it.
-            item { Box(Modifier.safeBottom().height(DS.Space.l)) }
+            item(key = PANEL_FOOT) { Box(gliding().safeBottom().height(DS.Space.l)) }
         }
     }
 }
@@ -714,9 +719,11 @@ private fun ControlRow(m: RollModel, c: Control) {
         }
         is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             Label(c.label, tone = Tone.SECONDARY)
-            Choices(c.options.map { it.key to it.name }, c.chosen) { m.choose(c.id, it) }
+            ChoiceRow(c.options.map { it.name }, c.options.indexOfFirst { it.key == c.chosen }, departed = c.retouched, enabled = !c.idle && !m.busy) {
+                m.choose(c.id, c.options[it].key)
+            }
         }
-        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { m.switch(c.id, it) }
+        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle, reason = c.idleReason?.said) { m.switch(c.id, it) }
         is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             Label(c.label, tone = Tone.SECONDARY)
             Keys(m, c.keys)

@@ -78,4 +78,4 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
 }
 
 /** The tabs' chosen pill: a keycap in the hollow, its corners the hollow's less the inset. */
-private fun Modifier.pill(): Modifier = drawBehind { cap(DS.TabsStyle.pill, Offset.Zero, size, size.height / 2) }
+internal fun Modifier.pill(): Modifier = drawBehind { cap(DS.TabsStyle.pill, Offset.Zero, size, size.height / 2) }
