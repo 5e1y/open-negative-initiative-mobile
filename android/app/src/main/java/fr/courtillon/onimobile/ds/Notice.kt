@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.sign
@@ -162,16 +163,17 @@ class NoticeFloors {
 
 val LocalNoticeFloors = staticCompositionLocalOf<NoticeFloors?> { null }
 
-/** This element offered as the floor a notice stands above while it is laid, as long as it reaches the screen's foot. */
+/** This element offered as the floor a notice stands `air` above while it is laid, as long as it reaches the screen's foot. */
 @Composable
-fun Modifier.noticeFloor(): Modifier {
+fun Modifier.noticeFloor(air: Dp = DS.NoticeStyle.below): Modifier {
+    val more = with(LocalDensity.current) { (air - DS.NoticeStyle.below).toPx() }
     val floors = LocalNoticeFloors.current ?: return this
     val by = remember { Any() }
     DisposableEffect(floors) { onDispose { floors.offered.remove(by) } }
     return onGloballyPositioned {
         val (top, root) = it.positionInRoot().y to it.findRootCoordinates().size.height
         // A key laid higher, as Home's beside its rolls on a phone on its side, is no floor.
-        if (root - (top + it.size.height) <= root * DS.NoticeStyle.footShare) floors.offered[by] = top else floors.offered.remove(by)
+        if (root - (top + it.size.height) <= root * DS.NoticeStyle.footShare) floors.offered[by] = top - more else floors.offered.remove(by)
     }
 }
 

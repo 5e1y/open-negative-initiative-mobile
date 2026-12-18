@@ -84,5 +84,5 @@ fun Modifier.bleeding(run: Bleed): Modifier = layout { row, c ->
  */
 @Composable
 fun Modifier.footKeys(under: Boolean = false): Modifier =
-    (if (under) padding(top = DS.Rhythm.content) else this).noticeFloor()
+    (if (under) padding(top = DS.Rhythm.content) else this).noticeFloor(DS.NoticeStyle.aboveKey)
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = DS.Rhythm.keyFoot)))

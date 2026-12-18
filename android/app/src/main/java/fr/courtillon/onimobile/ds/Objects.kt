@@ -92,7 +92,7 @@ fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: ()
 /** Whether the entry's line stacks in a sheet `wide` across: the field under `FieldStyle.entryMin` beside − and +. */
 fun entryStacks(wide: Dp): Boolean = wide - DS.SheetStyle.padding * 2 - (DS.Touch.target + DS.Space.s) * 2 < DS.FieldStyle.entryMin
 
-/** The entry sheet: `name` as its title, the `EntryRow`, "Appliquer" pinned at its foot. */
+/** The entry sheet: `name` as its title, the `EntryRow`, "Appliquer" at its foot (under the row in the side pane). */
 @Composable
 fun EntrySheet(
     name: String,
@@ -107,12 +107,13 @@ fun EntrySheet(
     lean: String? = null,
     stacked: Boolean = false,
 ) {
+    // In the side pane Appliquer follows the line, not the pane's far foot.
     Sheet(
         name,
         modifier,
         kind = kind,
         closed = closed,
-        pinned = true,
+        pinned = !LocalSidePane.current,
         foot = { Button(stringResource(R.string.entry_apply), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, clicked = applied) },
     ) { EntryRow(value, edited, less, more, applied = applied, lean = lean, stacked = stacked) }
 }

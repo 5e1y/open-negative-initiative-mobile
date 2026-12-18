@@ -625,8 +625,8 @@ object DS {
         val height = Touch.target
         val radius = Corner.well
         val padding = Rhythm.rowText
-        /** The entry's field at its narrowest beside − and +; a narrower pane stacks it over them. */
-        val entryMin = 140.dp
+        /** The entry's field at its narrowest beside − and +, so the side pane holds the three on one line. */
+        val entryMin = 104.dp
     }
 
     /** A passing fact on the chrome's edge: a pill that floats in, stays its life and leaves, or is swiped away. */
@@ -652,8 +652,9 @@ object DS {
         /** Its words wrap, never an ellipsis. */
         const val lines = Int.MAX_VALUE
         val paddingV = Space.sm
-        /** Its air above what floats at the foot. */
+        /** Its air above what floats at the foot, and above a screen's primary key. */
         val below = Rhythm.float
+        val aboveKey = Space.m
         /** It comes up from this share of its height below its rest. */
         const val from = -0.5f
         /** Its life before the system's accessibility timeout stretches it: 4 s, 6 s with an action. */

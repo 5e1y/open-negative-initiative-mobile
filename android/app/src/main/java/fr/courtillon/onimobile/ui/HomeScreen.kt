@@ -322,7 +322,7 @@ private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wa
 private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean) {
     Button(
         stringResource(R.string.open_roll),
-        Modifier.noticeFloor(),
+        Modifier.noticeFloor(DS.NoticeStyle.aboveKey),
         icon = Icons.plusBold,
         // While a roll opens the key steps back to a plain keycap: the Cancel beside it is the act on offer.
         kind = if (neutral || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT,

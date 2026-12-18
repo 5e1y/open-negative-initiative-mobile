@@ -276,7 +276,7 @@ internal fun EditorScreen(
                     Strip(m, vertical = true, Modifier.fillMaxHeight())
                 }
             }
-            // The sheets slide in from the end as one full-height side sheet; their scrim leaves the stage uncovered.
+            // The sheets slide in from the end as one full-height side sheet; their scrim leaves only the photo uncovered.
             // From the fitted photo's end: the pane may cover the stage's black, never the photo but its last edge.
             val stageRoom = ends.calculateEndPadding(direction) + across + DS.StripStyle.column
             val pane by remember(maxWidth, maxHeight, stageRoom, density) {
@@ -286,7 +286,7 @@ internal fun EditorScreen(
                 }
             }
             // The whole window: the side sheet's fill runs under the bars, its content kept clear of them.
-            Box(Modifier.fillMaxSize()) { sheets(DS.Space.none, DS.Space.none, pane) { stageAt } }
+            Box(Modifier.fillMaxSize()) { sheets(DS.Space.none, DS.Space.none, pane) { photoAt } }
         } else {
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.

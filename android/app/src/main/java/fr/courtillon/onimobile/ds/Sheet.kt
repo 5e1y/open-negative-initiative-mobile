@@ -117,7 +117,7 @@ fun Sheet(
 private enum class Lift { UP, DOWN }
 
 /**
- * A sheet that rises over the screen while `open`, a dialog's card above the foot over a scrim; it goes by a drag past
+ * A sheet that rises over the screen while `open`, docked at the foot over a scrim; it goes by a drag past
  * a quarter of its height, a fling, a tap on its scrim, its × or Back, each saying `onClose`.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -196,7 +196,8 @@ fun Sheet(
                 .pointerInput(Unit) { detectTapGestures { close() } },
         )
         Box(
-            Modifier.inCardLane().then(moving).safeBottom().padding(DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)
+            // Docked at the foot, top corners alone rounded, its fill under the gesture bar and its rows clear of it.
+            Modifier.inCardLane().then(moving).padding(top = DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)
                 .graphicsLayer {
                     if (reduced) return@graphicsLayer
                     val k = 1f - (1f - DS.SheetStyle.backScale) * swiped
@@ -204,8 +205,8 @@ fun Sheet(
                     scaleY = k
                 },
         ) {
-            Frame(title, modifier.fillMaxWidth(), SheetKind.FLOATING, close, true, null, null, scroll, null, false, false, trailing = trailing) { body ->
-                Column(body.verticalScroll(scroll).padding(top = DS.SheetStyle.headFade), content = content)
+            Frame(title, modifier.fillMaxWidth(), SheetKind.DOCKED, close, true, null, null, scroll, null, false, false, trailing = trailing) { body ->
+                Column(body.verticalScroll(scroll).padding(top = DS.SheetStyle.headFade).safeBottom(), content = content)
             }
             // The handle says the card can be drawn down.
             Box(
