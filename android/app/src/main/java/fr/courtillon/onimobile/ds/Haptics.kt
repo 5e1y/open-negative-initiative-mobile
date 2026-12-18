@@ -17,11 +17,10 @@ import androidx.compose.ui.platform.LocalView
 import kotlin.math.abs
 
 /**
- * The four haptic words (direction §5.3), the only ones ONI speaks: a frame crossing the strip's centre, a choice or
- * fine mode starting (TICK); a slider caught at rest (REST); a strip end, a zoom bound, a window clamp (EDGE); a commit
- * key let go (COMMIT). Nothing on sheets, menus, cards or errors.
+ * The haptic words (direction §5.3): a frame crossing the strip's centre, a choice starting (TICK); a slider at rest (REST);
+ * a strip end, a bound, a clamp (EDGE); a commit key let go (COMMIT); a refused tap, light (REFUSE). Nothing on sheets or menus.
  */
-enum class Word { TICK, REST, EDGE, COMMIT }
+enum class Word { TICK, REST, EDGE, COMMIT, REFUSE }
 
 /** What makes a word felt: `scale` is its strength, 1 its recipe as written, a tick's the TICK primitive's amplitude. */
 fun interface Actuator {
@@ -60,6 +59,7 @@ class Grammar(private val actuator: Actuator, private val clock: () -> Long, pri
     fun rest() = play(Word.REST)
     fun edge() = play(Word.EDGE)
     fun commit() = play(Word.COMMIT)
+    fun refuse() = play(Word.REFUSE)
 
     /** A job done (a roll ready, an export written): a commit, then a tick `doneLagMs` on. */
     fun done() {
@@ -163,6 +163,11 @@ class ViewActuator(private val view: View) : Actuator {
     override fun pulse(word: Word, scale: Float) {
         if (view.isInEditMode || !view.isHapticFeedbackEnabled) return
         if (Settings.System.getInt(view.context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
+        if (word == Word.REFUSE) {
+            // The system's own reject, light; nothing before API 30, which has none.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.performHapticFeedback(HapticFeedbackConstants.REJECT)
+            return
+        }
         val motor = motor
         val steps = motor?.let { recipe(it, word, scale) }
         if (steps == null || motor == null || !steps.all { supports(motor, it.primitive) }) {
@@ -198,6 +203,7 @@ class ViewActuator(private val view: View) : Actuator {
             }
             Word.REST -> listOf(Step(click, st.rest * scale))
             Word.COMMIT -> listOf(Step(click, st.commit * scale))
+            Word.REFUSE -> null
         }
     }
 
@@ -206,6 +212,7 @@ class ViewActuator(private val view: View) : Actuator {
         Word.REST -> HapticFeedbackConstants.CONTEXT_CLICK
         Word.EDGE -> HapticFeedbackConstants.VIRTUAL_KEY
         Word.COMMIT -> HapticFeedbackConstants.CONFIRM
+        Word.REFUSE -> HapticFeedbackConstants.REJECT
     }
 }
 

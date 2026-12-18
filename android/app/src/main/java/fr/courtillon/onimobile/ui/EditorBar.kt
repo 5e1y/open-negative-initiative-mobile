@@ -39,6 +39,7 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.veil
@@ -48,7 +49,7 @@ import kotlin.math.min
 
 /**
  * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of four glyph keys, Avant
- * (held), Undo, Redo and ⋯, then Export, a pill when its word fits, else a disc. Nothing in it has an "on" state.
+ * (held), Undo, Redo and ⋯, then the worded Export pill. Nothing in it has an "on" state.
  */
 @Composable
 internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
@@ -72,19 +73,16 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
                 GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
             }
         }
-        val key = @Composable { worded: Boolean ->
-            Box(Modifier.padding(end = e.faceInset)) { ExportPill(m, worded, exporting, enabled = live, export) }
+        val key = @Composable {
+            Box(Modifier.padding(end = e.faceInset)) { ExportPill(m, exporting, enabled = live, export) }
         }
-        // Export is worded when the word fits whole beside the capsule, a disc otherwise; a narrow column tightens the keys.
+        // Export keeps its word everywhere: the capsule tightens first where the column is narrow.
         SubcomposeLayout(Modifier.weight(1f)) { c ->
             val free = Constraints()
             val gap = (e.barGap - (DS.Touch.target - e.disc) / 2).roundToPx()
-            val disc = subcompose(BarSlot.DISC) { key(false) }.first().measure(free)
+            val export = subcompose(BarSlot.WORD) { key() }.first().measure(free)
             var keys = subcompose(BarSlot.KEYS) { capsule(false) }.first().measure(free)
-            if (keys.width + gap + disc.width > c.maxWidth) keys = subcompose(BarSlot.TIGHT) { capsule(true) }.first().measure(free)
-            val room = c.maxWidth - keys.width - gap
-            val pill = subcompose(BarSlot.WORD) { key(true) }.first().measure(free)
-            val export = if (pill.width <= room) pill else disc
+            if (keys.width + gap + export.width > c.maxWidth) keys = subcompose(BarSlot.TIGHT) { capsule(true) }.first().measure(free)
             val h = maxOf(keys.height, export.height, c.minHeight)
             layout(c.maxWidth, h) {
                 val x = c.maxWidth - export.width
@@ -95,7 +93,7 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
     }
 }
 
-private enum class BarSlot { DISC, KEYS, TIGHT, WORD }
+private enum class BarSlot { KEYS, TIGHT, WORD }
 
 /** Back in a 44 dp `surface` disc with its lit hairline: Home, saying where the hand was. */
 @Composable
@@ -173,28 +171,32 @@ private fun AvantKey(m: RollModel, enabled: Boolean) {
 }
 
 /**
- * Export: the screen's one blue, worded "Exporter" where the bar has room, a disc with its glyph otherwise; neutral
- * while its sheet is up or an export runs on behind it, a roll's run then counted on it ("5 sur 23"), never cut.
+ * Export: the screen's one blue, worded "Exporter" on every bar. While its sheet is up or a run goes on, it gives the blue
+ * up and sits held in its hollow, the run along its foot and a roll's counted on it ("5 sur 23"), never cut.
  */
 @Composable
-private fun ExportPill(m: RollModel, worded: Boolean, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
+private fun ExportPill(m: RollModel, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
     val run = m.export.phase as? ExportPhase.Running
-    val kind = if (exporting || run != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
     val word = stringResource(R.string.export)
     val n = run?.which?.size ?: 0
     val at = min(run?.done?.plus(1) ?: 0, n)
     // The count sits in a box as wide as its last value, so the pill keeps its width as it counts.
-    val count: (@Composable (Tone) -> Unit)? = if (worded && n > 1) { tone ->
+    val count: (@Composable (Tone) -> Unit)? = if (n > 1) { tone ->
         Figure(stringResource(R.string.notif_count, at, n), stringResource(R.string.notif_count, n, n), tone = tone)
     } else null
-    Button(
-        if (worded) word else "",
-        icon = if (worded) null else Icons.export,
-        help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
-        kind = kind,
-        size = ButtonSize.BAR,
-        enabled = enabled,
-        face = count,
-        clicked = export,
-    )
+    Box(contentAlignment = Alignment.Center) {
+        Button(
+            word,
+            help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
+            kind = ButtonKind.ACCENT,
+            size = ButtonSize.BAR,
+            enabled = enabled,
+            sunk = exporting || run != null,
+            face = count,
+            clicked = export,
+        )
+        if (run != null) Box(Modifier.matchParentSize().padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot)) {
+            Progress(if (n > 1) run.done.toFloat() / n else null, Modifier.align(Alignment.BottomCenter))
+        }
+    }
 }
