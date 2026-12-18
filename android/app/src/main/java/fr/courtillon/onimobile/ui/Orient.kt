@@ -63,7 +63,7 @@ private fun said(o: Offer) = when {
 }
 
 /**
- * The roll's orientation in the notice's place: the open photo's offered to the others, the whole capsule its key;
+ * The roll's orientation in the notice's place: the open photo's offered to the others, Apply at its end;
  * then how many photos it turned, Undo at its end; then what Undo took back. A commit is felt as the roll turns.
  */
 @Composable
@@ -95,8 +95,8 @@ internal fun OrientNotice(m: RollModel, modifier: Modifier = Modifier) {
         key(o.serial) {
             when (said(o)) {
                 OrientSaid.OFFER -> NoticeCapsule(
-                    pluralStringResource(R.plurals.orient_offer, o.apart, o.apart), glyph, null, {}, { m.dismiss(o) },
-                    onTap = { m.orientRoll() },
+                    pluralStringResource(R.plurals.orient_offer, o.apart, o.apart), glyph, stringResource(R.string.orient_apply),
+                    { m.orientRoll() }, { m.dismiss(o) },
                 )
                 OrientSaid.DONE -> NoticeCapsule(
                     pluralStringResource(R.plurals.orient_done, o.turned ?: 0, o.turned ?: 0), glyph, stringResource(R.string.undo),

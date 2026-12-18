@@ -45,7 +45,7 @@ fun Section(title: String, modifier: Modifier = Modifier, rows: Boolean = false,
 
 /**
  * `ds::disclosure_row` (direction §4.6): the value row's anatomy, 56 tall, the whole row the target; `title` Body Medium
- * `ink`, a count pill of the values off rest before the chevron (none at 0), the chevron turning 180° on CHROME. Open
+ * `ink`, a caption in `ink2` counting the values off rest before the chevron (none at 0), the chevron turning 180° on CHROME. Open
  * or pressed, the row fill. `said` is what TalkBack reads folded.
  */
 @Composable
@@ -88,7 +88,12 @@ fun BlockHead(
         horizontalArrangement = Arrangement.spacedBy(DS.ValueRowStyle.gap),
     ) {
         BasicText(title, Modifier.weight(1f), style = textStyle(TextRole.LABEL), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (moved > 0) CountPill(moved.toString(), Modifier.clearAndSetSemantics {})
+        if (moved > 0) BasicText(
+            pluralStringResource(R.plurals.block_changed, moved, moved),
+            Modifier.clearAndSetSemantics {},
+            style = textStyle(TextRole.CAPTION, Tone.INK2),
+            maxLines = 1,
+        )
         Icon(Icons.chevronRight, Modifier.size(st.chevron).rotate(90f + turn), DS.Colour.ink2)
     }
 }

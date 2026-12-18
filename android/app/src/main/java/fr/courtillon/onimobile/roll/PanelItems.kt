@@ -6,6 +6,14 @@ import uniffi.oni_mobile_ffi.Control
 /** A slider's keys as a dial of their own: its id is the slider's with this mark. */
 const val KEYED = "#keys"
 
+/** Whether the control stands at its rest. */
+fun Control.atRest(): Boolean = when (this) {
+    is Control.Slider -> atRest
+    is Control.Choice -> atRest
+    is Control.Switch -> atRest
+    is Control.Keys -> atRest
+}
+
 fun Control.id(): String = when (this) {
     is Control.Slider -> id
     is Control.Choice -> id
