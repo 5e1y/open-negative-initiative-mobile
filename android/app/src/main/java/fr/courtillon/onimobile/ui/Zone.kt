@@ -194,7 +194,7 @@ private fun Live(m: RollModel, c: Control, state: ToolsState, arriving: Boolean,
             val label = if (c.retouched) stringResource(R.string.choice_retouched, c.label) else c.label
             Line(size, label, idle = why != null) {
                 // The option chosen at the trailing edge, before the reset, as a slider's value stands.
-                c.options.firstOrNull { it.key == c.chosen }?.let { Label(it.name, tone = if (why != null) Tone.OFF else Tone.INK2) }
+                c.options.firstOrNull { it.key == c.chosen }?.let { Label(it.name, tone = Tone.INK2) }
                 if (why == null) ResetKey(c.atRest) { m.rest(c.id) } else Spacer(Modifier.size(DS.Touch.target))
             }
             if (why != null) IdleBand(m, why, c.id, size)
@@ -357,7 +357,7 @@ private fun LineKey(m: RollModel, k: Key) {
     Button(k.label, size = ButtonSize.SMALL, kind = ButtonKind.NEUTRAL, on = k.pressed) { m.press(k.id) }
 }
 
-/** The lean and the value at the line's end, one target opening the exact entry; idle, in `inkOff`, no target. */
+/** The lean and the value at the line's end, one target opening the exact entry; idle, still in `ink2` (it is information), no target. */
 @Composable
 private fun Value(c: Control.Slider, idle: Boolean, entered: () -> Unit) {
     val r = c.readout
@@ -366,8 +366,8 @@ private fun Value(c: Control.Slider, idle: Boolean, entered: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = ToolsStyle.lineParts,
     ) {
-        r.lean?.let { Label(it, tone = if (idle) Tone.OFF else Tone.INK2) }
-        if (idle) Label(r.text(), tone = Tone.OFF, figures = true) else Figure(r)
+        r.lean?.let { Label(it, tone = Tone.INK2) }
+        if (idle) Label(r.text(), tone = Tone.INK2, figures = true) else Figure(r)
     }
 }
 
