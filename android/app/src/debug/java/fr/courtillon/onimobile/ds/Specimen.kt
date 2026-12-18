@@ -78,6 +78,7 @@ internal fun Name(text: String, modifier: Modifier = Modifier) {
 private fun meaning(material: DS.Material?): Int = when (material) {
     DS.Material.KEYCAP -> R.string.specimen_capped
     DS.Material.HOLLOW -> R.string.specimen_hollowed
+    DS.Material.FLAT -> R.string.specimen_flat
     DS.Material.VEIL -> R.string.specimen_veiled
     null -> R.string.specimen_step
 }
