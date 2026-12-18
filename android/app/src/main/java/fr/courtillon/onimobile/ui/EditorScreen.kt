@@ -5,9 +5,6 @@ import android.view.SurfaceView
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -84,6 +81,11 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import android.os.SystemClock
+import androidx.compose.runtime.SideEffect
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.Curve
+import fr.courtillon.onimobile.ds.easeTo
+import fr.courtillon.onimobile.ds.paced
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.roll.Work
 import fr.courtillon.onimobile.roll.signal
@@ -636,12 +638,13 @@ private fun Live(m: RollModel, staged: Staged, glass: Glass, turning: Turning) {
 private fun turned(wide: Boolean): () -> Float {
     val shown = remember { Animatable(1f) }
     var faced by remember { mutableStateOf(wide) }
+    val reduced = reducedMotion()
     LaunchedEffect(wide) {
         if (faced == wide) return@LaunchedEffect
         shown.snapTo(0f)
         faced = wide
         delay(HandoffStyle.chromeDelayMs)
-        shown.animateTo(1f, tween(DS.Motion.fadeInMs, easing = LinearOutSlowInEasing))
+        shown.easeTo(1f, DS.Motion.fadeInMs, reduced, Curve.DECELERATE)
     }
     return { if (faced == wide) shown.value else 0f }
 }
@@ -670,7 +673,8 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         val awaited = m.waiting?.let { m.preview(it) ?: m.tiles[it] }
         var stand by remember { mutableStateOf<ImageBitmap?>(null) }
         if (awaited != null && shown == null) stand = awaited
-        val standing by animateFloatAsState(if (shown == null) 1f else 0f, tween(DevelopStyle.surfaceMs), label = "stand") { if (it == 0f) stand = null }
+        val standing by paced(if (shown == null) 1f else 0f, DevelopStyle.surfaceMs)
+        SideEffect { if (standing == 0f) stand = null }
         if (shown == null) {
             // The photo's own preview stands for its picture until the engine has rendered it, where it will lie.
             if (awaited != null) PhotoPlace(m.displayed?.photo?.rect() ?: m.laid?.takeIf { it.photo == m.waiting }?.at?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)

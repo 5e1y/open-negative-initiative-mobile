@@ -26,7 +26,7 @@ import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.ProvideHaptics
 import fr.courtillon.onimobile.ds.LocalMotion
 import fr.courtillon.onimobile.ds.MotionPolicy
-import fr.courtillon.onimobile.ds.Screens
+import fr.courtillon.onimobile.ds.Scenes
 import fr.courtillon.onimobile.ds.animationsOff
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.layered
@@ -156,7 +156,7 @@ internal fun sceneOf(step: Step, hasPhoto: Boolean): Scene = when (step) {
 @Composable
 internal fun RollScene(m: RollModel, home: @Composable () -> Unit) {
     val flight = LocalFlight.current
-    val peek = layered(m.step == Step.HOME, if (flight.phase == Flight.Phase.BACK) DS.Motion.fadeOutMs else 0)
+    val peek = layered(m.step == Step.HOME, if (flight.phase == Flight.Phase.BACK) DS.Motion.screenOutMs else 0)
     RollScene(m, { max(peek.alpha.value, flight.homeShare()) }, { peek.scale.value }, home)
 }
 
@@ -439,7 +439,7 @@ class MainActivity : ComponentActivity() {
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
                 // screen: the film stays while only the step's words change; under a picture in the air they only fade.
                 Over(roll) {
-                    Screens(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll)) { scene ->
+                    Scenes(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll)) { scene ->
                         Box(Modifier.fillMaxSize()) {
                             val home = @Composable { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) }
                             when (scene) {

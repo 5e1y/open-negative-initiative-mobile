@@ -62,7 +62,7 @@ class TokensTest {
     )
     /** Screens still choosing a raw spring or tween: each one leaves this list when it moves to the verbs. */
     private val rawSpecs = setOf(
-        "EditorScreen.kt", "PanelFolds.kt", "Strip.kt",
+        "PanelFolds.kt",
     )
     private val unmovedGaps = setOf(
         "Dock.kt", "EditorScreen.kt", "Ending.kt", "Export.kt", "FlatTeach.kt", "HomeScreen.kt", "Idle.kt",

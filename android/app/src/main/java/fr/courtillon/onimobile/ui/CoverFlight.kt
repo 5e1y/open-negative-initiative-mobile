@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -26,6 +27,7 @@ import fr.courtillon.onimobile.ds.Corners
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Flight
 import fr.courtillon.onimobile.ds.LocalFlight
+import fr.courtillon.onimobile.ds.LocalMotion
 import fr.courtillon.onimobile.ds.PrintLook
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightKey
@@ -45,7 +47,9 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun ProvideFlight(m: RollModel, content: @Composable () -> Unit) {
-    val flight = remember { Flight() }
+    // Reduced motion read where the app reads it, at the moment a flight would leave.
+    val motion = rememberUpdatedState(LocalMotion.current)
+    val flight = remember { Flight { motion.value.reduced } }
     flight.scope = rememberCoroutineScope()
     LaunchedEffect(flight.armed != null, m.step, m.photo?.index, m.busy) {
         val out = flight.phase == Flight.Phase.OUT && m.step != Step.EDITOR

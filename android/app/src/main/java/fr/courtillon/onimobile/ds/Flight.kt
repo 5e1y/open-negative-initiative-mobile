@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import android.animation.ValueAnimator
 import android.view.SurfaceView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationEndReason
@@ -141,7 +140,7 @@ private fun LayoutCoordinates.wholeInRoot() = findRootCoordinates().localBoundin
  * photo goes back onto its pile as a print as it leaves. The flight follows its place if that moves, at its speed.
  */
 @Stable
-class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsEnabled() }) {
+class Flight(private val reduced: () -> Boolean) {
     enum class Phase { IDLE, OUT, BACK }
 
     /**
@@ -648,7 +647,7 @@ private fun DrawScope.rounded(box: Rect, c: Corners) =
     RoundRect(box, CornerRadius(c.topLeft.toPx()), CornerRadius(c.topRight.toPx()), CornerRadius(c.bottomRight.toPx()), CornerRadius(c.bottomLeft.toPx()))
 
 /** The app's one flight; a screen drawn alone holds one that never leaves. */
-val LocalFlight = staticCompositionLocalOf { Flight() }
+val LocalFlight = staticCompositionLocalOf { Flight { false } }
 
 /** A layout that changes nothing: what precedes it reads the box before any layer laid after it. */
 private fun Modifier.plain() = layout { measurable, constraints ->

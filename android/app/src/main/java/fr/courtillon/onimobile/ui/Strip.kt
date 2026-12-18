@@ -4,10 +4,7 @@ import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -87,6 +84,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.max
+import fr.courtillon.onimobile.ds.timed
+import fr.courtillon.onimobile.ds.Curve
+import fr.courtillon.onimobile.ds.easeTo
+import fr.courtillon.onimobile.ds.paced
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
@@ -428,8 +429,8 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         }
     }
     // On its side the column runs the window's height, so both its ends always fade.
-    val behind by animateFloatAsState(if (vertical || more.first) 1f else 0f, tween(DS.Motion.fadeInMs), label = "behind")
-    val ahead by animateFloatAsState(if (vertical || more.second) 1f else 0f, tween(DS.Motion.fadeInMs), label = "ahead")
+    val behind by paced(if (vertical || more.first) 1f else 0f, DS.Motion.fadeInMs)
+    val ahead by paced(if (vertical || more.second) 1f else 0f, DS.Motion.fadeInMs)
     val top = if (vertical) s.columnSide else s.top
     val band = if (vertical) modifier.fillMaxHeight().width(s.column)
     else modifier.fillMaxWidth().height(s.bandOf(density.fontScale))
@@ -555,13 +556,14 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, badged
     // A photo still to measure is grey and faded, and so is its picture once measured, until its own tile lands over it.
     val unmeasured = remember { arrayOfNulls<ImageBitmap>(1) }
     SideEffect { if (todo) unmeasured[0] = picture }
+    val calm = reducedMotion()
     val develop = remember(i, picture != null) { Animatable(if (picture != null && i in m.revealed) 1f else 0f) }
     LaunchedEffect(develop) {
         if (picture == null || develop.value == 1f) return@LaunchedEffect
         // Shown once: scrolled away and back, it is there at once.
         m.revealed += i
         delay(((m.shownAt[i] ?: 0L) - SystemClock.uptimeMillis()).coerceAtLeast(0L))
-        develop.animateTo(1f, tween(s.developMs, easing = LinearOutSlowInEasing))
+        develop.easeTo(1f, s.developMs, calm, Curve.DECELERATE)
     }
     val lag = m.lagging[i] ?: 0
     Box(
@@ -589,7 +591,7 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, badged
             Crossfade(
                 picture,
                 Modifier.fillMaxSize().graphicsLayer { alpha = develop.value },
-                tween(s.handoverMs, easing = LinearOutSlowInEasing),
+                Motion.timed(s.handoverMs, calm, Curve.DECELERATE),
                 label = "tile",
             ) { shown ->
                 // The picture leaving keeps the turn it had; the one landing is its photo as it stands.

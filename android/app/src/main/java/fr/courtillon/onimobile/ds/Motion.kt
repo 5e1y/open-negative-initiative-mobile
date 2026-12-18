@@ -111,6 +111,8 @@ private val RELEASE = Physics(DS.Motion.releaseDamping, DS.Motion.releaseStiffne
 private val FADE_IN = Run(DS.Motion.fadeInMs, LinearOutSlowInEasing)
 private val FADE_OUT = Run(DS.Motion.fadeOutMs, FastOutLinearInEasing)
 private val ARRIVAL = Run(DS.Motion.arrivalMs, LinearOutSlowInEasing)
+private val SCREEN_IN = Run(DS.Motion.screenInMs, LinearOutSlowInEasing)
+private val SCREEN_OUT = Run(DS.Motion.screenOutMs, FastOutLinearInEasing)
 // The fade while the system's animations are off; the indeterminate progress's pass, the only loop.
 private val CROSSFADE = Run(DS.Motion.crossfadeMs, LinearEasing)
 private val SWEEP = Run(DS.Motion.sweepMs, LinearEasing)
@@ -408,6 +410,11 @@ fun <T : Any> Arrive(target: T?, modifier: Modifier = Modifier, align: Alignment
 fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
     Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, null, null, content, lagMs = DS.Motion.fadeOutMs, still = still)
 
+/** The app's screens changing: as [Screens], out on SCREEN_OUT and in on SCREEN_IN once it has gone. */
+@Composable
+fun <T> Scenes(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
+    Exchange(target, modifier, Alignment.TopStart, SCREEN_IN, CHROME, null, null, content, lagMs = DS.Motion.screenOutMs, still = still, fall = SCREEN_OUT)
+
 /**
  * One effect's control passing to the next (the editor's zone): the last fades out sliding the other way as the
  * newcomer, `lagMs` later, fades in from `toward` of the box's width on that side, both on CHROME. With `vertical`
@@ -444,6 +451,7 @@ private fun <T> Exchange(
     horizontal: Boolean = false,
     lagMs: Int = 0,
     still: Boolean = false,
+    fall: Run = FADE_OUT,
 ) {
     val reduced = LocalMotion.current.reduced
     // The contents held, the newest last; one leaves the list once it has faded.
@@ -476,7 +484,7 @@ private fun <T> Exchange(
                         }
                         launch { h.shift.animateTo(0f, travel.spec(FLOAT)) }
                     } else {
-                        launch { h.alpha.fadeTo(0f, FADE_OUT, reduced) }
+                        launch { h.alpha.fadeTo(0f, fall, reduced) }
                         if (slide != null && !reduced) {
                             h.reach = newest.reach
                             launch { h.shift.animateTo(-1f, travel.spec(FLOAT)) }

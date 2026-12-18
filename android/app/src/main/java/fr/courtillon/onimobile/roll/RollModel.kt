@@ -262,6 +262,26 @@ private fun cropped(source: ImageBitmap, a: Aim, side: Int): ImageBitmap {
     return out.asImageBitmap()
 }
 
+/** A surface built without a refusal, told apart from no build at all. */
+private val DONE = Throwable()
+
+/** Two bitmaps per size a slide's pictures take in turn: each step fills the one off screen, none made per step. */
+internal class Buffers {
+    private val pairs = HashMap<Long, List<ImageBitmap>>()
+
+    /** `p` copied into the bitmap of its size that is not `shown`, off the main thread. */
+    suspend fun fill(p: Picture, shown: ImageBitmap?): ImageBitmap = withContext(Dispatchers.Default) {
+        val w = p.width.toInt()
+        val h = p.height.toInt()
+        val pair = synchronized(pairs) { pairs.getOrPut(w.toLong() shl 32 or h.toLong()) { List(2) { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).asImageBitmap() } } }
+        val next = if (pair[0] === shown) pair[1] else pair[0]
+        next.asAndroidBitmap().apply { copyPixelsFromBuffer(ByteBuffer.wrap(p.rgba)); prepareToDraw() }
+        next
+    }
+
+    fun clear() = synchronized(pairs) { pairs.clear() }
+}
+
 /** A picture made a bitmap off the main thread: a large one is megabytes to copy, a frame's time and more. */
 private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
 
@@ -326,6 +346,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val scales = engineThread("oni-weigh", batch = true)
     /** Prepare's own thread, which its minutes of reading take under the screen's animations. */
     private val preparing = engineThread("oni-prepare", batch = true)
+    /** Surfaces are built here, off the main thread: a frame being shown holds the engine's canvas meanwhile. */
+    private val surfacing = engineThread("oni-surface")
+    /** Held across a build and a detach, so a surface is never built after Android has destroyed it. */
+    private val surfaceLock = Any()
+    /** Bumped on the main thread by each attach and detach: a build asked before the latest one is dropped. */
+    @Volatile private var surfaceAsk = 0
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
     private val engine: Core? get() = Engines.core
 
@@ -691,6 +717,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
     var pictures by mutableStateOf(false)
     var picture by mutableStateOf<ImageBitmap?>(null)
+    /** The slide's two pictures, filled in turn while pictures stand in for the surface. */
+    private val buffers = Buffers()
     var before by mutableStateOf<ImageBitmap?>(null)
     /** The photo before any edit, rendered ahead once it opens or settles, so a held Before never waits; its round. */
     var original by mutableStateOf<ImageBitmap?>(null)
@@ -786,7 +814,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             for ((id, at) in slides) {
                 // The slider alone is read back under the finger; the whole panel once the hand lifts.
                 call(OTHER) { it.setSlider(id, at) }?.let { moved -> blocks = blocks.map { b -> b.copy(controls = b.controls.map { c -> if (c.id() == moved.id()) moved else c }) } }
-                if (pictures) call(OTHER) { it.render((SHARP / 2).toUInt(), false) }?.let { picture = it.image() }
+                if (pictures) call(OTHER) { it.render((SHARP / 2).toUInt(), false) }?.let { picture = buffers.fill(it, picture) }
             }
         }
     }
@@ -933,13 +961,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 if (waiting == index) waiting = null
             }
         }
-        runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure {
-            handoff = null
-            refusedOn(reasonOf(it), true)
-        }
+        val ask = ++surfaceAsk
         // A new surface shows nothing yet, and lays the photo anew: what stands in for it lies there at once.
         bare = true
-        if (!pictures) photo?.let { laid = Laid(it.index.toInt(), e.displayed()) }
+        viewModelScope.launch {
+            val failed = withContext(surfacing) {
+                synchronized(surfaceLock) {
+                    if (ask != surfaceAsk) null
+                    else runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.exceptionOrNull() ?: DONE
+                }
+            }
+            if (failed == null || ask != surfaceAsk) return@launch
+            if (failed !== DONE) {
+                handoff = null
+                refusedOn(reasonOf(failed), true)
+            }
+            if (!pictures) photo?.let { laid = Laid(it.index.toInt(), e.displayed()) }
+        }
     }
 
     /**
@@ -961,6 +999,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Pictures never land on the surface, so no first frame is left to wait for.
         if (pictures) waiting = null
         picture = null
+        buffers.clear()
         dropBefore()
         redraw()
     }
@@ -1222,7 +1261,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         presented = null
         bare = true
         parked = null
-        engine?.detach()
+        surfaceAsk++
+        // Android destroys the window once this returns: a build under way ends first, then the swapchain goes.
+        synchronized(surfaceLock) { engine?.detach() }
         // Where the photo lay was this surface's: the next one tells its own.
         displayed = null
     }
