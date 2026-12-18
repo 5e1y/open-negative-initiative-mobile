@@ -77,11 +77,12 @@ fun ChromeKeys(
 ) {
     val vertical = orientation == Orientation.Vertical
     val measurer = rememberTextMeasurer()
+    // Measured as the pill draws it, in the key's own role.
+    val legend = textStyle(TextRole.KEY)
     val keys = groups.flatten()
     SubcomposeLayout(modifier) { constraints ->
         val length = (if (vertical) constraints.maxHeight else constraints.maxWidth).toDp()
-        // Measured as the pill draws it: a capped key's words are SemiBold.
-        val wordWidth = if (vertical) null else measurer.measure(word, textStyle(TextRole.KEY)).size.width.toDp()
+        val wordWidth = if (vertical) null else measurer.measure(word, legend).size.width.toDp()
         val c = chrome(length, edgeStart, edgeEnd, wordWidth, vertical, keys.size, groups.size)
         val box = c.box.roundToPx()
         val placed = keys.mapIndexed { i, key -> subcompose(i) { key() }.first().measure(Constraints.fixed(box, box)) }

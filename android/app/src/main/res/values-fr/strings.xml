@@ -149,4 +149,8 @@
     <string name="trouble_read_only_kept">Le téléphone ne peut pas écrire dans son dossier\u202F: vos retouches ne seront pas gardées.</string>
     <string name="notice_closed_memory">Le téléphone a fermé ONI pour libérer de la mémoire.</string>
     <string name="notice_closed_crash">ONI s’est fermé de façon inattendue.</string>
+    <string name="sheet_handle">Poignée du panneau</string>
+    <string name="sheet_expand">Agrandir</string>
+    <string name="sheet_collapse">Réduire</string>
+    <string name="compare_original">Comparer avec l’original</string>
 </resources>

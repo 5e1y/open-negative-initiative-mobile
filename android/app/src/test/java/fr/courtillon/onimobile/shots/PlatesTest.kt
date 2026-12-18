@@ -129,8 +129,8 @@ abstract class SheetFades(private val device: DeviceConfig, private val name: St
                             val rows = stringResource(fr.courtillon.onimobile.R.string.specimen_rows)
                             LazySheet(
                                 stringResource(fr.courtillon.onimobile.R.string.settings),
-                                if (side) Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide) else Modifier.fillMaxWidth().fillMaxHeight(DS.DialStyle.sheetShare),
-                                kind = if (side) SheetKind.SIDE else SheetKind.RISEN,
+                                if (side) Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide) else Modifier.fillMaxWidth().fillMaxHeight(DS.SheetStyle.half),
+                                kind = if (side) SheetKind.SIDE else SheetKind.RESTING,
                                 closed = {},
                                 state = rememberLazyListState(1, 0),
                             ) {

@@ -57,6 +57,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.roundToInt
+import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 
 /** A spring from the desktop's pair: `response` the seconds of one swing, so its stiffness is (2π / response)². */
 private class Physics(val damping: Float, val stiffness: Float) {
@@ -468,4 +477,63 @@ fun toggled(on: Boolean): Toggled {
     val depth = lit.animateFloat({ if (targetState) FADE_IN.spec() else FADE_OUT.spec() }, label = "depth") { if (it) 1f else 0f }
     val swap = lit.animateFloat({ POP.spec(FLOAT) }, label = "swap") { if (it) 1f else 0f }
     return remember(depth, swap) { Toggled(depth, swap) }
+}
+
+/** An opacity crossfaded from `from` to `to`, linear on CROSSFADE, at its own pace even when animations are off. */
+suspend fun crossfade(from: Float, to: Float, each: (Float) -> Unit) = withContext(Motion.Driven) {
+    animate(from, to, animationSpec = CROSSFADE.spec()) { value, _ -> each(value) }
+}
+
+/**
+ * A resting sheet's state, made again for each `key` from `initial`: let go past `closeShare` of the way to its next
+ * rest, or flung past `flingClose`, it goes on there, settling on SHEET; `confirm` may hold it where it is.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun rememberSheetState(initial: Rest, key: Any?, confirm: (Rest) -> Boolean = { true }): AnchoredDraggableState<Rest> {
+    val density = LocalDensity.current
+    val decay = rememberSplineBasedDecay<Float>()
+    val confirmed by rememberUpdatedState(confirm)
+    return remember(key, density) {
+        AnchoredDraggableState(
+            initialValue = initial,
+            positionalThreshold = { it * DS.SheetStyle.closeShare },
+            velocityThreshold = { with(density) { DS.SheetStyle.flingClose.toPx() } },
+            snapAnimationSpec = SHEET.spec(FLOAT),
+            decayAnimationSpec = decay,
+            confirmValueChange = { confirmed(it) },
+        )
+    }
+}
+
+/** The chrome's opacity, stepping back to `receded` on HANDOVER while `on`, back whole on DISSOLVE. */
+@Composable
+fun animateRecede(on: Boolean): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val alpha = remember { Animatable(if (on) DS.State.receded else 1f) }
+    LaunchedEffect(on) { if (on) alpha.fadeTo(DS.State.receded, HANDOVER, reduced) else alpha.fadeTo(1f, DISSOLVE, reduced) }
+    return alpha.asState()
+}
+
+/** 0 at rest to 1 held, on GRAB: a handle widening under the thumb. */
+@Composable
+fun animateGrab(held: Boolean): State<Float> = animateFloatAsState(if (held) 1f else 0f, GRAB.spec(FLOAT), label = "grab")
+
+/**
+ * 1 while what `moves` reads holds still, 0 the moment it changes, back on FADE_IN once it has held `stillMs`: a line
+ * drawn over the engine's surface lands a frame behind it, so it never trails a moving print.
+ */
+@Composable
+fun stillness(moves: () -> Any?): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val alpha = remember { Animatable(1f) }
+    val read by rememberUpdatedState(moves)
+    LaunchedEffect(Unit) {
+        snapshotFlow { read() }.drop(1).collectLatest {
+            alpha.snapTo(0f)
+            delay(DS.PrintStyle.stillMs)
+            alpha.fadeTo(1f, FADE_IN, reduced)
+        }
+    }
+    return alpha.asState()
 }

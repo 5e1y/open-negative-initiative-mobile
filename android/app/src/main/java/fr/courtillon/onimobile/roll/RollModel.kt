@@ -41,6 +41,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.coroutineScope
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Edge
+import uniffi.oni_mobile_ffi.Extent
+import uniffi.oni_mobile_ffi.Mat
+import fr.courtillon.onimobile.ds.Rest
+import androidx.compose.runtime.mutableFloatStateOf
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
@@ -197,9 +201,22 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var blocks by mutableStateOf(listOf<Block>())
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
+    /** Before asked, and how far the photo before any edit is laid over it now, 0 to 1. */
     var comparing by mutableStateOf(false)
     /** The work signal on the chrome's edge: real work held past a grace, hidden while Before is held. */
     var signalling by mutableStateOf(false)
+    var share by mutableFloatStateOf(0f)
+    /** The open photo's full resolution as its header says it, which 100 % is measured against. */
+    var fullSize by mutableStateOf<Extent?>(null)
+    /** The rest the panel's sheet opens on: the last a hand left it on, kept from one run to the next. */
+    var sheetRest by mutableStateOf(prefs.getString("sheet_rest", null)?.let { runCatching { Rest.valueOf(it) }.getOrNull() } ?: Rest.HALF)
+        private set
+
+    fun keepRest(rest: Rest) {
+        if (rest != Rest.PEEK && rest != Rest.HALF) return
+        sheetRest = rest
+        prefs.edit().putString("sheet_rest", rest.name).apply()
+    }
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     var zoomTold by mutableStateOf(0)
@@ -478,6 +495,24 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         zoomTold++
     }
 
+    /** The view set whole: `scale` against the full resolution (null fits it), the photo's point `cx`, `cy` centred. */
+    fun view(scale: Double?, cx: Double, cy: Double) {
+        val e = engine ?: return
+        e.setView(scale, cx, cy)
+        told(e)
+    }
+
+    /** The pictures' own zoom told, as the engine's is: fitted, or its scale against the full resolution. */
+    fun framed(fitted: Boolean, scale: Double) {
+        zoom = Zoom(fitted, scale)
+        zoomTold++
+    }
+
+    /** The mat the photo is fitted in from now on, in the surface's pixels. */
+    fun mat(mat: Mat) {
+        engine?.mat(mat)
+    }
+
     /** The parameter a sideways drag on the photo turns, kept from one run to the next. */
     var dial by mutableStateOf(prefs.getString("dial", null))
 
@@ -502,12 +537,6 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun settle() {
         engine?.settle()
-    }
-
-    fun toggleZoom(x: Float, y: Float) {
-        val e = engine ?: return
-        e.toggleZoom(x.toDouble(), y.toDouble())
-        told(e)
     }
 
     /** A tap at `x`, `y` on the screen while the base is picked: the bare film under it, if it lies on the photo. */
@@ -723,6 +752,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val left = photo?.index?.toInt()
         picking = false
         comparing = false
+        share = 0f
+        engine?.compare(0.0)
         zoom = null
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
@@ -738,6 +769,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
         refusals.remove(index)
         photo = p
+        // Read from the file's header, never decoded; a file unread leaves the pictures' own size to stand for it.
+        fullSize = call { core -> runCatching { core.frameSizes().getOrNull(index) }.getOrNull() }
         prefs.edit().putInt("photo:$folder", index).apply()
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
@@ -807,9 +840,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The interface covers the photo's foot by `bottom` pixels: the photo is laid above it, sharp once `settled`. */
-    fun inset(bottom: Float, settled: Boolean) {
-        engine?.inset(Edge.BOTTOM, bottom.toDouble(), settled)
+    /** The interface covers `amount` pixels along the photo's `edge`: the photo is fitted whole beside it, sharp once `settled`. */
+    fun inset(edge: Edge, amount: Float, settled: Boolean) {
+        engine?.inset(edge, amount.toDouble(), settled)
     }
 
     fun rest(id: String) = edited { it.restSlider(id) }
@@ -826,7 +859,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun reset() = edited { it.reset() }
 
-    fun rotate(quarters: Int) = edited { it.rotate(quarters) }
+    fun rotate(quarters: Int): Job {
+        compareAt(0f)
+        comparing = false
+        return edited { it.rotate(quarters) }
+    }
 
     fun mirror() = edited { it.mirror() }
 
@@ -840,10 +877,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Before asked or let go; as pictures, the photo before any edit is rendered once asked, then laid by `compareAt`. */
     fun compare(on: Boolean) {
         comparing = on
-        if (!pictures) engine?.compare(if (on) 1.0 else 0.0)
-        else if (on && before == null) viewModelScope.launch { before = call(OTHER) { it.render(SHARP.toUInt(), true) }?.image() }
+        if (on && pictures && before == null) viewModelScope.launch { before = call(OTHER) { it.render(SHARP.toUInt(), true) }?.image() }
+    }
+
+    /** The photo before any edit laid over it by `t`, 0 the photo alone, 1 the one before whole. */
+    fun compareAt(t: Float) {
+        share = t
+        if (!pictures) engine?.compare(t.toDouble())
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */

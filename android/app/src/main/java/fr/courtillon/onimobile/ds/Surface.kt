@@ -44,6 +44,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -383,6 +386,22 @@ private class WorkLine(density: Density, box: Size, private val edge: WorkEdge) 
             native.restore()
             native.drawRect(bounds, mask)
             native.restore()
+        }
+    }
+}
+
+/**
+ * Chrome stepping back while the photo is judged, to `receded` while `on`, never moving; `still`, it takes no touch at
+ * all, so nothing under a finger holding Before is pressed.
+ */
+@Composable
+fun Modifier.recede(on: Boolean, still: Boolean): Modifier {
+    val alpha by animateRecede(on)
+    val faded = graphicsLayer { this.alpha = alpha }
+    if (!still) return faded
+    return faded.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
         }
     }
 }

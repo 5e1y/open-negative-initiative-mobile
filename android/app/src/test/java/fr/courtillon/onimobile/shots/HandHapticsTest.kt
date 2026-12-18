@@ -168,6 +168,25 @@ class HandHapticsTest {
             assertTrue(Word.LAND !in heard.words)
         }
     }
+
+    /** Before held: `hold` once, on the first frame its blend shows, and nothing as it is let go. */
+    @Test
+    fun beforeIsFeltOnceAndLetGoInSilence() = alone {
+        runTest(Frames()) {
+            m.pictures = false
+            val hand = Hand(m, recording(heard, time))
+            hand.scope = this
+            hand.compare(true)
+            advanceUntilIdle()
+            assertEquals(listOf(Word.HOLD), heard.words)
+            assertEquals(1f, m.share)
+            assertTrue(hand.before)
+            hand.compare(false)
+            advanceUntilIdle()
+            assertEquals(listOf(Word.HOLD), heard.words)
+            assertEquals(0f, m.share)
+        }
+    }
 }
 
 /** Frames a sixtieth of a second apart, on the test's own clock. */

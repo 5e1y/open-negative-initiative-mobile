@@ -52,6 +52,8 @@ object DS {
         val scrim = Studio.Palette.sheetScrim
         val white = Studio.Sliders.white
         val black = Studio.Sliders.black
+        /** A resting sheet's handle, a grip a thumb finds without a word. */
+        val handle = Color(0x3DFFFFFF)
     }
 
     /** The words' and glyphs' inks, from the most read down; `full` is the measure's white. */
@@ -274,6 +276,8 @@ object DS {
         const val locked = Studio.Palette.locked
         /** A well's shade and a knob's edge at rest, a share of their strength under the hand. */
         const val relief = Studio.Sliders.reliefAtRest
+        /** The chrome stepping back while the photo is judged: a dial turned, Before held. */
+        const val receded = 0.3f
     }
 
     /** The runs `Motion` eases, in milliseconds; its springs come from `Tokens.Motion`, the sheet's from here. */
@@ -636,6 +640,28 @@ object DS {
         val headFade = Space.sm
         val footFade = Space.l
         val nest = Rhythm.gutterWide
+        /** A resting sheet floats this far in from the sides and above the strip, which stays in view under it. */
+        val float = Space.s
+        /** Its rests, shares of the room between the bar's foot and the strip's top; the photo keeps `photoLeast`. */
+        const val peek = 0.40f
+        const val half = 0.60f
+        val photoLeast = 120.dp
+        /** The canvas left between the photo and a sheet's edge. */
+        val photoAir = Space.m
+        /** Under this much room the photo gives way and the sheet takes it whole. */
+        val photoGone = 80.dp
+        /** Let go past this share of the way to its next rest, or flung faster than `flingClose` a second, it goes on. */
+        const val closeShare = 0.25f
+        val flingClose = 1200.dp
+        /** The handle, wider while held, `handleTop` under the sheet's top, centred in the `grip` band a thumb drags. */
+        val handle = 36.dp
+        val handleThick = Space.xs
+        val handleHeld = 44.dp
+        val handleTop = Space.s
+        val grip = Space.xl
+        /** On a phone on its side: the export card's width and its inset from the top, the foot and the strip. */
+        val side = 320.dp
+        val sideInset = Space.sm
     }
 
     /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it, in the middle. */
@@ -750,8 +776,7 @@ object DS {
         const val flingFloor = 1.5f
         const val lingerMs = 450L
         val readoutWidth = 420.dp
-        /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
-        const val sheetShare = 0.62f
+        /** The full panel docked beside a photo on its side. */
         val sheetSide = 380.dp
         /** The readout's margin round its veil and its words' inset from the veil's top and foot; the hint's margin. */
         val readoutMargin = Space.s
@@ -860,5 +885,47 @@ object DS {
         val screen = Tokens.Control.mainHistogramHeight
         val scanlinePitch = Studio.Prepare.scanlinePitch.dp
         val scanline = Studio.Prepare.scanline
+    }
+
+    /**
+     * The print on its stage: the mat it is fitted in at Fit, melting as it is zoomed, its height to spare split by
+     * `bias` above; upright its sides on the bar's and the strip's line, on its side even gutters to rail and strip.
+     */
+    object PrintStyle {
+        val side = Touch.edge
+        val top = Space.m
+        val foot = Space.m
+        val wideSide = Space.l
+        val wideEnds = Space.m
+        /** The least mat a side keeps whatever the chrome's ink beside it. */
+        val least = Space.xs
+        /** The zoom over Fit by which the mat is gone, the share of the height above, the widest frame biased. */
+        const val release = 1.3f
+        const val bias = 0.46f
+        const val panorama = 3f
+        /** A line a physical pixel wide just outside the print, so a dark frame keeps its edge; gone by `hairlineGone` × Fit. */
+        val hairline = Color(0x14FFFFFF)
+        const val hairlineGone = 1.15f
+        /** How long the print holds still before its line comes back. */
+        const val stillMs = 160L
+    }
+
+    /** The view's own zoom: a scale within `detent` of Fit is Fit, a double tap goes from there to 100 %. */
+    object ViewStyle {
+        const val detent = 0.04f
+        /** The deepest zoom of the pictures, in fitted scales. */
+        const val most = 8f
+    }
+
+    /**
+     * Before: a finger held `holdMs` still engages it, a move past `handoff` hands the drag to the hand; its tag shows by
+     * `backstopMs` even when the photo before lags, `tagInset` inside the print; spoken, it stays `spokenMs`.
+     */
+    object CompareStyle {
+        const val holdMs = 380L
+        val handoff = Space.l
+        const val backstopMs = 250L
+        const val spokenMs = 3000L
+        val tagInset = Space.sm
     }
 }

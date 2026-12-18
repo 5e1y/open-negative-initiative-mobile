@@ -150,4 +150,8 @@
     <string name="trouble_read_only_kept">The phone can’t write in its folder: your edits won’t be kept.</string>
     <string name="notice_closed_memory">The phone closed ONI to free memory.</string>
     <string name="notice_closed_crash">ONI closed unexpectedly.</string>
+    <string name="sheet_handle">Panel handle</string>
+    <string name="sheet_expand">Expand</string>
+    <string name="sheet_collapse">Collapse</string>
+    <string name="compare_original">Compare with original</string>
 </resources>
