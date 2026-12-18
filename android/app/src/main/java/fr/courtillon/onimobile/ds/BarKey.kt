@@ -82,7 +82,7 @@ class Hold(private val scope: CoroutineScope, private val raised: () -> Unit = {
     }
 }
 
-/** A done tap's word on a key: `felt` where it acts, nothing where it cannot (no haptic on errors); whether it acts. */
+/** A done tap's word on a key: `felt` where it acts, nothing where it cannot (`refuse` speaks that); whether it acts. */
 fun Grammar.tap(enabled: Boolean, felt: Word?): Boolean {
     if (enabled && felt != null) play(felt)
     return enabled
@@ -140,7 +140,7 @@ fun IconButton(
         if (haptics.tap(enabled, felt)) clicked() else {
             shaking?.cancel()
             shaking = scope.launch {
-                refuse(reduced) { offset, seen ->
+                refuse(reduced, haptics) { offset, seen ->
                     shake.floatValue = offset
                     dip.floatValue = seen
                 }

@@ -27,6 +27,6 @@ object Timeline {
     /** The ready moment, felt as the crossfade ends. */
     fun readyAt(): Float = F.crossMs
 
-    /** When the editor takes over, unless the finale is held. */
-    fun openAt(reduced: Boolean): Float = if (reduced) F.reducedOpenMs else F.totalMs
+    /** When the editor takes over, unless the finale is held: with animations off, as soon as the crossfade ends. */
+    fun openAt(reduced: Boolean): Float = if (reduced) maxOf(F.fadeMs, F.crossMs) else F.totalMs
 }

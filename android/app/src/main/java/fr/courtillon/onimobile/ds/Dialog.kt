@@ -18,6 +18,12 @@ class DialogKeys internal constructor(private val leave: (() -> Unit) -> Unit) {
     fun Key(text: String, kind: ButtonKind = ButtonKind.NEUTRAL, clicked: () -> Unit) {
         Button(text, Modifier.fillMaxWidth(), kind = kind) { leave(clicked) }
     }
+
+    /** The key that erases what was done: a text key in the destructive ink, said last. */
+    @Composable
+    fun Discard(text: String, clicked: () -> Unit) {
+        Button(text, Modifier.fillMaxWidth(), kind = ButtonKind.QUIET, words = Tone.DESTRUCTIVE) { leave(clicked) }
+    }
 }
 
 /**

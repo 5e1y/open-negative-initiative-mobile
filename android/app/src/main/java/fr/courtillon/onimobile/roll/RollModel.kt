@@ -71,6 +71,7 @@ import uniffi.oni_mobile_ffi.Change
 import uniffi.oni_mobile_ffi.CopiedSettings
 import uniffi.oni_mobile_ffi.Orientation
 import fr.courtillon.onimobile.ds.OrientStyle
+import fr.courtillon.onimobile.ds.PreparingStyle
 import uniffi.oni_mobile_ffi.Extent
 import uniffi.oni_mobile_ffi.Mat
 import fr.courtillon.onimobile.ds.Rest
@@ -1877,7 +1878,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                         )
                     }
                 }
-                delay(150)
+                // Brisk while the screen shows it, at the running clock's pace while away.
+                delay(if (foreground) PreparingStyle.pollMs else DS.Motion.tickMs)
             }
         }
         // What the engine's thread was asked before (the flat-field chosen) lands first.

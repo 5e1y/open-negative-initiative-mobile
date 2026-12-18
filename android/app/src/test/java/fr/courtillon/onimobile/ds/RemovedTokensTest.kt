@@ -15,7 +15,7 @@ class RemovedTokensTest {
         listOf(
             """DS\.Ink\b""", """DS\.Signal\b""", """DS\.Radius\b""", """WorkEdge""", """\.workEdge\(""", """\.recede\(""",
             """Colour\.(raised|lifted|pressed|hand|skeleton|lens|latch|railLit|screen|separator|track|rail|handle)\b""",
-            """Word\.(CHAPTER|LAND|HOLD|REFUSE)\b""", """\bTone\.(PRIMARY|SECONDARY|TERTIARY|SELECTED|ACCENT|ON_FILL)\b""",
+            """Word\.(CHAPTER|LAND|HOLD)\b""", """\bTone\.(PRIMARY|SECONDARY|TERTIARY|SELECTED|ACCENT|ON_FILL)\b""",
             """\bTextRole\.(MICRO|PRINT|KEY|HEADING|Z_TITLE|Z_SCREEN|Z_FIGURE)\b""", """ButtonKind\.(KEYCAP|PLAIN|AWAITED)\b""",
             """\banimate(Pop|Sheet|Settle|Handover|Grab|Landing|Catch|Recede)\(""", """\b(breath|beam|cascade)\(""", """OdometerPace""",
             """Type\.(zFigure|zScreen|zTitle|heading|figure|micro|print|chip|markCompact|brandFamily)\b""",
@@ -32,8 +32,9 @@ class RemovedTokensTest {
         assertEquals(emptyList<String>(), found)
         // Twins: an old ink and an old word are found; the new ones are not.
         assertTrue(removed.containsMatchIn("""color = DS.Ink.tertiary"""))
-        assertTrue(removed.containsMatchIn("""haptics.play(Word.REFUSE)"""))
+        assertTrue(removed.containsMatchIn("""haptics.play(Word.HOLD)"""))
         assertFalse(removed.containsMatchIn("""color = DS.Colour.ink2"""))
         assertFalse(removed.containsMatchIn("""haptics.play(Word.COMMIT)"""))
+        assertFalse(removed.containsMatchIn("""haptics.play(Word.REFUSE)"""))
     }
 }
