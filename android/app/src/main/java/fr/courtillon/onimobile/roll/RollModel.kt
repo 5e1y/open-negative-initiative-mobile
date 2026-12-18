@@ -399,7 +399,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The parameter a sideways drag on the photo turns, kept from one run to the next. */
-    var dial by mutableStateOf(prefs.getString("dial", null))
+    var dial by mutableStateOf(dialOf(prefs.getString("dial", null)))
 
     fun pick(id: String) {
         dial = id
@@ -676,7 +676,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         engine?.inset(Bands(0.0, 0.0, 0.0, bottom.toDouble()), settled)
     }
 
-    fun rest(id: String) = edited { it.restSlider(id) }
+    /** Control `id` back on its rest, a held gesture let go with it: one step, done once it lands. */
+    fun rest(id: String): Job {
+        // A value still on its way would land after the rest, as a step of its own.
+        slides.tryReceive()
+        return edited { it.restControl(id) }
+    }
 
     fun choose(id: String, key: String?) = edited { it.choose(id, key) }
 

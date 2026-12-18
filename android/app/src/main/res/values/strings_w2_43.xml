@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reset_rest">Back to neutral</string>
+    <string name="fine_mode">fine</string>
+    <string name="idle_fallback">No effect on this photo</string>
+    <string name="keys_more">+%d</string>
+</resources>

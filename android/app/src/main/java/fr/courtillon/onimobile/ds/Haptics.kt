@@ -79,6 +79,7 @@ class Grammar(private val actuator: Actuator, private val clock: () -> Long, pri
 class Detent(private val grammar: Grammar) {
     private var chapter = false
     private var end = false
+    private var idle = false
 
     /** Whether the next crossing enters another block. */
     fun block(changed: Boolean) {
@@ -90,18 +91,29 @@ class Detent(private val grammar: Grammar) {
         end = arrives
     }
 
+    /** Whether the next crossing lands on a row the photo does not use: its tick is soft, no word of its own. */
+    fun idle(lands: Boolean) {
+        idle = lands
+    }
+
     /** Row `index` crossed at `ratePerS` rows a second; whether it was the end's edge, and spoken. */
     fun cross(index: Int, ratePerS: Float): Boolean {
         val st = DS.HapticStyle
         val (atEnd, entered) = end to chapter
+        val soft = idle
         end = false
         chapter = false
+        idle = false
         if (atEnd) return grammar.edge()
         if (entered) {
             grammar.chapter()
             return false
         }
         if (ratePerS > st.skip && index % 2 != 0) return false
+        if (soft) {
+            grammar.tick(IdleStyle.tick)
+            return false
+        }
         val swift = ((ratePerS - st.slow) / (st.fast - st.slow)).coerceIn(0f, 1f)
         grammar.tick(st.loud + (st.soft - st.loud) * swift)
         return false

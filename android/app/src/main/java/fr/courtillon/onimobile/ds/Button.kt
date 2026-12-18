@@ -45,7 +45,8 @@ import kotlinx.coroutines.delay
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
-enum class ButtonSize { REGULAR, SMALL }
+/** CHIP is a key small enough to ride a line of words. */
+enum class ButtonSize { REGULAR, SMALL, CHIP }
 
 /** A flat key's face: lit while `on`, the hand's veil laid over it while pressed. */
 fun buttonFill(kind: ButtonKind, on: Boolean, pressed: Boolean): Color = when {
@@ -112,8 +113,9 @@ fun Button(
             down = false
         }
     }
-    val height = if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
-    val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
+    val chip = size == ButtonSize.CHIP
+    val height = if (chip) ChipStyle.keyHeight else if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
+    val pad = if (chip) ChipStyle.keyPadding else if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
     // A sunk key's words keep the bar's ink, never the white over a fill.
     val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
     val shape = RoundedCornerShape(height / 2)
