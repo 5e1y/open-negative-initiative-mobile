@@ -115,6 +115,10 @@
     <string name="roll_unprepared">To prepare</string>
     <string name="empty_title">Your first roll</string>
     <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>
+    <string name="empty_no_scans">No scans on this phone?</string>
+    <string name="empty_no_scans_how">Plug the phone in over USB and copy the roll’s folder onto it. Or insert your scanner’s card, then open the roll here.</string>
+    <string name="fold_shown">Expanded</string>
+    <string name="fold_hidden">Collapsed</string>
     <string name="share">Share</string>
     <string name="view">View</string>
     <string name="share_log">Share the log</string>

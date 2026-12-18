@@ -100,7 +100,7 @@ class VoiceTest {
     }
 
     /** The names English writes in capitals; every other word after a sentence's first is lower case. */
-    private val names = listOf("Open Negative Initiative", "ONI", "JPEG", "TIFF", "RAW", "sRGB", "B&W")
+    private val names = listOf("Open Negative Initiative", "ONI", "JPEG", "TIFF", "RAW", "sRGB", "B&W", "USB")
 
     private fun titleCased(text: String): List<String> {
         var bare = words(text)

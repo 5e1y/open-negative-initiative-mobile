@@ -114,6 +114,10 @@
     <string name="roll_unprepared">À préparer</string>
     <string name="empty_title">Votre premier rouleau</string>
     <string name="empty_note">Ouvrez le dossier des scans d’un rouleau. ONI reconnaît la pellicule, puis chaque photo est à vous.</string>
+    <string name="empty_no_scans">Pas de scans sur ce téléphone\u202F?</string>
+    <string name="empty_no_scans_how">Branchez le téléphone en USB et copiez-y le dossier du rouleau. Ou insérez la carte de votre scanner, puis ouvrez le rouleau ici.</string>
+    <string name="fold_shown">Déplié</string>
+    <string name="fold_hidden">Replié</string>
     <string name="share">Partager</string>
     <string name="view">Voir</string>
     <string name="share_log">Partager le journal</string>

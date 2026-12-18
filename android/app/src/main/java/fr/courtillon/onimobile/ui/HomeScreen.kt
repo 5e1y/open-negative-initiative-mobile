@@ -1,6 +1,20 @@
 package fr.courtillon.onimobile.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextDecoration
 import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -107,9 +121,9 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking:
                 Masthead()
                 Lead(m, pick, asking)
             }
-            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
+            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, pick, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
         } else {
-            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
+            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, pick, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
                 item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead() }
                 item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick, asking) }
             }
@@ -136,6 +150,7 @@ private fun Rolls(
     rolls: List<String>,
     columns: Int,
     hero: Float,
+    pick: () -> Unit,
     resume: (String) -> Unit,
     state: LazyGridState,
     padding: PaddingValues,
@@ -155,7 +170,8 @@ private fun Rolls(
     ) {
         head()
         if (rolls.isEmpty()) {
-            item(key = "empty", span = whole) { Empty(hero) }
+            // The bare film opens a roll as the key does, and is held exactly when the key is.
+            item(key = "empty", span = whole) { Empty(hero, pick, enabled = !m.busy) }
         } else {
             val first = rolls.first()
             item(span = whole, key = "hero:$first") { Hero(m, first, named(first, rolls), hero, !m.busy) { resume(first) } }
@@ -344,12 +360,46 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
     }
 }
 
-/** No roll yet: a bare film, what a roll is and where to begin. */
+/**
+ * No roll yet: a bare film that opens a roll as the key does, what a roll is and where to begin, then how scans reach
+ * the phone, folded until asked (`told`).
+ */
 @Composable
-private fun Empty(ratio: Float) {
+internal fun Empty(ratio: Float, pick: () -> Unit, enabled: Boolean, told: Boolean = false) {
     Column(Modifier.padding(top = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
-        Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio))
+        // Pressed like a cover; TalkBack keeps the Open key as the one stop for this action.
+        Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio).clearAndSetSemantics {}.pressable(enabled, pick))
         Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
-        Note(stringResource(R.string.empty_note))
+        Column {
+            Note(stringResource(R.string.empty_note))
+            NoScans(told)
+        }
+    }
+}
+
+/** "No scans on this phone?" as a quiet underlined question, its answer unfolding in place under it and folding again. */
+@Composable
+private fun NoScans(told: Boolean) {
+    var open by rememberSaveable { mutableStateOf(told) }
+    val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
+    val h = DS.HomeStyle
+    Column {
+        Row(
+            Modifier
+                .heightIn(min = DS.Touch.target)
+                .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { open = !open }
+                .semantics { stateDescription = state },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The underline is its only mark: never the accent, which stays the Open key's.
+            BasicText(stringResource(R.string.empty_no_scans), style = textStyle(TextRole.CAPTION, Tone.SECONDARY).copy(textDecoration = TextDecoration.Underline))
+        }
+        AnimatedVisibility(
+            open,
+            enter = expandVertically(spring(h.foldDamping, h.foldStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
+            exit = shrinkVertically(spring(h.foldDamping, h.foldStiffness)) + fadeOut(tween(DS.Motion.fadeOutMs)),
+        ) {
+            Label(stringResource(R.string.empty_no_scans_how), Modifier.padding(top = DS.Space.xs), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+        }
     }
 }

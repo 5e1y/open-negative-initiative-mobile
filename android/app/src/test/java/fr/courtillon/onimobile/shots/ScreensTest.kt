@@ -11,6 +11,13 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.Empty
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
@@ -44,6 +51,13 @@ class ScreensTest {
         m.step = Step.HOME
         m.rolls = emptyList()
         paparazzi.snapshot("home_empty") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    /** The empty Home with its "no scans" answer unfolded under the note. */
+    @Test
+    fun homeEmptyTold() {
+        m.step = Step.HOME
+        paparazzi.snapshot("home_empty_told") { Screen { Told(wide = false) } }
     }
 
     @Test
@@ -296,6 +310,19 @@ class ScreensTest {
     }
 }
 
+/** The empty Home's leader and words with "no scans" unfolded, laid where the Home lays them, upright or on its side. */
+@androidx.compose.runtime.Composable
+private fun Told(wide: Boolean) {
+    val safe = androidx.compose.foundation.layout.WindowInsets.safeDrawing.asPaddingValues()
+    val edge = DS.Touch.edge
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(top = DS.HomeStyle.top + safe.calculateTopPadding())) {
+        if (wide) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth(DS.HomeStyle.sideShare))
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f).padding(horizontal = edge)) {
+            Empty(if (wide) DS.HomeStyle.heroWideRatio else DS.HomeStyle.heroRatio, {}, enabled = true, told = true)
+        }
+    }
+}
+
 /** Prepare under way: `measured` frames read, their negatives orange under the mask, the seventh left out of the vote. */
 /** Before held over the photo and split at `seam`, in the screen's pixels, the photo back whole right of it. */
 private fun split(m: fr.courtillon.onimobile.roll.RollModel, seam: Float) = m.apply {
@@ -447,6 +474,18 @@ class ScreensLandscapeTest {
     fun home() {
         val m = model(paparazzi.context, step = Step.HOME)
         paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
+    fun homeEmpty() {
+        val m = model(paparazzi.context, step = Step.HOME)
+        m.rolls = emptyList()
+        paparazzi.snapshot("home_empty_landscape") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
+    fun homeEmptyTold() {
+        paparazzi.snapshot("home_empty_told_landscape") { Screen { Told(wide = true) } }
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
+import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /**
@@ -643,6 +644,9 @@ object DS {
         /** The hero's lower part shaded so its words read over any photo. */
         val shade = Color(0xE6000000)
         const val shadeFrom = 0.45f
+        /** The empty Home's "no scans" answer folding on the SETTLE spring (w1-06's `DS.Spring.SETTLE` once it lands). */
+        const val foldDamping = Tokens.Motion.settleDamping
+        val foldStiffness = stiffness(Tokens.Motion.settleResponse)
     }
 
     /**
@@ -713,3 +717,6 @@ object DS {
         val labelWeight = FontWeight.Medium
     }
 }
+
+/** A spring's stiffness from its response, the seconds one oscillation takes undamped: (2π / response)². */
+fun stiffness(response: Float): Float = (2f * PI.toFloat() / response).let { it * it }
