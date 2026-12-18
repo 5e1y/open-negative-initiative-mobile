@@ -140,8 +140,8 @@ object ToolsStyle {
         val line = maxOf(zoneLine, (2 * body).dp)
         val band = if (compact) zoneBandCompact else zoneBand
         val ringSide = if (compact) ringCompact else ring
-        val lines = if (compact) 1 else 2
-        val row = maxOf(if (compact) carouselCompact else carousel, ringTop + ringSide + labelGap + (lines * caption).dp + itemBottom)
+        // A label is one line: the row grows by that line only, the rest goes to the photo.
+        val row = maxOf(if (compact) carouselCompact else carousel, ringTop + ringSide + labelGap + caption.dp + itemBottom)
         return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot)
     }
 }

@@ -277,7 +277,7 @@ internal fun EditorScreen(
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
             val size = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale)
-            val stage = stageHeight(tall, size.total)
+            val stage = stageHeight(tall, size.total, fontScale)
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.
