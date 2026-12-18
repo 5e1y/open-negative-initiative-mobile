@@ -1,5 +1,8 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -53,7 +56,7 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(side).clearAndSetSemantics {}) { RollObject(name, count, null, labelled = false) }
             Spacer(Modifier.height(s.stillGap))
-            Column(Modifier.widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arranged.lines) {
+            Column(Modifier.widthIn(max = s.emptyWords).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arranged.lines) {
                 Label(name, role = TextRole.TITLE, centred = true, wrap = true)
                 Label(stringResource(R.string.prep_reading), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
             }

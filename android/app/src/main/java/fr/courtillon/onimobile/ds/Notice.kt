@@ -63,7 +63,7 @@ fun noticeLife(text: String, action: Boolean): Long = when {
 /**
  * `ds::snackbar` (direction §4.14): an `ink` card, radius 16, at least 48 tall; `glyph` and `text` in Body `ground`, an
  * `action` at its end in Body Medium `ground`, never blue, or the whole card a key where `onTap` is given. It is
- * `onGone` once its `life` (lengthened as TalkBack asks) is spent or a swipe sends it away.
+ * `onGone` once its `life` (lengthened as TalkBack asks) is spent or a swipe sends it away. Told politely; a `failed` one at once.
  */
 @Composable
 fun NoticeCapsule(
@@ -75,6 +75,7 @@ fun NoticeCapsule(
     modifier: Modifier = Modifier,
     onTap: (() -> Unit)? = null,
     life: Long = noticeLife(text, action != null || onTap != null),
+    failed: Boolean = false,
 ) {
     val gone by rememberUpdatedState(onGone)
     val access = LocalAccessibilityManager.current
@@ -113,7 +114,7 @@ fun NoticeCapsule(
             .background(DS.NoticeStyle.fill, RoundedCornerShape(DS.NoticeStyle.radius))
             // Where it offers one thing the whole pill is its key, in no accent.
             .then(if (onTap == null) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onTap))
-            .semantics { liveRegion = LiveRegionMode.Polite }
+            .semantics { liveRegion = if (failed) LiveRegionMode.Assertive else LiveRegionMode.Polite }
             .padding(start = DS.NoticeStyle.padding, end = if (action == null) DS.NoticeStyle.padding else DS.Corner.none),
         horizontalArrangement = Arranged.inline,
         verticalAlignment = Alignment.CenterVertically,
