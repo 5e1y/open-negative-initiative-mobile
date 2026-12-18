@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.MediaScannerConnection
 import android.os.Build
+import android.os.StatFs
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,6 +54,7 @@ import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
+import uniffi.oni_mobile_ffi.Weights
 import uniffi.oni_mobile_ffi.Window
 
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
@@ -109,6 +111,8 @@ private object Engines {
 class RollModel(app: Application) : AndroidViewModel(app) {
     private val work = engineThread("oni-work")
     private val strip = engineThread("oni-strip")
+    /** The estimates' own thread: weighing an export renders a sample, which no edit waits behind. */
+    private val scales = engineThread("oni-weigh")
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
     private val engine: Core? get() = Engines.core
 
@@ -189,6 +193,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var exported by mutableStateOf<Exported?>(null)
     /** Seconds since the export began: a long frame shows the app alive between two stages. */
     var elapsed by mutableStateOf(0)
+    /** What an export would weigh in each format, the whole roll's under true, the open photo's under false. */
+    var weights by mutableStateOf<Map<Boolean, Weights>>(emptyMap())
+    /** The room left where the roll lies, in bytes, as the export sheet last opened; none if the system would not say. */
+    var free by mutableStateOf<Long?>(null)
+    private var weighing: Job? = null
+    /** The JPEG copies made of the TIFFs being shared, and of how many; none while no share is readied. */
+    var copying by mutableStateOf<Pair<Int, Int>?>(null)
 
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
@@ -486,6 +497,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         undeveloped()
         exported = null
         exportNames = emptyList()
+        unweigh(all = true)
         picture = null
         before = null
         frame = null
@@ -631,6 +643,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             return@launch
         }
         photo = p
+        unweigh()
         prefs.edit().putInt("photo:$folder", index).apply()
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
@@ -744,6 +757,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
         before = null
+        unweigh()
         blocks = call { f(it); it.panel() } ?: return@launch
         photo = call { it.photo() } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
@@ -822,6 +836,51 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
     fun readyExport() = viewModelScope.launch(Dispatchers.IO) { engine?.readyExport() }
 
+    /** The open photo's weight forgotten as it changes, a weighing in flight with it; the roll's kept, its other photos unchanged. */
+    private fun unweigh(all: Boolean = false) {
+        weighing?.cancel()
+        weights = if (all) emptyMap() else weights - false
+    }
+
+    /** The open photo and the whole roll weighed as the export sheet opens, so neither choice waits, and the room left read. */
+    fun weigh() {
+        val core = engine ?: return
+        val r = roll ?: return
+        val open = photo?.index ?: return
+        val path = folder ?: return
+        if (exporting) return
+        weighing?.cancel()
+        weighing = viewModelScope.launch {
+            free = withContext(Dispatchers.IO) { runCatching { StatFs(path).availableBytes }.getOrNull() }
+            val all = r.photos.indices.filter { it != flat }.map { it.toUInt() }
+            for ((scope, which) in listOf(false to listOf(open), true to all)) {
+                // An estimate refused leaves the format's purpose alone on the line: the export itself says what is wrong.
+                withContext(scales) { runCatching { core.weigh(which) } }
+                    .onSuccess { weights = weights + (scope to it) }
+                    .onFailure { appendLog(getApplication(), "weigh refused: ${(it as? OniException.Failed)?.reason ?: it}") }
+            }
+        }
+    }
+
+    /** The TIFFs at `files` written again as JPEGs in the app's cache, one at a time, then handed to `done`; a refusal is said. */
+    fun shareAsJpeg(files: List<File>, done: (List<File>) -> Unit) {
+        if (copying != null || files.isEmpty()) return
+        val to = File(shareDir(getApplication()), File(folder ?: return).name).path
+        copying = 0 to files.size
+        viewModelScope.launch {
+            try {
+                val copies = files.mapIndexed { i, file ->
+                    val copy = call { it.jpegCopy(file.path, to) } ?: return@launch
+                    copying = i + 1 to files.size
+                    File(copy)
+                }
+                done(copies)
+            } finally {
+                copying = null
+            }
+        }
+    }
+
     fun export(all: Boolean, jpeg: Boolean) = viewModelScope.launch {
         val r = roll ?: return@launch
         val open = photo?.index ?: return@launch
@@ -882,6 +941,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // The model's threads end with it; the engine, the process's own, stays for the next one.
         work.close()
         strip.close()
+        scales.close()
         super.onCleared()
     }
 }
