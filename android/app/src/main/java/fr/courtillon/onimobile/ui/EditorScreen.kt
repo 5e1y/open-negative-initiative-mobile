@@ -96,6 +96,8 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.max
 import fr.courtillon.onimobile.ds.sidePaneOf
 import fr.courtillon.onimobile.ds.sideBySide
+import fr.courtillon.onimobile.ds.capped
+import fr.courtillon.onimobile.ds.windowWidth
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import fr.courtillon.onimobile.R
@@ -399,7 +401,7 @@ private fun Sheets(
     val typed = remember { mutableStateOf<Control.Slider?>(null) }
     if (slider != null) typed.value = slider
     Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, pane = pane, clear = clear) {
-        ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
+        ExportSheet(m, Modifier.fillMaxWidth().then(if (side) Modifier else Modifier.capped(windowWidth(), DS.EditorStyle.sheetMost)).noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
     Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, pane = pane, clear = clear) {
         typed.value?.let { Entry(m, it, entered, stacked = pane?.let(::entryStacks) == true) }

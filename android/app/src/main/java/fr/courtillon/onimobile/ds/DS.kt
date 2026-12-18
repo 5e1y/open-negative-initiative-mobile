@@ -1023,6 +1023,9 @@ object DS {
         /** On its side, sheets dock in a pane at the foot against the end edge: 320 on a phone, 400 wider. */
         val sidePane = 320.dp
         val sidePaneWide = columnMost
+        /** Upright from a medium width: the tools at most this wide under the photo's full width, and the sheets. */
+        val toolsMost = 480.dp
+        val sheetMost = 560.dp
         /** Back's disc, the glyph capsule and the Export pill: one 48 height, 8 apart. */
         val disc = Touch.target
         val capsulePad = Space.xs
@@ -1413,6 +1416,8 @@ object DS {
         /** The grid of equal piles: its gaps across and down. */
         val columnGap = Space.m
         val rowGap = Space.l
+        /** Prepare's form from a medium width: at most this wide, at the middle. */
+        val formMost = 560.dp
         /** A pile pressed, as a print pressed on the table. */
         const val pressed = 0.97f
         /** The empty table (smaller on a short window), its words' widest, the short window's height. */
