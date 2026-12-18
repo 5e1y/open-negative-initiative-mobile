@@ -77,8 +77,15 @@ import kotlin.math.min
  * Progress and Stop; done, the roll developed. It closes in every phase: an export runs on behind it.
  */
 @Composable
-internal fun ExportSheet(m: RollModel, modifier: Modifier, resting: Resting?, pinned: Boolean, closed: () -> Unit) {
-    val parts = exportParts(m, resting?.vertical == true)
+internal fun ExportSheet(
+    m: RollModel,
+    modifier: Modifier,
+    resting: Resting?,
+    pinned: Boolean,
+    side: Boolean = resting?.vertical == true,
+    closed: () -> Unit,
+) {
+    val parts = exportParts(m, side)
     Sheet(
         parts.title,
         modifier,

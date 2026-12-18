@@ -5,7 +5,6 @@ import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
-import fr.courtillon.onimobile.ui.HomeScreen
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,9 +39,9 @@ class PeekTest {
     private fun opaque(device: DeviceConfig) {
         paparazzi.unsafeUpdateConfig(device)
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot { Screen { HomeScreen(m, {}, { _, _ -> }) } }
+        paparazzi.snapshot { Screen { Home(m) } }
         val alone = pixels()
-        paparazzi.snapshot { Screen { RollScene(m) { HomeScreen(m, {}, { _, _ -> }) } } }
+        paparazzi.snapshot { Screen { RollScene(m) { Home(m) } } }
         val over = pixels()
         assertEquals(alone.size, over.size)
         assertEquals("pixels that differ from Home alone", 0, alone.indices.count { alone[it] != over[it] })
@@ -51,7 +50,7 @@ class PeekTest {
     private fun blended(device: DeviceConfig) {
         paparazzi.unsafeUpdateConfig(device)
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot { Screen { HomeScreen(m, {}, { _, _ -> }) } }
+        paparazzi.snapshot { Screen { Home(m) } }
         val home = pixels()
         m.step = Step.EDITOR
         paparazzi.snapshot { Screen { EditorScreen(m) } }

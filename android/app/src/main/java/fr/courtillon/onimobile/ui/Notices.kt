@@ -42,7 +42,11 @@ fun Over(m: RollModel, details: Boolean = false, screens: @Composable () -> Unit
     CompositionLocalProvider(LocalNoticeFloors provides floors, LocalAccentHeld provides (m.trouble != null)) {
         Box(Modifier.fillMaxSize()) {
             screens()
-            NoticeHost(floors, Modifier.fillMaxSize()) { NoticeShown(m) }
+            NoticeHost(floors, Modifier.fillMaxSize()) {
+                NoticeShown(m)
+                // The roll's orientation offered, over the editor's foot as every notice.
+                if (m.step == Step.EDITOR) OrientNotice(m)
+            }
             m.trouble?.let { t -> key(t) { TroubleShown(m, t, details) } }
         }
     }

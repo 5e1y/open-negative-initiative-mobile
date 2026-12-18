@@ -13,10 +13,10 @@ import uniffi.oni_mobile_ffi.Zoom
 private const val FULL_WIDTH = 6000.0
 private const val FULL_HEIGHT = 4000.0
 
-/** The mat round a fitted photo, in the shots' pixels. */
-private const val MAT = 42.0
+/** The stage's inset round a fitted photo, in the shots' pixels. */
+private const val MAT = 21.0
 
-/** The photo fitted in a stage of `width` by `height` pixels inside its mat, as the engine would tell it. */
+/** The photo fitted in a stage of `width` by `height` pixels inside its inset, as the engine tells it of the stage's own box. */
 private fun fittedIn(width: Double, height: Double): Displayed {
     val fit = minOf((width - 2 * MAT) / FULL_WIDTH, (height - 2 * MAT) / FULL_HEIGHT)
     val (w, h) = FULL_WIDTH * fit to FULL_HEIGHT * fit
@@ -50,8 +50,8 @@ private fun RollModel.tagBefore(width: Double, height: Double) {
 }
 
 /**
- * The tags pinned on the print, upright: the stage is the phone's width and what the bar and the strip leave of its
- * height, told here as the engine would. `STAGE_HEIGHT` is to be read off the shot if the bar or the strip changes.
+ * The tags pinned on the print, upright: the stage is the phone's width under the bar, the roll's frame high, told here
+ * as the engine would. `STAGE_HEIGHT` is to be read off the shot if the bar or the stage changes.
  */
 class TagsTest {
     @get:Rule
@@ -85,11 +85,11 @@ class TagsTest {
 
     private companion object {
         const val STAGE_WIDTH = 1080.0
-        const val STAGE_HEIGHT = 1900.0
+        const val STAGE_HEIGHT = 734.0
     }
 }
 
-/** The same on a phone on its side: the stage between the rail and the strip, the phone's whole height. */
+/** The same on a phone on its side: the stage left of the strip, the phone's whole height. */
 class TagsLandscapeTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phoneOnItsSide("fr"))
@@ -118,7 +118,7 @@ class TagsLandscapeTest {
     }
 
     private companion object {
-        const val STAGE_WIDTH = 1990.0
+        const val STAGE_WIDTH = 1224.0
         const val STAGE_HEIGHT = 1080.0
     }
 }

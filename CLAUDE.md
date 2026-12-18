@@ -11,32 +11,30 @@ interface over it (UniFFI).
   Prepare is full-screen steps (film type, stock and flat-field, then the measuring window); the editor is the photo
   nearly whole and the strip under it (beside it on a phone on its side). Every screen follows the phone's turn,
   the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on; on its
-  side the system's bars hide and the editor's bar becomes a rail down the photo's left, the photo its whole height. Negatives alone, colour and
+  side the system's bars hide and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
-- **Nothing is out of reach** (owner's call, 2026-12-17; in view in a tuner since 0.7.1): the editor's
-  parameters lie in a tuner under the strip, at the thumb (on its side a column at the photo's right, beside
-  the strip): a rail of every parameter by name, the lit one in a keycap lens, a dot before each one changed, over a
-  capsule with its block, its value and its control (a slider, a choice, keys or a switch). A tap or a drag on the
-  rail picks one. The photo's own gestures drive it, as Snapseed's: a vertical drag walks the rail, gliding on after
-  a flick; a sideways drag turns the lit one (a slider by the finger's travel, finer when slow, held a moment on its
-  rest; an option, a key or a switch by detents), each detent a tick and laid at once, the photo following under the
-  finger; nothing lies over the photo while it turns, the bar and the strip stepping back, the tuner kept. The photo
-  rises above the panel's sheet as it opens (`Core::inset`), no surface made again. Two fingers zoom and pan, a
-  double tap goes to 100 %, a long press shows Before; photos change by the strip alone. The bar's Settings key lays
-  the whole panel, a sheet upright and, on its side, an island over the stage's end with the roll's frames along its
-  top (Settings, Export and the film base all open there, the stage never resized), so every value and key stays a
-  tap away. A hand's sweep through a choice is one undo step (`Core::begin_gesture` holds every command until it
-  lifts).
+- **Nothing is out of reach** (owner's call, 2026-12-17; laid as a panel always in view since round 2): upright, one
+  bar (Back, a capsule of Before, Undo, Redo and More, then Export), the photo at full width up to about half the
+  screen, the roll's strip under it, then the parameters in a panel filling the rest and scrolling on its own; on its
+  side the photo at the left, the strip a column beside it, then one column of about 360 dp holding the bar (Export a
+  round key) and the panel, nothing over the photo. One block of the panel opens at a time, its full-width head pinned
+  as it scrolls; a choice of four options or fewer is tabs, a longer one a row opening its list; a tap on a value opens
+  a small sheet to type it or step it with − and +; a slider held still turns at a quarter of its speed. Undo and Redo
+  scroll to the setting they changed. The photo takes no edit: two fingers zoom and pan, a double tap goes to 100 %, a
+  long press shows Before; photos change by the strip alone. More, at the screen's foot, holds Rotate and Mirror,
+  the roll's orientation, the photo's reset and Prepare again. A hand's sweep through a choice is one undo step
+  (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
   on the canvas #0d0d0d, the status and navigation bars transparent with no contrast scrim, every screen laid inside
   the safe area; sheets rise on the panel's ground, their top corners rounded. Screens change by a short fade and scale.
 - **The home screen is the rolls' covers** (owner's call, 2026-12-17): ONI's mark and its one key, the roll left last as
-  a wide cover to go back into, the others in a grid; each cover is three tiles the roll's last visit kept in the
-  app's cache (`coverOf`), with its photo count; on its side the mark holds the left, the rolls the right.
+  a wide cover to go back into, the others in a grid; each cover is three prints the roll's last visit kept in the
+  app's cache (`coverOf`), fanned out of a sleeve, with its photo count; on its side the mark holds the left, the
+  rolls the right.
 - **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
   walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
-  no line parts the face from a wall; the slider's and the switch's knobs and the tuner's lens are drawn the same.
+  no line parts the face from a wall; the slider's and the switch's knobs are drawn the same.
 - **A photo loads on its own preview** (owner's call, 2026-12-18): while a photo opens in the editor (from the strip,
   from Home's cover, on a cold launch) the stage shows the file's own picture, a RAW's embedded JPEG exactly as the
   file holds it, turned upright and framed as the photo is (`Core::photo_preview`), a JPEG or TIFF scan read small:

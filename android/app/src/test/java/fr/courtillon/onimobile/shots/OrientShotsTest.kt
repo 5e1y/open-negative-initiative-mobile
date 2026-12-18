@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.shots
 import fr.courtillon.onimobile.roll.Offer
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.Over
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -13,7 +14,7 @@ private fun RollModel.offering(others: Int, turned: Boolean) = apply {
     offer = Offer(apart = others, turns = 1, mirrored = false, turned = if (turned) others else null)
 }
 
-/** The roll's orientation offered under the editor's bar, then taken, its Undo at the capsule's end. */
+/** The roll's orientation offered at the editor's foot, then taken, its Undo at the capsule's end. */
 class OrientShotsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")
@@ -24,13 +25,13 @@ class OrientShotsTest {
     @Test
     fun offer() {
         val m = model(paparazzi.context).offering(frames.size - 2, turned = false)
-        paparazzi.snapshot("editor_orient_offer") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_orient_offer") { Screen { Over(m) { EditorScreen(m) } } }
     }
 
     @Test
     fun taken() {
         val m = model(paparazzi.context).offering(frames.size - 2, turned = true)
-        paparazzi.snapshot("editor_orient_done") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_orient_done") { Screen { Over(m) { EditorScreen(m) } } }
     }
 }
 
@@ -45,12 +46,12 @@ class OrientShotsLandscapeTest {
     @Test
     fun offer() {
         val m = model(paparazzi.context).offering(frames.size - 2, turned = false)
-        paparazzi.snapshot("editor_orient_offer_landscape") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_orient_offer_landscape") { Screen { Over(m) { EditorScreen(m) } } }
     }
 
     @Test
     fun taken() {
         val m = model(paparazzi.context).offering(frames.size - 2, turned = true)
-        paparazzi.snapshot("editor_orient_done_landscape") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_orient_done_landscape") { Screen { Over(m) { EditorScreen(m) } } }
     }
 }

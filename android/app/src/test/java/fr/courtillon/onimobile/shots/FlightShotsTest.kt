@@ -9,7 +9,6 @@ import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
-import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.PhotoPlace
 import fr.courtillon.onimobile.ui.coverCorners
 import org.junit.After
@@ -31,7 +30,7 @@ private fun Paparazzi.homeFlightMid(name: String) {
     snapshot(name) {
         Screen {
             CompositionLocalProvider(LocalFlight provides flight) {
-                HomeScreen(m, {}, { _, _ -> })
+                Home(m)
                 PhotoPlace(null, cover.width.toFloat() / cover.height, flightKey(path))
                 FlightLayer(frozen = MID)
             }

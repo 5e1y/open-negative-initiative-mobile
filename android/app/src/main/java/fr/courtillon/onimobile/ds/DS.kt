@@ -623,7 +623,7 @@ object DS {
     object NoticeStyle {
         val fill = Colour.ink
         val radius = Corner.band
-        /** The orientation offer comes down from `slide` above its rest and leaves `exit` up. */
+        /** The orientation offer comes up from `slide` below its rest and leaves `exit` down, as every notice at the foot. */
         val slide = Space.l
         val exit = Space.sm
         const val exitMs = DS.Motion.fadeOutMs

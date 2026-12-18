@@ -582,9 +582,9 @@ private fun tilesOf(path: String): List<ImageBitmap> {
 
 /** The home screen as the shots lay it: the rolls' covers and their glow drawn at once, the grid scrolled to `scrolled`. */
 @Composable
-fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }) {
+fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }, offset: Int = 0) {
     CompositionLocalProvider(LocalInspectionMode provides true) {
-        HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
+        HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled, offset), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
     }
 }
 
@@ -755,7 +755,7 @@ fun whispering(m: RollModel, w: Whisper = Whisper.BEFORE) = m.apply {
 /** Home leaving the open roll as the hero is tapped, held half faded; `m`'s step is back on the editor. */
 @Composable
 fun Leaving(m: RollModel) {
-    Screen { RollScene(m, { 0.5f }, { 1f }) { HomeScreen(m, {}, { _, _ -> }) } }
+    Screen { RollScene(m, { 0.5f }, { 1f }) { Home(m) } }
 }
 
 /** The panel open on `dial`'s block, the one open. */

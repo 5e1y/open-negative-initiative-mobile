@@ -186,7 +186,12 @@ fun NoticeHost(floors: NoticeFloors, modifier: Modifier = Modifier, content: @Co
         val wide = (span - 2 * edge).coerceAtLeast(0)
         val placed = measurables.map { it.measure(Constraints(maxWidth = wide)) }
         layout(constraints.maxWidth, constraints.maxHeight) {
-            for (p in placed) p.place(left + (span - p.width) / 2, floor - float - p.height)
+            // Two at once stack up from the floor, 8 apart.
+            var foot = floor - float
+            for (p in placed) {
+                p.place(left + (span - p.width) / 2, foot - p.height)
+                if (p.height > 0) foot -= p.height + float
+            }
         }
     }
 }

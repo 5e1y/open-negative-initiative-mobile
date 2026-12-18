@@ -5,7 +5,6 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
-import fr.courtillon.onimobile.ui.HomeScreen
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -49,7 +48,7 @@ class ReadOnlyTest {
     fun home() {
         m.step = Step.HOME
         m.getApplication<Application>().getSharedPreferences("roll", 0).edit().putBoolean("readonly:${m.rolls.first()}", true).apply()
-        paparazzi.snapshot("home_readonly") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
+        paparazzi.snapshot("home_readonly") { Screen { Home(m) } }
     }
 
     /** The export sheet says where the files go; Export stays its one blue. */

@@ -79,11 +79,11 @@ internal fun OrientNotice(m: RollModel, modifier: Modifier = Modifier) {
         transitionSpec = {
             val ms = if (targetState == null) DS.NoticeStyle.exitMs else DS.NoticeStyle.swapMs
             val enter = if (still) fadeIn(tween(ms))
-            else slideInVertically(spring(OrientStyle.damping, OrientStyle.stiffness)) { -slide } + fadeIn(tween(DS.Motion.fadeInMs))
-            val leave = if (still) fadeOut(tween(ms)) else slideOutVertically(tween(ms)) { -exit } + fadeOut(tween(ms))
+            else slideInVertically(spring(OrientStyle.damping, OrientStyle.stiffness)) { slide } + fadeIn(tween(DS.Motion.fadeInMs))
+            val leave = if (still) fadeOut(tween(ms)) else slideOutVertically(tween(ms)) { exit } + fadeOut(tween(ms))
             (enter togetherWith leave).using(SizeTransform(clip = false))
         },
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.BottomCenter,
         label = "orient",
         // One capsule for each moment: an offer following a new turn stays in place.
         contentKey = { it?.let(::said) },

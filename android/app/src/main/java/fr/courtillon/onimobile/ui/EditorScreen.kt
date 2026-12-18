@@ -176,13 +176,15 @@ internal fun EditorScreen(
         }
         // What lies over the parameters: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp ->
-            Sheets(m, top, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
+            Sheets(m, top, side, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
         }
         if (side) Row(Modifier.fillMaxSize().safeVertical()) {
             Stage(m, turning, Modifier.weight(1f).fillMaxHeight().zIndex(1f), staged)
             Box(faded) { Strip(m, vertical = true, Modifier.fillMaxHeight()) }
             val end = WindowInsets.safeDrawing.only(WindowInsetsSides.End).asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
-            val wide = if (this@BoxWithConstraints.maxWidth < e.narrowWindow) e.columnNarrow else e.column
+            // A read-only roll's lock takes a key's room in the bar.
+            val locked = if (m.readOnly != null) DS.Touch.target else DS.Space.none
+            val wide = (if (this@BoxWithConstraints.maxWidth < e.narrowWindow) e.columnNarrow else e.column) + locked
             Box(Modifier.width(min(wide, e.columnMost) + end).fillMaxHeight().padding(end = end)) {
                 Column(Modifier.fillMaxSize()) {
                     bar(false)
@@ -195,7 +197,8 @@ internal fun EditorScreen(
             val insets = WindowInsets.safeDrawing
             val tall = maxHeight - with(density) { (insets.getTop(density) + insets.getBottom(density)).toDp() }
             val stage = stageHeight(maxWidth, tall, majority(m.aspects))
-            val worded = maxWidth >= e.pillFrom && density.fontScale <= e.pillScale
+            // Export says its word where the bar has room for it: not beside a read-only roll's lock.
+            val worded = maxWidth >= e.pillFrom && density.fontScale <= e.pillScale && m.readOnly == null
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar(worded)
                 // Above the strip, so the base's loupe near the photo's foot is seen whole.
@@ -231,12 +234,13 @@ internal fun stageHeight(width: Dp, height: Dp, aspect: Float): Dp {
 
 /**
  * Export's sheet, the figure's entry and the menu, `top` below the box's head: each over the parameters and the strip,
- * the photo left in view; a tap above a sheet closes it.
+ * the photo left in view; a tap above a sheet closes it. On its `side` the ending's words stand without the roll.
  */
 @Composable
 private fun Sheets(
     m: RollModel,
     top: Dp,
+    side: Boolean,
     exporting: Boolean,
     entering: String?,
     menuing: Boolean,
@@ -251,8 +255,9 @@ private fun Sheets(
         Box(Modifier.fillMaxSize().pointerInput(closed) { detectTapGestures { closed() } })
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(top))
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
-                if (exporting) ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, closed = exported)
+            // Floating 8 off the sides and the foot, as the menu does.
+            Box(Modifier.fillMaxWidth().weight(1f).padding(DS.EditorStyle.menuMargin), contentAlignment = Alignment.BottomCenter) {
+                if (exporting) ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, closed = exported)
                 else if (slider != null) Entry(m, slider, entered)
             }
         }
@@ -314,8 +319,6 @@ private fun Stage(m: RollModel, turning: Turning, modifier: Modifier, staged: St
             Tags(m, origin = origin)
             // A split's tags take the Before tag's place.
             if (m.comparing && m.splitAt != null) SplitTags(m, compare, origin)
-            // One notice at a time at the stage's head: the roll's orientation offered.
-            OrientNotice(m, Modifier.align(Alignment.TopCenter).padding(top = DS.NoticeStyle.below, start = DS.Touch.edge, end = DS.Touch.edge))
             Unmeasured(m, null)
         }
     }

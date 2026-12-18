@@ -112,8 +112,8 @@ class RuleGuard(private val inner: SnapshotHandler, private val density: Float) 
         }
 
         /**
-         * The longest run of columns where rows `y` to `y + t - 1` stand out alike from one surface lying flat `flat`
-         * rows above and under them.
+         * The longest run of columns where rows `y` to `y + t - 1` stand out alike from the sheet's grey lying flat `flat`
+         * rows above and under them: what lies on the ground beside a floating sheet is no rule across it.
          */
         private fun run(greys: IntArray, w: Int, box: Rectangle, y: Int, t: Int, flat: Int): Int {
             var (best, now) = 0 to 0
@@ -124,7 +124,7 @@ class RuleGuard(private val inner: SnapshotHandler, private val density: Float) 
                     val g = greys[row * w + x]
                     abs(g - above) > LEVELS && abs(g - below) > LEVELS && (g > above) == (g > below)
                 } && surface(greys, w, x, y - flat, y) && surface(greys, w, x, y + t, y + t + flat) &&
-                    abs(above - below) <= LEVELS
+                    abs(above - below) <= LEVELS && abs(above - RAISED) <= LEVELS
                 now = if (out) now + 1 else 0
                 best = maxOf(best, now)
             }

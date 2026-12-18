@@ -29,7 +29,6 @@ import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ds.recording
-import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.EndingBlock
 import fr.courtillon.onimobile.ui.TurningPrint
 import fr.courtillon.onimobile.ui.fitted
@@ -571,7 +570,7 @@ class ScreensTest {
     @Test
     fun homeExported() {
         val m = model(paparazzi.context, step = Step.HOME, exported = listOf("$EXPORTED_AT;0", "$EXPORTED_AT;3"))
-        paparazzi.snapshot("home_exported") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
+        paparazzi.snapshot("home_exported") { Screen { Home(m) } }
     }
 
     /** Rotate under way: the landscape print half a quarter turned, grown toward its upright fit, shaded a little. */
@@ -634,7 +633,7 @@ class ScreensTest {
 private fun troubleOpenRoll(paparazzi: Paparazzi, m: RollModel, name: String) {
     m.step = Step.HOME
     m.raise(Trouble(Trouble.Kind.OPEN_ROLL, "Cannot list the folder: Permission denied (os error 13)", fault = true, recover = {}))
-    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, { _, _ -> }) } } }
+    paparazzi.snapshot(name) { Screen { Over(m) { Home(m) } } }
 }
 
 /** A 3:2 print fitted in the whole screen as the stage, caught at a pose of its turn. */
@@ -737,7 +736,7 @@ private fun noticeEditorClosed(paparazzi: Paparazzi, m: RollModel, name: String)
 private fun noticeHomeClosed(paparazzi: Paparazzi, m: RollModel, name: String) {
     m.step = Step.HOME
     m.notify(NoticeKind.CLOSED_CRASH, NoticeAction.Details("signal 11"), on = null)
-    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, { _, _ -> }) } } }
+    paparazzi.snapshot(name) { Screen { Over(m) { Home(m) } } }
 }
 
 /** Before held whole on the pictures: its picture a cooler frame, so the shot tells it from After. */
@@ -1047,7 +1046,7 @@ class ScreensLandscapeTest {
     @Test
     fun home() {
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
+        paparazzi.snapshot("home_landscape") { Screen { Home(m) } }
     }
 
 
@@ -1082,7 +1081,7 @@ class ScreensLandscapeTest {
     fun homeEmpty() {
         val m = model(paparazzi.context, step = Step.HOME)
         m.rolls = emptyList()
-        paparazzi.snapshot("home_empty_landscape") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
+        paparazzi.snapshot("home_empty_landscape") { Screen { Home(m) } }
     }
 
 
@@ -1322,7 +1321,7 @@ class ScreensLandscapeTest {
     @Test
     fun homeExported() {
         val m = model(paparazzi.context, step = Step.HOME, exported = listOf("$EXPORTED_AT;0", "$EXPORTED_AT;3"))
-        paparazzi.snapshot("home_exported_landscape") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
+        paparazzi.snapshot("home_exported_landscape") { Screen { Home(m) } }
     }
 
     @Test
