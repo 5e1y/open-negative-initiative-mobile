@@ -520,4 +520,6 @@
     <string name="base_note_short">Touchez le film nu, entre deux photos ou au bord, pour des noirs justes.</string>
     <string name="menu_title">Photo et rouleau</string>
     <string name="export_show_photo">Voir la photo</string>
+    <string name="menu_scope_photo">Cette photo</string>
+    <string name="menu_scope_roll">Tout le rouleau</string>
 </resources>

@@ -42,12 +42,15 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.MenuCaption
 import fr.courtillon.onimobile.ds.MenuCard
 import fr.courtillon.onimobile.ds.MenuRow
 import fr.courtillon.onimobile.ds.MenuRule
+import fr.courtillon.onimobile.ds.MenuStyle
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.blockOf
@@ -55,7 +58,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The bar's ⋯ (direction §3.1): a menu card docked at the foot, laid in its `Overlay`. Pivoter and Miroir leave it
- * open, the photo turning above it, and so does Copier, its two pastes coming in under it; any other row, a tap away
+ * open, the photo turning above it, and so does Copier, its pastes coming in; any other row, a tap away
  * or Back puts it away.
  */
 @Composable
@@ -63,36 +66,27 @@ internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
     val live = m.unmeasured == null && m.live
-    MenuCard(docked = true) {
+    // The card sizes to its rows; when the window is short they scroll, the last one clearing the system's bar.
+    MenuCard(docked = true, foot = false) {
         val p = m.photo
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = DS.EditorStyle.menuInset),
+            Modifier.fillMaxWidth().padding(horizontal = MenuStyle.inset),
             horizontalArrangement = Arranged.halves,
         ) {
             HalfKey(stringResource(R.string.menu_rotate), stringResource(R.string.degrees, (p?.quarterTurns?.toInt() ?: 0) * QUARTER_DEGREES), live) { turning.rotate() }
             HalfKey(stringResource(R.string.mirror), stringResource(if (p?.mirrored == true) R.string.yes else R.string.no), live) { turning.mirror() }
         }
         val scroll = rememberScrollState()
-        // The rest scrolls inside the card when the room under the stage is short, a fade at the edge it is cut at.
-        Column(Modifier.weight(1f, fill = false).cut(scroll).verticalScroll(scroll)) {
-            MenuRow(stringResource(R.string.orient_roll), enabled = live && m.readOnly == null) {
-                m.orientRoll()
-                closed()
-            }
-            MenuRule()
+        Column(Modifier.weight(1f, fill = false).cut(scroll).verticalScroll(scroll).safeBottom().padding(bottom = DS.Rhythm.rowInset + DS.Space.m)) {
+            MenuCaption(stringResource(R.string.menu_scope_photo))
             MenuRow(stringResource(R.string.copy_look), enabled = live && p != null) { m.copyLook() }
-            // The pastes only once a look is held: nothing to lay before.
+            // The paste only once a look is held: nothing to lay before.
             if (m.copied != null) {
                 MenuRow(stringResource(R.string.paste_here), enabled = live && p != null && !m.busy) {
                     closed()
                     m.pasteHere()
                 }
-                MenuRow(stringResource(R.string.paste_roll), enabled = live && m.readOnly == null && !m.busy) {
-                    closed()
-                    m.pasteRoll()
-                }
             }
-            MenuRule()
             // The open effect's category put back on its prepared settings, the photo's other categories kept.
             val block = m.blocks.firstOrNull { it.name == m.dialBlock } ?: blockOf(m.blocks, m.dial)
             if (block != null) {
@@ -112,8 +106,18 @@ internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
                     haptics.rest()
                 }
             }
-            // The roll's own step, ruled off the open photo's rows, what it measures again under it.
             MenuRule()
+            MenuCaption(stringResource(R.string.menu_scope_roll))
+            MenuRow(stringResource(R.string.orient_roll), enabled = live && m.readOnly == null) {
+                m.orientRoll()
+                closed()
+            }
+            if (m.copied != null) {
+                MenuRow(stringResource(R.string.paste_roll), enabled = live && m.readOnly == null && !m.busy) {
+                    closed()
+                    m.pasteRoll()
+                }
+            }
             MenuRow(stringResource(R.string.prepare_again), trailing = stringResource(R.string.prepare_again_note), enabled = !m.busy && !m.exporting) {
                 closed()
                 m.startPrepare()

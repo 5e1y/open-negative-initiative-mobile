@@ -702,30 +702,6 @@ object DS {
      * A sheet's anatomy: its title at the gutter under `top`, the close keycap at its right, its actions `actions` under
      * it; the body scrolls between faded edges, the keys at its foot. Its wells round at its corner less `nest`.
      */
-    /**
-     * A notice in the screen's flow, a capsule on the raised step: one line, or a second for what to do; a close key at
-     * its end, a text key before it when the fact has more to show.
-     */
-    object InlineNoticeStyle {
-        val height = 44.dp
-        val tall = 60.dp
-        val fill = DS.Colour.surface
-        val glyph = Studio.Layout.icon.dp
-        val glyphInk = DS.Colour.ink2
-        /** The close key's side, the capsule's height, so the glyph sits in a square of its own. */
-        val close = height
-        val padding = Space.m
-        /** Above and below its words, once they run past one line. */
-        val lines = Space.sm
-        val keyPadding = Space.s
-        /** Coming in, it slides this far down as it fades in. */
-        val slide = Space.s
-        /** Its air above, under the words it follows. */
-        val above = Space.s
-        /** How long a notice that needs nothing stays. */
-        const val lifeMs = 8_000L
-    }
-
     object SheetStyle {
         /** Direction §4.8: `surface`, corner 28, 8 from the sides and the bottom inset; text 20 inside (row fill 8 + 12). */
         val padding = Rhythm.rowInset + Rhythm.rowText

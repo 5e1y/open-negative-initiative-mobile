@@ -521,4 +521,6 @@
     <string name="base_note_short">Touch bare film, between two photos or at the edge, for true blacks.</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>
+    <string name="menu_scope_photo">This photo</string>
+    <string name="menu_scope_roll">Whole roll</string>
 </resources>
