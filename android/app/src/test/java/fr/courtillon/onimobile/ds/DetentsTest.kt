@@ -39,14 +39,16 @@ class DetentsTest {
     }
 
     @Test
-    fun wordsInsideTheGrammarsGapAreDroppedNotQueued() {
+    fun wordsInsideTheGrammarsGapWaitForItsEnd() {
         rail.start()
         rail.move(0.20f, 0.30f, 0.5f, listOf(0.25f))
         time.advance(DS.HapticStyle.gapMs - 1)
         rail.move(0.30f, 0.40f, 0.5f, listOf(0.35f))
+        assertEquals(listOf(Word.TICK), heard.words)
         time.advance(DS.HapticStyle.gapMs)
         rail.move(0.40f, 0.60f, 0.5f, emptyList())
-        assertEquals(listOf(Word.TICK, Word.REST), heard.words)
+        time.advance(DS.HapticStyle.gapMs)
+        assertEquals(listOf(Word.TICK, Word.TICK, Word.REST), heard.words)
     }
 
     @Test

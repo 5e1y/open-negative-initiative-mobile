@@ -79,9 +79,9 @@ class BarKeyTest {
         assertEquals(true to listOf(Word.TICK), said(enabled = true, felt = Word.TICK))
         // Back says nothing and still acts.
         assertEquals(true to emptyList<Word>(), said(enabled = true, felt = null))
-        // A key that cannot act refuses, whatever its word.
-        assertEquals(false to listOf(Word.REFUSE), said(enabled = false, felt = Word.TICK))
-        assertEquals(false to listOf(Word.REFUSE), said(enabled = false, felt = null))
+        // A key that cannot act says nothing: an error is never felt.
+        assertEquals(false to emptyList<Word>(), said(enabled = false, felt = Word.TICK))
+        assertEquals(false to emptyList<Word>(), said(enabled = false, felt = null))
     }
 
     @Test

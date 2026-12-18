@@ -40,7 +40,7 @@ class HomeKeyTest {
         val p = image.getRGB(key.x + (14 * density).toInt(), y)
         val points = key.height / density / DS.PHONE
         val ty = (y - key.y + 0.5f) / key.height
-        val (top, foot) = Relief.lit(DS.Signal.accent, Relief.dish(0f, points)) to Relief.lit(DS.Signal.accent, Relief.dish(1f, points))
+        val (top, foot) = Relief.lit(DS.Colour.accent, Relief.dish(0f, points)) to Relief.lit(DS.Colour.accent, Relief.dish(1f, points))
         val want = { a: Float, b: Float -> ((a + (b - a) * ty).coerceIn(0f, 1f) * 255).toInt() }
         val expected = Triple(want(top.red, foot.red), want(top.green, foot.green), want(top.blue, foot.blue))
         val (r, g, b) = Triple(p shr 16 and 0xFF, p shr 8 and 0xFF, p and 0xFF)

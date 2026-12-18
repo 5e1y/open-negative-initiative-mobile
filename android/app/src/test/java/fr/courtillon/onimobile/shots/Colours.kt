@@ -41,11 +41,11 @@ internal object Still : SliderHand {
 @Composable
 private fun Inks() {
     val inks = listOf(
-        "primary" to DS.Ink.primary,
-        "secondary" to DS.Ink.secondary,
-        "tertiary" to DS.Ink.tertiary,
-        "disabled" to DS.Ink.disabled(DS.Ink.primary),
-        "full" to DS.Ink.full,
+        "primary" to DS.Colour.ink,
+        "secondary" to DS.Colour.ink2,
+        "tertiary" to DS.Colour.ink2,
+        "disabled" to DS.Colour.inkOff,
+        "full" to DS.Colour.ink,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         for ((name, ink) in inks) BasicText(name, style = textStyle(TextRole.CAPTION).copy(color = ink))
@@ -81,7 +81,7 @@ fun Colours() {
         Column(verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
             Inks()
             Layer(DS.Colour.hollow)
-            Layer(DS.Colour.raised) { Layer(DS.Colour.lifted) }
+            Layer(DS.Colour.surface) { Layer(DS.Colour.control) }
         }
     }
     // A pair at rest, its hues faint, or under the hand.
@@ -96,7 +96,7 @@ fun Colours() {
     val keys = @Composable {
         val word = stringResource(R.string.export)
         Row(horizontalArrangement = Arrangement.spacedBy(DS.CapStyle.gap)) {
-            Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) {}
+            Button(stringResource(R.string.close), kind = ButtonKind.NEUTRAL) {}
             Button(word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT) {}
             Button(word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = true) {}
         }

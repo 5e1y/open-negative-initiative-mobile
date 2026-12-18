@@ -12,15 +12,22 @@ class HapticsTest {
     private val grammar = recording(heard, time)
 
     @Test
-    fun aWordInsideTheGapIsDroppedAChapterPassesThrough() {
+    fun aWordInsideTheGapWaitsForItsEndAndTheNewestWins() {
         grammar.tick()
         time.advance(20)
         grammar.rest()
-        time.advance(11)
+        time.advance(5)
         grammar.edge()
-        time.advance(1)
-        grammar.chapter()
-        assertEquals(listOf(Word.TICK, Word.EDGE, Word.CHAPTER), heard.words)
+        assertEquals(listOf(Word.TICK), heard.words)
+        time.advance(5)
+        assertEquals(listOf(Word.TICK, Word.EDGE), heard.words)
+        time.advance(100)
+        assertEquals(listOf(Word.TICK, Word.EDGE), heard.words)
+    }
+
+    @Test
+    fun theGrammarHasFourWords() {
+        assertEquals(listOf(Word.TICK, Word.REST, Word.EDGE, Word.COMMIT), Word.entries.toList())
     }
 
     @Test
@@ -31,12 +38,6 @@ class HapticsTest {
         time.advance(50)
         rows.cross(2, 20f)
         assertEquals(listOf(1f, 0.3f), heard.heard.map { it.second })
-        // A block entered is a chapter in its row's tick's place, and only that.
-        heard.heard.clear()
-        time.advance(250)
-        rows.block(true)
-        rows.cross(6, 4f)
-        assertEquals(listOf(Word.CHAPTER), heard.words)
     }
 
     @Test
@@ -97,18 +98,9 @@ class HapticsTest {
     }
 
     @Test
-    fun filesWrittenCloseTogetherAreOneTick() {
-        repeat(5) {
-            grammar.written()
-            time.advance(30)
-        }
-        assertEquals(listOf(Word.TICK), heard.words)
-    }
-
-    @Test
-    fun theSignatureIsACommitThenATickEightyMillisecondsOn() {
+    fun doneIsACommitThenATickEightyMillisecondsOn() {
         time.advance(1000)
-        grammar.signature()
+        grammar.done()
         time.advance(79)
         assertEquals(listOf(Word.COMMIT), heard.words)
         time.advance(1)

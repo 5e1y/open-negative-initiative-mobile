@@ -30,7 +30,7 @@ class MuteTest {
 
     @Test
     fun aGreyStaysTheSameGrey() {
-        for (grey in listOf(DS.Colour.black, DS.Colour.white, DS.Colour.lifted, DS.SliderStyle.metalLight, Color(0.5f, 0.5f, 0.5f))) {
+        for (grey in listOf(DS.Colour.black, DS.Colour.white, DS.Colour.control, DS.SliderStyle.metalLight, Color(0.5f, 0.5f, 0.5f))) {
             val muted = mute(grey, k)
             assertEquals("$grey", muted.red, muted.green, 0f)
             assertEquals("$grey", muted.green, muted.blue, 0f)

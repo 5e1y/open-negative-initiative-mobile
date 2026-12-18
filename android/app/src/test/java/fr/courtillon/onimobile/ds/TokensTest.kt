@@ -36,11 +36,8 @@ class TokensTest {
 
     @Test
     fun theDesignSystemReadsTheGeneratedTokens() {
-        // The stack and the slider are the studio's, the keypad's bands the Lab's own tokens.
-        assertEquals(Studio.Palette.canvas, DS.Colour.ground)
-        assertEquals(Studio.Palette.panel, DS.Colour.raised)
-        assertEquals(Studio.Palette.keycap, DS.Colour.lifted)
-        assertEquals(DS.phone(Studio.Sliders.knobWidth), DS.SliderStyle.knobWidth)
+        // The hollow is the owner's studio recipe; the keypad's bands the Lab's own tokens.
+        assertEquals(Studio.Keys.socket, DS.Colour.hollow)
         assertEquals(Tokens.Scanner.keyHeight, DS.ScannerStyle.keyHeight)
         assertEquals(Tokens.Scanner.bandCool, DS.ScannerStyle.bandCool)
         // Twin: two bands of the keypad are two tokens, so the check tells them apart.
@@ -100,7 +97,7 @@ class TokensTest {
         assertTrue(spaced.containsMatchIn("Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {"))
         assertTrue(spaced.containsMatchIn("Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l)) {"))
         assertTrue(spaced.containsMatchIn("contentPadding = PaddingValues(start = ringRoom + DS.Space.xs)"))
-        assertTrue(spaced.containsMatchIn("KeyPlate(Modifier.gutters().padding(top = DS.Rhythm.foot))"))
+        assertTrue(spaced.containsMatchIn("KeyPlate(Modifier.gutters().padding(top = DS.Rhythm.content))"))
         assertTrue(!spaced.containsMatchIn("Stack(Modifier.fillMaxWidth().padding(top = above)) {"))
     }
 
@@ -129,24 +126,26 @@ class TokensTest {
 
     @Test
     fun theRhythmIsBuiltFromTheScaleAndTheCornersAreTheirOwn() {
-        val scale = listOf(DS.Space.xxs, DS.Space.xs, DS.Space.s, DS.Space.sm, DS.Space.m, DS.Space.ml, DS.Space.l, DS.Space.xl, DS.Space.xxl)
-        assertEquals(listOf(2f, 4f, 8f, 12f, 16f, 20f, 24f, 32f, 48f), scale.map { it.value })
+        val scale = listOf(DS.Space.xs, DS.Space.s, DS.Space.sm, DS.Space.m, DS.Space.ml, DS.Space.l, DS.Space.xl, DS.Space.xxl)
+        assertEquals(listOf(4f, 8f, 12f, 16f, 20f, 24f, 32f, 48f), scale.map { it.value })
+        val steps = setOf(0f, 4f, 8f, 12f, 16f, 20f, 24f, 32f, 48f)
         val rhythm = measures(DS.Rhythm)
         assertEquals(
-            mapOf("label" to 8f, "row" to 12f, "title" to 12f, "group" to 32f, "foot" to 20f, "keyFoot" to 24f, "head" to 24f, "gutter" to 20f, "gutterWide" to 16f),
-            rhythm.filterKeys { it in setOf("label", "row", "title", "group", "foot", "keyFoot", "head", "gutter", "gutterWide") },
+            mapOf("gutter" to 20f, "gutterWide" to 16f, "float" to 8f, "rowInset" to 8f, "rowText" to 12f, "under" to 4f, "content" to 24f, "label" to 8f, "section" to 32f, "sectionBelow" to 12f, "keyFoot" to 16f),
+            rhythm.filterKeys { it in setOf("gutter", "gutterWide", "float", "rowInset", "rowText", "under", "content", "label", "section", "sectionBelow", "keyFoot") },
         )
-        val steps = setOf(0f, 2f, 4f, 8f, 12f, 16f, 20f, 24f, 32f, 48f)
-        assertEquals("every rhythm on the 4 dp scale", emptyMap<String, Float>(), rhythm.filterValues { it !in steps })
-        assertEquals(DS.Rhythm.gutter, DS.Touch.edge)
+        assertEquals("every rhythm on the scale", emptyMap<String, Float>(), rhythm.filterValues { it !in steps })
+        // The spacing equation: a row's text stands at the gutter, its fill's inset plus its text's.
+        assertEquals(DS.Rhythm.gutter, DS.Rhythm.rowInset + DS.Rhythm.rowText)
+        assertEquals(
+            mapOf("target" to 48f, "row" to 56f, "commit" to 52f, "bar" to 44f, "compact" to 40f, "glyph" to 24f, "chevron" to 20f),
+            measures(DS.Touch).filterKeys { it in setOf("target", "row", "commit", "bar", "compact", "glyph", "chevron") },
+        )
         val corners = measures(DS.Corner)
-        assertEquals(mapOf("none" to 0f, "tile" to 6f, "well" to 12f, "band" to 16f, "card" to 22f, "sheet" to 28f), corners)
-        // Fully round is a shape, half its short side whatever its size; the keycap's corner is decided apart.
+        assertEquals(mapOf("none" to 0f, "tile" to 6f, "pad" to 10f, "well" to 12f, "band" to 16f, "card" to 20f, "sheet" to 28f), corners)
         assertEquals(RoundedCornerShape(percent = 50), DS.Corner.full)
-        assertEquals(setOf("control"), measures(DS.Radius).keys)
-        // Concentric: a group's rows, a sheet's wells; the floor holds however deep a shape lies.
-        assertEquals(DS.Corner.tile, DS.Corner.inner(DS.GroupStyle.radius, DS.GroupStyle.padding))
-        assertEquals(DS.Corner.well, DS.Corner.inner(DS.SheetStyle.radius, DS.SheetStyle.nest))
+        // Concentric: a row in a card, a well in a sheet; the floor holds however deep a shape lies.
+        assertEquals(DS.Corner.well, DS.Corner.inner(DS.Corner.card, DS.Rhythm.rowInset))
         assertEquals(DS.Corner.tile, DS.Corner.inner(DS.Corner.tile, DS.Corner.tile))
         // Twins: a corner written past the floor is not what the rule gives; a measure off the scale is found.
         assertNotEquals(DS.Corner.none, DS.Corner.inner(DS.Corner.tile, DS.Corner.tile))
@@ -171,7 +170,7 @@ class TokensTest {
         assertEquals(emptyList<String>(), scan(typeset::containsMatchIn).filter { it.substringBefore(':') !in unmovedType })
         // Twin: the screens' old overrides are what the pattern finds.
         assertTrue(typeset.containsMatchIn("Label(word.uppercase(), role = TextRole.CAPTION)"))
-        assertTrue(typeset.containsMatchIn("textStyle(TextRole.HEADING).copy(fontSize = DS.FilmStyle.count)"))
+        assertTrue(typeset.containsMatchIn("textStyle(TextRole.TITLE).copy(fontSize = DS.FilmStyle.count)"))
         assertTrue(typeset.containsMatchIn("style = style.copy(fontFamily = FontFamily.Monospace)"))
     }
 
@@ -200,7 +199,7 @@ class TokensTest {
         }
         assertEquals(emptyList<String>(), found)
         // Twin: the call sites' old choices are what the pattern finds.
-        assertTrue(motion.containsMatchIn("animateFloatAsState(1f, tween(DS.Motion.riseMs.toInt()), label = \"press\")"))
+        assertTrue(motion.containsMatchIn("animateFloatAsState(1f, tween(DS.Motion.fadeInMs.toInt()), label = \"press\")"))
         assertTrue(motion.containsMatchIn("transitionSpec = { fadeIn() togetherWith fadeOut() }"))
         assertTrue(motion.containsMatchIn("animate(at, to, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))"))
         assertTrue(motion.containsMatchIn("import androidx.compose.animation.AnimatedVisibility"))

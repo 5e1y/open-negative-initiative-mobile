@@ -53,7 +53,7 @@ private val family = listOf(
  */
 @Composable
 private fun GlyphSheet() {
-    val idle = { DS.Ink.secondary }
+    val idle = { DS.Colour.ink2 }
     val twice = Modifier.graphicsLayer {
         scaleX = 2f
         scaleY = 2f

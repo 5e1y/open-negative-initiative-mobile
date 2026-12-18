@@ -53,10 +53,10 @@ class PlatesTest {
     fun after() = done()
 
     @Test
-    fun rhythm() = paparazzi.snapshot("ds_rhythm") { Screen { Plate { RhythmPlate(Modifier.padding(top = DS.Rhythm.head)) } } }
+    fun rhythm() = paparazzi.snapshot("ds_rhythm") { Screen { Plate { RhythmPlate(Modifier.padding(top = DS.Rhythm.content)) } } }
 
     @Test
-    fun nest() = paparazzi.snapshot("ds_nest") { Screen { Plate { NestPlate(Modifier.gutters().padding(top = DS.Rhythm.head)) } } }
+    fun nest() = paparazzi.snapshot("ds_nest") { Screen { Plate { NestPlate(Modifier.gutters().padding(top = DS.Rhythm.content)) } } }
 }
 
 /** The plates on a phone on its side, a cutout on its left: the gutter narrows to the wide one past the cutout. */
@@ -68,10 +68,10 @@ class PlatesLandscapeTest {
     fun after() = done()
 
     @Test
-    fun rhythm() = paparazzi.snapshot("ds_rhythm_landscape") { Screen { Plate(cutout = true) { RhythmPlate(Modifier.padding(top = DS.Rhythm.head)) } } }
+    fun rhythm() = paparazzi.snapshot("ds_rhythm_landscape") { Screen { Plate(cutout = true) { RhythmPlate(Modifier.padding(top = DS.Rhythm.content)) } } }
 
     @Test
-    fun nest() = paparazzi.snapshot("ds_nest_landscape") { Screen { Plate(cutout = true) { NestPlate(Modifier.gutters().padding(top = DS.Rhythm.head)) } } }
+    fun nest() = paparazzi.snapshot("ds_nest_landscape") { Screen { Plate(cutout = true) { NestPlate(Modifier.gutters().padding(top = DS.Rhythm.content)) } } }
 }
 
 /** A page on its side as tall as the rhythm's plate, its width a phone's: the gutters are what is shown. */

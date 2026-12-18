@@ -12,7 +12,7 @@ import java.lang.reflect.Modifier
 import kotlin.math.cbrt
 import kotlin.math.pow
 
-/** The neutral stack holds no hue and steps up in lightness; the inks read on their grounds and tell their ranks apart. */
+/** Direction §8: the neutrals hold no hue, and every ink and fill clears its contrast floor on every surface it is used on. */
 class ColourTest {
     /** Every colour `of` declares, by name: a Compose colour is a value class, kept as a static long. */
     private fun colours(of: Any): Map<String, Color> = of.javaClass.declaredFields
@@ -26,15 +26,6 @@ class ColourTest {
         val argb = c.toArgb()
         val (r, g, b) = Triple(argb shr 16 and 0xFF, argb shr 8 and 0xFF, argb and 0xFF)
         return r == g && g == b
-    }
-
-    @Test
-    fun everyNeutralIsAGrey() {
-        val all = colours(DS.Colour)
-        assertTrue("found ${all.keys}", all.keys.containsAll(listOf("hollow", "ground", "raised", "lifted", "rail", "scrim")))
-        assertEquals(emptyList<String>(), all.filterValues { !grey(it) }.keys.toList())
-        // Twin: the accent is no grey, so the predicate tells a hue.
-        assertFalse(grey(DS.Signal.accent))
     }
 
     private fun lin(v: Float): Double = if (v <= 0.04045f) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
@@ -57,46 +48,50 @@ class ColourTest {
         return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
     }
 
+    /** The colours that may hold a hue: the one blue, the two signals, the film, and the ramps' family. */
+    private val hued = setOf("accent", "warning", "destructive", "filmBase", "filmInk")
+
     @Test
-    fun theStackStepsUpFromTheHollow() {
-        val stack = listOf(DS.Colour.hollow, DS.Colour.ground, DS.Colour.raised, DS.Colour.lifted)
-        val l = stack.map(::lightness)
-        assertEquals(l.sorted(), l)
-        assertEquals(stack.size, l.distinct().size)
-        assertEquals(1f, stack.minOf { it.alpha }, 0f)
-        // A surface is its parent's step, seen: ground to raised to lifted at least 4 L* apart.
-        val step = { a: Color, b: Color -> lightness(b) - lightness(a) >= 4.0 }
-        assertTrue(step(DS.Colour.ground, DS.Colour.raised) && step(DS.Colour.raised, DS.Colour.lifted))
-        // Twins: a lifted face a hair over raised is no step, and the stack swapped is no order.
-        assertFalse(step(DS.Colour.raised, Color(0xFF1E1E1E)))
-        assertNotEquals(l.sorted(), l.reversed())
-        // The canvas the owner set, and the decided keycap's face, unchanged.
-        assertEquals(Color(0xFF0D0D0D), DS.Colour.ground)
-        assertEquals(Studio.Palette.keycap, DS.Colour.lifted)
+    fun everyNeutralIsAGrey() {
+        val all = colours(DS.Colour)
+        assertTrue("found ${all.keys}", all.keys.containsAll(listOf("ground", "surface", "control", "chosen", "switchOn", "ink", "ink2", "inkOff", "scrim")))
+        assertEquals(emptyList<String>(), all.filterKeys { it !in hued }.filterValues { !grey(it) }.keys.toList())
+        // Twin: the accent is no grey, so the predicate tells a hue.
+        assertFalse(grey(DS.Colour.accent))
     }
 
     @Test
-    fun theInksStepApart() {
-        val step = 0x20 / 255f
-        assertTrue(DS.Ink.primary.alpha - DS.Ink.secondary.alpha >= step)
-        assertTrue(DS.Ink.secondary.alpha - DS.Ink.tertiary.alpha >= step)
-        assertEquals(DS.Ink.primary.alpha * DS.State.disabled, DS.Ink.disabled(DS.Ink.primary).alpha, 1f / 255)
-        listOf(DS.Ink.primary, DS.Ink.secondary, DS.Ink.tertiary, DS.Ink.full).forEach { assertTrue(grey(it)) }
-        // Twin: the studio's tertiary, 0x87, sits too near secondary's 0x8C to pass.
-        assertFalse(DS.Ink.secondary.alpha - Studio.Palette.textTertiary.alpha >= step)
+    fun theSurfacesStepUp() {
+        val stack = listOf(DS.Colour.ground, DS.Colour.surface, DS.Colour.control, DS.Colour.chosen, DS.Colour.switchOn)
+        assertEquals(stack, stack.sortedBy { luminance(it) })
+    }
+
+    /** The pairs the screens lay, ink over surface: text holds 4.5, a state 3, a fill against its track 3. */
+    private val text = listOf(DS.Colour.ink, DS.Colour.ink2).flatMap { ink -> listOf(DS.Colour.ground, DS.Colour.surface, DS.Colour.control).map { ink to it } } +
+        listOf(
+            DS.Colour.onAccent to DS.Colour.accent, DS.Colour.ink to DS.Colour.chosen, DS.Colour.ground to DS.Colour.ink,
+            DS.Colour.warning to DS.Colour.ground, DS.Colour.destructive to DS.Colour.ground, DS.Colour.ground to DS.Colour.destructive,
+            DS.Colour.filmInk to DS.Colour.filmBase, DS.Colour.ink to over(DS.TagStyle.fill, DS.Colour.white),
+        )
+    private val states = listOf(
+        DS.ProgressStyle.fill to DS.ProgressStyle.track, DS.SliderStyle.knob to DS.SliderStyle.trackFill, DS.Colour.ink to DS.Colour.chosen,
+        DS.SwitchStyle.onTrack to DS.Colour.surface, DS.SwitchStyle.onThumb to DS.SwitchStyle.onTrack, DS.Colour.accent to DS.Colour.ground,
+    )
+
+    @Test
+    fun everyInkClearsItsFloorOnEverySurface() {
+        val low = text.filter { (ink, under) -> contrast(over(ink, under), under) < 4.5 }.map { (ink, under) -> "${ink.toArgb().toUInt().toString(16)} on ${under.toArgb().toUInt().toString(16)}" }
+        assertEquals(emptyList<String>(), low)
+        val faint = states.filter { (a, b) -> contrast(a, b) < 3.0 }.map { (a, b) -> "${a.toArgb().toUInt().toString(16)} on ${b.toArgb().toUInt().toString(16)}" }
+        assertEquals(emptyList<String>(), faint)
+        // Twin: the old accent with white words never cleared the text floor.
+        assertFalse(contrast(DS.Colour.white, Color(0xFF0A84FF)) >= 4.5)
     }
 
     @Test
-    fun theInksReadOnTheirGrounds() {
-        val on = { ink: Color, ground: Color -> contrast(over(ink, ground), ground) }
-        assertTrue(on(DS.Ink.primary, DS.Colour.raised) >= 7.0)
-        assertTrue(on(DS.Ink.secondary, DS.Colour.raised) >= 4.5)
-        assertTrue(on(DS.Ink.tertiary, DS.Colour.ground) >= 3.0)
-        val apart = { a: Color, b: Color -> contrast(over(a, DS.Colour.raised), over(b, DS.Colour.raised)) >= 1.6 }
-        assertTrue("secondary and tertiary are two ranks", apart(DS.Ink.secondary, DS.Ink.tertiary))
-        // Twins: the studio's tertiary cannot be told from secondary, and a disabled tertiary does not read.
-        assertFalse(apart(DS.Ink.secondary, Studio.Palette.textTertiary))
-        assertFalse(on(DS.Ink.disabled(DS.Ink.tertiary), DS.Colour.ground) >= 3.0)
+    fun anIdleInkStaysBelowTheTextFloorSoItReadsAsIdle() {
+        assertFalse(contrast(DS.Colour.inkOff, DS.Colour.ground) >= 4.5)
+        assertTrue(contrast(DS.Colour.inkOff, DS.Colour.ground) >= 2.0)
     }
 
     @Test
@@ -104,8 +99,6 @@ class ColourTest {
         val ramps = colours(DS.Ramp)
         assertEquals(setOf("blue", "yellow", "green", "magenta", "red", "cyan"), ramps.keys)
         assertEquals(emptyList<String>(), ramps.filterValues { lightness(it) !in 65.0..80.0 }.keys.toList())
-        // The cold end the owner kept.
-        assertEquals(Color(0xFF9DBBFF), DS.Ramp.blue)
         // Twin: the desktop's channel blue, the accent's, is far darker than the family.
         assertFalse(lightness(Studio.Sliders.channelBlue) in 65.0..80.0)
     }

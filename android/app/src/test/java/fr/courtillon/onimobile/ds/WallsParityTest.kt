@@ -65,11 +65,11 @@ class WallsParityTest {
     fun theKeycapKeepsEveryPixel() {
         // The accent key and a plain keycap at a phone's 2.625, a knob and the docked key's size among them.
         val cases = listOf(
-            listOf(DS.Signal.accent, 412, 121, 24f, 7.875f, 46f),
-            listOf(DS.Colour.lifted, 300, 121, 24f, 7.875f, 46f),
-            listOf(DS.Colour.lifted, 58, 84, 10f, 7.875f, 32f),
-            listOf(DS.Signal.accent, 560, 147, 26f, 7.875f, 56f),
-            listOf(DS.Signal.awaited, 120, 121, 24f, 5.5f, 46f),
+            listOf(DS.Colour.accent, 412, 121, 24f, 7.875f, 46f),
+            listOf(DS.Colour.control, 300, 121, 24f, 7.875f, 46f),
+            listOf(DS.Colour.control, 58, 84, 10f, 7.875f, 32f),
+            listOf(DS.Colour.accent, 560, 147, 26f, 7.875f, 56f),
+            listOf(DS.Colour.warning, 120, 121, 24f, 5.5f, 46f),
         )
         for (c in cases) {
             val (face, w, h) = Triple(c[0] as Color, c[1] as Int, c[2] as Int)
@@ -77,7 +77,7 @@ class WallsParityTest {
             assertArrayEquals("$c", before(face, w, h, r, blur, points), Caps.pixels(face, w, h, r, blur, points))
         }
         // Twin: a wall's tint one step off changes the cap, so the comparison sees a wall.
-        val off = Caps.pixels(DS.Signal.accent, 412, 121, 24f, 7.875f, 46f)
-        assertNotEquals(before(DS.Signal.accent, 412, 121, 24f, 7.0f, 46f).toList(), off.toList())
+        val off = Caps.pixels(DS.Colour.accent, 412, 121, 24f, 7.875f, 46f)
+        assertNotEquals(before(DS.Colour.accent, 412, 121, 24f, 7.0f, 46f).toList(), off.toList())
     }
 }

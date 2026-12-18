@@ -38,10 +38,10 @@ class HandHapticsTest {
 
     /** A slow walk down the column, a row each quarter second, from the first row into the second block and on. */
     @Test
-    fun aWalkAcrossTwoBlocksTicksEachRowAndChaptersTheBorder() = alone {
+    fun aWalkAcrossTwoBlocksTicksEachRowTheBorderAlike() = alone {
         val hand = Hand(m, recording(heard, time))
         val rows = hand.all()
-        // The blocks by their index, the first row of the second block where the chapter falls.
+        // The blocks by their index, the first row of the second block a row like any other.
         val blocks = rows.map { it.block }.distinct()
         val border = rows.indexOfFirst { it.block == blocks[1] }
         assertTrue(border > 1)
@@ -52,7 +52,7 @@ class HandHapticsTest {
             time.advance(250)
             hand.walk(-i * row)
         }
-        val expected = listOf(Word.TICK) + (1..walk).map { if (it == border) Word.CHAPTER else Word.TICK }
+        val expected = listOf(Word.TICK) + (1..walk).map { Word.TICK }
         assertEquals(expected, heard.words)
         // Walked slowly, each row's tick is the loudest.
         assertTrue(heard.heard.filter { it.first == Word.TICK }.drop(1).all { it.second == DS.HapticStyle.loud })
@@ -113,7 +113,8 @@ class HandHapticsTest {
             time.advance(40)
             hand.turn(8f * hand.density, 40, 8f * i * hand.density)
         }
-        assertEquals(listOf(Word.REFUSE), heard.words)
+        // An error is never felt: the shake alone says it.
+        assertEquals(emptyList<Word>(), heard.words)
         assertEquals(1, hand.shook)
     }
 
@@ -130,7 +131,6 @@ class HandHapticsTest {
         assertEquals(1, kotlin.math.abs(picked - rows.indexOfFirst { it.id == slider.id }))
         hand.turn(8f * hand.density, 40, 8f * hand.density)
         assertEquals(0, hand.shook)
-        assertTrue(Word.REFUSE !in heard.words)
     }
 
     /** An idle row passes under the lens with a soft tick, no word of its own. */
@@ -222,7 +222,7 @@ class HandHapticsTest {
         // Upright, the hold stays whole.
         time.advance(40)
         compare.onHeldMove(604f, 440f)
-        assertEquals(listOf(Word.HOLD), heard.words)
+        assertEquals(listOf(Word.TICK), heard.words)
         time.advance(40)
         compare.onHeldMove(660f, 410f)
         assertEquals(660f, m.splitAt)
@@ -230,7 +230,7 @@ class HandHapticsTest {
             time.advance(40)
             compare.onHeldMove(x, 410f)
         }
-        assertEquals(listOf(Word.HOLD, Word.TICK, Word.EDGE, Word.EDGE), heard.words)
+        assertEquals(listOf(Word.TICK, Word.TICK, Word.EDGE, Word.EDGE), heard.words)
         compare.onHeldEnd()
         assertNull(m.splitAt)
         assertEquals(false, m.comparing)
@@ -251,7 +251,7 @@ class HandHapticsTest {
             time.advance(250)
             hand.chosen(0f)
             advanceTimeBy(DS.DialStyle.lingerMs / 2)
-            assertEquals(Word.LAND, heard.words.last())
+            assertEquals(Word.TICK, heard.words.last())
             heard.heard.clear()
             assertTrue(hand.hold())
             hand.list()
@@ -261,7 +261,6 @@ class HandHapticsTest {
             hand.chosen(0f)
             advanceUntilIdle()
             assertEquals(1, heard.words.size)
-            assertTrue(Word.LAND !in heard.words)
         }
     }
 
@@ -274,12 +273,12 @@ class HandHapticsTest {
             hand.scope = this
             hand.compare(true)
             advanceUntilIdle()
-            assertEquals(listOf(Word.HOLD), heard.words)
+            assertEquals(listOf(Word.TICK), heard.words)
             assertEquals(1f, m.blend)
             assertTrue(hand.before)
             hand.compare(false)
             advanceUntilIdle()
-            assertEquals(listOf(Word.HOLD), heard.words)
+            assertEquals(listOf(Word.TICK), heard.words)
             assertEquals(0f, m.blend)
         }
     }
@@ -304,7 +303,7 @@ class HandHapticsTest {
         assertEquals(3, hand.stepped)
     }
 
-    /** The lens catches exactly when the grammar says LAND; a flick's glide crosses rows without one slow step. */
+    /** The lens catches once, as the column lands; a flick's glide crosses rows without one slow step. */
     @Test
     fun theLensCatchesExactlyWhenTheLandingIsFelt() = alone {
         runTest(Frames()) {
@@ -319,7 +318,6 @@ class HandHapticsTest {
             time.advance(250)
             hand.chosen(0f)
             advanceTimeBy(DS.DialStyle.lingerMs / 2)
-            assertEquals(1, heard.words.count { it == Word.LAND })
             assertEquals(1, hand.landed)
             advanceUntilIdle()
             // Twin: a nudge of one row lands nowhere, and the lens is still.
@@ -329,7 +327,6 @@ class HandHapticsTest {
             time.advance(250)
             hand.chosen(0f)
             advanceUntilIdle()
-            assertEquals(1, heard.words.count { it == Word.LAND })
             assertEquals(1, hand.landed)
             // A flick: its glide passes rows, none of them a step.
             val steps = hand.stepped

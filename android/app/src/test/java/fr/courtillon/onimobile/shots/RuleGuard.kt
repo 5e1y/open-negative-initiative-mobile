@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.shots
 
 import app.cash.paparazzi.Snapshot
+import androidx.compose.ui.graphics.toArgb
+import fr.courtillon.onimobile.ds.DS
 import app.cash.paparazzi.SnapshotHandler
 import java.awt.Rectangle
 import java.awt.image.BufferedImage
@@ -38,12 +40,12 @@ class RuleGuard(private val inner: SnapshotHandler, private val density: Float) 
         const val EDGE = 4f
         /** How far, in dp, the surface either side of a line must lie flat. */
         const val FLAT = 3f
-        /** The sheet's grey, #1A1A1A, and how far a pixel may stray from it. */
-        private const val RAISED = 0x1A
+        /** The sheet's grey, `surface`, and how far a pixel may stray from it. */
+        private val RAISED = DS.Colour.surface.toArgb() and 0xFF
         private const val NEAR = 2
 
         /** The shots with a sheet or a dialog's card in them. */
-        fun sheeted(name: String) = listOf("editor_sheet", "editor_landscape_sheet", "export_", "home_access", AccentGuard.STOP, "ds_nest", "ds_rhythm", "ds_sheet")
+        fun sheeted(name: String) = listOf("editor_sheet", "editor_landscape_sheet", "export_", "home_access", AccentGuard.STOP, "ds_nest", "ds_sheet")
             .any { name.startsWith(it) }
 
         private fun grey(p: Int) = ((p shr 16 and 0xFF) + (p shr 8 and 0xFF) + (p and 0xFF)) / 3

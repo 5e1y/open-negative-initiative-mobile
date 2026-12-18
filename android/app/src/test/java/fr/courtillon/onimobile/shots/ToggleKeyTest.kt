@@ -134,7 +134,7 @@ class ToggleKeyTest {
         for (side in listOf(DS.ButtonStyle.icon, 48.dp)) {
             val (image, tall) = bands(
                 { Drawn(0f, side) },
-                { Icon(Icons.sliders, Modifier.size(side), DS.Ink.selected) },
+                { Icon(Icons.sliders, Modifier.size(side), DS.Colour.ink) },
             )
             val d = largest(image, tall)
             assertTrue("the drawn glyph at $side strays $d from the vector", d <= GLYPH)
@@ -145,7 +145,7 @@ class ToggleKeyTest {
     fun theTradedGlyphIsNotTheVector() {
         val (image, tall) = bands(
             { Drawn(1f, DS.ButtonStyle.icon) },
-            { Icon(Icons.sliders, Modifier.size(DS.ButtonStyle.icon), DS.Ink.selected) },
+            { Icon(Icons.sliders, Modifier.size(DS.ButtonStyle.icon), DS.Colour.ink) },
         )
         assertTrue(largest(image, tall) > GLYPH)
     }
@@ -193,7 +193,7 @@ private const val GLYPH = 16
 @Composable
 private fun Drawn(swap: Float, side: Dp) = Canvas(Modifier.size(side)) {
     val outline = Path().also { ToggleGlyph.Sliders.outline(swap, it) }
-    with(ToggleGlyph.Sliders) { draw(outline, DS.Ink.selected) }
+    with(ToggleGlyph.Sliders) { draw(outline, DS.Colour.ink) }
 }
 
 private fun SemanticsNode.find(found: (SemanticsNode) -> Boolean): SemanticsNode? =

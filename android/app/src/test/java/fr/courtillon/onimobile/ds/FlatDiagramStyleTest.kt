@@ -19,10 +19,10 @@ class FlatDiagramStyleTest {
         val st = FlatDiagramStyle
         assertTrue(listOf(st.centre, st.corner, st.even, st.arrow, st.arrowOff).all(::grey))
         // Uneven light falls to the lifted grey, and the evened tile lies between its centre and its corners.
-        assertEquals(DS.Colour.lifted, st.corner)
+        assertEquals(DS.Colour.control, st.corner)
         assertTrue(st.even.red < st.centre.red && st.even.red > st.corner.red)
         // Twin: the accent is no grey.
-        assertFalse(grey(DS.Signal.accent))
+        assertFalse(grey(DS.Colour.accent))
     }
 
     @Test

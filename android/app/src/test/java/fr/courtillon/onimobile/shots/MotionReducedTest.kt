@@ -124,12 +124,13 @@ class MotionReducedTest {
     }
 
     @Test
-    fun withAnimationsOnTheNewcomerGrowsIn() {
+    fun withAnimationsOnTheNewcomerFadesInWithoutGrowing() {
         val all = run(reduced = false)
         val step = 1000 / FPS
         val final = all.last().red!!
         val sizes = all.drop((AT / step).toInt()).mapNotNull { it.red }.map { it[2] - it[0] }.distinct()
-        assertTrue("it grows: $sizes against ${final[2] - final[0]}", sizes.min() < final[2] - final[0] - 2)
+        // Direction §5: a screen comes by opacity alone; within a pixel for an edge crossing the threshold.
+        assertTrue("it never grows: $sizes against ${final[2] - final[0]}", sizes.all { abs(it - (final[2] - final[0])) <= 1 })
     }
 }
 

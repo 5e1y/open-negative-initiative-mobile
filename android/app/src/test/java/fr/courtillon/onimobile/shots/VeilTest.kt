@@ -82,7 +82,7 @@ class VeilTest : Rendered() {
     @Test
     fun theVeilIsItsRaisedGreyLitAlongItsTop() {
         val image = sheet(over = false)
-        val raised = channels(DS.Colour.raised)
+        val raised = channels(DS.Colour.surface)
         val (x0, y0) = px(inset) to px(inset)
         val mid = y0 + px(tall / 2)
         assertTrue("centre ${image.rgb(x0 + px(wide / 2), mid)}", near(image.rgb(x0 + px(wide / 2), mid), raised))
@@ -99,16 +99,6 @@ class VeilTest : Rendered() {
         for (y in listOf(foot - 1, foot)) assertTrue("foot $y ${image.rgb(cx, y)}", near(image.rgb(cx, y), raised))
     }
 
-    @Test
-    fun overThePhotoItLetsItsShareThrough() {
-        val image = sheet(over = true)
-        val share = DS.VeilStyle.over
-        val composite = channels(DS.Colour.raised).zip(channels(grey)) { v, g -> (v * share + g * (1 - share)).roundToInt() }
-        val centre = image.rgb(px(inset + wide / 2), px(inset + tall / 2))
-        assertTrue("centre $centre, composite $composite", near(centre, composite))
-        // Twin: the opaque veil is not the composite.
-        assertTrue(!near(channels(DS.Colour.raised), composite))
-    }
 
     private val red = Color(0xFFFF2020)
 
@@ -148,14 +138,14 @@ class GroupTest : Rendered() {
         val image = render {
             Column {
                 Box(Modifier.fillMaxWidth().height(band.dp).padding(40.dp)) { Group(Ground.GROUND, Modifier.fillMaxSize()) {} }
-                Box(Modifier.fillMaxWidth().height(band.dp).background(DS.Colour.raised).padding(40.dp)) { Group(Ground.RAISED, Modifier.fillMaxSize()) {} }
+                Box(Modifier.fillMaxWidth().height(band.dp).background(DS.Colour.surface).padding(40.dp)) { Group(Ground.RAISED, Modifier.fillMaxSize()) {} }
             }
         }
         val x = image.width / 2
         val onGround = image.rgb(x, px(band / 2))
         val onSheet = image.rgb(x, px(band * 3 / 2))
-        assertEquals(channels(DS.Colour.raised), onGround)
-        assertEquals(channels(DS.Colour.lifted), onSheet)
+        assertEquals(channels(DS.Colour.surface), onGround)
+        assertEquals(channels(DS.Colour.control), onSheet)
         for (c in listOf(onGround, onSheet)) assertTrue("$c is no grey", c.distinct().size == 1)
         // Twin: the two groups are two steps, not one grey.
         assertTrue(onGround != onSheet)

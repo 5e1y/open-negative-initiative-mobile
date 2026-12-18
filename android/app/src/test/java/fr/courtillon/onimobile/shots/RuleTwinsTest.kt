@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -41,17 +42,17 @@ class RuleTwinsTest {
     fun after() = done()
 
     /**
-     * A sheet risen from the foot, two notes in its body, a rule `thick` between them in the separator's ink if any; a
-     * neutral keycap the sheet's width at its foot if `keyed`.
+     * A sheet risen from the foot, two notes in its body, a hairline rule `thick` clear of their letters between them if
+     * any; a neutral keycap the sheet's width at its foot if `keyed`.
      */
     private fun sheet(thick: Dp?, keyed: Boolean = false): BufferedImage {
-        val key: (@Composable () -> Unit)? = if (keyed) ({ Button("Arrêter", Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) {} }) else null
+        val key: (@Composable () -> Unit)? = if (keyed) ({ Button("Arrêter", Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) {} }) else null
         paparazzi.snapshot("rule_twin") {
             Screen {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     Sheet("Exporter", Modifier.fillMaxWidth(), foot = key) {
                         Note("Une note au-dessus de la règle.")
-                        if (thick != null) Box(Modifier.fillMaxWidth().height(thick).background(DS.Colour.separator))
+                        if (thick != null) Box(Modifier.padding(vertical = DS.Space.s).fillMaxWidth().height(thick).background(DS.Colour.hairline))
                         Note("Une note au-dessous.")
                     }
                 }

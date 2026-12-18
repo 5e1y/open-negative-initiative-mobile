@@ -39,12 +39,14 @@ class FigureFontTest {
             // Large, so a unit's difference in the font is whole pixels here.
             fun width(text: String, style: TextStyle) =
                 measurer.measure(text, style.copy(fontSize = LARGE.sp), softWrap = false).multiParagraph.getLineRight(0)
-            for ((name, style) in listOf("figure" to DS.Type.figure, "zFigure" to DS.Type.zFigure, "lit" to DS.Type.headingLit)) {
+            for ((name, style) in listOf("figure" to DS.Type.bodyMedium, "zFigure" to DS.Type.headline, "lit" to DS.Type.title)) {
                 for (digits in listOf("0000", "1111", "8888")) widths["$name:$digits"] = width(digits, style)
             }
-            for (digits in listOf("0000", "1111")) widths["body:$digits"] = width(digits, DS.Type.body)
-            widths["body:space"] = width("a a", DS.Type.body) - width("aa", DS.Type.body)
-            widths["tnum:space"] = width("a a", DS.Type.body.copy(fontFeatureSettings = DS.Type.figures)) - width("aa", DS.Type.body)
+            // Twin: the same face without tnum, as no role sets it.
+            val proportional = DS.Type.body.copy(fontFeatureSettings = "")
+            for (digits in listOf("0000", "1111")) widths["body:$digits"] = width(digits, proportional)
+            widths["body:space"] = width("a a", proportional) - width("aa", proportional)
+            widths["tnum:space"] = width("a a", DS.Type.body) - width("aa", proportional)
             Surface(ground = Ground.GROUND) {}
         }
         for (name in listOf("figure", "zFigure", "lit")) {

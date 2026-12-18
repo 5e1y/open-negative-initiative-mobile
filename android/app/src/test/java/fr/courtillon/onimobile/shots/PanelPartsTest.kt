@@ -25,7 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.math.abs
 
-/** The panel's parts in their states, for the eye: folded heads and their teasers, choices, switches. */
+/** The panel's parts in their states, for the eye: folded heads and their counts, choices, switches. */
 class PanelPartsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")
@@ -97,15 +97,15 @@ class PanelPartsGuardTest {
 @Composable
 private fun Parts() {
     Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap)) {
-        BlockHead("COULEUR", open = false, teaser = "Froid −0,48 · +0,06 · Neutre\u00A0+", folded = {})
-        BlockHead("LUMIÈRE", open = false, teaser = "au repos", faint = true, folded = {})
-        BlockHead("BALANCE DES BLANCS", open = false, teaser = "Prise de vue · Froid −0,48 · Magenta +0,06 · +12\u202F%", folded = {})
-        BlockHead("CONVERSION", open = true, teaser = "Désactivé", folded = {})
-        Label("Profil de sortie", tone = Tone.SECONDARY)
+        BlockHead("Couleur", open = false, moved = 3, folded = {})
+        BlockHead("Lumière", open = false, folded = {})
+        BlockHead("Balance des blancs", open = false, moved = 4, folded = {})
+        BlockHead("Conversion", open = true, moved = 1, folded = {})
+        Label("Profil de sortie", tone = Tone.INK2)
         ChoiceRow(listOf("Standard", "Doux", "Contrasté"), 0) {}
-        Label("Balance", tone = Tone.SECONDARY)
+        Label("Balance", tone = Tone.INK2)
         ChoiceRow(listOf("Original", "Neutre", "Doux", "Chaud", "Froid"), 1, departed = true) {}
-        Label("Pellicule", tone = Tone.SECONDARY)
+        Label("Pellicule", tone = Tone.INK2)
         ChoiceRow(listOf("Portra 160", "Portra 400", "Ektar 100", "Gold 200", "Superia X-TRA 400", "Pro 400H"), 3) {}
         ChoiceRow(listOf("Portra 160", "Portra 400", "Ektar 100", "Gold 200", "Superia X-TRA 400", "Pro 400H"), 0) {}
         ChoiceRow(listOf("Standard", "Doux", "Contrasté"), 2, enabled = false) {}

@@ -121,15 +121,15 @@ class LiftTest {
         at(true, 0.2f, null)
         at(true, 0.31f, null)
         at(true, 0.5f, null)
-        assertEquals(listOf(Word.HOLD), heard.words)
-        // Fallen back under the share, it holds again as it comes back up.
+        // A sheet's pull is felt only as it lands open: nothing on the way.
+        assertEquals(emptyList<Word>(), heard.words)
         at(true, 0.2f, null)
         at(true, 0.4f, null)
-        assertEquals(listOf(Word.HOLD, Word.HOLD), heard.words)
+        assertEquals(emptyList<Word>(), heard.words)
         at(false, 0.6f, null)
         at(false, 1f, Rest.OPEN)
         at(false, 1f, Rest.OPEN)
-        assertEquals(listOf(Word.HOLD, Word.HOLD, Word.TICK), heard.words)
+        assertEquals(listOf(Word.TICK), heard.words)
     }
 
     @Test

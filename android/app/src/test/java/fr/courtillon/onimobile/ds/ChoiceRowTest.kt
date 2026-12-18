@@ -43,12 +43,12 @@ class ChoiceRowTest {
     }
 
     @Test
-    fun aSwitchOnIsANeutralGreyBetweenTheSlotAndTheKnobsLitFace() {
-        val on = SwitchFeel.on.toArgb()
+    fun aSwitchOnIsANeutralGreyToldFromItsSlotAndItsThumb() {
+        val on = DS.SwitchStyle.onTrack.toArgb()
         val (r, g, b) = Triple(on shr 16 and 0xFF, on shr 8 and 0xFF, on and 0xFF)
         assertTrue("a switch on holds a hue", r == g && g == b)
         val floor = DS.HollowStyle.slot.floor.toArgb() and 0xFF
-        val face = SwitchFeel.knobOn.toArgb() and 0xFF
-        assertTrue("a switch on is told from its slot and from its knob", r - floor >= 0x30 && face - r >= 0x60)
+        val thumb = DS.SwitchStyle.onThumb.toArgb() and 0xFF
+        assertTrue("a switch on is told from its slot and from its thumb", r - floor >= 0x30 && r - thumb >= 0x60)
     }
 }

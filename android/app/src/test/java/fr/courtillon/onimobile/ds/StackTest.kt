@@ -47,37 +47,37 @@ class StackTest {
         )
         val at = laid(parts.map { it to false })
         val gaps = (1 until at.size).map { Math.round(at[it].first - at[it - 1].second) }
-        // Titles hold 8 to what they name and 12 to a group; sections and groups stand 32 apart; rows keep 12; a control
-        // or a row leaves 20 before the next label or the foot.
-        assertEquals(listOf(8, 20, 8, 32, 12, 32, 12, 20, 8, 12, 32, 32, 8, 20), gaps)
-        assertEquals(DS.Rhythm.label.value.toInt(), gaps[0])
-        assertEquals(DS.Rhythm.group.value.toInt(), gaps[3])
+        // A section holds 12 to what it heads and stands 32 under what precedes it; groups stand 32 apart; a label
+        // holds 8 to its control; rows stack with no gap; content leaves 24 before the next label or the foot.
+        assertEquals(listOf(12, 24, 8, 32, 12, 32, 0, 24, 8, 8, 32, 32, 12, 24), gaps)
+        assertEquals(DS.Rhythm.sectionBelow.value.toInt(), gaps[0])
+        assertEquals(DS.Rhythm.section.value.toInt(), gaps[3])
     }
 
     @Test
     fun aSectionHasAGroupsAirAboveWhateverPrecedesIt() {
-        for (above in Part.values()) assertEquals(above.name, DS.Rhythm.group, between(above, Part.SECTION))
+        for (above in Part.values()) assertEquals(above.name, DS.Rhythm.section, between(above, Part.SECTION))
         // Twin: a label inside one group keeps a control's foot above it, not a section's air.
-        assertEquals(DS.Rhythm.foot, between(Part.CONTROL, Part.TITLE))
+        assertEquals(DS.Rhythm.content, between(Part.CONTROL, Part.TITLE))
     }
 
     @Test
     fun aControlsFootLeavesTheFootsAirBeforeTheKeys() {
         val at = laid(listOf(Part.CONTROL to false, Part.FOOT to false))
-        assertEquals(DS.Rhythm.foot.value.toInt(), Math.round(at[1].first - at[0].second))
+        assertEquals(DS.Rhythm.content.value.toInt(), Math.round(at[1].first - at[0].second))
     }
 
     @Test
     fun anUntoldChildIsARow() {
         val at = laid(listOf(Part.ROW to false, Part.ROW to false))
-        assertEquals(DS.Rhythm.row.value.toInt(), Math.round(at[1].first - at[0].second))
+        assertEquals(DS.Space.none.value.toInt(), Math.round(at[1].first - at[0].second))
     }
 
     @Test
     fun aFillingChildTakesTheHeightLeft() {
         val at = laid(listOf(Part.TITLE to false, Part.ROW to true, Part.FOOT to false), height = 400)
-        // 400 less two children of 40, the title's 8 and the foot's 20.
-        assertEquals(400f - 80f - 8f - 20f, at[1].second - at[1].first, 1f)
+        // 400 less two children of 40, the label's 8 and the foot's 24.
+        assertEquals(400f - 80f - 8f - 24f, at[1].second - at[1].first, 1f)
         assertEquals(400f, at[2].second, 1f)
     }
 }

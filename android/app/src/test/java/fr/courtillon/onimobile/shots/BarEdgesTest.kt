@@ -66,6 +66,9 @@ class BarEdgesTest {
     }
 }
 
+/** The pixels the cap's wall darkens inside its box, at the foot of a face. */
+private const val WALL = 2
+
 /** The rail on its side: nothing of it past its 64 dp, Export centred across it and its foot's height above the foot. */
 class RailEdgesTest {
     private val capture = Capture()
@@ -94,6 +97,7 @@ class RailEdgesTest {
         assertTrue("Export's face ${face.first}..${face.last} off the rail's middle", abs(face.first - (rail - 1 - face.last)) <= 1)
         val foot = span(image, rows, 0 until rail, across = false) { blue(it) }!!
         val above = image.height - 1 - foot.last
-        assertTrue("Export's face $above px above the foot", abs(above - DS.BarStyle.railFoot.value * d) <= 1)
+        // The cap's wall darkens the last two pixels of its box: its blue ends that far inside it.
+        assertTrue("Export's face $above px above the foot", abs(above - DS.BarStyle.railFoot.value * d - WALL) <= 1)
     }
 }

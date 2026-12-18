@@ -64,7 +64,7 @@ abstract class DockShots(private val scale: Float) {
         val density = phone("fr").density.dpiValue / 160f
         assertEquals(root - keyTop, measured.clearance.value * density, 1f)
         assertTrue("last item at $last, key at $keyTop", last > 0f && last <= keyTop)
-        // The key keeps its 56 dp, and grows past it at a larger font.
+        // The key keeps its 52 dp, and grows past it at a larger font.
         assertTrue(keyHeight >= DS.DockStyle.key.value * density - 1f)
         if (scale > 1f) assertTrue("key $keyHeight", keyHeight > DS.DockStyle.key.value * density)
     }
