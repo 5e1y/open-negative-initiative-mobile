@@ -1266,7 +1266,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render_without() != 65453) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 1195) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 13317) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 44154) {
@@ -2159,7 +2159,7 @@ public interface CoreInterface {
     fun `renderWithout`(`side`: kotlin.UInt, `id`: kotlin.String): Picture?
     
     /**
-     * The open photo turned by `quarters` quarter turns clockwise, its frame with it.
+     * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
      */
     fun `rotate`(`quarters`: kotlin.Int): Photo
     
@@ -3182,7 +3182,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo turned by `quarters` quarter turns clockwise, its frame with it.
+     * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
      */
     @Throws(OniException::class)override fun `rotate`(`quarters`: kotlin.Int): Photo {
             return FfiConverterTypePhoto.lift(
@@ -3978,7 +3978,7 @@ data class Displayed (
     var `fullHeight`: kotlin.Double
     , 
     /**
-     * The quarter turns clockwise, 0 to 3, and the mirror the frame lays: a turn of a square photo moves no bound.
+     * The quarter turns counter-clockwise, 0 to 3, and the mirror the frame lays: a turn of a square photo moves no bound.
      */
     var `quarters`: kotlin.UByte
     , 
@@ -4613,7 +4613,7 @@ public object FfiConverterTypeMeasured: FfiConverterRustBuffer<Measured> {
 
 
 /**
- * The open photo's quarter turns clockwise, 0 to 3, its mirror, and how many of the roll's other frames, its flat-field
+ * The open photo's quarter turns counter-clockwise, 0 to 3, its mirror, and how many of the roll's other frames, its flat-field
  * left out, stand otherwise.
  */
 data class Orientation (
@@ -4674,7 +4674,7 @@ data class Photo (
     var `canRedo`: kotlin.Boolean
     , 
     /**
-     * Its quarter turns clockwise, 0 to 3, and whether it is flipped left to right, as its settings hold them.
+     * Its quarter turns counter-clockwise, 0 to 3, and whether it is flipped left to right, as its settings hold them.
      */
     var `quarterTurns`: kotlin.UInt
     , 
