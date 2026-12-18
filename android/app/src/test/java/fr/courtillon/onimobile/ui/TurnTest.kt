@@ -86,20 +86,6 @@ class TurnTest {
     }
 
     @Test
-    fun anIdleRowGivesWayToTheNearestTheHandCanTurn() {
-        val idle = listOf(false, true, true, false, true, false)
-        // A live row stands.
-        assertEquals(3, nearestLive(idle, 3, 1))
-        assertEquals(0, nearestLive(idle, 1, 1))
-        assertEquals(3, nearestLive(idle, 2, -1))
-        // As near either side, the one the walk heads to.
-        assertEquals(5, nearestLive(idle, 4, 1))
-        assertEquals(3, nearestLive(idle, 4, -1))
-        // A column all idle keeps its row.
-        assertEquals(1, nearestLive(listOf(true, true, true), 1, 1))
-    }
-
-    @Test
     fun aDialKeptForASlidersKeysIsTheSliders() {
         assertEquals("exposure", dialOf("exposure#keys"))
         assertEquals("exposure", dialOf("exposure"))

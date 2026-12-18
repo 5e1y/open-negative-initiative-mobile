@@ -103,18 +103,12 @@
     <string name="settings">Réglages</string>
     <string name="panel_open">Panneau ouvert</string>
     <string name="panel_closed">Panneau fermé</string>
-    <string name="sheet_open">ouvert</string>
-    <!-- The keys of a slider on the tuner, after its name. -->
-    <string name="dial_keyed">%1$s · %2$s</string>
     <string name="switch_on">Activé</string>
     <string name="switch_off">Désactivé</string>
     <string name="lesson_walk">Glissez pour choisir un\u00A0réglage</string>
-    <string name="lesson_turn">Glissez pour régler %1$s</string>
     <string name="lesson_walk_said">Glissez vers le haut ou le bas pour choisir un\u00A0réglage</string>
-    <string name="lesson_turn_said">Glissez vers la gauche ou la droite pour régler %1$s</string>
     <string name="whisper_before">Maintenez la photo pour voir l’avant</string>
     <string name="whisper_full">Touchez deux fois pour 100\u202F%</string>
-    <string name="gestures_all">Deux\u00A0doigts\u202F: zoom · appui\u00A0long\u202F: avant · double\u00A0appui\u202F: 100\u202F%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Reprendre</string>
     <string name="roll_prepare">À préparer</string>
@@ -224,18 +218,11 @@
 
     <!-- The strip's edge print: a photo's number and the roll's count under the gate, the leader before the first photo, the tail past the last. -->
     <string name="strip_count">%1$d\u202F/\u202F%2$d</string>
-    <string name="strip_leader">%1$s · %2$d</string>
-    <string name="strip_colour">NÉGATIF COULEUR</string>
-    <string name="strip_bw">NÉGATIF N&amp;B</string>
-    <string name="strip_end">FIN</string>
     <!-- What the strip says of a tile: which photo it is, what a tap does, and why it does nothing while a dial turns. -->
     <string name="strip_frame">Photo %1$d sur %2$d</string>
     <string name="strip_open">Ouvrir</string>
-    <string name="strip_adjusting">Réglage en cours</string>
 
-    <string name="settings_pull">Réglages, glisser vers le haut</string>
 
-    <string name="base_title">Base du film</string>
 
     <!-- The tags pinned on the print: capitals written here, never made by a transform. -->
 
@@ -249,12 +236,6 @@
     <string name="choice_departed">%s\u00A0+</string>
     <string name="modified">modifié</string>
 
-    <string name="rotated_by">Pivotée de %1$d°</string>
-    <string name="as_scanned">Comme scannée</string>
-    <string name="mirror_on">Miroir activé</string>
-    <string name="mirror_off">Miroir désactivé</string>
-    <string name="nothing_to_undo">Rien à annuler</string>
-    <string name="nothing_to_redo">Rien à rétablir</string>
 
     <plurals name="orient_offer">
         <item quantity="one">Même orientation pour %d autre photo</item>
@@ -277,8 +258,6 @@
     </plurals>
     <string name="export_stopped_at">Export arrêté · %1$d sur %2$d</string>
     <string name="export_failed_at">Export interrompu · %1$d sur %2$d</string>
-    <string name="exporting_help">Export en cours, %1$d sur %2$d</string>
-    <string name="export_share_said">Export à %1$d\u202F%%</string>
     <string name="prepare_waits">Un export est en cours. La préparation attend qu’il se termine.</string>
 
     <string name="export_purpose_jpeg">Léger, pour partager</string>
@@ -363,7 +342,6 @@
     <string name="sheet_expand">Agrandir</string>
     <string name="sheet_collapse">Réduire</string>
     <string name="settings_meta">Photo %1$d\u00A0sur\u00A0%2$d · %3$s</string>
-    <string name="settings_meta_bare">Photo %1$d\u00A0sur\u00A0%2$d</string>
     <string name="prepare_again_note">Film, pellicule, flat-field et fenêtre de mesure</string>
     <string name="reset_all">Tout réinitialiser</string>
     <string name="reset_note">Revenir à la photo telle que préparée</string>
@@ -371,12 +349,6 @@
     <string name="notice_reset">Réglages remis à zéro</string>
     <string name="block_open">Ouvert</string>
     <string name="block_folded">Replié</string>
-    <string name="undone_named">Annulé · %1$s</string>
-    <string name="redone_named">Rétabli · %1$s</string>
-    <plurals name="more_changes">
-        <item quantity="one">+\u00A0%d autre</item>
-        <item quantity="other">+\u00A0%d autres</item>
-    </plurals>
     <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
     <string name="ready_at">Prêt vers %1$s</string>
     <string name="ready_tomorrow">Prêt demain vers %1$s</string>
@@ -502,4 +474,13 @@
     <string name="entry_apply">Appliquer</string>
     <string name="entry_less">Moins</string>
     <string name="entry_more">Plus</string>
+    <string name="more_options">Plus d’options</string>
+    <string name="menu_rotate">Pivoter</string>
+    <string name="degrees">%1$d°</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+    <string name="orient_roll">Orientation pour tout le rouleau</string>
+    <string name="reset_photo">Réinitialiser cette photo</string>
+    <string name="export_running_short">Export…</string>
+    <string name="before_hold">Avant, maintenir pour voir l’original</string>
 </resources>

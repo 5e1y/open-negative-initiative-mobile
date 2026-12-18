@@ -104,18 +104,12 @@
     <string name="settings">Settings</string>
     <string name="panel_open">Panel open</string>
     <string name="panel_closed">Panel closed</string>
-    <string name="sheet_open">open</string>
-    <!-- The keys of a slider on the tuner, after its name. -->
-    <string name="dial_keyed">%1$s · %2$s</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="lesson_walk">Slide to pick a setting</string>
-    <string name="lesson_turn">Slide to adjust %1$s</string>
     <string name="lesson_walk_said">Slide up or down to pick a setting</string>
-    <string name="lesson_turn_said">Slide left or right to adjust %1$s</string>
     <string name="whisper_before">Hold the photo to see before</string>
     <string name="whisper_full">Double-tap for 100%</string>
-    <string name="gestures_all">Two fingers: zoom · hold: before · double tap: 100%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Continue</string>
     <string name="roll_prepare">To prepare</string>
@@ -225,18 +219,11 @@
 
     <!-- The strip's edge print: a photo's number and the roll's count under the gate, the leader before the first photo, the tail past the last. -->
     <string name="strip_count">%1$d\u202F/\u202F%2$d</string>
-    <string name="strip_leader">%1$s · %2$d</string>
-    <string name="strip_colour">COLOUR NEGATIVE</string>
-    <string name="strip_bw">B&amp;W NEGATIVE</string>
-    <string name="strip_end">END</string>
     <!-- What the strip says of a tile: which photo it is, what a tap does, and why it does nothing while a dial turns. -->
     <string name="strip_frame">Photo %1$d of %2$d</string>
     <string name="strip_open">Open</string>
-    <string name="strip_adjusting">Adjusting</string>
 
-    <string name="settings_pull">Settings, drag up</string>
 
-    <string name="base_title">Film base</string>
 
     <!-- The tags pinned on the print: capitals written here, never made by a transform. -->
 
@@ -250,12 +237,6 @@
     <string name="choice_departed">%s\u00A0+</string>
     <string name="modified">modified</string>
 
-    <string name="rotated_by">Rotated %1$d°</string>
-    <string name="as_scanned">As scanned</string>
-    <string name="mirror_on">Mirrored</string>
-    <string name="mirror_off">Not mirrored</string>
-    <string name="nothing_to_undo">Nothing to undo</string>
-    <string name="nothing_to_redo">Nothing to redo</string>
 
     <plurals name="orient_offer">
         <item quantity="one">Same orientation for %d other photo</item>
@@ -278,8 +259,6 @@
     </plurals>
     <string name="export_stopped_at">Export stopped · %1$d of %2$d</string>
     <string name="export_failed_at">Export failed · %1$d of %2$d</string>
-    <string name="exporting_help">Exporting, %1$d of %2$d</string>
-    <string name="export_share_said">Export at %1$d\u202F%%</string>
     <string name="prepare_waits">An export is running. Prepare waits until it ends.</string>
 
     <string name="export_purpose_jpeg">Light, for sharing</string>
@@ -364,7 +343,6 @@
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>
     <string name="settings_meta">Photo %1$d of %2$d · %3$s</string>
-    <string name="settings_meta_bare">Photo %1$d of %2$d</string>
     <string name="prepare_again_note">Film, stock, flat-field and measuring window</string>
     <string name="reset_all">Reset all</string>
     <string name="reset_note">Back to the photo as prepared</string>
@@ -372,12 +350,6 @@
     <string name="notice_reset">Settings reset</string>
     <string name="block_open">Open</string>
     <string name="block_folded">Folded</string>
-    <string name="undone_named">Undone · %1$s</string>
-    <string name="redone_named">Redone · %1$s</string>
-    <plurals name="more_changes">
-        <item quantity="one">+ %d more</item>
-        <item quantity="other">+ %d more</item>
-    </plurals>
     <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
     <string name="ready_at">Ready around %1$s</string>
     <string name="ready_tomorrow">Ready tomorrow around %1$s</string>
@@ -503,4 +475,13 @@
     <string name="entry_apply">Apply</string>
     <string name="entry_less">Less</string>
     <string name="entry_more">More</string>
+    <string name="more_options">More options</string>
+    <string name="menu_rotate">Rotate</string>
+    <string name="degrees">%1$d°</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="orient_roll">Orientation for the whole roll</string>
+    <string name="reset_photo">Reset this photo</string>
+    <string name="export_running_short">Exporting…</string>
+    <string name="before_hold">Before, hold to see the original</string>
 </resources>

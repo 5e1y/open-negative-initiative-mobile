@@ -180,11 +180,11 @@ class BarKeyStatesTest {
     private var root: RootForTest? = null
 
     /** The editor in English on `m`, its frames run for half a second, `each` called on every frame with its index. */
-    private fun run(m: RollModel, each: (Int) -> Unit) {
+    private fun run(m: RollModel, menu: Boolean = false, each: (Int) -> Unit) {
         val view = ComposeView(paparazzi.context).apply {
             setContent {
                 root = LocalView.current as RootForTest
-                Screen { EditorScreen(m) }
+                Screen { EditorScreen(m, menu = menu) }
             }
         }
         frames.each = each
@@ -210,15 +210,15 @@ class BarKeyStatesTest {
     fun rotateAndMirrorSayHowThePhotoLies() {
         val m = model(paparazzi.context, french = false)
         val said = mutableListOf<Pair<String?, String?>>()
-        run(m) { frame ->
+        run(m, menu = true) { frame ->
             said += state("Rotate") to state("Mirror")
             if (frame == 1) {
                 m.photo = m.photo!!.copy(quarterTurns = 3u, mirrored = true)
                 State.sendApplyNotifications()
             }
         }
-        assertEquals("As scanned" to "Not mirrored", said.first())
-        assertEquals("Rotated 270°" to "Mirrored", said.last())
+        assertEquals("0°" to "No", said.first())
+        assertEquals("270°" to "Yes", said.last())
     }
 
     @Test
@@ -236,7 +236,7 @@ class BarKeyStatesTest {
         }
         // The fixture's photo can undo and has nothing to redo.
         assertEquals(null, undo)
-        assertEquals("Nothing to redo", redo)
+        assertEquals(null, redo)
         assertTrue("the Redo key is not told disabled", refused)
     }
 }

@@ -52,12 +52,12 @@ class TokensTest {
      * parts: named so the debt is seen and shrinks, every other file held to the rules.
      */
     private val unmovedMotion = setOf(
-        "BarKey.kt", "BarKeyStyle.kt", "BarKeys.kt", "BaseLoupe.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
-        "Compare.kt", "CoverFlight.kt", "DS.kt", "Develop.kt", "Dials.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
+        "BarKey.kt", "BarKeyStyle.kt", "BaseLoupe.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
+        "Compare.kt", "CoverFlight.kt", "DS.kt", "Develop.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
         "ExportKey.kt", "Finale.kt", "FlatTeach.kt", "Flight.kt", "Glimpse.kt", "Halo.kt", "Handoff.kt",
         "HomeScreen.kt", "Idle.kt", "Loupe.kt", "Odometer.kt", "OptionRail.kt", "Orient.kt", "PanelFolds.kt",
         "Preparing.kt", "PreparingStyle.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
-        "Rolling.kt", "Sheet.kt", "SideCapsule.kt", "Slider.kt", "Strip.kt", "Surfacing.kt", "Switch.kt", "Tags.kt",
+        "Rolling.kt", "Sheet.kt", "Slider.kt", "Strip.kt", "Surfacing.kt", "Switch.kt", "Tags.kt",
         "Turning.kt", "Unmeasured.kt", "Weight.kt",
     )
     private val unmovedGaps = setOf(
@@ -193,7 +193,7 @@ class TokensTest {
     fun noMotionIsChosenOutsideItsVerbs() {
         val app = File("src")
         val files = app.walkTopDown().filter { it.extension == "kt" && "/test/" !in it.path && it.name != "Motion.kt" }.toList()
-        assertTrue(files.any { it.path.endsWith("ui/Dials.kt") } && files.any { it.path.endsWith("ds/Button.kt") })
+        assertTrue(files.any { it.path.endsWith("ui/EditorScreen.kt") } && files.any { it.path.endsWith("ds/Button.kt") })
         val found = files.filter { it.name !in unmovedMotion }.flatMap { file ->
             file.readLines().mapIndexedNotNull { i, line -> if (motion.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
         }

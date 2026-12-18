@@ -15,7 +15,8 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.TILE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.delay
+import fr.courtillon.onimobile.ds.DS
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -46,14 +47,19 @@ internal suspend fun snapshot(view: SurfaceView, rect: Rect, side: Int): Bitmap?
 }
 
 /**
- * The open photo's tile kept as the edit leaves it: once a lifted hand's step has landed, the photo the screen shows,
- * fitted, becomes its tile with no render asked; zoomed, or the copy refused, the tile waits for the photo to be left.
+ * The open photo's tile kept as the edit leaves it: a moment after the last edit of the same photo, the photo the screen
+ * shows, fitted, becomes its tile with no render asked; zoomed, or the copy refused, the tile waits for it to be left.
  */
 @Composable
-internal fun Retile(m: RollModel, hand: Hand, glass: Glass) {
-    LaunchedEffect(m, hand, glass) {
-        snapshotFlow { hand.turning }.drop(1).collectLatest { turning ->
-            if (turning) return@collectLatest
+internal fun Retile(m: RollModel, glass: Glass) {
+    LaunchedEffect(m, glass) {
+        var was: Any? = null
+        snapshotFlow { m.photo?.index to m.blocks }.collectLatest { (at, _) ->
+            // A photo just opened keeps the tile it came with: only its own edits are copied.
+            val same = at == was
+            was = at
+            if (!same) return@collectLatest
+            delay(DS.EditorStyle.retileMs)
             m.releasing?.join()
             val i = m.photo?.index?.toInt() ?: return@collectLatest
             if (m.comparing) return@collectLatest

@@ -1,0 +1,163 @@
+package fr.courtillon.onimobile.ui
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.GlyphKey
+import fr.courtillon.onimobile.ds.Icon
+import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.LocalFlight
+import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.veil
+import fr.courtillon.onimobile.roll.RollModel
+
+/**
+ * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of four glyph keys, Avant
+ * (held), Undo, Redo and ⋯, then Export, a pill when `worded`, else a disc. Nothing in it has an "on" state.
+ */
+@Composable
+internal fun EditorBar(m: RollModel, worded: Boolean, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
+    val e = DS.EditorStyle
+    Row(
+        modifier.fillMaxWidth().heightIn(min = e.bar).padding(horizontal = e.barSide),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BackDisc(m)
+        if (m.readOnly != null) ReadOnlyPill(m, bare = true)
+        Spacer(Modifier.weight(1f))
+        val live = m.unmeasured == null
+        Row(
+            Modifier.heightIn(min = e.disc).veil(e.disc / 2).padding(horizontal = e.capsulePad),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AvantKey(m, enabled = live && m.live)
+            GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { m.undo() }
+            GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { m.redo() }
+            GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
+        }
+        Spacer(Modifier.width(e.barGap - (DS.Touch.target - e.disc) / 2))
+        Box(Modifier.padding(end = e.faceInset)) { ExportPill(m, worded, exporting, enabled = live, export) }
+    }
+}
+
+/** Back in a 44 dp `surface` disc with its lit hairline: Home, saying where the hand was. */
+@Composable
+private fun BackDisc(m: RollModel) {
+    val flight = LocalFlight.current
+    val said = backSaid(m)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(
+        Modifier
+            .size(DS.Touch.target)
+            .clickable(interaction, null, role = Role.Button) { flight.back(m) }
+            .semantics { contentDescription = said },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(DS.EditorStyle.disc).veil(DS.EditorStyle.disc / 2), contentAlignment = Alignment.Center) {
+            Icon(Icons.arrowLeft, Modifier.size(DS.Touch.glyph), if (pressed) DS.Colour.ink else DS.Colour.ink2)
+        }
+    }
+}
+
+/** Back's words: where it leads, and the roll and the photo the hand is on, so a screen reader never loses its place. */
+@Composable
+private fun backSaid(m: RollModel): String {
+    val name = m.folder?.takeIf { m.roll != null }?.let { java.io.File(it).name } ?: return stringResource(R.string.back)
+    val where = m.where ?: return stringResource(R.string.back_roll, name)
+    return stringResource(R.string.back_where, name, where.first, where.second)
+}
+
+/**
+ * Avant: the photo before its edits while the key is held, as a long press on the photo shows it. TalkBack's double
+ * tap turns it on and off, its state said.
+ */
+@Composable
+private fun AvantKey(m: RollModel, enabled: Boolean) {
+    val model by rememberUpdatedState(m)
+    var held by remember { mutableStateOf(false) }
+    val haptics = LocalHaptics.current
+    val name = stringResource(R.string.before_hold)
+    val state = stringResource(if (m.comparing) R.string.switch_on else R.string.switch_off)
+    Box(
+        Modifier
+            .size(DS.Touch.target)
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectTapGestures(onPress = {
+                    held = true
+                    haptics.tick()
+                    model.compare(true)
+                    try {
+                        tryAwaitRelease()
+                    } finally {
+                        held = false
+                        model.compare(false)
+                    }
+                })
+            }
+            .semantics {
+                contentDescription = name
+                stateDescription = state
+                role = Role.Button
+                if (enabled) onClick {
+                    model.compare(!model.comparing)
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.before, Modifier.size(DS.Touch.glyph), if (!enabled) DS.Colour.inkOff else if (held) DS.Colour.ink else DS.Colour.ink2)
+    }
+}
+
+/**
+ * Export: the screen's one blue, worded "Exporter" where the bar has room, a disc with its glyph otherwise; neutral
+ * while its sheet is up or an export runs on behind it, then worded "Export…".
+ */
+@Composable
+private fun ExportPill(m: RollModel, worded: Boolean, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
+    val running = m.export.running
+    val kind = if (exporting || running) ButtonKind.NEUTRAL else ButtonKind.ACCENT
+    val word = stringResource(if (running) R.string.export_running_short else R.string.export)
+    Button(
+        if (worded) word else "",
+        icon = if (worded) null else Icons.export,
+        help = word,
+        kind = kind,
+        size = ButtonSize.BAR,
+        enabled = enabled,
+        clicked = export,
+    )
+}

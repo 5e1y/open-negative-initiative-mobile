@@ -29,7 +29,6 @@ import fr.courtillon.onimobile.ds.WindowSpecimen
 import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
-import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Details
@@ -314,20 +313,7 @@ class ScreensTest {
         paparazzi.snapshot("opening_unprepared") { Screen { OpeningScreen(m, said = true) } }
     }
 
-    /** The first lesson over the photo's foot, the first time it opens: a vertical slide picks a setting. */
-    @Test
-    fun editorLessonWalk() {
-        val m = model(paparazzi.context, learnt = 0).apply { waiting = null }
-        paparazzi.snapshot("editor_lesson_walk") { Screen { EditorScreen(m, telling(m)) } }
-    }
 
-    /** The second lesson, once the carousel was walked: a sideways slide turns the dial it took, named. */
-    @Test
-    fun editorLessonTurn() {
-        val m = model(paparazzi.context, learnt = 1).apply { waiting = null }
-        m.pick("temperature")
-        paparazzi.snapshot("editor_lesson_turn") { Screen { EditorScreen(m, telling(m)) } }
-    }
 
     /** A whisper under the bar after a few edits on a photo never held: hold it to see before. */
     @Test
@@ -336,150 +322,37 @@ class ScreensTest {
         paparazzi.snapshot("editor_whisper") { Screen { Over(m) { EditorScreen(m) } } }
     }
 
-    /** A vertical drag held between two rows: every parameter over the dimmed photo, Contrast lit. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    /** The bar's ⋯: Pivoter and Miroir, the roll's orientation, then the ways to begin again, docked at the foot. */
     @Test
-    fun editorCarousel() {
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = 7.2f
-        }
-        paparazzi.snapshot("editor_carousel") { Screen { EditorScreen(m, hand) } }
+    fun editorMenu() {
+        paparazzi.snapshot("editor_menu") { Screen { EditorScreen(m, menu = true) } }
     }
 
-    /** The column at the roll's first row: the window's upper slots simply empty, the mask still on. */
+    /** A slider's value tapped: its figure typed in a sheet over the parameters, the photo left in view. */
     @Test
-    fun editorCarouselEnd() {
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = 0f
-        }
-        paparazzi.snapshot("editor_carousel_end") { Screen { EditorScreen(m, hand) } }
+    fun editorEntry() {
+        paparazzi.snapshot("editor_entry") { Screen { EditorScreen(m, entry = "temperature") } }
     }
 
-    /** The column at the roll's last row: its lower slots empty. */
+    /** A choice of more than four options: a value row opened on its radio rows. */
     @Test
-    fun editorCarouselLast() {
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = all().lastIndex.toFloat()
-        }
-        paparazzi.snapshot("editor_carousel_last") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** An upright photo: past the band round the lens, its top and bottom seen through the floor alone. */
-    @Test
-    fun editorCarouselUpright() {
-        m.picture = placeholder(600, 900)
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = 7.2f
-        }
-        paparazzi.snapshot("editor_carousel_upright") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** Temperature in the lens, read bare with its lean as the engine writes it in French, never in EV. */
-    @Test
-    fun editorCarouselColour() {
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = all().indexOfFirst { it.id == "temperature" }.toFloat()
-        }
-        paparazzi.snapshot("editor_carousel_colour") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** The column caught mid-glide, a row split cleanly at the lens's edge: lit inside it, quiet outside. */
-    @Test
-    fun editorCarouselGlide() {
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = 7.4f
-        }
-        paparazzi.snapshot("editor_carousel_glide") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** A long label ellipsized before the value's column, the spine kept straight. */
-    @Test
-    fun editorCarouselLong() {
-        m.blocks = m.blocks.map { b ->
-            b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "highlights") c.copy(label = "Récupération des hautes lumières du négatif") else c })
-        }
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = all().indexOfFirst { it.id == "highlights" }.toFloat()
-        }
-        paparazzi.snapshot("editor_carousel_long") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** A sideways drag turning Temperature: its rail in a capsule over the photo, its hues whole only round the knob. */
-    @Test
-    fun editorTurningSlider() {
-        m.pick("temperature")
-        val hand = Hand(m, recording()).apply {
-            turning = true
-            shown = true
-            live = 0.31f
-        }
-        paparazzi.snapshot("editor_turning_slider") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** A sideways drag on the camera matrix: a bare switch in the capsule, of the slider's height. */
-    @Test
-    fun editorTurningSwitch() {
-        m.pick("camera_matrix")
-        val hand = Hand(m, recording()).apply {
-            turning = true
-            shown = true
-            aimed = 1
-        }
-        paparazzi.snapshot("editor_turning_switch") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** A sideways drag along the balance's keys, Soft lit by a detent. */
-    @Test
-    fun editorTurningKeys() {
-        m.pick("balance")
-        val hand = Hand(m, recording()).apply {
-            turning = true
-            shown = true
-            aimed = 2
-        }
-        paparazzi.snapshot("editor_turning_keys") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** A sideways drag through a choice's options, the next one lit by a detent. */
-    @Test
-    fun editorTurningChoice() {
-        m.pick("profile")
-        val hand = Hand(m, recording()).apply {
-            turning = true
-            shown = true
-            aimed = 1
-        }
-        paparazzi.snapshot("editor_turning_choice") { Screen { EditorScreen(m, hand) } }
-    }
-
-    /** Temperature's name held still: the photo without it, its value struck, its knob on the rest, a ghost where it stood. */
-    @Test
-    fun editorPeekSlider() {
-        paparazzi.snapshot("editor_peek_slider") { Screen { EditorScreen(m, held(m, "temperature")) } }
-    }
-
-    /** The output profile held still: the photo without it, the option chosen struck. */
-    @Test
-    fun editorPeekChoice() {
-        paparazzi.snapshot("editor_peek_choice") { Screen { EditorScreen(m, held(m, "profile")) } }
-    }
-
-    /** A hold on Blue ↔ Yellow, already at rest: it says so over the capsule, the photo unchanged. */
-    @Test
-    fun editorPeekAtRest() {
-        paparazzi.snapshot("editor_peek_at_rest") { Screen { EditorScreen(m, held(m, "filtration.blue", rested = true)) } }
-    }
-
-    /** The bar's Settings key: the whole panel in a sheet under the photo. */
-    @Test
-    fun editorSheet() {
-        paparazzi.snapshot("editor_sheet") { Screen { EditorScreen(m, sheet = true) } }
+    fun editorPanelFilm() {
+        litOn(m, "camera_matrix")
+        paparazzi.snapshot("editor_panel_film") { Screen { EditorScreen(m) } }
     }
 
     /**
@@ -489,73 +362,53 @@ class ScreensTest {
     @Test
     fun editorSheetIdle() {
         m.blocks = idleBlocks(french = true)
-        paparazzi.snapshot("editor_sheet_idle") { Screen { EditorScreen(m, sheet = true) } }
+        paparazzi.snapshot("editor_sheet_idle") { Screen { EditorScreen(m) } }
     }
 
     /** The sheet with the colour's blocks folded, so the roll's (Filtration, the camera matrix switch, a choice) come up. */
     @Test
     fun editorSheetFilmBlocks() {
         m.folded = setOf("Couleur", "Lumière")
-        paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m, sheet = true) } }
+        paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m) } }
     }
 
     /** The panel opened from the carousel's lit row: its block unfolded, the row at the body's top, its cue held. */
     @Test
     fun panelLit() {
         litOn(m, "contrast")
-        paparazzi.snapshot("panel_lit") { Screen { Cued { EditorScreen(m, sheet = true) } } }
+        paparazzi.snapshot("panel_lit") { Screen { EditorScreen(m) } }
     }
 
-    /** The panel's end: the card with Prepare again and Reset all, the photo off its rest. */
-    @Test
-    fun panelFooter() {
-        litOn(m, "profile")
-        m.rested = false
-        paparazzi.snapshot("panel_footer") { Screen { EditorScreen(m, sheet = true) } }
-    }
 
-    /** Nothing to reset: the row refused, its note saying why. */
-    @Test
-    fun panelFooterRested() {
-        litOn(m, "profile")
-        m.rested = true
-        paparazzi.snapshot("panel_footer_rested") { Screen { EditorScreen(m, sheet = true) } }
-    }
 
     /** Just reset: the notice offering to take it back. */
     @Test
     fun panelResetNotice() {
         reset(m)
-        paparazzi.snapshot("panel_reset_notice") { Screen { Over(m) { EditorScreen(m, sheet = true) } } }
+        paparazzi.snapshot("panel_reset_notice") { Screen { Over(m) { EditorScreen(m) } } }
     }
 
     /** An undo said over the photo: Temperature's name, the value it left giving way to the one restored. */
     @Test
     fun editorUndoneSlider() {
-        val hand = undone(m, "temperature")
-        paparazzi.snapshot("editor_undone_slider") { Screen { EditorScreen(m, hand) } }
+        undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_slider") { Screen { EditorScreen(m) } }
     }
 
     /** A redo that moved three controls: the first in the panel's order said, the others counted. */
     @Test
     fun editorRedoneMore() {
-        val hand = undone(m, "contrast", redo = true, more = 2)
-        paparazzi.snapshot("editor_redone_more") { Screen { EditorScreen(m, hand) } }
+        undone(m, "contrast", redo = true, more = 2)
+        paparazzi.snapshot("editor_redone_more") { Screen { EditorScreen(m) } }
     }
 
     /** An undo of a turn, which no panel control lays: the engine's name for it alone. */
     @Test
     fun editorUndoneNamed() {
-        val hand = told(m, Told.Named("Rotation", redo = false, more = 0))
-        paparazzi.snapshot("editor_undone_named") { Screen { EditorScreen(m, hand) } }
+        told(m, Told.Named("Rotation", redo = false, more = 0))
+        paparazzi.snapshot("editor_undone_named") { Screen { EditorScreen(m) } }
     }
 
-    /** An undo from the panel: the sheet stays, the photo above it says the step. */
-    @Test
-    fun editorUndoneSheet() {
-        val hand = undone(m, "temperature")
-        paparazzi.snapshot("editor_undone_sheet") { Screen { EditorScreen(m, hand, sheet = true) } }
-    }
 
     /** Work under way: the photo left clean, the work signal along the bar's foot. */
     @Test
@@ -582,20 +435,9 @@ class ScreensTest {
     @Test
     fun editorBefore() {
         before(m)
-        paparazzi.snapshot("editor_before") { Screen { EditorScreen(m, compared(m)) } }
+        paparazzi.snapshot("editor_before") { Screen { EditorScreen(m) } }
     }
 
-    /** A dial turning: the bar, the strip and the band step back so the photo is judged alone. */
-    @Test
-    fun editorTurningDimmed() {
-        m.pick("temperature")
-        val hand = Hand(m, recording()).apply {
-            turning = true
-            shown = true
-            live = 0.62f
-        }
-        paparazzi.snapshot("editor_turning_dimmed") { Screen { EditorScreen(m, hand) } }
-    }
 
 
     /** A night frame on the canvas: the hairline keeps its edge. */
@@ -615,15 +457,15 @@ class ScreensTest {
     /** The base picked under a press mid-photo: the loupe lifted over the finger, the film even, its swatch orange. */
     @Test
     fun editorLoupe() {
-        // The photo spans the box's 1080 pixels upright, 720 high, its top 496 down the box: the finger on the very point read.
-        pressing(m, Offset(302f, 906f), Size(1080f, 720f), 0.28, 0.57, uneven = false)
+        // The photo fills the stage's inner box, 1038 pixels by 690: the finger on the very point read.
+        pressing(m, Offset(291f, 393f), Size(1038f, 690f), 0.28, 0.57, uneven = false)
         paparazzi.snapshot("editor_loupe") { Screen { EditorScreen(m) } }
     }
 
     /** Pressed near the photo's top on dust: the loupe over the finger, its rim dashed, the caption beyond it. */
     @Test
     fun editorLoupeUneven() {
-        pressing(m, Offset(864f, 525f), Size(1080f, 720f), 0.8, 0.04, uneven = true)
+        pressing(m, Offset(830f, 28f), Size(1038f, 690f), 0.8, 0.04, uneven = true)
         paparazzi.snapshot("editor_loupe_uneven") { Screen { EditorScreen(m) } }
     }
 
@@ -829,24 +671,6 @@ private fun pressing(m: fr.courtillon.onimobile.roll.RollModel, finger: Offset, 
     loupe = Loupe(1, finger, fx, fy, shown, magnified(252, uneven), Offset(fx.toFloat(), fy.toFloat()), probe, leaving = false)
 }
 
-/**
- * The readout's control `id` held still on its first line: the photo without it, a lighter picture, or, `rested`,
- * already at rest and saying so.
- */
-private fun held(m: fr.courtillon.onimobile.roll.RollModel, id: String, rested: Boolean = false): Hand {
-    m.pick(id)
-    if (rested) m.atRest = id
-    else {
-        m.peeking = id
-        m.before = placeholder(900, 600, grey = 0xB4)
-        m.blend = 1f
-    }
-    return Hand(m, recording()).apply {
-        turning = true
-        shown = true
-    }
-}
-
 /** Before held over the photo and split at `seam`, in the screen's pixels, the photo back whole right of it. */
 private fun split(m: fr.courtillon.onimobile.roll.RollModel, seam: Float) = m.apply {
     comparing = true
@@ -928,8 +752,6 @@ private fun before(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     this.before = placeholder(900, 600, grey = 0x60, sky = false)
 }
 
-/** The hand holding Before, its tag shown. */
-private fun compared(m: fr.courtillon.onimobile.roll.RollModel) = Hand(m, recording()).apply { before = true }
 
 
 /**
@@ -1059,11 +881,14 @@ class StageGroundTest {
             m.blend = if (comparing) 1f else 0f
             paparazzi.snapshot(if (comparing) "stage_before" else "stage_after") { Screen { EditorScreen(m) } }
             val image = capture.image!!
-            val rows = pictureRows(image, image.width / 4)
+            // Read under the bar, whose keys' shadows reach the stage's inset.
+            val bar = (DS.EditorStyle.bar.value * image.width / paparazzi.context.resources.configuration.screenWidthDp).toInt()
+            val rows = pictureRows(image.getSubimage(0, bar, image.width, image.height - bar), image.width / 4).let { it.first + bar..it.last + bar }
             // The run found is the picture, not a key or a tile, letterboxed with the stage's ground round it.
-            assertTrue(rows.count() > image.height / 5 && rows.first > image.height / 10)
+            assertTrue("picture rows $rows", rows.count() > image.height / 5 && rows.first > image.height / 20)
             val (left, right) = 2 to image.width - 3
-            val reach = image.height / 40
+            // Inside the stage's inset, between the photo and the bar above it, the strip below.
+            val reach = (DS.EditorStyle.stageInset.value * image.width / paparazzi.context.resources.configuration.screenWidthDp / 2).toInt()
             for ((x, y) in listOf(left to rows.first - reach, right to rows.first - reach, left to rows.last + reach, right to rows.last + reach)) {
                 assertTrue("${if (comparing) "Before" else "After"} at $x,$y: #%06x".format(image.getRGB(x, y) and 0xFFFFFF), isGround(image.getRGB(x, y)))
             }
@@ -1071,7 +896,7 @@ class StageGroundTest {
         }
         // Twin: Before is a picture of its own, so the corners held while it was shown.
         assertNotEquals(centres[0], centres[1])
-        assertFalse(isGround(centres[0]))
+        assertFalse("the picture's centre is ground", isGround(centres[0]))
     }
 }
 
@@ -1137,15 +962,6 @@ class ScreensEnglishTest {
         paparazzi.snapshot("editor_en") { Screen { EditorScreen(m) } }
     }
 
-    @Test
-    fun carouselColour() {
-        val m = model(paparazzi.context, french = false)
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = all().indexOfFirst { it.id == "temperature" }.toFloat()
-        }
-        paparazzi.snapshot("editor_carousel_colour_en") { Screen { EditorScreen(m, hand) } }
-    }
 
     @Test
     fun exportDone() {
@@ -1239,44 +1055,9 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
     }
 
-    @Test
-    fun carousel() {
-        val m = model(paparazzi.context)
-        val hand = Hand(m, recording()).apply {
-            listing = true
-            at = 7.2f
-        }
-        paparazzi.snapshot("editor_carousel_landscape") { Screen { EditorScreen(m, hand) } }
-    }
 
-    /** Each kind of dial turned on a phone on its side: the capsule centred over the photo area, one height. */
-    @Test
-    fun editorTurning() {
-        for ((id, name, aim) in listOf(Triple("temperature", "slider", -1), Triple("profile", "choice", 1), Triple("camera_matrix", "switch", 1), Triple("balance", "keys", 2))) {
-            val m = model(paparazzi.context)
-            m.pick(id)
-            val hand = Hand(m, recording()).apply {
-                turning = true
-                shown = true
-                if (aim >= 0) aimed = aim else live = 0.31f
-            }
-            paparazzi.snapshot("editor_turning_${name}_landscape") { Screen { EditorScreen(m, hand) } }
-        }
-    }
 
-    @Test
-    fun editorLessonWalk() {
-        val m = model(paparazzi.context, learnt = 0).apply { waiting = null }
-        paparazzi.snapshot("editor_lesson_walk_landscape") { Screen { EditorScreen(m, telling(m)) } }
-    }
 
-    @Test
-    fun editorLessonTurn() {
-        // A dial whose own name holds an arrow: only the lesson's is drawn.
-        val m = model(paparazzi.context, learnt = 1).apply { waiting = null }
-        m.pick("filtration.red")
-        paparazzi.snapshot("editor_lesson_turn_landscape") { Screen { EditorScreen(m, telling(m)) } }
-    }
 
     @Test
     fun editorWhisper() {
@@ -1420,36 +1201,20 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("editor_base_landscape") { Screen { EditorScreen(m) } }
     }
 
-    /** A slider held still on its side: the photo without it, its value struck, the knob on the rest. */
-    @Test
-    fun editorPeekSlider() {
-        val m = model(paparazzi.context)
-        paparazzi.snapshot("editor_peek_slider_landscape") { Screen { EditorScreen(m, held(m, "temperature")) } }
-    }
 
-    @Test
-    fun editorPeekChoice() {
-        val m = model(paparazzi.context)
-        paparazzi.snapshot("editor_peek_choice_landscape") { Screen { EditorScreen(m, held(m, "profile")) } }
-    }
 
-    @Test
-    fun editorPeekAtRest() {
-        val m = model(paparazzi.context)
-        paparazzi.snapshot("editor_peek_at_rest_landscape") { Screen { EditorScreen(m, held(m, "filtration.blue", rested = true)) } }
-    }
 
     /** The base picked on its side, mid-photo: the loupe lifted over the finger. */
     @Test
     fun editorLoupe() {
-        val m = pressing(model(paparazzi.context), Offset(736f, 560f), Size(1200f, 800f), 0.33, 0.7, uneven = false)
+        val m = pressing(model(paparazzi.context), Offset(390f, 677f), Size(1182f, 788f), 0.33, 0.7, uneven = false)
         paparazzi.snapshot("editor_loupe_landscape") { Screen { EditorScreen(m) } }
     }
 
     /** On its side near the photo's top, on dust: the loupe flipped under the finger, the rim dashed, the caption. */
     @Test
     fun editorLoupeUneven() {
-        val m = pressing(model(paparazzi.context), Offset(1444f, 40f), Size(1200f, 800f), 0.92, 0.05, uneven = true)
+        val m = pressing(model(paparazzi.context), Offset(1087f, 164f), Size(1182f, 788f), 0.92, 0.05, uneven = true)
         paparazzi.snapshot("editor_loupe_uneven_landscape") { Screen { EditorScreen(m) } }
     }
 
@@ -1600,16 +1365,22 @@ class ScreensLandscapeTest {
     }
 
     @Test
-    fun sheet() {
+    fun menu() {
         val m = model(paparazzi.context)
-        paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
+        paparazzi.snapshot("editor_landscape_menu") { Screen { EditorScreen(m, menu = true) } }
+    }
+
+    @Test
+    fun entry() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_landscape_entry") { Screen { EditorScreen(m, entry = "temperature") } }
     }
 
     /** The docked panel's idle controls on its side, each block's reasons where they are said. */
     @Test
     fun sheetIdle() {
         val m = model(paparazzi.context).apply { blocks = idleBlocks(french = true) }
-        paparazzi.snapshot("editor_landscape_sheet_idle") { Screen { EditorScreen(m, sheet = true) } }
+        paparazzi.snapshot("editor_landscape_sheet_idle") { Screen { EditorScreen(m) } }
     }
 
     @Test
@@ -1634,46 +1405,36 @@ class ScreensLandscapeTest {
         fun editorBefore() {
         val m = model(paparazzi.context)
         before(m)
-        paparazzi.snapshot("editor_before_landscape") { Screen { EditorScreen(m, compared(m)) } }
+        paparazzi.snapshot("editor_before_landscape") { Screen { EditorScreen(m) } }
     }
 
 
     @Test
     fun editorUndoneSlider() {
         val m = model(paparazzi.context)
-        val hand = undone(m, "temperature")
-        paparazzi.snapshot("editor_undone_slider_landscape") { Screen { EditorScreen(m, hand) } }
+        undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_slider_landscape") { Screen { EditorScreen(m) } }
     }
 
     @Test
     fun editorUndoneNamed() {
         val m = model(paparazzi.context)
-        val hand = told(m, Told.Named("Rotation", redo = false, more = 0))
-        paparazzi.snapshot("editor_undone_named_landscape") { Screen { EditorScreen(m, hand) } }
+        told(m, Told.Named("Rotation", redo = false, more = 0))
+        paparazzi.snapshot("editor_undone_named_landscape") { Screen { EditorScreen(m) } }
     }
 
     @Test
     fun panelLit() {
         val m = litOn(model(paparazzi.context), "contrast")
-        paparazzi.snapshot("panel_lit_landscape") { Screen { Cued { EditorScreen(m, sheet = true) } } }
+        paparazzi.snapshot("panel_lit_landscape") { Screen { EditorScreen(m) } }
     }
 
-    @Test
-    fun panelFooter() {
-        val m = litOn(model(paparazzi.context), "profile").apply { rested = false }
-        paparazzi.snapshot("panel_footer_landscape") { Screen { EditorScreen(m, sheet = true) } }
-    }
 
-    @Test
-    fun panelFooterRested() {
-        val m = litOn(model(paparazzi.context), "profile").apply { rested = true }
-        paparazzi.snapshot("panel_footer_rested_landscape") { Screen { EditorScreen(m, sheet = true) } }
-    }
 
     @Test
     fun panelResetNotice() {
         val m = reset(model(paparazzi.context))
-        paparazzi.snapshot("panel_reset_notice_landscape") { Screen { Over(m) { EditorScreen(m, sheet = true) } } }
+        paparazzi.snapshot("panel_reset_notice_landscape") { Screen { Over(m) { EditorScreen(m) } } }
     }
 }
 

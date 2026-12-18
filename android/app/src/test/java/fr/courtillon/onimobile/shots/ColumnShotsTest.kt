@@ -5,23 +5,23 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
-/** The island on a phone on its side, in the states the screens' own shots leave out. */
-class DockLandscapeTest {
+/** The editor's column on a phone on its side, in the states the screens' own shots leave out. */
+class ColumnLandscapeTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phoneOnItsSide("fr"))
 
     @After
     fun after() = done()
 
-    /** Settings while the film base is still asked for: its card leads the panel's list. */
+    /** The film base still asked for: its request leads the panel's list. */
     @Test
-    fun sheetBase() {
+    fun base() {
         val m = model(paparazzi.context)
         m.photo = m.photo?.copy(awaitingBase = true)
-        paparazzi.snapshot("editor_landscape_sheet_base") { Screen { EditorScreen(m, sheet = true) } }
+        paparazzi.snapshot("editor_landscape_base") { Screen { EditorScreen(m) } }
     }
 
-    /** An export under way in the island: Stop in the keys' place, the roll's row held, the rail's key sunk. */
+    /** An export under way in the column: its sheet under the bar, Export neutral. */
     @Test
     fun exportRunning() {
         val m = model(paparazzi.context)
@@ -30,8 +30,8 @@ class DockLandscapeTest {
     }
 }
 
-/** A small phone on its side, its window under 640 dp: the narrow island leaves the photo its room. */
-class DockNarrowTest {
+/** A small phone on its side, its window under 640 dp: the narrow column leaves the photo its room. */
+class ColumnNarrowTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(screenWidth = 1600, screenHeight = 760))
 
@@ -39,8 +39,8 @@ class DockNarrowTest {
     fun after() = done()
 
     @Test
-    fun sheet() {
+    fun narrow() {
         val m = model(paparazzi.context)
-        paparazzi.snapshot("editor_landscape_sheet_narrow") { Screen { EditorScreen(m, sheet = true) } }
+        paparazzi.snapshot("editor_landscape_narrow") { Screen { EditorScreen(m) } }
     }
 }

@@ -3,9 +3,7 @@ package fr.courtillon.onimobile.shots
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.Told
-import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.roll.id
-import fr.courtillon.onimobile.ui.LocalCueHeld
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
@@ -745,9 +743,6 @@ fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> 
     }
 }
 
-/** A hand whose lesson pill stands shown, as it does once its wait after the first frame has passed. */
-internal fun telling(m: RollModel) = Hand(m, recording()).apply { teaching = true }
-
 /** The whisper said over the photo, as the model says it once. */
 fun whispering(m: RollModel, w: Whisper = Whisper.BEFORE) = m.apply {
     waiting = null
@@ -760,11 +755,10 @@ fun Leaving(m: RollModel) {
     Screen { RollScene(m, { 0.5f }, { 1f }) { HomeScreen(m, {}, { _, _ -> }) } }
 }
 
-/** The carousel left on `dial`, its block folded, as the Settings key finds it: the panel opens there. */
+/** The panel open on `dial`'s block, the one open. */
 fun litOn(m: RollModel, dial: String) = m.apply {
     pick(dial)
-    folded = blocks.mapNotNull { b -> b.name.takeIf { b.controls.any { c -> c.id() == dial } } }.toSet()
-    unfoldLit()
+    openOnly(blocks.first { b -> b.controls.any { c -> c.id() == dial } }.name, blocks.map { it.name })
 }
 
 /** Just reset, from the panel's end: every parameter on its rest, the notice offering to take it back. */
@@ -773,26 +767,18 @@ fun reset(m: RollModel) = litOn(m, "profile").apply {
     notify(NoticeKind.RESET, NoticeAction.Undo {})
 }
 
-/** The panel's cue held whole, as it stands a moment after the panel opens. */
-@Composable
-fun Cued(content: @Composable () -> Unit) = CompositionLocalProvider(LocalCueHeld provides true, content = content)
-
-/** A step just taken back and said over the photo: the model told of it, a hand showing it as the editor's would. */
-internal fun told(m: RollModel, t: Told): Hand {
+/** A step just taken back: the model told of it, as an undo or a redo leaves it. */
+internal fun told(m: RollModel, t: Told) {
     m.told = t
     m.toldSerial++
     if (t is Told.Moved) m.pick(t.dial)
-    return Hand(m, recording()).apply {
-        told = t
-        shown = true
-    }
 }
 
 /** An undo or a redo on control `id`, a slider standing a third further before it, `more` others moved with it. */
-internal fun undone(m: RollModel, id: String, redo: Boolean = false, more: Int = 0): Hand {
+internal fun undone(m: RollModel, id: String, redo: Boolean = false, more: Int = 0) {
     val now = m.blocks.flatMap { it.controls }.first { it.id() == id }
     val before = if (now is Control.Slider) now.copy(position = (now.position + 0.3f).coerceAtMost(1f), readout = now.readout.copy(value = "30")) else now
-    return told(m, Told.Moved(id, keys = false, before = before, redo = redo, more = more))
+    told(m, Told.Moved(id, keys = false, before = before, redo = redo, more = more))
 }
 
 /** A handler that passes on the last frame of a run alone, as one picture: a screen as its timers left it. */

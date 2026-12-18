@@ -203,7 +203,7 @@ private fun HeldStill(m: RollModel, h: Still, staged: Staged, held: Float?) {
     Box(Modifier.fillMaxSize().then(layer).drawBehind {
         drawRect(ground)
         val still = h.bitmap
-        val stage = staged.free.takeIf { !it.isEmpty } ?: Rect(Offset.Zero, size)
+        val stage = staged.stage.takeIf { !it.isEmpty } ?: Rect(Offset.Zero, size)
         val from = h.from
         if (from != null && from.zoomed) {
             // The engine keeps the scale and the photo's point at the stage's centre: the still lies about that point.
