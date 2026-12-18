@@ -177,7 +177,7 @@
         <item quantity="one">Prepare with this one</item>
         <item quantity="other">Prepare with these %d</item>
     </plurals>
-    <string name="ending_roll">Roll developed</string>
+    <string name="ending_roll">Roll exported</string>
     <string name="ending_finished">Export finished</string>
     <string name="ending_stopped">Export stopped</string>
     <string name="ending_failed_photo">Photo %1$d couldn’t be written</string>
@@ -192,6 +192,9 @@
     </plurals>
     <string name="skipped_photo">Photo %1$d not exported</string>
     <string name="retry_photo">Retry this photo</string>
+    <string name="skipped_edit">Edit photo %1$d</string>
+    <string name="ending_where_roll">In the roll’s folder · %1$s · shown in the gallery</string>
+    <string name="ending_where_pictures">In Pictures/ONI · shown in the gallery</string>
     <string name="ending_nothing">Nothing was written and nothing in the roll changed.</string>
     <string name="elsewhere_note">The roll’s folder is read-only: the photos are in Pictures/ONI.</string>
     <string name="skip_photo">Skip photo %1$d</string>
@@ -238,8 +241,8 @@
     <!-- An export in the background: its notifications, its ring on the key, what a waiting Prepare is told. -->
     <string name="work_channel">Work under way</string>
     <string name="done_channel">Exports done</string>
-    <string name="roll_developed">Roll developed</string>
-    <string name="photo_developed">Photo developed</string>
+    <string name="roll_developed">Roll exported</string>
+    <string name="photo_developed">Photo exported</string>
     <plurals name="photos_ready">
         <item quantity="one">%d photo ready</item>
         <item quantity="other">%d photos ready</item>

@@ -918,8 +918,8 @@ object DS {
         /** A tile changed since its file was written: a hollow ring this wide in white at this share. */
         val changed = 6.dp
         const val changedInk = 0.7f
-        /** A single photo's fill is seen growing at least this long. */
-        const val singleMs = 650
+        /** A shown single photo's fill finishes on the chrome spring's time before done shows, never longer. */
+        const val singleMs = 280
     }
 
     /**

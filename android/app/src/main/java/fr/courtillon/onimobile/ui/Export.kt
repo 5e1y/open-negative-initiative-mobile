@@ -80,7 +80,7 @@ import kotlin.math.min
 
 /**
  * Export (direction §3.7), a sheet floating over the panel: idle, what comes out and where, one key; running, the one
- * Progress and Stop; done, the roll developed. It closes in every phase: an export runs on behind it.
+ * Progress and Stop; done, the roll exported. It closes in every phase: an export runs on behind it.
  */
 @Composable
 internal fun ExportSheet(
@@ -189,7 +189,7 @@ private fun ExportPhase.ending(session: ExportSession): Ending? {
     return Ending.of(asked, session.last?.second ?: session.jpeg, e)
 }
 
-/** The phase the sheet shows: the session's, but a single photo's fill is seen growing `singleMs` before it is done. */
+/** The phase the sheet shows: the session's, but a single photo's shown fill finishes within `singleMs` once the engine is done. */
 @Composable
 private fun shownPhase(session: ExportSession): ExportPhase {
     var shown by remember(session) { mutableStateOf(session.phase) }

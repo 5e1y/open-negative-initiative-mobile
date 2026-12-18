@@ -176,7 +176,7 @@
         <item quantity="one">Préparer avec cette photo</item>
         <item quantity="other">Préparer avec ces %d photos</item>
     </plurals>
-    <string name="ending_roll">Rouleau développé</string>
+    <string name="ending_roll">Rouleau exporté</string>
     <string name="ending_finished">Export terminé</string>
     <string name="ending_stopped">Export arrêté</string>
     <string name="ending_failed_photo">La photo %1$d n’a pas pu être écrite</string>
@@ -191,6 +191,9 @@
     </plurals>
     <string name="skipped_photo">Photo %1$d non exportée</string>
     <string name="retry_photo">Réessayer cette photo</string>
+    <string name="skipped_edit">Retoucher la photo %1$d</string>
+    <string name="ending_where_roll">Dans le dossier du rouleau · %1$s · visibles dans la galerie</string>
+    <string name="ending_where_pictures">Dans Pictures/ONI · visibles dans la galerie</string>
     <string name="ending_nothing">Rien n’a été écrit, rien n’a changé dans le rouleau.</string>
     <string name="elsewhere_note">Le dossier du rouleau est en lecture seule\u202F: les photos sont dans Pictures/ONI.</string>
     <string name="skip_photo">Passer la photo %1$d</string>
@@ -237,8 +240,8 @@
     <!-- An export in the background: its notifications, its ring on the key, what a waiting Prepare is told. -->
     <string name="work_channel">Travail en cours</string>
     <string name="done_channel">Exports terminés</string>
-    <string name="roll_developed">Rouleau développé</string>
-    <string name="photo_developed">Photo développée</string>
+    <string name="roll_developed">Rouleau exporté</string>
+    <string name="photo_developed">Photo exportée</string>
     <plurals name="photos_ready">
         <item quantity="one">%d photo prête</item>
         <item quantity="other">%d photos prêtes</item>

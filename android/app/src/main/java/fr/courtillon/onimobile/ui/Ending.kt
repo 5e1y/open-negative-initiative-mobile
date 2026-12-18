@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -62,7 +64,6 @@ import fr.courtillon.onimobile.ds.Overlay
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.SheetKind
 import fr.courtillon.onimobile.ds.PilePrint
-import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
@@ -84,7 +85,7 @@ import java.io.File
 internal val Ending.lone: Boolean get() = how == How.DONE && asked.size == 1
 
 /**
- * An export's end in its sheet (direction §3.7, §4.15). Done: the roll's pile, "Rouleau développé", one grey line.
+ * An export's end in its sheet (direction §3.7, §4.15). Done: the roll's pile, "Rouleau exporté", one grey line.
  * Stopped or failed: what happened, what is kept and where, a Details key opening their sheet.
  */
 @Composable
@@ -93,9 +94,10 @@ internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, titled: Boolean
 }
 
 /**
- * The roll developed: its pile of the photos written as the hero, the done disc on its top print's corner, the outcome
+ * The roll exported: its pile of the photos written as the hero, the done disc on its top print's corner, the outcome
  * under it, centred; on its side the pile smaller, the same stack in the sheet's narrow column.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Developed(m: RollModel, e: Ending, side: Boolean) {
     val st = DS.ExportStyle
@@ -126,9 +128,10 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
         }
         // The one photo passed over gets its two ways back: once more alone, or opened to see why.
         val passed = e.skipped.singleOrNull()
-        if (passed != null && e.how == How.DONE) Row(horizontalArrangement = Arranged.inline) {
+        // Each key kept on one line; when the two do not fit side by side they stack, centred.
+        if (passed != null && e.how == How.DONE) FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Space.s, Alignment.CenterHorizontally)) {
             TextKey(stringResource(R.string.retry_photo), enabled = !Exports.running) { m.retrySkipped(passed) }
-            TextKey(stringResource(R.string.export_show_photo)) {
+            TextKey(stringResource(R.string.skipped_edit, passed + 1)) {
                 m.exportShown = false
                 m.open(passed)
             }
@@ -201,7 +204,7 @@ private fun EndingFacts(m: RollModel, e: Ending) {
     }
 }
 
-/** What happened, in the person's words: the owner's "Roll developed" for a whole roll, else how it ended. */
+/** What happened, in the person's words: "Roll exported" for a whole roll, else how it ended. */
 @Composable
 internal fun head(e: Ending, m: RollModel): String {
     val at = e.failedAt
@@ -270,6 +273,10 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             ShareKey(m, files, ButtonKind.ACCENT, Modifier.fillMaxWidth())
             Button(stringResource(R.string.view), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { view() }
+            // Where the files land, in the person's words; the gallery lists them once scanned (Exports.ended).
+            val inRoll = m.folder?.let { e.elsewhere(it) } != true
+            val where = if (inRoll) stringResource(R.string.ending_where_roll, e.folder.trimEnd('/').substringAfterLast('/')) else stringResource(R.string.ending_where_pictures)
+            Label(where, Modifier.padding(top = DS.Space.s), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
             // Starting over is the quiet way, a text key under the two.
             TextKey(stringResource(R.string.export_change), Modifier.padding(top = DS.Space.s)) { again() }
             Details("", Modifier.padding(top = DS.Space.s)) {
