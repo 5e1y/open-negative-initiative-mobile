@@ -96,6 +96,11 @@ import fr.courtillon.onimobile.ui.Shutter
 import fr.courtillon.onimobile.ui.ProvideFlight
 import fr.courtillon.onimobile.ui.back
 import fr.courtillon.onimobile.ui.commit
+import fr.courtillon.onimobile.ui.gridBack
+import fr.courtillon.onimobile.ui.gridCollapsing
+import fr.courtillon.onimobile.ui.gridSwipe
+import fr.courtillon.onimobile.ui.homeDepth
+import fr.courtillon.onimobile.ui.homeOverGrid
 import fr.courtillon.onimobile.ui.peek
 import fr.courtillon.onimobile.ui.stills
 import fr.courtillon.onimobile.ds.FlightLayer
@@ -158,7 +163,7 @@ internal fun sceneOf(step: Step, hasPhoto: Boolean): Scene = when (step) {
 internal fun RollScene(m: RollModel, home: @Composable () -> Unit) {
     val flight = LocalFlight.current
     val peek = layered(m.step == Step.HOME, if (flight.phase == Flight.Phase.BACK) DS.Motion.screenOutMs else 0)
-    RollScene(m, { max(peek.alpha.value, flight.homeShare()) }, { peek.scale.value }, home)
+    RollScene(m, { max(max(peek.alpha.value, flight.homeShare()), flight.homeOverGrid(m)) }, { peek.scale.value }, home)
 }
 
 /** The same, Home at `alpha` and `scale` over the editor: a shot holds it part way. */
@@ -174,9 +179,11 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
         if (gridThere) Surface(Modifier.fillMaxSize().graphicsLayer { this.alpha = grid.alpha.value }.ownTouches(), ground = Ground.GROUND) {
-            GridScreen(m, back = { m.home() }) { i ->
-                if (i != m.photo?.index?.toInt() || m.unmeasured != null) m.open(i)
-                m.grid = false
+            Box(Modifier.fillMaxSize().gridCollapsing(m)) {
+                GridScreen(m, back = { flight.gridBack(m) }) { i ->
+                    if (i != m.photo?.index?.toInt() || m.unmeasured != null) m.open(i)
+                    m.grid = false
+                }
             }
         }
         // Opaque, and every touch its own: nothing of the editor under it shows or answers.
@@ -418,7 +425,9 @@ class MainActivity : ComponentActivity() {
                 if (!roll.live) roll.abandon() else flight.back(roll)
             }
             // The editor's Back goes to the roll's grid, the grid's Home.
-            BackHandler(editing) { if (roll.grid) roll.home() else roll.grid = true }
+            BackHandler(editing) { if (roll.grid) flight.gridBack(roll) else roll.grid = true }
+            // The grid's swipe is its open tile's: scrubbed toward its pile as the grid collapses after it.
+            PredictiveBackHandler(editing && roll.grid) { progress -> flight.gridSwipe(roll, progress) }
             val swiping = remember { mutableFloatStateOf(0f) }
             PredictiveBackHandler(stepBack) { progress ->
                 // The editor's swipe is the photo's: copied at the first progress, scrubbed toward its pile.
@@ -452,9 +461,9 @@ class MainActivity : ComponentActivity() {
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
                 // screen: the film stays while only the step's words change; under a picture in the air they only fade.
                 Over(roll) {
-                    Scenes(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll)) { scene ->
+                    Scenes(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll) && !roll.grid) { scene ->
                         Box(Modifier.fillMaxSize()) {
-                            val home = @Composable { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) }
+                            val home = @Composable { Box(Modifier.fillMaxSize().homeDepth()) { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) } }
                             when (scene) {
                                 Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) { RollScene(roll) { home() } }
                                 Scene.HOME -> home()

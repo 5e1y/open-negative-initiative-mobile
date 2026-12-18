@@ -90,14 +90,15 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
                 horizontalArrangement = Arranged.grid,
                 verticalArrangement = Arranged.grid,
             ) {
-                items(frames, key = { it }) { i -> GridTile(m, i, open) }
+                val landing = frames.indexOf(at)
+                items(frames, key = { it }) { i -> GridTile(m, i, Cell(frames.indexOf(i), landing, columns), open) }
             }
         }
     }
 }
 
 @Composable
-private fun GridTile(m: RollModel, i: Int, open: (Int) -> Unit) {
+private fun GridTile(m: RollModel, i: Int, cell: Cell, open: (Int) -> Unit) {
     val tile = m.tiles[i]
     val mark = when {
         i in m.failed -> GridMark.UNREAD
@@ -113,7 +114,7 @@ private fun GridTile(m: RollModel, i: Int, open: (Int) -> Unit) {
             GridMark.NONE -> null
         },
     ).joinToString(", ")
-    val base = Modifier.fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
+    val base = Modifier.gridArrival(m, i, cell).fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     if (tile != null) Image(tile, null, base.gridMark(mark), contentScale = ContentScale.Crop)
     else Box(base.gridMark(mark))
