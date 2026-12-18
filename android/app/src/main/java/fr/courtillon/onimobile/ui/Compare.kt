@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
@@ -11,6 +8,8 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Grammar
+import fr.courtillon.onimobile.ds.letGo
+import fr.courtillon.onimobile.ds.opening
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -137,7 +136,7 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
         m.split(opened.enter(x), after)
         val sc = scope ?: return run { after = 1f; m.split(opened.seam, after) }
         entering = sc.launch {
-            animate(0f, 1f, animationSpec = tween(DS.CompareStyle.splitInMs, easing = LinearEasing)) { v, _ ->
+            opening(DS.CompareStyle.splitInMs) { v ->
                 if (wipe === opened && m.comparing) {
                     after = v
                     m.split(opened.seam, v)
@@ -157,7 +156,7 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
         val mine = held
         fading = sc.launch {
             try {
-                animate(1f, 0f, animationSpec = tween(DS.CompareStyle.outMs, easing = LinearEasing)) { v, _ -> if (mine == held) m.fade(v) }
+                letGo(DS.CompareStyle.outMs) { v -> if (mine == held) m.fade(v) }
             } finally {
                 if (mine == held) m.compare(false)
             }

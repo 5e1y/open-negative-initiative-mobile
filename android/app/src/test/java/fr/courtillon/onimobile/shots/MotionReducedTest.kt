@@ -83,7 +83,7 @@ class MotionReducedTest {
     fun after() = done()
 
     /** The frames of a screen handed from blue to red `AT` ms in, under `reduced`, from the hand-over on. */
-    private fun run(reduced: Boolean): List<Seen> {
+    private fun run(reduced: Boolean, still: Boolean = false): List<Seen> {
         val view = ComposeView(paparazzi.context).apply {
             setContent {
                 CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced)) {
@@ -94,7 +94,7 @@ class MotionReducedTest {
                         shown = 1
                     }
                     Surface(ground = Ground.GROUND) {
-                        Screens(shown, Modifier.fillMaxSize()) { n ->
+                        Screens(shown, Modifier.fillMaxSize(), still = still) { n ->
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Box(Modifier.size(SIDE.dp).background(if (n == 0) Color.Blue else Color.Red))
                             }
@@ -131,6 +131,19 @@ class MotionReducedTest {
         val sizes = all.drop((AT / step).toInt()).mapNotNull { it.red }.map { it[2] - it[0] }.distinct()
         // Direction §5: a screen comes by opacity alone; within a pixel for an edge crossing the threshold.
         assertTrue("it never grows: $sizes against ${final[2] - final[0]}", sizes.all { abs(it - (final[2] - final[0])) <= 1 })
+    }
+
+    @Test
+    fun theFadeThroughNeverShowsBothScreensAtOnce() {
+        val both = run(reduced = false).count { it.red != null && it.blue != null }
+        assertTrue("both screens show together in $both frames", both == 0)
+    }
+
+    @Test
+    fun underAFlightTheNewcomerLiesWholeAndTheLastGoesAtOnce() {
+        val step = 1000 / FPS
+        val after = run(reduced = false, still = true).drop((AT / step).toInt() + 2)
+        assertTrue("the screens still crossfade under a flight", after.all { it.red != null && it.blue == null })
     }
 }
 

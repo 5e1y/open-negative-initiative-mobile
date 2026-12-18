@@ -97,7 +97,7 @@ import fr.courtillon.onimobile.ui.ProvideFlight
 import fr.courtillon.onimobile.ui.back
 import fr.courtillon.onimobile.ui.commit
 import fr.courtillon.onimobile.ui.peek
-import fr.courtillon.onimobile.ui.exchange
+import fr.courtillon.onimobile.ui.stills
 import fr.courtillon.onimobile.ds.FlightLayer
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ui.PrepareStage
@@ -439,7 +439,7 @@ class MainActivity : ComponentActivity() {
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
                 // screen: the film stays while only the step's words change; under a picture in the air they only fade.
                 Over(roll) {
-                    Screens(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.exchange(roll) != null) { scene ->
+                    Screens(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll)) { scene ->
                         Box(Modifier.fillMaxSize()) {
                             val home = @Composable { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) }
                             when (scene) {

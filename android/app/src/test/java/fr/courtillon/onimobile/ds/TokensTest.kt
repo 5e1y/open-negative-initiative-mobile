@@ -53,7 +53,7 @@ class TokensTest {
      */
     private val unmovedMotion = setOf(
         "BarKey.kt", "BarKeyStyle.kt", "BaseLoupe.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
-        "Compare.kt", "CoverFlight.kt", "DS.kt", "Develop.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
+        "DS.kt", "Develop.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
         "ExportKey.kt", "Flight.kt", "Halo.kt", "Handoff.kt",
         "HomeScreen.kt", "Idle.kt", "Loupe.kt", "Odometer.kt", "OptionRail.kt", "Orient.kt", "PanelFolds.kt",
         "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
@@ -62,7 +62,7 @@ class TokensTest {
     )
     /** Screens still choosing a raw spring or tween: each one leaves this list when it moves to the verbs. */
     private val rawSpecs = setOf(
-        "BaseLoupe.kt", "Compare.kt", "CoverFlight.kt", "EditorScreen.kt", "Handoff.kt", "HomeScreen.kt", "Idle.kt",
+        "BaseLoupe.kt", "EditorScreen.kt", "Handoff.kt", "HomeScreen.kt", "Idle.kt",
         "Loupe.kt", "Orient.kt", "PanelFolds.kt", "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "Strip.kt", "Turning.kt",
     )
     private val unmovedGaps = setOf(
