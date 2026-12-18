@@ -23,8 +23,8 @@ class StripTest {
         // In a row a wide frame is longer, in a column shorter.
         assertEquals(108f, tileLength(72f, 1.5f, vertical = false), 0f)
         assertEquals(48f, tileLength(72f, 1.5f, vertical = true), 0f)
-        // The column beside a photo on its side: its tile and the strip's margin each side.
-        assertEquals(s.column + s.margin * 2, s.columnWidth)
+        // The column beside a photo on its side: its tile and its side each way.
+        assertEquals(s.columnTile + s.columnSide * 2, s.column)
     }
 
     @Test

@@ -1,26 +1,11 @@
 package fr.courtillon.onimobile.ui
 
-import android.animation.ValueAnimator
-import android.os.Build
 import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import fr.courtillon.onimobile.roll.work
-import fr.courtillon.onimobile.ds.workMark
-import fr.courtillon.onimobile.ds.Work
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -36,19 +21,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
@@ -58,8 +39,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,65 +50,52 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.times
+import androidx.compose.ui.unit.max
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Bound
-import fr.courtillon.onimobile.ds.Button
-import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.UnmeasuredStyle
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.runtime.SideEffect
+import fr.courtillon.onimobile.ds.Icon
+import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
-import fr.courtillon.onimobile.ds.Print
+import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.UnmeasuredStyle
+import fr.courtillon.onimobile.ds.Work
 import fr.courtillon.onimobile.ds.fadeEnds
+import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.work
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Roll
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
-
-/**
- * How a strip is laid: its tiles' side across the roll's run, in a row and in a column, and whether the edge print
- * runs under them.
- */
-internal data class StripLook(val cross: Dp, val print: Boolean, val column: Dp = cross) {
-    companion object {
-        /** Under the editor's photo, beside it on a phone on its side. */
-        val EDITOR = StripLook(DS.StripStyle.cross, print = true, column = DS.StripStyle.column)
-    }
-}
 
 /** A frame's shape as a tile shows it: held between an upright and a wide frame, a 3:2 where none is known. */
 internal fun tileAspect(aspect: Float?): Float =
@@ -231,26 +199,26 @@ private class Shapes(aspects: List<Float>) {
 }
 
 /**
- * The roll's photos in a row, or a column beside a photo on its side, sliding through the gate, a keycap pad fixed in its
- * middle: the roll rests with a frame there and opens it, a tap opens one at once, neither while the hand turns a dial.
+ * The roll as a contact sheet's row (direction §4.10), each frame over its number, the open one on a flat pad at the
+ * middle; a tick per frame crossed, the photo changed once the roll settles or on a tap.
  */
 @Composable
-internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook = StripLook.EDITOR) {
+internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifier) {
     val roll = m.roll ?: return
     val s = DS.StripStyle
-    // The ring is on the photo on show, measured or not.
     val open = m.unmeasured ?: m.photo?.index?.toInt()
     val opened by rememberUpdatedState(open)
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
-    val across = if (vertical) look.column else look.cross
-    val lay = remember(density, vertical, look) {
-        with(density) { Laying(vertical, across.roundToPx(), if (vertical && look.print) s.rim.roundToPx() + s.printLine.roundToPx() else 0) }
+    // The number line grows with the font, never under 16.
+    val line = max(s.numberLine, with(density) { DS.Type.caption.lineHeight.toDp() })
+    val across = if (vertical) s.columnTile else s.tile
+    val lay = remember(density, vertical, line) {
+        with(density) { Laying(vertical, across.roundToPx(), if (vertical) (s.under + line).roundToPx() else 0) }
     }
     val shapes = remember(roll) { Shapes(m.aspects.toList()) }
     // An item's offset from the list's start that rests its tile in the gate, each end padded for its own tile.
     val centred = { i: Int -> (lay.length(shapes[i]) - lay.length(shapes[0])) / 2 }
-    // The open photo is laid in the gate from the first frame, before any scroll can run.
     val list = rememberLazyListState(open ?: 0, open?.let(centred) ?: 0)
     val dragged by list.interactionSource.collectIsDraggedAsState()
     val openable by rememberUpdatedState({ i: Int -> roll.prepared.getOrElse(i) { false } && i != m.flat })
@@ -267,15 +235,16 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
     LaunchedEffect(list, haptics, lay) {
         snapshotFlow { gated }.drop(1).collect { if (moved.value && openable(it)) haptics.tick() }
     }
-    LaunchedEffect(list, m, hand, lay) {
+    // A frame only crossed is never asked for: the photo opens once the roll has rested on it.
+    LaunchedEffect(list, m, lay) {
         snapshotFlow { list.isScrollInProgress to gated }.collectLatest { (moving, at) ->
-            if (moving || !moved.value || hand.turning || at == opened || !openable(at)) return@collectLatest
+            if (moving) return@collectLatest
             m.want(at, seen(list.layoutInfo))
+            if (!moved.value || at == opened || !openable(at)) return@collectLatest
             delay(s.restMs)
-            if (!hand.turning) m.open(at)
+            m.open(at)
         }
     }
-    LaunchedEffect(list, m, lay) { snapshotFlow { gated to seen(list.layoutInfo) }.collect { (at, seen) -> m.want(at, seen) } }
     // A tile reshaped while the roll rests on the open frame leaves that frame in the gate.
     LaunchedEffect(shapes, list, lay) {
         shapes.follow({ m.aspects.toList() }, { i -> list.layoutInfo.visibleItemsInfo.any { it.index == i } }) {
@@ -283,36 +252,16 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
             if (at != null && gated == at && !list.isScrollInProgress) list.requestScrollToItem(at, centred(at))
         }
     }
-    // The pad thins while the roll moves under it.
-    val moving = list.isScrollInProgress
-    val pad by animateFloatAsState(if (moving) s.padMoving else 1f, tween(if (moving) DS.Motion.fadeOutMs else DS.Motion.fadeInMs), label = "pad")
-    val rested = animateFloatAsState(if (moving) 0f else 1f, tween(if (moving) DS.Motion.fadeOutMs else DS.Motion.fadeInMs.toInt()), label = "rested")
-    // Stepped back while a dial turns or Before shows; it comes back a moment after a turn, at once after Before.
-    val back = hand.turning || m.comparing
-    var stepped by remember { mutableStateOf(back) }
-    val turned = remember { booleanArrayOf(false) }
-    LaunchedEffect(back) {
-        if (back) turned[0] = turned[0] || hand.turning else if (turned[0]) delay(s.backHoldMs)
-        if (!back) turned[0] = false
-        stepped = back
-    }
-    val dim by animateFloatAsState(
-        if (stepped) s.back else 1f,
-        if (stepped) tween(s.backOutMs, easing = FastOutLinearInEasing) else tween(s.backInMs, easing = FastOutSlowInEasing),
-        label = "dim",
-    )
-    val shift by animateFloatAsState(if (stepped) 1f else 0f, DS.Spring.chrome, label = "shift")
     val count = frameCount(roll.photos.size, m.flat)
-    val adjusting = stringResource(R.string.strip_adjusting)
     val opens = stringResource(R.string.strip_open)
-    val pops = rewarded(m, list, open)
     val cell: @Composable (Int) -> Unit = { i ->
         val length = with(density) { lay.length(shapes[i]).toDp() }
         val rest = with(density) { lay.length(tileAspect(m.aspects.getOrNull(i))).toDp() }
         val number = frameNumber(i, m.flat)
-        // A photo its roll never measured stands grey over a hollow dot and opens as it is; the flat-field opens nothing.
+        // A photo its roll never measured stands grey with its dot and opens as it is; the flat-field opens nothing.
         val todo = !roll.prepared.getOrElse(i) { true } && i != m.flat
         val work = m.marks.getOrNull(i)?.work() ?: Work.NONE
+        val written = (m.export.running && m.export.marks.getOrNull(i) == ExportMark.WRITTEN) || work == Work.CURRENT
         val said = number?.let { described(stringResource(R.string.strip_frame, it, count), work) }
         val (wide, tall) = if (vertical) across to length else length to across
         val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else null
@@ -320,27 +269,23 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
             Tile(
                 m, i,
                 rest = if (vertical) across to rest else rest to across,
-                dim = { (if (i != m.flat) 1f else DS.State.disabled) * (if (abs(i - gated) > 1) s.beyond else 1f) },
                 todo,
                 { list.firstVisibleItemIndex },
-                // While an export runs its marks lie on the tile: waiting, traced as it is written, checked once written; after it
-                // the work mark on the print says what was exported.
-                Modifier.size(wide, tall).unmeasuredDot(vertical, dotShown(todo, i == open)).exportMark(i, m.export, ringed = false, running = m.export.running)
+                Modifier.size(wide, tall).cornerMark(todo && i != open, written)
                     .semantics {
                         if (said != null) contentDescription = said
                         markSaid?.let { stateDescription = it }
-                        if (back) stateDescription = adjusting
                     }
                     .clickable(enabled = i != open && i != m.flat, onClickLabel = opens) {
-                        // A locked strip hears the tap and does nothing with it.
-                        if (hand.turning || m.comparing) return@clickable
                         moved.value = false
                         m.open(i)
                     },
             )
-            // The work mark on the print's line, at its right: never over the photo.
-            if (look.print) Box(Modifier.padding(top = s.rim).size(wide, s.printLine).workMark(work) { pops[i]?.value ?: 1f }) {
-                if (number != null) EdgeNumber(stringResource(R.string.strip_count, number, count), i == gated, rested)
+            Box(Modifier.padding(top = s.under).width(wide).heightIn(min = line), contentAlignment = Alignment.Center) {
+                if (number != null) {
+                    val here = i == gated
+                    Label(number.toString(), role = TextRole.CAPTION, tone = if (here) Tone.INK else Tone.INK2, emphasis = here)
+                }
             }
         }
     }
@@ -353,36 +298,26 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
     }
     val behind by animateFloatAsState(if (more.first) 1f else 0f, tween(DS.Motion.fadeInMs), label = "behind")
     val ahead by animateFloatAsState(if (more.second) 1f else 0f, tween(DS.Motion.fadeInMs), label = "ahead")
-    // The air over the tiles, room for the pad's rim where no print runs, and what lies under them.
-    val top = if (look.print) s.air else s.rim
-    val foot = if (look.print) s.rim + s.printLine else s.rim
-    // Upright, a band under the photo with air under it; on its side, a column its tile wide, kept off the cutout's side.
-    val band = if (vertical) Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
-        .width(if (look == StripLook.EDITOR) s.columnWidth else across + 2 * s.margin)
-    else Modifier.fillMaxWidth().padding(bottom = s.margin).height(top + across + foot)
-    val away = Modifier.graphicsLayer {
-        alpha = dim
-        val by = shift * s.backShift.toPx()
-        if (vertical) translationX = by else translationY = by
-    }
+    val top = if (vertical) s.columnSide else s.top
+    val band = if (vertical) modifier.fillMaxHeight().width(s.column)
+    else modifier.fillMaxWidth().height(s.top + s.tile + s.under + line + s.foot)
     // The gate's pad, drawn once behind the roll: it never moves, and takes the length of the tile sliding through it.
     val gate = Modifier.drawBehind {
         val info = list.layoutInfo
         val items = info.visibleItemsInfo
         val span = gateSpan(items.map { lay.past(it, info) }, items.map { lay.tile(it).toFloat() }) ?: return@drawBehind
-        // Whole pixels, as the list lays its tiles: the rim is then as wide on every side.
         val rim = s.rim.roundToPx()
         val along = span + 2 * rim
         val wide = lay.across + 2f * rim
-        val lead = (if (vertical) size.height else size.width) / 2f - along / 2f
+        val viewport = if (vertical) size.height else size.width
+        val lead = viewport / 2f - along / 2f
         val side = (if (vertical) ((size.width - lay.across) / 2f).roundToInt() else top.roundToPx()) - rim.toFloat()
         val at = if (vertical) Offset(side, lead) else Offset(lead, side)
         val box = if (vertical) Size(wide, along) else Size(along, wide)
-        drawRoundRect(s.padFace, at, box, CornerRadius(s.padRadius.toPx()), alpha = pad)
+        drawRoundRect(s.padFace, at, box, CornerRadius(s.padRadius.toPx()))
     }
-    BoxWithConstraints(band.then(away).then(gate)) {
+    BoxWithConstraints(band.then(gate)) {
         val viewport = if (vertical) constraints.maxHeight else constraints.maxWidth
-        val breadth = constraints.maxWidth
         // Half the viewport less half its own tile at each end: the first frame and the last can rest in the gate too.
         val ends by remember(shapes, lay, roll) { derivedStateOf { lay.length(shapes[0]) to lay.length(shapes[roll.photos.lastIndex]) } }
         val lead = with(density) { ((viewport - ends.first) / 2).coerceAtLeast(0).toDp() }
@@ -394,10 +329,9 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
                 Modifier.fillMaxSize(),
                 state = list,
                 contentPadding = PaddingValues(top = lead, bottom = trail),
-                verticalArrangement = Arrangement.spacedBy(s.gap),
+                verticalArrangement = Arrangement.spacedBy(s.columnGap),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 flingBehavior = fling,
-                userScrollEnabled = !hand.turning,
             ) { items(roll.photos.size) { cell(it) } }
             else LazyRow(
                 Modifier.fillMaxSize(),
@@ -405,28 +339,7 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
                 contentPadding = PaddingValues(start = lead, top = top, end = trail),
                 horizontalArrangement = Arrangement.spacedBy(s.gap),
                 flingBehavior = fling,
-                userScrollEnabled = !hand.turning,
             ) { items(roll.photos.size) { cell(it) } }
-            if (look.print) {
-                val (rim, line, gap) = with(density) { Triple(s.rim.roundToPx(), s.printLine.roundToPx(), s.gap.roundToPx()) }
-                val row = with(density) { top.roundToPx() } + lay.across + rim
-                // The film's leader before the first frame and its tail past the last, on the print's own line.
-                val stock = roll.stockName ?: stringResource(if (roll.film == Film.MONOCHROME) R.string.strip_bw else R.string.strip_colour)
-                Print(stringResource(R.string.strip_leader, stock, count), Modifier.printedAt { own ->
-                    val info = list.layoutInfo
-                    val first = info.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 } ?: return@printedAt null
-                    val start = lay.start(first, info)
-                    if (vertical) IntOffset((breadth - own.width) / 2, start - rim - line + (line - own.height) / 2)
-                    else IntOffset(min(start - (info.beforeContentPadding + own.width) / 2, start - gap - own.width), row + (line - own.height) / 2)
-                }, ink = s.printFaint)
-                Print(stringResource(R.string.strip_end), Modifier.printedAt { own ->
-                    val info = list.layoutInfo
-                    val last = info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 } ?: return@printedAt null
-                    val end = lay.start(last, info) + last.size
-                    if (vertical) IntOffset((breadth - own.width) / 2, end + gap + (line - own.height) / 2)
-                    else IntOffset(max(end + (info.afterContentPadding - own.width) / 2, end + gap), row + (line - own.height) / 2)
-                }, ink = s.printFaint)
-            }
         }
     }
 }
@@ -435,41 +348,40 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
 private fun seen(info: LazyListLayoutInfo): IntRange =
     info.visibleItemsInfo.let { if (it.isEmpty()) IntRange.EMPTY else it.first().index..it.last().index }
 
-/** A word of the edge print laid where `at` says for its own size, in its parent's pixels; nowhere while it says none. */
-private fun Modifier.printedAt(at: (IntSize) -> IntOffset?): Modifier = layout { measurable, _ ->
-    val word = measurable.measure(Constraints())
-    layout(0, 0) { at(IntSize(word.width, word.height))?.let { word.place(it) } }
-}
-
 /**
- * A frame's number under its tile; in the gate, the roll's count after it, `whole` reading "12 / 36": the count comes
- * as the roll rests, the pair then centred under the tile, and goes as it moves.
+ * A tile's state in its top-right corner, 4 inside (direction §4.10): a 6 dp `ink2` dot ringed in ground while its
+ * photo is to measure, a 12 dp check once its file is written. Never in the number line, never a stroke round it.
  */
-@Composable
-private fun EdgeNumber(whole: String, gated: Boolean, rested: State<Float>) {
-    val split = whole.indexOfFirst { !it.isDigit() }.let { if (it < 0) whole.length else it }
-    Layout({
-        Print(whole.substring(0, split))
-        if (gated) Print(whole.substring(split), Modifier.graphicsLayer { alpha = rested.value }, ink = DS.StripStyle.printFaint)
-    }, Modifier.fillMaxSize()) { words, constraints ->
-        val laid = words.map { it.measure(Constraints()) }
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            val (number, of) = laid[0] to laid.getOrNull(1)
-            val x = (constraints.maxWidth - number.width - (of?.width ?: 0) * rested.value) / 2f
-            val y = (constraints.maxHeight - number.height) / 2
-            number.place(x.roundToInt(), y)
-            of?.place(x.roundToInt() + number.width, y)
-        }
+private fun Modifier.cornerMark(todo: Boolean, written: Boolean): Modifier = if (!todo && !written) this else drawWithContent {
+    drawContent()
+    val s = DS.StripStyle
+    val inset = s.markInset.toPx()
+    if (written) {
+        val r = s.check.toPx() / 2
+        val c = Offset(size.width - inset - r, inset + r)
+        drawCircle(DS.Colour.ground, r, c)
+        drawPath(checkIn(c, r), DS.Colour.ink, style = Stroke(s.checkStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    } else {
+        val r = s.dot.toPx() / 2
+        val c = Offset(size.width - inset - r, inset + r)
+        drawCircle(DS.Colour.ground, r + s.dotRing.toPx(), c)
+        drawCircle(DS.Colour.ink2, r, c)
     }
 }
 
+/** A check inside the disc of radius `r` about `c`. */
+private fun DrawScope.checkIn(c: Offset, r: Float): Path = Path().apply {
+    moveTo(c.x - r * 0.45f, c.y + r * 0.02f)
+    lineTo(c.x - r * 0.12f, c.y + r * 0.35f)
+    lineTo(c.x + r * 0.45f, c.y - r * 0.3f)
+}
+
 /**
- * Photo `i`'s tile: its picture cut to the tile's shape, coming up once from a skeleton that breathes while it is
- * drawn, grey while it is `todo`. `rest` is the box it glides to; a picture its photo has turned past is turned with it
- * until the new one lands, and the roll's turn turns it in a wave from the `first` tile in view.
+ * Photo `i`'s tile: its picture at the tile's shape, up from a still skeleton, grey while `todo`; turned with its photo
+ * until the new picture lands, and in a wave from the `first` tile in view as the roll turns.
  */
 @Composable
-private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, dim: () -> Float, todo: Boolean, first: () -> Int, modifier: Modifier) {
+private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first: () -> Int, modifier: Modifier) {
     val s = DS.StripStyle
     val picture = m.tiles[i]
     // A photo still to measure is grey and faded, and so is its picture once measured, until its own tile lands over it.
@@ -481,13 +393,12 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, dim: () -> Float, tod
         // Shown once: scrolled away and back, it is there at once.
         m.revealed += i
         delay(((m.shownAt[i] ?: 0L) - SystemClock.uptimeMillis()).coerceAtLeast(0L))
-        develop.animateTo(1f, tween(s.developMs, easing = FastOutSlowInEasing))
+        develop.animateTo(1f, tween(s.developMs, easing = LinearOutSlowInEasing))
     }
     val lag = m.lagging[i] ?: 0
     Box(
         modifier
             .graphicsLayer {
-                alpha = dim()
                 shape = corners
                 clip = true
             }
@@ -497,11 +408,7 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, dim: () -> Float, tod
         if (picture != null) Turning(m, i, picture, first) {
             Crossfade(
                 picture,
-                Modifier.fillMaxSize().graphicsLayer {
-                    alpha = develop.value
-                    val soft = s.developBlur.toPx() * (1f - develop.value)
-                    renderEffect = if (soft > 0.5f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(soft, soft) else null
-                },
+                Modifier.fillMaxSize().graphicsLayer { alpha = develop.value },
                 tween(s.handoverMs, easing = LinearOutSlowInEasing),
                 label = "tile",
             ) { shown ->
@@ -525,14 +432,11 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, dim: () -> Float, tod
                     )
                 }
             }
-        } else if (i in m.failed) Print(FAILED)
+        } else if (i in m.failed) Icon(Icons.warning, Modifier.size(DS.Touch.chevron), DS.Colour.ink2)
     }
 }
 
 private val corners = RoundedCornerShape(DS.StripStyle.radius)
-
-/** A tile that could not be drawn says so by this mark alone. */
-private const val FAILED = "!"
 
 /** The strip's fling: the roll runs on as it was thrown, then rests with a frame that opens in the gate. */
 @Composable
@@ -618,29 +522,3 @@ private fun described(name: String, work: Work): String = when (work) {
     Work.STALE -> stringResource(R.string.tile_stale, name)
 }
 
-/**
- * The marks an export just wrote, popping in from the open tile outwards, one after another; a tile out of view
- * just shows its new mark. The reward is taken once, so a strip laid again never plays it twice.
- */
-@Composable
-private fun rewarded(m: RollModel, list: LazyListState, open: Int?): Map<Int, Animatable<Float, AnimationVector1D>> {
-    val pops = remember { mutableStateMapOf<Int, Animatable<Float, AnimationVector1D>>() }
-    val scope = rememberCoroutineScope()
-    val s = DS.StripStyle
-    LaunchedEffect(m.reward) {
-        val r = m.reward ?: return@LaunchedEffect
-        m.reward = null
-        val seen = list.layoutInfo.visibleItemsInfo.map { it.index }.toSet()
-        val order = r.photos.filter { it in seen }.sortedBy { abs(it - (open ?: it)) }
-        val springs = order.associateWith { Animatable(s.markFrom) }
-        pops.putAll(springs)
-        order.forEachIndexed { k, i ->
-            scope.launch {
-                delay(k * s.markStaggerMs)
-                springs.getValue(i).animateTo(1f, spring(s.markDamping, s.markStiffness))
-                pops.remove(i)
-            }
-        }
-    }
-    return pops
-}
