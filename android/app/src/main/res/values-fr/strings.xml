@@ -310,6 +310,8 @@
     <string name="details_action">Détails</string>
     <string name="trouble_read_only_title">Ce rouleau s’ouvre en lecture seule</string>
     <string name="trouble_read_only_kept">Le téléphone ne peut pas écrire dans son dossier\u202F: vos retouches ne seront pas gardées.</string>
+    <string name="trouble_read_only_exports">Les exports vont toujours dans Pictures/ONI.</string>
+    <string name="allow_access">Autoriser l’accès</string>
     <string name="notice_closed_memory">Le téléphone a fermé ONI pour libérer de la mémoire.</string>
     <string name="notice_closed_crash">ONI s’est fermé de façon inattendue.</string>
     <string name="sheet_handle">Poignée du panneau</string>

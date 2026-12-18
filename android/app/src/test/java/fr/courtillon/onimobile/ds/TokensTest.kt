@@ -54,11 +54,16 @@ class TokensTest {
     private val unmovedMotion = setOf(
         "BarKey.kt", "BarKeyStyle.kt", "BaseLoupe.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
         "Compare.kt", "CoverFlight.kt", "DS.kt", "Develop.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
-        "ExportKey.kt", "FlatTeach.kt", "Flight.kt", "Glimpse.kt", "Halo.kt", "Handoff.kt",
+        "ExportKey.kt", "Flight.kt", "Halo.kt", "Handoff.kt",
         "HomeScreen.kt", "Idle.kt", "Loupe.kt", "Odometer.kt", "OptionRail.kt", "Orient.kt", "PanelFolds.kt",
         "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
-        "Rolling.kt", "Sheet.kt", "Slider.kt", "Strip.kt", "Surfacing.kt", "Switch.kt", "Tags.kt",
-        "Turning.kt", "Unmeasured.kt", "Weight.kt",
+        "Rolling.kt", "Sheet.kt", "Slider.kt", "Strip.kt", "Surfacing.kt", "Switch.kt",
+        "Turning.kt", "Weight.kt",
+    )
+    /** Screens still choosing a raw spring or tween: each one leaves this list when it moves to the verbs. */
+    private val rawSpecs = setOf(
+        "BaseLoupe.kt", "Compare.kt", "CoverFlight.kt", "EditorScreen.kt", "Handoff.kt", "HomeScreen.kt", "Idle.kt",
+        "Loupe.kt", "Orient.kt", "PanelFolds.kt", "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "Strip.kt", "Turning.kt",
     )
     private val unmovedGaps = setOf(
         "Dock.kt", "EditorScreen.kt", "Ending.kt", "Export.kt", "FlatTeach.kt", "HomeScreen.kt", "Idle.kt",
@@ -204,5 +209,20 @@ class TokensTest {
         assertTrue(motion.containsMatchIn("animate(at, to, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))"))
         assertTrue(motion.containsMatchIn("import androidx.compose.animation.AnimatedVisibility"))
         assertTrue(motion.containsMatchIn("list.animateScrollToItem(max(0, open - 2))"))
+    }
+
+    /** A raw spring or tween in a screen: the screens' motion is the verbs', whatever else a screen is let off. */
+    private val rawSpec = Regex("""\b(spring|tween)\(""")
+
+    @Test
+    fun noScreenChoosesARawSpec() {
+        val ui = File("src/main/java/fr/courtillon/onimobile/ui")
+        val files = ui.walkTopDown().filter { it.extension == "kt" }.toList()
+        assertTrue(files.any { it.name == "Unmeasured.kt" })
+        val found = files.filter { it.name !in rawSpecs }.flatMap { file ->
+            file.readLines().mapIndexedNotNull { i, line -> if (rawSpec.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
+        }
+        assertEquals(emptyList<String>(), found)
+        assertTrue(rawSpec.containsMatchIn("enter = slideInVertically(spring(0.8f, 400f))") && !rawSpec.containsMatchIn("springy("))
     }
 }

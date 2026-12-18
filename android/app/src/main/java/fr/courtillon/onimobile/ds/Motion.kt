@@ -797,10 +797,8 @@ suspend fun reveal(each: (Float) -> Unit) {
 fun animateReveal(target: androidx.compose.ui.geometry.Size): State<androidx.compose.ui.geometry.Size> =
     androidx.compose.animation.core.animateSizeAsState(target, CHROME.spec(androidx.compose.ui.geometry.Size.VisibilityThreshold), label = "reveal")
 
-/** A share handed over on ARRIVAL: the next picture fading in over the last. */
-suspend fun Share.handTo(target: Float) {
-    animateTo(target, ARRIVAL.spec())
-}
+/** A share handed over on ARRIVAL: the next picture fading in over the last; the crossfade alone when `reduced`. */
+suspend fun Share.handTo(target: Float, reduced: Boolean = false) = fadeTo(target, ARRIVAL, reduced)
 
 /** Whether the system's animations are off where this is composed: motion gives way to plain fades. */
 @Composable

@@ -91,7 +91,7 @@ internal fun ReadOnlyPill(m: RollModel, modifier: Modifier = Modifier, bare: Boo
                     scaleY = scale.value
                 },
                 help = words,
-            ) { m.readOnly?.let { m.raise(Trouble(Trouble.Kind.READ_ONLY, it, fault = false)) } }
+            ) { m.readOnly?.let { m.raise(Trouble(Trouble.Kind.READ_ONLY, it, fault = false, recover = m.folder?.let { f -> m.chooseAgain?.let { c -> { c(f) } } })) } }
         }
     }
 }

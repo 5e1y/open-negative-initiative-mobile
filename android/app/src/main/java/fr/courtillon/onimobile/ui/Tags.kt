@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -20,8 +18,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.toSize
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Tag
+import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.TagSeat
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Bounds
@@ -79,8 +77,8 @@ internal fun Tags(m: RollModel, modifier: Modifier = Modifier, origin: () -> Off
 /** One tag in its corner: it comes by a fade and goes by a shorter one. */
 @Composable
 private fun Pinned(text: String, shown: Boolean, corner: Corner, seat: (Corner, Size) -> Offset) {
-    val fade = animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "tag")
-    val there by remember { derivedStateOf { fade.value > 0f } }
+    val opacity = fade(shown)
+    val there by remember { derivedStateOf { opacity.value > 0f } }
     if (!shown && !there) return
     Tag(
         text,
@@ -89,7 +87,7 @@ private fun Pinned(text: String, shown: Boolean, corner: Corner, seat: (Corner, 
             val at = seat(corner, size)
             translationX = at.x.roundToInt().toFloat()
             translationY = at.y.roundToInt().toFloat()
-            alpha = fade.value
+            alpha = opacity.value
         },
     )
 }

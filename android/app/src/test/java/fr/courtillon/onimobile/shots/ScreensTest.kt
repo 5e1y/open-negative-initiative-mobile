@@ -629,6 +629,9 @@ class ScreensTest {
     fun troubleReadOnly() = troubleReadOnly(paparazzi, m, "trouble_read_only")
 
     @Test
+    fun troubleReadOnlyRefused() = troubleReadOnly(paparazzi, m, "trouble_read_only_refused", "Permission denied (os error 13)")
+
+    @Test
     fun noticeEditor() = noticeEditor(paparazzi, m, "notice_editor")
 
     @Test
@@ -718,8 +721,9 @@ private fun troubleExportDetails(paparazzi: Paparazzi, m: RollModel, name: Strin
 }
 
 /** A roll its folder will not let ONI write, on its first open: no fault, so no log to share, Got it neutral. */
-private fun troubleReadOnly(paparazzi: Paparazzi, m: RollModel, name: String) {
-    m.raise(Trouble(Trouble.Kind.READ_ONLY, "Read-only file system (os error 30)", fault = false))
+/** A roll opened read-only: another folder offered for a read-only disk, the access settings for a refusal. */
+private fun troubleReadOnly(paparazzi: Paparazzi, m: RollModel, name: String, reason: String = "Read-only file system (os error 30)") {
+    m.raise(Trouble(Trouble.Kind.READ_ONLY, reason, fault = false, recover = {}))
     paparazzi.snapshot(name) { Screen { Over(m) { EditorScreen(m) } } }
 }
 

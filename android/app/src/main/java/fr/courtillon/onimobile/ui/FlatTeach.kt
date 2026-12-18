@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.FlatDiagramStyle
 import fr.courtillon.onimobile.ds.Note
+import fr.courtillon.onimobile.ds.animateArrival
 import fr.courtillon.onimobile.roll.RollModel
 import kotlin.math.hypot
 import kotlin.math.min
@@ -39,7 +37,7 @@ import kotlin.math.round
 fun FlatDiagram(none: Boolean, modifier: Modifier = Modifier) {
     val st = FlatDiagramStyle
     // The first frame stands on its target: only a change of the choice hands over.
-    val uneven by animateFloatAsState(if (none) 1f else 0f, tween(st.handoverMs, easing = LinearOutSlowInEasing), label = "flat")
+    val uneven by animateArrival(if (none) 1f else 0f)
     val said = stringResource(if (none) R.string.flat_diagram_none else R.string.flat_diagram)
     Canvas(modifier.size(st.width, st.height).semantics { contentDescription = said; role = Role.Image }) {
         val scale = min(size.width / st.width.toPx(), size.height / st.height.toPx())
