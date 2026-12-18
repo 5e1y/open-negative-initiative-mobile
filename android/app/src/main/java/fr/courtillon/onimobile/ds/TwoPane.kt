@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -30,9 +31,12 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** The right column's width on a screen `width` wide: its share of the width, held between its least and its most. */
-fun paneColumn(width: Dp): Dp =
-    (width.value * DS.PaneStyle.columnFraction).roundToInt().dp.coerceIn(DS.PaneStyle.columnMin, DS.PaneStyle.columnMax)
+/** The right column's width on a screen `width` wide: its share, held between its least and its most; larger at large text. */
+fun paneColumn(width: Dp, fontScale: Float = 1f): Dp {
+    val large = fontScale >= DS.PaneStyle.largeScale
+    val share = if (large) DS.PaneStyle.largeFraction else DS.PaneStyle.columnFraction
+    return (width.value * share).roundToInt().dp.coerceIn(DS.PaneStyle.columnMin, if (large) DS.PaneStyle.largeMax else DS.PaneStyle.columnMax)
+}
 
 /**
  * Where a frame `frameW` by `frameH` lies in a pane: as large as its shape allows with `reach` kept clear round it and
@@ -59,7 +63,7 @@ fun centred(pane: Size, size: Size, band: Float): Rect = Rect(
 @Composable
 fun TwoPane(film: @Composable () -> Unit, column: @Composable () -> Unit, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val side = paneColumn(maxWidth)
+        val side = paneColumn(maxWidth, LocalDensity.current.fontScale)
         Box(Modifier.fillMaxHeight().width(maxWidth - side - DS.PaneStyle.gap)) { film() }
         Box(Modifier.fillMaxHeight().width(side).align(Alignment.TopEnd)) { column() }
     }

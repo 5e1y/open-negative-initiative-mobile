@@ -34,8 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -248,10 +246,10 @@ private fun FlatRow(m: RollModel, noted: Boolean, open: () -> Unit) {
     val thumb: (@Composable () -> Unit)? = if (flat == null) null else {
         {
             val shape = RoundedCornerShape(DS.Corner.tile)
-            val k = DS.PrepareStyle.thumbTone
-            val dim = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(k, k, k, 1f) }) }
-            Box(Modifier.size(DS.PrepareStyle.thumb).clip(shape).background(DS.Colour.surface).border(DS.Stroke.hairline, DS.Colour.lit, shape)) {
-                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = dim)
+            // The frame as read, undimmed: a flat-field is an evenly lit frame, so it shows as one, hairline-edged.
+            Box(Modifier.size(DS.PrepareStyle.thumb).clip(shape).background(DS.Colour.surface)) {
+                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().border(DS.Stroke.hairline, DS.Colour.lit, shape))
             }
         }
     }
@@ -317,10 +315,9 @@ private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHaptics.current
     var picked by remember { mutableStateOf<String?>(null) }
-    val type = stringResource(if (m.film == Film.MONOCHROME) R.string.film_bw_full else R.string.film_colour_full)
-    Sheet(open, stringResource(R.string.stock), close, trailing = {
-        Label(type, role = TextRole.CAPTION, tone = Tone.INK2)
-    }) {
+    // The type folded into the title, so nothing stands unexplained beside the close key.
+    val type = stringResource(if (m.film == Film.MONOCHROME) R.string.film_bw_short else R.string.film_colour_short)
+    Sheet(open, stringResource(R.string.stock) + stringResource(R.string.dot_between) + type, close) {
         for (brand in m.brands) {
             Label(
                 brand.name,

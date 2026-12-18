@@ -20,12 +20,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.LineBreak
 import fr.courtillon.onimobile.R
 
 /**
  * A full-screen step's head (direction §3.4): a 56 bar with Back's disc on the gutter and `end` at the bar's end, then
- * the title as a Headline and its one grey line 4 under it, both wrapping, the line's breaks balanced. `wide` (a phone
+ * the title as a Headline and its one grey line 4 under it, both wrapping at the column's full measure. `wide` (a phone
  * on its side) keeps the height: Back in its own gutter, the title beside it on the column's content edge
  * (`StepHeadStyle.besideBack` in from the gutter). Without `back`, no bar: the title alone, 24 under the top.
  */
@@ -35,7 +34,7 @@ fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifie
     val words = @Composable { m: Modifier ->
         Column(m) {
             Label(title, role = TextRole.HEADLINE, wrap = true)
-            BasicText(line, Modifier.padding(top = DS.Rhythm.under), style = textStyle(TextRole.BODY, Tone.INK2).copy(lineBreak = LineBreak.Heading))
+            BasicText(line, Modifier.padding(top = DS.Rhythm.under), style = textStyle(TextRole.BODY, Tone.INK2))
         }
     }
     if (wide || back == null) {
@@ -52,7 +51,7 @@ fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifie
             Box(Modifier.weight(1f))
             end()
         }
-        words(Modifier.padding(horizontal = DS.Rhythm.gutter))
+        words(Modifier.padding(horizontal = DS.Rhythm.gutter).padding(top = s.underBar))
     }
 }
 

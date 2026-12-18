@@ -212,7 +212,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
                 else -> stringResource(R.string.prep_progress, done, total)
             },
             fraction,
-            if (finale != null) took(finale) else time?.text,
+            // The run's duration only beside Ready, never beside Finishing.
+            if (finale != null) took(finale).takeIf { lit() } else time?.text,
             stringResource(R.string.prep_count, done, total),
             modifier.gutters(),
         )
@@ -235,7 +236,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
                 stringResource(if (finale == null && !finishing) R.string.stop else R.string.finale_open),
                 Modifier.fillMaxWidth(),
                 wide = true,
-                kind = if (lit()) ButtonKind.ACCENT else ButtonKind.NEUTRAL,
+                // Blue as soon as it opens the roll; grey only while it cannot.
+                kind = if (finale != null) ButtonKind.ACCENT else ButtonKind.NEUTRAL,
                 enabled = finale != null || !finishing,
             ) { if (m.finale != null) skipToEnd() else if (!finishing) stopping = true }
         }
@@ -252,7 +254,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
                     head(false)
                     progress(Modifier.padding(top = PreparingStyle.progressTop))
                     leave()
-                    ContainedStrip(m, photos, latest, finish, Modifier.padding(top = PreparingStyle.stripTop))
+                    // At large text the strip goes first, leaving the column its words and Stop.
+                    if (LocalDensity.current.fontScale < DS.PaneStyle.largeScale) ContainedStrip(m, photos, latest, finish, Modifier.padding(top = PreparingStyle.stripTop))
                 }
             },
         ) else Column(Modifier.fillMaxSize()) {
@@ -260,6 +263,14 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             // The photo fills the band between head and status; the leave line right under the progress.
             Column(Modifier.weight(1f).fillMaxWidth()) {
                 hero(Modifier.weight(1f).fillMaxWidth())
+                // While measuring, why the frames still look like negatives.
+                Label(
+                    stringResource(R.string.prep_measuring_note),
+                    Modifier.fillMaxWidth().gutters().padding(top = PreparingStyle.noteTop).graphicsLayer { alpha = if (finale == null) 1f else 0f },
+                    role = TextRole.CAPTION,
+                    tone = Tone.INK2,
+                    wrap = true,
+                )
                 progress(Modifier.padding(top = PreparingStyle.progressTop))
                 leave()
                 Strip(m, photos, latest, finish, modifier = Modifier.fillMaxWidth().padding(top = PreparingStyle.stripTop))

@@ -347,7 +347,10 @@ private fun FrameStage(frame: ImageBitmap?, glimpse: ImageBitmap?, grey: Boolean
     val reduced = LocalMotion.current.reduced
     // A black-and-white film is felt at once: the frame loses its colour, and finds it again, the same in both steps.
     val saturation by animateArrival(if (grey) 0f else 1f)
-    val tint = if (saturation >= 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
+    // One filter per step of the arrival, built once: none at full colour, the grey one kept.
+    val tints = remember { HashMap<Int, ColorFilter>() }
+    val step = (saturation * TINT_STEPS).roundToInt()
+    val tint = if (step >= TINT_STEPS) null else tints.getOrPut(step) { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(step.toFloat() / TINT_STEPS) }) }
     var shown by remember { mutableStateOf(frame) }
     var leaving by remember { mutableStateOf<ImageBitmap?>(null) }
     val arriving = remember { motionShare(1f) }
@@ -431,3 +434,6 @@ internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
         ) { if (ready) m.prepare() }
     }
 }
+
+/** The arrival's tint in this many steps, each filter built once. */
+private const val TINT_STEPS = 24

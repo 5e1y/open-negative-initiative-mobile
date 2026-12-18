@@ -15,6 +15,7 @@ class TwoPaneTest {
         assertEquals(320.dp, paneColumn(640.dp))
         assertEquals(380.dp, paneColumn(950.dp))
         assertEquals(380.dp, paneColumn(1280.dp))
+        assertEquals(457.dp, paneColumn(914.dp, 1.3f))
     }
 
     @Test

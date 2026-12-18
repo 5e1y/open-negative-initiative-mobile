@@ -40,7 +40,7 @@
     <string name="back_where">Back to rolls, %1$s, photo %2$d of %3$d</string>
     <string name="back_roll">Back to rolls, %1$s</string>
     <string name="window_title">Measuring window</string>
-    <string name="window_note">Take in the photo only, not the film’s edge.</string>
+    <string name="window_note">Frame the image only, not the film border.</string>
     <string name="prep_head">Preparing · %1$s · %2$s</string>
     <string name="film_colour">Colour</string>
     <string name="film_bw">B&amp;W</string>
@@ -527,4 +527,7 @@
     <string name="menu_scope_photo">This photo</string>
     <string name="menu_scope_roll">Whole roll</string>
     <string name="export_show_first">Fix the first</string>
+    <string name="film_colour_short">colour negative</string>
+    <string name="film_bw_short">black and white negative</string>
+    <string name="prep_measuring_note">Measuring the negatives · the positives come at the end</string>
 </resources>

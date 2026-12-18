@@ -526,4 +526,7 @@
     <string name="menu_scope_photo">Cette photo</string>
     <string name="menu_scope_roll">Tout le rouleau</string>
     <string name="export_show_first">Corriger la 1re</string>
+    <string name="film_colour_short">négatif couleur</string>
+    <string name="film_bw_short">négatif noir et blanc</string>
+    <string name="prep_measuring_note">Négatifs en cours de mesure\u00A0· les positifs viennent à la fin</string>
 </resources>
