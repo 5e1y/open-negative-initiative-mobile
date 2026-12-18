@@ -4,12 +4,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -21,6 +19,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,10 +48,10 @@ import kotlin.math.min
 
 /**
  * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of four glyph keys, Avant
- * (held), Undo, Redo and ⋯, then Export, a pill when `worded`, else a disc. Nothing in it has an "on" state.
+ * (held), Undo, Redo and ⋯, then Export, a pill when its word fits, else a disc. Nothing in it has an "on" state.
  */
 @Composable
-internal fun EditorBar(m: RollModel, worded: Boolean, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
     val e = DS.EditorStyle
     Row(
         modifier.fillMaxWidth().heightIn(min = e.bar).padding(horizontal = e.barSide),
@@ -59,21 +59,43 @@ internal fun EditorBar(m: RollModel, worded: Boolean, exporting: Boolean, menu: 
     ) {
         BackDisc(m)
         if (m.readOnly != null) ReadOnlyPill(m, bare = true)
-        Spacer(Modifier.weight(1f))
         val live = m.unmeasured == null
-        Row(
-            Modifier.heightIn(min = e.disc).veil(e.disc / 2).padding(horizontal = e.capsulePad),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AvantKey(m, enabled = live && m.live)
-            GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { m.undo() }
-            GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { m.redo() }
-            GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
+        val capsule = @Composable { tight: Boolean ->
+            Row(
+                Modifier.heightIn(min = e.disc).veil(e.disc / 2).padding(horizontal = e.capsulePad),
+                horizontalArrangement = Arrangement.spacedBy(if (tight) e.keyTight - DS.Touch.target else DS.Space.none),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AvantKey(m, enabled = live && m.live)
+                GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { m.undo() }
+                GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { m.redo() }
+                GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
+            }
         }
-        Spacer(Modifier.width(e.barGap - (DS.Touch.target - e.disc) / 2))
-        Box(Modifier.padding(end = e.faceInset)) { ExportPill(m, worded, exporting, enabled = live, export) }
+        val key = @Composable { worded: Boolean ->
+            Box(Modifier.padding(end = e.faceInset)) { ExportPill(m, worded, exporting, enabled = live, export) }
+        }
+        // Export is worded when the word fits whole beside the capsule, a disc otherwise; a narrow column tightens the keys.
+        SubcomposeLayout(Modifier.weight(1f)) { c ->
+            val free = Constraints()
+            val gap = (e.barGap - (DS.Touch.target - e.disc) / 2).roundToPx()
+            val disc = subcompose(BarSlot.DISC) { key(false) }.first().measure(free)
+            var keys = subcompose(BarSlot.KEYS) { capsule(false) }.first().measure(free)
+            if (keys.width + gap + disc.width > c.maxWidth) keys = subcompose(BarSlot.TIGHT) { capsule(true) }.first().measure(free)
+            val room = c.maxWidth - keys.width - gap
+            val pill = subcompose(BarSlot.WORD) { key(true) }.first().measure(free)
+            val export = if (pill.width <= room) pill else disc
+            val h = maxOf(keys.height, export.height, c.minHeight)
+            layout(c.maxWidth, h) {
+                val x = c.maxWidth - export.width
+                export.place(x, (h - export.height) / 2)
+                keys.place(x - gap - keys.width, (h - keys.height) / 2)
+            }
+        }
     }
 }
+
+private enum class BarSlot { DISC, KEYS, TIGHT, WORD }
 
 /** Back in a 44 dp `surface` disc with its lit hairline: Home, saying where the hand was. */
 @Composable

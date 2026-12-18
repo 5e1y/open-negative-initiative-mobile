@@ -1003,8 +1003,6 @@ object DS {
         val columnNarrow = 320.dp
         val narrowWindow = 640.dp
         val columnMost = 400.dp
-        /** From this width the editor takes its side-by-side layout in any orientation. */
-        val wideFrom = 600.dp
         /** Back's disc, the glyph capsule and the Export pill, 44 drawn in 48 targets, 8 apart. */
         val disc = Touch.bar
         val capsulePad = Space.xs
@@ -1019,9 +1017,8 @@ object DS {
         /** The menu's Pivoter and Miroir: two half keys a row tall, concentric in the card. */
         val halfKey = Touch.row
         val halfRadius = Corner.inner(Corner.card, Rhythm.rowInset)
-        /** The Export pill takes its word from this window width at font scale 1; a disc otherwise. */
-        val pillFrom = 400.dp
-        const val pillScale = 1.0f
+        /** In a narrow column the capsule's keys stand 40 apart, their 48 targets overlapping. */
+        val keyTight = 40.dp
         /** The open photo's tile is copied from the screen this long after its last edit. */
         const val retileMs = 600L
         /** No gap: a row laid against the next. */

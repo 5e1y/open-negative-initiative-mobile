@@ -143,7 +143,7 @@ internal fun EditorScreen(
     val entered = { id: String -> menuing = false; exporting = false; entering = id }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val e = DS.EditorStyle
-        val side = maxWidth > maxHeight || maxWidth >= e.wideFrom
+        val side = maxWidth > maxHeight
         val staged = remember { Staged() }
         // The engine's one surface under the whole editor: the bands tell it what of it the chrome covers.
         Box(Modifier.fillMaxSize().safeVertical().onGloballyPositioned { staged.box(it) }) {
@@ -169,8 +169,8 @@ internal fun EditorScreen(
         // Under a sheet, what lies behind it is hidden from TalkBack, so a swipe never leaves the sheet.
         val behind = if (exporting || entering != null || menuing) Modifier.clearAndSetSemantics {} else Modifier
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
-        val bar = @Composable { worded: Boolean ->
-            Box(faded) { EditorBar(m, worded, exporting || entering != null, { entering = null; exporting = false; menuing = !menuing }, exportTapped) }
+        val bar = @Composable {
+            Box(faded) { EditorBar(m, exporting || entering != null, { entering = null; exporting = false; menuing = !menuing }, exportTapped) }
         }
         // On its side a notice keeps to the column, off the photo; upright it lies at the screen's foot.
         val parameters = @Composable { modifier: Modifier ->
@@ -189,7 +189,7 @@ internal fun EditorScreen(
             val wide = (if (this@BoxWithConstraints.maxWidth < e.narrowWindow) e.columnNarrow else e.column) + locked
             Box(Modifier.width(min(wide, e.columnMost) + end).fillMaxHeight().padding(end = end)) {
                 Column(Modifier.fillMaxSize()) {
-                    bar(false)
+                    bar()
                     parameters(Modifier.weight(1f))
                 }
                 sheets(e.bar)
@@ -199,10 +199,8 @@ internal fun EditorScreen(
             val insets = WindowInsets.safeDrawing
             val tall = maxHeight - with(density) { (insets.getTop(density) + insets.getBottom(density)).toDp() }
             val stage = stageHeight(maxWidth, tall, majority(m.aspects))
-            // Export says its word where the bar has room for it: not beside a read-only roll's lock.
-            val worded = maxWidth >= e.pillFrom && density.fontScale <= e.pillScale && m.readOnly == null
             Column(Modifier.fillMaxSize().safeVertical()) {
-                bar(worded)
+                bar()
                 // Above the strip, so the base's loupe near the photo's foot is seen whole.
                 Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f).then(behind), staged)
                 Box(faded) { Strip(m, vertical = false) }
