@@ -96,7 +96,7 @@
     <string name="lesson_walk_said">Slide up or down to pick a setting</string>
     <string name="whisper_before">Hold the photo to compare it without your edits</string>
     <string name="whisper_full">Double-tap for 100%</string>
-    <string name="whisper_marks">!: unreadable · ◎: to measure</string>
+    <string name="whisper_marks">“!” unreadable · “◎” colours estimated</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Continue</string>
     <string name="roll_at">Photo %1$d of %2$d</string>
@@ -163,7 +163,7 @@
     <string name="tile_mark_todo">To measure</string>
     <string name="tile_mark_unread">Picture couldn’t be read</string>
     <string name="tile_why_todo">Photo %1$d, not measured yet: it opens as it is</string>
-    <string name="tile_why_unread">Photo %1$d, its picture couldn’t be read</string>
+    <string name="tile_why_unread">Photo %1$d unreadable</string>
     <string name="tile_mark_stale">Changed since export</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>

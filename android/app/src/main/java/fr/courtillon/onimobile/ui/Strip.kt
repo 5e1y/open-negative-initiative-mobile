@@ -106,6 +106,7 @@ import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.unless
 import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.ds.HoldCaption
+import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.work
 import fr.courtillon.onimobile.roll.Whisper
@@ -376,7 +377,6 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                     m, i,
                     rest = if (vertical) across to rest else rest to across,
                     todo,
-                    worn != TileMark.NONE,
                     { list.firstVisibleItemIndex },
                     Modifier.size(wide, tall).cornerMark(worn).indication(press, LocalIndication.current),
                 )
@@ -402,7 +402,10 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                             ) {
                                 // The open tile tapped again says why it wears its mark.
                                 if (i == open) {
-                                    if (worn.warns && said != null) m.tell(said)
+                                    val on = (i + 1..roll.photos.lastIndex).firstOrNull { it != m.flat }
+                                    if (worn == TileMark.UNREAD && said != null && on != null) {
+                                        m.tell(said, NoticeAction.Act(R.string.trouble_open_photo_next) { m.open(on) })
+                                    } else if (worn.warns && said != null) m.tell(said)
                                     return@combinedClickable
                                 }
                                 moved.value = false
@@ -447,7 +450,8 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
             lock.snapTo(target())
         }) { moved.value = false }
         val fling = gateFling(list, lay, openable)
-        Box(Modifier.fillMaxSize().fadeEnds(vertical, behind, ahead)) {
+        // Upright the fade takes the tiles only: the frame numbers under them stay legible.
+        Box(Modifier.fillMaxSize().fadeEnds(vertical, behind, ahead, across = if (vertical) null else top + s.tile)) {
             val counted = Modifier.fillMaxSize().semantics {
                 collectionInfo = if (vertical) CollectionInfo(count, 1) else CollectionInfo(1, count)
             }
@@ -521,7 +525,7 @@ private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark
     val inset = s.markInset.toPx()
     val r = s.markDisc.toPx() / 2
     val c = Offset(size.width - inset - r, inset + r)
-    drawCircle(s.markGlyph, r + s.markRim.toPx(), c)
+    drawCircle(s.markRimInk, r + s.markRim.toPx(), c)
     drawCircle(s.markFace, r, c)
     val line = Stroke(s.checkStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     when (mark) {
@@ -532,8 +536,8 @@ private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark
             drawCircle(s.markGlyph, r * s.targetDot, c)
         }
         else -> {
-            drawLine(s.markGlyph, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
-            drawCircle(s.markGlyph, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
+            drawLine(s.markUnread, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
+            drawCircle(s.markUnread, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
         }
     }
 }
@@ -550,7 +554,7 @@ private fun DrawScope.checkIn(c: Offset, r: Float): Path = Path().apply {
  * until the new picture lands, and in a wave from the `first` tile in view as the roll turns.
  */
 @Composable
-private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, badged: Boolean, first: () -> Int, modifier: Modifier) {
+private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first: () -> Int, modifier: Modifier) {
     val s = DS.StripStyle
     val picture = m.tiles[i]
     // A photo still to measure is grey and faded, and so is its picture once measured, until its own tile lands over it.
@@ -573,16 +577,11 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, badged
                 clip = true
             }
             .drawBehind {
-                // A frame not yet drawn: a quiet tone, its lit edge, a small frame mark at its middle.
+                // A frame not yet drawn: quiet film base and its lit edge, nothing that reads as a broken picture.
                 if (develop.value < 1f) {
                     drawRect(s.skeleton)
                     val w = s.skeletonEdgeWidth.toPx()
                     drawRect(s.skeletonEdge, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), style = Stroke(w))
-                    val mark = Size(s.skeletonMarkWide.toPx(), s.skeletonMarkWide.toPx() * 2 / 3)
-                    // Under a corner badge it sits clear below it, so a narrow tile shows both.
-                    val clear = if (badged) (s.markInset + s.markDisc + s.markRim + s.markInset).toPx() else 0f
-                    val top = max((size.height - mark.height) / 2, clear).coerceAtMost(size.height - mark.height)
-                    drawRect(s.skeletonMark, Offset((size.width - mark.width) / 2, top), mark, style = Stroke(w))
                 }
             },
         contentAlignment = Alignment.Center,
