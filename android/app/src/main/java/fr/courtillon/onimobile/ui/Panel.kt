@@ -29,6 +29,7 @@ import fr.courtillon.onimobile.ds.cardFill
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Keyset
 import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
@@ -37,7 +38,6 @@ import fr.courtillon.onimobile.ds.Slider
 import fr.courtillon.onimobile.ds.SliderFill
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.Switch
-import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.ds.Arranged
@@ -238,7 +238,7 @@ private fun Choice(m: RollModel, c: Control.Choice) {
     val label = if (c.retouched) stringResource(R.string.choice_retouched, c.label) else c.label
     if (c.options.size <= SEGMENTS) return Column(verticalArrangement = Arranged.lines) {
         Label(label, tone = if (c.idle) Tone.OFF else Tone.INK2, wrap = true)
-        Tabs(c.options.map { it.name }, chosen, enabled = !c.idle) { m.choose(c.id, c.options[it].key) }
+        Keyset(c.options.map { it.name }, chosen, enabled = !c.idle) { m.choose(c.id, c.options[it].key) }
     }
     var opened by rememberSaveable(c.id) { mutableStateOf(false) }
     Column {
@@ -252,7 +252,7 @@ private fun Choice(m: RollModel, c: Control.Choice) {
     }
 }
 
-/** A block's keys as segments, the one pressed lit; a lone key stays a key. `touched` before a press. */
+/** A block's keys as segments, or chips past four or when a name would be cut; a lone key stays a key. `touched` before a press. */
 @Composable
 private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier, touched: () -> Unit = {}) {
     if (keys.size == 1) {
@@ -262,7 +262,7 @@ private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier, t
             m.press(k.id)
         }
     }
-    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, modifier) {
+    Keyset(keys.map { it.label }, keys.indexOfFirst { it.pressed }, modifier) {
         touched()
         m.press(keys[it].id)
     }
