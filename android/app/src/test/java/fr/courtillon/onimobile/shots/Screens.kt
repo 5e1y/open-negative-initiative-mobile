@@ -39,6 +39,8 @@ import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Entry
 import uniffi.oni_mobile_ffi.Exported
+import uniffi.oni_mobile_ffi.ExportFailure
+import fr.courtillon.onimobile.roll.Ending
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Mark
@@ -305,15 +307,63 @@ fun done() = Dispatchers.resetMain()
 /** The export sheet's states. */
 fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING)
 
+/** The roll's photos an export of the whole roll asks, its flat-field left out. */
+val asked = frames.indices.toList().dropLast(1)
+
+/** The roll's exports folder, inside the roll's own, as the engine writes it. */
+fun exportsFolder() = File(rollFolders().first(), "exports").path
+
 fun exportedRoll() = Exported(
-    folder = "/storage/emulated/0/DCIM/2024-11 Portra 400/exports",
+    folder = exportsFolder(),
     files = frames.dropLast(1).map { it.replace(".CR3", ".jpg") },
-    photos = frames.dropLast(1).indices.map { it.toUInt() },
+    photos = asked.map { it.toUInt() },
     stopped = false,
     failure = null,
     seconds = listOf(38.2, 61.7, 12.4, 3.1),
     total = 74.9,
 )
+
+/** The whole roll developed. */
+fun doneRoll() = Ending.of(asked, true, exportedRoll())
+
+/** The open photo alone developed. */
+fun donePhoto() = Ending.of(listOf(3), true, exportedRoll().copy(files = listOf(frames[3].replace(".CR3", ".jpg")), photos = listOf(3u), seconds = listOf(1.9, 2.8, 0.6, 0.1), total = 3.4))
+
+/** The engine's words for a photo that could not be written: long enough to fold and scroll under Details. */
+const val FAULT = "Could not write IMG_0424.jpg into the exports folder: No space left on device (os error 28). " +
+    "The phone's storage filled while the file was compressed; 12 of the roll's photos were written before it and are kept. " +
+    "The encoder had reached the last band of the photo, 5 984 by 3 989 pixels at full definition, when the write was refused. " +
+    "Free some space on the phone, then resume the export: the files already written are not written again."
+
+/** The roll's export ended after its first `written` photos, stopped or failing on the next, its files kept under the build. */
+private fun ended(written: Int, failure: ExportFailure? = null): Exported {
+    val dir = File("build/shots-exports").apply { mkdirs() }
+    val files = frames.take(written).map { File(dir, it.replace(".CR3", ".jpg")).apply { if (!isFile) writeText("") }.absolutePath }
+    return exportedRoll().copy(files = files, photos = (0 until written).map { it.toUInt() }, stopped = failure == null, failure = failure)
+}
+
+/** An export of the roll stopped after its first `written` photos. */
+fun stoppedRoll(written: Int) = Ending.of(asked, true, ended(written))
+
+/** An export of the roll that wrote `written` photos, then could not write the next. */
+fun failedRoll(written: Int) = Ending.of(asked, true, ended(written, ExportFailure(written.toUInt(), writing = true, reason = FAULT)))
+
+/** A read-only roll's export: its folder refused before any photo. */
+fun readOnlyRoll() = Ending.of(
+    asked,
+    true,
+    exportedRoll().copy(files = emptyList(), photos = emptyList(), failure = ExportFailure(null, writing = true, reason = "Read-only file system (os error 30)"), total = 0.2),
+)
+
+/** The roll developed into Pictures/ONI, its own folder read-only. */
+fun elsewhereRoll() = doneRoll().copy(folder = "/storage/emulated/0/Pictures/ONI/2024-11 Portra 400")
+
+/** The roll developed but its 13th photo, which failed twice and was passed. */
+fun skippedRoll(): Ending {
+    val twice = failedRoll(12).let { it.then(ended(0, ExportFailure(12u, writing = true, reason = FAULT))) }
+    val rest = asked.drop(13)
+    return twice.copy(skipped = setOf(12)).then(exportedRoll().copy(files = rest.map { frames[it].replace(".CR3", ".jpg") }, photos = rest.map { it.toUInt() }))
+}
 
 /** 17 December 2026 at noon, in UTC: the day the shots' exports were written. */
 const val EXPORTED_AT = 1_797_508_800_000L
@@ -325,13 +375,6 @@ fun exportedMarks(stale: Set<Int> = emptySet(), unwritten: Set<Int> = emptySet()
         i in stale -> FrameMark(true, Mark.STALE, true)
         else -> FrameMark(false, Mark.CURRENT, true)
     }
-}
-
-/** An export of the roll stopped after its first `written` photos, their files kept under the build. */
-fun stoppedRoll(written: Int): Exported {
-    val dir = File("build/shots-exports").apply { mkdirs() }
-    val files = frames.take(written).map { File(dir, it.replace(".CR3", ".jpg")).apply { if (!isFile) writeText("") }.absolutePath }
-    return exportedRoll().copy(files = files, photos = (0 until written).map { it.toUInt() }, stopped = true)
 }
 
 /** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget. */

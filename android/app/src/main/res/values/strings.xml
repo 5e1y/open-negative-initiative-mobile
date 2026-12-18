@@ -138,10 +138,6 @@
     <string name="export_all_again">Re-export all (%1$d)</string>
     <string name="export_replaces">Replaces the existing files.</string>
     <string name="export_current">Every photo is exported as it stands.</string>
-    <plurals name="export_developed_stopped">
-        <item quantity="one">photo developed · stopped</item>
-        <item quantity="other">photos developed · stopped</item>
-    </plurals>
     <plurals name="export_resume">
         <item quantity="one">Resume the last photo</item>
         <item quantity="other">Resume the remaining %d</item>
@@ -173,4 +169,30 @@
     </plurals>
     <string name="stop_too_few">Too few photos yet</string>
     <string name="stop_discard">Discard and go back to the window</string>
+    <string name="ending_roll">Roll developed</string>
+    <string name="ending_photo">Photo developed</string>
+    <string name="ending_finished">Export finished</string>
+    <string name="ending_stopped">Export stopped</string>
+    <string name="ending_failed_photo">Photo %1$d couldn’t be written</string>
+    <string name="ending_failed_this">This photo couldn’t be written</string>
+    <string name="ending_failed_folder">The folder won’t take the files</string>
+    <string name="ending_read_only">The roll’s folder is read-only</string>
+    <plurals name="developed">
+        <item quantity="one">photo developed</item>
+        <item quantity="other">photos developed</item>
+    </plurals>
+    <plurals name="skipped">
+        <item quantity="one">%d skipped</item>
+        <item quantity="other">%d skipped</item>
+    </plurals>
+    <string name="ending_nothing">Nothing was written and nothing in the roll changed.</string>
+    <string name="elsewhere_note">The roll’s folder is read-only: the photos are in Pictures/ONI.</string>
+    <string name="skip_photo">Skip photo %1$d</string>
+    <string name="try_again">Try again</string>
+    <string name="export_differently">Export differently</string>
+    <string name="details">Details</string>
+    <string name="path_copied">Path copied</string>
+    <string name="files_gone">These files are no longer there.</string>
+    <string name="log_privacy">Only ONI’s log goes out: none of your photos or folder names.</string>
+    <string name="figure_of">\u00A0/\u00A0%1$d</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
 import kotlin.math.PI
@@ -474,10 +475,34 @@ object DS {
         const val markStaggerMs = 30L
     }
 
-    /** The export sheet: its count in the title face. */
+    /**
+     * The export sheet's ending: what is kept as a figure in the title face (smaller on its side or a narrow column), the
+     * folder's chip, the folded details, the keys at its foot, and the figure's count and fade.
+     */
     object ExportStyle {
-        val count = 56.sp
-        val countLine = 56.sp
+        val figure = 56.sp
+        val figureLine = 56.sp
+        val figureSide = 36.sp
+        val figureSideLine = 36.sp
+        /** Under this content width the figure takes its side size. */
+        val figureFits = 320.dp
+        val figureTracking = (-0.02).em
+        val chip = 32.dp
+        val chipRadius = 16.dp
+        val chipGlyph = 16.dp
+        val chipPadding = 12.dp
+        /** The head's close keycap, View's keycap beside Share, the gap over the foot. */
+        val close = 40.dp
+        val view = 112.dp
+        val gap = Space.s + Space.xs
+        val chevron = 12.dp
+        /** The log's privacy line under its key. */
+        val privacy = 11.sp
+        const val detailsLines = 6
+        const val detailsDamping = 1f
+        const val detailsStiffness = 500f
+        const val countMs = 500
+        const val fadeMs = 160
     }
 
     /** A Prepare stopped early is written from the frames it read once this many of them voted for the roll. */

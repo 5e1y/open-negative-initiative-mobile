@@ -53,7 +53,6 @@ import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
 import uniffi.oni_mobile_ffi.ExportRecord
-import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
@@ -245,9 +244,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
     var exporting by mutableStateOf(false)
-    /** The photos the export under way writes, in order, and its last end: what it wrote and where. */
+    /** The photos the export under way writes, every run of it, in order, and how many earlier runs wrote. */
     var exportNames by mutableStateOf(listOf<String>())
-    var exported by mutableStateOf<Exported?>(null)
+    var exportedBefore by mutableIntStateOf(0)
+    /** The export's end as the sheet tells it, over every run that resumed it; none once another begins. */
+    var ending by mutableStateOf<Ending?>(null)
+    /** The roll's folder refuses writing: its edits and exports cannot land there. */
+    val readOnly: Boolean get() = roll?.refusal != null
     /** Each photo's work mark as the engine reads it: retouched, exported as it stands, or changed since. */
     var marks by mutableStateOf<List<FrameMark>>(emptyList())
     /** The format the roll was last exported in, JPEG unless TIFF. */
@@ -571,7 +574,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         finale = null
         tiles.clear()
         generation++
-        exported = null
+        ending = null
         exportNames = emptyList()
         reward = null
         marks = List(r.photos.size) { UNMARKED }
@@ -914,13 +917,36 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun readyExport() = viewModelScope.launch(Dispatchers.IO) { engine?.readyExport() }
 
     /** Photos `which` of the roll written in `jpeg` or TIFF, a file already there written over under its name. */
-    fun export(which: List<Int>, jpeg: Boolean) = viewModelScope.launch {
-        val r = roll ?: return@launch
-        if (which.isEmpty()) return@launch
-        this@RollModel.jpeg = jpeg
+    fun export(which: List<Int>, jpeg: Boolean) {
+        val r = roll ?: return
+        if (which.isEmpty()) return
+        this.jpeg = jpeg
         folder?.let { prefs.edit().putString("format:$it", if (jpeg) "jpeg" else "tiff").apply() }
         exportNames = which.map { r.photos.getOrElse(it) { "" } }
-        exported = null
+        exportedBefore = 0
+        ending = null
+        run(which, jpeg, null)
+    }
+
+    /** The photos the ending left written now, in its format: those never written, and those edited since. */
+    fun resume() {
+        val e = ending ?: return
+        val left = e.left { marks.getOrNull(it)?.currentIn(e.jpeg) == true }
+        if (left.isEmpty()) return
+        exportedBefore = e.asked.size - left.size - e.skipped.size
+        run(left, e.jpeg, e)
+    }
+
+    /** The photo that failed twice passed over, the rest resumed. */
+    fun skip() {
+        val e = ending ?: return
+        val at = e.failedAt ?: return
+        ending = e.copy(skipped = e.skipped + at)
+        resume()
+    }
+
+    /** One run of the export over `which`, merged into `into` when it resumes one. */
+    private fun run(which: List<Int>, jpeg: Boolean, into: Ending?) = viewModelScope.launch {
         reward = null
         exporting = true
         stopAsked = false
@@ -941,12 +967,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // The marks read before the end is told, so the sheet's next offer and the strip's pops stand on them.
         readMarks()
         exporting = false
-        written?.let {
-            // A failure is said as before; the files written ahead of it are kept and scanned.
-            it.failure?.let { f -> said = f.reason } ?: run { exported = it }
-            scan(it.files)
-            reward = Reward(it.photos.map { p -> p.toInt() }, ++rewards)
+        written ?: return@launch
+        val asked = into?.asked ?: which
+        val e = into?.then(written) ?: Ending.of(asked, jpeg, written)
+        // A failure is the sheet's to tell; the log keeps the engine's words for the desktop.
+        e.reason?.takeIf { e.how == How.FAILED }?.let { why ->
+            appendLog(getApplication(), "export failed at photo ${e.failedAt?.let { e.position(it) } ?: "none"}: $why")
         }
+        ending = e
+        scan(written.files)
+        reward = Reward(written.photos.map { p -> p.toInt() }, ++rewards)
     }
 
     /**

@@ -12,6 +12,7 @@ import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Empty
+import fr.courtillon.onimobile.ui.Details
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -269,10 +270,56 @@ class ScreensTest {
         paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
     }
 
+    /** The whole roll developed: "Rouleau développé", its 23 counted, Partager the one blue. */
     @Test
     fun exportDone() {
-        m.exported = exportedRoll()
+        m.ending = doneRoll()
         paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The open photo alone developed: its format and size, no figure. */
+    @Test
+    fun exportDonePhoto() {
+        m.ending = donePhoto()
+        paparazzi.snapshot("export_3b_done_photo") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The 13th photo could not be written: 12 / 23 kept, the 11 left resumed in the one blue. */
+    @Test
+    fun exportFailed() {
+        failed(m)
+        paparazzi.snapshot(AccentGuard.FAILED) { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** A read-only roll's folder refused before any photo: nothing written, Close alone, no blue. */
+    @Test
+    fun exportFailedReadOnly() {
+        readOnly(m)
+        paparazzi.snapshot(AccentGuard.READ_ONLY) { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The roll developed into Pictures/ONI, its own folder read-only, which a line under the chip says. */
+    @Test
+    fun exportElsewhere() {
+        m.roll = m.roll?.copy(refusal = "Read-only file system")
+        m.ending = elsewhereRoll()
+        paparazzi.snapshot("export_3f_elsewhere") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The roll exported but the photo passed after failing twice: "Export terminé", 22 / 23, 1 passée. */
+    @Test
+    fun exportSkipped() {
+        m.marks = exportedMarks(unwritten = setOf(12))
+        m.ending = skippedRoll()
+        paparazzi.snapshot("export_3g_skipped") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** Details unfolded under a failure: the engine's words scrolling past six lines, the timings, the log to share. */
+    @Test
+    fun endingDetails() {
+        paparazzi.snapshot("ending_details") {
+            Screen { androidx.compose.foundation.layout.Box(Modifier.padding(DS.SectionStyle.inset)) { Details(failedRoll(12), open = true, readOnly = false) } }
+        }
     }
 
     /** Three photos retouched since the roll was exported: only they are offered, the whole roll a quiet key aside. */
@@ -351,7 +398,21 @@ private fun starting(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
 private fun stopped(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     marks = exportedMarks(unwritten = (12 until frames.lastIndex).toSet())
     exportNames = frames.dropLast(1)
-    exported = stoppedRoll(12)
+    ending = stoppedRoll(12)
+}
+
+/** The roll's export failed on its 13th photo, the 12 before it kept. */
+private fun failed(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    marks = exportedMarks(unwritten = (12 until frames.lastIndex).toSet())
+    exportNames = frames.dropLast(1)
+    ending = failedRoll(12)
+}
+
+/** A read-only roll whose export was refused before any photo. */
+private fun readOnly(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    roll = roll?.copy(refusal = "Read-only file system")
+    marks = exportedMarks(unwritten = frames.indices.toSet())
+    ending = readOnlyRoll()
 }
 
 /** The strip's first photos marked each way: retouched, exported, changed since, untouched. */
@@ -451,8 +512,14 @@ class ScreensEnglishTest {
     @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
-        m.exported = exportedRoll()
+        m.ending = doneRoll()
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportFailed() {
+        val m = failed(model(paparazzi.context, french = false))
+        paparazzi.snapshot("${AccentGuard.FAILED}_en") { Screen { EditorScreen(m, export = true) } }
     }
 }
 
@@ -580,6 +647,48 @@ class ScreensLandscapeTest {
     fun exportStopped() {
         val m = stopped(model(paparazzi.context))
         paparazzi.snapshot("${AccentGuard.STOPPED}_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportDone() {
+        val m = model(paparazzi.context)
+        m.ending = doneRoll()
+        paparazzi.snapshot("export_3_done_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportDonePhoto() {
+        val m = model(paparazzi.context)
+        m.ending = donePhoto()
+        paparazzi.snapshot("export_3b_done_photo_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportFailed() {
+        val m = failed(model(paparazzi.context))
+        paparazzi.snapshot("${AccentGuard.FAILED}_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportFailedReadOnly() {
+        val m = readOnly(model(paparazzi.context))
+        paparazzi.snapshot("${AccentGuard.READ_ONLY}_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportElsewhere() {
+        val m = model(paparazzi.context)
+        m.roll = m.roll?.copy(refusal = "Read-only file system")
+        m.ending = elsewhereRoll()
+        paparazzi.snapshot("export_3f_elsewhere_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportSkipped() {
+        val m = model(paparazzi.context)
+        m.marks = exportedMarks(unwritten = setOf(12))
+        m.ending = skippedRoll()
+        paparazzi.snapshot("export_3g_skipped_landscape") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test

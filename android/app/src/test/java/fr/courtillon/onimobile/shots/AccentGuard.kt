@@ -51,6 +51,7 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
             name.startsWith(STOP) -> 1
             name.startsWith(HELD) -> 1
             name.startsWith("prepare_3_preparing") -> 0
+            name.startsWith(READ_ONLY) -> 0
             else -> 1
         }
 
@@ -66,8 +67,14 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
         /** The export stopped, its resume the one blue. */
         const val STOPPED = "export_stopped"
 
+        /** An export that failed on a photo, its resume the one blue. */
+        const val FAILED = "export_3d_failed"
+
+        /** A read-only roll's export that wrote nothing: no next step, so no blue. */
+        const val READ_ONLY = "export_3e_failed_readonly"
+
         /** The blues a shot must show: the held finale its open key, the stop dialog its Continuer, an export its next step. */
-        fun floor(name: String): Int = if (listOf(HELD, STOP, CHANGED, STOPPED).any { name.startsWith(it) }) 1 else 0
+        fun floor(name: String): Int = if (listOf(HELD, STOP, CHANGED, STOPPED, FAILED).any { name.startsWith(it) }) 1 else 0
 
         /** What is wrong with `image` under `name`'s budget, or null. */
         fun overBudget(name: String, image: BufferedImage, density: Float): String? {

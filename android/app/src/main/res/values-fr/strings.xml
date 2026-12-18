@@ -137,10 +137,6 @@
     <string name="export_all_again">Tout réexporter (%1$d)</string>
     <string name="export_replaces">Remplace les fichiers existants.</string>
     <string name="export_current">Chaque photo est exportée telle qu’elle est.</string>
-    <plurals name="export_developed_stopped">
-        <item quantity="one">photo développée · arrêté</item>
-        <item quantity="other">photos développées · arrêté</item>
-    </plurals>
     <plurals name="export_resume">
         <item quantity="one">Reprendre la dernière photo</item>
         <item quantity="other">Reprendre les %d</item>
@@ -172,4 +168,30 @@
     </plurals>
     <string name="stop_too_few">Trop peu de photos pour l’instant</string>
     <string name="stop_discard">Abandonner et revenir à la fenêtre</string>
+    <string name="ending_roll">Rouleau développé</string>
+    <string name="ending_photo">Photo développée</string>
+    <string name="ending_finished">Export terminé</string>
+    <string name="ending_stopped">Export arrêté</string>
+    <string name="ending_failed_photo">La photo %1$d n’a pas pu être écrite</string>
+    <string name="ending_failed_this">Cette photo n’a pas pu être écrite</string>
+    <string name="ending_failed_folder">Le dossier refuse l’écriture</string>
+    <string name="ending_read_only">Le dossier du rouleau est en lecture seule</string>
+    <plurals name="developed">
+        <item quantity="one">photo développée</item>
+        <item quantity="other">photos développées</item>
+    </plurals>
+    <plurals name="skipped">
+        <item quantity="one">%d passée</item>
+        <item quantity="other">%d passées</item>
+    </plurals>
+    <string name="ending_nothing">Rien n’a été écrit, rien n’a changé dans le rouleau.</string>
+    <string name="elsewhere_note">Le dossier du rouleau est en lecture seule\u202F: les photos sont dans Pictures/ONI.</string>
+    <string name="skip_photo">Passer la photo %1$d</string>
+    <string name="try_again">Réessayer</string>
+    <string name="export_differently">Exporter autrement</string>
+    <string name="details">Détails</string>
+    <string name="path_copied">Chemin copié</string>
+    <string name="files_gone">Ces fichiers ne sont plus là.</string>
+    <string name="log_privacy">Seul le journal d’ONI part\u202F: ni vos photos, ni vos noms de dossiers.</string>
+    <string name="figure_of">\u00A0/\u00A0%1$d</string>
 </resources>

@@ -222,12 +222,13 @@ fun IconButton(
     }
 }
 
-/** A quiet key: its words alone in grey, a thumb's height, the hand's veil under the finger; for the choice aside. */
+/** A quiet key: its words in grey, its glyph before them if any, a thumb's height, the hand's veil under the finger. */
 @Composable
 fun TextKey(
     text: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
@@ -243,6 +244,9 @@ fun TextKey(
             .alpha(if (enabled) 1f else DS.State.disabled),
         contentAlignment = Alignment.Center,
     ) {
-        Label(text, role = TextRole.VALUE, tone = Tone.SECONDARY)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Icon(icon, Modifier.size(DS.ExportStyle.chipGlyph), DS.Ink.secondary)
+            Label(text, role = TextRole.VALUE, tone = Tone.SECONDARY)
+        }
     }
 }
