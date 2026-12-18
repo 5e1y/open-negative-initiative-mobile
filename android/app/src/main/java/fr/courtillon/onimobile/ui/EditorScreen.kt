@@ -161,7 +161,7 @@ internal fun EditorScreen(
     var exporting by m::exportShown
     var menuing by rememberSaveable { mutableStateOf(menu) }
     // The tools' scrolls are the roll's: they outlive a change of frame and of orientation.
-    val tools = rememberToolsState(m.folder)
+    val tools = rememberToolsState(m.folder, m.rollKey)
     // A choice's list, the film base's why and a category's block menu, each over the tools.
     var choosing by rememberSaveable { mutableStateOf(listing) }
     var baseWhy by rememberSaveable { mutableStateOf(false) }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -34,6 +33,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,11 +126,11 @@ private val lastSaver = listSaver<SnapshotStateMap<String, String>, String>(
     restore = { saved -> mutableStateMapOf<String, String>().apply { saved.chunked(2).forEach { put(it[0], it[1]) } } },
 )
 
-/** The tools' state of roll `folder`, kept across a turn of the phone. */
+/** The tools' state of roll `folder`, opened as `roll` (the model's rollKey), kept across a turn of the phone; fresh per roll. */
 @Composable
-internal fun rememberToolsState(folder: String?): ToolsState {
-    val carousel = rememberSaveable(folder, saver = LazyListState.Saver) { LazyListState() }
-    val lastIn = rememberSaveable(folder, saver = lastSaver) { mutableStateMapOf() }
+internal fun rememberToolsState(folder: String?, roll: Int = 0): ToolsState {
+    val carousel = rememberSaveable(folder, roll, saver = LazyListState.Saver) { LazyListState() }
+    val lastIn = rememberSaveable(folder, roll, saver = lastSaver) { mutableStateMapOf() }
     return remember(carousel, lastIn) { ToolsState(carousel, lastIn) }
 }
 
@@ -197,7 +197,12 @@ internal class ToolsLogic(
  * undo and redo, the way back from Prepare. On its `side` the column centres each item's ring (`ringAnchor`).
  */
 @Composable
-internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean): ToolsLogic {
+internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean): ToolsLogic =
+    // Keyed on the roll's state: nothing remembered or launched for the last roll's row reads or drives this one.
+    key(state, state.carousel) { toolsLogic(m, state, zone, side) }
+
+@Composable
+private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean): ToolsLogic {
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val reduced = reducedMotion()
@@ -229,7 +234,7 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
     val gapNow by rememberUpdatedState(gap)
     val anchorNow by rememberUpdatedState(anchor)
     val centred by remember(row) { derivedStateOf { row.centred(gapNow, anchorNow) } }
-    val dragged by row.interactionSource.collectIsDraggedAsState()
+    val dragged by row.draggedNow()
     // An effect opened: the zone passes to it in place, the model keeps it.
     val opening = { e: Effect, arriving: Boolean ->
         state.toward = 0f
@@ -283,7 +288,7 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
     }
     // The open effect brought under the ring: laid there with no motion on entering, else glided on CHROME; a
     // finger on the row leads it.
-    LaunchedEffect(open?.key, side, state.taps) {
+    LaunchedEffect(row, open?.key, side, state.taps) {
         val key = open?.key ?: return@LaunchedEffect
         val tap = state.taps != state.tapsSeen
         state.tapsSeen = state.taps
