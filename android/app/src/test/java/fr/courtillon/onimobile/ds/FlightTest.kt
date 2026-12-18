@@ -67,22 +67,22 @@ class FlightTest {
     @Test
     fun onlyAPreparedRollsCoverIsArmedAndOnlyForThePhotoItShows() {
         val flight = Flight { false }
-        assertFalse(flight.arm(roll, prepared = false, index = 3, bitmap = picture, corners = round))
-        assertFalse(flight.arm(roll, prepared = true, index = 3, bitmap = null, corners = round))
-        assertFalse(flight.arm(roll, prepared = true, index = null, bitmap = picture, corners = round))
-        assertFalse(Flight { true }.arm(roll, prepared = true, index = 3, bitmap = picture, corners = round))
-        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, corners = round))
-        flight.lies(flightKey(roll), this, Rect(0f, 0f, 300f, 200f), round, null)
+        assertFalse(flight.arm(roll, prepared = false, index = 3, bitmap = picture, look = PrintLook.bare(round)))
+        assertFalse(flight.arm(roll, prepared = true, index = 3, bitmap = null, look = PrintLook.bare(round)))
+        assertFalse(flight.arm(roll, prepared = true, index = null, bitmap = picture, look = PrintLook.bare(round)))
+        assertFalse(Flight { true }.arm(roll, prepared = true, index = 3, bitmap = picture, look = PrintLook.bare(round)))
+        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, look = PrintLook.bare(round)))
+        flight.lies(flightKey(roll), this, Rect(0f, 0f, 300f, 200f), PrintLook.bare(round), null)
         assertTrue(flight.due(roll, 3))
         // Another photo than the cover's, or another roll, and no flight leaves.
         assertFalse(flight.due(roll, 4))
         assertFalse(flight.due("/rolls/two", 3))
         // A cover that cannot fly disarms the one armed before it.
-        assertFalse(flight.arm(roll, prepared = false, index = 3, bitmap = picture, corners = round))
+        assertFalse(flight.arm(roll, prepared = false, index = 3, bitmap = picture, look = PrintLook.bare(round)))
         assertNull(flight.armed)
         // Twin: with no cover laid there is nowhere to leave from.
         flight.left(flightKey(roll), this)
-        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, corners = round))
+        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, look = PrintLook.bare(round)))
         assertFalse(flight.due(roll, 3))
     }
 
@@ -99,9 +99,9 @@ class FlightTest {
         flight.scope = scope
         val key = flightKey(roll)
         val from = Rect(0f, 0f, 300f, 200f)
-        flight.lies(key, this, from, round, null)
+        flight.lies(key, this, from, PrintLook.bare(round), null)
         flight.aimed(key, this, Rect(1000f, 600f, 1900f, 1200f))
-        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, corners = round))
+        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, look = PrintLook.bare(round)))
         var landed = false
         assertTrue(flight.out { landed = true })
         assertEquals(Flight.Phase.OUT, flight.phase)
@@ -132,8 +132,8 @@ class FlightTest {
         val scope = CoroutineScope(Dispatchers.Unconfined + clock)
         val flight = Flight { false }
         flight.scope = scope
-        flight.lies(flightKey(roll), this, Rect(0f, 0f, 300f, 200f), round, null)
-        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, corners = round))
+        flight.lies(flightKey(roll), this, Rect(0f, 0f, 300f, 200f), PrintLook.bare(round), null)
+        assertTrue(flight.arm(roll, prepared = true, index = 3, bitmap = picture, look = PrintLook.bare(round)))
         var landed = 0
         assertTrue(flight.out { landed++ })
         flight.cut()

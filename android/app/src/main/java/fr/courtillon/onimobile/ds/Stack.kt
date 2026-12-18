@@ -65,7 +65,6 @@ object Arranged {
     val lines = Arrangement.spacedBy(DS.Rhythm.under)
     /** Lines held together in the middle of their room. */
     val linesCentred = Arrangement.spacedBy(DS.Rhythm.under, Alignment.CenterVertically)
-    val tiles = Arrangement.spacedBy(DS.StripStyle.gap)
     val covers = Arrangement.spacedBy(DS.HomeStyle.gap)
     /** The access card's parts, one under the other. */
     val steps = Arrangement.spacedBy(DS.AccessStyle.stepPad)

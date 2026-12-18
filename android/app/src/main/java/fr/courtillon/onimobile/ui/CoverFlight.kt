@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.layout
@@ -92,18 +91,11 @@ internal fun coverCorners(@Suppress("UNUSED_PARAMETER") tiles: Int) = Corners(DS
  * Arms the flight of roll `path`'s top print, `tiles` as shown, lying as `look`, to the photo it was left on; the
  * print's picture is read whole while the roll opens.
  */
-internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: List<ImageBitmap>, look: PrintLook) =
-    arm(m, context, path, tiles, look, null, whole = false)
-
-/** The same for an older cover, cut to the lead print's corners under `shade`; kept until Home's piles arm by look. */
-internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: List<ImageBitmap>, whole: Boolean, shade: Brush?) =
-    arm(m, context, path, tiles, PrintLook.bare(coverCorners(tiles.size)), shade, whole)
-
-private fun Flight.arm(m: RollModel, context: Context, path: String, tiles: List<ImageBitmap>, look: PrintLook, shade: Brush?, whole: Boolean) {
+internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: List<ImageBitmap>, look: PrintLook) {
     val index = m.leftOn(path)
     val shown = tiles.firstOrNull()
     val prepared = (m.meta(path)?.ready ?: 0) > 0
-    if (!arm(path, prepared, index, shown, look, shade) || shown == null || whole) return
+    if (!arm(path, prepared, index, shown, look) || shown == null) return
     m.viewModelScope.launch {
         val full = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(coverOf(context, path), "0.jpg").path)?.asImageBitmap() } ?: return@launch
         sharpen(path, shown, full)

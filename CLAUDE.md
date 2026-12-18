@@ -14,46 +14,49 @@ interface over it (UniFFI).
   side the system's bars hide and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
-- **Nothing is out of reach** (owner's call, 2026-12-17; laid as a panel always in view since round 2): upright, one
-  bar (Back, a capsule of Before, Undo, Redo and More, then Export), the photo at full width up to about half the
-  screen, the roll's strip under it, then the parameters in a panel filling the rest and scrolling on its own; on its
-  side the photo at the left, the strip a column beside it, then one column of about 360 dp holding the bar (Export a
-  round key) and the panel, nothing over the photo. One block of the panel opens at a time, its full-width head pinned
-  as it scrolls; a choice of four options or fewer is tabs, a longer one a row opening its list; a tap on a value opens
-  a small sheet to type it or step it with − and +; a slider held still turns at a quarter of its speed. Undo and Redo
-  scroll to the setting they changed. The photo takes no edit: two fingers zoom and pan, a double tap goes to 100 %, a
-  long press shows Before; photos change by the strip alone. More, at the screen's foot, holds Rotate and Mirror,
-  the roll's orientation, the photo's reset and Prepare again. A hand's sweep through a choice is one undo step
-  (`Core::begin_gesture` holds every command until it lifts).
+- **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
+  (Back, a capsule of Before, Undo, Redo and More, then Export), the photo centred on a stage that depends on the
+  window alone, the roll's strip under it, then the tools: three fixed bands that never move. The parameters are two
+  tiers: categories under an effects carousel; one effect open at a time in a fixed zone (owner's call, 2026-12-18).
+  The zone holds the open effect's slider, tabs, stepper or switch; the carousel its category's effects as keycap
+  tiles, the open one ringed; the rail the engine's blocks, its long press resting a block. On its side the photo at
+  the left, the strip a column beside it, then one column of about 360 dp holding the bar (Export a round key) and the
+  tools at its foot, nothing over the photo. A tap on a value opens a small sheet to type it or step it with − and +;
+  a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
+  edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by the strip
+  alone, its centre a fixed gate of corner brackets round the open frame. More, at the screen's foot, holds Rotate and
+  Mirror, the roll's orientation, the open category's reset, the photo's reset and Prepare again. A hand's sweep
+  through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
   on the canvas #0d0d0d, the status and navigation bars transparent with no contrast scrim, every screen laid inside
-  the safe area; sheets rise on the panel's ground, their top corners rounded. Screens change by a short fade and scale.
-- **The home screen is the rolls' covers** (owner's call, 2026-12-17): ONI's mark and its one key, the roll left last as
-  a wide cover to go back into, the others in a grid; each cover is three prints the roll's last visit kept in the
-  app's cache (`coverOf`), fanned out of a sleeve, with its photo count; on its side the mark holds the left, the
-  rolls the right.
+  the safe area; sheets rise on the tools' ground, their top corners rounded. Screens change by a fade-through.
+- **The home screen is the rolls' piles** (owner's call, 2026-12-18): ONI's mark and its one key; every roll an
+  equal pile of its own prints (1 to 4, kept in the app's cache, `coverOf`) with its film's canister, the desktop's art
+  drawn by the engine (`canister()`), over the top print's corner; the last opened first, no hero. Back from the
+  editor flies the photo onto its pile as a print. On its side the mark and the key hold a rail at the left, the
+  piles the rest.
 - **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
   walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
   no line parts the face from a wall; the slider's and the switch's knobs are drawn the same.
 - **A photo loads on its own preview** (owner's call, 2026-12-18): while a photo opens in the editor (from the strip,
-  from Home's cover, on a cold launch) the stage shows the file's own picture, a RAW's embedded JPEG exactly as the
+  from Home's pile, on a cold launch) the stage shows the file's own picture, a RAW's embedded JPEG exactly as the
   file holds it, turned upright and framed as the photo is (`Core::photo_preview`), a JPEG or TIFF scan read small:
   no inversion, no tile, no grey shape, the bare canvas until it is read. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
-  does (240 ms, linear, a cut under reduced motion); a cover flown from Home turns into it as it leaves (150 ms).
+  does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one sheet says it, and "Rouleau
   développé" ends a whole roll's export.
 - **Owner's calls, 2026-12-17**: a folder holding several rolls opens the system's picker inside it, no in-app list; a
   roll card to share comes later; a switch that is on is neutral grey, never the accent; a cold launch lands on the
   last photo of the last roll, and Back leads to Home.
-- **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid on
-  the panel, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
+- **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
+  the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error
   dialog shares the log, so a failure seen on the phone reaches the desktop with its words.
 - **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the
   phone to the desktop and back. Its files are read in place (all-files access), never copied.
-- **The panel is laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open
+- **The tools are laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open
   photo; the phone draws them and sends each gesture back as a command. No parameter is named in Kotlin.
 - **Android first** (Kotlin and Compose, `android/`, arm64 only, minSdk 30, GPU through Vulkan). The iPhone app
   (`ONIMobile/`) is the remote of an earlier design, parked.

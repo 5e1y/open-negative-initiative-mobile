@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -296,7 +297,9 @@ private fun ToolSheets(
                     else -> Unit
                 }
                 chose()
-            }, chose, Modifier.fillMaxWidth())
+            }, chose, Modifier.fillMaxWidth(), lead = (control as? Control.Choice)?.takeIf { m.glyphs[it.id] == CANISTER }?.let { c ->
+                { i -> CanisterArt(rememberCanister(c.options.getOrNull(i)?.key, null, ToolsStyle.canisterRow), true, Modifier.size(ToolsStyle.canisterRow)) }
+            })
         }
     }
     Overlay(baseWhy, stringResource(R.string.flat_why), whyClosed, top = top, back = live, whole = side) {

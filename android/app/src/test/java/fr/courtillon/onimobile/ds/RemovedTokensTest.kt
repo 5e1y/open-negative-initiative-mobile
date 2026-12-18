@@ -20,6 +20,8 @@ class RemovedTokensTest {
             """\banimate(Pop|Sheet|Settle|Handover|Grab|Landing|Catch|Recede)\(""", """\b(breath|beam|cascade)\(""", """OdometerPace""",
             """Type\.(zFigure|zScreen|zTitle|heading|figure|micro|print|chip|markCompact|brandFamily)\b""",
             """TabsStyle\.(pill|pillRadius)\b""", """\.pill\(\)""",
+            """StripStyle\.(gap|rim|padRadius|padFace|pickRing\w*|ringRoom)\b""", """Corner\.pad\b""", """selectedRound""",
+            """EditorStyle\.(panelLeast|openGap|panelFoot)\b""", """PanelStyle\.(cue\w+|open)\b""", """\bFoldStyle\b""", """\bcardFill\b""",
         ).joinToString("|"),
     )
 
@@ -40,5 +42,9 @@ class RemovedTokensTest {
         // The tabs' keycap pill became a flat face: the pill is found, the face is not.
         assertTrue(removed.containsMatchIn("""cap(DS.TabsStyle.pill, at, box, r)"""))
         assertFalse(removed.containsMatchIn("""drawRoundRect(DS.TabsStyle.face, at, box, corner)"""))
+        assertTrue(removed.containsMatchIn("""Arrangement.spacedBy(DS.StripStyle.gap)"""))
+        assertTrue(removed.containsMatchIn("""RoundedCornerShape(DS.Corner.pad)"""))
+        assertFalse(removed.containsMatchIn("""val gap = GateStyle.gap"""))
+        assertFalse(removed.containsMatchIn("""DS.StripStyle.ringGap"""))
     }
 }

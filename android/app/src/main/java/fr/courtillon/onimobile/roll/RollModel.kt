@@ -66,6 +66,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.glyph
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Change
 import uniffi.oni_mobile_ffi.CopiedSettings
@@ -526,7 +527,26 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var photo by mutableStateOf<Photo?>(null)
     /** The open photo's number in the roll and the roll's count, its flat-field left out (`numbered`). */
     val where: Pair<Int, Int>? get() = photo?.index?.toInt()?.let { i -> roll?.photos?.size?.let { numbered(i, it, flat) } }
-    var blocks by mutableStateOf(listOf<Block>())
+    private var shownBlocks by mutableStateOf(listOf<Block>())
+    var blocks: List<Block>
+        get() = shownBlocks
+        set(v) {
+            shownBlocks = v
+            nameGlyphs(v)
+        }
+
+    /** Each effect's glyph name as the engine gives it (`Glyph`), by control id; empty without the engine (shots). */
+    val glyphs = mutableStateMapOf<String, String>()
+
+    private fun nameGlyphs(blocks: List<Block>) {
+        if (engine == null) return
+        val unknown = blocks.flatMap { b -> b.controls.map { it.id() } }.filter { it !in glyphs }.distinct()
+        if (unknown.isEmpty()) return
+        viewModelScope.launch(Dispatchers.Default) {
+            val named = unknown.mapNotNull { id -> runCatching { glyph(id).name }.getOrNull()?.let { id to it } }
+            withContext(Dispatchers.Main) { glyphs.putAll(named) }
+        }
+    }
     /** Whether Reset would change nothing on the open photo, as the engine tells it. */
     var rested by mutableStateOf(true)
 

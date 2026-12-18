@@ -39,6 +39,8 @@ object ToolsStyle {
     val glyph = DS.Touch.glyph
     val glyphCompact = DS.Touch.chevron
     val glyphTop = 10.dp
+    /** A film stock's canister leading its row in the list sheet. */
+    val canisterRow = 40.dp
     val glyphTopCompact = DS.Space.s
     val labelGap = 6.dp
     val labelGapCompact = DS.Space.xs

@@ -526,20 +526,6 @@ fun leaving(gone: Boolean): State<Float> {
     return alpha.asState()
 }
 
-/** A cue's opacity: in on FADE_IN once `on`, held `cueHoldMs`, out on FADE_OUT; whole and still if `held`, as a shot takes it. */
-@Composable
-fun cueing(on: Boolean, held: Boolean): State<Float> {
-    val reduced = LocalMotion.current.reduced
-    val share = remember { Animatable(if (held) 1f else 0f) }
-    LaunchedEffect(on, held) {
-        if (!on || held) return@LaunchedEffect
-        share.fadeTo(1f, FADE_IN, reduced)
-        delay(DS.PanelStyle.cueHoldMs)
-        share.fadeTo(0f, FADE_OUT, reduced)
-    }
-    return share.asState()
-}
-
 /** A list moved `px` along, critically on CHROME: the strip gliding its open frame into the gate; at once if `reduced`. */
 suspend fun LazyListState.glideTo(px: Float, reduced: Boolean) {
     if (reduced) {

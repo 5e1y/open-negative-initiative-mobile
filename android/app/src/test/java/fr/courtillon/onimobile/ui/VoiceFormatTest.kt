@@ -55,11 +55,11 @@ class VoiceFormatTest {
             val said = { changed: Int -> exportedSaid(seventeenth, changed, { day(it, pattern, locale, utc) }, on, since) }
             if (locale == Locale.FRANCE) {
                 assertEquals("Exporté · 17\u00A0déc.", said(0))
-                assertEquals("Exporté · 3 modifiées depuis", said(3))
-                assertEquals("Exporté · 1 modifiée depuis", said(1))
+                assertEquals("Exporté · 3 à réexporter", said(3))
+                assertEquals("Exporté · 1 à réexporter", said(1))
             } else {
                 assertEquals("Exported · Dec\u00A017", said(0))
-                assertEquals("Exported · 3 changed since", said(3))
+                assertEquals("Exported · 3 to re-export", said(3))
             }
         }
     }

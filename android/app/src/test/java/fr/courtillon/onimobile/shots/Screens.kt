@@ -635,6 +635,13 @@ fun idleBlocks(french: Boolean): List<Block> {
     )
 }
 
+/** The glyph names the engine's `glyph()` gives the fixture's controls (no engine runs in the shots). */
+val fixtureGlyphs = mapOf(
+    "temperature" to "TEMPERATURE", "tint" to "TINT", "filtration.red" to "FILTER", "filtration.green" to "FILTER",
+    "filtration.blue" to "FILTER", "saturation" to "SATURATION", "exposure" to "EXPOSURE", "contrast" to "CONTRAST",
+    "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "camera_matrix" to "MATRIX", "grain" to "GRAIN",
+)
+
 /**
  * A model whose state is laid by hand. Its coroutines go to a main dispatcher no one runs, and the engine, built
  * lazily on the first call, is never asked for: nothing loads the native library.
@@ -666,6 +673,7 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
         stock = "portra400"
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
         blocks = blocks(french)
+        glyphs.putAll(fixtureGlyphs)
         // The gestures' lessons show only until they are learnt, `learnt` of the two: their own shots lay them.
         if (learnt > 0) walked()
         if (learnt > 1) turned()

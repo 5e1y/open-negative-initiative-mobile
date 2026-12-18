@@ -147,7 +147,7 @@ class TokensTest {
             measures(DS.Touch).filterKeys { it in setOf("target", "row", "commit", "bar", "compact", "glyph", "chevron") },
         )
         val corners = measures(DS.Corner)
-        assertEquals(mapOf("none" to 0f, "tile" to 6f, "pad" to 10f, "well" to 12f, "band" to 16f, "card" to 20f, "sheet" to 28f), corners)
+        assertEquals(mapOf("none" to 0f, "tile" to 6f, "well" to 12f, "band" to 16f, "card" to 20f, "sheet" to 28f), corners)
         assertEquals(RoundedCornerShape(percent = 50), DS.Corner.full)
         // Concentric: a row in a card, a well in a sheet; the floor holds however deep a shape lies.
         assertEquals(DS.Corner.well, DS.Corner.inner(DS.Corner.card, DS.Rhythm.rowInset))

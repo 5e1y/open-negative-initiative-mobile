@@ -137,10 +137,18 @@ data class Listed(val group: String, val name: String)
 
 /**
  * Every option of a choice in a sheet titled `title`, grouped under their groups' names, the `current` one checked and
- * scrolled to as it opens; a pick (`picked`) is the commit and closes it.
+ * scrolled to as it opens, each row led by `lead` when given; a pick (`picked`) is the commit and closes it.
  */
 @Composable
-fun ChoiceList(title: String, options: List<Listed>, current: Int, picked: (Int) -> Unit, closed: () -> Unit, modifier: Modifier = Modifier) {
+fun ChoiceList(
+    title: String,
+    options: List<Listed>,
+    current: Int,
+    picked: (Int) -> Unit,
+    closed: () -> Unit,
+    modifier: Modifier = Modifier,
+    lead: (@Composable (Int) -> Unit)? = null,
+) {
     // A group's title takes one row before its options: the current option's row counts them.
     val rows = remember(options) {
         buildList<Any> {
@@ -156,7 +164,7 @@ fun ChoiceList(title: String, options: List<Listed>, current: Int, picked: (Int)
             if (row is String) Engraved(row, Modifier.fillMaxWidth().padding(top = DS.Rhythm.section, bottom = DS.Rhythm.sectionBelow), role = TextRole.CAPTION)
             else {
                 val i = row as Int
-                RadioRow(options[i].name, i == current) { picked(i) }
+                RadioRow(options[i].name, i == current, picture = lead?.let { l -> { l(i) } }) { picked(i) }
             }
         }
     }

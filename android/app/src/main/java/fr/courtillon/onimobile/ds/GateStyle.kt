@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
  */
 object GateStyle {
     /** Portrait tiles stand this far apart, the column's `columnGap`: room for the brackets' side arms and their halo. */
-    val gap = DS.Space.s                                   // 8 (was StripStyle.gap, 4)
+    val gap = DS.Space.s                                   // 8, twice the old tile gap
     /** From the tile's edge to the stroke's inner edge. */
     val clear = 2.dp
     val stroke = DS.Stroke.emphasis                        // 2

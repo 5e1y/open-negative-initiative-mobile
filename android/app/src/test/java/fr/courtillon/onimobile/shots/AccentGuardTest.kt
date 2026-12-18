@@ -62,9 +62,9 @@ class AccentGuardTest {
         assertNull(AccentGuard.overBudget(AccentGuard.HELD, one, density))
         assertNotNull(AccentGuard.overBudget(AccentGuard.HELD, none, density))
         assertNotNull(AccentGuard.overBudget("${AccentGuard.HELD}_landscape", two, density))
-        // The finale playing shows none, as Preparing running.
-        assertNull(AccentGuard.overBudget("prepare_3_preparing_finale", none, density))
-        assertNotNull(AccentGuard.overBudget("prepare_3_preparing_finale", one, density))
+        // The finale playing: its Stop has turned into its open key, the one blue (round 3).
+        assertNull(AccentGuard.overBudget("prepare_3_preparing_finale", one, density))
+        assertNotNull(AccentGuard.overBudget("prepare_3_preparing_finale", two, density))
     }
 
     @Test

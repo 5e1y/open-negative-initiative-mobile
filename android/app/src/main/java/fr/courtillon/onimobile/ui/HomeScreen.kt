@@ -572,7 +572,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             RollPile(
                 shown.prints, path.hashCode(), shown.stock, shown.film, shown.developed,
                 Modifier.graphicsLayer { alpha = dim },
-                top = if (hooked) Modifier.flightSource(key, PrintLook(Corners(PileStyle.printRadius), PileStyle.topLean, PileStyle.printBorder, PileStyle.printEdge)) else Modifier,
+                top = if (hooked) Modifier.flightSource(key, topPrint) else Modifier,
                 over = { can -> if (hooked) Modifier.flightCover(key, CoverLook(can.image, can.shadow, can.shadowOffset, PileStyle.canisterLean)) else Modifier },
             )
             GhostDisc(gone, Modifier.align(Alignment.TopStart))
@@ -659,10 +659,14 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
                 p.hold.lift(path)
             },
         ) {
-            if (gone == null && positive) flight.arm(m, context, path, tiles, false, null)
+            if (gone == null && positive) flight.arm(m, context, path, tiles, topPrint)
             p.hold.tap(m, path) { p.resume(it, From.CARD) }
         }
 }
+
+
+/** How a pile's top print lies, for the flight that leaves it and lands on it. */
+private val topPrint = PrintLook(Corners(PileStyle.printRadius), PileStyle.topLean, PileStyle.printBorder, PileStyle.printEdge)
 
 /**
  * No roll yet (home.md §5.10): the empty table, two blank prints under the colour negative's can, one Headline, one

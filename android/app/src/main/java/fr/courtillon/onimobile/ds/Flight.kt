@@ -219,10 +219,6 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
         return armed != null
     }
 
-    /** The same for an older cover cut to `corners`, with no border and no lean. */
-    fun arm(path: String, prepared: Boolean, index: Int?, bitmap: ImageBitmap?, corners: Corners, shade: Brush? = null): Boolean =
-        arm(path, prepared, index, bitmap, PrintLook.bare(corners), shade)
-
     fun disarm() {
         armed = null
     }
@@ -282,8 +278,6 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
         looks[key] = Look(look, shade)
         if (sources[key] != at) sources[key] = at
     }
-
-    internal fun lies(key: String, owner: Any, at: Rect, corners: Corners, shade: Brush?) = lies(key, owner, at, PrintLook.bare(corners), shade)
 
     /** A print gone: its place is forgotten unless another screen's print has since taken the key. */
     internal fun left(key: String, owner: Any) {
@@ -660,19 +654,6 @@ val LocalFlight = staticCompositionLocalOf { Flight() }
 private fun Modifier.plain() = layout { measurable, constraints ->
     val p = measurable.measure(constraints)
     layout(p.width, p.height) { p.place(0, 0) }
-}
-
-/**
- * Where the picture `key` flies from and lands back: its box, its `corners` and the `shade` laid over it are told to
- * the flight, and it is unseen while its picture is in the air. Kept until Home's piles use the look below.
- */
-@Composable
-fun Modifier.flightSource(key: String, corners: Corners, shade: Brush? = null): Modifier {
-    val flight = LocalFlight.current
-    val owner = remember { Any() }
-    DisposableEffect(flight, key) { onDispose { flight.left(key, owner) } }
-    return onGloballyPositioned { flight.lies(key, owner, it.wholeInRoot(), corners, shade) }
-        .graphicsLayer { alpha = if (flight.flies(key)) 0f else 1f }
 }
 
 /**

@@ -117,6 +117,13 @@ internal fun SegmentedShelf() {
         Keyset(four + "HEIF", 4) {}
         Name(R.string.specimen_disabled)
         Tabs(two, 0, enabled = false) {}
+        // Where names do not fit one row of the hollow (the editor's zone): the stepper, and the list it opens.
+        val stock = stringResource(R.string.stock)
+        ChoiceStepper(stringResource(R.string.specimen_stock_value), "Kodak", {}, {}, {})
+        ChoiceStepper(stringResource(R.string.specimen_stock_value), "Kodak", null, {}, {}, enabled = false)
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 6)) {
+            ChoiceList(stock, listOf(Listed("Kodak", "Portra 400"), Listed("Kodak", "Ektar 100"), Listed("Ilford", "HP5 Plus")), 0, {}, {})
+        }
     }
 }
 
@@ -181,7 +188,7 @@ internal fun StripShelf() {
     val s = DS.StripStyle
     val tiles = remember { List(5) { swatch(78, 52, it / 5f) } }
     Shelf(R.string.specimen_strip, null, shown = false) {
-        Row(horizontalArrangement = Arrangement.spacedBy(s.gap), verticalAlignment = Alignment.Bottom) {
+        Row(horizontalArrangement = Arrangement.spacedBy(GateStyle.gap), verticalAlignment = Alignment.Bottom) {
             tiles.forEachIndexed { i, tile ->
                 val open = i == 2
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {

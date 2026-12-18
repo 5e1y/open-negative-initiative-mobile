@@ -59,7 +59,8 @@ class BarEdgesTest {
         val right = image.width - 1 - ends.last
         val edge = DS.Touch.edge.value * d
         assertTrue("Back's ink $left px from the left, Export's face $right from the right", abs(left - right) <= 1)
-        assertTrue("the ends $left px in, the edge $edge", abs(left - edge) <= 1)
+        // The disc's round rim reaches full ink a pixel or two inside its laid edge.
+        assertTrue("the ends $left px in, the edge $edge", abs(left - edge) <= 2)
         // Back's disc, its face a few levels off the ground.
         val back = span(image, band, 0 until ((DS.EditorStyle.barSide + DS.Touch.target).value * d).toInt(), across = false) { rgb ->
             listOf(0, 8, 16).any { abs((rgb shr it and 0xFF) - (ground shr it and 0xFF)) >= DISC }

@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -153,12 +154,22 @@ private fun Live(m: RollModel, c: Control, arriving: Boolean, size: ToolsSize, a
     val why = c.why()
     when (c) {
         is Control.Slider -> {
+            var rested by remember(c.id) { mutableStateOf(false) }
             Line(size, c.label, idle = why != null) {
                 if (why == null && keysOnLine) c.keys.forEach { k -> LineKey(m, k) }
                 Value(c, idle = why != null) { asks.entered(c.id) }
-                if (why == null) ResetKey(c.atRest) { m.rest(c.id) } else Spacer(Modifier.size(DS.Touch.target))
+                if (why == null) ResetKey(c.atRest) { m.rest(c.id); rested = true } else Spacer(Modifier.size(DS.Touch.target))
             }
             if (why != null) IdleBand(m, why, c.id, size) else Band(size) { SliderBand(m, c, arriving, asks) }
+            // After ↺, once the engine lays the prepared value, TalkBack says it.
+            val view = LocalView.current
+            val back = stringResource(R.string.effect_reset_said, c.readout.lean.orEmpty(), c.readout.text()).replace("  ", " ")
+            LaunchedEffect(rested, c.atRest) {
+                if (rested && c.atRest) {
+                    view.announceForAccessibility(back)
+                    rested = false
+                }
+            }
         }
         is Control.Choice -> {
             val label = if (c.retouched) stringResource(R.string.choice_retouched, c.label) else c.label

@@ -147,11 +147,10 @@ object DS {
         val reach = target
     }
 
-    /** The radii: 0 the judged photo, 6 tiles, 10 the strip's pad, 12, 16, 20 cards and menus, 28 sheets, full keys. */
+    /** The radii: 0 the judged photo, 6 tiles, 12, 16, 20 cards and menus, 28 sheets, full keys. */
     object Corner {
         val none = 0.dp
         val tile = 6.dp
-        val pad = 10.dp
         val well = 12.dp
         val band = 16.dp
         val card = 20.dp
@@ -420,13 +419,6 @@ object DS {
         val count = Space.l
         val countPad = Space.s
         val countFill = Colour.control
-        /** The open block's air above and under it. */
-        val open = Space.s
-        /** A row the hand left lit: a line the row's height a step inside the edge, in `ink`, never the accent. */
-        val cueWidth = Stroke.emphasis
-        val cueInset = Space.s
-        val cueInk = Colour.ink
-        const val cueHoldMs = 900L
         val reasonGap = Space.xs
         val reasonChevron = Space.m
         val reasonKey = Touch.target
@@ -943,7 +935,6 @@ object DS {
         val under = Space.xs
         val numberLine = Space.m
         val foot = Space.s
-        val gap = Space.xs
         /** On its side: 12 each side of tiles 64 wide, frames 8 apart, each number under its tile. */
         val column = 88.dp
         val columnTile = 64.dp
@@ -955,10 +946,6 @@ object DS {
         const val aspectUnknown = 1.5f
         /** Square-cornered like film frames. */
         val radius = 2.dp
-        /** The open frame's flat pad, 4 larger than its tile all round, radius 10. */
-        val rim = Space.xs
-        val padRadius = Corner.pad
-        val padFace = DS.Colour.chosen
         /** A tile's mark, 4 inside its top-right corner: a 16 `ink` disc ringed 1.5 in ground, its glyph in ground. */
         val markInset = Space.xs
         val markDisc = Space.m
@@ -990,12 +977,7 @@ object DS {
         val ring = Stroke.emphasis
         val ringGap = Stroke.hairline
         val ringInk = Colour.ink
-        val pickRing = ring
-        val pickRingGap = ringGap
-        val pickRingInk = ringInk
         val hover = Studio.Sliders.marker
-        /** The room kept round every tile for the chosen one's ring, and the ring's least air to anything past it. */
-        val ringRoom = pickRingGap + pickRing
         /** The band under each tile its work mark stands in, at its right: grey, never blue, never over the photo. */
         val markBand = 12.dp
         val markInk = DS.Colour.ink2
@@ -1019,7 +1001,6 @@ object DS {
     object EditorStyle {
         val bar = Touch.row
         val strip = StripStyle.band
-        val panelLeast = 168.dp
         /** The stage's most, a share of the height between the insets; the photo fitted 8 inside it. */
         const val stageShare = 0.48f
         val stageInset = Rhythm.float
@@ -1051,12 +1032,8 @@ object DS {
         const val retileMs = 600L
         /** No gap: a row laid against the next. */
         val flush = 0.dp
-        /** An open block keeps 8 above and below it. */
-        val openGap = Space.s
         /** Between two controls of an open block: clearly more than from a label to its track. */
         val rowGap = Rhythm.content
-        /** The panel's foot, past the navigation bar, so the last block scrolls clear. */
-        val panelFoot = Rhythm.section
         /** A slider row: its label line, then its 48 band. */
         val sliderLine = Space.l
         /** Held this still on a slider's band, the drag runs at a quarter of the finger's travel. */

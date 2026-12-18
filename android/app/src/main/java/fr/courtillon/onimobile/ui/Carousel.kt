@@ -64,6 +64,7 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
+import fr.courtillon.onimobile.ds.effectIcon
 import fr.courtillon.onimobile.ds.cap
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.motionShare
@@ -83,6 +84,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Glyph
 import uniffi.oni_mobile_ffi.Lit
 
 /** The air before effect `i` in the carousel: none first, a group's gap at a change of category, else a tile's. */
@@ -288,11 +290,18 @@ private fun Tile(m: RollModel, e: Effect, i: Int, n: Int, open: Boolean, size: T
             val glyphTop = if (compact) ToolsStyle.glyphTopCompact else ToolsStyle.glyphTop
             val gapUnder = if (compact) ToolsStyle.labelGapCompact else ToolsStyle.labelGap
             Box(Modifier.align(Alignment.TopCenter).padding(top = glyphTop).size(glyph), contentAlignment = Alignment.Center) {
-                when (e) {
-                    Effect.Base -> Icon(Icons.info, Modifier.size(glyph), DS.Colour.ink)
-                    is Effect.Live -> Miniature(e.control, glyphInk)
-                    is Effect.KeysOf -> Miniature(Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false), glyphInk)
-                    is Effect.IdleBlock -> Miniature(e.block.controls.first(), glyphInk)
+                val control = when (e) {
+                    Effect.Base -> null
+                    is Effect.Live -> e.control
+                    is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
+                    is Effect.IdleBlock -> e.block.controls.first()
+                }
+                val named = control?.let { m.glyphs[it.id()] }
+                when {
+                    control == null -> Icon(Icons.info, Modifier.size(glyph), DS.Colour.ink)
+                    named == CANISTER && control is Control.Choice ->
+                        CanisterArt(rememberCanister(control.chosen, null, glyph), !idle, Modifier.size(glyph))
+                    else -> named?.let(::effectIcon)?.let { Icon(it, Modifier.size(glyph), glyphInk) } ?: Miniature(control, glyphInk)
                 }
             }
             val lines = if (compact) 1 else 2
@@ -359,6 +368,9 @@ private fun tileWidth(label: String, compact: Boolean): Dp {
         }
     }
 }
+
+/** The glyph the engine gives a film stock choice: its tile and list rows show the stock's canister. */
+internal val CANISTER = Glyph.CANISTER.name
 
 /**
  * The live miniature of a control (until the engine names its glyph): a slider's line lit as its track with its rest
