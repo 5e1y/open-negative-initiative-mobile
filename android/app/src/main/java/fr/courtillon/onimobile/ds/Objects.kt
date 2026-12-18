@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -41,14 +42,29 @@ import kotlin.math.roundToInt
 
 /**
  * `ds::progress` with its line (direction §4.7): "verb · n sur N" Body Medium `ink` at the left, the time Body `ink2`
- * at the right, 8 above the bar; `fraction` null for work with no count.
+ * at the right, 8 above the bar; `fraction` null for work with no count. When both do not fit on one line, as at a
+ * large font, the time goes under the words and neither is cut.
  */
 @Composable
 fun ProgressLine(words: String, fraction: Float?, modifier: Modifier = Modifier, time: String? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.ProgressStyle.lineGap)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Label(words, Modifier.weight(1f), emphasis = true)
-            if (time != null) Label(time, tone = Tone.INK2)
+        Layout({
+            Label(words, emphasis = true, wrap = true)
+            if (time != null) Label(time, tone = Tone.INK2, wrap = true)
+        }, Modifier.fillMaxWidth()) { parts, c ->
+            val gap = DS.Space.s.roundToPx()
+            val loose = c.copy(minWidth = 0, minHeight = 0)
+            val said = parts.getOrNull(1)
+            val beside = said != null && parts[0].maxIntrinsicWidth(c.maxHeight) + gap + said.maxIntrinsicWidth(c.maxHeight) <= c.maxWidth
+            val first = parts[0].measure(loose)
+            val second = said?.measure(loose)
+            val tall = if (second == null) first.height else if (beside) maxOf(first.height, second.height) else first.height + second.height
+            layout(c.maxWidth, tall) {
+                first.placeRelative(0, 0)
+                if (second != null) {
+                    if (beside) second.placeRelative(c.maxWidth - second.width, 0) else second.placeRelative(0, first.height)
+                }
+            }
         }
         Progress(fraction)
     }

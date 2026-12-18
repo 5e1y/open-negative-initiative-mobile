@@ -16,11 +16,9 @@
     <string name="open_roll">Ouvrir un rouleau</string>
     <string name="before">Avant</string>
     <string name="after">Après</string>
-    <string name="flat_note">Une photo de votre source de lumière, sans film. Elle égalise la lumière sur tout le rouleau.</string>
     <string name="tag_before">Avant</string>
     <string name="tag_fit">Ajusté</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
-    <string name="step_short">%1$d/%2$d</string>
     <string name="step_allow">Autoriser ONI à lire vos scans</string>
     <string name="step_allow_note">Lus là où ils sont, jamais copiés. ONI écrit un petit fichier à côté de chacun, comme l’app de bureau.</string>
     <string name="access_refused">Sans cet accès, ONI ne peut pas lire les scans. Vous pouvez l’accorder quand vous voulez.</string>
@@ -50,7 +48,7 @@
         <item quantity="other">%d photos</item>
     </plurals>
     <string name="prep_writing">Écriture des réglages…</string>
-    <string name="prep_flat">Flat</string>
+    <string name="prep_flat">LUMIÈRE</string>
     <string name="prep_ready">Prêt</string>
     <plurals name="prep_ready_partial">
         <item quantity="one">Prêt · %1$d photo mesurée sur %2$d</item>
@@ -140,7 +138,7 @@
     <string name="told_details">Détails</string>
     <string name="told_resume">Reprendre</string>
     <string name="stop_title">Arrêter la préparation\u202F?</string>
-    <string name="keep_going">Continuer</string>
+    <string name="keep_going">Continuer la préparation</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
     <plurals name="export_changed">
         <item quantity="one">Exporter la photo modifiée</item>
@@ -159,20 +157,18 @@
     <string name="tile_edited">%1$s, retouchée</string>
     <string name="tile_exported">%1$s, exportée</string>
     <string name="tile_stale">%1$s, modifiée depuis l’export</string>
-    <string name="stop_now">Arrêter maintenant\u202F?</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d photo sur %2$d mesurée — de quoi régler le rouleau.</item>
         <item quantity="other">%1$d photos sur %2$d mesurées — de quoi régler le rouleau.</item>
     </plurals>
     <plurals name="stop_measured_note">
-        <item quantity="one">%1$d photo sur %2$d mesurée pour l’instant.</item>
-        <item quantity="other">%1$d photos sur %2$d mesurées pour l’instant.</item>
+        <item quantity="one">%1$d photo sur %2$d mesurée\u202F: pas encore assez pour régler le rouleau.</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées\u202F: pas encore assez pour régler le rouleau.</item>
     </plurals>
     <plurals name="stop_commit">
         <item quantity="one">Préparer avec cette photo</item>
         <item quantity="other">Préparer avec ces %d photos</item>
     </plurals>
-    <string name="stop_too_few">Trop peu de photos pour l’instant</string>
     <string name="stop_discard">Abandonner et revenir à la fenêtre</string>
     <string name="ending_roll">Rouleau développé</string>
     <string name="ending_finished">Export terminé</string>
@@ -272,10 +268,7 @@
 
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
     <string name="flat_caption">Photo de la lumière seule</string>
-    <string name="flat_tag">flat-field</string>
-    <string name="flat_optional">Facultatif.</string>
     <string name="flat_why">Pourquoi\u202F?</string>
-    <string name="flat_why_title">Pourquoi une photo de la lumière\u202F?</string>
     <string name="flat_why_1">Une source de lumière n’éclaire jamais tout à fait également\u202F: les coins reçoivent souvent un peu moins.</string>
     <string name="flat_why_2">Photographiez-la seule, sans film, avec les mêmes réglages que vos scans\u202F: ONI mesure l’écart et le retire de chaque photo.</string>
     <string name="flat_why_3">Facultatif\u202F: sans elle, tout fonctionne, les bords peuvent juste rester un peu plus sombres.</string>
@@ -391,17 +384,12 @@
     <string name="prepare_anyway">Préparer quand même</string>
     <string name="continue_step">Continuer</string>
     <string name="choose_stock">Choisir une pellicule</string>
-    <string name="flat_found_name">Trouvée dans le rouleau</string>
-    <string name="flat_found_kept">Gardée de la dernière fois</string>
-    <string name="flat_found_user">Votre choix</string>
-    <string name="flat_change">Changer</string>
     <string name="flat_none_found">Aucune trouvée. Touchez la photo de la lumière seule, ou continuez sans.</string>
     <string name="flat_without">Sans elle, les bords des photos peuvent rester plus sombres.</string>
     <string name="flat_unread">La photo de la lumière seule n’a pas pu être lue. Choisissez-en une autre, ou continuez sans.</string>
     <string name="flat_none_tile">Sans photo de la lumière</string>
     <string name="photo_n">photo %1$d</string>
     <string name="photo_named">Photo %1$d, %2$s</string>
-    <string name="same_as_last">Comme le dernier rouleau</string>
     <string name="no_stock_for_type">Aucune pellicule pour ce type.</string>
     <plurals name="prepare_photos">
         <item quantity="one">Préparer la photo</item>
@@ -409,7 +397,7 @@
     </plurals>
     <string name="prepare_short">Préparer</string>
     <string name="frame_counter_desc">Photo %1$d sur %2$d, %3$s</string>
-    <string name="counter_of">\u00A0/\u00A0%1$d</string>
+    <string name="counter_of">\u0020sur\u0020%1$d</string>
     <string name="raw_preview">aperçu brut</string>
     <string name="reading">Lecture…</string>
     <string name="unreadable_frame">Photo illisible</string>
@@ -457,4 +445,8 @@
         <item quantity="one">%1$d photo sur %2$d est dans %3$s.</item>
         <item quantity="other">%1$d photos sur %2$d sont dans %3$s.</item>
     </plurals>
+    <string name="film_colour_full">Négatif couleur</string>
+    <string name="film_bw_full">Négatif noir et blanc</string>
+    <string name="flat_none_value">Aucune</string>
+    <string name="prep_progress">Mesure · %1$d sur %2$d</string>
 </resources>

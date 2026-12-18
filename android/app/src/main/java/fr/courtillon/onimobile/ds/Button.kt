@@ -95,7 +95,7 @@ private fun capFace(kind: ButtonKind, enabled: Boolean): Color = when {
  * A key: a `cap()` sinking under the finger (`interaction`'s press), held down while `on`, given way to a hollow
  * holding its words while `sunk`. A `lamp` says it holds, `state` is what TalkBack says it holds; `face` draws the words,
  * `glyph` the mark in `icon`'s place. A key `working` keeps its face and words, never greyed: a Progress runs along its
- * foot. Disabled, the cap stays and its words turn `inkOff`.
+ * foot. Disabled, the cap stays and its words turn `inkOff`. A `wide` key's cap fills its width, at a screen's foot.
  */
 @Composable
 fun Button(
@@ -109,6 +109,7 @@ fun Button(
     enabled: Boolean = true,
     lamp: Boolean? = null,
     iconAfter: Boolean = false,
+    wide: Boolean = false,
     sunk: Boolean = false,
     state: String? = null,
     working: String? = null,
@@ -186,9 +187,10 @@ fun Button(
     // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
     val sink by fade(sunk)
     val hollowRadius = DS.ButtonStyle.sunk / 2
+    // A key given a width (a screen's or a sheet's foot) has its cap fill it; its height stays its own.
     Seat(target) {
         Box(
-            Modifier.heightIn(min = height).defaultMinSize(minWidth = height),
+            (if (wide) Modifier.widthOnly() else Modifier).heightIn(min = height).defaultMinSize(minWidth = height),
             contentAlignment = Alignment.Center,
         ) {
             if (sink < 1f) Box(
@@ -249,6 +251,12 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, d
     val at = Offset(sunk, sunk + DS.ButtonStyle.travel.toPx() * depth)
     val rest = Size(size.width - 2 * ring, size.height - 2 * ring)
     cap(face, at, Size(size.width - 2 * sunk, size.height - 2 * sunk), radius - DS.ButtonStyle.ring.toPx(), depth, rest)
+}
+
+/** Held to its box's least width only, its own height whatever the box's. */
+private fun Modifier.widthOnly(): Modifier = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints.copy(minHeight = 0))
+    layout(placed.width, placed.height) { placed.place(0, 0) }
 }
 
 /** Laid inside its box `tall` high on whole pixels, as a layout centres a box, the margin alike on every side. */

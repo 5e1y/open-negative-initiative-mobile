@@ -86,7 +86,7 @@ class ScreensTest {
     }
 
 
-    /** The flat-field found by its name, alone at its size with its words: the strip folded. */
+    /** The flat-field found by its name: its row shows the photo small and the file. */
     @Test
     fun prepareFound() {
         m.step = Step.FILM
@@ -94,22 +94,15 @@ class ScreensTest {
         paparazzi.snapshot("prepare_1_found") { Screen { FilmStep(m) } }
     }
 
-    /** Halfway through the unfold: the found photo shrinking in place, its neighbours growing in from nothing. */
-    @Test
-    fun prepareUnfoldHalf() {
-        m.step = Step.FILM
-        m.allTiles()
-        paparazzi.snapshot("prepare_1_unfold_half") { Screen { FilmStep(m, unfolded = 0.5f) } }
-    }
-
+    /** The flat-field's sheet: the roll's photos in a strip, the one taken ringed. */
     @Test
     fun prepareStrip() {
         m.step = Step.FILM
         m.allTiles()
-        paparazzi.snapshot("prepare_1_strip") { Screen { FilmStep(m, unfolded = 1f) } }
+        paparazzi.snapshot("prepare_1_strip") { Screen { FilmStep(m, flatOpen = true) } }
     }
 
-    /** No file named as a flat-field: the strip open on Sans, said under it. */
+    /** No file named as a flat-field: the row says None. */
     @Test
     fun prepareNone() {
         m.step = Step.FILM
@@ -211,7 +204,7 @@ class ScreensTest {
     @Test
     fun preparing() {
         underWay(m)
-        paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m, still = MID_PASS) } }
+        paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m) } }
     }
 
     /** Prepare at its end: the film run out to the flat-field's frame, marked Flat. */
@@ -1112,15 +1105,9 @@ class ScreensLandscapeTest {
     }
 
     @Test
-    fun unfoldHalf() {
-        val m = model(paparazzi.context, step = Step.FILM).allTiles()
-        paparazzi.snapshot("prepare_1_unfold_half_landscape") { Screen { Cutout { FilmStep(m, unfolded = 0.5f) } } }
-    }
-
-    @Test
     fun strip() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
-        paparazzi.snapshot("prepare_1_strip_landscape") { Screen { Cutout { FilmStep(m, unfolded = 1f) } } }
+        paparazzi.snapshot("prepare_1_strip_landscape") { Screen { Cutout { FilmStep(m, flatOpen = true) } } }
     }
 
     @Test
@@ -1185,7 +1172,7 @@ class ScreensLandscapeTest {
     @Test
     fun preparing() {
         val m = underWay(model(paparazzi.context))
-        paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m, still = MID_PASS) } }
+        paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m) } }
     }
 
     /** The split on its side: the photo 1620 pixels wide from 128 into its stage, between the rail and the strip. */
