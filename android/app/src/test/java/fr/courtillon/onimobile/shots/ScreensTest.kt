@@ -21,6 +21,11 @@ import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.ui.AccessCard
 import fr.courtillon.onimobile.ui.AccessForm
+import fr.courtillon.onimobile.roll.PrepEnd
+import fr.courtillon.onimobile.ds.Grip
+import fr.courtillon.onimobile.ds.WindowLook
+import fr.courtillon.onimobile.ds.WindowSpecimen
+import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.Framing
 import fr.courtillon.onimobile.ui.FilmStep
@@ -39,6 +44,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Zoom
@@ -66,23 +73,52 @@ class ScreensTest {
         paparazzi.snapshot("home_over_roll_leaving") { Leaving(m) }
     }
 
+    /** The flat-field found by its name, alone at its size with its words: the strip folded. */
     @Test
-    fun prepareFilm() {
+    fun prepareFound() {
         m.step = Step.FILM
-        paparazzi.snapshot("prepare_1_film") { Screen { FilmStep(m) } }
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_found") { Screen { FilmStep(m) } }
+    }
+
+    /** Halfway through the unfold: the found photo shrinking in place, its neighbours growing in from nothing. */
+    @Test
+    fun prepareUnfoldHalf() {
+        m.step = Step.FILM
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_unfold_half") { Screen { FilmStep(m, unfolded = 0.5f) } }
     }
 
     @Test
-    fun prepareFilmStocksOpen() {
+    fun prepareStrip() {
         m.step = Step.FILM
-        paparazzi.snapshot("prepare_1_film_stocks_open") { Screen { FilmStep(m, stocksOpen = true) } }
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_strip") { Screen { FilmStep(m, unfolded = 1f) } }
     }
 
+    /** No file named as a flat-field: the strip open on Sans, said under it. */
     @Test
-    fun prepareFilmNoFlat() {
+    fun prepareNone() {
         m.step = Step.FILM
+        m.allTiles()
         m.flat = null
-        paparazzi.snapshot("prepare_1_film_no_flat") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_none") { Screen { FilmStep(m) } }
+    }
+
+    @Test
+    fun prepareSheet() {
+        m.step = Step.FILM
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_sheet") { Screen { FilmStep(m, stocksOpen = true) } }
+    }
+
+    /** The film type has no stock: Continue becomes the way to choose one. */
+    @Test
+    fun prepareNoStock() {
+        m.step = Step.FILM
+        m.allTiles()
+        m.stock = null
+        paparazzi.snapshot("prepare_1_no_stock") { Screen { FilmStep(m) } }
     }
 
     @Test
@@ -91,11 +127,72 @@ class ScreensTest {
         paparazzi.snapshot("prepare_2_window") { Screen { WindowStep(m) } }
     }
 
+    /** Before any frame is read: the raised ground at a frame's shape, the window already over it, the key not yet lit. */
     @Test
-    fun prepareWindowLoading() {
+    fun prepareWindowSkeleton() {
         m.step = Step.WINDOW
         m.frame = null
-        paparazzi.snapshot("prepare_2_window_loading") { Screen { WindowStep(m) } }
+        paparazzi.snapshot("prepare_2_window_skeleton") { Screen { WindowStep(m) } }
+    }
+
+    /** The next frame read past its wait: the last one stays under the window, the counter says it is reading. */
+    @Test
+    fun prepareWindowReloading() {
+        m.step = Step.WINDOW
+        m.shown = 4
+        m.frameLoading = true
+        paparazzi.settled("prepare_2_window_reloading", READING_SEEN) { WindowStep(m) }
+    }
+
+    /** The right side in hand: its bar grown, the others dimmed, the veil deeper. */
+    @Test
+    fun prepareWindowHeldSide() {
+        m.step = Step.WINDOW
+        m.window = Window(0.08, 0.08, 0.80, 0.84)
+        paparazzi.snapshot("prepare_2_window_held_side") { Screen { WindowStep(m, look = WindowLook(Grip.R, 1f, 1f, 1f)) } }
+    }
+
+    /** A roll of one photo and its flat-field: the counter's keys gone, their room kept, the key in the singular. */
+    @Test
+    fun prepareWindowOnePhoto() {
+        m.step = Step.WINDOW
+        m.roll = roll().copy(photos = frames.takeLast(2), prepared = listOf(true, true))
+        m.flat = 1
+        m.shown = 0
+        paparazzi.snapshot("prepare_2_window_one_photo") { Screen { WindowStep(m) } }
+    }
+
+    /** The window step's components alone: the counter in its states. */
+    @Test
+    fun dsSpecimenWindow() {
+        paparazzi.snapshot("ds_specimen_window") { Screen { WindowSpecimen() } }
+    }
+
+    /** A failed Prepare back on the window, on the photo shown before: the notice, and Réessayer the one blue. */
+    @Test
+    fun prepareWindowFailed() {
+        failed(m)
+        paparazzi.snapshot("prepare_2_window_failed") { Screen { Over(m) { WindowStep(m) } } }
+    }
+
+    /** The failure's Details: the engine's words and the log, over the window step. */
+    @Test
+    fun prepareWindowFailedDetails() {
+        failed(m)
+        paparazzi.snapshot("prepare_2_window_failed_details") { Screen { Over(m) { WindowStep(m, detailed = true) } } }
+    }
+
+    /** The roll measured but not written: the notice says so and asks only for another try. */
+    @Test
+    fun prepareWindowUnwritten() {
+        failed(m, PrepareFault.UNWRITTEN)
+        paparazzi.snapshot("prepare_2_window_unwritten") { Screen { Over(m) { WindowStep(m) } } }
+    }
+
+    @Test
+    fun prepareWindowStopped() {
+        stopped(m)
+        paparazzi.snapshot("prepare_2_window_stopped") { Screen { Over(m) { WindowStep(m) } } }
     }
 
     @Test
@@ -533,7 +630,7 @@ class ScreensTest {
 private fun troubleOpenRoll(paparazzi: Paparazzi, m: RollModel, name: String) {
     m.step = Step.HOME
     m.raise(Trouble(Trouble.Kind.OPEN_ROLL, "Cannot list the folder: Permission denied (os error 13)", fault = true, recover = {}))
-    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, {}) } } }
+    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, { _, _ -> }) } } }
 }
 
 /** An export stopped at its 13th photo of 23, Details open on the engine's words, Resume at 13 of 23 the one blue. */
@@ -566,7 +663,7 @@ private fun noticeEditorClosed(paparazzi: Paparazzi, m: RollModel, name: String)
 private fun noticeHomeClosed(paparazzi: Paparazzi, m: RollModel, name: String) {
     m.step = Step.HOME
     m.notify(NoticeKind.CLOSED_CRASH, NoticeAction.Details("signal 11"), on = null)
-    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, {}) } } }
+    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, { _, _ -> }) } } }
 }
 
 /** Before held whole on the pictures: its picture a cooler frame, so the shot tells it from After. */
@@ -616,6 +713,14 @@ fun waiting(m: RollModel) = m.apply {
 
 /** The film a hand has just moved to its start: following waits for it. */
 fun handled() = FilmScroll(0f, android.os.SystemClock.uptimeMillis())
+
+/** Prepare failed, its measure or else its writing, the photo shown kept and the engine's words kept for Details. */
+internal fun failed(m: RollModel, kind: PrepareFault = PrepareFault.UNMEASURED) = m.apply {
+    prepEnded(PrepEnd.FAILED, kind, "No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.")
+}
+
+/** Prepare stopped by the person, the frame shown kept. */
+internal fun stopped(m: RollModel) = m.apply { prepEnded(PrepEnd.STOPPED, null, "") }
 
 /** The guard's failing twins: states it must refuse, rendered but kept from the report. */
 class AccentTwinsTest {
@@ -685,6 +790,8 @@ class StageGroundTest {
         val centres = mutableListOf<Int>()
         for (comparing in listOf(false, true)) {
             m.comparing = comparing
+            // Before is drawn at the share the hand holds: whole while held.
+            m.share = if (comparing) 1f else 0f
             paparazzi.snapshot(if (comparing) "stage_before" else "stage_after") { Screen { EditorScreen(m) } }
             val image = capture.image!!
             val rows = pictureRows(image, image.width / 4)
@@ -733,6 +840,24 @@ class ScreensLargeTextLandscapeTest {
     }
 }
 
+/** Long enough for the counter to say it is reading. */
+private const val READING_SEEN = 1500L
+
+/** The window step in French at twice the type on a phone 360 dp wide: the key's words fall back to the verb alone, never cut. */
+class ScreensFontScaleTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(xdpi = 480, ydpi = 480, density = com.android.resources.Density.create(480), fontScale = 2f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun window() {
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        paparazzi.snapshot("prepare_2_window_fr_fontscale") { Screen { WindowStep(m) } }
+    }
+}
+
 /** The screens whose words carry the most, in English, to judge its sentence case and its figures. */
 class ScreensEnglishTest {
     @get:Rule
@@ -768,6 +893,39 @@ class ScreensEnglishTest {
     fun editorRestored() {
         val m = restored(model(paparazzi.context, french = false))
         paparazzi.snapshot("editor_restored_en") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun windowFailed() {
+        val m = failed(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_failed_en") { Screen { Over(m) { WindowStep(m) } } }
+    }
+
+    @Test
+    fun windowStopped() {
+        val m = stopped(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_stopped_en") { Screen { Over(m) { WindowStep(m) } } }
+    }
+}
+
+/** Prepare's ends in English on a phone on its side. */
+class ScreensEnglishLandscapeTest {
+    @get:Rule
+    val paparazzi = paparazzi("en", phoneOnItsSide("en"))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun windowFailed() {
+        val m = failed(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_failed_en_landscape") { Screen { Over(m) { WindowStep(m) } } }
+    }
+
+    @Test
+    fun windowStopped() {
+        val m = stopped(model(paparazzi.context, french = false))
+        paparazzi.snapshot("prepare_2_window_stopped_en_landscape") { Screen { Over(m) { WindowStep(m) } } }
     }
 }
 
@@ -874,15 +1032,80 @@ class ScreensLandscapeTest {
     }
 
     @Test
-    fun film() {
-        val m = model(paparazzi.context, step = Step.FILM)
-        paparazzi.snapshot("prepare_1_film_landscape") { Screen { Cutout { FilmStep(m) } } }
+    fun found() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_found_landscape") { Screen { Cutout { FilmStep(m) } } }
+    }
+
+    @Test
+    fun unfoldHalf() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_unfold_half_landscape") { Screen { Cutout { FilmStep(m, unfolded = 0.5f) } } }
+    }
+
+    @Test
+    fun strip() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_strip_landscape") { Screen { Cutout { FilmStep(m, unfolded = 1f) } } }
+    }
+
+    @Test
+    fun none() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { flat = null }
+        paparazzi.snapshot("prepare_1_none_landscape") { Screen { Cutout { FilmStep(m) } } }
+    }
+
+    @Test
+    fun stocks() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_sheet_landscape") { Screen { Cutout { FilmStep(m, stocksOpen = true) } } }
+    }
+
+    @Test
+    fun noStock() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { stock = null }
+        paparazzi.snapshot("prepare_1_no_stock_landscape") { Screen { Cutout { FilmStep(m) } } }
+    }
+
+    /** Black and white chosen: the same photo, its colour gone, in the same place. */
+    @Test
+    fun filmBw() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { film = Film.MONOCHROME }
+        paparazzi.snapshot("prepare_1_film_bw_landscape") { Screen { Cutout { FilmStep(m) } } }
     }
 
     @Test
     fun window() {
         val m = model(paparazzi.context, step = Step.WINDOW)
         paparazzi.snapshot("prepare_2_window_landscape") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun windowOnePhoto() {
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        m.roll = roll().copy(photos = frames.takeLast(2), prepared = listOf(true, true))
+        m.flat = 1
+        m.shown = 0
+        paparazzi.snapshot("prepare_2_window_one_photo_landscape") { Screen { WindowStep(m) } }
+    }
+
+    /** No frame read yet: the raised ground at the frame's place, never a bar. */
+    @Test
+    fun windowLoading() {
+        val m = model(paparazzi.context, step = Step.WINDOW).apply { frame = null }
+        paparazzi.snapshot("prepare_2_window_loading_landscape") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun windowFailed() {
+        val m = failed(model(paparazzi.context))
+        paparazzi.snapshot("prepare_2_window_failed_landscape") { Screen { Over(m) { WindowStep(m) } } }
+    }
+
+    @Test
+    fun windowStopped() {
+        val m = stopped(model(paparazzi.context))
+        paparazzi.snapshot("prepare_2_window_stopped_landscape") { Screen { Over(m) { WindowStep(m) } } }
     }
 
     @Test
@@ -1035,23 +1258,56 @@ class ScreensLandscapeTest {
     }
 }
 
-/** Prepare's first step on its side on a page tall enough to lay it whole: the flat-field's tiles run past the cutout. */
-class ScreensLandscapePageTest {
+/** Prepare on its side at 1.3 times the type: the rows scroll under a fade, the key stays whole. */
+class ScreensLandscapeFontScaleTest {
     @get:Rule
-    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(screenHeight = FILM_PAGE))
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(fontScale = 1.3f))
 
     @After
     fun after() = done()
 
     @Test
     fun film() {
-        val m = model(paparazzi.context, step = Step.FILM)
-        paparazzi.snapshot("prepare_1_film_landscape_page") { Screen { Cutout { FilmStep(m) } } }
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_film_landscape_fontscale") { Screen { Cutout { FilmStep(m) } } }
+    }
+
+    @Test
+    fun window() {
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        paparazzi.snapshot("prepare_2_window_landscape_fontscale") { Screen { WindowStep(m) } }
     }
 }
 
-/** Prepare's whole first step on its side, in pixels. */
-private const val FILM_PAGE = 1900
+/** The film beside both steps lies in the same place to the pixel: the step changes only the column. */
+class PaneParityTest {
+    private val capture = Capture()
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = phoneOnItsSide("fr"),
+        theme = "android:Theme.Material.NoActionBar",
+        snapshotHandler = capture,
+        useDeviceResolution = true,
+    )
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun theFilmHoldsItsPlace() {
+        val first = model(paparazzi.context, step = Step.FILM)
+        paparazzi.snapshot("parity_film") { Screen { FilmStep(first) } }
+        val film = capture.image!!
+        val second = model(paparazzi.context, step = Step.WINDOW)
+        paparazzi.snapshot("parity_window") { Screen { WindowStep(second) } }
+        val window = capture.image!!
+        // Inside the measuring window the photo is bare in both steps: the same pixels say it did not move.
+        val (x0, x1) = (film.width * 0.2).toInt() to (film.width * 0.4).toInt()
+        val (y0, y1) = (film.height * 0.3).toInt() to (film.height * 0.55).toInt()
+        for (y in y0 until y1) for (x in x0 until x1) assertEquals("($x, $y)", film.getRGB(x, y), window.getRGB(x, y))
+    }
+}
 
 /**
  * A phone of 360 dp: the longest French question breaks before its words, never before its mark; the bar's keys in

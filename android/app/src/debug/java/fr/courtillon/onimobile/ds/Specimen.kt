@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -52,10 +53,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import fr.courtillon.onimobile.ui.decimal
 
 /**
- * The accents the specimen shows: the accent key idle, pressed and on, the accent keycap with its words, the bar's
- * Export, the docked key, and each band's text key.
+ * The accents the specimen shows: the accent key idle, pressed and on, the accent keycap with its words and at work,
+ * the bar's Export, the docked key, and each band's text key.
  */
-const val SPECIMEN_ACCENTS = 8
+const val SPECIMEN_ACCENTS = 9
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
 class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : MutableInteractionSource {
@@ -146,6 +147,8 @@ private fun Keys() {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) {}
             Button(stringResource(R.string.export), Modifier.weight(1f), kind = ButtonKind.ACCENT) {}
         }
+        Name(R.string.specimen_working)
+        Button(stringResource(R.string.continue_step), Modifier.fillMaxWidth(), icon = Icons.chevronRight, iconAfter = true, kind = ButtonKind.ACCENT, working = stringResource(R.string.continue_step)) {}
     }
 }
 
@@ -344,6 +347,29 @@ private fun Readouts() {
             }
             ReadoutCapsule(stringResource(R.string.specimen_switch), stringResource(R.string.specimen_lit), Modifier.fillMaxWidth()) {
                 Switch(true, Modifier.fillMaxWidth()) {}
+            }
+        }
+    }
+}
+
+/** A step's head: Back as a chevron at the start, the step's place in the flow on its line. */
+@Composable
+private fun StepHeaders() {
+    Shelf(R.string.specimen_step_header, null, shown = false) {
+        StepHeader(1, 2, {})
+    }
+}
+
+/** The one sheet, risen and laid in place: its handle, its title and ×, a few rows of what it holds. */
+@Composable
+private fun SheetShelf() {
+    Shelf(R.string.specimen_sheet_shelf, DS.Material.VEIL) {
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 6)) {
+            Sheet(true, stringResource(R.string.stock), {}) {
+                for (row in listOf(R.string.specimen_first, R.string.specimen_last)) Box(
+                    Modifier.fillMaxWidth().height(DS.SheetStyle.row).padding(horizontal = DS.SheetStyle.gutter),
+                    contentAlignment = Alignment.CenterStart,
+                ) { Label(stringResource(row), role = TextRole.BODY) }
             }
         }
     }
@@ -617,6 +643,42 @@ private fun SpringPlot(named: Motion.Named) {
     }
 }
 
+/** A count among many, the frame unreadable, and a roll of one photo, its keys gone but their room kept. */
+@Composable
+private fun Counters() {
+    Shelf(R.string.specimen_counter, null, shown = false) {
+        Counter(7, 23, stringResource(R.string.raw_preview), {})
+        Counter(12, 36, stringResource(R.string.unreadable_frame), {})
+        Counter(1, 1, stringResource(R.string.raw_preview), {})
+    }
+}
+
+/** The window step's pieces alone, for their own picture: its counter. */
+@Composable
+fun WindowSpecimen(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(DS.Touch.edge), verticalArrangement = Arrangement.spacedBy(DS.Space.l)) {
+        Counters()
+    }
+}
+
+/** Two panes: the film held on the left, the column on the right, its head, its body and its key at the foot. */
+@Composable
+private fun Panes() {
+    Shelf(R.string.specimen_panes, null) {
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 5)) {
+            TwoPane(
+                film = { Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON) },
+                column = {
+                    PaneColumn(
+                        head = { Label(stringResource(R.string.prepare_title), Modifier.gutters(), role = TextRole.Z_SCREEN) },
+                        foot = { Button(stringResource(R.string.continue_step), Modifier.fillMaxWidth().gutters(), kind = ButtonKind.PLAIN) {} },
+                    ) { Label(stringResource(R.string.film_type), Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.SECONDARY) }
+                },
+            )
+        }
+    }
+}
+
 /** The type roles in the order of their size, each with its name and size, and the sample it is shown in. */
 private val roles = listOf(
     TextRole.MICRO to R.string.specimen_micro, TextRole.PRINT to R.string.specimen_print, TextRole.CAPTION to R.string.specimen_caption,
@@ -722,8 +784,8 @@ private fun MotionShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { TypeShelf() }, { Keys() }, { BarShelf() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { Readouts() }, { DialRows() }, { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { HoldShelf() }, { FilmShelf() },
-    { Blocks() }, { Marks() }, { Lessons() }, { MotionShelf() },
+    { Readouts() }, { DialRows() }, { SheetShelf() }, { DialogShelf() }, { StepHeaders() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { HoldShelf() }, { FilmShelf() },
+    { Blocks() }, { Marks() }, { Lessons() }, { Counters() }, { Panes() }, { MotionShelf() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

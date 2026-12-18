@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -60,6 +61,8 @@ object Arranged {
     val keys = Arrangement.spacedBy(DS.Rhythm.keys)
     val inline = Arrangement.spacedBy(DS.Rhythm.inline)
     val lines = Arrangement.spacedBy(DS.Rhythm.caption)
+    /** Lines held together in the middle of their room. */
+    val linesCentred = Arrangement.spacedBy(DS.Rhythm.caption, Alignment.CenterVertically)
     val tiles = Arrangement.spacedBy(DS.StripStyle.gap)
     val covers = Arrangement.spacedBy(DS.HomeStyle.gap)
     /** A first roll's steps: a badge, its words and its key side by side; the access card's parts, one under the other. */

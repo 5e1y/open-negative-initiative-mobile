@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,7 +25,7 @@ class LookTest {
     private fun look(dir: File) = runBlocking { look(dir.path) }
 
     @Test
-    fun aRollsExportsNameTheRollBesideThem() {
+    fun aRollsExportsNameTheRollBesideThem() = alone {
         val roll = scans(temp.newFolder("Portra"))
         val exports = File(roll, "exports").with("IMG_000.jpg", "IMG_001.jpg")
         val seen = look(exports)
@@ -35,7 +36,7 @@ class LookTest {
     }
 
     @Test
-    fun subfoldersHoldingScansAreCountedInNaturalOrder() {
+    fun subfoldersHoldingScansAreCountedInNaturalOrder() = alone {
         val none = temp.newFolder("None").with("notes.txt")
         File(none, "empty").mkdirs()
         assertEquals(emptyList<String>(), look(none).inner)
@@ -49,7 +50,7 @@ class LookTest {
     }
 
     @Test
-    fun theCommonestKindsAreCountedWhenNothingReads() {
+    fun theCommonestKindsAreCountedWhenNothingReads() = alone {
         val docs = temp.newFolder("Docs").with(*Array(12) { "f$it.pdf" }, *Array(3) { "f$it.XMP" }, "a.txt", "b.doc", ".hidden.pdf")
         val seen = look(docs)
         assertTrue(seen.read)
@@ -60,7 +61,7 @@ class LookTest {
     }
 
     @Test
-    fun aHugeFolderIsReadNoFurtherThanTheCap() {
+    fun aHugeFolderIsReadNoFurtherThanTheCap() = alone {
         val huge = temp.newFolder("Huge").with(*Array(500) { "page$it.pdf" })
         val seen = look(huge)
         assertEquals(400, seen.found.values.sum())
@@ -69,7 +70,7 @@ class LookTest {
     }
 
     @Test
-    fun readableMirrorsTheEnginesImages() {
+    fun readableMirrorsTheEnginesImages() = alone {
         for (ext in listOf("cr3", "nef", "dng", "tif", "tiff", "jpg", "jpeg", "raf", "arw")) assertTrue(ext, ext in READABLE)
         assertFalse("pdf" in READABLE)
         assertFalse("xmp" in READABLE)

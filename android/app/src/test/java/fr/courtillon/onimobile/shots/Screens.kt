@@ -12,7 +12,7 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import fr.courtillon.onimobile.ui.LocalWall
 import fr.courtillon.onimobile.roll.ExportSession
-import fr.courtillon.onimobile.roll.Memory
+import fr.courtillon.onimobile.roll.ExportMemory
 import fr.courtillon.onimobile.roll.Estimate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -49,6 +49,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import app.cash.paparazzi.Snapshot as Shot
+import app.cash.paparazzi.SnapshotHandler
+import java.awt.image.BufferedImage
 import com.android.resources.Density
 import com.android.resources.NightMode
 import fr.courtillon.onimobile.ds.Ground
@@ -68,6 +71,8 @@ import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Waits
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -104,7 +109,7 @@ fun phone(locale: String) = DeviceConfig(
 )
 
 /** Preferences held in memory: the model reads and writes a few, none outlives the test. */
-private class Memory : SharedPreferences, SharedPreferences.Editor {
+internal class Memory : SharedPreferences, SharedPreferences.Editor {
     private val values = mutableMapOf<String, Any?>()
     override fun getAll(): MutableMap<String, *> = values
     override fun getString(key: String, defValue: String?) = values[key] as String? ?: defValue
@@ -192,6 +197,12 @@ fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBit
         b.setPixels(row, 0, w, 0, y, w, 1)
     }
     return b.asImageBitmap()
+}
+
+/** Every tile of the roll drawn, as Prepare's strip shows them: the flat-field last, light and even. */
+fun RollModel.allTiles(): RollModel = apply {
+    for (i in 0 until frames.lastIndex) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50)
+    tiles[frames.lastIndex] = placeholder(96, 64, grey = 0xC8, sky = false)
 }
 
 /** A colour negative as the measure reads it: the scene inverted under the orange mask, a little different per frame. */
@@ -346,7 +357,9 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, le
     val kept = app.getSharedPreferences("oni", 0).edit()
     // The last roll was left on its fourteenth photo.
     rollFolders().zip(listOf("24;24;25;13;14", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
-    return RollModel(app).apply {
+    // The ring round the flat-field was drawn on before: the shots show it whole, not drawing.
+    kept.putBoolean("flatShown:", true)
+    return RollModel(app).held().apply {
         this.step = step
         // Access given long ago: its own shots lay what it was before.
         access = AccessState(Phase.GRANTED)
@@ -398,8 +411,18 @@ fun restored(m: RollModel) = m.apply {
     waiting = 11
 }
 
+/** The models a test made: one left collecting would throw into a later test's frames once Main is gone. */
+private val made = mutableListOf<RollModel>()
+
+/** This model, its coroutines stopped by `done()`. */
+fun RollModel.held(): RollModel = also { made += it }
+
 @OptIn(ExperimentalCoroutinesApi::class)
-fun done() = Dispatchers.resetMain()
+fun done() {
+    made.forEach { it.viewModelScope.cancel() }
+    made.clear()
+    Dispatchers.resetMain()
+}
 
 /** A bare readout as the engine sends it, its box as wide as itself. */
 fun figure(value: String, atRest: Boolean = false) = Readout(null, value, "", false, value, atRest)
@@ -466,7 +489,7 @@ fun exportedRoll() = Exported(
 )
 
 /** A map standing in for the app's preferences. */
-class Kept(vararg pairs: Pair<String, String>) : Memory {
+class Kept(vararg pairs: Pair<String, String>) : ExportMemory {
     private val map = mutableMapOf(*pairs)
     override fun read(key: String) = map[key]
     override fun write(key: String, value: String) {
@@ -521,7 +544,7 @@ fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(
     deviceConfig = device,
     theme = "android:Theme.Material.NoActionBar",
     maxPercentDifference = 0.0,
-    snapshotHandler = RuleGuard(AccentGuard.around(device.density.dpiValue / 160f), device.density.dpiValue / 160f),
+    snapshotHandler = LastFrame(RuleGuard(AccentGuard.around(device.density.dpiValue / 160f), device.density.dpiValue / 160f)),
     useDeviceResolution = true,
 )
 
@@ -561,7 +584,7 @@ fun whispering(m: RollModel, w: Whisper = Whisper.BEFORE) = m.apply {
 /** Home leaving the open roll as the hero is tapped, held half faded; `m`'s step is back on the editor. */
 @Composable
 fun Leaving(m: RollModel) {
-    Screen { RollScene(m, { 0.5f }, { 1f }) { HomeScreen(m, {}, {}) } }
+    Screen { RollScene(m, { 0.5f }, { 1f }) { HomeScreen(m, {}, { _, _ -> }) } }
 }
 
 /** The carousel left on `dial`, its block folded, as the Settings key finds it: the panel opens there. */
@@ -598,3 +621,29 @@ internal fun undone(m: RollModel, id: String, redo: Boolean = false, more: Int =
     val before = if (now is Control.Slider) now.copy(position = (now.position + 0.3f).coerceAtMost(1f), readout = now.readout.copy(value = "30")) else now
     return told(m, Told.Moved(id, keys = false, before = before, redo = redo, more = more))
 }
+
+/** A handler that passes on the last frame of a run alone, as one picture: a screen as its timers left it. */
+class LastFrame(private val inner: SnapshotHandler) : SnapshotHandler {
+    override fun newFrameHandler(snapshot: Shot, frameCount: Int, fps: Int): SnapshotHandler.FrameHandler {
+        val frame = inner.newFrameHandler(snapshot, 1, -1)
+        var left = frameCount
+        return object : SnapshotHandler.FrameHandler {
+            override fun handle(image: BufferedImage) {
+                if (--left == 0) frame.handle(image)
+            }
+
+            override fun close() = frame.close()
+        }
+    }
+
+    override fun close() = inner.close()
+}
+
+/** `content` run for `ms` on the screen's clock and pictured as it stands then, as `name`. */
+fun Paparazzi.settled(name: String, ms: Long, content: @Composable () -> Unit) {
+    val view = androidx.compose.ui.platform.ComposeView(context).apply { setContent { Screen(content) } }
+    gif(view, name, 0, ms, SETTLE_FPS)
+}
+
+/** How often a settled run is drawn: enough to step its timers, few enough to stay quick. */
+private const val SETTLE_FPS = 4

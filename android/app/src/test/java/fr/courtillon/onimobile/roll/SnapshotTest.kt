@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -13,7 +14,7 @@ class SnapshotTest {
     private val roll = Roll("2024-11 Portra 400", photos, photos.map { true }, null, Film.COLOUR, "portra400", "Portra 400")
 
     @Test
-    fun aSnapshotReadsBackAsTheRollItWasWrittenFrom() {
+    fun aSnapshotReadsBackAsTheRollItWasWrittenFrom() = alone {
         val kept = Snapshot(roll, 6, 3, 4, listOf(3, 0, 1), listOf(1, 2, 4, 5))
         assertEquals(kept, Snapshot.of(kept.json()))
         // A roll never prepared keeps no film nor stock, and no flat-field.
@@ -25,7 +26,7 @@ class SnapshotTest {
     }
 
     @Test
-    fun aPartialOrForeignFileRestoresNothing() {
+    fun aPartialOrForeignFileRestoresNothing() = alone {
         val whole = Snapshot(roll, 6, 3, 4, listOf(3)).json()
         assertNull(Snapshot.of(whole.dropLast(8)))
         assertNull(Snapshot.of(""))
@@ -36,7 +37,7 @@ class SnapshotTest {
     }
 
     @Test
-    fun theCoverReadsTwoFieldsAndFive() {
+    fun theCoverReadsTwoFieldsAndFive() = alone {
         assertEquals(Meta(24, 24), Meta.of("24;24"))
         assertEquals(Meta(23, 20, 24, 11, 12), Meta.of("23;20;24;11;12"))
         assertEquals("23;20;24;11;12", Meta(23, 20, 24, 11, 12).text())
@@ -49,7 +50,7 @@ class SnapshotTest {
     }
 
     @Test
-    fun theSamePhotosKeepTheRestoredTiles() {
+    fun theSamePhotosKeepTheRestoredTiles() = alone {
         assertEquals(Meeting.Same, meet(roll, 3, roll.copy(prepared = photos.map { it != "IMG_2.CR3" })))
         // A photo added before the open one moves it: the strip is laid again on it.
         val added = roll.copy(photos = listOf("IMG_0.CR3") + photos, prepared = listOf(true) + roll.prepared)

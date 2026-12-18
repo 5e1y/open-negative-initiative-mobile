@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.model
 import fr.courtillon.onimobile.shots.paparazzi
@@ -66,7 +67,7 @@ class OpeningTest {
     }
 
     @Test
-    fun aStoppedOpenDropsItsLateResultAndClearsTheRoll() {
+    fun aStoppedOpenDropsItsLateResultAndClearsTheRoll() = alone {
         val (gate, asked) = CountDownLatch(1) to CountDownLatch(1)
         val m = opening(gate, asked) { roll() }
         val left = m.folder
@@ -88,7 +89,7 @@ class OpeningTest {
     }
 
     @Test
-    fun anOpenNotStoppedHasItsResultApplied() {
+    fun anOpenNotStoppedHasItsResultApplied() = alone {
         // Twin: the same read, not stopped, is taken; a folder with no photo leaves its slip, nothing said.
         val (gate, asked) = CountDownLatch(1) to CountDownLatch(1)
         val m = opening(gate, asked) { roll().copy(photos = emptyList(), prepared = emptyList()) }

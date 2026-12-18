@@ -155,6 +155,6 @@ private const val SETTLED = 1000L
 private const val FPS = 10
 
 /** The pages, upright and on its side: each about a third past its specimen, so a shelf more still fits. */
-private const val UPRIGHT = 17000
-private const val ON_ITS_SIDE = 9000
+private const val UPRIGHT = 44000
+private const val ON_ITS_SIDE = 24000
 private const val MOTION = 3000

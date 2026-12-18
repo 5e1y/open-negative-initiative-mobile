@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
+import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /**
@@ -377,8 +378,16 @@ object DS {
         val quietIcon = 14.dp
         val quietGap = Space.s
         val quietPadding = Rhythm.gutter
+        /** A screen's commit: the keycap at a thumb's size, its corners grown with it so they stay concentric. */
+        val commitHeight = 56.dp
+        val commitRadius = radius + (commitHeight - height) / 2
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
         const val holdMs = 140L
+        /** A key at work shows it after this, its ring for at least `workingLeastMs`, its stroke and side. */
+        const val workingDelayMs = 300L
+        const val workingLeastMs = 400L
+        val working = 16.dp
+        val workingStroke = Stroke.emphasis
         /** A flat key that is on: its face lifted toward white, never the white of a selection. */
         val on = Studio.Palette.onFace
     }
@@ -678,6 +687,30 @@ object DS {
      * A sheet's anatomy: its title at the gutter under `top`, the close keycap at its right, its actions `actions` under
      * it; the body scrolls between faded edges, the keys at its foot. Its wells round at its corner less `nest`.
      */
+    /**
+     * A notice in the screen's flow, a capsule on the raised step: one line, or a second for what to do; a close key at
+     * its end, a text key before it when the fact has more to show.
+     */
+    object InlineNoticeStyle {
+        val height = 44.dp
+        val tall = 60.dp
+        val fill = Colour.raised
+        val glyph = Studio.Layout.icon.dp
+        val glyphInk = Ink.secondary
+        /** The close key's side, the capsule's height, so the glyph sits in a square of its own. */
+        val close = height
+        val padding = Space.m
+        /** Above and below its words, once they run past one line. */
+        val lines = Space.sm
+        val keyPadding = Space.s
+        /** Coming in, it slides this far down as it fades in. */
+        val slide = Space.s
+        /** Its air above, under the words it follows. */
+        val above = Space.s
+        /** How long a notice that needs nothing stays. */
+        const val lifeMs = 8_000L
+    }
+
     object SheetStyle {
         val radius = Corner.sheet
         val top = Rhythm.foot
@@ -708,6 +741,128 @@ object DS {
         /** On a phone on its side: the export card's width and its inset from the top, the foot and the strip. */
         val side = 320.dp
         val sideInset = Space.sm
+        /** A maker's name over its stocks: air above it, less under it. */
+        val brandTop = Space.m
+        val brandBottom = Space.s
+        /** A row's lifted ground, held in from the sheet's sides. */
+        val rowInset = Space.s
+        val handleWidth = 36.dp
+        val handleHeight = 4.dp
+        val handleInk = Color(0x3DFFFFFF)
+        /** A picked row's check, popping in from this share of its size. */
+        val check = 20.dp
+        const val popFrom = 0.6f
+        /** A floating sheet: its margins to the screen's sides and foot, its corners all round, its widest. */
+        val margin = Space.s
+        val floatRadius = Corner.sheet
+        val width = 560.dp
+        /** Its title's row and the gutter its words keep. */
+        val head = 56.dp
+        val gutter = Rhythm.gutter
+        /** A list's row. */
+        val row = 52.dp
+        /** Its tallest, as the window's share: upright, and on its side. */
+        const val maxShare = 0.85f
+        const val maxShareWide = 0.9f
+        /** A fling past this, in dp a second, sends it away whatever its height. */
+        const val fling = 1200f
+        /** Dragged this share of its height down, it goes. */
+        const val away = 0.25f
+        /** The ground under it dimmed this much while it is open. */
+        val scrim = Color(0x80000000)
+        /** A pick's check seen landing before the sheet goes. */
+        const val pickedMs = 180L
+    }
+
+    /** Prepare's first step on one page: its fixed parts, and how it gives room back before it scrolls. */
+    object PrepareStyle {
+        /** The flat-field ONI found, large, then smaller on a short screen. */
+        val foundTile = 112.dp
+        val foundTileSmall = 96.dp
+        /** A column's widest on a phone on its side, the gutter between two, and the commit key's widest there. */
+        val column = 480.dp
+        val columnGap = 32.dp
+        val pillMax = 360.dp
+        /** The fade over words scrolling under the foot. */
+        val fade = 32.dp
+        /** The air between sections, then the step it gives back to on a short screen. */
+        val air = Rhythm.group
+        val airTight = Space.l
+        /** Label to its control; the header's line under the top. */
+        val label = Space.s
+        val top = Space.s
+        /** The commit key's line above the screen's foot. */
+        val foot = Space.m
+        /** Under this font scale or above this window height the page never scrolls. */
+        const val scrollScale = 1.3f
+        val scrollHeight = 360.dp
+    }
+
+    /**
+     * Two panes on a phone on its side: the film on the left, held in place, and a column on the right whose words alone
+     * change with the step; the column a share of the width between its least and its most.
+     */
+    object PaneStyle {
+        val columnMin = 320.dp
+        val columnMax = 380.dp
+        const val columnFraction = 0.4f
+        val gap = Space.l
+        /** The column's line under the top of the screen, and the air under its title. */
+        val headTop = Space.sm
+        val titleBottom = Space.m
+        /** The widest the column's one key grows. */
+        val keyMax = PrepareStyle.pillMax
+        /** The fade over words scrolling under the foot. */
+        val fade = PrepareStyle.fade
+        /** The column's words leaving and coming: how far they slide, how long each takes, the wait before they come. */
+        val shift = Space.l
+        const val outMs = 160
+        const val inMs = 220
+        const val inDelayMs = 60
+        /** The window fading onto the film, and the film's tint turning to grey and back. */
+        const val windowMs = 200
+        const val tintMs = 220
+        /** The thumbnail at the flat-field row's end. */
+        val thumb = 32.dp
+        /** A frame not read yet stands at a 35 mm frame's shape. */
+        const val blankAspect = 1.5f
+    }
+
+    /** The flat-field strip: square tiles of photos, the None tile dashed, one ring round the one chosen. */
+    object FlatStyle {
+        val tile = 88.dp
+        val gap = Space.s
+        val radius = Corner.tile
+        val well = Color(0xFF141414)
+        val ring = Stroke.emphasis
+        val ringGap = 3.dp
+        val ringInk = Color(0xEBFFFFFF)
+        /** A tile's number under it, and the line it takes. */
+        val numberGap = Space.xs
+        val numberLine = 14.sp
+        /** The None tile: its dashes and gaps, their stroke and ink, its glyph. */
+        val dash = 6.dp
+        val dashGap = 4.dp
+        val dashStroke = 1.5.dp
+        val dashInk = Color(0x3DFFFFFF)
+        val noneGlyph = 20.dp
+        /** The found photo's words beside it, and the key under them a thumb takes. */
+        val beside = Space.m
+        val key = 44.dp
+        /** The trade name's tag beside the caption: its outline and ink, its height and padding. */
+        val tagEdge = Color(0x24FFFFFF)
+        val tagHeight = 18.dp
+        val tagPad = 6.dp
+        /** The ring drawn round once a roll, then the wait before it starts. */
+        const val drawMs = 420
+        const val drawDelayMs = 250L
+        /** A held tile's peek: the window's share it grows to, its tallest, its corners, the ground under it. */
+        const val peekWidth = 0.88f
+        const val peekHeight = 0.7f
+        val peekRadius = Corner.band
+        val peekScrim = Color(0xB3000000)
+        /** A tile under the finger. */
+        const val pressed = 0.96f
     }
 
     /** The export sheet and the strip's marks while it writes. */
@@ -792,25 +947,77 @@ object DS {
         val margin = Space.sm
     }
 
-    /** Prepare's measuring window in white: the film it leaves out veiled, its corners and edges bars a finger finds. */
+    /**
+     * Prepare's measuring window, neutral: the film it leaves out greyed and veiled, its border and handles one white
+     * shape on a dropped shade, the handle in hand grown and the others dimmed.
+     */
     object WindowStyle {
-        val ink = Ink.full.copy(alpha = 0.9f)
-        val corner = phone(Studio.Canvas.cropCorner)
-        val cornerStroke = phone(Studio.Canvas.cropStroke)
-        val edgeBar = phone(Studio.Canvas.cropEdge)
-        val edge = Studio.Canvas.guideLine.dp
-        val halo = Studio.Canvas.cropHalo.dp
-        val haloInk = Studio.Canvas.contrastIdle
-        /** The film outside the window, dimmed flat so the window reads. */
-        const val shade = 0.55f
-        val veil = Color.Black.copy(alpha = shade)
+        /** The note's line under the step's title. */
+        val noteTop = Space.xs
+        val ink = Ink.full
+        /** The white's share at rest; a hand on the window brings it whole. */
+        const val inkRest = 0.9f
+        val veil = Colour.ground
+        const val veilRest = 0.60f
+        const val veilHeld = 0.68f
+        /** How much colour the film outside keeps: half its saturation. */
+        const val outsideSaturation = 0.5f
+        val cornerArm = 18.dp
+        val handleStroke = 3.dp
+        val edgeBar = 20.dp
+        /** The held handle's length, as a share of its rest; its stroke grows by half that growth. */
+        const val heldGrow = 1.4f
+        /** Every handle's stroke while the whole window moves. */
+        val moveStroke = 3.5.dp
+        /** The handles not in hand, at this share of their white. */
+        const val dimmed = 0.45f
+        /** The border, and the dark line just outside it that holds it over bright film. */
+        val line = Stroke.hairline
+        val outline = Color.Black.copy(alpha = 0.35f)
+        /** The handles' shade: the same shape a little wider, dropped. */
+        val shade = Color.Black.copy(alpha = 0.4f)
+        val shadeSpread = 1.5.dp
+        val shadeDrop = 1.dp
+        /** How far from a side a finger takes it, how far past its ends, and how much nearer than a corner it must be. */
+        val sideReach = 32.dp
+        val sideSlack = 8.dp
+        val cornerBias = 12.dp
+        /** A side held at a limit is felt again once it has come this share of the frame back. */
+        const val rearm = 0.01
+        /** The default window and the least a side may be, as shares of the frame. */
+        const val inset = 0.08
+        const val least = 0.05
+        /** A step of the window's accessibility actions, each side. */
+        const val nudge = 0.02
+        /** A frame read longer than this says it is reading; an undo is offered this long. */
+        const val readingMs = 600L
+        const val undoMs = 4000L
+        /** The step's key before any frame is read: its accent faint, never grey. */
+        const val waiting = 0.4f
         /** A window decided: the canvas over what it leaves out, its edge a faint hairline, its corners alone bracketed. */
-        val decidedVeil = Colour.ground.copy(alpha = shade)
+        val decidedVeil = Colour.ground.copy(alpha = 0.55f)
         val decidedEdge = Ink.full.copy(alpha = 0.35f)
         val bracket = Stroke.emphasis
         val bracketInk = Ink.full
         /** The brackets before the engine has begun. */
-        const val waiting = 0.6f
+        const val bracketsWaiting = 0.6f
+        /** The line saying where the window came from, as tall as its words; its key a thumb's height over it. */
+        val sourceLine = 32.dp
+    }
+
+    /** A position among many in a raised capsule: a key each side, the count between, its digits rolling. */
+    object CounterStyle {
+        val height = Touch.target
+        val minWidth = 168.dp
+        val centreMin = 72.dp
+        val glyph = 20.dp
+        /** The pressed key's disc. */
+        val press = 40.dp
+        /** A held key steps after this, then every `repeatMs`. */
+        const val holdMs = 400L
+        const val repeatMs = 220L
+        /** How far a digit travels as it rolls. */
+        val roll = Space.s
     }
 
     /**
@@ -1175,7 +1382,7 @@ object DS {
     }
 
     /** A roll's cover as a print on the table: lit as the keycap is, its tiles a contact print, never a line round it. */
-    object PrintStyle {
+    object CoverStyle {
         /** The top wall's light and the foot wall's shade, the keycap's Gaussians in the print's own tints. */
         val lit = Color(0x12FFFFFF)
         val shade = Color(0x38000000)
@@ -1215,6 +1422,8 @@ object DS {
 
     /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
     object AccessStyle {
+        /** The home under the risen access sheet, dimmed as the platform dims under a dialog. */
+        val veil = Color.Black.copy(alpha = 0.6f)
         val picture = 52.dp
         val pictureRadius = Corner.well
         val pictureInset = 14.dp
@@ -1225,23 +1434,6 @@ object DS {
         /** The sheet access lost rises in: at most this wide, its margins to the screen. */
         val sheetMax = 420.dp
         val sheetMargin = Space.m
-    }
-
-    /**
-     * A passing notice, standing in for the notice capsule: a raised capsule at a screen's top, its words in up to two
-     * lines, one neutral text key, gone after its life.
-     */
-    object NoticeStyle {
-        val minHeight = 40.dp
-        val radius = 20.dp
-        val padX = Space.m
-        val padY = Space.s
-        /** Under a screen's bar, from the top of what is safe to draw. */
-        val top = Touch.target + Space.s
-        /** Its key's touch reaching past its words. */
-        val actionReach = Space.s
-        const val lifeMs = 3200L
-        const val actionLifeMs = 4000L
     }
 
     /** An impossible act refused: the object it started from shaken through these offsets over `ms`. */

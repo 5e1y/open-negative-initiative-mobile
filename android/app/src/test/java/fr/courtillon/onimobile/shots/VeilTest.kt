@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.shots
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
@@ -17,6 +20,8 @@ import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.Group
+import fr.courtillon.onimobile.ds.WindowPaths
+import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.veil
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,6 +108,35 @@ class VeilTest : Rendered() {
         assertTrue("centre $centre, composite $composite", near(centre, composite))
         // Twin: the opaque veil is not the composite.
         assertTrue(!near(channels(DS.Colour.raised), composite))
+    }
+
+    private val red = Color(0xFFFF2020)
+
+    private fun chroma(c: List<Int>) = c.max() - c.min()
+
+    /** The measuring window greys and veils the film outside it by blending over what lies under it, and leaves inside alone. */
+    @Test
+    fun outsideTheWindowTheFilmIsGreyedThenVeiled() {
+        val side = 300f
+        val image = render {
+            Box(Modifier.size(side.dp).background(red)) {
+                val paths = androidx.compose.runtime.remember { WindowPaths() }
+                Canvas(Modifier.fillMaxSize()) {
+                    val inset = size.width / 4
+                    measuringWindow(Rect(Offset.Zero, size), Rect(inset, inset, size.width - inset, size.height - inset), paths)
+                }
+            }
+        }
+        val outside = image.rgb(px(10f), px(side / 2))
+        val inside = image.rgb(px(side / 2), px(side / 2))
+        // The veil alone over the red, as it would be if the blend were ignored.
+        val s = DS.WindowStyle
+        val veiledOnly = channels(red).zip(channels(s.veil)) { r, v -> (r * (1 - s.veilRest) + v * s.veilRest).roundToInt() }
+        assertTrue("inside $inside", near(inside, channels(red)))
+        assertTrue("outside $outside against the veil alone $veiledOnly", chroma(outside) < chroma(veiledOnly) * 0.75f)
+        assertTrue("outside $outside keeps some colour", chroma(outside) > chroma(veiledOnly) * 0.25f)
+        // Twin: the veil alone is as coloured as the red under it, which the blend must take down.
+        assertTrue(chroma(veiledOnly) > 80)
     }
 }
 

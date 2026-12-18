@@ -49,7 +49,7 @@ class ExportSessionTest {
         }
     }
 
-    private class Kept(vararg pairs: Pair<String, String>) : Memory {
+    private class Kept(vararg pairs: Pair<String, String>) : ExportMemory {
         val map = mutableMapOf(*pairs)
         override fun read(key: String) = map[key]
         override fun write(key: String, value: String) {
@@ -76,7 +76,7 @@ class ExportSessionTest {
     }
 
     private fun TestScope.session(
-        memory: Memory = Kept(),
+        memory: ExportMemory = Kept(),
         engine: Exporter? = Fake(),
         path: String = "/r",
         dispatcher: kotlinx.coroutines.CoroutineDispatcher = StandardTestDispatcher(testScheduler),
@@ -110,11 +110,11 @@ class ExportSessionTest {
     fun theRollRunsThenEndsDoneWholeEveryTileWrittenTheFlatFieldAside() = isolated {
         val s = session(Kept("export:/r" to "roll;jpeg"))
         s.start(open = 3)
-        assertTrue(s.phase is Phase.Running)
+        assertTrue(s.phase is ExportPhase.Running)
         assertEquals(ExportMark.ASIDE, s.marks[5])
         assertEquals(ExportMark.WAITING, s.marks[0])
         advanceUntilIdle()
-        val done = s.phase as Phase.Done
+        val done = s.phase as ExportPhase.Done
         assertTrue(done.whole)
         assertEquals(5000L, done.bytes)
         assertEquals(List(5) { ExportMark.WRITTEN } + ExportMark.ASIDE, s.marks.toList())
@@ -126,7 +126,7 @@ class ExportSessionTest {
         val s = session()
         s.start(open = 3)
         advanceUntilIdle()
-        assertFalse((s.phase as Phase.Done).whole)
+        assertFalse((s.phase as ExportPhase.Done).whole)
         assertEquals(ExportMark.NONE, s.marks[5])
         assertEquals(ExportMark.WRITTEN, s.marks[3])
     }
@@ -142,7 +142,7 @@ class ExportSessionTest {
         s.landed(2)
         s.landed(0)
         s.landed(2)
-        assertEquals(2, (s.phase as Phase.Running).done)
+        assertEquals(2, (s.phase as ExportPhase.Running).done)
         assertEquals(listOf(2, 0), told)
         s.progressed(Progress(2u, 3u, true, true, Stage.ENCODING, null))
         assertEquals(ExportMark.WAITING, s.marks[1])
@@ -156,12 +156,12 @@ class ExportSessionTest {
         val s = session()
         s.start(open = 3)
         advanceUntilIdle()
-        assertTrue(s.reopenPhase(3) is Phase.Done)
+        assertTrue(s.reopenPhase(3) is ExportPhase.Done)
         s.edited(4)
-        assertTrue(s.reopenPhase(3) is Phase.Done)
+        assertTrue(s.reopenPhase(3) is ExportPhase.Done)
         s.edited(3)
         assertEquals(ExportMark.CHANGED, s.marks[3])
-        assertEquals(Phase.Idle, s.reopenPhase(3))
+        assertEquals(ExportPhase.Idle, s.reopenPhase(3))
     }
 
     @Test
@@ -169,10 +169,10 @@ class ExportSessionTest {
         val s = session()
         s.start(open = 3)
         advanceUntilIdle()
-        assertEquals(Phase.Idle, s.reopenPhase(4))
-        assertTrue(s.reopenPhase(3) is Phase.Done)
+        assertEquals(ExportPhase.Idle, s.reopenPhase(4))
+        assertTrue(s.reopenPhase(3) is ExportPhase.Done)
         s.jpeg = false
-        assertEquals(Phase.Idle, s.reopenPhase(3))
+        assertEquals(ExportPhase.Idle, s.reopenPhase(3))
     }
 
     @Test
@@ -182,7 +182,7 @@ class ExportSessionTest {
         advanceUntilIdle()
         s.reconsider()
         assertTrue(s.again)
-        assertEquals(Phase.Idle, s.phase)
+        assertEquals(ExportPhase.Idle, s.phase)
     }
 
     @Test
@@ -190,7 +190,7 @@ class ExportSessionTest {
         val s = session(engine = Fake(refuse = "disk full"))
         s.start(open = 1)
         advanceUntilIdle()
-        val failed = s.phase as Phase.Failed
+        val failed = s.phase as ExportPhase.Failed
         assertEquals("disk full", failed.exported.failure?.reason)
         assertEquals(ExportMark.NONE, s.marks[1])
         assertTrue(s.run.value!!.failed)
@@ -204,7 +204,7 @@ class ExportSessionTest {
         s.stop()
         assertEquals(0, engine.stops)
         s.finish(Exported("", listOf("a.jpg"), listOf(0u), stopped = false, failure = null, seconds = listOf(), total = 0.0), 0)
-        assertTrue(s.phase is Phase.Stopped)
+        assertTrue(s.phase is ExportPhase.Stopped)
     }
 
     @Test
@@ -215,6 +215,6 @@ class ExportSessionTest {
         s.finish(Exported("", listOf("a.jpg"), listOf(0u), false, ExportFailure(1u, true, "no room"), listOf(), 0.0), 0)
         assertEquals(ExportMark.WRITTEN, s.marks[0])
         assertEquals(ExportMark.NONE, s.marks[1])
-        assertTrue(s.phase is Phase.Failed)
+        assertTrue(s.phase is ExportPhase.Failed)
     }
 }

@@ -2,6 +2,7 @@ package fr.courtillon.onimobile.ds
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector1D
@@ -781,4 +782,67 @@ fun LazyGridItemScope.placed(): Modifier = Modifier.animateItem(fadeInSpec = nul
 /** A grid brought to `index` on its own scroll. */
 suspend fun LazyGridState.settleTo(index: Int) {
     animateScrollToItem(index)
+}
+
+/** A lifted sheet's settle on SHEET, and the fling that carries it, for an anchored drag built where the sheet is. */
+fun sheetSpec(): FiniteAnimationSpec<Float> = SHEET.spec(FLOAT)
+
+fun sheetDecay(): androidx.compose.animation.core.DecayAnimationSpec<Float> = exponentialDecay()
+
+/** A share grown on GRAB: a held thing's look coming in. */
+suspend fun Share.grabTo(target: Float) {
+    animateTo(target, GRAB.spec(FLOAT))
+}
+
+/** A share's opacity run to `target`: FADE_IN as it rises, FADE_OUT as it falls. */
+suspend fun Share.fadeOn(target: Float) {
+    animateTo(target, (if (target >= value) FADE_IN else FADE_OUT).spec())
+}
+
+/** A share caught on REVEAL: a ring gliding to a pick, a tile sinking under the finger. */
+suspend fun Share.revealTo(target: Float) {
+    animateTo(target, REVEAL.spec(FLOAT))
+}
+
+/** A scroll by `px` on REVEAL. */
+suspend fun ScrollableState.revealBy(px: Float) {
+    animateScrollBy(px, REVEAL.spec(FLOAT))
+}
+
+/**
+ * A step's content leaving one way as the next comes from the other, `shift` pixels, both fading; `forward` says
+ * which way the step went, Back running it the other way. At once when animations are off.
+ */
+@Composable
+fun <T> StepSlide(target: T, modifier: Modifier, shift: Int, forward: (from: T, to: T) -> Boolean, content: @Composable (T) -> Unit) {
+    val reduced = LocalMotion.current.reduced
+    val s = DS.PaneStyle
+    androidx.compose.animation.AnimatedContent(
+        target,
+        modifier,
+        transitionSpec = {
+            if (reduced) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+            else {
+                val on = if (forward(initialState, targetState)) 1 else -1
+                (androidx.compose.animation.fadeIn(tween(s.inMs, s.inDelayMs)) + androidx.compose.animation.slideInHorizontally(tween(s.inMs, s.inDelayMs)) { on * shift }) togetherWith
+                    (androidx.compose.animation.fadeOut(tween(s.outMs)) + androidx.compose.animation.slideOutHorizontally(tween(s.outMs)) { -on * shift })
+            }
+        },
+        label = "step",
+    ) { content(it) }
+}
+
+/** A glide from 0 to 1 on REVEAL, `each` share handed on as it runs: a window carried to its place. */
+suspend fun reveal(each: (Float) -> Unit) {
+    Animatable(0f).animateTo(1f, REVEAL.spec(FLOAT)) { each(value) }
+}
+
+/** A size caught on REVEAL: a frame refitted to its room. */
+@Composable
+fun animateReveal(target: androidx.compose.ui.geometry.Size): State<androidx.compose.ui.geometry.Size> =
+    androidx.compose.animation.core.animateSizeAsState(target, REVEAL.spec(androidx.compose.ui.geometry.Size.VisibilityThreshold), label = "reveal")
+
+/** A share handed over on HANDOVER: the next picture fading in over the last. */
+suspend fun Share.handTo(target: Float) {
+    animateTo(target, HANDOVER.spec())
 }

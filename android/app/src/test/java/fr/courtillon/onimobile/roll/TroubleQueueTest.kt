@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,7 +16,7 @@ class TroubleQueueTest {
     private fun trouble(reason: String) = Trouble(Trouble.Kind.OTHER, reason, fault = true, recover = null)
 
     @Test
-    fun aRepeatWithinTheWindowIsDropped() {
+    fun aRepeatWithinTheWindowIsDropped() = alone {
         val first = trouble("The disk is full.")
         assertTrue(queue.offer(first))
         queue.close()
@@ -27,7 +28,7 @@ class TroubleQueueTest {
     }
 
     @Test
-    fun aRepeatAfterTheWindowIsShown() {
+    fun aRepeatAfterTheWindowIsShown() = alone {
         assertTrue(queue.offer(trouble("The disk is full.")))
         queue.close()
         clock = 10_000L
@@ -37,7 +38,7 @@ class TroubleQueueTest {
     }
 
     @Test
-    fun aRepeatThePersonAskedForIsShown() {
+    fun aRepeatThePersonAskedForIsShown() = alone {
         assertTrue(queue.offer(trouble("The disk is full.")))
         queue.close()
         clock = 1_000L
@@ -45,7 +46,7 @@ class TroubleQueueTest {
     }
 
     @Test
-    fun theSecondCardWaitsForTheFirstToClose() {
+    fun theSecondCardWaitsForTheFirstToClose() = alone {
         val first = trouble("The disk is full.")
         val second = trouble("The file is gone.")
         queue.offer(first)
@@ -58,7 +59,7 @@ class TroubleQueueTest {
     }
 
     @Test
-    fun aRetryOfTheSamePhotoMovesOnAndIsShown() {
+    fun aRetryOfTheSamePhotoMovesOnAndIsShown() = alone {
         // The photo refused once, then again when the person asked within the window: the card offers the next one.
         val reason = "IMG_0424.CR3: unsupported compression"
         assertTrue(queue.offer(Trouble(Trouble.Kind.OPEN_PHOTO, reason, fault = true, recover = {}, onward = onwardAfter(1, 5))))
@@ -73,7 +74,7 @@ class TroubleQueueTest {
     }
 
     @Test
-    fun aResumedExportKeepsItsCountAcrossTwoFailures() {
+    fun aResumedExportKeepsItsCountAcrossTwoFailures() = alone {
         val all = (0u until 23u).toList()
         // The first run writes twelve, then fails on the thirteenth.
         val (rest, before) = resumed(all, all.take(12), 0)

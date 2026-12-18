@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.roll
 
 import android.app.Application
+import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.model
 import fr.courtillon.onimobile.shots.paparazzi
@@ -42,7 +43,7 @@ class KeepDebounceTest {
     }
 
     @Test
-    fun aBurstOfEditsIsWrittenOnce() {
+    fun aBurstOfEditsIsWrittenOnce() = alone {
         val m = model(paparazzi.context)
         Dispatchers.setMain(main)
         val writes = AtomicInteger()
@@ -62,7 +63,7 @@ class KeepDebounceTest {
     }
 
     @Test
-    fun aRefusedWriteKeepsTheEditsMarked() {
+    fun aRefusedWriteKeepsTheEditsMarked() = alone {
         val m = model(paparazzi.context)
         Dispatchers.setMain(main)
         m.flusher = { "Read-only file system" }

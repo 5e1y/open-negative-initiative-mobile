@@ -98,7 +98,7 @@ import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.Estimate
 import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.roll.ExportSession
-import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.readyText
 import kotlinx.coroutines.Dispatchers
@@ -141,14 +141,14 @@ internal fun ExportSheet(m: RollModel, modifier: Modifier, resting: Resting?, pi
 
 /** The phase the sheet shows: the session's, but a single photo's groove is seen filling `singleMs` before it is done. */
 @Composable
-private fun shownPhase(session: ExportSession): Phase {
+private fun shownPhase(session: ExportSession): ExportPhase {
     var shown by remember(session) { mutableStateOf(session.phase) }
     var since by remember(session) { mutableLongStateOf(SystemClock.uptimeMillis()) }
     LaunchedEffect(session.phase) {
         val p = session.phase
         val was = shown
-        if (p is Phase.Running && was !is Phase.Running) since = SystemClock.uptimeMillis()
-        if (was is Phase.Running && was.which.size == 1 && p !is Phase.Running) {
+        if (p is ExportPhase.Running && was !is ExportPhase.Running) since = SystemClock.uptimeMillis()
+        if (was is ExportPhase.Running && was.which.size == 1 && p !is ExportPhase.Running) {
             delay(max(0L, since + DS.ExportStyle.singleMs - SystemClock.uptimeMillis()))
         }
         shown = p
@@ -157,13 +157,13 @@ private fun shownPhase(session: ExportSession): Phase {
 }
 
 @Composable
-private fun Body(m: RollModel, session: ExportSession, p: Phase, closed: () -> Unit) {
+private fun Body(m: RollModel, session: ExportSession, p: ExportPhase, closed: () -> Unit) {
     when (p) {
-        Phase.Idle -> Choices(m, session, closed)
-        is Phase.Running -> Running(session, p)
-        is Phase.Done -> Done(m, p)
-        is Phase.Stopped -> Ended(m, session, p.exported.photos.size, p.exported.folder, null)
-        is Phase.Failed -> Ended(m, session, p.exported.photos.size, p.exported.folder, p.exported.failure?.reason)
+        ExportPhase.Idle -> Choices(m, session, closed)
+        is ExportPhase.Running -> Running(session, p)
+        is ExportPhase.Done -> Done(m, p)
+        is ExportPhase.Stopped -> Ended(m, session, p.exported.photos.size, p.exported.folder, null)
+        is ExportPhase.Failed -> Ended(m, session, p.exported.photos.size, p.exported.folder, p.exported.failure?.reason)
     }
 }
 
@@ -222,10 +222,10 @@ internal fun stageShare(stage: Stage?): Float = when (stage) {
  * finish by the runs' one clock, and a Stop that must be held. A single photo shows its groove alone.
  */
 @Composable
-private fun Running(session: ExportSession, p: Phase.Running) {
+private fun Running(session: ExportSession, p: ExportPhase.Running) {
     val n = p.which.size
     val format = stringResource(if (session.jpeg) R.string.jpeg else R.string.tiff)
-    val ending = session.phase !is Phase.Running
+    val ending = session.phase !is ExportPhase.Running
     Column(Modifier.fillMaxWidth()) {
         Label(stringResource(R.string.export_summary, pluralStringResource(R.plurals.photos, n, n), format), role = TextRole.CAPTION, tone = Tone.SECONDARY)
         val fraction = if (ending) 1f else min(1f, (p.done + if (p.done < n) stageShare(p.stage) else 0f) / max(1, n))
@@ -253,7 +253,7 @@ private fun Running(session: ExportSession, p: Phase.Running) {
  * the files lie, the time each stage took folded under Details, and the way back to the choices.
  */
 @Composable
-private fun Done(m: RollModel, p: Phase.Done) {
+private fun Done(m: RollModel, p: ExportPhase.Done) {
     val e = p.exported
     val context = LocalContext.current
     val format = stringResource(if (e.files.firstOrNull()?.endsWith(".jpg", ignoreCase = true) != false) R.string.jpeg else R.string.tiff)
@@ -319,13 +319,14 @@ private fun Again(m: RollModel) {
 @Composable
 private fun Folder(m: RollModel, folder: String) {
     val context = LocalContext.current
+    val told = stringResource(R.string.in_folder, shownFolder(folder))
     Row(
         Modifier
             .padding(top = DS.ExportStyle.note)
             .height(DS.ExportStyle.chip)
             .clip(DS.Corner.full)
             .background(DS.Colour.lifted)
-            .clickable(role = Role.Button) { if (!openFolder(context, folder)) m.notify(NoticeKind.UNLENT) }
+            .clickable(role = Role.Button) { if (!openFolder(context, folder)) m.notify(NoticeKind.UNLENT, words = told) }
             .padding(horizontal = DS.ExportStyle.chipPadding),
         horizontalArrangement = Arranged.inline,
         verticalAlignment = Alignment.CenterVertically,
@@ -371,15 +372,15 @@ private fun thumbnail(path: String): ImageBitmap? = runCatching {
  * holds its place unseen while the export runs, then becomes Share, View rising in beside it.
  */
 @Composable
-private fun Foot(m: RollModel, session: ExportSession, shown: Phase) {
+private fun Foot(m: RollModel, session: ExportSession, shown: ExportPhase) {
     val context = LocalContext.current
     val files = when (shown) {
-        is Phase.Done -> shown.exported.files
-        is Phase.Stopped -> shown.exported.files
+        is ExportPhase.Done -> shown.exported.files
+        is ExportPhase.Stopped -> shown.exported.files
         else -> emptyList()
     }.map(::File)
     val offering = files.isNotEmpty()
-    val running = shown is Phase.Running
+    val running = shown is ExportPhase.Running
     val t by animateSettle(if (offering) 1f else 0f)
     val count = session.exportable().size
     val label = when {
@@ -445,7 +446,7 @@ internal fun Modifier.exportMark(i: Int, session: ExportSession, ringed: Boolean
     val check = remember(session) { motionShare(if (session.marks.getOrNull(i) == ExportMark.WRITTEN) 1f else 0f) }
     LaunchedEffect(session, i) {
         var was = session.marks.getOrNull(i)
-        snapshotFlow { session.marks.getOrNull(i) to (session.phase as? Phase.Running)?.takeIf { it.at == i }?.stage }.collect { (mark, stage) ->
+        snapshotFlow { session.marks.getOrNull(i) to (session.phase as? ExportPhase.Running)?.takeIf { it.at == i }?.stage }.collect { (mark, stage) ->
             when (mark) {
                 ExportMark.WRITING -> {
                     traced.snapTo(1f)

@@ -73,6 +73,7 @@ import fr.courtillon.onimobile.roll.PICK
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.ToldNotices
+import fr.courtillon.onimobile.ui.shareLog
 import fr.courtillon.onimobile.roll.asked
 import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.resumed
@@ -80,13 +81,13 @@ import fr.courtillon.onimobile.roll.settled
 import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
-import fr.courtillon.onimobile.ui.FilmStep
+import fr.courtillon.onimobile.ui.PrepareStage
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.Over
-import fr.courtillon.onimobile.ui.WindowStep
+import fr.courtillon.onimobile.ui.PrepareStage
 
 /** The folder a document tree names, on the device's own storage or a card. */
 fun pathOf(tree: Uri): String? {
@@ -329,27 +330,30 @@ class MainActivity : ComponentActivity() {
             Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
-                // The screen's notices and the trouble's one card at a time lie over them.
+                // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
+                // screen: the film stays while only the step's words change.
                 Over(roll) {
-                    Screens(sceneOf(roll.step, roll.photo != null), Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { scene ->
+                    Screens(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { scene ->
                         Box(Modifier.fillMaxSize()) {
-                            val home = @Composable { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = { shareLog(this@MainActivity) }) }
+                            val home = @Composable { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog) }
                             when (scene) {
                                 Scene.ROLL -> RollScene(roll) { home() }
                                 Scene.HOME -> home()
                                 Scene.OPENING -> OpeningScreen(roll)
-                                Scene.FILM -> FilmStep(roll)
-                                Scene.WINDOW -> WindowStep(roll)
+                                Scene.FILM, Scene.WINDOW -> PrepareStage(roll)
                                 Scene.PREPARING -> PreparingStep(roll)
                             }
                         }
                     }
                     // How the last run ended, told by the screen the launch landed on.
-                    ToldNotices(roll) { shareLog(this@MainActivity) }
+                    ToldNotices(roll, ::crashLog)
                 }
             }
         } } }
     }
+
+    /** The log handed on after a crash, its body saying what happened. */
+    private fun crashLog() = shareLog(this, getString(R.string.share_the_log), getString(R.string.told_crash))
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

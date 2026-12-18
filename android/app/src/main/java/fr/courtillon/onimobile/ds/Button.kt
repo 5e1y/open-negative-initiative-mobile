@@ -329,3 +329,24 @@ fun IconButton(
         Icon(icon, Modifier.size(DS.ButtonStyle.icon), DS.Ink.selected)
     }
 }
+
+/**
+ * Whether a key's work shows: only past `workingDelayMs`, then for `workingLeastMs` at least, so a short wait never
+ * blinks a spinner.
+ */
+@Composable
+fun shownWorking(busy: Boolean): Boolean {
+    var shown by remember { mutableStateOf(false) }
+    var since by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    LaunchedEffect(busy) {
+        if (busy) {
+            delay(DS.ButtonStyle.workingDelayMs)
+            since = android.os.SystemClock.uptimeMillis()
+            shown = true
+        } else if (shown) {
+            delay(maxOf(0L, DS.ButtonStyle.workingLeastMs - (android.os.SystemClock.uptimeMillis() - since)))
+            shown = false
+        }
+    }
+    return shown
+}

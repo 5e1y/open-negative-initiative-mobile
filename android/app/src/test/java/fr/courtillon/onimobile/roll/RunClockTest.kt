@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -13,7 +14,7 @@ class RunClockTest {
     private fun run(total: Int, vararg at: Long) = FrameRun(total, at.size, at.toList(), begunAt = 0L)
 
     @Test
-    fun theFirstIntervalHoldsTheRollsReadAndIsLeftOut() {
+    fun theFirstIntervalHoldsTheRollsReadAndIsLeftOut() = alone {
         // A minute to read the roll, then ten seconds a frame.
         val r = run(10, 60_000, 70_000, 80_000)
         assertEquals(10_000.0, r.pace()!!, 1e-9)
@@ -23,13 +24,13 @@ class RunClockTest {
     }
 
     @Test
-    fun thePaceIsAnAverageWeightedAtThirtyFiveHundredthsToTheNewest() {
+    fun thePaceIsAnAverageWeightedAtThirtyFiveHundredthsToTheNewest() = alone {
         val r = run(10, 0, 10_000, 30_000)
         assertEquals(10_000 + 0.35 * (20_000 - 10_000), r.pace()!!, 1e-9)
     }
 
     @Test
-    fun aFrameSlowerThanThePaceCountsAsLongAsItHasTaken() {
+    fun aFrameSlowerThanThePaceCountsAsLongAsItHasTaken() = alone {
         val r = run(10, 0, 10_000, 20_000)
         // Half a frame in: its other half, then six frames.
         assertEquals(5_000L + 10_000L * 6, r.remaining(25_000))
@@ -39,7 +40,7 @@ class RunClockTest {
     }
 
     @Test
-    fun beforeTwoLandingsItEstimatesAndSaysTheFirstFileIsSlowAfterTwentySeconds() {
+    fun beforeTwoLandingsItEstimatesAndSaysTheFirstFileIsSlowAfterTwentySeconds() = alone {
         assertEquals(Estimate.Idle, FrameRun(10).estimate(5_000))
         assertEquals(Estimate.Estimating(slow = false), FrameRun(10, begunAt = 0).estimate(19_999))
         assertEquals(Estimate.Estimating(slow = true), FrameRun(10, begunAt = 0).estimate(20_000))
@@ -47,13 +48,13 @@ class RunClockTest {
     }
 
     @Test
-    fun everyFrameMeasuredIsTheSettingsBeingWritten() {
+    fun everyFrameMeasuredIsTheSettingsBeingWritten() = alone {
         assertEquals(Estimate.Writing, run(3, 0, 10, 20).estimate(30))
         assertEquals(Estimate.Idle, run(3, 0, 10, 20).copy(finished = true).estimate(30))
     }
 
     @Test
-    fun theBandsAreATimeOfDayThenMinutesThenSecondsAndNeverAPercentage() {
+    fun theBandsAreATimeOfDayThenMinutesThenSecondsAndNeverAPercentage() = alone {
         val wall = 1_000_000L * minute
         assertEquals(Band.Clock(wall + 25 * minute), Band.of(21 * minute, wall))
         // Past twenty minutes to five, under it to the minute.
@@ -67,7 +68,7 @@ class RunClockTest {
     }
 
     @Test
-    fun theShownFinishComesEarlierAMinuteAReadingAndGoesLaterOnlyByTwo() {
+    fun theShownFinishComesEarlierAMinuteAReadingAndGoesLaterOnlyByTwo() = alone {
         val clock = RunClock()
         val slow = run(100, 0, 60_000, 120_000)
         val first = clock.next(slow, 120_000) as Estimate.Ready
@@ -84,7 +85,7 @@ class RunClockTest {
     }
 
     @Test
-    fun aFinishShownThatHasPassedGivesWay() {
+    fun aFinishShownThatHasPassedGivesWay() = alone {
         val clock = RunClock()
         val r = run(5, 0, 10_000, 20_000)
         val shown = clock.next(r, 20_000) as Estimate.Ready
@@ -93,7 +94,7 @@ class RunClockTest {
     }
 
     @Test
-    fun itIsReadAgainEachSecondInTheLastMinuteAndEveryThirtySecondsBefore() {
+    fun itIsReadAgainEachSecondInTheLastMinuteAndEveryThirtySecondsBefore() = alone {
         val clock = RunClock()
         val r = run(10, 0, 10_000)
         assertEquals(RunClock.TICK, clock.wait(r, Estimate.Ready(0, 2 * minute), 0))

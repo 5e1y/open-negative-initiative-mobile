@@ -30,7 +30,7 @@ class RestoreTest {
 
     private fun model(): RollModel {
         Dispatchers.setMain(StandardTestDispatcher(scheduler))
-        return RollModel(FakeApp(paparazzi.context))
+        return RollModel(FakeApp(paparazzi.context)).held()
     }
 
     private fun snapshotFile(m: RollModel) = File(coverOf(m.getApplication<android.app.Application>(), path), SNAPSHOT)
@@ -48,7 +48,7 @@ class RestoreTest {
     fun after() = done()
 
     @Test
-    fun noSnapshotOrAPartialOneLeavesHome() {
+    fun noSnapshotOrAPartialOneLeavesHome() = alone {
         val m = model()
         snapshotFile(m).delete()
         assertFalse(m.restore(path))
@@ -61,7 +61,7 @@ class RestoreTest {
     }
 
     @Test
-    fun aSnapshotLaysTheEditorOnItsPhoto() {
+    fun aSnapshotLaysTheEditorOnItsPhoto() = alone {
         val m = model()
         snapshotFile(m).apply { parentFile!!.mkdirs() }.writeText(Snapshot(roll(), frames.lastIndex, 11, 12, listOf(11)).json())
         assertTrue(m.restore(path))
@@ -72,7 +72,7 @@ class RestoreTest {
     }
 
     @Test
-    fun aRollStillToPrepareOpensOnItsName() {
+    fun aRollStillToPrepareOpensOnItsName() = alone {
         val m = model()
         val bare = roll().copy(prepared = frames.map { false }, film = null, stock = null)
         snapshotFile(m).apply { parentFile!!.mkdirs() }.writeText(Snapshot(bare, null, 0, 1, listOf()).json())
@@ -83,7 +83,7 @@ class RestoreTest {
 
     /** Back before the engine answers: home at once, the engine's late answer dropped, the snapshot kept for next time. */
     @Test
-    fun backBeforeTheEngineKeepsHomeAndTheSnapshot() {
+    fun backBeforeTheEngineKeepsHomeAndTheSnapshot() = alone {
         val m = model()
         snapshotFile(m).apply { parentFile!!.mkdirs() }.writeText(Snapshot(roll(), frames.lastIndex, 11, 12, listOf(11)).json())
         assertTrue(m.restore(path))

@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,14 +9,14 @@ import org.junit.Test
 
 class AccessTest {
     @Test
-    fun aPickWithoutAccessSendsThePersonAway() {
+    fun aPickWithoutAccessSendsThePersonAway() = alone {
         val s = asked(AccessState(), PICK)
         assertEquals(Phase.AWAY, s.phase)
         assertEquals(PICK, s.pending)
     }
 
     @Test
-    fun comingBackWithoutItRefusesAndKeepsWhatWasAsked() {
+    fun comingBackWithoutItRefusesAndKeepsWhatWasAsked() = alone {
         val (s, run) = resumed(asked(AccessState(), "/r"), granted = false)
         assertEquals(Phase.REFUSED, s.phase)
         assertEquals("/r", s.pending)
@@ -25,7 +26,7 @@ class AccessTest {
     }
 
     @Test
-    fun theSheetSetAsideKeepsWhatWasAsked() {
+    fun theSheetSetAsideKeepsWhatWasAsked() = alone {
         val s = dismissed(lost(asked(AccessState(), "/r"), "/r"))
         assertEquals(Phase.REFUSED, s.phase)
         assertEquals("/r", s.pending)
@@ -33,7 +34,7 @@ class AccessTest {
     }
 
     @Test
-    fun accessGivenRunsWhatWasAskedOnce() {
+    fun accessGivenRunsWhatWasAskedOnce() = alone {
         val (s, run) = resumed(resumed(asked(AccessState(), PICK), false).first, granted = true)
         assertEquals(Phase.GRANTED, s.phase)
         assertEquals(PICK, run)
@@ -48,13 +49,13 @@ class AccessTest {
     }
 
     @Test
-    fun accessTakenBackIsRefused() {
+    fun accessTakenBackIsRefused() = alone {
         assertEquals(Phase.REFUSED, revoked(AccessState(Phase.GRANTED)).phase)
         assertEquals(Phase.REFUSED, resumed(AccessState(Phase.GRANTED), granted = false).first.phase)
     }
 
     @Test
-    fun theListShownSurvives() {
+    fun theListShownSurvives() = alone {
         val s = asked(AccessState(), PICK, listed = true)
         assertTrue(resumed(s, false).first.listed)
         assertTrue(asked(dismissed(s), "/r").listed)

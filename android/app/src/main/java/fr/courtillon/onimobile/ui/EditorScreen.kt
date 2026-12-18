@@ -21,7 +21,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.roll.ExportPhase
 import kotlinx.coroutines.flow.filterNotNull
 import androidx.compose.ui.unit.times
 import androidx.compose.runtime.rememberCoroutineScope
@@ -1148,7 +1148,7 @@ private fun ExportFollow(m: RollModel, list: LazyListState) {
     }
     val session = m.export
     LaunchedEffect(session) {
-        snapshotFlow { (session.phase as? Phase.Running)?.at }.filterNotNull().collect { at ->
+        snapshotFlow { (session.phase as? ExportPhase.Running)?.at }.filterNotNull().collect { at ->
             if (SystemClock.uptimeMillis() - touched >= DS.ExportStyle.followAfterMs) list.settleTo(max(0, at - 2))
         }
     }

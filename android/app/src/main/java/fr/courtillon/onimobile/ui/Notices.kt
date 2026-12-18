@@ -58,6 +58,8 @@ private fun words(kind: NoticeKind): Pair<Int, ImageVector> = when (kind) {
     NoticeKind.CLOSED_CRASH -> R.string.notice_closed_crash to Icons.info
     NoticeKind.CLOSED_PREPARE -> R.string.told_prepare to Icons.info
     NoticeKind.FIXED_INNER -> R.string.notice_fallback to Icons.info
+    NoticeKind.PREP_STOPPED -> R.string.prep_stopped to Icons.info
+    NoticeKind.PREP_FAILED -> R.string.prep_failed to Icons.info
     NoticeKind.WHISPER_BEFORE -> R.string.whisper_before to Icons.info
     NoticeKind.WHISPER_FULL -> R.string.whisper_full to Icons.info
     NoticeKind.RESET -> R.string.notice_reset to Icons.restore

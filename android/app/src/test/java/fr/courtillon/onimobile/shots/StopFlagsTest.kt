@@ -21,7 +21,7 @@ class StopFlagsTest {
     fun after() = done()
 
     @Test
-    fun askingNeverStopsAndStoppingNeverAsks() {
+    fun askingNeverStopsAndStoppingNeverAsks() = alone {
         val m = underWay(model(paparazzi.context))
         m.askingStop = true
         assertFalse(m.stopping)

@@ -111,12 +111,12 @@ class LessonsTest {
         val app = FakeApp(paparazzi.context)
         val prefs = app.getSharedPreferences("roll", 0)
         prefs.edit().putBoolean("taught", true).apply()
-        val m = RollModel(app)
+        val m = RollModel(app).held()
         assertTrue(m.walked)
         assertFalse(m.turned)
         assertFalse(prefs.contains("taught"))
         // Twin: a run that never learnt the old hint starts with neither.
-        val fresh = RollModel(FakeApp(paparazzi.context))
+        val fresh = RollModel(FakeApp(paparazzi.context)).held()
         assertFalse(fresh.walked)
     }
 

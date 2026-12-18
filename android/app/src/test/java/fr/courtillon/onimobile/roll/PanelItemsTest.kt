@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.blocks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,7 +13,7 @@ class PanelItemsTest {
     private val all = panelItems(blocks, emptySet())
 
     @Test
-    fun eachBlockIsItsHeadThenItsControls() {
+    fun eachBlockIsItsHeadThenItsControls() = alone {
         assertEquals(blocks.size + blocks.sumOf { it.controls.size }, all.size)
         assertTrue(all.first() is PanelItem.Head)
         // A folded block keeps its head alone.
@@ -22,7 +23,7 @@ class PanelItemsTest {
     }
 
     @Test
-    fun theLitRowIsTheDialsControl() {
+    fun theLitRowIsTheDialsControl() = alone {
         val lit = litOf(all, "contrast", null)!!
         assertTrue(lit.cued)
         assertEquals("contrast", (all[lit.index] as PanelItem.Row).control.id())
@@ -32,13 +33,13 @@ class PanelItemsTest {
     }
 
     @Test
-    fun noDialOpensAtTheTopUncued() {
+    fun noDialOpensAtTheTopUncued() = alone {
         assertNull(litOf(all, null, null))
         assertNull(litOf(all, "gone", null))
     }
 
     @Test
-    fun aControlGoneOpensAtItsBlocksHead() {
+    fun aControlGoneOpensAtItsBlocksHead() = alone {
         val lit = litOf(all, "gone", blocks[2].name)!!
         assertEquals(false, lit.cued)
         assertEquals(blocks[2].name, (all[lit.index] as PanelItem.Head).block.name)
@@ -47,7 +48,7 @@ class PanelItemsTest {
     }
 
     @Test
-    fun theDialsBlockIsFound() {
+    fun theDialsBlockIsFound() = alone {
         assertEquals(blocks[3].name, blockOf(blocks, "exposure$KEYED")?.name)
         assertNull(blockOf(blocks, "gone"))
         assertNull(blockOf(blocks, null))

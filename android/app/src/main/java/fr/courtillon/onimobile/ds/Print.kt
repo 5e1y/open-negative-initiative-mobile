@@ -35,12 +35,12 @@ fun Print(tiles: List<ImageBitmap>, radius: Dp, layout: PrintLayout, scrim: Bool
             val outer = RoundRect(size.toRect(), CornerRadius(radius.toPx()))
             val whole = Path().apply { addRoundRect(outer) }
             val shown = if (tiles.size < 3) PrintLayout.SINGLE else layout
-            val cells = if (tiles.isEmpty()) emptyList() else cells(size, shown, radius.toPx(), DS.PrintStyle.tileRadius.toPx(), DS.PrintStyle.gap.roundToPx().toFloat())
+            val cells = if (tiles.isEmpty()) emptyList() else cells(size, shown, radius.toPx(), DS.CoverStyle.tileRadius.toPx(), DS.CoverStyle.gap.roundToPx().toFloat())
             val laid = cells.zip(tiles).map { (cell, tile) -> Laid(cell, tile) }
             val paper = if (laid.isEmpty()) whole else Path().apply { laid.forEach { addPath(it.path) } }
             val holes = if (tiles.isEmpty()) Film.perforations(size, radius.toPx(), this).filter { !footFree || it.top < size.height / 2 } else emptyList()
             val shade = if (scrim && laid.isNotEmpty()) {
-                Brush.verticalGradient(*DS.PrintStyle.scrim.toTypedArray(), startY = size.height * DS.PrintStyle.scrimFrom, endY = size.height)
+                Brush.verticalGradient(*DS.CoverStyle.scrim.toTypedArray(), startY = size.height * DS.CoverStyle.scrimFrom, endY = size.height)
             } else null
             onDrawBehind {
                 if (laid.isEmpty()) {
@@ -51,7 +51,7 @@ fun Print(tiles: List<ImageBitmap>, radius: Dp, layout: PrintLayout, scrim: Bool
                     drawImage(tile.image, srcOffset = tile.from, srcSize = tile.taken, dstOffset = tile.at, dstSize = tile.into)
                 }
                 if (shade != null) drawPath(paper, shade)
-                clipPath(paper) { walls(outer, DS.PrintStyle.lit, DS.PrintStyle.shade) }
+                clipPath(paper) { walls(outer, DS.CoverStyle.lit, DS.CoverStyle.shade) }
             }
         },
     )
@@ -75,14 +75,14 @@ private class Laid(cell: RoundRect, val image: ImageBitmap) {
 }
 
 /**
- * The tiles' places in `size`: one whole, or the photo left open over `PrintStyle.lead` of the width and two stacked
+ * The tiles' places in `size`: one whole, or the photo left open over `CoverStyle.lead` of the width and two stacked
  * beside it, `gap` apart, each tile's outer corners the print's `outer` and its inner ones `inner`.
  */
 internal fun cells(size: Size, layout: PrintLayout, outer: Float, inner: Float, gap: Float): List<RoundRect> {
     val (w, h) = size.width to size.height
     if (layout == PrintLayout.SINGLE) return listOf(RoundRect(0f, 0f, w, h, CornerRadius(outer)))
     // Whole pixels, so each tile's crop and the gaps between them are sharp.
-    val lead = ((w - gap) * DS.PrintStyle.lead).roundToInt().toFloat()
+    val lead = ((w - gap) * DS.CoverStyle.lead).roundToInt().toFloat()
     val right = lead + gap
     val half = ((h - gap) / 2).roundToInt().toFloat()
     val (o, i) = CornerRadius(outer) to CornerRadius(inner)

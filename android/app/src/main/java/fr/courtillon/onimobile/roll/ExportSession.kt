@@ -29,18 +29,18 @@ import java.io.File
 enum class ExportMark { NONE, WAITING, WRITING, WRITTEN, CHANGED, ASIDE }
 
 /** What the export sheet shows, held by the session, so a sheet made again (a turn, a reopening) shows the same. */
-sealed interface Phase {
-    data object Idle : Phase
+sealed interface ExportPhase {
+    data object Idle : ExportPhase
 
     /** `which` photos asked, `done` written, `at` the earliest in flight and its `stage`. */
-    data class Running(val which: List<Int>, val done: Int = 0, val at: Int? = null, val stage: Stage = Stage.WAITING) : Phase
+    data class Running(val which: List<Int>, val done: Int = 0, val at: Int? = null, val stage: Stage = Stage.WAITING) : ExportPhase
 
     /** Every photo asked written; `whole` when that is the roll's every exportable photo; `bytes` the files' size. */
-    data class Done(val exported: Exported, val bytes: Long, val whole: Boolean) : Phase
+    data class Done(val exported: Exported, val bytes: Long, val whole: Boolean) : ExportPhase
 
-    data class Stopped(val exported: Exported) : Phase
+    data class Stopped(val exported: Exported) : ExportPhase
 
-    data class Failed(val exported: Exported) : Phase
+    data class Failed(val exported: Exported) : ExportPhase
 }
 
 /** The engine's half of an export, so the session is tried without one. */
@@ -62,13 +62,13 @@ class CoreExporter(private val core: Core) : Exporter {
 }
 
 /** Where an export's choices are kept between visits. */
-interface Memory {
+interface ExportMemory {
     fun read(key: String): String?
     fun write(key: String, value: String)
 }
 
 /** A photo's file standing in the roll's `exports` folder, on its way or written, as its tile says it. */
-private fun Phase.Running.landing(at: Int?, stage: Stage, done: Int) = copy(done = maxOf(this.done, done), at = at, stage = stage)
+private fun ExportPhase.Running.landing(at: Int?, stage: Stage, done: Int) = copy(done = maxOf(this.done, done), at = at, stage = stage)
 
 /**
  * One roll's exports: what the sheet offers and remembers (the scope and format, per roll), the export under way and
@@ -80,7 +80,7 @@ class ExportSession(
     val photos: Int,
     val flat: Int?,
     private val engine: () -> Exporter?,
-    private val memory: Memory,
+    private val memory: ExportMemory,
     private val scope: CoroutineScope,
     private val work: CoroutineDispatcher,
     private val poll: CoroutineDispatcher = Dispatchers.Default,
@@ -92,7 +92,7 @@ class ExportSession(
     /** An export ended by a failure: `which` asked, `before` of the export's `total` written by the runs ahead of it. */
     private val failed: (e: Exported, which: List<Int>, before: Int, total: Int) -> Unit = { _, _, _, _ -> },
 ) {
-    var phase by mutableStateOf<Phase>(Phase.Idle)
+    var phase by mutableStateOf<ExportPhase>(ExportPhase.Idle)
         private set
 
     /** Each photo's mark, read by its tile while it draws. */
@@ -134,7 +134,7 @@ class ExportSession(
     private var begun = false
     private var job: Job? = null
 
-    val running: Boolean get() = phase is Phase.Running
+    val running: Boolean get() = phase is ExportPhase.Running
 
     /** The photos an export of the whole roll writes: every one but the flat-field. */
     fun exportable(): List<Int> = (0 until photos).filter { it != flat }
@@ -154,27 +154,27 @@ class ExportSession(
      * The phase the sheet reopens on: an export under way stays; one done stays while nothing it wrote was edited, its
      * choices are still the ones shown and, for one photo, that photo is still the open one; anything else is Idle.
      */
-    fun reopenPhase(open: Int?): Phase = when (val p = phase) {
-        is Phase.Running -> p
-        is Phase.Done -> {
+    fun reopenPhase(open: Int?): ExportPhase = when (val p = phase) {
+        is ExportPhase.Running -> p
+        is ExportPhase.Done -> {
             val single = p.exported.photos.singleOrNull()?.toInt()
-            if (!stale && last == (roll to jpeg) && (roll || single == open)) p else Phase.Idle
+            if (!stale && last == (roll to jpeg) && (roll || single == open)) p else ExportPhase.Idle
         }
-        else -> Phase.Idle
+        else -> ExportPhase.Idle
     }
 
     /** Back to the choices after an export, its key saying it does it again while they are unchanged. */
     fun reconsider() {
         if (running) return
         again = true
-        phase = Phase.Idle
+        phase = ExportPhase.Idle
     }
 
     /** Photo `i` edited: a file written for it no longer says it, and an export done that wrote it is stale. */
     fun edited(i: Int) {
         if (marks.getOrNull(i) == ExportMark.WRITTEN) marks[i] = ExportMark.CHANGED
         val p = phase
-        if (p is Phase.Done && p.exported.photos.any { it.toInt() == i }) stale = true
+        if (p is ExportPhase.Done && p.exported.photos.any { it.toInt() == i }) stale = true
     }
 
     /** The export of the open photo `open`, or the whole roll, as chosen; its choices remembered for this roll and the next. */
@@ -260,13 +260,13 @@ class ExportSession(
             roll && i == flat -> ExportMark.ASIDE
             else -> ExportMark.NONE
         }
-        phase = Phase.Running(which)
+        phase = ExportPhase.Running(which)
         runs.value = FrameRun(which.size)
     }
 
     /** The engine's count read: the photo in flight marked as being written, the one before it back to waiting. */
     internal fun progressed(p: Progress) {
-        val r = phase as? Phase.Running ?: return
+        val r = phase as? ExportPhase.Running ?: return
         val at = p.at?.toInt()
         for (i in r.which) if (marks[i] == ExportMark.WRITING && i != at) marks[i] = ExportMark.WAITING
         if (at != null && marks.getOrNull(at) == ExportMark.WAITING) marks[at] = ExportMark.WRITING
@@ -276,7 +276,7 @@ class ExportSession(
 
     /** Photo `i`'s file landed: its tile checked, the run's pace told, the moment felt. */
     internal fun landed(i: Int) {
-        val r = phase as? Phase.Running ?: return
+        val r = phase as? ExportPhase.Running ?: return
         if (marks.getOrNull(i) == ExportMark.WRITTEN) return
         if (i in marks.indices) marks[i] = ExportMark.WRITTEN
         landedCount++
@@ -293,9 +293,9 @@ class ExportSession(
         runs.update { it?.copy(finished = e.failure == null && !stopped, stopped = stopped, failed = e.failure != null) }
         val l = last
         phase = when {
-            e.failure != null -> Phase.Failed(e)
-            stopped -> Phase.Stopped(e)
-            else -> Phase.Done(e, bytes, l?.first == true && e.photos.size == exportable().size)
+            e.failure != null -> ExportPhase.Failed(e)
+            stopped -> ExportPhase.Stopped(e)
+            else -> ExportPhase.Done(e, bytes, l?.first == true && e.photos.size == exportable().size)
         }
     }
 

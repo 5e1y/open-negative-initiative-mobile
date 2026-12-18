@@ -38,6 +38,9 @@ private fun swatch(w: Int, h: Int, shift: Float): ImageBitmap {
 internal fun Prints() {
     val tiles = remember { List(3) { swatch(DS.Touch.target.value.toInt() * 6, DS.Touch.target.value.toInt() * 4, it / 3f) } }
     Shelf(R.string.specimen_prints, null, shown = false) {
+        // Home's mark and tagline, as its compact head lays them.
+        Mark(DS.HomeStyle.pinnedMark, DS.HomeStyle.compactMarkTrack)
+        Tagline(stringResource(R.string.tagline))
         Name(R.string.specimen_printed)
         Row(horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.columnGap)) {
             for ((name, shown) in listOf(R.string.specimen_single to 1, R.string.specimen_contact to 3, R.string.specimen_bare to 0)) {

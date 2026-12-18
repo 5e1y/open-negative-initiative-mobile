@@ -88,10 +88,9 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.WindowLook
 import fr.courtillon.onimobile.ds.WindowPaths
 import fr.courtillon.onimobile.ds.ink
-import fr.courtillon.onimobile.ds.measuringWindow
+import fr.courtillon.onimobile.ds.decidedWindow
 import fr.courtillon.onimobile.ds.rememberFilmScroll
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.textStyle
@@ -389,8 +388,8 @@ private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel, begun: Boolean) 
             }) {
                 Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 val paths = remember { WindowPaths() }
-                val brackets = if (begun) 1f else DS.WindowStyle.waiting
-                Canvas(Modifier.fillMaxSize()) { measuringWindow(Rect(Offset.Zero, size), window, paths, WindowLook.DECIDED, brackets) }
+                val brackets = if (begun) 1f else DS.WindowStyle.bracketsWaiting
+                Canvas(Modifier.fillMaxSize()) { decidedWindow(Rect(Offset.Zero, size), window, paths, brackets) }
                 if (begun) Beam(window)
             }
         }

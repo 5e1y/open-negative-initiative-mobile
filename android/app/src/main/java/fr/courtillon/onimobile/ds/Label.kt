@@ -22,7 +22,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
  * What a word is, a row of `DS.Type`: a tag, an edge print, meta, a label, a key, a section's title; in the display
@@ -99,13 +103,14 @@ fun Label(
     wrap: Boolean = false,
     emphasis: Boolean = false,
     caps: Boolean = false,
+    lines: Int = if (wrap) Int.MAX_VALUE else 1,
 ) {
     BasicText(
         text,
         modifier,
         style = textStyle(role, tone, centred, emphasis, caps),
-        maxLines = if (wrap) Int.MAX_VALUE else 1,
-        softWrap = wrap,
+        maxLines = lines,
+        softWrap = wrap || lines > 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
@@ -181,4 +186,15 @@ fun Tagline(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun Mark(size: TextUnit, track: TextUnit, modifier: Modifier = Modifier) {
     BasicText(MARK, modifier, style = DS.Type.mark.copy(fontSize = size, lineHeight = size, letterSpacing = track, color = DS.Ink.primary), maxLines = 1)
+}
+/** `long` if it fits on one line of `style` within `maxWidth`, else `short`: a key's words are cut to a shorter verb, never to an ellipsis. */
+@Composable
+fun fittingLabel(long: String, short: String, style: TextStyle, maxWidth: Dp): String {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val room = with(density) { maxWidth.roundToPx() }
+    return remember(long, short, style, room, density) {
+        val wide = measurer.measure(long, style, maxLines = 1, softWrap = false, density = density).size.width
+        if (wide <= room) long else short
+    }
 }

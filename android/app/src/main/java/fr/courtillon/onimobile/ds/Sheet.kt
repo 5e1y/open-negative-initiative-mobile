@@ -1,5 +1,18 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.text.BasicText
@@ -31,9 +44,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,10 +64,18 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.R
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * RESTING over the strip, a card a hand drags between its rests (see `Resting`); SIDE, docked down a screen's end,
@@ -83,6 +108,102 @@ fun Sheet(
     Frame(title, modifier, kind, closed, closable, actions, foot, scroll, resting, handle, pinned, cut = cut) { body ->
         Stack(body.verticalScroll(scroll).gutters().padding(top = DS.SheetStyle.headFade).then(end(kind, foot != null))) { content() }
     }
+}
+
+/** Where a lifted sheet rests: up over the screen, or gone under its foot. */
+private enum class Lift { UP, DOWN }
+
+/**
+ * A sheet that rises over the screen while `open`, a dialog's card above the foot over a scrim; it goes by a drag past
+ * a quarter of its height, a fling, a tap on its scrim, its × or Back, each saying `onClose`.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Sheet(
+    open: Boolean,
+    title: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val density = LocalDensity.current
+    val haptics = LocalHaptics.current
+    val close by rememberUpdatedState(onClose)
+    val opened by rememberUpdatedState(open)
+    val state = remember {
+        AnchoredDraggableState(
+            initialValue = if (open) Lift.UP else Lift.DOWN,
+            positionalThreshold = { distance -> distance * DS.SheetStyle.away },
+            velocityThreshold = { with(density) { DS.SheetStyle.fling.dp.toPx() } },
+            snapAnimationSpec = sheetSpec(),
+            decayAnimationSpec = sheetDecay(),
+        )
+    }
+    LaunchedEffect(open) {
+        // The anchors are laid with the sheet's first measure: it rises from closed once they are.
+        snapshotFlow { state.anchors.size }.first { it > 0 }
+        state.animateTo(if (open) Lift.UP else Lift.DOWN)
+    }
+    // Sent away by the hand: whoever holds `open` hears it.
+    LaunchedEffect(state) { snapshotFlow { state.settledValue }.drop(1).collect { if (it == Lift.DOWN && opened) close() } }
+    if (!open && state.settledValue == Lift.DOWN && !state.isAnimationRunning) return
+    if (open && LocalOnBackPressedDispatcherOwner.current != null) BackHandler { close() }
+
+    val scope = rememberCoroutineScope()
+    val drag = Modifier.draggable(
+        rememberDraggableState { state.dispatchRawDelta(it) },
+        Orientation.Vertical,
+        onDragStopped = { velocity ->
+            scope.launch {
+                state.settle(velocity)
+                // Caught back on its rest by the hand: a light landing. A sheet opened or closed by a key is silent.
+                if (state.currentValue == Lift.UP) haptics.land()
+            }
+        },
+    )
+    // Its offset from the open rest, its anchors laid from its own height: the whole of it below the screen's foot.
+    val moving = Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        state.updateAnchors(DraggableAnchors { Lift.UP at 0f; Lift.DOWN at placeable.height.toFloat() })
+        layout(placeable.width, placeable.height) {
+            val y = state.offset.takeIf { !it.isNaN() } ?: if (open) 0f else placeable.height.toFloat()
+            placeable.place(IntOffset(0, y.roundToInt()))
+        }
+    }
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        // The scrim follows the sheet: dark as it is open, clear as it is gone.
+        Box(
+            Modifier.fillMaxSize()
+                .graphicsLayer {
+                    val closed = state.anchors.positionOf(Lift.DOWN)
+                    alpha = if (closed.isNaN() || closed <= 0f || state.offset.isNaN()) (if (open) 1f else 0f) else (1f - state.offset / closed).coerceIn(0f, 1f)
+                }
+                .background(DS.SheetStyle.scrim)
+                .pointerInput(Unit) { detectTapGestures { close() } },
+        )
+        Box(moving.safeBottom().padding(DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)) {
+            Frame(title, modifier.fillMaxWidth(), SheetKind.FLOATING, close, true, null, null, scroll, null, false, false, trailing = trailing) { body ->
+                Column(body.verticalScroll(scroll).padding(top = DS.SheetStyle.headFade), content = content)
+            }
+            // The handle says the card can be drawn down.
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = DS.SheetStyle.handleTop)
+                    .size(DS.SheetStyle.handleWidth, DS.SheetStyle.handleHeight)
+                    .background(DS.SheetStyle.handleInk, RoundedCornerShape(DS.SheetStyle.handleHeight / 2)),
+            )
+        }
+    }
+}
+
+/** No taller than the window's share a sheet may take: upright, and more of it on its side. */
+private fun Modifier.tallest(): Modifier = layout { measurable, constraints ->
+    val wide = constraints.maxWidth > constraints.maxHeight
+    val tall = constraints.maxHeight.takeIf { it != Constraints.Infinity }
+        ?.let { (it * if (wide) DS.SheetStyle.maxShareWide else DS.SheetStyle.maxShare).roundToInt() } ?: constraints.maxHeight
+    val placeable = measurable.measure(constraints.copy(maxHeight = tall, minHeight = minOf(constraints.minHeight, tall)))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /**
@@ -154,6 +275,7 @@ private fun Frame(
     pinned: Boolean,
     subtitle: String? = null,
     cut: Boolean = false,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
@@ -183,6 +305,7 @@ private fun Frame(
                                 if (cut) CutLine(title, textStyle(role)) else Label(title, role = role, wrap = true)
                                 if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.SECONDARY)
                             }
+                            if (trailing != null) trailing()
                             if (closed != null) Button(
                                 "",
                                 help = stringResource(R.string.close),

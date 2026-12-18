@@ -269,7 +269,7 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
     val shown = state.lost != null
     BackHandler(shown) { later() }
     Appear(shown, Modifier.matchParentSize()) {
-        Box(Modifier.fillMaxSize().background(DS.DialogStyle.veil).clickable(remember { MutableInteractionSource() }, null) { later() })
+        Box(Modifier.fillMaxSize().background(DS.AccessStyle.veil).clickable(remember { MutableInteractionSource() }, null) { later() })
     }
     val foot = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val lift = with(LocalDensity.current) { DS.AccessStyle.sheetMax.roundToPx() / 2 }

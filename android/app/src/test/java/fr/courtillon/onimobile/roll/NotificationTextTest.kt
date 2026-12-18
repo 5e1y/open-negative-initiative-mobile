@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -51,7 +52,7 @@ class NotificationTextTest {
     private val run = FrameRun(24, 9, List(9) { it * 1000L }, begunAt = 0)
 
     @Test
-    fun theNotificationSaysTheCountAndTheFinishAsTheScreen() {
+    fun theNotificationSaysTheCountAndTheFinishAsTheScreen() = alone {
         val e = Estimate.Ready(0, 50 * minute)
         // 21:37:10, rounded up to five minutes.
         assertEquals("9 sur 24 · prêt vers 21\u00A0h\u00A040", noticeText(run, e, fr, Clock(Locale.FRENCH, zone, false), wall))
@@ -61,20 +62,20 @@ class NotificationTextTest {
     }
 
     @Test
-    fun theTimeItselfIsSetApartFromItsWords() {
+    fun theTimeItselfIsSetApartFromItsWords() = alone {
         val s = said(Estimate.Ready(0, 50 * minute), fr, Clock(Locale.FRENCH, zone, false), wall)!!
         assertEquals("21\u00A0h\u00A040", s.text.substring(s.value.first, s.value.last + 1))
     }
 
     @Test
-    fun pastMidnightItSaysTomorrow() {
+    fun pastMidnightItSaysTomorrow() = alone {
         val e = Estimate.Ready(0, 4 * 60 * minute)
         assertEquals("9 sur 24 · prêt demain vers 0\u00A0h\u00A050", noticeText(run, e, fr, Clock(Locale.FRENCH, zone, false), wall))
         assertEquals("Ready tomorrow around 0:50", said(e, en, Clock(Locale.ENGLISH, zone, true), wall)!!.text)
     }
 
     @Test
-    fun underAQuarterHourTheScreenCountsDownAndTheShadeKeepsTheTime() {
+    fun underAQuarterHourTheScreenCountsDownAndTheShadeKeepsTheTime() = alone {
         val e = Estimate.Ready(0, 12 * minute + 1)
         assertEquals("Encore environ 13\u202Fmin", said(e, fr, Clock(Locale.FRENCH, zone, false), wall)!!.text)
         assertEquals("About 13\u202Fmin left", said(e, en, Clock(Locale.ENGLISH, zone, false), wall)!!.text)
@@ -83,7 +84,7 @@ class NotificationTextTest {
     }
 
     @Test
-    fun earlyItEstimatesAndNamesNoTime() {
+    fun earlyItEstimatesAndNamesNoTime() = alone {
         assertEquals("9 sur 24", noticeText(run, Estimate.Estimating(), fr, Clock(Locale.FRENCH, zone, false), wall))
         assertEquals("Estimation…", said(Estimate.Estimating(), fr, Clock(Locale.FRENCH, zone, false), wall)!!.text)
         assertEquals("Écriture des réglages…", said(Estimate.Writing, fr, Clock(Locale.FRENCH, zone, false), wall)!!.text)
@@ -91,7 +92,7 @@ class NotificationTextTest {
     }
 
     @Test
-    fun theEndsAreSaidInBothLanguages() {
+    fun theEndsAreSaidInBothLanguages() = alone {
         assertEquals("Rouleau prêt · 24 photos", fr.plural(R.plurals.notif_ready, 24, 24))
         assertEquals("Roll ready · 1 photo", en.plural(R.plurals.notif_ready, 1, 1))
         assertEquals("Arrêter…", fr.string(R.string.notif_stop_action))

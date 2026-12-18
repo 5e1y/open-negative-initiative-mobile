@@ -40,9 +40,9 @@ class PeekTest {
     private fun opaque(device: DeviceConfig) {
         paparazzi.unsafeUpdateConfig(device)
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot { Screen { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot { Screen { HomeScreen(m, {}, { _, _ -> }) } }
         val alone = pixels()
-        paparazzi.snapshot { Screen { RollScene(m) { HomeScreen(m, {}, {}) } } }
+        paparazzi.snapshot { Screen { RollScene(m) { HomeScreen(m, {}, { _, _ -> }) } } }
         val over = pixels()
         assertEquals(alone.size, over.size)
         assertEquals("pixels that differ from Home alone", 0, alone.indices.count { alone[it] != over[it] })
@@ -51,7 +51,7 @@ class PeekTest {
     private fun blended(device: DeviceConfig) {
         paparazzi.unsafeUpdateConfig(device)
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot { Screen { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot { Screen { HomeScreen(m, {}, { _, _ -> }) } }
         val home = pixels()
         m.step = Step.EDITOR
         paparazzi.snapshot { Screen { EditorScreen(m) } }

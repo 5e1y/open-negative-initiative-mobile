@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -9,7 +10,7 @@ class PromiseTest {
     private fun at(count: Int, ready: Int, pos: Int?) = Meta(count, ready, count + 1, 0, pos)
 
     @Test
-    fun everyStateSaysItsPromise() {
+    fun everyStateSaysItsPromise() = alone {
         assertEquals(Promise.AT, promise(at(24, 24, 14)))
         assertEquals(Promise.AT, promise(at(24, 24, 24)))
         assertEquals(Promise.PARTIAL, promise(at(36, 12, 5)))
@@ -23,7 +24,7 @@ class PromiseTest {
     }
 
     @Test
-    fun metasAreReadAsKept() {
+    fun metasAreReadAsKept() = alone {
         assertEquals(Meta(24, 24, 25, 13, 14), Meta.of("24;24;25;13;14"))
         // An older version kept two counts and no place.
         assertEquals(Meta(24, 24), Meta.of("24;24"))

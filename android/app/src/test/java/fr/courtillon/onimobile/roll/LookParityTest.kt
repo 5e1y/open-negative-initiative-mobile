@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -15,7 +16,7 @@ class LookParityTest {
     private val rust = (System.getenv("ONI_RS")?.let(::File) ?: File("../../../open-negative-initiative-rs")).takeIf { it.isDirectory }
 
     @Test
-    fun theLookReadsWhatTheEngineReads() {
+    fun theLookReadsWhatTheEngineReads() = alone {
         assumeTrue("the Rust repository is not beside this one", rust != null)
         val library = File(rust, "crates/oni-library/src/library.rs").readText()
         val list = Regex("""IMAGE_EXTENSIONS: &\[&str] = &\[(.*?)];""", RegexOption.DOT_MATCHES_ALL).find(library)

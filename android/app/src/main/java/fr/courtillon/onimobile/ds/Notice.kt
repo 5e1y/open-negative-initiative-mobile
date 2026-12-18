@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -30,7 +32,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -142,7 +143,8 @@ fun Modifier.noticeRoom(middle: Boolean = false, start: Boolean = false): Modifi
     val rooms = LocalNoticeRooms.current ?: return this
     val by = remember { Any() }
     DisposableEffect(rooms) { onDispose { rooms.offered.removeAll { it.first === by } } }
-    return onGloballyPositioned { rooms.offer(by, NoticeRoom(it.boundsInRoot(), middle, start)) }
+    // Its place and size unclipped: a room of no height (a line between two others) still has its top and width.
+    return onGloballyPositioned { rooms.offer(by, NoticeRoom(Rect(it.positionInRoot(), it.size.toSize()), middle, start)) }
 }
 
 /**

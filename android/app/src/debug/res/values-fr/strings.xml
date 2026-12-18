@@ -16,6 +16,7 @@
     <string name="specimen_blocks">Blocs</string>
     <string name="specimen_dial_rows">Rangs du carrousel</string>
     <string name="specimen_lessons">Leçons</string>
+    <string name="specimen_counter">Compteur</string>
     <string name="specimen_marks">Marques et signaux</string>
     <string name="specimen_bar">Barre</string>
 
@@ -130,4 +131,8 @@
     <string name="specimen_slips">Écarts et états</string>
     <string name="specimen_folder">Factures</string>
     <string name="specimen_access">Accès</string>
+    <string name="specimen_sheet_shelf">Feuille</string>
+    <string name="specimen_step_header">En-tête d’étape</string>
+    <string name="specimen_inline_notice">Avis en ligne</string>
+    <string name="specimen_panes">Deux panneaux</string>
 </resources>

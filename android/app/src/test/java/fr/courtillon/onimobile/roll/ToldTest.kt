@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.blocks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,13 +20,13 @@ class ToldTest {
     private fun control(id: String) = was.flatMap { it.controls }.first { it.id() == id }
 
     @Test
-    fun oneSliderMovedIsSaidWithWhereItStood() {
+    fun oneSliderMovedIsSaidWithWhereItStood() = alone {
         val now = with("exposure") { (it as Control.Slider).copy(position = 0.5f) }
         assertEquals(Told.Moved("exposure", false, control("exposure"), false, 0), told(listOf(Change("exposure", "Exposure")), was, now, redo = false))
     }
 
     @Test
-    fun aSlidersKeysAloneAreItsKeysDial() {
+    fun aSlidersKeysAloneAreItsKeysDial() = alone {
         val now = with("exposure") { c -> (c as Control.Slider).copy(keys = c.keys.map { it.copy(pressed = !it.pressed) }) }
         val t = told(listOf(Change("exposure", "Exposure")), was, now, redo = false) as Told.Moved
         assertEquals(true, t.keys)
@@ -36,13 +37,13 @@ class ToldTest {
     }
 
     @Test
-    fun aChoiceIsSaid() {
+    fun aChoiceIsSaid() = alone {
         val now = with("profile") { (it as Control.Choice).copy(chosen = "soft") }
         assertEquals("profile", (told(listOf(Change("profile", "Output profile")), was, now, redo = false) as Told.Moved).id)
     }
 
     @Test
-    fun severalSayTheFirstInThePanelsOrder() {
+    fun severalSayTheFirstInThePanelsOrder() = alone {
         val changes = listOf(Change("contrast", "Contrast"), Change("filtration.red", "Red"), Change("temperature", "Temperature"))
         val t = told(changes, was, was, redo = false) as Told.Moved
         // The colour's blocks lead the panel: Temperature comes before Contrast and the filtration.
@@ -51,13 +52,13 @@ class ToldTest {
     }
 
     @Test
-    fun aStepOffThePanelIsNamedByTheEngine() {
+    fun aStepOffThePanelIsNamedByTheEngine() = alone {
         assertEquals(Told.Named("Rotation", false, 0), told(listOf(Change(null, "Rotation")), was, was, redo = false))
         assertEquals(Told.Named("Crop", false, 1), told(listOf(Change("crop.left", "Crop"), Change(null, "Mirror")), was, was, redo = false))
     }
 
     @Test
-    fun aRedoIsCarried() {
+    fun aRedoIsCarried() = alone {
         assertEquals(true, told(listOf(Change(null, "Rotation")), was, was, redo = true)?.redo)
     }
 

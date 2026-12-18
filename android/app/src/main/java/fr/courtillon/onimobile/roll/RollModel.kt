@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.roll
 import fr.courtillon.onimobile.ds.DS
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.Application
+import fr.courtillon.onimobile.R
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
@@ -60,6 +61,7 @@ import uniffi.oni_mobile_ffi.Core
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
@@ -80,6 +82,9 @@ enum class Whisper(val key: String, val kind: NoticeKind) {
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
 enum class Step { HOME, OPENING, FILM, WINDOW, PREPARING, EDITOR }
 
+/** How a Prepare ended short of the editor: stopped by the person, or failed in the engine. */
+enum class PrepEnd { STOPPED, FAILED }
+
 private const val TILE = 256
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
@@ -87,11 +92,11 @@ private const val SHARP = 2400
 /** `ApplicationExitInfo.REASON_MEMORY_LIMITER`, which only API 35 names. */
 private const val MEMORY_LIMITER = 17
 
-/** The folder an export writes in, inside its roll's. */
-private const val EXPORTS = "exports"
-
 /** The rolls the home screen offers again. */
 private const val ROLLS_KEPT = 30
+/** The window step's frames, this long on their long side; before any is read, a 3:2 frame's shape. */
+private const val PREVIEW_SIDE = 1600u
+private const val DEFAULT_ASPECT = 1.5f
 
 /** The tiles a roll's cover keeps, and their JPEG quality. */
 const val COVER_TILES = 3
@@ -150,7 +155,7 @@ data class Opening(val path: String, val from: From, val since: Long)
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
 
 /** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
-private object Engines {
+internal object Engines {
     @Volatile var core: Core? = null
 }
 
@@ -272,12 +277,36 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var refused by mutableIntStateOf(0)
         private set
 
-    var film by mutableStateOf(Film.COLOUR)
+    /** Each film type's stock last set while the app runs: a type switched back to finds it. */
+    private val lastStock = mutableMapOf<Film, String>()
+    /** The open roll's Prepare choices; the properties below read them, set by hand only for a picture of a state. */
+    var prep by mutableStateOf(Prepare(prefs, "", viewModelScope, lastStock))
+        private set
+    var film: Film
+        get() = prep.choice.film
+        set(value) = prep.lay(prep.choice.copy(film = value))
     var brands by mutableStateOf(listOf<Brand>())
-    var stock by mutableStateOf<String?>(null)
-    var flat by mutableStateOf<Int?>(null)
+    var stock: String?
+        get() = prep.choice.stock
+        set(value) = prep.lay(prep.choice.copy(stock = value))
+    var flat: Int?
+        get() = prep.choice.flat
+        set(value) = prep.lay(prep.choice.copy(flat = value))
+    /** The film type the tabs show while its stocks are asked. */
+    var asked by mutableStateOf<Film?>(null)
+    /** The flat-field the engine could not read: the step stays, says so, and Continue stays live. */
+    var flatUnread by mutableStateOf(false)
+    /** Whether the engine was given this visit's flat-field, which a Back to the photo then gives back. */
+    private var flatSent = false
     var shown by mutableStateOf(0)
     var frame by mutableStateOf<ImageBitmap?>(null)
+    /** The shown frame's width over its height, the last one read's until another lands. */
+    var frameAspect by mutableStateOf(DEFAULT_ASPECT)
+    /** Whether the frame shown was asked and could not be read: the last one read stays. */
+    var frameFailed by mutableStateOf(false)
+    /** Whether a frame is being read for the window step. */
+    var frameLoading by mutableStateOf(false)
+        internal set
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
     /** The Prepare under way or last run: its count and its pace, read alike by the screen and the notification. */
@@ -288,7 +317,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     val readyBy: StateFlow<Estimate> = readies
     /** The stop's question wanted on screen (the notification's Stop…), never a stop itself: the screen asks, then clears it. */
     var askingStop by mutableStateOf(false)
-    var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
+    var window: Window
+        get() = prep.window
+        set(value) = prep.lay(w = value)
+    /** Where the window step's window came from when it opened. */
+    var windowSource by mutableStateOf(WindowSource.DEFAULT)
+    private val windows = WindowMemory(prefs)
+    /** How the last Prepare ended on the window step, every choice kept; none once the window is touched or left. */
+    var prepEnd by mutableStateOf<PrepEnd?>(null)
+    /** What failed in that end, the engine's measure or the roll's writing, which the notice names. */
+    var prepFault by mutableStateOf<PrepareFault?>(null)
+    /** The engine's words on that end, shown only under Details and carried by the log. */
+    var prepWhy = ""
 
     var photo by mutableStateOf<Photo?>(null)
     var blocks by mutableStateOf(listOf<Block>())
@@ -823,9 +863,30 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The engine's own words for what it refused. */
     private fun reasonOf(e: Throwable): String = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
 
+    /** Work under way: busy while any runs, so a job cancelled for a later one never clears the later's wait. */
+    private var running = 0
+
     private fun launchBusy(f: suspend () -> Unit) = viewModelScope.launch {
+        running++
         busy = true
-        try { f() } finally { busy = false }
+        try { f() } finally {
+            running--
+            busy = running > 0
+        }
+    }
+
+    /** The last job of one kind: a later one cancels it, so only the latest ask lands. */
+    private var latest: Job? = null
+
+    private fun launchLatest(f: suspend () -> Unit): Job {
+        latest?.cancel()
+        return launchBusy(f).also { latest = it }
+    }
+
+    /** Whether photo `i` of the open roll is still on the disk. */
+    private fun exists(i: Int): Boolean {
+        val path = folder ?: return false
+        return roll?.photos?.getOrNull(i)?.let { File(path, it).isFile } == true
     }
 
     /** Bumped as a roll is asked to open: work begun on the last one knows the engine has moved on. */
@@ -957,7 +1018,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             }
         }
         folder = path
-        rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
+        val all = listOf(path) + rolls.filter { it != path }
+        // A roll pushed off the home screen leaves its choices behind with it.
+        all.drop(ROLLS_KEPT).forEach { Prepare.forget(prefs, it) }
+        rolls = all.take(ROLLS_KEPT)
         prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         if (!same) {
@@ -968,9 +1032,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         picture = null
         before = null
         frame = null
+        frameBy = null
+        flatGiven = false
+        frameFailed = false
         measured.clear()
         roll = r
-        flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
+        prep = Prepare(prefs, path, viewModelScope, lastStock).apply { open(r, ::exists) }
         export.close()
         export = session()
         val last = (moved ?: prefs.getInt("photo:$path", -1)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
@@ -995,8 +1062,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
     /**
-     * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. A
-     * roll opened `anew` lets the last roll's photo go only as the step changes, so Home never shows on its own between.
+     * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. It
+     * opens on the record's choices; a record left on the window's step opens that step again over this one. A roll
+     * opened `anew` lets the last roll's photo go only as the step changes, so Home never shows on its own between.
      */
     fun startPrepare(anew: Boolean = false) = launchBusy { toFilm(anew) }
 
@@ -1009,45 +1077,135 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private suspend fun toFilm(anew: Boolean = false) {
         val t = ticket
         framing?.cancel()
-        // A roll prepared before starts again from its own film and stock.
-        roll?.film?.let { film = it }
-        brands = call(OTHER) { it.stocks(film) } ?: listOf()
-        stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call(OTHER) { it.defaultStock(film) }
+        latest?.cancel()
+        settled()
+        val r = roll ?: return
+        val path = folder ?: return
+        val p = Prepare(prefs, path, viewModelScope, lastStock)
+        val f = p.film(r)
+        val listed = call { it.stocks(f) } ?: listOf()
+        val default = call { it.defaultStock(f) }
         if (t != ticket) return
+        brands = listed
+        p.start(r, listed, default, again = photo != null && !anew, exists = ::exists)
+        prep = p
+        asked = null
+        flatUnread = false
+        flatSent = false
         if (anew) photo = null
+        // The film beside the first step is the roll's first photo, read now so the window step finds it in place.
+        shown = firstPhoto()
+        framing = viewModelScope.launch { loadFrame() }
         step = Step.FILM
         live = true
+        if (p.resume) toWindow()
     }
 
     /** Back from the window to the film's step, the stock chosen there kept. */
     fun backToFilm() {
         framing?.cancel()
+        settled()
+        prep.backToFilm()
         step = Step.FILM
     }
 
-    /** Back from the film's step: to the photo still open, else home. */
-    fun leaveFilm() {
-        if (photo != null) step = Step.EDITOR else home()
+    /** The window laid anew by the hand: a choice of its own, so the last Prepare's end is no longer told. */
+    fun adjust(to: Window) {
+        moveWindow(to)
+        settled()
     }
 
-    fun chooseFilm(f: Film) = launchBusy {
-        film = f
-        brands = call(OTHER) { it.stocks(f) } ?: listOf()
-        stock = call(OTHER) { it.defaultStock(f) }
+    /** The last Prepare's end forgotten, its notice gone. */
+    private fun settled() {
+        prepEnd = null
+        prepFault = null
+        prepWhy = ""
+        forget(NoticeKind.PREP_FAILED)
+        forget(NoticeKind.PREP_STOPPED)
     }
+
+    /**
+     * Back from the film's step: a roll never prepared goes home, its choices kept; one prepared before returns to its
+     * photo with the choices it came with, the engine's flat-field given back if this visit changed it.
+     */
+    fun leaveFilm() {
+        latest?.cancel()
+        asked = null
+        if (prep.leave() == Step.HOME) return home()
+        if (flatSent) launchBusy { call { it.setFlat(flat?.toUInt()) } }
+        flatGiven = false
+        step = Step.EDITOR
+    }
+
+    /** Another film type, its stocks asked of the engine; a later switch cancels this one. */
+    fun chooseFilm(f: Film) {
+        asked = f
+        launchLatest {
+            val listed = call { it.stocks(f) } ?: listOf()
+            val default = call { it.defaultStock(f) }
+            brands = listed
+            prep.film(f, listed, default)
+            asked = null
+            if (step == Step.FILM) reframe()
+        }
+    }
+
+    /** The shown frame read again for the film and flat-field now chosen, the last one held until it lands. */
+    private fun reframe() {
+        framing?.cancel()
+        framing = viewModelScope.launch { loadFrame() }
+    }
+
+    fun chooseStock(key: String) = prep.stock(key)
+
+    fun chooseFlat(i: Int?) {
+        flatUnread = false
+        prep.flat(i)
+        // The film beside the step is never the flat-field.
+        if (shown == flat) {
+            shown = firstPhoto()
+            reframe()
+        }
+    }
+
+    /** The window laid by the hand, written once it rests. */
+    fun moveWindow(w: Window) = prep.moved(w)
 
     fun toWindow() = launchBusy {
-        call(OTHER) { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
-        shown = firstPhoto()
+        // A flat-field the engine refuses keeps the step, said on it, never in a dialog.
+        val read = withContext(work) { runCatching { core().setFlat(flat?.toUInt()) } }.isSuccess
+        flatUnread = !read
+        if (!read) return@launchBusy
+        flatSent = true
+        given = flat
+        flatGiven = true
+        // The window in hand on this roll wins; else the one it was last prepared with, the last roll's, the default.
+        if (!prep.windowLaid) windows.read(folder).let { (w, from) -> prep.opened(w); windowSource = from }
+        prep.toWindow()
+        if (shown == flat || roll?.photos?.indices?.contains(shown) != true) shown = firstPhoto()
         step = Step.WINDOW
-        loadFrame()
+        // The frame already in place stays unless it was read through another film or flat-field.
+        if (frame == null || frameBy != Read(film, flat)) reframe()
     }
+
+    /** The film and the flat-field the engine read a frame through. */
+    private data class Read(val film: Film, val flat: Int?)
+    /** The flat-field last given to the engine, unknown until one is. */
+    private var given: Int? = null
+    private var flatGiven = false
+    /** What the shown frame was read through; none when the engine's flat-field was not known then. */
+    private var frameBy: Read? = null
+
+    /** The stock roll `path` waits to be prepared on, as its last visit left it. */
+    fun waitingOn(path: String): String? = Prepare.waitingOn(prefs, path)
 
     fun showFrame(by: Int) {
         val count = roll?.photos?.size ?: return
         var next = shown
         do { next = (next + by + count) % count } while (next == flat && count > 1)
         shown = next
+        forget(NoticeKind.PREP_FAILED)
+        forget(NoticeKind.PREP_STOPPED)
         // Only the frame shown last is read: one left queued would hold the engine's thread for nothing.
         framing?.cancel()
         framing = viewModelScope.launch { loadFrame() }
@@ -1056,9 +1214,25 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The frame the window step is reading, if one is in flight. */
     private var framing: Job? = null
 
+    /** The frame shown read, the last one kept on screen meanwhile; one read for a frame no longer shown is dropped. */
     private suspend fun loadFrame() {
-        frame = null
-        frame = call(OTHER) { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
+        val index = shown
+        val f = film
+        val by = if (flatGiven) Read(f, given) else null
+        frameLoading = true
+        try {
+            // A frame that cannot be read is said under it, not in a dialog: the last one read stays.
+            val read = attempt { it.preparePicture(index.toUInt(), f, PREVIEW_SIDE) }.getOrNull()?.image()
+            if (index != shown) return
+            frameFailed = read == null
+            if (read != null) {
+                frame = read
+                frameAspect = read.width.toFloat() / read.height
+                frameBy = by
+            }
+        } finally {
+            if (index == shown) frameLoading = false
+        }
     }
 
     /** A stop the person confirmed for the Prepare or export under way, and whether the engine has begun it, which then hears it. */
@@ -1080,7 +1254,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val chosen = stock ?: return@launch
         stopWanted = false
         askingStop = false
+        folder?.let { windows.write(it, window) }
         begun = false
+        settled()
         measured.clear()
         runs.value = FrameRun(total = (roll?.photos?.size ?: 0) - if (flat != null) 1 else 0)
         step = Step.PREPARING
@@ -1106,17 +1282,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 delay(150)
             }
         }
+        // Prepare's end is its own to tell on the window step: a stop or a failure is a notice there, never a card.
         val tried = attempt { it.prepare(film, chosen, window) }
         watch.cancel()
         progress = null
         val path = folder
         // The run's end is told before the screen changes, so the notification reads it while the work is still held.
-        val ended = tried.isSuccess && path != null
-        runs.update { it?.copy(finished = ended, stopped = !ended && stopWanted, failed = !ended && !stopWanted) }
-        if (!ended || path == null) {
-            // A stop the person asked is no fault; a failure is said over the window they laid.
-            tried.exceptionOrNull()?.takeIf { !stopWanted }?.let { raise(Trouble(OTHER, reasonOf(it), fault = true, recover = null)) }
-            step = Step.WINDOW
+        val done = tried.isSuccess && path != null
+        runs.update { it?.copy(finished = done, stopped = !done && stopWanted, failed = !done && !stopWanted) }
+        if (!done || path == null) {
+            val failure = if (stopWanted) null else attempt { it.prepareFailure() }.getOrNull()
+            val e = tried.exceptionOrNull()
+            prepEnded(if (stopWanted) PrepEnd.STOPPED else PrepEnd.FAILED, failure?.kind, failure?.reason ?: e?.let(::reasonOf) ?: "")
             return@launch
         }
         call(OTHER) { it.openRoll(path) }?.let { roll = it }
@@ -1126,6 +1303,31 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
         open(roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto())
     }
+
+    /**
+     * Back on the window step with the film, stock, flat-field, window and shown photo kept, the end said in a notice
+     * under the step's title, the engine's words under its Details: the engine names no photo, so the end names none.
+     */
+    internal fun prepEnded(how: PrepEnd, kind: PrepareFault?, why: String) {
+        prepEnd = how
+        prepFault = if (how == PrepEnd.FAILED) kind ?: PrepareFault.UNMEASURED else null
+        prepWhy = why
+        step = Step.WINDOW
+        val res = getApplication<Application>().resources
+        val failed = how == PrepEnd.FAILED
+        val unwritten = prepFault == PrepareFault.UNWRITTEN
+        val said = res.getString(if (!failed) R.string.prep_stopped else if (unwritten) R.string.prep_unwritten else R.string.prep_failed)
+        val hint = if (!failed) null else res.getString(if (unwritten) R.string.prep_unwritten_hint else R.string.prep_failed_hint)
+        notify(
+            if (failed) NoticeKind.PREP_FAILED else NoticeKind.PREP_STOPPED,
+            if (failed) NoticeAction.Details(why) else null,
+            Step.WINDOW,
+            listOfNotNull(said, hint).joinToString(" "),
+        )
+    }
+
+    /** The window step's key: a retry after a failure, else the Prepare it starts. */
+    val retrying: Boolean get() = prepEnd == PrepEnd.FAILED
 
     fun stop() {
         stopWanted = true
@@ -1333,7 +1535,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         photos = roll?.photos?.size ?: 0,
         flat = flat,
         engine = { engine?.let(::CoreExporter) },
-        memory = object : Memory {
+        memory = object : ExportMemory {
             override fun read(key: String) = prefs.getString(key, null)
             override fun write(key: String, value: String) = prefs.edit().putString(key, value).apply()
         },
@@ -1363,6 +1565,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A restored roll the engine has not opened yet has nothing to write: its snapshot stays as it was.
         if (!live) return abandon()
         keepMeta()
+        settled()
         step = Step.HOME
         // A photo open stays on its surface under Home, its first frame still awaited; with none, tiles wait for no frame.
         if (photo == null) waiting = null
@@ -1470,6 +1673,8 @@ fun decoded(file: File, least: Int): ImageBitmap? {
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (2 * sample) >= least) sample *= 2
     return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+}
+
 /** The access kept in `saved`, or none asked yet. */
 private fun accessOf(saved: SavedStateHandle): AccessState {
     val phase = saved.get<String>("access.phase")?.let { runCatching { Phase.valueOf(it) }.getOrNull() } ?: return AccessState()

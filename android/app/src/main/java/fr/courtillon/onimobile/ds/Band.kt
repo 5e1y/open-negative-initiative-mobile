@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
 /**
@@ -81,8 +82,9 @@ private fun TextKey(text: String, clicked: () -> Unit, modifier: Modifier = Modi
         modifier
             .layout { measurable, constraints ->
                 val reach = DS.BandStyle.reach.roundToPx()
-                val p = measurable.measure(constraints.copy(minHeight = 0))
-                layout(p.width, p.height - 2 * reach) { p.place(0, -reach) }
+                // Measured whole whatever room is left, so its reach never leaves it a negative height.
+                val p = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                layout(p.width, (p.height - 2 * reach).coerceAtLeast(0)) { p.place(0, -reach) }
             }
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = clicked)
             .padding(vertical = DS.BandStyle.reach),
