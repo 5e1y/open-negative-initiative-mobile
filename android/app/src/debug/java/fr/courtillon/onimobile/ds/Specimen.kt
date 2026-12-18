@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The accents the specimen shows: the accent key idle, pressed and on, and the accent keycap with its words. */
-const val SPECIMEN_ACCENTS = 4
+/** The accents the specimen shows: the accent key idle, pressed and on, the accent keycap with its words, the docked key. */
+const val SPECIMEN_ACCENTS = 5
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
 class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : MutableInteractionSource {
@@ -45,7 +45,7 @@ class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : Mut
 
 /** A state's name, small and quiet, over or beside what shows it. */
 @Composable
-private fun Name(text: Int, modifier: Modifier = Modifier) {
+internal fun Name(text: Int, modifier: Modifier = Modifier) {
     Label(stringResource(text), modifier, role = TextRole.CAPTION, tone = Tone.TERTIARY)
 }
 
@@ -59,7 +59,7 @@ private fun meaning(material: DS.Material?): Int = when (material) {
 
 /** A shelf of the specimen: its name and its material's meaning, if it has one shown, then what it shows. */
 @Composable
-private fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+internal fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(stringResource(title), role = TextRole.SECTION)
@@ -372,6 +372,7 @@ private val shelves: List<@Composable () -> Unit> = listOf(
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },
+    { DockShelf() }, { Prints() },
 )
 
 /**

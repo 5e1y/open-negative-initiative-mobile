@@ -94,9 +94,21 @@
     <string name="hint_turn">Drag sideways to adjust it</string>
     <string name="hint_more">Two fingers: zoom · hold: before · double tap: 100%</string>
     <string name="tagline">Open Negative Initiative</string>
-    <string name="carry_on">Continue</string>
+    <string name="roll_open">Continue</string>
+    <string name="roll_prepare">To prepare</string>
+    <string name="roll_at">Photo %1$d of %2$d</string>
+    <string name="roll_at_short">Photo %1$d/%2$d</string>
+    <string name="roll_ready">%1$d of %2$d ready</string>
+    <string name="roll_ready_short">%1$d/%2$d ready</string>
+    <plurals name="roll_scans">
+        <item quantity="one">%d scan</item>
+        <item quantity="other">%d scans</item>
+    </plurals>
+    <string name="roll_said">%1$s · %2$s</string>
+    <string name="roll_told">%1$s, %2$s, %3$s</string>
+    <string name="roll_twin">in %1$s</string>
+    <string name="rolls_count">· %1$d</string>
     <string name="rolls">Rolls</string>
-    <string name="roll_unprepared">To prepare</string>
     <string name="empty_title">Your first roll</string>
     <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>
     <string name="share">Share</string>

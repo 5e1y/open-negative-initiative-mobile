@@ -83,4 +83,11 @@
     <string name="specimen_row">row</string>
     <string name="specimen_tile">tile</string>
     <string name="specimen_sheets">Sheets</string>
+
+    <string name="specimen_print">Print</string>
+    <string name="specimen_printed">raised by light alone</string>
+    <string name="specimen_single">Alone</string>
+    <string name="specimen_contact">Contact print</string>
+    <string name="specimen_bare">Bare film</string>
+    <string name="specimen_dock">Dock</string>
 </resources>

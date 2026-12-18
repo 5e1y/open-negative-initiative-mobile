@@ -9,7 +9,6 @@ import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
-import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
@@ -31,41 +30,6 @@ class ScreensTest {
 
     @After
     fun after() = done()
-
-    @Test
-    fun home() {
-        m.step = Step.HOME
-        paparazzi.snapshot("home") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    @Test
-    fun homeEmpty() {
-        m.step = Step.HOME
-        m.rolls = emptyList()
-        paparazzi.snapshot("home_empty") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    @Test
-    fun homeBusy() {
-        m.step = Step.HOME
-        m.busy = true
-        paparazzi.snapshot("home_busy") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    /**
-     * All-files access asked for: Autoriser is the one blue. The dimmed "Rouleaux" lies under the card's foot: the card
-     * keeps a margin past the gutter, so its corner shows that heading's R whole, never a sliver of its stem.
-     */
-    @Test
-    fun homeAccess() {
-        m.step = Step.HOME
-        paparazzi.snapshot("home_access") {
-            Screen {
-                HomeScreen(m, {}, {}, asking = true)
-                AccessDialog({}) {}
-            }
-        }
-    }
 
     @Test
     fun prepareFilm() {
@@ -261,7 +225,7 @@ class AccentTwinsTest {
         val m = model(paparazzi.context, step = Step.HOME)
         paparazzi.snapshot("home_access") {
             Screen {
-                HomeScreen(m, {}, {})
+                Home(m)
                 AccessDialog({}) {}
             }
         }
@@ -301,12 +265,6 @@ class ScreensEnglishTest {
     }
 
     @Test
-    fun home() {
-        val m = model(paparazzi.context, french = false, step = Step.HOME)
-        paparazzi.snapshot("home_en") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
         m.exported = exportedRoll()
@@ -326,12 +284,6 @@ class ScreensLandscapeTest {
     fun editor() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape") { Screen { EditorScreen(m) } }
-    }
-
-    @Test
-    fun home() {
-        val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, {}) } }
     }
 
     @Test
@@ -371,17 +323,6 @@ class ScreensLandscapeTest {
     fun preparingStop() {
         val m = underWay(model(paparazzi.context))
         paparazzi.snapshot("${AccentGuard.STOP}_landscape") { Screen { PreparingStep(m, asked = true) } }
-    }
-
-    @Test
-    fun homeAccess() {
-        val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_access_landscape") {
-            Screen {
-                HomeScreen(m, {}, {}, asking = true)
-                AccessDialog({}) {}
-            }
-        }
     }
 
     @Test

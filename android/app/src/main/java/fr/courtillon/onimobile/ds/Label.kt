@@ -11,7 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +63,7 @@ fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = fals
     textAlign = if (centred) TextAlign.Center else TextAlign.Start,
 )
 
-/** The studio's words: every word on screen, its role setting the face and size, its tone the ink. */
+/** The studio's words: every word on screen, its role setting the face and size, its tone the ink, its `figures` tabular. */
 @Composable
 fun Label(
     text: String,
@@ -71,10 +74,11 @@ fun Label(
     wrap: Boolean = false,
     tracking: TextUnit = TextUnit.Unspecified,
     weight: FontWeight? = null,
+    figures: Boolean = false,
 ) {
     val style = textStyle(role, tone, centred).let { if (weight != null) it.copy(fontWeight = weight) else it }
     BasicText(
-        text,
+        if (figures) tabular(text) else AnnotatedString(text),
         modifier,
         style = style.copy(letterSpacing = tracking),
         maxLines = if (wrap) Int.MAX_VALUE else 1,
@@ -96,6 +100,12 @@ fun Engraved(text: String, modifier: Modifier = Modifier, role: TextRole = TextR
         BasicText(text, Modifier.offset(y = by).clearAndSetSemantics {}, style = style.copy(color = DS.SectionStyle.grooveLight), maxLines = 1, overflow = TextOverflow.Ellipsis)
         BasicText(text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** `text` with its figures tabular, so dates and counts line up from one line to the next; its words and spaces as set. */
+fun tabular(text: String): AnnotatedString = buildAnnotatedString {
+    append(text)
+    Regex("""\d+""").findAll(text).forEach { addStyle(SpanStyle(fontFeatureSettings = "tnum"), it.range.first, it.range.last + 1) }
 }
 
 /** `ds::note`: a block's explanation at a label's size on a reading leading, in the warning's ink when it warns. */

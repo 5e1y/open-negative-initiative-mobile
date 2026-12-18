@@ -1,0 +1,57 @@
+package fr.courtillon.onimobile.ds
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.res.stringResource
+import fr.courtillon.onimobile.R
+
+/** A stand-in photo `w` by `h`: a warm sky over a dark ground, `shift` turning its hue a little, so tiles differ. */
+private fun swatch(w: Int, h: Int, shift: Float): ImageBitmap {
+    val image = ImageBitmap(w, h)
+    val sky = Brush.verticalGradient(listOf(DS.Ramp.blue.copy(alpha = 1f - shift), DS.Ramp.yellow, DS.Colour.lifted), 0f, h.toFloat())
+    Canvas(image).drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { sky.applyTo(Size(w.toFloat(), h.toFloat()), this, 1f) })
+    return image
+}
+
+/** A cover alone with its words' shade, a contact print of three, and the bare film of a roll never seen. */
+@Composable
+internal fun Prints() {
+    val tiles = remember { List(3) { swatch(DS.Touch.target.value.toInt() * 6, DS.Touch.target.value.toInt() * 4, it / 3f) } }
+    Shelf(R.string.specimen_print, null, shown = false) {
+        Name(R.string.specimen_printed)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.columnGap)) {
+            for ((name, shown) in listOf(R.string.specimen_single to 1, R.string.specimen_contact to 3, R.string.specimen_bare to 0)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                    Name(name)
+                    val layout = if (shown == 3) PrintLayout.CONTACT else PrintLayout.SINGLE
+                    Print(tiles.take(shown), DS.HomeStyle.cardRadius, layout, scrim = shown == 1, modifier = Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
+                }
+            }
+        }
+    }
+}
+
+/** The key docked at a screen's foot over the ground's fade, a list's foot kept clear of it by what it measured. */
+@Composable
+internal fun DockShelf() {
+    Shelf(R.string.specimen_dock, DS.Material.KEYCAP) {
+        Box(Modifier.fillMaxWidth().height(DS.DockStyle.fade + DS.DockStyle.key)) {
+            Dock(rememberDockState(), working = true) {
+                Button(stringResource(R.string.open_roll), icon = Icons.plusBold, kind = ButtonKind.ACCENT, size = ButtonSize.DOCK) {}
+            }
+        }
+    }
+}

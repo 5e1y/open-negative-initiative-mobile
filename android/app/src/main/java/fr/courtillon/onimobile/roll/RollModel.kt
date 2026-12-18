@@ -74,9 +74,8 @@ private const val COVER_SIDE = 1024
 /** Where a roll's cover lies in the app's cache: its tiles, `0.jpg` the photo left open. */
 fun coverOf(context: android.content.Context, path: String) = File(context.cacheDir, "covers/${Integer.toHexString(path.hashCode())}")
 
-/** A roll's photo count and how many are prepared, as its cover kept them; none for a roll never left. */
-fun metaOf(prefs: android.content.SharedPreferences, path: String): Pair<Int, Int>? =
-    prefs.getString("meta:$path", null)?.split(';')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+/** A roll's counts and open photo, as its cover kept them; none for a roll never left. */
+fun metaOf(prefs: android.content.SharedPreferences, path: String): Meta? = Meta.of(prefs.getString("meta:$path", null))
 
 /** One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. */
 private fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
@@ -321,8 +320,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Roll `path`'s photo count and prepared count, as it was left. */
-    fun meta(path: String): Pair<Int, Int>? = metaOf(prefs, path)
+    /** Roll `path`'s counts and open photo, as it was left. */
+    fun meta(path: String): Meta? = metaOf(prefs, path)
 
     /** A count bumped as a roll's cover is written, which the home screen reads again. */
     var covered by mutableStateOf(0)
@@ -330,13 +329,18 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** One cover written at a time: the home screen's and the one kept as the app leaves the screen meet otherwise. */
     private val covering = Mutex()
 
-    /** The open roll's photo count and prepared count, kept for its cover. */
+    /** The open photo, or the roll's first when none is. */
+    private fun shownIndex(): Int = photo?.index?.toInt() ?: firstPhoto()
+
+    /** The open roll's counts and open photo, kept for its cover. */
     private fun keepMeta() {
         val path = folder ?: return
         val r = roll ?: return
         val count = r.photos.indices.count { it != flat }
         val ready = r.prepared.withIndex().count { (i, p) -> p && i != flat }
-        prefs.edit().putString("meta:$path", "$count;$ready").apply()
+        val index = shownIndex()
+        val pos = r.photos.indices.filter { it != flat }.indexOf(index) + 1
+        prefs.edit().putString("meta:$path", Meta(count, ready, r.photos.size, index, pos).text()).apply()
     }
 
     /** The strip's tiles a cover keeps beside the open photo's, in the strip's order. */

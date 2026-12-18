@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -551,6 +553,8 @@ object DS {
         val holeWidth = 7.dp
         val holeHeight = 8.dp
         val holeRadius = 2.dp
+        /** A hole's corners as a share of its height: a soft square, trimmed by hand. */
+        const val holeRound = 0.35f
         val holePitch = 13.dp
         /** A frame left out of the roll's measure is shown at this share. */
         const val unvoted = 0.55f
@@ -635,8 +639,9 @@ object DS {
         val ends = Space.l
     }
 
-    /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */
+    /** The home screen: ONI's mark, the roll left last as a wide print, the others in a grid of prints. */
     object HomeStyle {
+        /** The mark alone on an empty home, as a signature over rolls, and in the column of a phone on its side. */
         val mark = 72.sp
         val markLine = 72.sp
         val markTrack = (-2).sp
@@ -645,18 +650,114 @@ object DS {
         val foot = Rhythm.keyFoot
         val under = Rhythm.label
         val gap = Space.m
+        val compactMark = 40.sp
+        val compactMarkTrack = (-1.5).sp
+        val wideMark = 56.sp
+        val wideMarkTrack = (-1.5).sp
+        /** The mark's air under the status bar, alone and as a signature; the signature's row. */
+        val markTop = Space.xl + Space.s
+        val compactTop = Space.m
+        val compactRow = 56.dp
+        /** The tagline beside the signature, and under the mark; under this width the signature stands alone. */
+        val taglineGap = 12.dp
+        val taglineUnder = Space.s
+        val taglineTrack = 0.4.sp
+        val compactFrom = 380.dp
+        /** The masthead's two forms crossing. */
+        const val mastheadMs = 240
+        /** The bar pinned once the masthead scrolls away: its height under the status bar, its ground, its fade. */
+        val pinned = 48.dp
+        const val pinnedOver = 0.92f
+        val pinnedFade = Space.m
+        val pinnedMark = 24.sp
+        const val pinnedMs = 160
+        /** How far the grid scrolls before the bar is pinned. */
+        val pinnedAfter = 56.dp
+        val heroRadius = Corner.sheet
         val cardRadius = Corner.card
         const val coverRatio = 1.5f
         const val heroRatio = 1.25f
-        /** On a phone on its side: the hero a wide band, the mark's column a third of the width. */
-        const val heroWideRatio = 2.4f
-        const val sideShare = 0.34f
+        /** On a phone on its side: the hero a wide band, the mark's column under a third of the width. */
+        const val heroWideRatio = 2.2f
+        const val sideShare = 0.30f
+        val sideGap = 32.dp
+        val sideKey = 320.dp
+        /** The hero's roll name in the title face, upright and on its side, and its words' inset. */
+        val heroName = 28.sp
+        val heroNameLine = 32.sp
+        val heroWideName = 26.sp
+        val heroWideNameLine = 30.sp
+        val heroPad = 20.dp
+        val heroLines = Space.xs
+        /** A card's roll name and the air between its print and its words. */
+        val cardName = 15.sp
+        val cardNameLine = 20.sp
+        val cardGap = Space.s
+        val track = 0.4.sp
+        /** The grid's gaps: cards need air for their two lines of words. */
+        val columnGap = Space.m
+        val rowGap = Space.l
+        /** The section's title, the air over it and under it. */
+        val section = 20.sp
+        val sectionLine = 26.sp
+        val sectionAbove = Space.l
+        val sectionBelow = 12.dp
+        val countGap = Space.s
+        /** A print shrinks this much under the finger. */
         const val pressed = 0.97f
         const val columns = 2
         const val wideColumns = 3
-        /** The hero's lower part shaded so its words read over any photo. */
-        val shade = Color(0xE6000000)
-        const val shadeFrom = 0.45f
+        /** A twin's parent named by this many of its last folders. */
+        const val twinDepth = 2
+    }
+
+    /** A roll's cover as a print on the table: lit as the keycap is, its tiles a contact print, never a line round it. */
+    object PrintStyle {
+        /** The top wall's light and the foot wall's shade, the keycap's Gaussians in the print's own tints. */
+        val lit = Color(0x12FFFFFF)
+        val shade = Color(0x38000000)
+        /** A contact print's tiles: their inner corners and the ground showing between them. */
+        val tileRadius = Radius.track
+        val gap = Space.xs
+        /** The contact print's photo left open, its share of the width. */
+        const val lead = 2f / 3f
+        /** The hero's words read over its lower part, shaded in four eased stops so no band shows. */
+        const val scrimFrom = 0.62f
+        val scrim = listOf(0f to Color(0x00000000), 0.35f to Color(0x2E000000), 0.7f to Color(0x7A000000), 1f to Color(0xB3000000))
+    }
+
+    /** The key docked at a screen's foot, over a fade of the ground, its height reported to what scrolls under it. */
+    object DockStyle {
+        /** The ground's fade: its least height past the system's bar, the air it keeps over the key, where it is whole. */
+        val fade = 96.dp
+        val headroom = Space.l
+        const val solid = 0.55f
+        /** The key's least air over the screen's foot, and over the system's bar. */
+        val foot = Space.l
+        val overBar = Space.m
+        /** The air kept between the last thing scrolled and the key. */
+        val gap = 32.dp
+        val side = Space.l
+        /** The docked key: its height, its words' inset and their air, its glyph, its least width. */
+        val key = 56.dp
+        val keyPad = 28.dp
+        val keyPadV = Space.m
+        val icon = 20.dp
+        val iconGap = 10.dp
+        val keyMin = 200.dp
+        /** Its words changing: how far they slide and for how long. */
+        val slide = Space.s
+        const val slideMs = 180
+        /** The wait's line, this far over what the dock holds. */
+        val progress = 2.dp
+        val waitAbove = 12.dp
+    }
+
+    /** Home's springs by name until the motion verbs hold them: a press going down, a release coming back, a fold. */
+    object Spring {
+        fun <T> press(threshold: T? = null): SpringSpec<T> = spring(0.62f, 3263f, threshold)
+        fun <T> pop(threshold: T? = null): SpringSpec<T> = spring(0.55f, 1542f, threshold)
+        fun <T> settle(threshold: T? = null): SpringSpec<T> = spring(0.86f, 380f, threshold)
     }
 
     object TagStyle {
@@ -711,3 +812,4 @@ object DS {
         val labelWeight = FontWeight.Medium
     }
 }
+

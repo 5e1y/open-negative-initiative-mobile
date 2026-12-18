@@ -1,6 +1,14 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -13,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,13 +49,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
-/** REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's, its close key and its actions. */
-enum class ButtonSize { REGULAR, SMALL, COMPACT }
+/** REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's; DOCK the one key docked at a screen's foot. */
+enum class ButtonSize { REGULAR, SMALL, COMPACT, DOCK }
 
 /** A flat key's face: lit while `on`, the hand's veil laid over it while pressed. */
 fun buttonFill(kind: ButtonKind, on: Boolean, pressed: Boolean): Color = when {
@@ -102,6 +114,7 @@ fun Button(
     clicked: () -> Unit,
 ) {
     val small = size != ButtonSize.REGULAR
+    val docked = size == ButtonSize.DOCK
     val pressed by interaction.collectIsPressedAsState()
     // A tap however short keeps the cap down `holdMs`, so the press is seen; a keycap is felt as it goes down.
     val haptics = LocalHaptics.current
@@ -117,14 +130,21 @@ fun Button(
         ButtonSize.REGULAR -> DS.ButtonStyle.height
         ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
         ButtonSize.COMPACT -> DS.ButtonStyle.compact
+        ButtonSize.DOCK -> DS.DockStyle.key
     }
-    val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
+    val pad = when (size) {
+        ButtonSize.REGULAR -> DS.ButtonStyle.padding
+        ButtonSize.DOCK -> DS.DockStyle.keyPad
+        else -> DS.ButtonStyle.smallPadding
+    }
+    val glyph = if (docked) DS.DockStyle.icon else DS.ButtonStyle.icon
     // A sunk key's words keep the bar's ink, never the white over a fill.
     val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
     val shape = RoundedCornerShape(height / 2)
+    // The docked key grows with its words, at a larger font, and its width follows a new label on a spring.
     val base = modifier
-        .height(height)
-        .defaultMinSize(minWidth = height)
+        .then(if (docked) Modifier.animateContentSize(DS.Spring.pop(IntSize.VisibilityThreshold)).heightIn(min = height) else Modifier.height(height))
+        .defaultMinSize(minWidth = if (docked) DS.DockStyle.keyMin else height)
         // A commit is felt as it is let go, once it has been done; a flat key says nothing.
         .clickable(interaction, null, enabled = enabled, role = Role.Button) {
             if (kind == ButtonKind.ACCENT) haptics.commit()
@@ -133,16 +153,29 @@ fun Button(
         .semantics { contentDescription = help }
     val words: @Composable () -> Unit = {
         Row(
-            Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad),
-            horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.iconGap),
+            Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad, vertical = if (docked) DS.DockStyle.keyPadV else 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (docked) DS.DockStyle.iconGap else DS.ButtonStyle.iconGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
-            if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
-            if (text.isNotEmpty()) {
-                Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
+            if (icon != null && !iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
+            val weight = if (capped(kind)) FontWeight.SemiBold else null
+            if (text.isNotEmpty() && docked) {
+                val by = with(LocalDensity.current) { DS.DockStyle.slide.roundToPx() }
+                // The old words rise and fade as the new ones come up from under them.
+                AnimatedContent(
+                    text,
+                    transitionSpec = {
+                        val rise = tween<IntOffset>(DS.DockStyle.slideMs)
+                        (slideInVertically(rise) { by } + fadeIn(tween(DS.DockStyle.slideMs))) togetherWith
+                            (slideOutVertically(rise) { -by } + fadeOut(tween(DS.DockStyle.slideMs)))
+                    },
+                    label = "words",
+                ) { Label(it, role = TextRole.BUTTON, tone = tone, weight = weight) }
+            } else if (text.isNotEmpty()) {
+                Label(text, role = TextRole.BUTTON, tone = tone, weight = weight)
             }
-            if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            if (icon != null && iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
         }
     }
     if (capped(kind)) {
@@ -207,6 +240,7 @@ fun IconButton(
         ButtonSize.REGULAR -> DS.ButtonStyle.height
         ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
         ButtonSize.COMPACT -> DS.ButtonStyle.compact
+        ButtonSize.DOCK -> DS.DockStyle.key
     }
     val pressed by interaction.collectIsPressedAsState()
     val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")

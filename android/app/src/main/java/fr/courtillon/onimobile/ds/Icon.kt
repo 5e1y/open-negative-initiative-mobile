@@ -56,6 +56,8 @@ object Icons {
     /** A slider's `−` and `+`, and a done step's check. */
     val plus = trinil(24f, 1.5f, "M12 3V12M12 12H3M12 12H21M12 12V21")
     val minus = trinil(24f, 1.5f, "M3 12H21")
+    /** The docked key's plus, drawn at its 20 dp with a 2 dp stroke to stand beside semibold words. */
+    val plusBold = trinil(20f, 2f, "M10 2.5V17.5M2.5 10H17.5")
     val sliders = trinil(
         24f,
         1.5f,
