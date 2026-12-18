@@ -30,6 +30,11 @@ import fr.courtillon.onimobile.ds.Screens
 import fr.courtillon.onimobile.ds.animationsOff
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.layered
+import fr.courtillon.onimobile.ds.leaving
+import fr.courtillon.onimobile.ds.flightVacated
+import fr.courtillon.onimobile.ds.Flight
+import kotlinx.coroutines.CancellationException
+import kotlin.math.max
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,6 +95,8 @@ import fr.courtillon.onimobile.ui.LocalShutter
 import fr.courtillon.onimobile.ui.Shutter
 import fr.courtillon.onimobile.ui.ProvideFlight
 import fr.courtillon.onimobile.ui.back
+import fr.courtillon.onimobile.ui.commit
+import fr.courtillon.onimobile.ui.peek
 import fr.courtillon.onimobile.ui.exchange
 import fr.courtillon.onimobile.ds.FlightLayer
 import fr.courtillon.onimobile.ds.LocalFlight
@@ -144,20 +151,24 @@ internal fun sceneOf(step: Step, hasPhoto: Boolean): Scene = when (step) {
 
 /**
  * The open roll's editor, always laid so its surface is never torn down, and `home` over it while Home is the step:
- * going back in only fades Home off a photo already in place.
+ * Home comes by fade-through under a print flying back, or at a held back swipe's share.
  */
 @Composable
 internal fun RollScene(m: RollModel, home: @Composable () -> Unit) {
-    val peek = layered(m.step == Step.HOME)
-    RollScene(m, { peek.alpha.value }, { peek.scale.value }, home)
+    val flight = LocalFlight.current
+    val peek = layered(m.step == Step.HOME, if (flight.phase == Flight.Phase.BACK) DS.Motion.fadeOutMs else 0)
+    RollScene(m, { max(peek.alpha.value, flight.homeShare()) }, { peek.scale.value }, home)
 }
 
 /** The same, Home at `alpha` and `scale` over the editor: a shot holds it part way. */
 @Composable
 internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, home: @Composable () -> Unit) {
     val there by remember(alpha) { derivedStateOf { alpha() > 0f } }
+    // The editor fades out under Home, never both half seen; its photo is the flight's meanwhile.
+    val editor = leaving(m.step == Step.HOME)
+    val flight = LocalFlight.current
     Box(Modifier.fillMaxSize()) {
-        EditorScreen(m, shown = m.step != Step.HOME)
+        Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }) { EditorScreen(m, shown = m.step != Step.HOME) }
         // Opaque, and every touch its own: nothing of the editor under it shows or answers.
         if (there) Surface(
             Modifier.fillMaxSize().graphicsLayer {
@@ -389,21 +400,34 @@ class MainActivity : ComponentActivity() {
             }
             // The bars follow the screen as well as the turn: only the editor on its side hides them.
             LaunchedEffect(roll.step) { bars() }
-            // Preparing leaves Back to the system; a restored roll's Back stops its open. Prepare's steps and the editor
-            // shrink with the swipe; once let go, the editor goes Home by its cover's flight.
+            // Preparing leaves Back to the system; a restored roll's Back stops its open. Prepare's steps shrink with the
+            // swipe; the editor's photo is scrubbed toward its pile, and once let go flies onto it.
             val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW || roll.step == Step.EDITOR)
             BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack)) {
                 if (!roll.live) roll.abandon() else flight.back(roll)
             }
             val swiping = remember { mutableFloatStateOf(0f) }
             PredictiveBackHandler(stepBack) { progress ->
+                // The editor's swipe is the photo's: copied at the first progress, scrubbed toward its pile.
+                val editor = roll.step == Step.EDITOR
+                var first = true
                 try {
-                    progress.collect { swiping.floatValue = it.progress }
+                    progress.collect {
+                        if (!editor) swiping.floatValue = it.progress
+                        else {
+                            if (first) flight.peek(roll)
+                            first = false
+                            flight.scrub(it.progress)
+                        }
+                    }
                     when (roll.step) {
                         Step.FILM -> roll.leaveFilm()
                         Step.WINDOW -> roll.backToFilm()
-                        else -> flight.back(roll)
+                        else -> if (editor) flight.commit(roll) else flight.back(roll)
                     }
+                } catch (e: CancellationException) {
+                    if (editor) flight.recall()
+                    throw e
                 } finally {
                     swiping.floatValue = 0f
                 }
