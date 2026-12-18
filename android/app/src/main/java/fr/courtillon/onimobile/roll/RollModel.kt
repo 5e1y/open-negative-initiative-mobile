@@ -494,6 +494,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     val pace = Pace()
     /** When the running Prepare began, on the clock that never jumps. */
     var prepareBegan by mutableStateOf(0L)
+    /** Whether a Prepare runs, on this screen or behind Home: the model's scope holds it until it ends or is stopped. */
+    var prepRunning by mutableStateOf(false)
+        private set
     /** The roll just prepared, played before the editor opens; null otherwise. */
     var finale by mutableStateOf<Finale?>(null)
     /** Whether the app is on the screen (started): a finale reached while away waits for the person. */
@@ -799,7 +802,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun keepRecord() {
         val doing = when {
             exporting -> Doing.EXPORTING
-            step == Step.PREPARING -> Doing.PREPARING
+            step == Step.PREPARING || prepRunning -> Doing.PREPARING
             step == Step.HOME -> Doing.HOME
             else -> Doing.EDITOR
         }
@@ -1042,7 +1045,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      */
     fun heal() = viewModelScope.launch {
         val path = folder ?: return@launch
-        if (readOnly == null || engine == null || exporting || step == Step.PREPARING) return@launch
+        if (readOnly == null || engine == null || exporting || step == Step.PREPARING || prepRunning) return@launch
         // No words stand for a folder healed: `call` keeps null for a call the engine could not make.
         val refusal = call { it.heal().orEmpty() } ?: return@launch
         if (folder != path) return@launch
@@ -1584,6 +1587,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      */
     /** `prepare`: the roll goes to Prepare even when ready, as its card's Prepare again asks. */
     fun openRoll(path: String, from: From = From.LAUNCH, keep: Boolean = false, prepare: Boolean = false): Job {
+        // The engine prepares one roll at a time: another waits until it ends; its own roll returns to its screen.
+        if (prepRunning) {
+            if (path == folder) reenter() else notify(NoticeKind.PREPARE_WAITS, words = getApplication<Application>().getString(R.string.prepare_busy))
+            return Job().apply { complete() }
+        }
+        if (finale != null && path != folder) finale = null
         keepRemoval()
         openJob?.cancel()
         negativesJob?.cancel()
@@ -1764,9 +1773,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      */
     fun holds(path: String): Boolean = live && path == folder && roll != null && File(path).isDirectory
 
+    /** Back from Preparing before it is ready: Home, the Prepare running on behind it; only Stop ends it. */
+    fun leavePrepare() {
+        if (step == Step.PREPARING && finale == null) step = Step.HOME
+    }
+
     /** Back into the open roll: its editor never left the screen, so only Home goes; one never prepared starts Prepare. */
     fun reenter() {
         if (!live) return
+        // A Prepare running behind Home, or ready there, is its screen to return to.
+        if (prepRunning || finale != null) return run { step = Step.PREPARING }
         if (photo != null) step = Step.EDITOR else startPrepare()
     }
 
@@ -1999,6 +2015,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prepareBegan = SystemClock.elapsedRealtime()
         runs.value = FrameRun(total = (roll?.photos?.size ?: 0) - if (flat != null) 1 else 0)
         step = Step.PREPARING
+        prepRunning = true
         val watch = launch {
             while (isActive) {
                 // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
@@ -2026,7 +2043,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // What the engine's thread was asked before (the flat-field chosen) lands first.
         withContext(work) {}
         // Prepare's end is its own to tell on the window step: a stop or a failure is a notice there, never a card.
-        val tried = attempt(preparing) { it.prepare(film, chosen, window) }
+        val tried = try { attempt(preparing) { it.prepare(film, chosen, window) } } finally { prepRunning = false }
         watch.cancel()
         progress = null
         val path = folder
@@ -2091,7 +2108,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val total = roll?.photos?.indices?.count { it != flat } ?: measured.size
         signed = false
         handing = null
-        finale = Finale(first, measured.size.coerceAtMost(total), total, seconds, partial = partial, held = !foreground, cascade = cascade, frames = frames)
+        val away = !foreground || step != Step.PREPARING
+        finale = Finale(first, measured.size.coerceAtMost(total), total, seconds, partial = partial, held = away, cascade = cascade, frames = frames)
     }
 
     /** The finale's ready moment, felt once: the roll's signature as its positives settle, or as it is handed over. */

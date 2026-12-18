@@ -1245,10 +1245,15 @@ object DS {
         /** How long the positives are waited for before the finale plays without them. */
         const val waitMs = 600L
         const val fadeMs = 250f
-        /** The positives' one crossfade over the negatives. */
+        /** A strip frame's positive over its negative; with animations off, every positive's one crossfade. */
         const val crossMs = 250f
-        /** The editor opens this long after the start; with animations off, right after the crossfade. */
-        const val totalMs = 750f
+        /** The big frame developing, decelerating. */
+        const val heroMs = 475f
+        /** The strip's frames develop left to right, each this much after the last, the wait capped. */
+        const val staggerMs = 20f
+        const val staggerMaxMs = 160f
+        /** Ready held this long before the editor takes over. */
+        const val holdMs = 1000f
         /** A finale reached while away: the stop key giving way to the open key. */
         const val heldMs = 200f
     }

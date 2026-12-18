@@ -136,9 +136,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         clock.snapTo(0f)
         val end = Timeline.openAt(reduced)
         if (reduced) {
-            // Animations off: the positives come in on the one crossfade, and the editor takes over right after.
-            crossfade(0f, end) { quick.floatValue = it }
+            // Animations off: the positives come in on the one crossfade, Ready is held, then the editor takes over.
+            crossfade(0f, Timeline.readyAt(reduced = true)) { quick.floatValue = it }
             m.ready()
+            delay((end - Timeline.readyAt(reduced = true)).toLong())
+            quick.floatValue = end
         } else withContext(Motion.Driven) {
             // Real time whatever the system's animator scale, which would end it at once: the hand-over waits on it.
             launch {
@@ -156,8 +158,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         scope.launch { clock.snapTo(Timeline.openAt(reduced)) }
         m.handOver()
     }
-    // A Prepare runs for minutes and a stop discards it: Stop asks first, and so does Back, which never leaves silently;
-    // once ready, both open the roll.
+    // A Prepare runs for minutes and a stop discards it: Stop asks first.
     var stopping by remember { mutableStateOf(asked) }
     // The notification's Stop asks here too.
     LaunchedEffect(m.askingStop) {
@@ -172,15 +173,15 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val time = remember(readyBy, context, m.measured.size) { prepTime(context, readyBy, m.measured.size, wall()) }
     // A run that ends while the question is up, ready or refused, takes it away.
     LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
-    // The run lives with this screen, not the process: until ready, Back asks the stop question rather than leave.
-    BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else if (!finishing) stopping = true }
+    // The run outlives this screen: Back goes Home with it running on, Stop alone ends it; once ready, Back opens the roll.
+    BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else m.leavePrepare() }
     val type = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
     val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name
     val rollName = m.roll?.name?.takeIf { it.isNotBlank() } ?: m.folder?.substringAfterLast('/').orEmpty()
     val line = stringResource(R.string.prep_head, headFacts(type, stock, rollName), pluralStringResource(R.plurals.photos, total, total))
     val head = @Composable { wide: Boolean ->
         // The roll's name leads, what is done to it in grey under it.
-        StepHead(rollName, line, back = null, wide = wide)
+        StepHead(rollName, line, back = if (finale == null) m::leavePrepare else null, wide = wide)
     }
     // Until the first frame lands, the frame the window was laid on stands in; once ready, the editor's first photo.
     val hero = @Composable { modifier: Modifier ->
@@ -190,7 +191,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             m,
             finale?.let { m.tiles[it.first] },
             marks = { if (finale == null) 1f else Timeline.marks(t()) },
-            developed = { if (finale == null) 0f else Timeline.hero(t()) },
+            developed = { if (finale == null) 0f else Timeline.hero(t(), reduced) },
             modifier = modifier,
         )
     }
@@ -239,7 +240,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             ) { if (m.finale != null) skipToEnd() else if (!finishing) stopping = true }
         }
     }
-    val finish = Finish(finale, t)
+    val finish = Finish(finale, t, reduced)
     // Once ready, a tap anywhere opens the roll at once.
     val skip = if (finale != null) Modifier.pointerInput(finale) { detectTapGestures { skipToEnd() } } else Modifier
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical().then(skip)) {
@@ -341,7 +342,7 @@ private fun took(f: Finale): String =
     else pluralStringResource(R.plurals.prep_took_minutes, f.total, f.total, (f.seconds + 30) / 60)
 
 /** The finale as the strip reads it: the positives faded in over the frames in view. */
-private class Finish(val finale: Finale?, val t: () -> Float)
+private class Finish(val finale: Finale?, val t: () -> Float, val reduced: Boolean = false)
 
 /**
  * The frame just measured under the measuring window, a new one dissolving over the last; once ready, the marks fade
@@ -428,7 +429,8 @@ private fun Strip(
                     // The edge print, laid out once: the film's own marks, so the font's scale leaves it at its size.
                     val fixed = Density(density, 1f)
                     val first = measurer.measure(word ?: "${i + 1}", print, density = fixed)
-                    val second = measurer.measure(word ?: "${i + 1}A", print, density = fixed)
+                    // The flat-field frame's word is printed once; a photo's number twice, as film prints it.
+                    val second = if (word != null) null else measurer.measure("${i + 1}A", print, density = fixed)
                     val frame = s.frameWidth.toPx()
                     val left = (size.width - frame) / 2
                     val band = (t.railTop + s.frameHeight + t.railHoleDrop + s.holeHeight + t.printGap).toPx()
@@ -436,7 +438,7 @@ private fun Strip(
                     val cap = t.printCap * with(fixed) { t.printSize.toPx() }
                     val baseline = band + (t.printBand.toPx() + cap) / 2
                     val one = Offset(left + t.printFirst * frame - first.size.width / 2f, baseline - first.firstBaseline)
-                    val two = Offset(left + t.printSecond * frame - second.size.width / 2f, baseline - second.firstBaseline)
+                    val two = second?.let { Offset(left + t.printSecond * frame - it.size.width / 2f, baseline - it.firstBaseline) }
                     // The arrow is drawn: the faces hold no such glyph, and another face's would break the print.
                     val tip = one.x - t.arrowGap.toPx()
                     val middle = baseline - cap / 2
@@ -449,13 +451,13 @@ private fun Strip(
                     onDrawBehind {
                         drawPath(arrow, s.print)
                         drawText(first, topLeft = one)
-                        drawText(second, topLeft = two)
+                        if (second != null && two != null) drawText(second, topLeft = two)
                     }
                 },
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val finale = finish.finale
-                Frame(landed[i], Modifier.padding(top = t.railTop), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t()) }
+                Frame(landed[i], Modifier.padding(top = t.railTop), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t(), i - list.firstVisibleItemIndex, finish.reduced) }
             }
         }
     }

@@ -11,13 +11,19 @@ class FinaleTest {
     private val e = 1e-4f
 
     @Test
-    fun theFrameAndTheStripCrossfadeTogetherBeforeTheEditor() {
+    fun theHeroDeceleratesAndTheStripDevelopsLeftToRight() {
         assertEquals(0f, Timeline.hero(0f), e)
-        assertEquals(0.5f, Timeline.hero(f.crossMs / 2), e)
-        assertEquals(1f, Timeline.fade(f.crossMs), e)
-        assertEquals(Timeline.hero(f.crossMs / 3), Timeline.fade(f.crossMs / 3), e)
-        assertEquals(f.crossMs, Timeline.readyAt(), e)
-        assertTrue(Timeline.readyAt() <= Timeline.openAt(reduced = true))
+        assertTrue(Timeline.hero(f.heroMs / 2) > 0.5f)
+        assertEquals(1f, Timeline.hero(f.heroMs), e)
+        assertTrue(Timeline.fade(f.crossMs / 2, 0) > Timeline.fade(f.crossMs / 2, 3))
+        assertEquals(Timeline.fade(f.crossMs, 50), Timeline.fade(f.crossMs, 8), e)
+        assertEquals(1f, Timeline.fade(Timeline.readyAt(), 50), e)
+    }
+
+    @Test
+    fun readyIsHeldBeforeTheEditorAndReducedIsOneCrossfade() {
+        assertTrue(Timeline.openAt(reduced = false) - Timeline.readyAt() >= f.holdMs)
+        assertEquals(Timeline.hero(f.crossMs / 3, reduced = true), Timeline.fade(f.crossMs / 3, 5, reduced = true), e)
         assertTrue(Timeline.openAt(reduced = true) < Timeline.openAt(reduced = false))
     }
 
