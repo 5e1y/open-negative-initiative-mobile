@@ -1,41 +1,60 @@
 package fr.courtillon.onimobile.shots
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import fr.courtillon.onimobile.ds.CATEGORY_GLYPHS
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.EFFECT_GLYPHS
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.baseIcon
+import fr.courtillon.onimobile.ds.categoryIcon
 import fr.courtillon.onimobile.ds.effectIcon
+import fr.courtillon.onimobile.ds.kindIcon
+import fr.courtillon.onimobile.ds.lockIcon
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
-/** The effects' glyphs, each at 24 and 20 dp in `ink2` and `ink`, on the ground and on a control's fill. */
+/** The tools' Trinil glyphs: effects at 24 and 20 dp, bare and ringed; categories at rest and on a pill; kinds. */
 class EffectGlyphsTest {
+    // A phone 1.7 times as tall, so the 27 ringed rows stand whole.
     @get:Rule
-    val paparazzi = paparazzi("fr")
+    val paparazzi = phone("fr").let { paparazzi("fr", it.copy(screenHeight = it.screenHeight * 17 / 10)) }
 
     @After
     fun after() = done()
 
     @Test
-    fun everyConstantButNoneIsDrawn() {
-        assertEquals(27, EFFECT_GLYPHS.mapNotNull(::effectIcon).toSet().size)
+    fun everyConstantIsDrawn() {
+        assertEquals(27, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
         assertNull(effectIcon("NONE"))
         assertNull(effectIcon("SOMETHING_NEW"))
+        val fallback = categoryIcon(null, DS.Touch.glyph)
+        CATEGORY_GLYPHS.forEach { assertNotEquals(it, fallback, categoryIcon(it, DS.Touch.glyph)) }
+        assertEquals(12, CATEGORY_GLYPHS.map { categoryIcon(it, DS.Touch.glyph) }.toSet().size)
+        assertEquals(fallback, categoryIcon("NOPE", DS.Touch.glyph))
+        assertEquals(fallback, categoryIcon("NONE", DS.Touch.glyph))
     }
 
     @Test
@@ -44,11 +63,14 @@ class EffectGlyphsTest {
             Screen {
                 Column(Modifier.fillMaxWidth().padding(DS.Space.m), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
                     EFFECT_GLYPHS.forEach { name ->
-                        val glyph = effectIcon(name)!!
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                             Label(name, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2)
-                            Four(glyph, Color.Transparent)
-                            Four(glyph, DS.Colour.control)
+                            listOf(24.dp, 20.dp).forEach { side ->
+                                val glyph = effectIcon(name, side)!!
+                                Bare(glyph, DS.Colour.ink2)
+                                Bare(glyph, DS.Colour.ink)
+                                Ringed(glyph, if (side == 24.dp) 44.dp else 36.dp)
+                            }
                         }
                     }
                 }
@@ -56,13 +78,58 @@ class EffectGlyphsTest {
         }
     }
 
-    @androidx.compose.runtime.Composable
-    private fun Four(glyph: androidx.compose.ui.graphics.vector.ImageVector, fill: Color) {
-        Row(Modifier.background(fill).padding(horizontal = DS.Space.xs), horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Icon(glyph, Modifier.size(DS.Space.l), DS.Colour.ink2)
-            Icon(glyph, Modifier.size(DS.Space.l), DS.Colour.ink)
-            Icon(glyph, Modifier.size(DS.Space.ml), DS.Colour.ink2)
-            Icon(glyph, Modifier.size(DS.Space.ml), DS.Colour.ink)
+    @Test
+    fun categoryGlyphs() {
+        paparazzi.snapshot("category_glyphs") {
+            Screen {
+                Column(Modifier.fillMaxWidth().padding(DS.Space.m), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+                    (CATEGORY_GLYPHS + "NONE").forEach { name ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                            Label(name, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2)
+                            listOf(24.dp, 20.dp).forEach { side ->
+                                val glyph = categoryIcon(name, side)
+                                Bare(glyph, DS.Colour.ink2)
+                                Box(Modifier.background(DS.Colour.control, CircleShape).padding(horizontal = DS.Space.sm, vertical = DS.Space.xs)) {
+                                    Bare(glyph, DS.Colour.ink)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun kindGlyphs() {
+        paparazzi.snapshot("kind_glyphs") {
+            Screen {
+                Column(Modifier.fillMaxWidth().padding(DS.Space.m), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                    listOf("SLIDER", "CHOICE", "SWITCH", "KEYS").forEach { kind -> Specimen(kind, kindIcon(kind, 24.dp)) }
+                    Specimen("Film nu", baseIcon(24.dp))
+                    Specimen("lock 12", lockIcon(12.dp))
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Specimen(name: String, glyph: ImageVector) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Label(name, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2)
+            Bare(glyph, DS.Colour.ink2)
+            Bare(glyph, DS.Colour.ink)
+            Bare(glyph, DS.Colour.inkOff)
+        }
+    }
+
+    @Composable
+    private fun Bare(glyph: ImageVector, ink: Color) = Icon(glyph, Modifier.size(glyph.defaultWidth), ink)
+
+    @Composable
+    private fun Ringed(glyph: ImageVector, ring: Dp) {
+        Box(Modifier.size(ring).border(1.5.dp, DS.Colour.ink, CircleShape), contentAlignment = Alignment.Center) {
+            Bare(glyph, DS.Colour.ink)
         }
     }
 }
