@@ -323,8 +323,8 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
 /**
  * The photo, drawn by the engine straight on a texture: one finger edits it (see `hands`), two pinch and pan it, the
  * region shown rendered at the screen's own definition; a double tap goes to 100 % and back; held, it shows the photo
- * before any edit; while the base is picked, a tap reads the bare film under the finger. Until its first frame lands,
- * its tile stands in for it.
+ * before any edit; while the base is picked, a press shows it through the loupe and a lift reads the bare film there.
+ * Until its first frame lands, its tile stands in for it.
  */
 @Composable
 private fun Viewer(m: RollModel, hand: Hand, compare: Compare, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
@@ -365,23 +365,23 @@ private fun Viewer(m: RollModel, hand: Hand, compare: Compare, framing: Framing,
         Box(
             Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = { at ->
-                            // Fitted or at 100 %: either is a detent the view lands in.
-                            model.toggleZoom(at.x, at.y)
-                            haptics.tick()
-                        },
+                .pointerInput(m.picking) {
+                    // Fitted or at 100 %: either is a detent the view lands in.
+                    val zoom: (Offset) -> Unit = { at ->
+                        model.toggleZoom(at.x, at.y)
+                        haptics.tick()
+                    }
+                    if (model.picking) pressToPick(haptics, { model.loupeAt(it.x, it.y) }, model::loupeLift, zoom)
+                    else detectTapGestures(
+                        onDoubleTap = zoom,
                         // A hold is Compare's (`held`), never a tap as well.
                         onLongPress = {},
-                        onTap = { at ->
-                            val sheet = closing
-                            if (sheet != null) sheet() else model.tapped(at.x, at.y)
-                        },
+                        onTap = { closing?.invoke() },
                     )
                 }
                 .pointerInput(compare) { held(compare) { !model.picking && !hand.listing && !hand.shown } },
         )
+        BaseLoupe(m)
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
         if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
     }
@@ -438,6 +438,14 @@ private class Framing {
         val (cx, cy) = box.width / 2 + pan.x to box.height / 2 + pan.y
         val (hw, hh) = fitted.width * zoom / 2 to fitted.height * zoom / 2
         return Span(max(0f, cx - hw), max(0f, cy - hh), min(box.width, cx + hw), min(box.height, cy + hh))
+    }
+
+    /** Where `at` on the box lies on the picture, in fractions from its top left; none off it. */
+    fun onPhoto(at: Offset): Offset? {
+        if (fitted == Size.Zero) return null
+        val (cx, cy) = unframed(at.x) to (at.y - box.height / 2 - pan.y) / zoom + box.height / 2
+        val on = Offset((cx - (box.width - fitted.width) / 2) / fitted.width, (cy - (box.height - fitted.height) / 2) / fitted.height)
+        return on.takeIf { it.x in 0f..1f && it.y in 0f..1f }
     }
 
     /** `x` on the box as the framed picture's own, before its zoom and pan. */
@@ -534,26 +542,17 @@ private fun Pictures(m: RollModel, hand: Hand, compare: Compare, framing: Framin
             null,
             Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = {
-                            if (framing.zoom != 1f) haptics.tick()
-                            framing.reset()
-                        },
-                        onLongPress = {},
-                        onTap = { at ->
-                            val sheet = closing
-                            if (sheet != null) sheet()
-                            else if (model.picking) {
-                                val (box, fitted) = framing.box to framing.fitted
-                                val cx = (at.x - box.width / 2 - framing.pan.x) / framing.zoom + box.width / 2
-                                val cy = (at.y - box.height / 2 - framing.pan.y) / framing.zoom + box.height / 2
-                                val fx = (cx - (box.width - fitted.width) / 2) / fitted.width
-                                val fy = (cy - (box.height - fitted.height) / 2) / fitted.height
-                                if (fx in 0f..1f && fy in 0f..1f) model.pickAt(fx.toDouble(), fy.toDouble())
-                            }
-                        },
-                    )
+                .pointerInput(m.picking) {
+                    val zoom: (Offset) -> Unit = {
+                        if (framing.zoom != 1f) haptics.tick()
+                        framing.reset()
+                    }
+                    if (model.picking) pressToPick(haptics, { at ->
+                        val on = framing.onPhoto(at)
+                        if (on != null) model.loupeAt(at, on.x.toDouble(), on.y.toDouble(), framing.fitted * framing.zoom)
+                        on != null
+                    }, model::loupeLift, zoom)
+                    else detectTapGestures(onDoubleTap = zoom, onLongPress = {}, onTap = { closing?.invoke() })
                 }
                 .pointerInput(compare) { held(compare) { !model.picking && !hand.listing && !hand.shown } }
                 .then(framed),
@@ -565,6 +564,7 @@ private fun Pictures(m: RollModel, hand: Hand, compare: Compare, framing: Framin
             Image(over, null, Modifier.fillMaxSize().then(framed).drawWithContent { before(model, framing) }, contentScale = ContentScale.Fit)
         }
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model, framing) })
+        BaseLoupe(m)
         if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     }
 }

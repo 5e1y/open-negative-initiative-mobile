@@ -165,6 +165,31 @@ fun negative(w: Int, h: Int, seed: Int): ImageBitmap {
     return b.asImageBitmap()
 }
 
+/**
+ * What the loupe shows at 4 times: the frame's corner, its sky above a dark rebate, and the bare film's grain, with
+ * specks of dust on it when `dusty`; `side` pixels square.
+ */
+fun magnified(side: Int, dusty: Boolean): ImageBitmap {
+    val b = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+    val random = java.util.Random(7)
+    // The frame's edge crosses a little up and left of the centre: the finger sits on the rebate beyond it.
+    val (edgeX, edgeY) = (side * 0.38f).toInt() to (side * 0.36f).toInt()
+    for (y in 0 until side) {
+        val row = IntArray(side) { x ->
+            val image = x < edgeX && y < edgeY
+            val v = if (image) (150 + 40 * y / edgeY + random.nextInt(9)).coerceIn(0, 255) else 16 + random.nextInt(7)
+            val (r, g, bl) = if (image) Triple(v - 6, v, v + 12) else Triple(v, v, v + 1)
+            (0xFF shl 24) or (r.coerceIn(0, 255) shl 16) or (g.coerceIn(0, 255) shl 8) or bl.coerceIn(0, 255)
+        }
+        b.setPixels(row, 0, side, 0, y, side, 1)
+    }
+    if (dusty) for ((cx, cy, rad) in listOf(Triple(0.5f, 0.52f, 7f), Triple(0.58f, 0.47f, 3f), Triple(0.71f, 0.66f, 4f))) {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFCFCAC2.toInt() }
+        android.graphics.Canvas(b).drawCircle(cx * side, cy * side, rad, paint)
+    }
+    return b.asImageBitmap()
+}
+
 /** The roll on the screens: 24 frames, its flat-field last. */
 val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 

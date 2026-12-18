@@ -663,6 +663,39 @@ object DS {
         val seamShade = Color(0x59000000)
     }
 
+    /**
+     * The film base's loupe: a disc lifted over the pressing finger, the photo `magnify` times as shown under a
+     * crosshair whose gap is the disc read, the bare film's colour in a swatch on its rim at `swatchAngle` (clockwise from noon).
+     */
+    object LoupeStyle {
+        val diameter = 96.dp
+        val lift = 72.dp
+        val margin = 8.dp
+        const val magnify = 4f
+        val arm = 12.dp
+        val gap = 4.dp
+        val rim = 2.dp
+        val dash = 6.dp
+        val dashGap = 4.dp
+        val swatch = 24.dp
+        const val swatchAngle = 135f
+        /** The caption's distance from the disc's edge. */
+        val captionGap = 8.dp
+        const val inMs = 120
+        const val outMs = 160
+        const val startScale = 0.9f
+        /** The crosshair a pixel of white at 70 % on a pixel of black at 40 % either side of it. */
+        const val crossPx = 1f
+        val crossInk = Color(0xB3FFFFFF)
+        val haloInk = Color(0x66000000)
+        val rimInk = Color(0x4DFFFFFF)
+        val swatchRing = Color(0x33FFFFFF)
+        val captionInk = Color(0xB3FFFFFF)
+        /** The caption's halo, so a white word reads over a pale film. */
+        val captionHalo = Color(0x99000000)
+        val captionBlur = 4f
+    }
+
     object TagStyle {
         val fill = Color(0x99000000)
         val height = phone(20f)

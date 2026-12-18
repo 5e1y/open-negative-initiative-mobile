@@ -22,6 +22,10 @@ import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Zoom
 import java.awt.image.BufferedImage
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import fr.courtillon.onimobile.roll.Loupe
+import uniffi.oni_mobile_ffi.BaseProbe
 
 /** Every screen of the app in French, rendered by layoutlib on the JVM: `gradle :app:recordPaparazziDebug`. */
 class ScreensTest {
@@ -233,6 +237,21 @@ class ScreensTest {
         paparazzi.snapshot("editor_base") { Screen { EditorScreen(m) } }
     }
 
+    /** The base picked under a press mid-photo: the loupe lifted over the finger, the film even, its swatch orange. */
+    @Test
+    fun editorLoupe() {
+        // The photo spans the box's 1080 pixels upright, 720 high, its top 390 down the box.
+        pressing(m, Offset(300f, 800f), Size(1080f, 720f), 0.28, 0.57, uneven = false)
+        paparazzi.snapshot("editor_loupe") { Screen { EditorScreen(m) } }
+    }
+
+    /** Pressed near the photo's top on dust: the loupe flipped under the finger, its rim dashed, the caption beyond it. */
+    @Test
+    fun editorLoupeUneven() {
+        pressing(m, Offset(860f, 420f), Size(1080f, 720f), 0.8, 0.04, uneven = true)
+        paparazzi.snapshot("editor_loupe_uneven") { Screen { EditorScreen(m) } }
+    }
+
     /** Before held and slid sideways: split at 40 % of the photo, its tags at the foot either side of the seam. */
     @Test
     fun editorSplit() {
@@ -296,7 +315,17 @@ class ScreensTest {
     }
 }
 
-/** Prepare under way: `measured` frames read, their negatives orange under the mask, the seventh left out of the vote. */
+/**
+ * The film base picked under a press at `finger`, in the pictures' box, over the photo's point `fx`, `fy` shown `shown`
+ * large: the loupe's picture at 252 pixels (96 dp), the bare film read orange, its disc even or `uneven`.
+ */
+private fun pressing(m: fr.courtillon.onimobile.roll.RollModel, finger: Offset, shown: Size, fx: Double, fy: Double, uneven: Boolean) = m.apply {
+    photo = photo?.copy(awaitingBase = true)
+    picking = true
+    val probe = BaseProbe(byteArrayOf(0xD9.toByte(), 0x8A.toByte(), 0x5B), uneven, 0.0014)
+    loupe = Loupe(1, finger, fx, fy, shown, magnified(252, uneven), Offset(fx.toFloat(), fy.toFloat()), probe, leaving = false)
+}
+
 /** Before held over the photo and split at `seam`, in the screen's pixels, the photo back whole right of it. */
 private fun split(m: fr.courtillon.onimobile.roll.RollModel, seam: Float) = m.apply {
     comparing = true
@@ -306,6 +335,7 @@ private fun split(m: fr.courtillon.onimobile.roll.RollModel, seam: Float) = m.ap
     splitAfter = 1f
 }
 
+/** Prepare under way: `measured` frames read, their negatives orange under the mask, the seventh left out of the vote. */
 private fun underWay(m: fr.courtillon.onimobile.roll.RollModel, measured: Int = 9) = m.apply {
     step = Step.PREPARING
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
@@ -480,6 +510,20 @@ class ScreensLandscapeTest {
         val m = model(paparazzi.context)
         m.photo = m.photo?.copy(awaitingBase = true)
         paparazzi.snapshot("editor_base_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    /** The base picked on its side, mid-photo: the loupe lifted over the finger. */
+    @Test
+    fun editorLoupe() {
+        val m = pressing(model(paparazzi.context), Offset(500f, 600f), Size(1200f, 800f), 0.33, 0.7, uneven = false)
+        paparazzi.snapshot("editor_loupe_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    /** On its side near the photo's top, on dust: the loupe flipped under the finger, the rim dashed, the caption. */
+    @Test
+    fun editorLoupeUneven() {
+        val m = pressing(model(paparazzi.context), Offset(1500f, 60f), Size(1200f, 800f), 0.92, 0.05, uneven = true)
+        paparazzi.snapshot("editor_loupe_uneven_landscape") { Screen { EditorScreen(m) } }
     }
 
     @Test

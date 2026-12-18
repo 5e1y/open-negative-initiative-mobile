@@ -20,6 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.math.roundToInt
+import uniffi.oni_mobile_ffi.BaseProbe
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -94,6 +100,26 @@ fun exportedOf(prefs: android.content.SharedPreferences, path: String): Pair<Lon
         at.toLongOrNull()?.let { a -> changed.toIntOrNull()?.let { a to it } }
     }
 
+/**
+ * The film base's loupe under the pressing finger at `finger`, over the photo's point `fx`, `fy`, the photo `shown` that
+ * large in pixels; its `picture` centred on `seen`, what a pick would read; `leaving` once lifted, `committed` if it picked.
+ */
+data class Loupe(
+    val press: Int,
+    val finger: Offset,
+    val fx: Double,
+    val fy: Double,
+    val shown: Size,
+    val picture: ImageBitmap?,
+    val seen: Offset,
+    val probe: BaseProbe?,
+    val leaving: Boolean,
+    val committed: Boolean = false,
+)
+
+/** Where the loupe is asked for: the photo's point, its shown size, the picture to crop when pictures stand in. */
+private data class Aim(val press: Int, val fx: Double, val fy: Double, val shown: Size, val source: ImageBitmap?)
+
 /** An export just ended: the photos it wrote, whose marks pop in the strip, told apart by `serial`. */
 data class Reward(val photos: List<Int>, val serial: Int)
 
@@ -106,6 +132,23 @@ fun Picture.bitmap(): ImageBitmap {
     // Its upload to the GPU starts now, off the frame that first draws it.
     b.prepareToDraw()
     return b.asImageBitmap()
+}
+
+/**
+ * The loupe's square of `side` pixels cut from `source`, the pictures standing in for the surface: centred on `a`'s
+ * point at `DS.LoupeStyle.magnify` times its shown scale, the ground off the photo as the engine lays it.
+ */
+private fun cropped(source: ImageBitmap, a: Aim, side: Int): ImageBitmap {
+    val src = source.asAndroidBitmap()
+    val scale = DS.LoupeStyle.magnify * a.shown.width / src.width
+    val (cx, cy) = (a.fx * src.width).toFloat() to (a.fy * src.height).toFloat()
+    val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(out)
+    canvas.drawColor(DS.Colour.ground.toArgb())
+    canvas.translate(side / 2f - cx * scale, side / 2f - cy * scale)
+    canvas.scale(scale, scale)
+    canvas.drawBitmap(src, 0f, 0f, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+    return out.asImageBitmap()
 }
 
 /** A picture made a bitmap off the main thread: a large one is megabytes to copy, a frame's time and more. */
@@ -230,6 +273,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var picture by mutableStateOf<ImageBitmap?>(null)
     var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
+    /** The film base's loupe while a finger presses the photo to pick it; null otherwise. */
+    var loupe by mutableStateOf<Loupe?>(null)
+    private val aimed = MutableStateFlow<Aim?>(null)
+    private var presses = 0
     var exporting by mutableStateOf(false)
     /** The photos the export under way writes, in order, and its last end: what it wrote and where. */
     var exportNames by mutableStateOf(listOf<String>())
@@ -258,6 +305,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 photo = call { it.photo() } ?: photo
             }
         }
+        // Every aim read in turn, the latest once one ends: a newer one never cuts a read short, so a slide keeps landing.
+        viewModelScope.launch { aimed.collect { a -> if (a != null) looked(a) } }
         viewModelScope.launch {
             for ((id, at) in slides) {
                 // The slider alone is read back under the finger; the whole panel once the hand lifts.
@@ -515,11 +564,55 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         told(e)
     }
 
-    /** A tap at `x`, `y` on the screen while the base is picked: the bare film under it, if it lies on the photo. */
-    fun tapped(x: Float, y: Float) {
-        if (!picking) return
-        val at = engine?.onPhoto(x.toDouble(), y.toDouble()) ?: return
-        pickAt(at[0], at[1])
+    /** The finger pressing at `x`, `y` on the engine's surface while the base is picked: false off the photo. */
+    fun loupeAt(x: Float, y: Float): Boolean {
+        if (!picking) return false
+        val at = engine?.onPhoto(x.toDouble(), y.toDouble()) ?: return false
+        val p = displayed?.photo ?: return false
+        aim(Offset(x, y), at[0], at[1], Size((p.right - p.left).toFloat(), (p.bottom - p.top).toFloat()), null)
+        return true
+    }
+
+    /** The finger pressing at `finger` on the pictures, over the photo's point `fx`, `fy`, the photo `shown` that large. */
+    fun loupeAt(finger: Offset, fx: Double, fy: Double, shown: Size) {
+        if (picking) aim(finger, fx, fy, shown, picture)
+    }
+
+    private fun aim(finger: Offset, fx: Double, fy: Double, shown: Size, source: ImageBitmap?) {
+        val l = loupe
+        loupe = if (l == null || l.leaving) Loupe(++presses, finger, fx, fy, shown, null, Offset(fx.toFloat(), fy.toFloat()), null, false)
+        else l.copy(finger = finger, fx = fx, fy = fy, shown = shown)
+        aimed.value = Aim(presses, fx, fy, shown, source)
+    }
+
+    /** The finger lifted: the base picked where the loupe stood when `commit`, else nothing; the loupe leaves either way. */
+    fun loupeLift(commit: Boolean) {
+        val l = loupe ?: return
+        aimed.value = null
+        if (l.leaving) return
+        val gone = l.copy(leaving = true, committed = commit)
+        loupe = gone
+        if (commit) pickAt(l.fx, l.fy)
+        viewModelScope.launch {
+            delay(DS.LoupeStyle.outMs.toLong())
+            if (loupe === gone) loupe = null
+        }
+    }
+
+    /** What the loupe shows at `a` and what a pick there reads, laid on it unless another press or a lift came since. */
+    private suspend fun looked(a: Aim) {
+        val side = (DS.LoupeStyle.diameter.value * getApplication<Application>().resources.displayMetrics.density).roundToInt()
+        val e = engine ?: return
+        val (picture, probe) = withContext(work) {
+            val p = a.source?.let { cropped(it, a, side) }
+                ?: runCatching { e.loupe(a.fx, a.fy, DS.LoupeStyle.magnify.toDouble(), side.toUInt()) }.getOrNull()?.bitmap()
+            p to runCatching { e.probeBase(a.fx, a.fy) }.getOrNull()
+        }
+        val l = loupe ?: return
+        if (l.press != a.press || l.leaving) return
+        // A picture that failed leaves the last one where it was read, never under another point.
+        val seen = if (picture != null) Offset(a.fx.toFloat(), a.fy.toFloat()) else l.seen
+        loupe = l.copy(picture = picture ?: l.picture, seen = seen, probe = probe)
     }
 
     /** `f` on the engine's thread; what it refused is said on the screen and answers null. */
