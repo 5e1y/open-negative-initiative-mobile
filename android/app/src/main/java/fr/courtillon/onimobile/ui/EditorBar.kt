@@ -3,7 +3,20 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -95,6 +108,71 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
 }
 
 private enum class BarSlot { KEYS, TIGHT, WORD }
+
+/**
+ * The editor's rail on its side (direction §3.2): Back at its top, the capsule standing in its middle, Export a round
+ * accent key at its foot; padded past the start cutout. The capsule's keys stand 40 apart where the room is short.
+ */
+@Composable
+internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
+    val e = DS.EditorStyle
+    val live = m.unmeasured == null
+    BoxWithConstraints(
+        modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)).width(e.rail).fillMaxHeight().padding(vertical = e.railEnd),
+    ) {
+        val locked = m.readOnly != null
+        val keys = DS.Touch.target * 4 + e.capsulePad * 2
+        val room = maxHeight - DS.Touch.target * 2 - (if (locked) DS.Touch.target + e.railGap else DS.Space.none)
+        val tight = room < keys + e.railGap * 2
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            BackDisc(m)
+            if (locked) {
+                Spacer(Modifier.height(e.railGap))
+                ReadOnlyPill(m, bare = true)
+            }
+            Spacer(Modifier.weight(1f).heightIn(min = e.railGap))
+            Column(
+                // Tight, the capsule's own ends go too: its glyphs' targets already keep them off its edge.
+                Modifier.widthIn(min = e.disc).veil(e.disc / 2).padding(vertical = if (tight) DS.Space.none else e.capsulePad),
+                verticalArrangement = Arrangement.spacedBy(if (tight) e.keyTight - DS.Touch.target else DS.Space.none),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AvantKey(m, enabled = live && m.live)
+                GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { m.undo() }
+                GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { m.redo() }
+                GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
+            }
+            Spacer(Modifier.weight(1f).heightIn(min = e.railGap))
+            ExportDisc(m, exporting, enabled = live, export)
+        }
+    }
+}
+
+/** Export as a 48 disc on the rail: its glyph on the one blue, sunk under its sheet or a run, the run at its foot. */
+@Composable
+private fun ExportDisc(m: RollModel, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
+    val run = m.export.phase as? ExportPhase.Running
+    val word = stringResource(R.string.export)
+    val n = run?.which?.size ?: 0
+    val at = min(run?.done?.plus(1) ?: 0, n)
+    Box(Modifier.size(DS.Touch.target), contentAlignment = Alignment.Center) {
+        // Wordless, its glyph drawn at the key's size; TalkBack and the tooltip say Export, or the run's count.
+        Button(
+            "",
+            Modifier.size(DS.Touch.target),
+            icon = Icons.export,
+            help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
+            kind = ButtonKind.ACCENT,
+            size = ButtonSize.BAR,
+            enabled = enabled,
+            sunk = exporting || run != null,
+            clicked = export,
+        )
+        if (run != null) Box(Modifier.matchParentSize().padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot)) {
+            Progress(if (n > 1) run.done.toFloat() / n else null, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
 
 /** Back in a 48 dp `surface` disc with its lit hairline: Home, saying where the hand was. */
 @Composable

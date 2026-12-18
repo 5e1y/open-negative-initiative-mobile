@@ -23,18 +23,6 @@ enum class WindowClass {
 /** Whether a screen lays its panes side by side: on its side, or wide enough to be a tablet whatever the way it is held. */
 fun sideBySide(width: Dp, height: Dp) = width > height || WindowClass.of(width) == WindowClass.EXPANDED
 
-/**
- * The editor's column beside the stage: a phone on its side keeps its 320 or 360; a medium or expanded window (judged on
- * its short side, so a phone on its side stays a phone) takes a share of the width, capped.
- */
-fun editorColumn(width: Dp, height: Dp): Dp {
-    val e = DS.EditorStyle
-    return when (WindowClass.of(min(width, height))) {
-        WindowClass.COMPACT -> if (width < e.narrowWindow) e.columnNarrow else e.column
-        WindowClass.MEDIUM -> e.columnMost
-        WindowClass.EXPANDED -> (width * WIDE_SHARE).coerceIn(e.columnMost, WIDE_MOST)
-    }
-}
-
-private const val WIDE_SHARE = 0.34f
-private val WIDE_MOST = 480.dp
+/** The editor's side pane for sheets on its side: 320 on a phone, 400 where the window's short side is medium or more. */
+fun sidePaneOf(width: Dp, height: Dp): Dp =
+    if (min(width, height) >= WindowClass.medium) DS.EditorStyle.sidePaneWide else DS.EditorStyle.sidePane

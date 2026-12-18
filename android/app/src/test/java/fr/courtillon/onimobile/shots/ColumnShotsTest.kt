@@ -5,7 +5,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
-/** The editor's column on a phone on its side, in the states the screens' own shots leave out. */
+/** The editor's side layout on a phone on its side, in the states the screens' own shots leave out. */
 class ColumnLandscapeTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phoneOnItsSide("fr"))
@@ -21,7 +21,7 @@ class ColumnLandscapeTest {
         paparazzi.snapshot("editor_landscape_base") { Screen { EditorScreen(m) } }
     }
 
-    /** An export under way in the column: its sheet under the bar, Export neutral. */
+    /** An export under way on its side: its sheet in the side pane, Export's disc sunk. */
     @Test
     fun exportRunning() {
         val m = model(paparazzi.context)
@@ -30,7 +30,7 @@ class ColumnLandscapeTest {
     }
 }
 
-/** A small phone on its side, its window under 640 dp: the narrow column leaves the photo its room. */
+/** A small phone on its side, its window under 640 dp: the side layout in its compact form. */
 class ColumnNarrowTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(screenWidth = 1600, screenHeight = 760))

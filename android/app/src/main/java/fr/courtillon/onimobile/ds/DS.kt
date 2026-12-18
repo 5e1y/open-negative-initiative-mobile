@@ -1012,11 +1012,15 @@ object DS {
         /** The stage's most, a share of the height between the insets; the photo fitted 8 inside it. */
         const val stageShare = 0.48f
         val stageInset = Rhythm.float
-        /** On its side, the column at the right: 320 under 640 of window, never past 400. */
-        val column = 360.dp
-        val columnNarrow = 320.dp
-        val narrowWindow = 640.dp
+        /** The widest editor pane: the side pane where the window's short side is medium. */
         val columnMost = 400.dp
+        /** On its side, the rail of keys at the left: a key and 8 each side; Back and Export 8 from its ends. */
+        val rail = Touch.target + Space.s * 2
+        val railEnd = Space.s
+        val railGap = Space.s
+        /** On its side, sheets dock in a pane at the foot against the end edge: 320 on a phone, 400 wider. */
+        val sidePane = 320.dp
+        val sidePaneWide = columnMost
         /** Back's disc, the glyph capsule and the Export pill: one 48 height, 8 apart. */
         val disc = Touch.target
         val capsulePad = Space.xs

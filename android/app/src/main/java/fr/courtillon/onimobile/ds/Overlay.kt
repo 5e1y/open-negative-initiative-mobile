@@ -11,9 +11,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -33,7 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
 /** A bottom sheet docked at the foot, its place's width, under a scrim from `top`, risen in, a pane named `title`; a tap
- *  outside or Back, its swipe followed, says `dismissed`. `whole`, it takes all the height under `top`, replacing what lies there. */
+ *  outside or Back, its swipe followed, says `dismissed`. `whole`, it takes all the height under `top`, replacing what lies there.
+ *  A `pane` docks it that wide against the end edge; the scrim leaves the window rect `clear` gives uncovered. */
 @Composable
 fun Overlay(
     shown: Boolean,
@@ -43,6 +53,8 @@ fun Overlay(
     top: Dp = DS.Space.none,
     back: Boolean = true,
     whole: Boolean = false,
+    pane: Dp? = null,
+    clear: (() -> Rect?)? = null,
     content: @Composable () -> Unit,
 ) {
     val s = DS.SheetStyle
@@ -62,13 +74,21 @@ fun Overlay(
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(shown) { if (shown) runCatching { focus.requestFocus() } }
+    var origin by remember { mutableStateOf(Offset.Zero) }
     Box(modifier.fillMaxSize().then(if (shown) Modifier.pointerInput(Unit) { detectTapGestures { close() } } else Modifier)) {
-        if (veil > 0f) Box(Modifier.fillMaxSize().padding(top = top).graphicsLayer { alpha = veil }.drawBehind { drawRect(s.scrim) })
+        if (veil > 0f) Box(
+            Modifier.fillMaxSize().padding(top = top).onGloballyPositioned { origin = it.positionInWindow() }.graphicsLayer { alpha = veil }.drawBehind {
+                // The hole is the stage's: the photo stays judged while the pane is up.
+                val hole = clear?.invoke()?.translate(-origin)
+                if (hole == null) drawRect(s.scrim) else clipRect(hole.left, hole.top, hole.right, hole.bottom, ClipOp.Difference) { drawRect(s.scrim) }
+            },
+        )
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(top))
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = if (pane != null) Alignment.BottomEnd else Alignment.BottomCenter) {
                 val lift = with(LocalDensity.current) { s.rise.roundToPx() }
-                Rise(shown, if (whole) Modifier.fillMaxHeight() else Modifier, from = lift, to = lift) {
+                val placed = (if (whole) Modifier.fillMaxHeight() else Modifier).then(if (pane != null) Modifier.width(pane) else Modifier)
+                Rise(shown, placed, from = lift, to = lift) {
                     Box(
                         Modifier
                             .graphicsLayer {
