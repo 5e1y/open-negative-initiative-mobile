@@ -158,6 +158,128 @@ object Icons {
             " 21.0784 20.25 20.25 20.25H3.75C2.92157 20.25 2.25 19.5784 2.25 18.75Z",
     )
 
+    // The effects' glyphs (`effectIcon`), one per kind of parameter the engine names.
+    /** Auto balance: a pair of scales, its beam level. */
+    val balance = oni(
+        "M12 3.5V20.5M8.5 20.5H15.5M4.5 7H19.5M4.5 7L2.5 13M4.5 7L6.5 13M2.5 13A2 2 0 0 0 6.5 13Z" +
+            "M19.5 7L17.5 13M19.5 7L21.5 13M17.5 13A2 2 0 0 0 21.5 13Z",
+    )
+    /** Temperature: a thermometer, its column half risen. */
+    val temperature = oni("M10 14.4V5.5A2 2 0 0 1 14 5.5V14.4A3.5 3.5 0 1 1 10 14.4ZM12 10V17.25")
+    /** Tint: a drop, its lower curve shaded. */
+    val tint = oni("M12 3.5C12 3.5 5.5 10.5 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10.5 12 3.5 12 3.5ZM9 15A3 3 0 0 0 12 18")
+    /** A colour filter: three discs crossing, the three primaries. */
+    val filter = oni {
+        line(ring(12f, 8.5f, 4.5f))
+        line(ring(8.5f, 14.5f, 4.5f))
+        line(ring(15.5f, 14.5f, 4.5f))
+    }
+    /** Saturation: a ring round a full disc. */
+    val saturation = oni {
+        line(ring(12f, 12f, 8.5f))
+        line(ring(12f, 12f, 3.5f), filled = true)
+    }
+    /** Exposure: plus over minus in a frame cut by its diagonal. */
+    val exposure = oni(
+        "M5.5 3.5H18.5A2 2 0 0 1 20.5 5.5V18.5A2 2 0 0 1 18.5 20.5H5.5A2 2 0 0 1 3.5 18.5V5.5A2 2 0 0 1 5.5 3.5Z" +
+            "M4.1 19.9L19.9 4.1M8.5 6.5V11.5M6 9H11M13 15H18",
+    )
+    /** Contrast: a disc, its right half full. */
+    val contrast = oni {
+        line(ring(12f, 12f, 8.5f))
+        line("M12 3.5A8.5 8.5 0 0 1 12 20.5Z", filled = true)
+    }
+    /** Highlights: the sun. */
+    val highlights = oni {
+        line(ring(12f, 12f, 3.75f))
+        line(
+            "M12 3V5M12 19V21M3 12H5M19 12H21M5.64 5.64L7.05 7.05M16.95 16.95L18.36 18.36" +
+                "M5.64 18.36L7.05 16.95M16.95 7.05L18.36 5.64",
+        )
+    }
+    /** Shadows: a crescent moon. */
+    val shadows = oni("M20 14.5A8.5 8.5 0 1 1 9.5 4A6.5 6.5 0 0 0 20 14.5Z")
+    /** The white point: a scale from dark to light, a hollow pointer under its light end. */
+    val whitePoint = oni {
+        line(LEVELS)
+        line(LEVELS_DARK, filled = true)
+        line("M18 14L21 19.5H15Z")
+    }
+    /** The black point: the same scale, a full pointer under its dark end. */
+    val blackPoint = oni {
+        line(LEVELS)
+        line(LEVELS_DARK, filled = true)
+        line("M6 14L9 19.5H3Z", filled = true)
+    }
+    /** The shoulder: a curve that rolls off flat at its top, on its axes. */
+    val shoulder = oni("M3.5 3.5V20.5H20.5M3.5 20.5L12 10C14.5 7 17 5.75 20.5 5.75")
+    /** The paper: a sheet, its corner folded. */
+    val paper = oni("M7 3.5H14L19 8.5V18.5A2 2 0 0 1 17 20.5H7A2 2 0 0 1 5 18.5V5.5A2 2 0 0 1 7 3.5ZM14 3.5V8.5H19")
+    /** Compression: two arrows pressing on a line. */
+    val compression = oni("M12 3.5V9M9 6L12 9L15 6M12 20.5V15M9 18L12 15L15 18M4 12H20")
+    /** A lift: an arrow rising off its floor. */
+    val lift = oni("M4 20.5H20M12 16.5V4M7.5 8.5L12 4L16.5 8.5")
+    /** A vignette: a frame round an oval left clear. */
+    val vignette = oni(
+        "M5.5 4.5H18.5A2 2 0 0 1 20.5 6.5V17.5A2 2 0 0 1 18.5 19.5H5.5A2 2 0 0 1 3.5 17.5V6.5A2 2 0 0 1 5.5 4.5Z" +
+            "M7 12A5 3.5 0 1 0 17 12A5 3.5 0 1 0 7 12Z",
+    )
+    /** Chrome: a four-pointed glint. */
+    val chrome = oni("M12 3.5C12.6 8.5 15.5 11.4 20.5 12C15.5 12.6 12.6 15.5 12 20.5C11.4 15.5 8.5 12.6 3.5 12C8.5 11.4 11.4 8.5 12 3.5Z")
+    /** A 35 mm cassette: its body, lips and spool, the film's tongue out of its side. */
+    val canister = oni(
+        "M5.5 5.5H9.5A2 2 0 0 1 11.5 7.5V18.5A2 2 0 0 1 9.5 20.5H5.5A2 2 0 0 1 3.5 18.5V7.5A2 2 0 0 1 5.5 5.5Z" +
+            "M6 5.5V3.5H9V5.5M3.5 8.5H11.5M3.5 17.5H11.5M11.5 9.5H20.5V12.5L17.5 15.5H11.5M14 12.5H14.01M16.5 12.5H16.51",
+    )
+    /** An aperture: six blades in a ring. */
+    val aperture = oni {
+        line(ring(12f, 12f, 8.5f))
+        line(
+            "M13.96 8.6L18.84 17.05M10.04 8.6H19.79M8.07 12L12.95 3.55M10.04 15.4L5.16 6.95M13.96 15.4H4.21" +
+                "M15.93 12L11.05 20.45",
+        )
+    }
+    /** Grain: specks scattered unevenly. */
+    val grain = oni {
+        listOf(5f to 5.5f, 11.5f to 4f, 18.5f to 6f, 8f to 11f, 14.5f to 10f, 20f to 12.5f, 4.5f to 16.5f, 11f to 16f, 17f to 17f, 8.5f to 20.5f, 19f to 20.5f)
+            .forEach { (x, y) -> line(ring(x, y, 0.6f), filled = true) }
+    }
+    /** Halation: a full point of light and the halo it spreads, ring after ring. */
+    val halation = oni {
+        line(ring(12f, 12f, 2.5f), filled = true)
+        line(ring(12f, 12f, 5.5f))
+        line(ring(12f, 12f, 8.5f))
+    }
+    /** Bloom: a light, its glow scattered round it in specks. */
+    val bloom = oni {
+        line(ring(12f, 12f, 3.5f))
+        listOf(12f to 3.75f, 17.83f to 6.17f, 20.25f to 12f, 17.83f to 17.83f, 12f to 20.25f, 6.17f to 17.83f, 3.75f to 12f, 6.17f to 6.17f)
+            .forEach { (x, y) -> line(ring(x, y, 0.5f), filled = true) }
+    }
+    /** The light alone: a bulb. */
+    val light = oni("M12 3.5A6 6 0 0 0 8.5 14.4V17.5H15.5V14.4A6 6 0 0 0 12 3.5ZM10 20.5H14")
+    /** The lens: a glass on its axis. */
+    val lens = oni("M12 3.5C15.5 7 15.5 17 12 20.5C8.5 17 8.5 7 12 3.5ZM3.5 12H20.5")
+    /** The camera's matrix: a frame of three by three. */
+    val matrix = oni(
+        "M5.5 3.5H18.5A2 2 0 0 1 20.5 5.5V18.5A2 2 0 0 1 18.5 20.5H5.5A2 2 0 0 1 3.5 18.5V5.5A2 2 0 0 1 5.5 3.5Z" +
+            "M9.17 3.5V20.5M14.83 3.5V20.5M3.5 9.17H20.5M3.5 14.83H20.5",
+    )
+    /** The scan: a frame's corners and the line that reads it. */
+    val scan = oni(
+        "M3.5 8V5.5A2 2 0 0 1 5.5 3.5H8M16 3.5H18.5A2 2 0 0 1 20.5 5.5V8M20.5 16V18.5A2 2 0 0 1 18.5 20.5H16" +
+            "M8 20.5H5.5A2 2 0 0 1 3.5 18.5V16M3.5 12H20.5",
+    )
+    /** The ceiling: a curve rising to a line it never crosses. */
+    val ceiling = oni("M3.5 4H20.5M3.5 20.5C9 20.5 11 7.5 16 7.5H20.5")
+
+    // The levels' scale the two points share, its dark half full.
+    private const val LEVELS = "M5.5 5H18.5A2 2 0 0 1 20.5 7V9A2 2 0 0 1 18.5 11H5.5A2 2 0 0 1 3.5 9V7A2 2 0 0 1 5.5 5Z"
+    private const val LEVELS_DARK = "M12 5V11H5.5A2 2 0 0 1 3.5 9V7A2 2 0 0 1 5.5 5Z"
+
+    /** A circle of radius `r` about (`x`, `y`), as two arcs. */
+    private fun ring(x: Float, y: Float, r: Float) = "M${x - r} ${y}A$r $r 0 1 0 ${x + r} ${y}A$r $r 0 1 0 ${x - r} ${y}Z"
+
     /** A glyph of the family in a box `side` units and dp wide, so its stroke is one weight at any size. */
     private fun oni(side: Float = IconStyle.view, parts: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side).apply(parts).build()
