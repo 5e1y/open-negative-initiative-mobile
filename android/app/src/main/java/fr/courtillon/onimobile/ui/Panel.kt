@@ -20,15 +20,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.ActionRow
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.cardFill
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
@@ -49,6 +52,7 @@ import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.roll.KEYED
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.ordered
 import uniffi.oni_mobile_ffi.Block
@@ -74,6 +78,10 @@ private sealed interface PanelLine {
         override val key get() = "row:" + control.id()
     }
 
+    data class Reset(val block: Block) : PanelLine {
+        override val key get() = "reset:" + block.tab + block.name
+    }
+
     data object Base : PanelLine {
         override val key get() = "base"
     }
@@ -88,9 +96,12 @@ private fun lines(blocks: List<Block>, open: String?, base: Boolean): List<Panel
         if (!opened) continue
         val notes = idleNotes(b.controls)
         notes.block?.let { add(PanelLine.Said(b, it)) }
+        val changed = b.controls.any { !it.atRest() }
         b.controls.forEachIndexed { i, c ->
-            add(PanelLine.Row(c, if (i in notes.rows) c.why() else null, i == 0 && notes.block == null, i == b.controls.lastIndex))
+            add(PanelLine.Row(c, if (i in notes.rows) c.why() else null, i == 0 && notes.block == null, i == b.controls.lastIndex && !changed))
         }
+        // A block with changes ends on its way back to the preparation.
+        if (changed) add(PanelLine.Reset(b))
     }
 }
 
@@ -160,6 +171,17 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
                 val card = gliding().cardFill({ 1f }, DS.PanelStyle.pressFill, top = false, bottom = line.last)
                 Box(card.then(if (line.control.listed()) Modifier else Modifier.gutters()).padding(top = top, bottom = bottom)) {
                     ControlRow(m, line.control, line.why, entered)
+                }
+            }
+            is PanelLine.Reset -> item(line.key) {
+                val card = gliding().cardFill({ 1f }, DS.PanelStyle.pressFill, top = false, bottom = true)
+                Box(card.gutters().padding(top = DS.SectionStyle.gap, bottom = DS.EditorStyle.openGap)) {
+                    val moved = line.block.controls.count { !it.atRest() }
+                    ActionRow(
+                        stringResource(R.string.block_reset),
+                        pluralStringResource(R.plurals.block_moved, moved, moved),
+                        Icons.restore,
+                    ) { m.restBlock(line.block) }
                 }
             }
             PanelLine.Base -> item(line.key) { BaseBand(m) }

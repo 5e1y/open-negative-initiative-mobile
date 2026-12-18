@@ -206,14 +206,15 @@
 
 
     <plurals name="orient_offer">
-        <item quantity="one">Same orientation for %d other photo</item>
-        <item quantity="other">Same orientation for the other %d photos</item>
+        <item quantity="one">Turn %d other photo too</item>
+        <item quantity="other">Turn the other %d photos too</item>
     </plurals>
     <plurals name="orient_done">
         <item quantity="one">%d photo turned</item>
         <item quantity="other">%d photos turned</item>
     </plurals>
     <string name="orient_undone">Undone · %1$s</string>
+    <string name="orient_apply">Apply</string>
 
     <!-- An export in the background: its notifications, its ring on the key, what a waiting Prepare is told. -->
     <string name="work_channel">Work under way</string>
@@ -414,6 +415,11 @@
     <string name="prep_reading">Reading the roll…</string>
     <string name="exporting_photo">Export · %1$d of %2$d</string>
     <string name="share_log">Share the log</string>
+    <plurals name="block_changed">
+        <item quantity="one">%d changed</item>
+        <item quantity="other">%d changed</item>
+    </plurals>
+    <string name="block_reset">Return to the preparation</string>
     <plurals name="block_moved">
         <item quantity="one">%d setting changed</item>
         <item quantity="other">%d settings changed</item>

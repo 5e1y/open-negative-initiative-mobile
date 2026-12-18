@@ -2349,6 +2349,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun choose(id: String, key: String?) = edited { it.choose(id, key) }
 
+    /** Every control of `block` off its rest put back on it, in one gesture so it is one undo step. */
+    fun restBlock(block: Block) = edited { core ->
+        core.beginGesture()
+        try {
+            block.controls.filterNot { it.atRest() }.forEach { core.restControl(it.id()) }
+        } finally {
+            core.endGesture()
+        }
+    }
+
     /**
      * Slider `id` laid where its readout reads `value` (a typed entry, or one step from it): the track halved until it
      * does, in one gesture, so it is one undo step. The engine alone knows the scale; no figure is named here.

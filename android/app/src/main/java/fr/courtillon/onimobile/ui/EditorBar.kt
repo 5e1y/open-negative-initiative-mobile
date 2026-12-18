@@ -126,8 +126,8 @@ private fun backSaid(m: RollModel): String {
 }
 
 /**
- * Avant: the photo before its edits while the key is held, as a long press on the photo shows it. TalkBack's double
- * tap turns it on and off, its state said.
+ * Avant: a tap leaves the photo before its edits until tapped again; a hold shows it only while held, as a long press
+ * on the photo does. TalkBack's double tap turns it on and off, its state said.
  */
 @Composable
 private fun AvantKey(m: RollModel, enabled: Boolean) {
@@ -142,6 +142,9 @@ private fun AvantKey(m: RollModel, enabled: Boolean) {
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures(onPress = {
+                    // A tap leaves Before on or off; a hold past the long press only peeks, then goes back.
+                    val was = model.comparing
+                    val from = System.currentTimeMillis()
                     held = true
                     haptics.tick()
                     model.compare(true)
@@ -149,7 +152,8 @@ private fun AvantKey(m: RollModel, enabled: Boolean) {
                         tryAwaitRelease()
                     } finally {
                         held = false
-                        model.compare(false)
+                        val tap = System.currentTimeMillis() - from < viewConfiguration.longPressTimeoutMillis
+                        model.compare(if (tap) !was else was)
                     }
                 })
             }
@@ -164,7 +168,7 @@ private fun AvantKey(m: RollModel, enabled: Boolean) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.before, Modifier.size(DS.Touch.glyph), if (!enabled) DS.Colour.inkOff else if (held) DS.Colour.ink else DS.Colour.ink2)
+        Icon(Icons.before, Modifier.size(DS.Touch.glyph), if (!enabled) DS.Colour.inkOff else if (held || m.comparing) DS.Colour.ink else DS.Colour.ink2)
     }
 }
 
