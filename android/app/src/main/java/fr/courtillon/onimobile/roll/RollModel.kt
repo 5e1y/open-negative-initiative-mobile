@@ -98,6 +98,18 @@ private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Defau
 /** Where an open was asked: the key's folder picker, the hero or a card on the home screen, or the launch itself. */
 enum class From { KEY, HERO, CARD, LAUNCH }
 
+/** An open that found no roll where the person pointed, told on Home under what started it until they act. */
+sealed interface Slip {
+    val path: String
+    val from: From
+
+    /** A folder of `count` rolls: the picker opens inside it. */
+    data class Rolls(override val path: String, override val from: From, val count: Int) : Slip
+
+    /** Nothing readable: what the look found instead, if it could read the folder. */
+    data class Nothing(override val path: String, override val from: From, val look: Look) : Slip
+}
+
 /** A roll opening at the person's ask: its folder, where it was asked, and when, on the clock that never jumps. */
 data class Opening(val path: String, val from: From, val since: Long)
 
@@ -119,7 +131,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
     private val engine: Core? get() = Engines.core
 
-    var step by mutableStateOf(Step.HOME)
+    private var stepNow by mutableStateOf(Step.HOME)
+    /** The screen shown; a slip told on Home goes as the screen leaves it. */
+    var step: Step
+        get() = stepNow
+        set(value) {
+            if (value != Step.HOME) slip = null
+            stepNow = value
+        }
     var roll by mutableStateOf<Roll?>(null)
     var folder by mutableStateOf(prefs.getString("folder", null))
     /** Every roll opened on this phone, the last first. */
@@ -152,7 +171,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The engine's read of a roll's folder, on the engine's thread; a test lays its own. */
     internal var reader: (String) -> Roll = { core().openRoll(it) }
     var progress by mutableStateOf<Progress?>(null)
-    /** Counts of the rolls made ready and the folders refused this run, each felt as it moves (`Moments`). */
+    /** The last open's slip, if it found no roll; it goes on a new open, a tap on its band, or as Home is left. */
+    var slip by mutableStateOf<Slip?>(null)
+    /** The fix the last open made on its own, for the notice capsule to say. */
+    var fixed by mutableStateOf<Fix?>(null)
+    /** The open roll's folder's refusal to be written, the system's words, while the roll cannot keep its edits. */
+    var readOnly by mutableStateOf<String?>(null)
+    /**
+     * Counts of the rolls made ready and the folders refused this run: a ready roll felt as it moves (`Moments`), a
+     * refused one shaking what started its open.
+     */
     var readied by mutableIntStateOf(0)
         private set
     var refused by mutableIntStateOf(0)
@@ -479,11 +507,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val left = folder to rolls
             try {
-                opened(path)
+                opened(path, from)
             } catch (e: CancellationException) {
                 // The engine has read this roll all the same: what was shown of the last one is no longer its.
                 roll = null
                 photo = null
+                readOnly = null
                 if (folder != left.first) {
                     folder = left.first
                     rolls = left.second
@@ -514,21 +543,45 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         job.cancel()
     }
 
-    private suspend fun opened(path: String) {
+    /** The open roll's folder written to again, by the sidecars' own writer, as the app comes back to it. */
+    fun probe() {
+        if (roll == null || folder == null) return
+        viewModelScope.launch {
+            val words = withContext(work) { runCatching { core().refusal() } }.getOrNull()
+            if (roll != null) readOnly = words
+        }
+    }
+
+    /** Where `path` leads, a roll opened or a slip told; `from` is what started it, shaken by a slip but at launch. */
+    private suspend fun opened(path: String, from: From) {
+        slip = null
+        fixed = null
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         waiting = null
-        val r = withContext(work) { runCatching { reader(path) } }.orSaid() ?: return
+        val way = route(path, ::look, { p -> withContext(work) { runCatching { reader(p) } }.orSaid() }) { it.photos.size }
         if (openJob !== coroutineContext[Job]) throw CancellationException()
-        if (r.photos.isEmpty()) {
-            refused++
-            tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
-            return
+        when (way) {
+            is Route.Open -> {
+                fixed = way.fix
+                laid(way.path, way.roll)
+            }
+            is Route.Rolls -> slipped(Slip.Rolls(path, from, way.count))
+            is Route.Empty -> slipped(Slip.Nothing(path, from, way.look))
+            Route.Refused -> {}
         }
-        // The system's own words go to the log, which the dialog then offers; the person is told what it means.
-        r.refusal?.let {
-            appendLog(getApplication(), "roll unwritable: $it")
-            said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable)
-        }
+    }
+
+    /** A slip told on Home; it shakes what started the open, unless the app's own launch did. */
+    private fun slipped(s: Slip) {
+        slip = s
+        if (s.from != From.LAUNCH) refused++
+    }
+
+    /** Roll `r`, read from `path`, made the open one, on its photo left or into Prepare. */
+    private suspend fun laid(path: String, r: Roll) {
+        // A folder that refuses writes opens all the same, its chip the state; the system's words go to the log.
+        readOnly = r.refusal
+        r.refusal?.let { appendLog(getApplication(), "roll unwritable: $it") }
         folder = path
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
         prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()

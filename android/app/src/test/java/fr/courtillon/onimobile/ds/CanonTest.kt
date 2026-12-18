@@ -40,8 +40,8 @@ class CanonTest {
         assertTrue(found.containsAll(listOf("Button", "Tabs", "ValueRow", "Group", "Dialog", "TextField", "WarningBand", "Key")))
         // An exemption names a component that still is one.
         assertTrue(found.containsAll(exempt))
-        // Twin: a new chip nobody shows is reported; a private or internal one is no component.
-        val fake = "@Composable\nfun Chip(text: String) {}\n@Composable\nprivate fun Hidden() {}\n@Composable\ninternal fun Kept() {}"
-        assertEquals(listOf("Chip.kt: Chip"), missing(mapOf("Chip.kt" to fake), shown))
+        // Twin: a new pill nobody shows is reported; a private or internal one is no component.
+        val fake = "@Composable\nfun Pill(text: String) {}\n@Composable\nprivate fun Hidden() {}\n@Composable\ninternal fun Kept() {}"
+        assertEquals(listOf("Pill.kt: Pill"), missing(mapOf("Pill.kt" to fake), shown))
     }
 }

@@ -4,6 +4,10 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -84,12 +88,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Band
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
@@ -106,14 +112,17 @@ import fr.courtillon.onimobile.ds.PrintLayout
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.rememberDockState
+import fr.courtillon.onimobile.ds.shake
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.COVER_TILES
 import fr.courtillon.onimobile.roll.Promise
 import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.Meta
 import fr.courtillon.onimobile.roll.Opening
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.coverOf
 import fr.courtillon.onimobile.roll.promise
 import kotlinx.coroutines.Dispatchers
@@ -127,7 +136,8 @@ typealias Covers = @Composable (path: String, least: Int) -> List<ImageBitmap>
 /**
  * ONI's mark, the roll left last as a print to go back into, the others in a grid of prints, and the one key that opens
  * a roll docked under the thumb; on its side the mark and the key hold the left. A roll opening waits on what was
- * pressed, the rest dimmed and still, a Stop offered there. While access is `asking`, the key is a plain keycap.
+ * pressed, the rest dimmed and still, a Stop offered there. An open that found no roll leaves its slip in a band under
+ * the key, whose own key `browse`s at a folder. While access is `asking` or a band shows, the key is a plain keycap.
  * `covers` reads a roll's tiles, `grid` holds the scroll across a turn of the phone, `waits` an open's clock.
  */
 @Composable
@@ -139,6 +149,7 @@ fun HomeScreen(
     grid: LazyGridState = rememberLazyGridState(),
     covers: Covers = { path, least -> cover(m, path, least) },
     waits: Waits = remember { Waits() },
+    browse: (String) -> Unit = {},
 ) {
     val wait = waits.of(m.opening)
     val haptics = LocalHaptics.current
@@ -170,9 +181,11 @@ fun HomeScreen(
                 Masthead(compact = false, narrow = false, Modifier.alpha(dim), wide = true)
                 Spacer(Modifier.height(DS.HomeStyle.sideGap))
                 // Side by side the Stop would cut the key's words: it rises above the key instead.
-                Column(Modifier.widthIn(max = DS.HomeStyle.sideKey), horizontalAlignment = Alignment.End) {
+                // The column follows the band's size itself, so the mark and the key make room as it comes.
+                Column(Modifier.widthIn(max = DS.HomeStyle.sideKey).animateContentSize(DS.Spring.settle(IntSize.VisibilityThreshold)), horizontalAlignment = Alignment.End) {
                     StopKey(wait?.keyed == true && wait.stoppable, Modifier.padding(bottom = DS.Rhythm.keys), stop)
                     OpenKey(m, pick, asking, wait, Modifier.fillMaxWidth())
+                    SlipSlot(m, wide = true, browse)
                 }
             }
             val pad = PaddingValues(end = side, top = top + DS.HomeStyle.compactTop, bottom = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar))
@@ -193,6 +206,7 @@ fun HomeScreen(
             if (compact) Pinned(grid, top)
             Dock(dock) {
                 KeyAndStop(wait?.keyed == true && wait.stoppable, stop) { OpenKey(m, pick, asking, wait) }
+                SlipSlot(m, wide = false, browse)
             }
         }
     }
@@ -207,20 +221,85 @@ private fun LazyGridItemScope.Moving(content: @Composable () -> Unit) {
 private val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
 /**
- * The one key that opens a roll, docked: the screen's one blue, never greyed, a plain keycap while access is `asking`.
- * While the folder it picked opens, it keeps its face and reads it, its plus a turning ring; a press is then ignored,
- * as it is while a cover opens.
+ * The one key that opens a roll, docked: the screen's one blue, never greyed, a plain keycap while access is `asking`
+ * or a band shows. While the folder it picked opens, it keeps its face and reads it, its plus a turning ring; a press
+ * is then ignored, as it is while a cover opens. A folder it picked that holds no roll shakes it.
  */
 @Composable
 private fun OpenKey(m: RollModel, pick: () -> Unit, asking: Boolean, wait: Wait?, modifier: Modifier = Modifier) {
-    // The access dialog's Autoriser is then the screen's one blue; the accent key's commit is felt as it is let go.
-    val kind = if (asking) ButtonKind.KEYCAP else ButtonKind.ACCENT
+    // The access dialog's Autoriser, or the band's key, is then the screen's one blue; the accent's commit is felt as it is let go.
+    val kind = if (asking || m.slip != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
     val working = if (wait?.keyed == true) stringResource(R.string.prep_reading) else null
     val told = if (wait?.keyed == true) Modifier.told(wait.opening) else Modifier
-    Button(stringResource(R.string.open_roll), modifier.then(told), icon = Icons.plusBold, kind = kind, size = ButtonSize.DOCK, working = working) {
+    val shaken = Modifier.shake(if (m.slip?.from == From.KEY) m.refused else 0)
+    Button(stringResource(R.string.open_roll), modifier.then(shaken).then(told), icon = Icons.plusBold, kind = kind, size = ButtonSize.DOCK, working = working) {
         if (m.opening == null) pick()
     }
 }
+
+/**
+ * The band of the last open's slip coming and going under the key: upright it opens its room as it comes, on its side
+ * the column follows the band's size itself; it keeps its words while it leaves.
+ */
+@Composable
+private fun SlipSlot(m: RollModel, wide: Boolean, browse: (String) -> Unit) {
+    val slip = m.slip
+    val told = remember { arrayOfNulls<Slip>(1) }
+    if (slip != null) told[0] = slip
+    val room = DS.Spring.settle(IntSize.VisibilityThreshold)
+    AnimatedVisibility(
+        slip != null,
+        Modifier.fillMaxWidth(),
+        enter = if (wide) fadeIn(DS.Spring.settle()) else expandVertically(room) + fadeIn(DS.Spring.settle()),
+        exit = fadeOut(tween(DS.Motion.fadeOutMs)) + if (wide) ExitTransition.None else shrinkVertically(room),
+    ) {
+        told[0]?.let { SlipBand(it, Modifier.padding(top = DS.Rhythm.keys), { m.slip = null }, browse) }
+    }
+}
+
+/**
+ * A slip's band: a folder of rolls opens the picker inside it, a folder of nothing readable the picker beside it, with
+ * what it holds instead.
+ */
+@Composable
+private fun SlipBand(slip: Slip, modifier: Modifier, done: () -> Unit, browse: (String) -> Unit) {
+    val open = { at: String ->
+        done()
+        browse(at)
+    }
+    when (slip) {
+        is Slip.Rolls -> Band(
+            pluralStringResource(R.plurals.slip_rolls, slip.count, slip.count),
+            stringResource(R.string.slip_rolls_action),
+            { open(slip.path) },
+            done,
+            modifier,
+        )
+        is Slip.Nothing -> Band(
+            stringResource(R.string.slip_nothing, File(slip.path).name),
+            stringResource(R.string.slip_nothing_action),
+            { open(File(slip.path).parent ?: slip.path) },
+            done,
+            modifier,
+            detail = found(slip.look),
+        )
+    }
+}
+
+/** What a folder of nothing readable holds, its commonest kinds counted; none when the look could not read it. */
+@Composable
+private fun found(look: Look): String? {
+    if (!look.read) return null
+    if (look.found.isEmpty()) return stringResource(R.string.slip_empty)
+    val kinds = look.found.entries.mapIndexed { i, (kind, n) ->
+        if (i == 0) pluralStringResource(R.plurals.slip_found_first, n, n, kind) else stringResource(R.string.slip_found_more, n, kind)
+    }
+    return stringResource(R.string.slip_found, kinds.joinToString(", "))
+}
+
+/** The shake of the print roll `path` is, while the last open from it found no roll there. */
+private fun Modifier.shaken(m: RollModel, path: String): Modifier =
+    shake(m.slip?.takeIf { it.path == path && (it.from == From.HERO || it.from == From.CARD) }?.let { m.refused } ?: 0)
 
 /**
  * The open key and, once the open it began offers one, its Stop beside it: the key gives up the Stop's width from its
@@ -549,7 +628,7 @@ private fun Hero(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
     val told = if (line.isEmpty()) stringResource(R.string.roll_said, eyebrow, name) else stringResource(R.string.roll_told, eyebrow, name, line)
     val ratio = if (wide) DS.HomeStyle.heroWideRatio else DS.HomeStyle.heroRatio
     // The Stop lies beside the print's own semantics, which speak for all it shows.
-    Box(Modifier.fillMaxWidth().aspectRatio(ratio).alpha(dimmed(wait?.shown == true && !mine))) {
+    Box(Modifier.shaken(m, path).fillMaxWidth().aspectRatio(ratio).alpha(dimmed(wait?.shown == true && !mine))) {
         Box(
             Modifier.matchParentSize().pressable(m.opening == null, mine, open)
                 .then(if (shown) Modifier.told(wait!!.opening) else Modifier).clearAndSetSemantics { contentDescription = told },
@@ -581,7 +660,7 @@ private fun Card(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
     val mine = wait?.holds(path) == true
     val shown = mine && wait!!.shown
     Column(
-        modifier.alpha(dimmed(wait?.shown == true && !mine)).pressable(m.opening == null, mine, open)
+        modifier.shaken(m, path).alpha(dimmed(wait?.shown == true && !mine)).pressable(m.opening == null, mine, open)
             .then(if (shown) Modifier.told(wait!!.opening) else Modifier),
         verticalArrangement = Arrangement.spacedBy(DS.Space.xxs),
     ) {

@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.roll
 
-import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.model
 import fr.courtillon.onimobile.shots.paparazzi
@@ -81,7 +80,7 @@ class OpeningTest {
 
     @Test
     fun anOpenNotStoppedHasItsResultApplied() {
-        // Twin: the same read, not stopped, is taken; an empty folder is said, as the engine's answer is read.
+        // Twin: the same read, not stopped, is taken; a folder with no photo leaves its slip, nothing said.
         val (gate, asked) = CountDownLatch(1) to CountDownLatch(1)
         val m = opening(gate, asked) { roll().copy(photos = emptyList(), prepared = emptyList()) }
         val job = m.openRoll(rollFolders()[1], From.HERO)
@@ -91,7 +90,9 @@ class OpeningTest {
         settle(job)
         assertFalse(job.isCancelled)
         assertNotNull(m.roll)
-        assertEquals(paparazzi.context.getString(R.string.no_photo), m.said)
+        assertTrue(m.slip is Slip.Nothing)
+        assertEquals(From.HERO, m.slip?.from)
+        assertNull(m.said)
         assertNull(m.opening)
         assertFalse(m.busy)
     }

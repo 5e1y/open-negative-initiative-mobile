@@ -126,6 +126,8 @@ class MainActivity : ComponentActivity() {
             }
             // Rolls usually lie side by side: the picker opens beside the last one.
             val browse = { tree.launch(roll.folder?.let { File(it).parent }?.let(::documentOf)) }
+            // The picker opened inside the folder a slip names: its rolls, or what lies beside it.
+            val browseAt: (String) -> Unit = { path -> tree.launch(documentOf(path)) }
             val pick = {
                 if (Environment.isExternalStorageManager()) browse() else {
                     pending = PICK
@@ -139,6 +141,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                // A card made writable again, or locked, while the app was away: the chip follows.
+                roll.probe()
                 val p = pending
                 if (p != null && Environment.isExternalStorageManager()) {
                     pending = null
@@ -191,7 +195,7 @@ class MainActivity : ComponentActivity() {
                 ) { step ->
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume, asking)
+                            Step.HOME -> HomeScreen(roll, pick, resume, asking, browse = browseAt)
                             Step.FILM -> FilmStep(roll)
                             Step.WINDOW -> WindowStep(roll)
                             Step.PREPARING -> PreparingStep(roll)

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 
@@ -62,6 +63,25 @@ internal fun DockShelf() {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.keys), verticalAlignment = Alignment.CenterVertically) {
             Spinner(Modifier.size(DS.ButtonStyle.icon), DS.Ink.secondary)
             Button(stringResource(R.string.open_roll), Modifier.weight(1f), icon = Icons.plus, kind = ButtonKind.KEYCAP, working = stringResource(R.string.prep_reading)) {}
+        }
+    }
+}
+
+/** A slip's band in both its kinds, then the chip a roll's state is said in, worded and bare. */
+@Composable
+internal fun Slips() {
+    Shelf(R.string.specimen_slips, null, shown = false) {
+        Band(pluralStringResource(R.plurals.slip_rolls, 3, 3), stringResource(R.string.slip_rolls_action), {}, {})
+        Band(
+            stringResource(R.string.slip_nothing, stringResource(R.string.specimen_folder)),
+            stringResource(R.string.slip_nothing_action),
+            {},
+            {},
+            detail = stringResource(R.string.slip_found, pluralStringResource(R.plurals.slip_found_first, 12, 12, "PDF") + ", " + stringResource(R.string.slip_found_more, 3, "XMP")),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
+            Chip(Icons.lock, stringResource(R.string.read_only)) {}
+            Chip(Icons.lock, "", help = stringResource(R.string.read_only)) {}
         }
     }
 }

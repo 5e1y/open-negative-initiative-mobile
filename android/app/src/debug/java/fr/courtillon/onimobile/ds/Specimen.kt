@@ -33,8 +33,11 @@ import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The accents the specimen shows: the accent key idle, pressed and on, the accent keycap with its words, the docked key. */
-const val SPECIMEN_ACCENTS = 5
+/**
+ * The accents the specimen shows: the accent key idle, pressed and on, the accent keycap with its words, the docked
+ * key, and each band's text key.
+ */
+const val SPECIMEN_ACCENTS = 7
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
 class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : MutableInteractionSource {
@@ -372,7 +375,7 @@ private val shelves: List<@Composable () -> Unit> = listOf(
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },
-    { DockShelf() }, { Prints() },
+    { DockShelf() }, { Prints() }, { Slips() },
 )
 
 /**

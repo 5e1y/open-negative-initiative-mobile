@@ -793,6 +793,44 @@ object DS {
         fun <T> settle(threshold: T? = null): SpringSpec<T> = spring(0.86f, 380f, threshold)
     }
 
+    /** An impossible act refused: the object it started from shaken through these offsets over `ms`. */
+    object Shake {
+        val amps = listOf(0.dp, (-6).dp, 6.dp, (-4).dp, 4.dp, 0.dp)
+        const val ms = 320
+    }
+
+    /**
+     * A band, an inline slip under what it is about: one raised shape lit at its top, a warning dot on its first line,
+     * its words, one text key; it never times out.
+     */
+    object BandStyle {
+        val radius = Corner.band
+        val minHeight = 52.dp
+        val padX = Space.m
+        val padY = Space.sm
+        val dot = 8.dp
+        val gap = Space.s
+        val actionGap = Space.xs
+        /** How far its text key's touch reaches past its words, each way. */
+        val reach = Space.m
+        val fill = Colour.raised
+        /** The light on its top, and a chip's: the ink at 6 %. */
+        val light = Color(0x0FFFFFFF)
+    }
+
+    /** A chip: a state said in grey beside what it is about, no colour, no line; `round` its glyph alone. */
+    object ChipStyle {
+        val height = 28.dp
+        val padding = 10.dp
+        val glyph = 12.dp
+        val gap = 6.dp
+        val fill = Colour.raised
+        val ink = Ink.secondary
+        val weight = FontWeight.Medium
+        val round = 32.dp
+        val roundGlyph = 14.dp
+    }
+
     object TagStyle {
         val fill = Color(0x99000000)
         val height = phone(20f)

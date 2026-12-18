@@ -35,7 +35,10 @@ import fr.courtillon.onimobile.ds.LocalDialogInPlace
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Waits
@@ -179,6 +182,16 @@ fun negative(w: Int, h: Int, seed: Int): ImageBitmap {
 val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 
 fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "portra400", "Portra 400")
+
+/** The system's words for a card the phone cannot write to. */
+const val READ_ONLY = "Read-only file system (os error 30)"
+
+/** A folder of three rolls picked from the key. */
+fun slipRolls() = Slip.Rolls("/storage/emulated/0/DCIM/Scans 2024", From.KEY, 3)
+
+/** A folder of documents picked from the key, `found` in it and nothing to develop. */
+fun slipNothing(found: Map<String, Int> = mapOf("PDF" to 12, "XMP" to 3)) =
+    Slip.Nothing("/storage/emulated/0/Documents/Factures", From.KEY, Look(exportsParent = false, inner = emptyList(), found = found))
 
 /** Three rolls opened before, as folders that exist: the home screen lists only folders still there. */
 fun rollFolders(): List<String> {

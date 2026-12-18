@@ -63,8 +63,6 @@
     <string name="format">Format</string>
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
-    <string name="no_photo">This folder holds no photo ONI can read.</string>
-    <string name="unwritable">The phone can’t write in this roll’s folder, so edits made here aren’t kept. Move the roll to a folder the phone can write in.</string>
     <string name="close">Close</string>
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
@@ -128,4 +126,24 @@
     <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
+    <plurals name="slip_rolls">
+        <item quantity="one">This folder holds %d roll. Open it.</item>
+        <item quantity="other">This folder holds %d rolls. Open one of them.</item>
+    </plurals>
+    <string name="slip_rolls_action">Choose inside this folder</string>
+    <string name="slip_nothing">Nothing to develop in “%1$s”</string>
+    <plurals name="slip_found_first">
+        <item quantity="one">%1$d %2$s file</item>
+        <item quantity="other">%1$d %2$s files</item>
+    </plurals>
+    <string name="slip_found_more">%1$d %2$s</string>
+    <string name="slip_found">%1$s · no RAW, TIFF or JPEG.</string>
+    <string name="slip_empty">This folder is empty.</string>
+    <string name="slip_nothing_action">Choose another folder</string>
+    <string name="fixed_exports">Opened the roll, not its exports</string>
+    <string name="fixed_inner">Opened “%1$s”</string>
+    <string name="read_only">Read-only</string>
+    <string name="read_only_title">This roll opens read-only</string>
+    <string name="read_only_note">The phone can’t write in its folder: your edits won’t be kept.</string>
+    <string name="prepare_anyway">Prepare anyway</string>
 </resources>

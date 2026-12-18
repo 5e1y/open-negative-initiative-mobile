@@ -91,4 +91,6 @@
     <string name="specimen_bare">Film nu</string>
     <string name="specimen_dock">Dock</string>
     <string name="specimen_working">en cours</string>
+    <string name="specimen_slips">Écarts et états</string>
+    <string name="specimen_folder">Factures</string>
 </resources>

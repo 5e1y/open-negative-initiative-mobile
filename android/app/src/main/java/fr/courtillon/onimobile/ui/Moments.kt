@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The moments the roll's work reaches with no finger on the screen, felt whichever screen or sheet is up: a roll ready
- * and an export done signed, a folder with no photo refused, the files an export writes ticked.
+ * and an export done signed, the files an export writes ticked. A folder refused is felt as what started it shakes.
  */
 @Composable
 fun Moments(m: RollModel) {
@@ -20,7 +20,6 @@ fun Moments(m: RollModel) {
     // Each flow skips the value it starts on, so an activity made again never replays what was already felt.
     LaunchedEffect(m, haptics) {
         launch { snapshotFlow { m.readied }.drop(1).collect { haptics.signature() } }
-        launch { snapshotFlow { m.refused }.drop(1).collect { haptics.refuse() } }
         launch { snapshotFlow { m.exported }.drop(1).filterNotNull().filter { !it.stopped }.collect { haptics.signature() } }
         // Every file but the last, which the export's signature tells.
         launch {

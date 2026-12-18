@@ -91,4 +91,6 @@
     <string name="specimen_bare">Bare film</string>
     <string name="specimen_dock">Dock</string>
     <string name="specimen_working">working</string>
+    <string name="specimen_slips">Slips and states</string>
+    <string name="specimen_folder">Invoices</string>
 </resources>

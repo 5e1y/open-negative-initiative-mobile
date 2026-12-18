@@ -193,7 +193,8 @@ fun Button(
     }
     if (capped(kind)) {
         val depth by animateFloatAsState(if (enabled && (down || pressed || on)) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "press")
-        val face = if (enabled) capFace(kind) else DS.Colour.lifted
+        // A key handing its blue to another on the screen, or taking it back, changes face over the handover.
+        val face by animateColorAsState(if (enabled) capFace(kind) else DS.Colour.lifted, tween(DS.Motion.handoverMs), label = "face")
         // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
         val sink by animateFloatAsState(if (sunk) 1f else 0f, tween(if (sunk) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "sink")
         Box(base, contentAlignment = Alignment.Center) {

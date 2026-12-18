@@ -3,11 +3,13 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -24,7 +26,7 @@ import androidx.compose.ui.unit.TextUnit
 enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NOTE }
 
 /** Its ink. */
-enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE }
+enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE, ACCENT }
 
 fun ink(tone: Tone): Color = when (tone) {
     Tone.PRIMARY -> DS.Ink.primary
@@ -36,6 +38,7 @@ fun ink(tone: Tone): Color = when (tone) {
     Tone.SELECTED -> DS.Ink.selected
     Tone.WARNING -> DS.Signal.warning
     Tone.DESTRUCTIVE -> DS.Signal.destructive
+    Tone.ACCENT -> DS.Signal.accent
 }
 
 fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = false): TextStyle = TextStyle(
@@ -114,14 +117,17 @@ fun Note(text: String, modifier: Modifier = Modifier, warning: Boolean = false) 
     Label(text, modifier, role = TextRole.NOTE, tone = if (warning) Tone.WARNING else Tone.SECONDARY, wrap = true)
 }
 
-/** A screen's head at the gutters under its top: what the screen is part of, quiet, over its title. */
+/** A screen's head at the gutters under its top: what the screen is part of, quiet, over its title; a state `beside` it. */
 @Composable
-fun Head(over: String, title: String, modifier: Modifier = Modifier) {
+fun Head(over: String, title: String, modifier: Modifier = Modifier, beside: @Composable () -> Unit = {}) {
     Column(
         modifier.fillMaxWidth().gutters().padding(vertical = DS.Rhythm.head),
         verticalArrangement = Arrangement.spacedBy(DS.Space.xxs),
     ) {
-        Label(over, role = TextRole.VALUE, tone = Tone.SECONDARY)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Label(over, role = TextRole.VALUE, tone = Tone.SECONDARY)
+            beside()
+        }
         Label(title, role = TextRole.HEADING, wrap = true)
     }
 }

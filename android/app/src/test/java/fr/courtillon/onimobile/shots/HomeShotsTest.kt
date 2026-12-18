@@ -67,6 +67,30 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         }
     }
 
+    /** A folder of rolls picked: the band under the key offers the picker inside it, the key a keycap so its key is the blue. */
+    @Test
+    fun homeSlipRolls() {
+        val m = model(paparazzi.context, french, Step.HOME).apply { slip = slipRolls() }
+        paparazzi.snapshot("home_slip_rolls$suffix") { Screen { Home(m) } }
+    }
+
+    /** A folder of nothing readable: what it holds instead, counted. */
+    @Test
+    fun homeSlipNothing() {
+        val m = model(paparazzi.context, french, Step.HOME).apply { slip = slipNothing() }
+        paparazzi.snapshot("home_slip_nothing$suffix") { Screen { Home(m) } }
+    }
+
+    /** An empty folder, with no roll opened before: the band under the key on an empty home. */
+    @Test
+    fun homeSlipEmpty() {
+        val m = model(paparazzi.context, french, Step.HOME).apply {
+            rolls = emptyList()
+            slip = slipNothing(found = emptyMap())
+        }
+        paparazzi.snapshot("home_slip_empty$suffix") { Screen { Home(m) } }
+    }
+
     /** Scrolled past the masthead: the mark pinned small at the top, the grid fading under it. */
     @Test
     fun homeScrolled() {

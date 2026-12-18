@@ -127,7 +127,7 @@ fun above(on: Ground): Ground = when (on) {
 }
 
 /** A round rect filling `box`, its corners `r`, its foot's square where `square`. */
-private fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
+internal fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
     val foot = if (square) CornerRadius.Zero else CornerRadius(r)
     return RoundRect(Rect(Offset.Zero, box), CornerRadius(r), CornerRadius(r), foot, foot)
 }
@@ -136,7 +136,7 @@ private fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
  * The veil's lit hairline, its top alone: the strip the shape moved down `hairlineDrop` leaves bare in its upper half,
  * with the light above it, blurred and kept inside; the sides and the foot catch none.
  */
-private class TopLight(shape: RoundRect, density: Density) {
+internal class TopLight(shape: RoundRect, density: Density, ink: Color = DS.VeilStyle.hairline) {
     private val clip = Path().apply { addRoundRect(shape) }.asAndroidPath()
     private val lit = android.graphics.Path().apply {
         val drop = with(density) { DS.VeilStyle.hairlineDrop.toPx() }
@@ -150,7 +150,7 @@ private class TopLight(shape: RoundRect, density: Density) {
         op(android.graphics.Path().apply { addRect(shape.left - out, shape.top - out, shape.right + out, shape.top, android.graphics.Path.Direction.CW) }, android.graphics.Path.Op.UNION)
     }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = DS.VeilStyle.hairline.toArgb()
+        color = ink.toArgb()
         maskFilter = BlurMaskFilter(with(density) { DS.VeilStyle.hairlineBlur.toPx() }, BlurMaskFilter.Blur.NORMAL)
     }
 

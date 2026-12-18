@@ -241,8 +241,8 @@ private class ZoomFelt(private val haptics: Grammar) {
 }
 
 /**
- * Back on the left; history, then the photo's turns, then the panel and Export on the right, each pair apart. Export
- * keeps its word while the bar's width holds it, and is its glyph alone on a phone too narrow, so no key ever leaves.
+ * Back on the left, a read-only roll's chip beside it; history, then the photo's turns, then the panel and Export on the
+ * right, each pair apart. Words give way to glyphs as the bar narrows, Export's before the chip's: no key ever leaves.
  */
 @Composable
 private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
@@ -253,11 +253,21 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.lift)) {
         val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
         val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.ButtonStyle.iconGap + legend
+        // A read-only roll's chip beside Back keeps its word while the keys leave it room, else is its glyph alone.
+        val chip = with(density) { measurer.measure(stringResource(R.string.read_only), textStyle(TextRole.CAPTION).copy(fontWeight = DS.ChipStyle.weight)).size.width.toDp() }
+        val chipped = DS.Space.xs + 2 * DS.ChipStyle.padding + DS.ChipStyle.glyph + DS.ChipStyle.gap + chip
+        val labelled = 7 * DS.Touch.target + chipped <= maxWidth
+        val room = when {
+            m.readOnly == null -> maxWidth
+            labelled -> maxWidth - chipped
+            else -> maxWidth - DS.Space.xs - DS.ChipStyle.round
+        }
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
-        val spaced = 6 * DS.Touch.target + 3 * DS.BarStyle.pairs + export <= maxWidth
-        val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
+        val spaced = 6 * DS.Touch.target + 3 * DS.BarStyle.pairs + export <= room
+        val worded = spaced || 6 * DS.Touch.target + export <= room
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+            ReadOnlyChip(m.readOnly, Modifier.padding(start = DS.Space.xs), bare = !labelled)
             Box(Modifier.weight(1f))
             IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
             IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
@@ -282,13 +292,16 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+        // A read-only roll's chip, its glyph alone, takes the room of the gaps between the pairs: the rail keeps its height.
+        ReadOnlyChip(m.readOnly, bare = true)
+        val apart = m.readOnly == null
         Box(Modifier.weight(1f))
         IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
         IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
-        Box(Modifier.height(DS.DialStyle.railGap))
+        if (apart) Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
         IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
-        Box(Modifier.height(DS.DialStyle.railGap))
+        if (apart) Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
         Box(Modifier.weight(1f))
         val word = stringResource(R.string.export)
