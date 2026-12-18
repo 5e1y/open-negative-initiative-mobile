@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -1410,51 +1409,20 @@ object DS {
         /** The top row under the status bar: the Mark at the gutter; the ground fading under it as the grid scrolls. */
         val head = Touch.row
         val headFade = Space.l
-        /** The grid: 2 columns, 3 from a pane this wide, 4 from the next; its gaps across and down. */
-        const val columns = 2
-        val threeFrom = 560.dp
-        val fourFrom = 800.dp
+        /** The grid of equal piles: its gaps across and down. */
         val columnGap = Space.m
         val rowGap = Space.l
-        /** The current roll's tile: its height, corner and padding, its roll object and the air beside it (no cover). */
-        val current = 220.dp
-        /** With one roll or two upright, the current tile takes this share of the pane's height. */
-        const val oneShare = 0.7f
-        const val twoShare = 0.5f
-        val currentRadius = Corner.sheet
-        val currentPad = Rhythm.gutter
-        val currentObject = 120.dp
-        val currentGap = Space.m
-        /** Its cover darkened at its foot until `ink` and the grey line read 4.5:1 on any picture; its edge, faint. */
-        val coverScrim = Brush.verticalGradient(
-            0f to Colour.black.copy(alpha = 0f),
-            0.38f to Colour.black.copy(alpha = 0.08f),
-            0.66f to Colour.black.copy(alpha = 0.7f),
-            1f to Colour.black.copy(alpha = 0.8f),
-        )
-        val coverEdge = Colour.white.copy(alpha = 0.08f)
-        /** The grey line on a cover. */
-        val onCover = Colour.white.copy(alpha = 0.75f)
-        /** A sleeve's frost: its cover read at one pixel to this many dp, box-blurred this many pixels, twice. */
-        val blurStep = Space.xs
-        const val blurPasses = 1
-        const val blurRadius = 2
-        /** A tile pressed, as a print pressed on the table. */
+        /** A pile pressed, as a print pressed on the table. */
         const val pressed = 0.97f
-        /** A roll's object at its widest in the grid, so it stands as an object in its cell and a row matches the tile. */
-        val objectMost = 152.dp
-        /** The empty home: its sleeve (smaller on a short window), its words' widest, the short window's height. */
+        /** The empty table (smaller on a short window), its words' widest, the short window's height. */
         val emptyObject = 160.dp
         val emptyObjectShort = 120.dp
         val shortBelow = 700.dp
         val emptyWords = 360.dp
         /** A still roll, empty or opening, to its words, and its words to the bar under them. */
         val stillGap = Rhythm.content
-        /** On its side: the column of the Mark, the roll left last and the key, a share of the width between these. */
-        const val sideShare = 0.4f
-        val sideLeast = 280.dp
-        val sideMost = 400.dp
-        /** The most of the width the column takes when large type widens it. */
+        /** On its side: the rail holding the Mark and the pill, and the most of the width large type may widen it to. */
+        val rail = 216.dp
         const val sideWidest = 0.45f
         /** A Stop beside the open pill, or above it on its side. */
         val stopGap = Rhythm.keys
@@ -1466,29 +1434,14 @@ object DS {
         val toldLinkReach = Space.s
         /** A twin's parent named by this many of its last folders. */
         const val twinDepth = 2
-        /** Kept for the print and the stack: a card's corner and ratio, its lines, the hero's corner. */
+        /** Kept for the stack's arrangements. */
         val gap = Space.m
-        val cardRadius = Corner.card
-        val heroRadius = Corner.sheet
-        const val coverRatio = 1.5f
         val heroLines = DS.Space.xs
         val cardLines = DS.Space.xs
         val countGap = Space.s
-    }
 
-    /** A roll's cover as a print on the table: lit as the keycap is, its tiles a contact print, never a line round it. */
-    object CoverStyle {
-        /** The top wall's light and the foot wall's shade, the keycap's Gaussians in the print's own tints. */
-        val lit = Color(0x12FFFFFF)
-        val shade = Color(0x38000000)
-        /** A contact print's tiles: their inner corners and the ground showing between them. */
-        val tileRadius = Corner.tile
-        val gap = Space.xs
-        /** The contact print's photo left open, its share of the width. */
-        const val lead = 2f / 3f
-        /** The hero's words read over its lower part, shaded in four eased stops so no band shows. */
-        const val scrimFrom = 0.62f
-        val scrim = listOf(0f to Color(0x00000000), 0.35f to Color(0x2E000000), 0.7f to Color(0x7A000000), 1f to Color(0xB3000000))
+        /** The grid's columns in a pane this wide: as many cells of `PileStyle.minCell` as fit, never under 2. */
+        fun columns(pane: Dp): Int = maxOf(2, ((pane + columnGap) / (PileStyle.minCell + columnGap)).toInt())
     }
 
     /** The key docked at a screen's foot, over a fade of the ground, its height reported to what scrolls under it. */
@@ -1649,51 +1602,6 @@ object DS {
 
     /** A word over the photo: `marks::tag`, on black at 60 %. */
     /** A tag on the photo (direction §4.12): Caption Medium `ink` on the ground at 72 %, 24 tall, full radius, 12 inside the corner. */
-    /**
-     * The roll object (direction §4.11): a square sleeve, corner 20, body `control`; prints corner 6 with a 2 dp
-     * `print` border and their own shadow, fanned at −4°, 0°, +5° out of its top; the front face white 8 % over a blur.
-     */
-    object RollObjectStyle {
-        val radius = Corner.card
-        val body = Colour.control
-        val printRadius = Corner.tile
-        val printBorder = Stroke.emphasis
-        val printEdge = Colour.print
-        val printShadow = Colour.black.copy(alpha = 0.5f)
-        val printBlur = Space.s
-        /** The outer prints a hair lower than the middle one, as prints slid out by hand. */
-        val printDrop = Space.xs
-        /** Left, middle and right prints' lean, in degrees. */
-        val fan = listOf(-4f, 0f, 5f)
-        /** The prints' width, height and top, the back's top and the front's, as shares of the sleeve's side. */
-        const val printWide = 0.64f
-        const val printTall = 0.43f
-        const val printTop = 0.02f
-        const val back = 0.14f
-        const val front = 0.36f
-        /** How far the outer prints stand from the middle one, as a share of the side. */
-        const val spread = 0.12f
-        val frontFill = Colour.white.copy(alpha = 0.16f)
-        /** The glassine's sheen down the front: lit at its top, gone at its foot. */
-        val sheenTop = Colour.white.copy(alpha = 0.16f)
-        val sheenFoot = Colour.white.copy(alpha = 0f)
-        /** No roll at all: plain cards in the sleeve, neutral, no negative. */
-        val blank = Colour.surface
-        /** A roll not prepared holds a negative strip: its orange mask, a frame denser, its holes and edge print. */
-        val mask = Color(0xFFB8672E)
-        val maskFrame = Color(0xFF8C461F)
-        val maskHole = FilmStyle.hole
-        val maskInk = Color(0xFFF4C88E)
-        /** How much of the mask the glassine front lets through. */
-        const val maskThrough = 0.32f
-        /** The lead print blurred across the front, as glassine shows what it holds. */
-        const val frostAlpha = 0.85f
-        val gap = Space.s
-        const val nameLines = 2
-        const val missing = 0.4f
-        val glyph = 14.dp
-    }
-
     object TagStyle {
         val fill = Colour.ground.copy(alpha = 0.72f)
         val height = Space.l

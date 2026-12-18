@@ -8,7 +8,11 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import fr.courtillon.onimobile.ui.CanisterSource
+import fr.courtillon.onimobile.ui.LocalCanisters
 import fr.courtillon.onimobile.ui.LocalCovers
+import fr.courtillon.onimobile.roll.PileFacts
+import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.ui.LocalWall
 import fr.courtillon.onimobile.roll.ExportSession
 import fr.courtillon.onimobile.roll.ExportMemory
@@ -48,6 +52,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -179,6 +184,8 @@ fun Screen(content: @Composable () -> Unit) {
         LocalWall provides { evening },
         // Every roll's cover as its last visit kept it, the done sheet's sleeve included.
         LocalCovers provides { path -> tilesOf(path) },
+        // The engine's canisters as its example drew them.
+        LocalCanisters provides CanisterSource { stock, film, side -> fixtureCanister(stock, film, side) },
     ) {
         Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) { Box(Modifier.fillMaxSize()) { content() } }
     }
@@ -622,6 +629,8 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
     val kept = app.getSharedPreferences("oni", 0).edit()
     // The last roll was left on its fourteenth photo.
     rollFolders().zip(listOf("24;24;25;13;14", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    // Each roll's film, stock and last visit, as Home draws its pile.
+    rollFolders().forEach { kept.pile(it) }
     // The ring round the flat-field was drawn on before: the shots show it whole, not drawing.
     kept.putBoolean("flatShown:", true)
     // Each roll's last export, as its last visit kept it.
@@ -737,33 +746,100 @@ fun alone(body: () -> Unit) {
     }
 }
 
-/** Rolls in every state a cover can promise, twins among them, each folder made so the home screen lists it. */
+/**
+ * Rolls in every state a pile can show, twins among them, each folder made so the home screen lists it: prepared in
+ * colour and in black and white, to prepare, partly, exported, changed since, read-only, out of reach, one photo.
+ */
 fun statesModel(context: Context, french: Boolean = true): RollModel {
     val root = File("build/shots-rolls")
     val kept = listOf(
-        "2024-11 Portra 400" to ("24;24" to 14), "2024-08 Gold 200" to ("36;12" to 5), "2024-09 Ektar 100" to ("12;0" to 0),
-        "2024-10 HP5 Plus" to ("36;36" to 0), "Lab A/Scans/2024-07 Tri-X 400" to ("24;24" to 3), "Lab B/Scans/2024-07 Tri-X 400" to ("36;36" to 36),
-        "2024-06 Superia 400" to (null to 0), "2024-05 Portra 160" to ("24;24" to 2), "2024-04 HP5 Plus" to ("36;36" to 30),
-        "2024-03 Ektar 100" to ("36;36" to 0), "2024-02 Gold 200" to ("24;6" to 1),
+        "2024-11 Portra 400" to ("24;24" to 14), "2024-10 HP5 Plus" to ("36;36" to 0), "2024-09 Ektar 100" to ("12;0" to 0),
+        "2024-08 Gold 200" to ("36;12" to 5), "2024-05 Portra 160" to ("24;24" to 2), "2024-03 Ektar 100" to ("36;36" to 0),
+        "Lab A/Scans/2024-07 Tri-X 400" to ("24;24" to 3), "Lab B/Scans/2024-07 Tri-X 400" to ("36;36" to 36),
+        "2024-04 HP5 Plus" to ("36;36" to 30), "2024-06 Superia 400" to (null to 0), "2024-01 CineStill 800T" to ("1;1" to 0),
+        "2024-02 Gold 200" to ("24;6" to 1),
     )
     return model(context, french, Step.HOME).apply {
-        val prefs = getApplication<Application>().getSharedPreferences("oni", 0).edit()
+        val prefs = getApplication<Application>().getSharedPreferences("roll", 0).edit()
         rolls = kept.map { (name, meta) ->
             File(root, name).apply { mkdirs() }.absolutePath.also { path ->
                 // Where it was left as the five fields keep it, or the two counts an older version kept.
                 val (counts, pos) = meta
                 counts?.let { prefs.putString("meta:$path", if (pos > 0) "$it;${it.substringBefore(';').toInt() + 1};${pos - 1};$pos" else it) }
+                prefs.pile(path)
             }
         }
+        val at = { name: String -> rolls.first { it.endsWith(name) } }
+        prefs.putString("exported:${at("2024-05 Portra 160")}", "${evening - 2 * DAY};0")
+        prefs.putString("exported:${at("2024-03 Ektar 100")}", "${evening - 9 * DAY};3")
+        prefs.putBoolean("readonly:${at("Lab A/Scans/2024-07 Tri-X 400")}", true)
+        prefs.apply()
+        presence = rolls.associateWith { Presence.LIVE } + mapOf(at("2024-04 HP5 Plus") to Presence.CARD_OUT, at("2024-06 Superia 400") to Presence.MOVED)
     }
 }
 
-/** A roll's cover tiles as its last visit kept them: photos of their own greys, none for a roll never prepared. */
+private const val DAY = 86_400_000L
+
+/** A shot roll's pile: its stock and film, which tiles are negatives, its last visit days before the shots' evening. */
+private class ShotPile(val stock: String?, val film: Film?, val name: String?, val negatives: String, val daysAgo: Int?, val portrait: Boolean = false)
+
+/** Each shot roll's pile by its folder's name; a roll never seen has none. */
+private val piles = mapOf(
+    "2024-11 Portra 400" to ShotPile("kodak-portra400", Film.COLOUR, "Kodak Portra 400", "0000", 0),
+    "2024-10 HP5 Plus" to ShotPile("ilford-hp5", Film.MONOCHROME, "Ilford HP5 Plus", "0000", 1),
+    "2024-09 Ektar 100" to ShotPile("kodak-ektar100", Film.COLOUR, "Kodak Ektar 100", "1111", 16),
+    "2024-08 Gold 200" to ShotPile("kodak-gold200", Film.COLOUR, "Kodak Gold 200", "0011", 15),
+    "2024-05 Portra 160" to ShotPile("kodak-portra160", Film.COLOUR, "Kodak Portra 160", "0000", 30, portrait = true),
+    "2024-03 Ektar 100" to ShotPile("kodak-ektar100", Film.COLOUR, "Kodak Ektar 100", "0000", 60),
+    "2024-07 Tri-X 400" to ShotPile("kodak-400tx", Film.MONOCHROME, "Kodak Tri-X 400", "0000", 20),
+    "2024-04 HP5 Plus" to ShotPile("ilford-hp5", Film.MONOCHROME, "Ilford HP5 Plus", "0000", 40),
+    "2024-01 CineStill 800T" to ShotPile("cinestill-800t", Film.COLOUR, "CineStill 800T", "0", 400),
+    "2024-02 Gold 200" to ShotPile("kodak-gold200", Film.COLOUR, "Kodak Gold 200", "0111", 3),
+)
+
+/** Roll `path`'s pile facts kept as the model writes them. */
+private fun SharedPreferences.Editor.pile(path: String) {
+    val pile = piles[File(path).name] ?: return
+    putString("pile:$path", PileFacts(pile.film, pile.stock, pile.name, pile.negatives.map { it == '1' }, null).text())
+    pile.daysAgo?.let { putLong("seen:$path", evening - it * DAY) }
+}
+
+/**
+ * A roll's tiles as its last visit kept them, top first: made-up photographs of its own, grey for a black-and-white
+ * film, its negatives orange; none for a roll never seen, one for a roll of one photo.
+ */
 private fun tilesOf(path: String): List<ImageBitmap> {
     val name = File(path).name
-    if (name.startsWith("2024-09") || name.startsWith("2024-06")) return emptyList()
+    val pile = piles[name] ?: return emptyList()
     val seed = name.hashCode().and(0x3F)
-    return listOf(placeholder(900, 600, grey = 0x70 + seed % 0x30), placeholder(300, 200, grey = 0x60 + seed % 0x20), placeholder(300, 200, grey = 0x90 - seed % 0x20))
+    val shapes = listOf(if (pile.portrait) 600 to 900 else 900 to 600, 300 to 200, 200 to 300, 300 to 200)
+    return pile.negatives.indices.map { k ->
+        val (w, h) = shapes[k]
+        toned(scene(w, h, seed + k * 11), pile.film == Film.MONOCHROME, pile.negatives[k] == '1')
+    }
+}
+
+/** `image` in grey for a black-and-white film, or as its negative in the orange mask. */
+internal fun toned(image: ImageBitmap, mono: Boolean, negative: Boolean): ImageBitmap {
+    if (!mono && !negative) return image
+    val b = image.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+    val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+    for (i in px.indices) {
+        val c = px[i]
+        var (r, g, bl) = Triple(c shr 16 and 0xFF, c shr 8 and 0xFF, c and 0xFF)
+        if (mono) {
+            val y = (r * 77 + g * 150 + bl * 29) shr 8
+            r = y; g = y; bl = y
+        }
+        if (negative) {
+            r = 0x40 + (0xFF - r) * 0xB0 / 0xFF
+            g = 0x20 + (0xFF - g) * 0x70 / 0xFF
+            bl = 0x10 + (0xFF - bl) * 0x40 / 0xFF
+        }
+        px[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
+    }
+    b.setPixels(px, 0, b.width, 0, 0, b.width, b.height)
+    return b.asImageBitmap()
 }
 
 /** The home screen as the shots lay it: the rolls' covers and their glow drawn at once, the grid scrolled to `scrolled`. */

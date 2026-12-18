@@ -18,8 +18,7 @@ object RollStyle {
     val discFill = DS.Colour.ground.copy(alpha = 0.7f)
     val glyph = 14.dp
     val glyphInk = DS.Colour.ink2
-    /** A ghost never seen: an empty sleeve, its outline dashed. */
-    val sleeve = Color(0xFF2A2A2A)
+    /** A ghost never seen: its prints' outlines, dashed. */
     val sleeveLine = DS.Stroke.hairline
     val sleeveDash = 6.dp
     val sleeveGap = 4.dp

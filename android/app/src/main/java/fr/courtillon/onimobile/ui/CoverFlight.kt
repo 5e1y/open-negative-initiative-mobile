@@ -85,7 +85,7 @@ internal fun Flight.exchange(m: RollModel): ContentTransform? {
 }
 
 /** The corners a cover's lead print wears, where its roll's photo flies from and back. */
-internal fun coverCorners(@Suppress("UNUSED_PARAMETER") tiles: Int) = Corners(DS.RollObjectStyle.printRadius - DS.RollObjectStyle.printBorder)
+internal fun coverCorners(@Suppress("UNUSED_PARAMETER") tiles: Int) = Corners(DS.Corner.tile - DS.Stroke.emphasis)
 
 /**
  * Arms the flight of roll `path`'s cover, `tiles` as shown under `shade`, to the photo it was left on; a cover not

@@ -1,14 +1,8 @@
 package fr.courtillon.onimobile.ui
 
+import android.app.Application
+import android.content.Context
 import android.text.format.DateFormat
-import fr.courtillon.onimobile.ds.fadeEnds
-import fr.courtillon.onimobile.ds.Corners
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,6 +29,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,54 +38,65 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.rotate
-import fr.courtillon.onimobile.ds.Icon
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.max
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -98,17 +105,23 @@ import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.Corners
+import fr.courtillon.onimobile.ds.CoverLook
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Dock
+import fr.courtillon.onimobile.ds.Flight
+import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Mark
 import fr.courtillon.onimobile.ds.NoticeCapsule
+import fr.courtillon.onimobile.ds.PilePrint
+import fr.courtillon.onimobile.ds.PileStyle
+import fr.courtillon.onimobile.ds.PrintLook
+import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Rise
-import fr.courtillon.onimobile.ds.RollObject
 import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.SheetKind
@@ -116,20 +129,21 @@ import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.animateArrival
-import fr.courtillon.onimobile.ds.cardOut
-import fr.courtillon.onimobile.ds.folderLost
-import fr.courtillon.onimobile.ds.takeOff
+import fr.courtillon.onimobile.ds.cutout
 import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.fadeEnds
+import fr.courtillon.onimobile.ds.flightCover
 import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.flightSource
 import fr.courtillon.onimobile.ds.gutter
-import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.ds.noticeFloor
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.ds.pressDepth
 import fr.courtillon.onimobile.ds.rememberDockState
 import fr.courtillon.onimobile.ds.settleSize
 import fr.courtillon.onimobile.ds.settleTo
+import fr.courtillon.onimobile.ds.sideBySide
+import fr.courtillon.onimobile.ds.takeOff
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Ended
@@ -139,25 +153,30 @@ import fr.courtillon.onimobile.roll.Meta
 import fr.courtillon.onimobile.roll.Opening
 import fr.courtillon.onimobile.roll.PICK
 import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.roll.PileFacts
 import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.roll.Promise
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.dismissed
 import fr.courtillon.onimobile.roll.lost
+import fr.courtillon.onimobile.roll.pileDepth
+import fr.courtillon.onimobile.roll.pileFactsOf
 import fr.courtillon.onimobile.roll.promise
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.text.style.TextOverflow
+import uniffi.oni_mobile_ffi.Film
 
 /** A roll's cover tiles for a print at most `least` pixels wide. */
 typealias Covers = @Composable (path: String, least: Int) -> List<ImageBitmap>
 
 /**
- * Home (direction §3.3): the Mark, the last roll as a tile lit by its cover, the others as objects in a grid, the open
- * key at the foot; on its side the Mark and the key hold the left. Access missing rises as a sheet, refused as a card.
+ * Home (direction §3.3, home.md): the Mark, every roll as an equal pile of its prints under its film's canister, the
+ * last opened first, the open pill at the foot; on its side a rail holds the Mark and the pill, the piles the rest.
+ * Access missing rises as a sheet, refused as a card.
  */
 @Composable
 fun HomeScreen(
@@ -188,7 +207,10 @@ fun HomeScreen(
     }
     // A roll whose folder is gone, moved or its card out, stays in its place as a ghost; looked at each time the app comes back.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.look() }
-    val rolls = listed(m)
+    val kept = listed(m)
+    // A folder the pill picked that Home does not hold yet opens as the first pile.
+    val picked = m.opening?.path?.takeIf { it !in kept }
+    val rolls = if (picked != null) listOf(picked) + kept else kept
     val access = m.access
     // Refused, one ask at a time: the sheet while it is up, else the card.
     val carded = access.phase == Phase.REFUSED && access.lost == null
@@ -202,44 +224,59 @@ fun HomeScreen(
     // A question, a menu or the access card holds the screen's one blue while it is up.
     val neutral = held || hold.sheet != null || hold.menu != null || access.lost != null || carded
     val told = m.ended?.takeIf { m.roll == null && !m.busy }
-    val parts = Parts(m, covers, resume, wait, stop, hold, acts, allow, carded)
+    val toldLine = told?.let { t -> @Composable { ToldLine(t, { (t as? Ended.Prepare)?.let { m.prepareAgain(it.path) } }, details) } }
+    val first = remember { FocusRequester() }
+    Returned(grid, first, rolls.isNotEmpty())
+    val parts = Parts(m, covers, resume, wait, stop, hold, acts, allow, carded, first)
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val side = gutter()
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = sideBySide(maxWidth, maxHeight)
-        val dock = rememberDockState()
         if (wide) Row(Modifier.fillMaxSize()) {
-            // On its side the column holds the Mark, the roll left last and the key; the pane, every other roll.
-            val split = rolls.size > 1
+            val dir = LocalLayoutDirection.current
+            val cut = cutout().asPaddingValues()
+            val (start, end) = cut.calculateStartPadding(dir) to cut.calculateEndPadding(dir)
+            // The rail widens with large type, never past its share of the window.
             val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val room = this@BoxWithConstraints.maxWidth
-            Box(Modifier.width(((room * s.sideShare).coerceIn(s.sideLeast, s.sideMost) * scale).coerceAtMost(room * s.sideWidest)).fillMaxHeight()) {
-                Column(Modifier.fillMaxHeight().padding(start = side, end = side, top = top, bottom = dock.reserve)) {
-                    Head()
-                    if (told != null) ToldLine(told, { (told as? Ended.Prepare)?.let { m.prepareAgain(it.path) } }, details)
-                    if (split) {
-                        val first = rolls.first()
-                        Current(first, covers(first, Int.MAX_VALUE), twin(first, rolls), parts, Modifier.place(m, hold, first).padding(top = DS.Space.s).weight(1f, fill = false))
-                    }
-                }
-                Dock(dock) { Foot(m, key, neutral, wait, stop, browse, wide = true) }
+            Box(Modifier.width((s.rail * scale).coerceAtMost(this@BoxWithConstraints.maxWidth * s.sideWidest) + start).fillMaxHeight()) {
+                Head(Modifier.padding(start = side + start, top = top))
+                Rail(m, key, neutral, wait, stop, Modifier.align(Alignment.BottomStart).padding(start = side + start, bottom = bottom + DS.Rhythm.keyFoot))
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                val pad = PaddingValues(start = side, end = side, top = top + s.head, bottom = max(bottom, DS.Rhythm.keyFoot) + DS.Rhythm.keyFoot)
-                if (rolls.isEmpty()) Empty(parts, pad) else Rolls(if (split) rolls.drop(1) else rolls, parts, grid, pad, null, current = !split, faded = true)
-                // On its side what happened is said over the rolls, where its words have room.
+                val pad = PaddingValues(end = side + end, top = top + DS.Space.s, bottom = bottom + DS.Rhythm.keyFoot)
+                if (rolls.isEmpty()) Empty(parts, pad) else Rolls(rolls, parts, grid, pad, toldLine, faded = true)
+                // On its side what happened is said over the piles, where its words have room.
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = max(bottom, DS.Rhythm.keyFoot))) { Notices(m, browse) }
             }
         } else Box(Modifier.fillMaxSize()) {
-            val pad = PaddingValues(start = side, end = side, top = top + s.head, bottom = dock.reserve)
-            if (rolls.isEmpty()) Empty(parts, pad) else Rolls(rolls, parts, grid, pad, told?.let { t -> { ToldLine(t, { (t as? Ended.Prepare)?.let { m.prepareAgain(it.path) } }, details) } })
+            val dock = rememberDockState()
+            val pad = PaddingValues(start = side, end = side, top = top + s.head + DS.Space.s, bottom = dock.reserve)
+            if (rolls.isEmpty()) Empty(parts, PaddingValues(start = side, end = side, top = top + s.head, bottom = dock.reserve)) else Rolls(rolls, parts, grid, pad, toldLine)
             HeadBar(top, if (rolls.isEmpty()) null else grid)
-            Dock(dock) { Foot(m, key, neutral, wait, stop, browse, wide = false) }
+            Dock(dock) { Foot(m, key, neutral, wait, stop, browse) }
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
         RollLayers(m, hold, acts)
+    }
+}
+
+/**
+ * Back from the editor (home.md §8.3): as the print flies home the grid jumps to its first roll, so the pile it lands
+ * on is laid; once it has landed, or at once with no flight, focus is on that roll.
+ */
+@Composable
+private fun Returned(grid: LazyGridState, first: FocusRequester, any: Boolean) {
+    val flight = LocalFlight.current
+    LaunchedEffect(flight, grid) {
+        snapshotFlow { flight.phase }.collect { if (it == Flight.Phase.BACK) grid.scrollToItem(0) }
+    }
+    LaunchedEffect(flight, any) {
+        if (!any) return@LaunchedEffect
+        snapshotFlow { flight.phase }.first { it == Flight.Phase.IDLE }
+        withFrameNanos {}
+        runCatching { first.requestFocus() }
     }
 }
 
@@ -255,6 +292,7 @@ private class Parts(
     val acts: RollActs,
     val allow: (String?) -> Unit,
     val carded: Boolean,
+    val first: FocusRequester,
 )
 
 /** The Mark in its row, at the gutter. */
@@ -281,37 +319,43 @@ private fun HeadBar(top: Dp, grid: LazyGridState?) {
 }
 
 /**
- * The foot: upright, the last open's slip or a roll taken off, said over the key; the key, and the Cancel of an open it
- * began beside it on one row, the pair as wide as its parts.
+ * The foot upright: the last open's slip or a roll taken off, said over the key; the key, and the Cancel of an open
+ * beside it on one row, the pair as wide as its parts.
  */
 @Composable
-private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, browse: (String) -> Unit, wide: Boolean) {
-    if (!wide) Notices(m, browse)
-    // Whatever began it, an open shows its bar on the key and its Stop beside it: one place, one bar.
-    val stopping = wait?.stoppable == true
-    // On its side the pair may run past the column's edge rather than cut the Cancel's words.
-    Row((if (wide) Modifier.wrapContentWidth(Alignment.Start, unbounded = true) else Modifier).settleSize(), horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap), verticalAlignment = Alignment.CenterVertically) {
-        OpenKey(m, key, neutral, wait)
-        StopKey(stopping, stop)
+private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, browse: (String) -> Unit) {
+    Notices(m, browse)
+    Row(Modifier.settleSize(), horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap), verticalAlignment = Alignment.CenterVertically) {
+        OpenKey(m, key, neutral)
+        StopKey(wait?.stoppable == true, stop)
+    }
+}
+
+/** The rail's foot on its side: the Cancel of an open above the key, both start-aligned; the pair may run past the rail. */
+@Composable
+private fun Rail(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, modifier: Modifier) {
+    Column(
+        modifier.wrapContentWidth(Alignment.Start, unbounded = true).settleSize(),
+        verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap),
+    ) {
+        StopKey(wait?.stoppable == true, stop)
+        OpenKey(m, key, neutral)
     }
 }
 
 /**
- * The one key that opens a roll: the screen's one blue, a plain keycap while a question holds it. While a roll it
- * opened opens, it keeps its words and runs the open's bar along its foot; a cover opening runs it on the cover.
+ * The one key that opens a roll: the screen's one blue, a plain keycap while a question holds it or a roll opens; the
+ * opening pile carries the open's words and bar.
  */
 @Composable
-private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean, wait: Wait?) {
-    val words = stringResource(R.string.open_roll)
-    val working = wait?.keyed == true
+private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean) {
     Button(
-        words,
-        (if (working) Modifier.told(wait!!.opening) else Modifier).noticeFloor(),
+        stringResource(R.string.open_roll),
+        Modifier.noticeFloor(),
         icon = Icons.plusBold,
         // While a roll opens the key steps back to a plain keycap: the Cancel beside it is the act on offer.
         kind = if (neutral || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT,
         size = ButtonSize.DOCK,
-        working = if (working) words else null,
     ) { if (m.opening == null) pick() }
 }
 
@@ -375,35 +419,21 @@ private fun reading(m: RollModel): String {
 }
 
 /**
- * The grid: `told` and the access card first, then the current roll's tile over two columns (every column upright),
- * then the others, 2 columns, 3 or 4 on a wider pane.
+ * The grid: `told` and the access card first, then every roll as one equal pile in its order, the last opened first;
+ * as many columns as cells of `PileStyle.minCell` fit, never under two.
  */
 @Composable
-private fun Rolls(
-    rolls: List<String>,
-    p: Parts,
-    state: LazyGridState,
-    padding: PaddingValues,
-    told: (@Composable () -> Unit)?,
-    current: Boolean = true,
-    faded: Boolean = false,
-) {
+private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: PaddingValues, told: (@Composable () -> Unit)?, faded: Boolean = false) {
     val s = DS.HomeStyle
     // A pane with no dock over its foot melts its ends into the ground while more lies past them.
     val back by fade(faded && state.canScrollBackward)
     val ahead by fade(faded && state.canScrollForward)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val pane = maxWidth
-        // Upright with up to three rolls (one row under the tile), the current tile grows toward the key so the screen is composed, not half empty.
-        val share = if (faded || !current) 0f else when (rolls.size) { 1 -> s.oneShare; 2, 3 -> s.twoShare; else -> 0f }
-        val tall = max(s.current, (maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()) * share)
-        val columns = when {
-            pane >= s.fourFrom -> 4
-            pane >= s.threeFrom -> 3
-            else -> s.columns
-        }
-        // A roll object is a column wide, in pixels: its cover is read no larger.
-        val least = with(LocalDensity.current) { (pane / columns).roundToPx() }
+        val dir = LocalLayoutDirection.current
+        val pane = maxWidth - padding.calculateStartPadding(dir) - padding.calculateEndPadding(dir)
+        val columns = s.columns(pane)
+        // A pile is a column wide, in pixels: its prints are read no larger.
+        val least = with(LocalDensity.current) { ((pane - s.columnGap * (columns - 1)) / columns).roundToPx() }
         LazyVerticalGrid(
             GridCells.Fixed(columns),
             Modifier.fillMaxSize().then(if (faded) Modifier.fadeEnds(vertical = true, back, ahead, s.headFade) else Modifier),
@@ -416,15 +446,153 @@ private fun Rolls(
             if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
                 Box(placed()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
-            val first = rolls.first()
-            if (current) item(key = "current:$first", span = { GridItemSpan(minOf(2, maxLineSpan)) }) {
-                Current(first, p.covers(first, Int.MAX_VALUE), twin(first, rolls), p, placed().place(p.m, p.hold, first), tall)
-            }
-            items(if (current) rolls.drop(1) else rolls, key = { it }) { path ->
-                Box(placed().place(p.m, p.hold, path)) { Cell(path, p.covers(path, least), twin(path, rolls), p) }
+            itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
+                Box(placed().place(p.m, p.hold, path)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
             }
         }
     }
+}
+
+/** Roll `path`'s pile facts as its last visit kept them, read again each time a cover is written. */
+@Composable
+internal fun pileFacts(m: RollModel, path: String?): PileFacts? {
+    val prefs = remember(m) { m.getApplication<Application>().getSharedPreferences("roll", Context.MODE_PRIVATE) }
+    return remember(path, m.covered) { path?.let { pileFactsOf(prefs, it) } }
+}
+
+/** What a roll's pile shows: its prints top first, its can's stock and film, in colour once any photo is prepared. */
+@Immutable
+internal class PileShown(val prints: List<PilePrint>, val stock: String?, val film: Film?, val stockName: String?, val developed: Boolean) {
+    /** Whether the top print is a positive, what a tap flies from. */
+    val positive get() = (prints.firstOrNull() as? PilePrint.Photo)?.negative == false
+}
+
+/**
+ * Roll `path`'s pile: its kept tiles, each a negative where its frame is not prepared; with none, as many drawn
+ * negatives as its depth, or dashed outlines for a ghost never seen.
+ */
+@Composable
+internal fun pileShown(m: RollModel, path: String, tiles: List<ImageBitmap>, facts: PileFacts?): PileShown {
+    val meta = m.meta(path)
+    val gone = m.gone(path) != null
+    val unprepared = promise(meta) == Promise.PREPARE
+    val depth = meta?.count?.takeIf { it > 0 }?.let { pileDepth(it) } ?: PileStyle.unread
+    val prints = when {
+        tiles.isNotEmpty() -> tiles.take(4).mapIndexed { k, t -> PilePrint.Photo(t, facts?.negatives?.getOrNull(k) ?: unprepared) }
+        gone -> List(depth) { PilePrint.Outline }
+        else -> List(depth) { PilePrint.Drawn }
+    }
+    val named = remember(facts?.stock) { facts?.stock?.let { m.getApplication<Application>().getSharedPreferences("roll", Context.MODE_PRIVATE).getString("stockName:$it", null) } }
+    return PileShown(prints, facts?.stock, facts?.film, facts?.stockName ?: named, (meta?.ready ?: 0) > 0)
+}
+
+/** The day of a roll's last visit: today, yesterday, else its date, with its year when not this one; none if unknown. */
+@Composable
+private fun visit(at: Long?): String? {
+    at ?: return null
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = ZoneId.systemDefault()
+    val now = Instant.ofEpochMilli(LocalWall.current()).atZone(zone).toLocalDate()
+    val then = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+    return when (then) {
+        now -> stringResource(R.string.roll_day_today)
+        now.minusDays(1) -> stringResource(R.string.roll_day_yesterday)
+        else -> day(at, remember(locale, then.year == now.year) { DateFormat.getBestDateTimePattern(locale, if (then.year == now.year) "dMMM" else "dMMMy") }, locale)
+    }
+}
+
+/**
+ * A roll's grey line (home.md §9.1): why a ghost is out of reach, else its state and its last visit's day, an export
+ * in place of both; read-only appended.
+ */
+@Composable
+private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?, gone: Presence?): String {
+    if (gone != null) return goneWords(gone)
+    val words = LocalContext.current.resources
+    val day = visit(facts?.seenAt)
+    val export = exported(m, path)
+    val joined = { first: String -> if (day == null) first else words.getString(R.string.roll_said, first, day) }
+    val line = when (promise(meta)) {
+        Promise.PREPARE -> joined(words.getQuantityString(R.plurals.roll_prepare_count, meta!!.count, meta.count))
+        Promise.PARTIAL -> joined(words.getString(R.string.roll_ready, meta!!.ready, meta.count))
+        Promise.AT -> export ?: joined(words.getString(R.string.roll_at, meta!!.pos ?: 0, meta.count))
+        Promise.COUNT -> export ?: joined(words.getQuantityString(R.plurals.roll_ready_all, meta!!.count, meta.count))
+        Promise.OPEN -> day.orEmpty()
+    }
+    return if (line.isNotEmpty() && m.locked(path)) words.getString(R.string.roll_meta_readonly, line) else line
+}
+
+/**
+ * One roll (home.md §3.1): its pile, its name, its grey line, where it lies when another has its name, and while it
+ * opens a bar drawn into the gap under it. One node to a screen reader, its menu's rows its actions.
+ */
+@Composable
+private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts, first: Boolean) {
+    val m = p.m
+    val gone = m.gone(path)
+    val meta = m.meta(path)
+    val facts = pileFacts(m, path)
+    val shown = pileShown(m, path, tiles, facts)
+    val wait = p.wait?.takeIf { it.opening.path == path }
+    val name = File(path).name
+    val line = greyLine(m, path, meta, facts, gone)
+    val opening = if (wait != null && wait.phase >= WaitPhase.WORDS) reading(m) else null
+    val dim = ghostDim(gone)
+    val dimName = ghostDim(gone, RollStyle.ghostName)
+    val said = opening ?: line
+    val described = buildList {
+        add(if (shown.stockName != null) stringResource(R.string.a11y_pile, name, shown.stockName, said) else stringResource(R.string.a11y_pile_no_stock, name, said))
+        if (twin != null) add(stringResource(R.string.roll_twin, twin))
+        if (gone != null) add(stringResource(R.string.roll_ghost_hint))
+    }.joinToString(", ")
+    val last = if (first) stringResource(R.string.a11y_opened_last) else null
+    val opens = stringResource(
+        when {
+            gone != null -> R.string.find_it
+            promise(meta) == Promise.PREPARE -> R.string.roll_prepare_action
+            else -> R.string.roll_open
+        },
+    )
+    val progress = m.progress?.takeIf { it.total > 0u }
+    Column(
+        Modifier.fillMaxWidth()
+            .then(if (first) Modifier.focusRequester(p.first) else Modifier)
+            .pressable(m, p, path, gone, tiles, shown.positive, opens)
+            .clearAndSetSemantics {
+                contentDescription = described
+                role = Role.Button
+                if (last != null) stateDescription = last
+                if (wait?.shown == true && progress != null) progressBarRangeInfo = ProgressBarRangeInfo(progress.done.toFloat(), 0f..progress.total.toFloat())
+            }
+            .then(if (wait?.shown == true) Modifier.told(wait.opening) else Modifier),
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            val key = flightKey(path)
+            val hooked = gone == null && shown.positive
+            RollPile(
+                shown.prints, path.hashCode(), shown.stock, shown.film, shown.developed,
+                Modifier.graphicsLayer { alpha = dim },
+                top = if (hooked) Modifier.flightSource(key, PrintLook(Corners(PileStyle.printRadius), PileStyle.topLean, PileStyle.printBorder, PileStyle.printEdge)) else Modifier,
+                over = { can -> if (hooked) Modifier.flightCover(key, CoverLook(can.image, can.shadow, can.shadowOffset, PileStyle.canisterLean)) else Modifier },
+            )
+            GhostDisc(gone, Modifier.align(Alignment.TopStart))
+        }
+        Spacer(Modifier.height(DS.Space.s))
+        Label(name, Modifier.graphicsLayer { alpha = dimName }, emphasis = true, wrap = true, lines = PileStyle.nameLines)
+        Spacer(Modifier.height(DS.Rhythm.under))
+        Said(line, opening)
+        if (wait?.shown == true) {
+            val fraction = progress?.let { it.done.toFloat() / it.total.toFloat() }
+            Progress(fraction, Modifier.fillMaxWidth().under(PileStyle.barGap))
+        }
+        if (twin != null) Label(stringResource(R.string.roll_twin, twin), Modifier.padding(top = DS.Rhythm.under), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+    }
+}
+
+/** Laid `gap` under what precedes it with no height of its own: it draws into the row's gap, so nothing moves. */
+private fun Modifier.under(gap: Dp): Modifier = layout { measurable, constraints ->
+    val bar = measurable.measure(constraints.copy(minHeight = 0))
+    layout(bar.width, 0) { bar.place(IntOffset(0, gap.roundToPx())) }
 }
 
 /** Where a roll lies, by its last folders, when another roll has its name; none when its name is its own. */
@@ -435,107 +603,11 @@ private fun twin(path: String, rolls: List<String>): String? {
         .toList().reversed().joinToString(File.separator)
 }
 
-/**
- * A roll's one status line, on tile and cover alike: to prepare, what is ready, its export, where it opens, or ready.
- */
-@Composable
-private fun status(m: RollModel, path: String, meta: Meta?): String {
-    meta ?: return ""
-    val export = exported(m, path)
-    val line = when (promise(meta)) {
-        Promise.PREPARE -> stringResource(R.string.roll_prepare)
-        Promise.PARTIAL -> stringResource(R.string.roll_ready, meta.ready, meta.count)
-        Promise.AT -> export ?: stringResource(R.string.roll_at, meta.pos ?: 0, meta.count)
-        Promise.COUNT -> export ?: pluralStringResource(R.plurals.roll_ready_all, meta.count, meta.count)
-        Promise.OPEN -> return ""
-    }
-    return if (m.locked(path)) stringResource(R.string.roll_meta_readonly, line) else line
-}
-
 /** Why a ghost is out of reach, in its own words. */
 @Composable
 private fun goneWords(gone: Presence): String = stringResource(if (gone == Presence.CARD_OUT) R.string.roll_card_out else R.string.roll_moved)
 
-/** A roll's prints as its object shows them: its cover's tiles, or none for a roll never prepared. */
-private fun printsOf(meta: Meta?, tiles: List<ImageBitmap>): List<ImageBitmap>? =
-    if (tiles.isEmpty() && (meta == null || promise(meta) == Promise.PREPARE)) null else tiles
-
-/** A roll's lead print, where its photo flies from and back; plain for a ghost. */
-@Composable
-private fun Modifier.lead(path: String, gone: Presence?): Modifier =
-    if (gone != null) this else flightSource(flightKey(path), coverCorners(1))
-
-/**
- * The roll left last: a tile that is its cover, read sharp and cut to the tile, darkened at its foot under its name and
- * one grey line; a roll with no cover yet, a plain card with its object beside its words. The whole tile opens it.
- */
-@Composable
-private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts, modifier: Modifier = Modifier, tall: Dp = DS.HomeStyle.current) {
-    val m = p.m
-    val s = DS.HomeStyle
-    val gone = m.gone(path)
-    val meta = m.meta(path)
-    val mine = p.wait?.holds(path) == true
-    val name = File(path).name
-    val line = if (gone != null) stringResource(R.string.roll_said, goneWords(gone), stringResource(R.string.roll_ghost_hint)) else status(m, path, meta)
-    val opening = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading(m) else null
-    val cover = tiles.firstOrNull()
-    val shape = RoundedCornerShape(s.currentRadius)
-    val words = @Composable { mod: Modifier ->
-        Column(mod, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.under)) {
-            BasicText(name, style = textStyle(TextRole.TITLE), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Said(line, opening)
-            if (twin != null) BasicText(stringResource(R.string.roll_twin, twin), style = onCover())
-        }
-    }
-    Box(
-        modifier.fillMaxWidth().then(if (cover != null) Modifier.height(tall) else Modifier)
-            .pressable(m, p, path, gone, tiles, true)
-            .clearAndSetSemantics {
-                contentDescription = listOf(name, opening ?: line).filter { it.isNotEmpty() }.joinToString(", ")
-                role = Role.Button
-            }
-            .then(if (mine && p.wait!!.shown) Modifier.told(p.wait.opening) else Modifier),
-    ) {
-        if (cover != null) {
-            // The picture, its scrim and its edge are one layer: the flight lifts them together.
-            Image(
-                cover, null,
-                Modifier.matchParentSize().then(if (gone != null) Modifier else Modifier.flightSource(flightKey(path), Corners(s.currentRadius), s.coverScrim))
-                    .alpha(if (gone != null) RollStyle.missing else 1f).clip(shape).drawWithContent {
-                        drawContent()
-                        drawRect(s.coverScrim)
-                        drawRoundRect(s.coverEdge, cornerRadius = CornerRadius(s.currentRadius.toPx()), style = Stroke(DS.Stroke.hairline.toPx()))
-                    },
-                contentScale = ContentScale.Crop,
-            )
-            words(Modifier.align(Alignment.BottomStart).padding(s.currentPad))
-            if (mine && p.wait!!.shown) OpenBar()
-        } else Row(
-            Modifier.fillMaxWidth().background(DS.Colour.surface, shape).drawBehind {
-                drawLine(DS.Colour.lit, Offset(s.currentRadius.toPx(), 0f), Offset(size.width - s.currentRadius.toPx(), 0f), DS.Stroke.hairline.toPx())
-            }.padding(s.currentPad),
-            horizontalArrangement = Arrangement.spacedBy(s.currentGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RollObject(name, meta?.count ?: 0, printsOf(meta, tiles), Modifier.width(s.currentObject), missing = gone != null, labelled = false) {
-                if (mine && p.wait!!.shown) OpenBar()
-            }
-            words(Modifier.weight(1f))
-        }
-    }
-}
-
-/** The open's one bar along the foot of the cover or sleeve tapped, as a working key runs it. */
-@Composable
-private fun BoxScope.OpenBar() =
-    Progress(null, Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot))
-
-/** The grey line on a cover. */
-@Composable
-private fun onCover() = textStyle(TextRole.CAPTION).copy(color = DS.HomeStyle.onCover)
-
-/** `said`, handing over to `words` while an open gives them. */
+/** The grey line `said`, Caption `ink2` on two lines at most, handing over to `words` while an open gives them. */
 @Composable
 private fun Said(said: String, words: String?) {
     // The share is read in draw only; composition sees just which lines are laid.
@@ -545,44 +617,26 @@ private fun Said(said: String, words: String?) {
     val last = remember { arrayOfNulls<String>(1) }
     if (words != null) last[0] = words
     Box {
-        if (leaving && said.isNotEmpty()) BasicText(said, Modifier.graphicsLayer { alpha = 1f - t.value }, style = onCover(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        last[0]?.takeIf { coming }?.let { BasicText(it, Modifier.graphicsLayer { alpha = t.value }, style = onCover(), maxLines = 2) }
+        if (leaving && said.isNotEmpty()) BasicText(said, Modifier.graphicsLayer { alpha = 1f - t.value }, style = grey(), maxLines = PileStyle.lineLines, overflow = TextOverflow.Ellipsis)
+        last[0]?.takeIf { coming }?.let { BasicText(it, Modifier.graphicsLayer { alpha = t.value }, style = grey(), maxLines = PileStyle.lineLines, overflow = TextOverflow.Ellipsis) }
     }
 }
 
-/** Another roll: its object, with what a tap promises in its pill, and where it lies when another has its name. */
+/** The grey line's style. */
 @Composable
-private fun Cell(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts) {
-    val m = p.m
-    val gone = m.gone(path)
-    val meta = m.meta(path)
-    val mine = p.wait?.holds(path) == true
-    val name = File(path).name
-    val pill = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading(m) else status(m, path, meta).takeIf { it.isNotEmpty() }
-    val frost = frostOf(tiles.firstOrNull(), DS.HomeStyle.objectMost)
-    Column(
-        Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = DS.HomeStyle.objectMost).pressable(m, p, path, gone, tiles, false).then(if (mine && p.wait!!.shown) Modifier.told(p.wait.opening) else Modifier),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(DS.Space.xs),
-    ) {
-        RollObject(
-            name, meta?.count ?: 0, printsOf(meta, tiles), missing = gone != null, why = gone?.let { goneWords(it) }, glyph = gone?.let { if (it == Presence.CARD_OUT) Icons.cardOut else Icons.folderLost },
-            pill = pill, frost = frost, lead = Modifier.lead(path, gone),
-        ) { if (mine && p.wait!!.shown) OpenBar() }
-        if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
-    }
-}
+private fun grey() = textStyle(TextRole.CAPTION, Tone.INK2)
 
 /**
- * A roll's object as a key: sunk a hair under the finger on the press spring and held so while its roll opens; held a
- * moment, lifted with its menu, whose rows a screen reader also finds. A ghost asks where it went instead of opening.
+ * A pile as a key: sunk a hair under the finger on the press spring and held so while its roll opens; held a moment,
+ * lifted with its menu, whose rows a screen reader also finds. A ghost asks where it went instead of opening; a
+ * positive top print flies to the photo it was left on.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, tiles: List<ImageBitmap>, whole: Boolean): Modifier {
+private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, tiles: List<ImageBitmap>, positive: Boolean, opens: String): Modifier {
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
-    val mine = p.wait?.holds(path) == true
+    val mine = p.wait?.opening?.path == path
     val lifted = p.hold.menu == path
     val depth by pressDepth((down || mine) && !lifted)
     val lift by animateFloatAsState(if (lifted) 1f else 0f, RollStyle.grab, label = "lift")
@@ -590,7 +644,6 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
     val context = LocalContext.current
     val rows = rollRows(m, path, gone != null, p.acts)
     val haptics = LocalHaptics.current
-    val opens = stringResource(if (gone != null) R.string.find_it else R.string.roll_open)
     val options = stringResource(R.string.roll_options)
     return graphicsLayer {
         val scale = 1f + (DS.HomeStyle.pressed - 1f) * depth + lift * (RollStyle.lift - 1f)
@@ -606,14 +659,14 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
                 p.hold.lift(path)
             },
         ) {
-            if (gone == null) flight.arm(m, context, path, tiles, whole, if (whole) DS.HomeStyle.coverScrim else null)
-            p.hold.tap(m, path) { p.resume(it, if (whole) From.HERO else From.CARD) }
+            if (gone == null && positive) flight.arm(m, context, path, tiles, false, null)
+            p.hold.tap(m, path) { p.resume(it, From.CARD) }
         }
 }
 
 /**
- * No roll yet (direction §3.3): an empty sleeve, one Headline, one grey line, and the question of a phone without
- * scans, its answer unfolding under it; centred in what the Mark and the key leave.
+ * No roll yet (home.md §5.10): the empty table, two blank prints under the colour negative's can, one Headline, one
+ * grey line, and the question of a phone without scans, its answer unfolding under it; centred in what is left.
  */
 @Composable
 private fun Empty(p: Parts, padding: PaddingValues) {
@@ -629,7 +682,7 @@ private fun Empty(p: Parts, padding: PaddingValues) {
             if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.widthIn(max = s.emptyWords))
             else {
                 Box(Modifier.width(if (room < s.shortBelow) s.emptyObjectShort else s.emptyObject).clearAndSetSemantics {}) {
-                    RollObject("", 0, null, labelled = false, blank = true)
+                    RollPile(List(2) { PilePrint.Blank }, 0, null, null, developed = true)
                 }
                 Spacer(Modifier.height(s.stillGap))
                 Column(Modifier.widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {

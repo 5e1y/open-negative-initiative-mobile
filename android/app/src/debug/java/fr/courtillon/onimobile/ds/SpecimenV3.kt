@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -197,16 +198,16 @@ internal fun StripShelf() {
     }
 }
 
-/** A roll prepared, one still to prepare, and one gone missing. */
+/** A roll as its pile: prepared, still to prepare, and gone missing. */
 @Composable
 internal fun RollObjectShelf() {
     val prints = remember { List(3) { swatch(120, 80, it / 3f) } }
     val name = stringResource(R.string.specimen_roll_name)
     Shelf(R.string.specimen_roll_object, null, shown = false) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
-            RollObject(name, 24, prints, Modifier.weight(1f))
-            RollObject(name, 36, null, Modifier.weight(1f))
-            RollObject(name, 12, prints.take(2), Modifier.weight(1f), missing = true, why = stringResource(R.string.specimen_missing_why))
+            Pile(prints.map { PilePrint.Photo(it, false) }, name.hashCode(), Modifier.weight(1f))
+            Pile(List(3) { PilePrint.Drawn }, name.hashCode() + 1, Modifier.weight(1f))
+            Pile(prints.take(2).map { PilePrint.Photo(it, false) }, name.hashCode() + 2, Modifier.weight(1f).alpha(RollStyle.missing))
         }
     }
 }

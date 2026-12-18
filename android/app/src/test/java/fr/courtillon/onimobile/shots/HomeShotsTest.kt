@@ -36,21 +36,21 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_empty$suffix") { Screen { Home(m) } }
     }
 
-    /** The current roll held down while it opens: its words read, a bar along its foot, a Stop at its corner. */
+    /** A single prepared roll: no hero, one pile at the top left, the pill. */
     @Test
-    fun homeOpeningCover() {
-        val m = opening(model(paparazzi.context, french, Step.HOME), From.HERO, 0)
-        paparazzi.snapshot("home_opening_cover$suffix") { Screen { Home(m) } }
+    fun homeOneRoll() {
+        val m = model(paparazzi.context, french, Step.HOME).apply { rolls = rolls.take(1) }
+        paparazzi.snapshot("home_one_roll$suffix") { Screen { Home(m) } }
     }
 
-    /** Another roll held down while it opens: the same signs on its object. */
+    /** The second pile held down while it opens, counted: its words handed over, its bar under them, a Stop by the pill. */
     @Test
-    fun homeOpeningCard() {
-        val m = opening(model(paparazzi.context, french, Step.HOME), From.CARD, 1)
-        paparazzi.snapshot("home_opening_card$suffix") { Screen { Home(m) } }
+    fun homeOpeningPile() {
+        val m = opening(model(paparazzi.context, french, Step.HOME), From.CARD, 1).apply { progress = reading() }
+        paparazzi.snapshot("home_opening_pile$suffix") { Screen { Home(m) } }
     }
 
-    /** A folder the key picked opening: the key keeps its blue and reads it, a grey Stop rising beside it. */
+    /** A folder the pill picked opening: it comes first as drawn negatives, its words and bar under it, a Stop by the pill. */
     @Test
     fun homeOpeningKey() {
         val m = opening(model(paparazzi.context, french, Step.HOME), From.KEY, null)
@@ -128,7 +128,7 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_scrolled$suffix") { Screen { Home(m, scrolled = 5) } }
     }
 
-    /** Every promise a cover makes: where it opens, what is ready, to prepare, a count, nothing known, and twins. */
+    /** Every state a pile shows: colour and black and white, to prepare, partly, exported, read-only, ghosts, twins. */
     @Test
     fun homeStates() {
         val m = statesModel(paparazzi.context, french)
@@ -151,10 +151,10 @@ class HomeFrenchLandscapeTest : HomeShots("fr", true, "_landscape")
 class HomeEnglishTest : HomeShots("en", false, "_en")
 class HomeEnglishLandscapeTest : HomeShots("en", true, "_en_landscape")
 
-/** Home at a large font scale, upright and on its side: names wrap within their object, no word is cut. */
-abstract class HomeLargeText(landscape: Boolean, private val suffix: String) {
+/** Home at a large font scale, upright and on its side: names wrap under their pile, no word is cut. */
+abstract class HomeLargeText(landscape: Boolean, private val suffix: String, scale: Float = 1.5f, private val name: String = "large_text") {
     @get:Rule
-    val paparazzi = paparazzi("fr", (if (landscape) phoneOnItsSide("fr") else phone("fr")).copy(fontScale = 1.5f))
+    val paparazzi = paparazzi("fr", (if (landscape) phoneOnItsSide("fr") else phone("fr")).copy(fontScale = scale))
 
     @After
     fun after() = done()
@@ -162,17 +162,19 @@ abstract class HomeLargeText(landscape: Boolean, private val suffix: String) {
     @Test
     fun home() {
         val m = model(paparazzi.context, true, Step.HOME)
-        paparazzi.snapshot("home_large_text$suffix") { Screen { Home(m) } }
+        paparazzi.snapshot("home_$name$suffix") { Screen { Home(m) } }
     }
 
     @Test
     fun homeEmpty() {
+        if (name != "large_text") return
         val m = model(paparazzi.context, true, Step.HOME).apply { rolls = emptyList() }
         paparazzi.snapshot("home_empty_large_text$suffix") { Screen { Home(m) } }
     }
 
     @Test
     fun homeAccessSheet() {
+        if (name != "large_text") return
         val m = model(paparazzi.context, true, Step.HOME).apply { access = AccessState(Phase.UNASKED, lost = PICK) }
         paparazzi.snapshot("home_access_sheet_large_text$suffix") { Screen { Home(m) } }
     }
@@ -180,3 +182,30 @@ abstract class HomeLargeText(landscape: Boolean, private val suffix: String) {
 
 class HomeLargeTextTest : HomeLargeText(false, "")
 class HomeLargeTextLandscapeTest : HomeLargeText(true, "_landscape")
+
+class HomeHugeTextTest : HomeLargeText(false, "", 2f, "huge_text")
+class HomeHugeTextLandscapeTest : HomeLargeText(true, "_landscape", 2f, "huge_text")
+
+/** Home on the smallest phone held upright, 360 by 640 dp: four piles whole, the empty table smaller. */
+class HomeSmallTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = 945, screenHeight = 1680))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun home() {
+        val m = statesModel(paparazzi.context, true)
+        paparazzi.snapshot("home_small") { Screen { Home(m) } }
+    }
+
+    @Test
+    fun homeEmpty() {
+        val m = model(paparazzi.context, true, Step.HOME).apply { rolls = emptyList() }
+        paparazzi.snapshot("home_empty_small") { Screen { Home(m) } }
+    }
+}
+
+/** An open counted by the engine, 12 of its 36 photos read. */
+private fun reading() = exportingProgress().copy(done = 12u, total = 36u)

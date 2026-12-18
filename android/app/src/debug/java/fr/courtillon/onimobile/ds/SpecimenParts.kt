@@ -566,7 +566,7 @@ internal fun Panes() {
     }
 }
 
-/** A cover alone with its words' shade, a contact print of three, and the bare film of a roll never seen. */
+/** A pile of one print, a pile of three, and the drawn negative of a roll never read. */
 @Composable
 internal fun Prints() {
     val tiles = remember { List(3) { swatch(DS.Touch.target.value.toInt() * 6, DS.Touch.target.value.toInt() * 4, it / 3f) } }
@@ -579,8 +579,7 @@ internal fun Prints() {
             for ((name, shown) in listOf(R.string.specimen_single to 1, R.string.specimen_contact to 3, R.string.specimen_bare to 0)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                     Name(name)
-                    val layout = if (shown == 3) PrintLayout.CONTACT else PrintLayout.SINGLE
-                    Print(tiles.take(shown), DS.HomeStyle.cardRadius, layout, scrim = shown == 1, modifier = Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
+                    Pile(if (shown == 0) listOf(PilePrint.Drawn) else tiles.take(shown).map { PilePrint.Photo(it, false) }, name)
                 }
             }
         }
