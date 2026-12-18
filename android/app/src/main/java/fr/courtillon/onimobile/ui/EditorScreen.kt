@@ -293,7 +293,7 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * The photo, drawn by the engine straight on a texture: one finger edits it (see `hands`), two pinch and pan it, the
  * region shown rendered at the screen's own definition; a double tap goes to 100 % and back; held, it shows the photo
  * before any edit; while the base is picked, a tap reads the bare film under the finger. Until its first frame lands,
- * its tile stands in for it.
+ * what the phone already held of it stands in for it, and no wait is drawn on the photo.
  */
 @Composable
 private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
@@ -328,9 +328,8 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
             modifier = Modifier.fillMaxSize(),
         )
         val waiting = m.waiting
-        val standIn = waiting?.let { m.tiles[it] }
+        val standIn = waiting?.let { m.standIn(it) }
         if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
-        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
         Box(
             Modifier
                 .fillMaxSize()
@@ -359,7 +358,6 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                 },
         )
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
     }
 }
 
