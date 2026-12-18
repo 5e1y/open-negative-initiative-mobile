@@ -352,7 +352,7 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m) } }
     }
 
-    /** The film base asked for on its side: the key's words beside the strip. */
+    /** The film base asked for on its side: its card alone in the island over the stage's end. */
     @Test
     fun editorBase() {
         val m = model(paparazzi.context)

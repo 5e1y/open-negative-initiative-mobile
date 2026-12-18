@@ -144,6 +144,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         private set
     var refused by mutableIntStateOf(0)
         private set
+    /** Counts the film bases a pick read, felt as it moves (`Moments`). */
+    var basePicked by mutableIntStateOf(0)
+        private set
 
     var film by mutableStateOf(Film.COLOUR)
     var brands by mutableStateOf(listOf<Brand>())
@@ -671,9 +674,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The interface covers the photo's foot by `bottom` pixels: the photo is laid above it, sharp once `settled`. */
-    fun inset(bottom: Float, settled: Boolean) {
-        engine?.inset(Bands(0.0, 0.0, 0.0, bottom.toDouble()), settled)
+    /** The interface covers `bands` of the photo's stage, in pixels: the photo is laid in what they leave, sharp once `settled`. */
+    fun inset(bands: Bands, settled: Boolean) {
+        engine?.inset(bands, settled)
     }
 
     fun rest(id: String) = edited { it.restSlider(id) }
@@ -698,7 +701,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun pickAt(x: Double, y: Double) {
         picking = false
-        launchBusy { edited { it.pickBase(x, y) }.join() }
+        launchBusy {
+            edited { it.pickBase(x, y) }.join()
+            if (photo?.awaitingBase == false) basePicked++
+        }
     }
 
     fun compare(on: Boolean) {
