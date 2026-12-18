@@ -17,11 +17,9 @@
     <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
     <string name="after">After</string>
-    <string name="flat_note">A photo of your light source with no film in it. It evens the light across the roll.</string>
     <string name="tag_before">BEFORE</string>
     <string name="tag_fit">FIT</string>
     <string name="step_of">Step %1$d of %2$d</string>
-    <string name="step_short">%1$d/%2$d</string>
     <string name="allow">Allow</string>
     <string name="allow_and_open">Allow and open a roll</string>
     <string name="step_allow">Allow ONI to read your scans</string>
@@ -60,7 +58,7 @@
         <item quantity="other">%d photos</item>
     </plurals>
     <string name="prep_writing">Saving the roll…</string>
-    <string name="prep_flat">Flat</string>
+    <string name="prep_flat">LIGHT</string>
     <string name="prep_ready">Ready</string>
     <plurals name="prep_ready_partial">
         <item quantity="one">Ready · %1$d of %2$d photos measured</item>
@@ -158,7 +156,7 @@
     <string name="told_details">Details</string>
     <string name="told_resume">Resume</string>
     <string name="stop_title">Stop preparing?</string>
-    <string name="keep_going">Keep going</string>
+    <string name="keep_going">Keep preparing</string>
     <string name="value_change">%1$s: %2$s, change</string>
     <plurals name="export_changed">
         <item quantity="one">Export the changed photo</item>
@@ -181,20 +179,18 @@
     <string name="tile_edited">%1$s, edited</string>
     <string name="tile_exported">%1$s, exported</string>
     <string name="tile_stale">%1$s, changed since export</string>
-    <string name="stop_now">Stop now?</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d of %2$d photos measured — enough to set the roll.</item>
         <item quantity="other">%1$d of %2$d photos measured — enough to set the roll.</item>
     </plurals>
     <plurals name="stop_measured_note">
-        <item quantity="one">%1$d of %2$d photos measured so far.</item>
-        <item quantity="other">%1$d of %2$d photos measured so far.</item>
+        <item quantity="one">%1$d of %2$d photos measured: not yet enough to set the roll.</item>
+        <item quantity="other">%1$d of %2$d photos measured: not yet enough to set the roll.</item>
     </plurals>
     <plurals name="stop_commit">
         <item quantity="one">Prepare with this one</item>
         <item quantity="other">Prepare with these %d</item>
     </plurals>
-    <string name="stop_too_few">Too few photos yet</string>
     <string name="stop_discard">Discard and go back to the window</string>
     <string name="ending_roll">Roll developed</string>
     <string name="ending_photo">Photo developed</string>
@@ -317,10 +313,7 @@
 
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
     <string name="flat_caption">Light source photo</string>
-    <string name="flat_tag">flat-field</string>
-    <string name="flat_optional">Optional.</string>
     <string name="flat_why">Why?</string>
-    <string name="flat_why_title">Why a light photo?</string>
     <string name="flat_why_1">A light source never lights perfectly evenly: the corners often get a little less.</string>
     <string name="flat_why_2">Shoot it alone, with no film, at the same settings as your scans: ONI measures the difference and removes it from every photo.</string>
     <string name="flat_why_3">Optional: without it everything works, the edges may just stay a little darker.</string>
@@ -456,17 +449,12 @@
     <string name="prepare_anyway">Prepare anyway</string>
     <string name="continue_step">Continue</string>
     <string name="choose_stock">Choose a stock</string>
-    <string name="flat_found_name">Found in the roll</string>
-    <string name="flat_found_kept">Kept from last time</string>
-    <string name="flat_found_user">Your pick</string>
-    <string name="flat_change">Change</string>
     <string name="flat_none_found">None found. Tap the photo of the bare light, or carry on without.</string>
     <string name="flat_without">Without one, the edges of your photos may stay darker.</string>
     <string name="flat_unread">The light source photo couldn’t be read. Pick another, or carry on without.</string>
     <string name="flat_none_tile">No light source photo</string>
     <string name="photo_n">photo %1$d</string>
     <string name="photo_named">Photo %1$d, %2$s</string>
-    <string name="same_as_last">Same as your last roll</string>
     <string name="no_stock_for_type">No stock for this film type.</string>
     <plurals name="prepare_photos">
         <item quantity="one">Prepare the photo</item>
@@ -474,7 +462,7 @@
     </plurals>
     <string name="prepare_short">Prepare</string>
     <string name="frame_counter_desc">Photo %1$d of %2$d, %3$s</string>
-    <string name="counter_of">\u00A0/\u00A0%1$d</string>
+    <string name="counter_of">\u0020of\u0020%1$d</string>
     <string name="raw_preview">raw preview</string>
     <string name="reading">Reading…</string>
     <string name="unreadable_frame">Couldn’t read this photo</string>
@@ -503,4 +491,8 @@
     <string name="entry_apply">Apply</string>
     <string name="entry_less">Less</string>
     <string name="entry_more">More</string>
+    <string name="film_colour_full">Colour negative</string>
+    <string name="film_bw_full">Black and white negative</string>
+    <string name="flat_none_value">None</string>
+    <string name="prep_progress">Measuring · %1$d of %2$d</string>
 </resources>

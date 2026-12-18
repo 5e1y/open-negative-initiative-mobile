@@ -13,27 +13,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
@@ -48,7 +44,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
 import androidx.compose.ui.graphics.ColorFilter
@@ -69,20 +64,15 @@ import fr.courtillon.onimobile.ds.centred
 import fr.courtillon.onimobile.ds.filmRect
 import fr.courtillon.onimobile.roll.Step
 import uniffi.oni_mobile_ffi.Film
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.platform.LocalContext
 import fr.courtillon.onimobile.ds.ButtonKind
-import fr.courtillon.onimobile.ds.Dialog
-import uniffi.oni_mobile_ffi.PrepareFault
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.Counter
 import fr.courtillon.onimobile.ds.counterHeight
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Grammar
-import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.StepHeader
+import fr.courtillon.onimobile.ds.StepHead
 import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.PrepEnd
@@ -204,34 +194,21 @@ internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolea
     val hand = rememberWindowHand(m)
     remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.OTHER, m.prepWhy, fault = true), again = true) }
     Column(Modifier.fillMaxSize().safeVertical()) {
-        WindowHead(hand, wide = false, Modifier.padding(top = DS.PrepareStyle.top))
+        WindowHead(hand, wide = false)
         WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())
-        WindowCommit(m, Modifier.gutters().footKeys())
+        StepFoot { WindowCommit(m) }
     }
 }
 
-/** The step's head at the gutters: Back and the step, the title, the one-line note, where the window came from. */
+/** The step's head: Back, the title, the step and what to do in its grey line, where the window came from. */
 @Composable
 internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        // Upright, at the first step's own lines, so the title stays put as the steps exchange.
-        // On its side a bar, as the first step's; upright at the first step's own lines, so the title stays put.
-        if (wide) StepHeader(2, 2, hand.m::backToFilm, Modifier.gutters(), title = stringResource(R.string.window_title))
-        else {
-            StepHeader(2, 2, hand.m::backToFilm, Modifier.gutters().padding(bottom = DS.PrepareStyle.headGap))
-            Label(
-                stringResource(R.string.window_title),
-                Modifier.gutters().semantics { heading() },
-                role = TextRole.HEADLINE,
-                wrap = true,
-            )
-        }
-        Label(
-            stringResource(R.string.window_note),
-            Modifier.gutters().padding(top = DS.WindowStyle.noteTop),
-            role = TextRole.BODY,
-            tone = Tone.INK2,
-            lines = if (wide) 2 else 1,
+        StepHead(
+            stringResource(R.string.window_title),
+            stepLine(2, stringResource(R.string.window_note)),
+            hand.m::backToFilm,
+            wide = wide,
         )
         SourceLine(hand.line, hand.undo != null, hand::reset, hand::undone)
         // How the last Prepare ended, said under the head, over the frame's air.
@@ -242,15 +219,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
 /** The step's words over its key, the column beside the film on a phone on its side. */
 @Composable
 internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier) {
-    PaneColumn(
-        head = {},
-        foot = {
-            Box(Modifier.fillMaxWidth().gutters().footKeys(under = true), contentAlignment = Alignment.CenterEnd) {
-                WindowCommit(hand.m, Modifier.widthIn(max = DS.PaneStyle.keyMax))
-            }
-        },
-        modifier = modifier,
-    ) { WindowHead(hand, wide = true) }
+    PaneColumn(foot = { StepFoot { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = true) }
 }
 
 /** The frame with the window over it, its counter under it, in the room given. */
@@ -297,15 +266,11 @@ internal fun PrepareFilm(hand: WindowHand, look: WindowLook? = null, modifier: M
     }
 }
 
-/** The roll under its film on the first step: its folder's name, shortened first, and its count of photos kept. */
+/** The roll under its film on the first step: its folder's name; the count is the column's. */
 @Composable
 private fun RollLine(m: RollModel) {
     val roll = m.roll ?: return
-    val count = roll.photos.indices.count { it != m.flat }
-    Row(Modifier.gutters(), verticalAlignment = Alignment.CenterVertically) {
-        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2)
-        Label(stringResource(R.string.dot_between) + pluralStringResource(R.plurals.photos, count, count), role = TextRole.CAPTION, tone = Tone.INK2)
-    }
+    Label(roll.name, Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.INK2)
 }
 
 /**
@@ -457,6 +422,7 @@ internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
         Button(
             label,
             Modifier.fillMaxWidth().alpha(if (ready) 1f else DS.WindowStyle.waiting),
+            wide = true,
             kind = ButtonKind.ACCENT,
             working = label.takeIf { shownWorking(m.busy) },
         ) { if (ready) m.prepare() }

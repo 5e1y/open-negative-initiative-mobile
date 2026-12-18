@@ -2,11 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,22 +10,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,24 +49,20 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Share
 import fr.courtillon.onimobile.ds.LocalMotion
-import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.grabTo
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.popTo
@@ -116,9 +106,10 @@ internal class FlatGeometry(density: Density) {
     fun chosen(height: Int, u: Float) = height - 2 * room - u * number
 }
 
-/** The strip at its own height for `unfold`, where no page measures it: in a sheet, its found photo at its large side. */
+/** The strip at its own height for `unfold`, in the sheet that holds it. */
 internal fun Modifier.ownHeight(unfold: Unfold): Modifier = layout { measurable, constraints ->
-    val h = FlatGeometry(this).height(DS.PrepareStyle.foundTile.toPx(), unfold.value).roundToInt()
+    val geometry = FlatGeometry(this)
+    val h = geometry.height(geometry.tile, unfold.value).roundToInt()
     val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
     layout(p.width, h) { p.place(0, 0) }
 }
@@ -180,7 +171,6 @@ internal fun FlatStrip(m: RollModel, unfold: Unfold, list: LazyListState, peekin
         if (list.layoutInfo.visibleItemsInfo.none { it.index == chosenItem }) launch { list.settleTo(max(0, chosenItem - 1)) }
         glide.revealTo(1f)
     }
-    val textAlpha by fade(!(open || unfold.targetValue > 0f))
     val pick: (Int?) -> Unit = { i ->
         if (i != m.flat) {
             haptics.tick()
@@ -233,18 +223,6 @@ internal fun FlatStrip(m: RollModel, unfold: Unfold, list: LazyListState, peekin
                 }
                 Tile(i, i == m.flat, unfold, open, geometry, { if (open) pick(i) else change() }, held, end, name) { Photo(m, i) }
             }
-        }
-        // The found photo's words, beside it while it lies alone.
-        if (textAlpha > 0f) m.flat?.let { i ->
-            Found(m, i, roll.photos[i], change, Modifier.graphicsLayer { alpha = textAlpha }.layout { measurable, constraints ->
-                val geo = geometry
-                val info = list.layoutInfo
-                val item = info.visibleItemsInfo.firstOrNull { it.index == chosen }
-                val side = geo.chosen(constraints.maxHeight, unfold.value)
-                val x = (item?.let { it.offset - info.viewportStartOffset } ?: inset.roundToPx()) + side + DS.FlatStyle.beside.toPx()
-                val p = measurable.measure(Constraints(maxWidth = max(0, (constraints.maxWidth - x - inset.toPx()).roundToInt()), maxHeight = side.roundToInt()))
-                layout(constraints.maxWidth, constraints.maxHeight) { p.place(IntOffset(x.roundToInt(), (geo.room + (side - p.height) / 2).roundToInt())) }
-            })
         }
     }
 }
@@ -404,26 +382,6 @@ private fun None() {
     }
 }
 
-/** What ONI did with the flat-field, the file it took and where it lies in the roll, and the key to change it. */
-@Composable
-private fun Found(m: RollModel, i: Int, name: String, change: () -> Unit, modifier: Modifier) {
-    val source = when (m.prep.choice.source) {
-        FlatSource.NAME -> R.string.flat_found_name
-        FlatSource.KEPT -> R.string.flat_found_kept
-        FlatSource.USER -> R.string.flat_found_user
-    }
-    Column(modifier) {
-        Label(stringResource(source), role = TextRole.BODY, emphasis = true)
-        Row {
-            Label(bare(name), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2)
-            Label(" · " + stringResource(R.string.photo_n, i + 1), role = TextRole.CAPTION, tone = Tone.INK2)
-        }
-        Box(Modifier.heightIn(min = DS.FlatStyle.key).clickable(onClick = change), contentAlignment = Alignment.CenterStart) {
-            Label(stringResource(R.string.flat_change), role = TextRole.BODY, emphasis = true)
-        }
-    }
-}
-
 /**
  * The line under the strip, which comes in with it: what leaving the flat-field out does, that none was found, or
  * the file taken. A new line hands over to the last.
@@ -445,20 +403,6 @@ internal fun FlatLine(m: RollModel, unfold: Unfold, modifier: Modifier = Modifie
             layout(p.width, ((p.height + top) * u).roundToInt()) { p.placeWithLayer(0, top.roundToInt()) { alpha = u } }
         },
     ) { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true) }
-}
-
-/** The flat-field's caption in plain words, its trade name a quiet tag beside it. */
-@Composable
-internal fun FlatHead(modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
-        Label(stringResource(R.string.flat_caption), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2)
-        Box(
-            Modifier.height(DS.FlatStyle.tagHeight)
-                .border(DS.Stroke.hairline, DS.FlatStyle.tagEdge, RoundedCornerShape(DS.FlatStyle.tagHeight / 2))
-                .padding(horizontal = DS.FlatStyle.tagPad),
-            contentAlignment = Alignment.Center,
-        ) { Label(stringResource(R.string.flat_tag), role = TextRole.CAPTION, tone = Tone.INK2) }
-    }
 }
 
 /**

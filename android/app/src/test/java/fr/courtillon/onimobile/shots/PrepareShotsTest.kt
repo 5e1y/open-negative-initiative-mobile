@@ -7,9 +7,9 @@ import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.FilmStep
-import fr.courtillon.onimobile.ui.PageFit
+import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
-import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import java.awt.image.BufferedImage
@@ -41,7 +41,7 @@ class PrepareBusyLandscapeTest {
     fun prepareBusy() = camera.shoot("prepare_1_busy_landscape")
 }
 
-/** The page on a short phone: it gives room back and still does not scroll. */
+/** Step one on a short phone: the rows above Continue, never under it. */
 class PrepareShortTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phone("fr").copy(screenHeight = SHORT))
@@ -50,38 +50,46 @@ class PrepareShortTest {
     fun after() = done()
 
     @Test
-    fun prepareFitShort() = fits(paparazzi, "prepare_1_fit_640")
+    fun prepareShort() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_short_640") { Screen { FilmStep(m) } }
+    }
 }
 
-/** The page with type at 130 %: it gives room back and still does not scroll. */
+/** The three steps with type at 200 %, upright: what does not fit scrolls above the pinned key, nothing is cut. */
 class PrepareLargeTypeTest {
     @get:Rule
-    val paparazzi = paparazzi("fr", phone("fr").copy(fontScale = 1.3f))
+    val paparazzi = paparazzi("fr", phone("fr").copy(fontScale = 2f))
 
     @After
     fun after() = done()
 
     @Test
-    fun prepareFitLargeType() = fits(paparazzi, "prepare_1_fit_large_type")
+    fun film() = paparazzi.snapshot("prepare_1_large_type") { Screen { FilmStep(model(paparazzi.context, step = Step.FILM).allTiles()) } }
+
+    @Test
+    fun window() = paparazzi.snapshot("prepare_2_large_type") { Screen { WindowStep(model(paparazzi.context, step = Step.WINDOW)) } }
+
+    @Test
+    fun preparing() = paparazzi.snapshot("prepare_3_large_type") { Screen { PreparingStep(underWay(model(paparazzi.context))) } }
 }
 
-/** The page on its side, 412 dp high, in two columns: nothing scrolls. */
-class PrepareWideFitTest {
+/** The same on a phone on its side, where the owner found Stop past the screen's foot. */
+class PrepareLargeTypeLandscapeTest {
     @get:Rule
-    val paparazzi = paparazzi("fr", phoneOnItsSide("fr"))
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(fontScale = 2f))
 
     @After
     fun after() = done()
 
     @Test
-    fun prepareFitWide() = fits(paparazzi, "prepare_1_fit_landscape")
-}
+    fun film() = paparazzi.snapshot("prepare_1_large_type_landscape") { Screen { Cutout { FilmStep(model(paparazzi.context, step = Step.FILM).allTiles()) } } }
 
-private fun fits(paparazzi: Paparazzi, name: String) {
-    val m = model(paparazzi.context, step = Step.FILM).allTiles()
-    val fit = PageFit()
-    paparazzi.snapshot(name) { Screen { FilmStep(m, fit = fit) } }
-    assertFalse("$name scrolls at level ${fit.level}", fit.scrolls)
+    @Test
+    fun window() = paparazzi.snapshot("prepare_2_large_type_landscape") { Screen { WindowStep(model(paparazzi.context, step = Step.WINDOW)) } }
+
+    @Test
+    fun preparing() = paparazzi.snapshot("prepare_3_large_type_landscape") { Screen { PreparingStep(underWay(model(paparazzi.context))) } }
 }
 
 /** 640 dp high at 2.625. */

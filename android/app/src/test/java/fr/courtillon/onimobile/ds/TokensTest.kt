@@ -54,18 +54,18 @@ class TokensTest {
     private val unmovedMotion = setOf(
         "BarKey.kt", "BarKeyStyle.kt", "BarKeys.kt", "BaseLoupe.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
         "Compare.kt", "CoverFlight.kt", "DS.kt", "Develop.kt", "Dials.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
-        "ExportKey.kt", "Finale.kt", "FlatTeach.kt", "Flight.kt", "Glimpse.kt", "Halo.kt", "Handoff.kt",
+        "ExportKey.kt", "FlatTeach.kt", "Flight.kt", "Glimpse.kt", "Halo.kt", "Handoff.kt",
         "HomeScreen.kt", "Idle.kt", "Loupe.kt", "Odometer.kt", "OptionRail.kt", "Orient.kt", "PanelFolds.kt",
-        "Preparing.kt", "PreparingStyle.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
+        "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
         "Rolling.kt", "Sheet.kt", "SideCapsule.kt", "Slider.kt", "Strip.kt", "Surfacing.kt", "Switch.kt", "Tags.kt",
         "Turning.kt", "Unmeasured.kt", "Weight.kt",
     )
     private val unmovedGaps = setOf(
         "Dock.kt", "EditorScreen.kt", "Ending.kt", "Export.kt", "FlatTeach.kt", "HomeScreen.kt", "Idle.kt",
-        "Preparing.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "Strip.kt", "Unmeasured.kt",
+        "ReadOnlyRoll.kt", "RollGhosts.kt", "Strip.kt", "Unmeasured.kt",
     )
     private val unmovedType = setOf(
-        "Ending.kt", "FlatTeach.kt", "Preparing.kt",
+        "Ending.kt",
     )
 
     /** A size, a colour or a duration written as a number in a screen, outside the design system. */

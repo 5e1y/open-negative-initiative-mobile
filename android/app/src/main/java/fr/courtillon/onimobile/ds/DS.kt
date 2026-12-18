@@ -545,6 +545,8 @@ object DS {
         val padding = Rhythm.rowText
         val chevron = Touch.chevron
         val gap = Space.s
+        /** A stacked row's two lines keep this much air above and under them. */
+        val stackedPad = Space.s
     }
 
     /** The phone's keycap of one shape (`cap`): its walls are blurred inner shadows in each wall's tint. */
@@ -772,31 +774,22 @@ object DS {
         const val pickedMs = 180L
     }
 
-    /** Prepare's first step on one page: its fixed parts, and how it gives room back before it scrolls. */
+    /** Prepare's steps: the air over the value rows, the flat-field row's photo, the least photos a stop can keep. */
     object PrepareStyle {
-        /** The flat-field ONI found, large, then smaller on a short screen. */
-        val foundTile = 112.dp
-        val foundTileSmall = 96.dp
-        /** A column's widest on a phone on its side, the gutter between two, and the commit key's widest there. */
-        val column = 480.dp
-        val columnGap = 32.dp
-        val pillMax = 360.dp
-        /** The fade over words scrolling under the foot. */
-        val fade = 32.dp
-        /** The air between sections, then the step it gives back to on a short screen. */
-        val air = DS.Rhythm.section
-        val airTight = Space.l
-        /** Label to its control; the header's line under the top. */
-        val label = Space.s
-        val top = Space.s
-        /** The header's line to the title under it, on both steps. */
-        val headGap = Space.s
-        /** The commit key's line above the screen's foot. */
-        val foot = Space.m
-        /** Under this font scale or above this window height the page never scrolls. */
-        const val scrollScale = 1.3f
-        val scrollHeight = 360.dp
+        /** With the row gap a `Stack` keeps under a control, the content's 24 above the value rows. */
+        val rows = Rhythm.content - Rhythm.keys
+        val thumb = Touch.compact
+        /** The air under a row's reason. */
+        val reason = Rhythm.label
         const val commitAtLeast = 3
+    }
+
+    /** A full-screen step's head: its bar, Back's target laid so its glyph stands on the gutter, the title beside Back. */
+    object StepHeadStyle {
+        val bar = Touch.row
+        val keyEdge = Rhythm.gutter - (Touch.target - ButtonStyle.icon) / 2
+        /** On its side the title's first line (the Headline's 28) centred on Back's target. */
+        val titleBeside = (Touch.target - Space.l - Space.xs) / 2
     }
 
     /**
@@ -811,10 +804,8 @@ object DS {
         /** The column's line under the top of the screen, and the air under its title. */
         val headTop = Space.sm
         val titleBottom = Space.m
-        /** The widest the column's one key grows. */
-        val keyMax = PrepareStyle.pillMax
         /** The fade over words scrolling under the foot. */
-        val fade = PrepareStyle.fade
+        val fade = Space.xl
         /** The column's words leaving and coming: how far they slide, how long each takes, the wait before they come. */
         val shift = Space.l
         const val outMs = 160
@@ -1121,7 +1112,7 @@ object DS {
 
     /**
      * The roll as Prepare reads it: a strip of film, its base, its perforations and its edge print, each frame's
-     * negative landing in it as it is measured, the last one large under the measuring window's beam.
+     * negative landing in it as it is measured, the last one large under the measuring window.
      */
     object FilmStyle {
         const val beamMs = 1600
@@ -1132,6 +1123,10 @@ object DS {
         val edgeInk = Color(0xFFE3A257)
         val monoEdgeInk = Color(0xFFA8A8A8)
         val hole = Studio.Palette.canvas
+        /** Preparing's neutral film: its base, its edge print, a frame not yet measured. */
+        val bare = Colour.surface
+        val print = Colour.ink2
+        val blank = Colour.ground
         val frameWidth = 108.dp
         val frameHeight = 72.dp
         val frameGap = 6.dp
@@ -1200,34 +1195,20 @@ object DS {
     }
 
     /**
-     * The roll ready on the Preparing screen, in ms from the finale's start: the marks fading, the big frame developing,
-     * the strip's frames wiping to positives one after another, a check for the total, then the editor.
+     * The roll ready on the Preparing screen, in ms from the finale's start: the marks and Stop fading, the big frame and
+     * the strip's frames crossfading to their positives together, then the editor.
      */
     object FinaleStyle {
-        /** How long the positives are waited for before the finale plays as a plain crossfade. */
+        /** How long the positives are waited for before the finale plays without them. */
         const val waitMs = 1500L
         const val fadeMs = 300f
-        const val heroMs = 400f
-        const val wipeMs = 240f
-        const val staggerMs = 60f
-        /** The total leaving, this far down, as the check comes in. */
-        const val totalOutMs = 150f
-        val slide = 8.dp
-        const val eyebrowMs = 200f
-        /** The editor opens this long after the start. */
+        /** The positives' one crossfade over the negatives. */
+        const val crossMs = 300f
+        /** The editor opens this long after the start; sooner with animations off. */
         const val totalMs = 1200f
-        /** With animations off: one crossfade, and the editor this long after the start. */
-        const val reducedMs = 200f
         const val reducedOpenMs = 600f
         /** A finale reached while away: the stop key giving way to the open key. */
         const val heldMs = 200f
-        /** The check's disc in white at this share, its glyph, and its spring in from this scale. */
-        val check = 24.dp
-        val checkGlyph = 14.dp
-        const val checkFill = 0.16f
-        const val checkFrom = 0.8f
-        const val checkDamping = 0.6f
-        const val checkStiffness = 500f
     }
 
     /**
