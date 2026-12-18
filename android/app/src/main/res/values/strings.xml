@@ -96,7 +96,7 @@
     <string name="switch_off">Off</string>
     <string name="lesson_walk">Slide to pick a setting</string>
     <string name="lesson_walk_said">Slide up or down to pick a setting</string>
-    <string name="whisper_before">Hold the photo to see before</string>
+    <string name="whisper_before">Hold the photo to compare it without your edits</string>
     <string name="whisper_full">Double-tap for 100%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Continue</string>
@@ -440,7 +440,7 @@
         <item quantity="one">%d changed</item>
         <item quantity="other">%d changed</item>
     </plurals>
-    <string name="block_reset">Restore prepared settings</string>
+    <string name="block_reset">Back to prepared settings</string>
     <plurals name="block_moved">
         <item quantity="one">%d setting changed</item>
         <item quantity="other">%d settings changed</item>
@@ -455,6 +455,7 @@
     <string name="no">No</string>
     <string name="orient_roll">Orientation for the whole roll</string>
     <string name="reset_photo">Reset this photo</string>
+    <string name="reset_photo_none">No edits of its own on this photo</string>
     <string name="copy_look">Copy settings</string>
     <string name="paste_here">Paste on this photo</string>
     <string name="paste_roll">Paste on the whole roll</string>
@@ -475,7 +476,7 @@
     <string name="open_roll_unreadable">The folder can no longer be read.</string>
     <string name="open_roll_empty">No RAW, TIFF or JPEG file.</string>
     <string name="export_jpeg_instead">JPEG: %1$s</string>
-    <string name="block_restored">%1$s: prepared settings restored</string>
+    <string name="block_restored">Prepared settings back</string>
     <string name="step_undone">Undone: %1$s</string>
     <string name="step_redone">Redone: %1$s</string>
     <string name="base_why_1">Bare film, with no photo on it, carries the base’s orange tint. ONI measures it to know where black begins.</string>

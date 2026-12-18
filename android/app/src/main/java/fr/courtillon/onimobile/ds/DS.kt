@@ -56,8 +56,8 @@ object DS {
         val ink = Color(0xFFEDEDED)
         /** Grey lines, control labels, idle glyphs, values at rest, frame numbers. Never on `chosen`. */
         val ink2 = Color(0xFFADADAD)
-        /** Disabled glyphs and labels only, always with a reason line in `ink2`. */
-        val inkOff = Color(0xFF666666)
+        /** Disabled glyphs and labels only, always with a reason line in `ink2`; legible, about 4:1 on the ground, still under an enabled ink. */
+        val inkOff = Color(0xFF747474)
 
         /** The one blue; white on it. */
         val accent = Color(0xFF0071E3)

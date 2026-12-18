@@ -46,7 +46,8 @@ fun Section(title: String, modifier: Modifier = Modifier, rows: Boolean = false,
 /**
  * `ds::disclosure_row` (direction §4.6): the value row's anatomy, 56 tall, the whole row the target; `title` Body Medium
  * `ink`, a caption in `ink2` counting the values off rest before the chevron (none at 0), the chevron turning 180° on CHROME. Open
- * or pressed, the row fill. `said` is what TalkBack reads folded.
+ * or pressed, the row fill. `said` is what TalkBack reads folded. With `reset`, a small key after the count puts the
+ * values back on rest; `role` sets the title's weight (a panel's block heads lead in Title).
  */
 @Composable
 fun BlockHead(
@@ -57,6 +58,8 @@ fun BlockHead(
     said: String? = null,
     fill: Color = DS.PanelStyle.pressFill,
     joined: Boolean = false,
+    role: TextRole = TextRole.LABEL,
+    reset: (() -> Unit)? = null,
     folded: () -> Unit,
 ) {
     val haptics = LocalHaptics.current
@@ -87,13 +90,17 @@ fun BlockHead(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.ValueRowStyle.gap),
     ) {
-        BasicText(title, Modifier.weight(1f), style = textStyle(TextRole.LABEL), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BasicText(title, Modifier.weight(1f), style = textStyle(role), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (moved > 0) BasicText(
             pluralStringResource(R.plurals.block_changed, moved, moved),
             Modifier.clearAndSetSemantics {},
             style = textStyle(TextRole.CAPTION, Tone.INK2),
             maxLines = 1,
         )
+        if (moved > 0 && reset != null) GlyphKey(Icons.restore, stringResource(R.string.block_reset)) {
+            haptics.tick()
+            reset()
+        }
         Icon(Icons.chevronRight, Modifier.size(st.chevron).graphicsLayer { rotationZ = 90f + turn.value }, DS.Colour.ink2)
     }
 }

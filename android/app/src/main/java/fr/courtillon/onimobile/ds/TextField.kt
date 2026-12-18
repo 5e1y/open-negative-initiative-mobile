@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +23,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /**
  * `DSTextField`: the field on the canvas's dark, its edge lit while it holds the focus (`interaction`'s), at the
- * disabled share of its ink while not `enabled`.
+ * disabled share of its ink while not `enabled`; `keyboardOptions` and `keyboardActions` pick its keyboard and Done.
  */
 @Composable
 fun TextField(
@@ -31,6 +32,8 @@ fun TextField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     edited: (String) -> Unit,
 ) {
     val focused by interaction.collectIsFocusedAsState()
@@ -42,7 +45,8 @@ fun TextField(
         singleLine = true,
         textStyle = textStyle(TextRole.BODY, figures = true),
         cursorBrush = SolidColor(DS.Colour.ink),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         interactionSource = interaction,
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DS.State.disabled),
         decorationBox = { field ->

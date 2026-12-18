@@ -2368,8 +2368,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 core.endGesture()
             }
         }.join()
-        // Said by the block's own name, the engine's; the bar's Undo takes it back.
-        tell(getApplication<Application>().getString(R.string.block_restored, block.name), NoticeAction.Undo { undo() })
+        // The bar's Undo, or the notice's Annuler, takes it back.
+        tell(getApplication<Application>().getString(R.string.block_restored), NoticeAction.Undo { undo() })
     }
 
     /**

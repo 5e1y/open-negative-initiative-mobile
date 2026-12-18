@@ -97,10 +97,10 @@ fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, content: @C
 
 /**
  * A menu's row: a 20 dp `glyph` in `ink2`, its words Body Medium `ink`, `trailing` state in `ink2`, a check in `ink`
- * on the `current` one; the row fill under the finger, a tick as it is taken.
+ * on the `current` one; the row fill under the finger, a tick as it is taken. Disabled, `why` says why in Caption `ink2`.
  */
 @Composable
-fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, enabled: Boolean = true, clicked: () -> Unit) {
+fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val lit by fade(interaction.collectIsPressedAsState().value)
     val haptics = LocalHaptics.current
@@ -119,7 +119,10 @@ fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (glyph != null) Icon(glyph, Modifier.size(MenuStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
-        Label(text, Modifier.weight(1f), tone = if (enabled) Tone.INK else Tone.OFF, emphasis = true)
+        Column(Modifier.weight(1f)) {
+            Label(text, tone = if (enabled) Tone.INK else Tone.OFF, emphasis = true)
+            if (!enabled && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2)
+        }
         if (trailing != null) Label(trailing, tone = Tone.INK2)
         if (current) Icon(Icons.check, Modifier.size(MenuStyle.glyph), DS.Colour.ink)
     }

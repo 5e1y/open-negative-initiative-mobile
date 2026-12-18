@@ -95,7 +95,7 @@
     <string name="switch_off">Désactivé</string>
     <string name="lesson_walk">Glissez pour choisir un\u00A0réglage</string>
     <string name="lesson_walk_said">Glissez vers le haut ou le bas pour choisir un\u00A0réglage</string>
-    <string name="whisper_before">Maintenez la photo pour voir l’avant</string>
+    <string name="whisper_before">Maintenez la photo pour la comparer sans vos retouches</string>
     <string name="whisper_full">Touchez deux fois pour 100\u202F%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Reprendre</string>
@@ -439,7 +439,7 @@
         <item quantity="one">%d modifié</item>
         <item quantity="other">%d modifiés</item>
     </plurals>
-    <string name="block_reset">Rétablir les réglages préparés</string>
+    <string name="block_reset">Revenir aux réglages préparés</string>
     <plurals name="block_moved">
         <item quantity="one">%d réglage modifié</item>
         <item quantity="other">%d réglages modifiés</item>
@@ -454,6 +454,7 @@
     <string name="no">Non</string>
     <string name="orient_roll">Orientation pour tout le rouleau</string>
     <string name="reset_photo">Réinitialiser cette photo</string>
+    <string name="reset_photo_none">Aucune retouche propre à cette photo</string>
     <string name="copy_look">Copier les réglages</string>
     <string name="paste_here">Coller sur cette photo</string>
     <string name="paste_roll">Coller sur tout le rouleau</string>
@@ -474,7 +475,7 @@
     <string name="open_roll_unreadable">Le dossier n’est plus lisible.</string>
     <string name="open_roll_empty">Aucun fichier RAW, TIFF ou JPEG.</string>
     <string name="export_jpeg_instead">JPEG\u202F: %1$s</string>
-    <string name="block_restored">%1$s\u202F: réglages préparés rétablis</string>
+    <string name="block_restored">Réglages préparés remis</string>
     <string name="step_undone">Annulé\u202F: %1$s</string>
     <string name="step_redone">Rétabli\u202F: %1$s</string>
     <string name="base_why_1">Le film nu, sans photo, porte la teinte orangée du support. ONI la mesure pour savoir où commence le noir.</string>

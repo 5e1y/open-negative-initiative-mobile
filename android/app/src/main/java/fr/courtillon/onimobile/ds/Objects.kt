@@ -1,5 +1,9 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.Image
@@ -82,14 +86,20 @@ fun ProgressLine(words: String, fraction: Float?, modifier: Modifier = Modifier,
  * round it names the parameter and holds "Appliquer" at its foot.
  */
 @Composable
-fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: () -> Unit, modifier: Modifier = Modifier) {
+fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: () -> Unit, modifier: Modifier = Modifier, applied: () -> Unit = {}) {
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Button("", icon = Icons.minus, help = stringResource(R.string.entry_less), size = ButtonSize.SMALL, clicked = less)
-        TextField(value, "", Modifier.weight(1f), edited = edited)
+        // Figures only, and the keyboard's Done applies the value as the foot key does.
+        TextField(
+            value, "", Modifier.weight(1f),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onDone = { applied() }),
+            edited = edited,
+        )
         Button("", icon = Icons.plus, help = stringResource(R.string.entry_more), size = ButtonSize.SMALL, clicked = more)
     }
 }
@@ -114,7 +124,7 @@ fun EntrySheet(
         closed = closed,
         pinned = true,
         foot = { Button(stringResource(R.string.entry_apply), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, clicked = applied) },
-    ) { EntryRow(value, edited, less, more) }
+    ) { EntryRow(value, edited, less, more, applied = applied) }
 }
 
 /**
