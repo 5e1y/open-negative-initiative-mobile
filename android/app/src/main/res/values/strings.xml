@@ -123,7 +123,7 @@
     <string name="fold_shown">Expanded</string>
     <string name="fold_hidden">Collapsed</string>
     <string name="share">Share</string>
-    <string name="view">Open image</string>
+    <string name="view">Open photo</string>
     <string name="percent">%1$d%%</string>
     <string name="cannot_lend">No app here can open this file.</string>
     <string name="not_measured">This photo hasn’t been measured yet.</string>

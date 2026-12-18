@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,11 +48,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+
+/** Inside a side sheet: its surface is the pane's, so a sheet or a menu card there draws none of its own. */
+internal val LocalSidePane = staticCompositionLocalOf { false }
 
 /** A bottom sheet docked at the foot, its place's width, under a scrim from `top`, risen in, a pane named `title`; a tap
  *  outside or Back, its swipe followed, says `dismissed`. `whole`, it takes all the height under `top`, replacing what lies there.
- *  A `pane` docks it that wide against the end edge, under the end cutout; the scrim leaves the window rect `clear` gives uncovered. */
+ *  A `pane` is a side sheet that wide, full height against the end edge, slid in from it, its start corners rounded, its fill
+ *  under the bars and the end cutout, its content in the safe area; the scrim leaves the window rect `clear` gives uncovered. */
 @Composable
 fun Overlay(
     shown: Boolean,
@@ -65,7 +73,7 @@ fun Overlay(
     content: @Composable () -> Unit,
 ) {
     val s = DS.SheetStyle
-    val edge = RoundedCornerShape(topStart = s.radius, topEnd = s.radius)
+    val edge = RoundedCornerShape(topStart = s.radius, bottomStart = s.radius)
     val close by rememberUpdatedState(dismissed)
     val veil by band(shown)
     // The back swipe's share, followed on CHROME so a cancelled one settles back rather than jumps.
@@ -92,11 +100,15 @@ fun Overlay(
             },
         )
         Column(Modifier.fillMaxSize()) {
-            Spacer(Modifier.height(top))
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = if (pane != null) Alignment.BottomEnd else Alignment.BottomCenter) {
-                val lift = with(LocalDensity.current) { s.rise.roundToPx() }
-                val placed = (if (whole) Modifier.fillMaxHeight() else Modifier).then(if (pane != null) Modifier.width(pane) else Modifier)
-                Rise(shown, placed, from = lift, to = lift) {
+            // A side sheet stands the window's whole height, whatever lies above it.
+            if (pane == null) Spacer(Modifier.height(top))
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = if (pane != null) Alignment.CenterEnd else Alignment.BottomCenter) {
+                val density = LocalDensity.current
+                // From the end edge: right, or left when the language reads from the right.
+                val away = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+                val lift = with(density) { if (pane != null) away * pane.roundToPx() else s.rise.roundToPx() }
+                val placed = (if (whole || pane != null) Modifier.fillMaxHeight() else Modifier).then(if (pane != null) Modifier.width(pane) else Modifier)
+                Rise(shown, placed, from = lift, to = lift, across = pane != null) {
                     Box(
                         Modifier
                             .graphicsLayer {
@@ -104,8 +116,14 @@ fun Overlay(
                                 val k = 1f - (1f - s.backScale) * swiped
                                 scaleX = k
                                 scaleY = k
-                                translationY = s.rise.toPx() * swiped
-                                transformOrigin = TransformOrigin(0.5f, 1f)
+                                // A side sheet's swipe draws it back toward its edge, a bottom one's toward the foot.
+                                if (pane != null) {
+                                    translationX = away * s.rise.toPx() * swiped
+                                    transformOrigin = TransformOrigin(if (away > 0) 1f else 0f, 0.5f)
+                                } else {
+                                    translationY = s.rise.toPx() * swiped
+                                    transformOrigin = TransformOrigin(0.5f, 1f)
+                                }
                             }
                             .semantics {
                                 paneTitle = title
@@ -118,11 +136,11 @@ fun Overlay(
                         propagateMinConstraints = true,
                     ) {
                         if (pane == null) content() else Box(
-                            // Docked at the end, its fill runs under the cutout to the window's edge, its content clear of it.
+                            // Its fill runs under the bars and the end cutout to the screen's edges, its content clear of them.
                             Modifier.drawBehind { drawOutline(edge.createOutline(size, layoutDirection, this), DS.Colour.surface) }
-                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)),
                             propagateMinConstraints = true,
-                        ) { content() }
+                        ) { CompositionLocalProvider(LocalSidePane provides true) { content() } }
                     }
                 }
             }

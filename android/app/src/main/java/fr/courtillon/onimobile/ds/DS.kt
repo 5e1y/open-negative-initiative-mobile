@@ -976,14 +976,12 @@ object DS {
         const val developMs = Motion.fadeInMs
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A tile still to draw: a frame on bare film, a dark window inside a film-base rebate; it shimmers only while work runs. */
+        /** A tile still to draw: a frame on bare film, a dark window inside a film-base rebate, still, never swept (§5.2). */
         val skeleton = Colour.filmBase
         val skeletonEdge = Colour.hairline
         val skeletonEdgeWidth = Stroke.hairline
         const val rebate = 0.14f
         val window = Colour.ground.copy(alpha = 0.6f)
-        val shimmer = Colour.ink.copy(alpha = 0.06f)
-        const val shimmerMs = 1400
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
         val pickTile = 104.dp
         val pickHeight = pickTile * 2 / 3

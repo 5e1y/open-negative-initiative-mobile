@@ -122,7 +122,7 @@
     <string name="fold_shown">Déplié</string>
     <string name="fold_hidden">Replié</string>
     <string name="share">Partager</string>
-    <string name="view">Ouvrir l’image</string>
+    <string name="view">Ouvrir la photo</string>
     <string name="percent">%1$d\u202F%%</string>
     <string name="cannot_lend">Aucune app ne sait ouvrir ce fichier ici.</string>
     <string name="not_measured">Cette photo n’a pas encore été mesurée.</string>

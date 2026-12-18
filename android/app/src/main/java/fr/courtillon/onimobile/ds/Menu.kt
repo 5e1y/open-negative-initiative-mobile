@@ -86,8 +86,8 @@ fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, content: @C
         Column(
             modifier
                 .then(if (docked) Modifier.fillMaxWidth() else Modifier.widthIn(MenuStyle.narrowest, MenuStyle.widest).width(IntrinsicSize.Max))
-                .veil(r, docked = docked)
-                .clip(shape)
+                // In a side sheet the pane is its ground.
+                .then(if (docked && LocalSidePane.current) Modifier else Modifier.veil(r, docked = docked).clip(shape))
                 .then(if (docked) Modifier.safeBottom() else Modifier)
                 .padding(vertical = DS.Rhythm.rowInset),
             content = content,
@@ -122,7 +122,7 @@ fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, 
         // The trailing state under the words, never beside them: a long section name cannot squeeze them.
         Column(Modifier.weight(1f)) {
             Label(text, tone = if (enabled) Tone.INK else Tone.OFF, emphasis = true, lines = 2)
-            if (trailing != null) Label(trailing, role = TextRole.CAPTION, tone = Tone.INK2)
+            if (trailing != null) Label(trailing, role = TextRole.CAPTION, tone = Tone.INK2, lines = 2)
             if (!enabled && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2)
         }
         if (current) Icon(Icons.check, Modifier.size(MenuStyle.glyph), DS.Colour.ink)

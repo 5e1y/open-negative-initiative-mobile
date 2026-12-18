@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -298,7 +299,8 @@ private fun Frame(
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
-    val surface = when (kind) {
+    // In a side sheet the pane is the one surface: the sheet fills its height and draws no ground of its own.
+    val surface = if (LocalSidePane.current) Modifier.fillMaxHeight() else when (kind) {
         SheetKind.RESTING -> Modifier.veil(radius).clip(RoundedCornerShape(radius))
         SheetKind.FLOATING -> Modifier.veil(radius)
         SheetKind.SIDE -> Modifier.veil(radius, docked = true)

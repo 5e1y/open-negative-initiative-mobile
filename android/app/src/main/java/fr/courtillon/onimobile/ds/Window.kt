@@ -23,13 +23,11 @@ enum class WindowClass {
 /** Whether a screen lays its panes side by side: on its side, or wide enough to be a tablet whatever the way it is held. */
 fun sideBySide(width: Dp, height: Dp) = width > height || WindowClass.of(width) == WindowClass.EXPANDED
 
-/** The editor's side pane on its side, the stage's end to the window's when the photo is unknown: 320 on a phone, 400 from a
- *  medium short side. Knowing the `photo`'s width, `room` runs from its end: 280 to 400, covering at most its last 8 %. */
+/** The editor's side pane: the photo unknown, the stage's end to the window's, 320 on a phone, 400 from a medium short side;
+ *  the `photo` known, the `room` from its end, 400 at most and never over it, even under 280 (owner, 2026-12-18). */
 fun sidePaneOf(width: Dp, height: Dp, room: Dp = width, photo: Dp? = null): Dp {
     if (photo == null) return min(room, if (min(width, height) >= WindowClass.medium) DS.EditorStyle.sidePaneWide else DS.EditorStyle.sidePane)
-    return min(min(room.coerceIn(paneLeast, paneMost), room + photo * PHOTO_COVERED), width)
+    return min(min(room, paneMost), width)
 }
 
-private val paneLeast = 280.dp
 private val paneMost = 400.dp
-private const val PHOTO_COVERED = 0.08f

@@ -657,19 +657,24 @@ fun trace(whole: Boolean): State<Float> {
 
 /**
  * `content` floating in while `shown`: on FADE_IN, risen `from` pixels (negative from above) on CHROME; gone on
- * FADE_OUT, sunk `to` pixels on CHROME. Opacity alone when animations are off.
+ * FADE_OUT, sunk `to` pixels on CHROME. `across`, it slides solid along x instead, in and out on CHROME alone.
+ * Opacity alone when animations are off.
  */
 @Composable
-fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, content: @Composable () -> Unit) {
+fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, across: Boolean = false, content: @Composable () -> Unit) {
     val reduced = LocalMotion.current.reduced
+    val slides = across && !reduced
     val alpha = remember { Animatable(if (shown) 1f else 0f) }
     val shift = remember { Animatable(0f) }
     LaunchedEffect(shown) {
         coroutineScope {
             if (shown) {
                 if (alpha.value == 0f && !reduced) shift.snapTo(from.toFloat())
-                launch { alpha.fadeTo(1f, FADE_IN, reduced) }
+                if (slides) alpha.snapTo(1f) else launch { alpha.fadeTo(1f, FADE_IN, reduced) }
                 launch { shift.animateTo(0f, CHROME.spec(FLOAT)) }
+            } else if (slides) {
+                shift.animateTo(to.toFloat(), CHROME.spec(FLOAT))
+                alpha.snapTo(0f)
             } else {
                 launch { alpha.fadeTo(0f, FADE_OUT, reduced) }
                 if (!reduced) launch { shift.animateTo(to.toFloat(), CHROME.spec(FLOAT)) }
@@ -681,7 +686,7 @@ fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, 
     Box(
         modifier.graphicsLayer {
             this.alpha = alpha.value
-            translationY = shift.value
+            if (across) translationX = shift.value else translationY = shift.value
         },
         propagateMinConstraints = true,
     ) { content() }
