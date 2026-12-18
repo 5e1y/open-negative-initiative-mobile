@@ -17,7 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import fr.courtillon.onimobile.R
@@ -44,11 +44,11 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
         delay(DS.Motion.waitMs)
         late = true
     }
-    val shown by fade(late)
+    val shown = fade(late)
     val name = m.roll?.name.orEmpty()
     val count = m.roll?.photos?.size ?: 0
     val s = DS.HomeStyle
-    BoxWithConstraints(Modifier.fillMaxSize().alpha(shown).padding(horizontal = gutter()), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.padding(horizontal = gutter()), contentAlignment = Alignment.Center) {
         val side = if (maxHeight < s.shortBelow) s.emptyObjectShort else s.emptyObject
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(side).clearAndSetSemantics {}) { RollObject(name, count, null, labelled = false) }

@@ -31,6 +31,8 @@ object BarKeyStyle {
     /** A refused tap, a bar key's or the readout's: where it stands at each even step of `shakeMs`, in dp. */
     val shake = listOf(0f, -6f, 6f, -4f, 4f, 0f)
     const val shakeMs = 320
+    /** The glyph's opacity at the depth of a refusal's dip, when motion is reduced. */
+    const val refusedDip = 0.35f
 }
 
 /** A held key's caption: when it shows, how long it stays past the lift, the chip and where it lies. */

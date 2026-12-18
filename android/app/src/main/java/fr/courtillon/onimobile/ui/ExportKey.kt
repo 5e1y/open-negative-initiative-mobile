@@ -94,7 +94,7 @@ internal fun elapsed(began: Long): Int {
     LaunchedEffect(began) {
         while (true) {
             now = SystemClock.elapsedRealtime()
-            delay(500)
+            delay(DS.Motion.tickMs)
         }
     }
     return ((now - began) / 1000).toInt().coerceAtLeast(0)

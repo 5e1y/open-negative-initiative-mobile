@@ -22,7 +22,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,7 +61,7 @@ fun BlockHead(
 ) {
     val haptics = LocalHaptics.current
     val st = DS.PanelStyle
-    val turn by animateChrome(if (open) 180f else 0f)
+    val turn = animateChrome(if (open) 180f else 0f)
     val state = stringResource(if (open) R.string.block_open else R.string.block_folded)
     val interaction = remember { MutableInteractionSource() }
     val lit by fade(open || interaction.collectIsPressedAsState().value)
@@ -94,7 +94,7 @@ fun BlockHead(
             style = textStyle(TextRole.CAPTION, Tone.INK2),
             maxLines = 1,
         )
-        Icon(Icons.chevronRight, Modifier.size(st.chevron).rotate(90f + turn), DS.Colour.ink2)
+        Icon(Icons.chevronRight, Modifier.size(st.chevron).graphicsLayer { rotationZ = 90f + turn.value }, DS.Colour.ink2)
     }
 }
 

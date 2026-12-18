@@ -267,6 +267,8 @@ object DS {
         /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
         const val waitMs = 300L
         const val waitHeldMs = 400L
+        /** How often a running count of seconds looks at the clock: twice a second, so no second is skipped. */
+        const val tickMs = 500L
         /** The longest a cold launch holds its first frame for the restored photo. */
         const val coldHoldMs = 350L
         /** A key's wait held at least this long once shown; an open's wait offers a Stop, then says what it reads. */
@@ -1235,13 +1237,13 @@ object DS {
      */
     object FinaleStyle {
         /** How long the positives are waited for before the finale plays without them. */
-        const val waitMs = 1500L
-        const val fadeMs = 300f
+        const val waitMs = 600L
+        const val fadeMs = 250f
         /** The positives' one crossfade over the negatives. */
-        const val crossMs = 300f
+        const val crossMs = 250f
         /** The editor opens this long after the start; sooner with animations off. */
-        const val totalMs = 1200f
-        const val reducedOpenMs = 600f
+        const val totalMs = 750f
+        const val reducedOpenMs = 500f
         /** A finale reached while away: the stop key giving way to the open key. */
         const val heldMs = 200f
     }

@@ -102,6 +102,7 @@ import fr.courtillon.onimobile.roll.headFacts
 import fr.courtillon.onimobile.roll.readyText
 import kotlin.math.max
 import kotlin.math.roundToInt
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -149,6 +150,12 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             clock.animateTo(end, tween(end.roundToInt(), easing = LinearEasing))
         }
         if (!finale.held) m.handOver()
+    }
+    // A tap once ready skips the rest: the clock laid at its end, the roll handed over at once.
+    val scope = rememberCoroutineScope()
+    val skipToEnd = {
+        scope.launch { clock.snapTo(Timeline.openAt(reduced)) }
+        m.handOver()
     }
     // A Prepare runs for minutes and a stop discards it: Stop asks first. Back leaves ONI with the Prepare running on,
     // its notification the way back; once ready, both open the roll.
@@ -233,12 +240,12 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
                         }
                     }
                 },
-            ) { if (m.finale != null) m.handOver() else stopping = true }
+            ) { if (m.finale != null) skipToEnd() else stopping = true }
         }
     }
     val finish = Finish(finale, t)
     // Once ready, a tap anywhere opens the roll at once.
-    val skip = if (finale != null) Modifier.pointerInput(finale) { detectTapGestures { m.handOver() } } else Modifier
+    val skip = if (finale != null) Modifier.pointerInput(finale) { detectTapGestures { skipToEnd() } } else Modifier
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical().then(skip)) {
         // On its side the frame holds the left pane where Prepare left it, the rest a column whose words scroll over Stop.
         if (maxWidth > maxHeight) TwoPane(
