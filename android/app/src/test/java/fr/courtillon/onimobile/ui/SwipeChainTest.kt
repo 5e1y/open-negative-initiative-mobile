@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ui
 
 import fr.courtillon.onimobile.roll.Asks
+import fr.courtillon.onimobile.roll.Develop
+import fr.courtillon.onimobile.roll.DevelopPhase
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -38,23 +40,46 @@ class SwipeChainTest {
     }
 
     @Test
+    fun thePreviewReadsOfAPhotoPassedNeverQueueAheadOfThePhotoRestedOn() {
+        val asks = Asks()
+        val reading = Executors.newSingleThreadExecutor()
+        val read = Collections.synchronizedList(mutableListOf<String>())
+        val busy = CountDownLatch(1)
+        val free = CountDownLatch(1)
+        // A neighbour's preview is being read when the hand passes 2 and rests on 3: 2's place and picture never start.
+        reading.submit { busy.countDown(); free.await() }
+        assertTrue(busy.await(5, TimeUnit.SECONDS))
+        val second = asks.ask()
+        listOf("placed", "preview").forEach { what -> reading.submit { asks.whileCurrent(second) { read += "$what 2" } } }
+        val third = asks.ask()
+        val last = listOf("placed", "preview").map { what -> reading.submit { asks.whileCurrent(third) { read += "$what 3" } } }
+        free.countDown()
+        last.forEach { it.get(5, TimeUnit.SECONDS) }
+        assertEquals(listOf("placed 3", "preview 3"), read.toList())
+        reading.shutdown()
+    }
+
+    @Test
     fun theNeighbourHoldsTheStageWhileItsOwnAskIsPending() {
         // Swiped back from 5 to 4 while 5 still opened: photo 4 is still the one open, but its ask is not landed.
-        assertFalse(handedOver(covered = false, asked = 4, waiting = 4, open = 4, pictured = true, next = 4))
+        assertFalse(handedOver(develop = Develop(), asked = 4, waiting = 4, open = 4, pictured = true, next = 4))
         // Swiped on to 6 while 5 opened: 5's open landing says nothing of 6.
-        assertFalse(handedOver(covered = false, asked = 6, waiting = 6, open = 5, pictured = true, next = 6))
+        assertFalse(handedOver(develop = Develop(), asked = 6, waiting = 6, open = 5, pictured = true, next = 6))
         // Landed, its first frame awaited: still held; the frame in, let go.
-        assertFalse(handedOver(covered = false, asked = null, waiting = 6, open = 6, pictured = true, next = 6))
-        assertTrue(handedOver(covered = false, asked = null, waiting = null, open = 6, pictured = true, next = 6))
+        assertFalse(handedOver(develop = Develop(), asked = null, waiting = 6, open = 6, pictured = true, next = 6))
+        assertTrue(handedOver(develop = Develop(), asked = null, waiting = null, open = 6, pictured = true, next = 6))
         // Its own stand-in covers the stage: let go at once.
-        assertTrue(handedOver(covered = true, asked = 6, waiting = 6, open = 5, pictured = true, next = 6))
+        assertTrue(handedOver(develop = Develop(DevelopPhase.PREVIEW, 6), asked = 6, waiting = 6, open = 5, pictured = true, next = 6))
+        // The bare plate, or the photo left's preview, is no stand-in of its own: the neighbour keeps the stage.
+        assertFalse(handedOver(develop = Develop(DevelopPhase.PLATE, 6), asked = 6, waiting = 6, open = 5, pictured = true, next = 6))
+        assertFalse(handedOver(develop = Develop(DevelopPhase.PREVIEW, 5), asked = 6, waiting = 6, open = 5, pictured = true, next = 6))
     }
 
     @Test
     fun anAskEndedWithoutItsPhotoLetsTheStageGo() {
         // Refused or unmeasured: nothing asked, nothing awaited, the photo open another.
-        assertTrue(handedOver(covered = false, asked = null, waiting = null, open = 5, pictured = true, next = 6))
+        assertTrue(handedOver(develop = Develop(), asked = null, waiting = null, open = 5, pictured = true, next = 6))
         // Overtaken by a newer ask from elsewhere.
-        assertTrue(handedOver(covered = false, asked = 9, waiting = 9, open = 5, pictured = true, next = 6))
+        assertTrue(handedOver(develop = Develop(), asked = 9, waiting = 9, open = 5, pictured = true, next = 6))
     }
 }

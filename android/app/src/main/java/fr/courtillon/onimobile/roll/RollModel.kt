@@ -320,6 +320,9 @@ data class Opening(val path: String, val from: From, val since: Long)
 
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
 
+/** A photo the engine opened, with its panel and rest read in the same call. */
+private class OpenedPhoto(val photo: Photo, val panel: Result<List<Block>>, val rested: Result<Boolean>)
+
 /**
  * A roll just prepared, played before the editor opens on `first`: `frames` the strip's frames in view turning positive
  * (`cascade`, else one crossfade), `partial` a run ended early, `held` reached while away and waiting on a key.
@@ -353,6 +356,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val strip = engineThread("oni-strip", batch = true)
     /** The previews' own thread: a photo's own picture is read while its open runs on `work`. */
     private val reading = engineThread("oni-preview")
+    /** The frames' shown sizes are read here: their scan waits on the engine's lock, which no preview or open waits behind. */
+    private val sizing = engineThread("oni-size")
     /** The strip's scrub reads previews on its own thread, never queued behind an open's. */
     private val scrubReading = engineThread("oni-scrub")
     /** The estimates' own thread: weighing an export renders a sample, which no edit waits behind. */
@@ -2316,7 +2321,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             scrubbed.remove(left)
         }
         landedOn = null
-        readPreview(index)
+        readPreview(index, ask)
         // Its neighbours read now, the hand free to chain on; the photo left waits for this open to write its sidecar.
         ahead(index, ask, but = left)
         blend = 0f
@@ -2324,8 +2329,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         zoom = null
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
-        // An open still queued when another photo is asked never reaches the engine: only the latest ask opens.
-        val p = attempt { core -> asks.whileCurrent(ask) { core.openPhoto(index.toUInt()) } }.getOrElse { e ->
+        // An open still queued when another photo is asked never reaches the engine: only the latest ask opens. Its panel
+        // is read in the same call, so what lands is written at once, with no later wait for a newer ask to overtake.
+        val o = attempt { core ->
+            asks.whileCurrent(ask) { core.openPhoto(index.toUInt()).let { OpenedPhoto(it, runCatching { core.panel() }, runCatching { core.rested() }) } }
+        }.getOrElse { e ->
             if (t == ticket && asks.current(ask)) refusedPhoto(index, reasonOf(e), again)
             null
         }
@@ -2333,7 +2341,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A superseded open lands nothing, refusal or photo: the photo asked since owns the stage and its open follows.
         if (!asks.current(ask)) return
         askedPhoto = null
-        if (p == null) {
+        if (o == null) {
             waiting = null
             // The last roll's photo is not this roll's to edit.
             if (anew) photo = null
@@ -2344,24 +2352,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             return
         }
         refusals.remove(index)
-        photo = p
-        // Read from the file's header, never decoded; a file unread leaves the pictures' own size to stand for it.
+        photo = o.photo
         live = true
         parked?.let { (surface, width, height) -> attach(surface, width, height) }
-        // Off the open's thread: the next photo's open never queues behind the roll's headers.
-        fullSize = attempt(reading) { it.frameSizes().getOrNull(index) }.getOrNull()
-        if (t != ticket) return
+        fullSize = null
+        readSize(index, ask)
         keepSetting("photo:$folder", index)
         unweigh()
         laid = Laid(index, engine?.displayed())
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
-        val panel = call(OTHER) { it.panel() } ?: listOf()
-        val rest = call(OTHER) { it.rested() } ?: rested
-        // Another roll opened meanwhile: this panel is no longer the one shown.
-        if (t != ticket) return
-        blocks = panel
-        rested = rest
+        blocks = o.panel.getOrElse { raise(Trouble(OTHER, reasonOf(it), fault = true)); listOf() }
+        rested = o.rested.getOrElse { raise(Trouble(OTHER, reasonOf(it), fault = true)); rested }
         picture = null
         // A picture left with its photo, kept as a cover, is never filled again.
         buffers.clear()
@@ -2376,7 +2378,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * Photo `index`'s place and preview read beside its open, on `reading`: where the engine will lay it, then its own
      * picture, so the preview lands where its first frame will; what lands for an open since abandoned is dropped.
      */
-    private fun readPreview(index: Int) {
+    private fun readPreview(index: Int, ask: Int) {
         if (previewed != generation) {
             previews.clear()
             previewed = generation
@@ -2385,23 +2387,38 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (previews[index] == null && scrubGen == generation) scrubbed[index]?.let { previews[index] = it }
         val g = generation
         viewModelScope.launch {
-            val at = attempt(reading) { it.placed(index.toUInt()) }.getOrNull()
+            // Reads for a photo the hand has already left never start, so the latest ask's come next on `reading`.
+            val at = attempt(reading) { core -> asks.whileCurrent(ask) { core.placed(index.toUInt()) } }.getOrNull()
             if (g == generation && laid == null && waiting == index) laid = Laid(index, at)
             if (previews[index] != null) return@launch
-            attempt(reading) { it.photoPreview(index.toUInt(), previewSide().toUInt()) }.getOrNull()?.image()?.let { if (g == generation) previews[index] = it }
+            attempt(reading) { core -> asks.whileCurrent(ask) { core.photoPreview(index.toUInt(), previewSide().toUInt()) } }.getOrNull()?.image()?.let { if (g == generation) previews[index] = it }
+        }
+    }
+
+    /**
+     * Photo `index`'s shown size, read from the file's header, never decoded, off the open's and the previews' threads and
+     * written only while its ask is the latest; unread, the pictures' own size stands for it.
+     */
+    private fun readSize(index: Int, ask: Int) {
+        val t = ticket
+        viewModelScope.launch {
+            val size = attempt(sizing) { core -> asks.whileCurrent(ask) { core.frameSizes().getOrNull(index) } }.getOrNull()
+            if (t == ticket && asks.current(ask)) fullSize = size
         }
     }
 
     /** Photo `index`'s neighbours read ahead while its ask is the latest, the next first, `but` not yet; the rest let go. */
     private fun ahead(index: Int, ask: Int, but: Int? = null) {
         val near = listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat }
+        // Only the latest ask lets previews go: a stale one would drop the stand-in of the photo the hand rests on.
+        if (!asks.current(ask)) return
         previews.keys.filter { it != index && it !in near }.forEach { previews.remove(it) }
         val g = generation
         viewModelScope.launch {
             for (i in near) {
                 if (!asks.current(ask) || g != generation) return@launch
                 if (i == but || previews[i] != null) continue
-                attempt(reading) { it.photoPreview(i.toUInt(), previewSide().toUInt()) }.getOrNull()?.image()?.let { if (g == generation) previews[i] = it }
+                attempt(reading) { core -> asks.whileCurrent(ask) { core.photoPreview(i.toUInt(), previewSide().toUInt()) } }.getOrNull()?.image()?.let { if (g == generation) previews[i] = it }
             }
         }
     }

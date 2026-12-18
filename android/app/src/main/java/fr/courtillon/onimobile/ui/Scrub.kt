@@ -40,6 +40,8 @@ import fr.courtillon.onimobile.ds.letGo
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.ds.unless
+import fr.courtillon.onimobile.roll.Develop
+import fr.courtillon.onimobile.roll.DevelopPhase
 import fr.courtillon.onimobile.roll.RollModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -57,11 +59,12 @@ internal fun atFit(fitted: Boolean?, magnified: Double?): Boolean =
 internal fun pages(dx: Float, dy: Float): Boolean = abs(dx) >= abs(dy) * DS.EditorStyle.pageLean
 
 /**
- * Whether the neighbour a swipe opened (`next`) gives the stage up: its stand-in covers it, or its ask is over (landed,
- * refused, unmeasured or overtaken) and no first frame of it is awaited, its picture in if it is the photo open.
+ * Whether the neighbour a swipe opened (`next`) gives the stage up: its own preview covers it (the bare plate never
+ * does), or its ask is over (landed, refused, unmeasured or overtaken) and no first frame of it is awaited, its picture
+ * in if it is the photo open.
  */
-internal fun handedOver(covered: Boolean, asked: Int?, waiting: Int?, open: Int?, pictured: Boolean, next: Int): Boolean =
-    covered || (asked != next && waiting != next && (open != next || pictured))
+internal fun handedOver(develop: Develop, asked: Int?, waiting: Int?, open: Int?, pictured: Boolean, next: Int): Boolean =
+    (develop.photo == next && develop.phase == DevelopPhase.PREVIEW) || (asked != next && waiting != next && (open != next || pictured))
 
 /** Whether a photo moved `offset` along of `room`, let go at `speed`, goes to its neighbour (`exists`) or springs back. */
 internal fun commits(offset: Float, speed: Float, room: Float, fling: Float, exists: Boolean): Boolean {
@@ -203,7 +206,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
             m.open(next)
             try {
                 // The neighbour holds the stage till this ask's own stand-in or frame is laid, or the ask has ended.
-                snapshotFlow { handedOver(m.develop.photo == next && m.develop.phase.covers, m.askedPhoto, m.waiting, m.photo?.index?.toInt(), m.pictured(), next) }.first { it }
+                snapshotFlow { handedOver(m.develop, m.askedPhoto, m.waiting, m.photo?.index?.toInt(), m.pictured(), next) }.first { it }
             } finally {
                 opened = null
             }

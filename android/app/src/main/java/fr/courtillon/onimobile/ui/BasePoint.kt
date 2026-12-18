@@ -30,6 +30,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun BasePoint(m: RollModel, image: () -> Rect?) {
     val at = m.basePoint ?: return
+    // The point is the open photo's: while a photo is asked, or another's frame awaited, the stage is that one's.
+    if (m.askedPhoto != null || m.waiting.let { it != null && it != m.photo?.index?.toInt() }) return
     val model by rememberUpdatedState(m)
     val place by rememberUpdatedState(image() ?: m.displayed?.photo?.rect())
     val rect = place ?: return
