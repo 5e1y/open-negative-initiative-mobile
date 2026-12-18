@@ -107,6 +107,7 @@ import fr.courtillon.onimobile.ds.Band
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dock
 import fr.courtillon.onimobile.ds.Icons
@@ -215,7 +216,7 @@ fun HomeScreen(
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Column(
                 Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare)
-                    .padding(start = side, end = DS.Rhythm.gutter, top = top, bottom = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar)),
+                    .padding(start = side, end = DS.HomeStyle.sideEnd, top = top, bottom = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar)),
                 verticalArrangement = Arrangement.Center,
             ) {
                 Masthead(compact = false, narrow = false, Modifier.alpha(dim), wide = true)
@@ -542,7 +543,7 @@ private fun Rolls(
         modifier,
         state = state,
         contentPadding = padding,
-        horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.columnGap),
+        horizontalArrangement = Arranged.columns,
     ) {
         head()
         if (rolls.isEmpty()) {
@@ -650,7 +651,7 @@ private fun Pinned(grid: LazyGridState, top: Dp) {
 /** The section's title over the other rolls, their count on its baseline. */
 @Composable
 private fun Heading(count: Int, modifier: Modifier = Modifier) {
-    Row(modifier.padding(top = DS.HomeStyle.sectionAbove, bottom = DS.HomeStyle.sectionBelow), horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.countGap)) {
+    Row(modifier.padding(top = DS.HomeStyle.sectionAbove, bottom = DS.HomeStyle.sectionBelow), horizontalArrangement = Arranged.count) {
         BasicText(
             stringResource(R.string.rolls),
             Modifier.alignByBaseline(),
@@ -739,7 +740,7 @@ private fun Hero(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
         ) {
             // The track runs over the shade, in the film's lower rail, clear of the words.
             Print(tiles.take(1), DS.HomeStyle.heroRadius, PrintLayout.SINGLE, scrim = true, modifier = Modifier.fillMaxSize().track(shown), footFree = shown)
-            Column(Modifier.align(Alignment.BottomStart).padding(DS.HomeStyle.heroPad), verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.heroLines)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(DS.HomeStyle.heroPad), verticalArrangement = Arranged.heroLines) {
                 Label(eyebrow, role = TextRole.CAPTION, tone = Tone.SECONDARY, weight = FontWeight.Medium, tracking = DS.HomeStyle.track)
                 BasicText(
                     name,

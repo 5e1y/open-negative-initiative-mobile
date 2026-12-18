@@ -785,7 +785,7 @@ object DS {
         val lit = Color(0x12FFFFFF)
         val shade = Color(0x38000000)
         /** A contact print's tiles: their inner corners and the ground showing between them. */
-        val tileRadius = Radius.track
+        val tileRadius = Corner.tile
         val gap = Space.xs
         /** The contact print's photo left open, its share of the width. */
         const val lead = 2f / 3f
