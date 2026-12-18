@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -66,6 +67,11 @@ import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.Tag
+import fr.courtillon.onimobile.ds.peekable
+import fr.courtillon.onimobile.ds.struck
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -221,8 +227,8 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     fun current(list: List<Dial>): Int =
         list.indexOfFirst { it.id == m.dial }.takeIf { it >= 0 } ?: max(0, list.indexOfFirst { !it.idle })
 
-    /** A finger on the photo edits nothing while the base is picked or the photo before its edits is held. */
-    fun free(): Boolean = !m.picking && !m.comparing && m.blocks.isNotEmpty()
+    /** A finger on the photo edits nothing while the base is picked or the photo before its edits, or one's, is held. */
+    fun free(): Boolean = !m.picking && !m.comparing && m.peeking == null && m.blocks.isNotEmpty()
 
     /**
      * The column moved from row `was` to `now`: a row's detent, a chapter where it enters another block, an edge where
@@ -637,17 +643,44 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
     }
     val all = hand.all()
     val d = all.getOrNull(hand.current(all))
-    AnimatedVisibility(hand.shown && !hand.listing && d != null, modifier, enter = fadeIn(), exit = fadeOut()) {
+    val readout = hand.shown && !hand.listing && d != null
+    AnimatedVisibility(readout, modifier, enter = fadeIn(), exit = fadeOut()) {
         if (d == null) return@AnimatedVisibility
-        Box(
-            Modifier
-                .widthIn(max = DS.DialStyle.readoutWidth)
-                .fillMaxWidth()
-                .padding(DS.Space.s)
-                .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Radius.card))
-                .padding(horizontal = DS.SectionStyle.inset, vertical = DS.Space.s),
-        ) { Turned(hand, m, d) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Its gap to the capsule counted from the capsule's ground, inside the readout's own margin.
+            PeekTag(m, d.control.id(), Modifier.offset(y = DS.Space.s - DS.DialStyle.peekGap))
+            Box(
+                Modifier
+                    .widthIn(max = DS.DialStyle.readoutWidth)
+                    .fillMaxWidth()
+                    .padding(DS.Space.s)
+                    .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Radius.card))
+                    .padding(horizontal = DS.SectionStyle.inset, vertical = DS.Space.s),
+            ) { Turned(hand, m, d) }
+        }
     }
+    // Held in the panel's sheet, the readout away: the tag alone at the photo's foot.
+    if (!readout) PeekTag(m, null, modifier.padding(DS.Space.s))
+}
+
+/**
+ * What a hold on a control shows, over the photo: Without this setting while the photo is shown without it, Already at
+ * rest awhile when it stood there; for control `id` alone, or any when null.
+ */
+@Composable
+internal fun PeekTag(m: RollModel, id: String?, modifier: Modifier) {
+    val peeking = m.peeking?.takeIf { id == null || it == id }
+    val rested = m.atRest?.takeIf { id == null || it == id }
+    // The last words kept while the tag fades, so it never goes blank on its way out.
+    var words by remember { mutableStateOf<Int?>(null) }
+    val now = if (peeking != null) R.string.without_setting else if (rested != null) R.string.already_rest else null
+    if (now != null) words = now
+    AnimatedVisibility(
+        now != null,
+        modifier,
+        enter = fadeIn(tween(DS.Motion.peekOutMs)),
+        exit = fadeOut(tween(DS.Motion.peekOutMs)),
+    ) { words?.let { Tag(stringResource(it)) } }
 }
 
 @Composable
@@ -659,6 +692,12 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
         hand.shown = true
         if (!on) hand.lifted++
     }
+    // Held still on its first line: the photo without this control until the finger lifts.
+    val peek = { on: Boolean ->
+        held(on)
+        m.peek(if (on) c.id() else null)
+    }
+    val peeked = m.peeking == c.id()
     when {
         d.keyed || c is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             Label(d.control.label(), tone = Tone.SECONDARY)
@@ -692,9 +731,11 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
             rest = c.rest,
             notches = c.notches,
             turned = hand.turning,
+            peek = peek,
+            peeked = peeked,
         )
         c is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(c.label, tone = Tone.SECONDARY)
+            Label(c.label, Modifier.fillMaxWidth().peekable(peek = peek), tone = Tone.SECONDARY)
             val at = if ((hand.turning || hand.pending == d.id) && hand.aimed >= 0) hand.aimed else c.options.indexOfFirst { it.key == c.chosen }
             // The options either side, a tap taking one: the list goes on under the finger as it goes on here.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
@@ -704,11 +745,21 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
                     } ?: Box(mod)
                 }
                 side(at - 1, Modifier.weight(1f))
-                Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.SECTION, centred = true)
+                val without by animateFloatAsState(if (peeked) 1f else 0f, tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs), label = "without")
+                Label(
+                    c.options.getOrNull(at)?.name ?: "—",
+                    Modifier.struck { without },
+                    role = TextRole.SECTION,
+                    tone = if (peeked) Tone.TERTIARY else Tone.PRIMARY,
+                    centred = true,
+                )
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { side(at + 1, Modifier) }
             }
         }
-        c is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { held(false); m.switch(c.id, it) }
+        c is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle, peek = peek, peeked = peeked) {
+            held(false)
+            m.switch(c.id, it)
+        }
     }
 }
 

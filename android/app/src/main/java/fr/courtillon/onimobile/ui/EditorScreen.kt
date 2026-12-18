@@ -141,6 +141,8 @@ import fr.courtillon.onimobile.roll.Plan
 import fr.courtillon.onimobile.ds.Work
 import fr.courtillon.onimobile.ds.workMark
 import fr.courtillon.onimobile.ds.TextKey
+import fr.courtillon.onimobile.ds.peekable
+import fr.courtillon.onimobile.ds.struck
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
@@ -558,9 +560,10 @@ private fun Pictures(m: RollModel, hand: Hand, compare: Compare, framing: Framin
                 .then(framed),
             contentScale = ContentScale.Fit,
         )
-        // Before over the photo in the same framing: whole while held, left of a split's seam once it opens.
+        // Before over the photo in the same framing: whole while held, left of a split's seam once it opens; one
+        // control's Before as a hold on it lays it.
         val over = m.before
-        if (m.comparing && over != null) {
+        if ((m.comparing || m.peeking != null) && over != null) {
             Image(over, null, Modifier.fillMaxSize().then(framed).drawWithContent { before(model, framing) }, contentScale = ContentScale.Fit)
         }
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model, framing) })
@@ -782,6 +785,9 @@ private fun Panel(m: RollModel, modifier: Modifier) {
 
 @Composable
 private fun ControlRow(m: RollModel, c: Control) {
+    // Held still on its first line, the photo above the sheet shows without this control until the finger lifts.
+    val peek = { on: Boolean -> m.peek(if (on) c.id() else null) }
+    val peeked = m.peeking == c.id()
     when (c) {
         is Control.Slider -> {
             Slider(
@@ -805,14 +811,22 @@ private fun ControlRow(m: RollModel, c: Control) {
                 enabled = !c.idle,
                 rest = c.rest,
                 notches = c.notches,
+                peek = peek,
+                peeked = peeked,
             )
             if (c.keys.isNotEmpty()) Keys(m, c.keys)
         }
         is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(c.label, tone = Tone.SECONDARY)
-            Choices(c.options.map { it.key to it.name }, c.chosen) { m.choose(c.id, it) }
+            val without by animateFloatAsState(if (peeked) 1f else 0f, tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs), label = "without")
+            Box(Modifier.fillMaxWidth().peekable(peek = peek)) {
+                Label(c.label, Modifier.struck { without }, tone = if (peeked) Tone.TERTIARY else Tone.SECONDARY)
+            }
+            // The option chosen dimmed while the photo shows without it.
+            Box(Modifier.alpha(1f - (1f - DS.State.disabled) * without)) {
+                Choices(c.options.map { it.key to it.name }, c.chosen) { m.choose(c.id, it) }
+            }
         }
-        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { m.switch(c.id, it) }
+        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle, peek = peek, peeked = peeked) { m.switch(c.id, it) }
         is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             Label(c.label, tone = Tone.SECONDARY)
             Keys(m, c.keys)

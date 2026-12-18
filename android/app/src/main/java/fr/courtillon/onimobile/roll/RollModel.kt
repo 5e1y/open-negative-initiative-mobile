@@ -36,6 +36,10 @@ import java.util.concurrent.Executors
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -261,6 +265,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** A split Compare's seam, its x in the surface's pixels, and how far right of it the photo has come back, 0 to 1. */
     var splitAt by mutableStateOf<Float?>(null)
     var splitAfter by mutableFloatStateOf(0f)
+    /** The control whose Before a held finger shows (the photo without it), and the one a hold found already at rest. */
+    var peeking by mutableStateOf<String?>(null)
+    var atRest by mutableStateOf<String?>(null)
+    private var peeked: Job? = null
+    private var peeks = 0
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     var zoomTold by mutableStateOf(0)
@@ -876,6 +885,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         comparing = false
         blend = 0f
         splitAt = null
+        peeking = null
         zoom = null
         val p = call { it.openPhoto(index.toUInt()) } ?: return false
         photo = p
@@ -951,9 +961,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
 
-    fun undo() = edited { it.undo() }
+    // Undone or redone, never under a held Before of one control: the step would land under the photo without it.
+    fun undo() { if (peeking == null) edited { it.undo() } }
 
-    fun redo() = edited { it.redo() }
+    fun redo() { if (peeking == null) edited { it.redo() } }
 
     fun reset() = edited { it.reset() }
 
@@ -980,6 +991,51 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun fade(t: Float) {
         blend = t
         if (!pictures) engine?.compare(t.toDouble())
+    }
+
+    /**
+     * The photo without control `id` while a finger holds it, crossfading in as Before does; null brings the edit back.
+     * Nothing is written and no step is made; a control already at rest says so awhile instead.
+     */
+    fun peek(id: String?) {
+        val mine = ++peeks
+        peeked?.cancel()
+        // Frame by frame, on the clock the screen draws by.
+        peeked = viewModelScope.launch(AndroidUiDispatcher.Main) {
+            if (id == null) {
+                if (blend > 0f) animate(blend, 0f, animationSpec = tween((DS.Motion.peekOutMs * blend).toInt(), easing = LinearEasing)) { v, _ -> without(v) }
+                // The reference made the photo before any edit again, whatever a hold left in flight.
+                if (!pictures) call { it.compareWithout(null) }
+                if (mine == peeks) {
+                    peeking = null
+                    if (pictures) before = null
+                }
+                return@launch
+            }
+            val shown = if (pictures) {
+                val p = call { it.renderWithout(SHARP.toUInt(), id) }
+                p?.image()?.also { before = it } != null
+            } else call { it.compareWithout(id) } == true
+            if (mine != peeks) return@launch
+            if (!shown) return@launch rested(id)
+            peeking = id
+            animate(0f, 1f, animationSpec = tween(DS.Motion.peekInMs, easing = LinearEasing)) { v, _ -> if (mine == peeks) without(v) }
+        }
+    }
+
+    /** One control's Before laid over the photo by `t`, the engine's crossfade or the pictures'. */
+    private fun without(t: Float) {
+        blend = t
+        if (!pictures) engine?.compare(t.toDouble())
+    }
+
+    /** A hold on control `id`, which already stands at rest: said awhile, nothing rendered. */
+    private fun rested(id: String) {
+        atRest = id
+        viewModelScope.launch {
+            delay(DS.DialStyle.atRestMs)
+            if (atRest == id) atRest = null
+        }
     }
 
     /** The photo split at `x`, in the surface's pixels, Before left of it, `after` of the photo back right of it; null whole. */

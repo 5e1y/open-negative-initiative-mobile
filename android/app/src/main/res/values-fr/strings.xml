@@ -16,6 +16,8 @@
     <string name="open_roll">Ouvrir un rouleau</string>
     <string name="before">Avant</string>
     <string name="after">Après</string>
+    <string name="without_setting">Sans ce réglage</string>
+    <string name="already_rest">Déjà au repos</string>
     <string name="fitted">Ajusté</string>
     <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
     <string name="step_of">Étape %1$d sur %2$d</string>

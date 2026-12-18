@@ -31,7 +31,8 @@ import androidx.compose.foundation.selection.triStateToggleable
 
 /**
  * `ds::switch`, its words after it: the slider's knob sliding on a lively spring in a slot sunk to the canvas, the slot
- * lit up to it while on, a lamp where it leaves while off; `on` null for photos standing apart, the knob halfway.
+ * lit up to it while on, a lamp where it leaves while off; `on` null for photos standing apart, the knob halfway. With
+ * `peek`, a finger held still on it shows the photo without it; `peeked`, its words are struck, its knob on the other side.
  */
 @Composable
 fun Switch(
@@ -40,12 +41,15 @@ fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    peek: ((Boolean) -> Unit)? = null,
+    peeked: Boolean = false,
     flipped: (Boolean) -> Unit,
 ) {
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHaptics.current
     val along by animateFloatAsState(
-        when (on) { true -> 1f; false -> 0f; null -> 0.5f },
+        // A switch is at rest on the side it does not stand on: without it, the knob crosses there.
+        when (if (peeked) on?.not() else on) { true -> 1f; false -> 0f; null -> 0.5f },
         spring(DS.Motion.lively, 500f, 0.001f),
         label = "switch",
     )
@@ -59,7 +63,8 @@ fun Switch(
             .triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
                 haptics.tick()
                 flipped(on != true)
-            },
+            }
+            .peekable(peek = peek),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {
@@ -69,7 +74,14 @@ fun Switch(
             val well = SlotInks(this, size)
             onDrawBehind { slot(well, along, deep) }
         })
-        Label(label, Modifier.weight(1f), wrap = true)
+        val without by animateFloatAsState(
+            if (peeked) 1f else 0f,
+            tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs),
+            label = "without",
+        )
+        Box(Modifier.weight(1f)) {
+            Label(label, Modifier.struck { without }, tone = if (peeked) Tone.TERTIARY else Tone.PRIMARY, wrap = true)
+        }
     }
 }
 

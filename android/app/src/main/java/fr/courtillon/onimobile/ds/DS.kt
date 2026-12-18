@@ -173,6 +173,10 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** One control's Before: the photo without it in, back out, and the strike drawn through its value. */
+        const val peekInMs = 80
+        const val peekOutMs = 120
+        const val strikeMs = 160
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -240,6 +244,9 @@ object DS {
         val notchTick = phone(Studio.Sliders.ticks.second)
         val notchInk = Studio.Sliders.notchInk
         val labelGap = Space.xs
+        /** Held this long on a control's first line without moving, the photo shows without it; its knob's ghost there. */
+        const val holdMs = 350L
+        const val ghost = 0.4f
     }
 
     object SectionStyle {
@@ -618,6 +625,9 @@ object DS {
         val sheetSide = 380.dp
         /** The bar as a rail down the photo's left on a phone on its side. */
         val railGap = Space.m
+        /** How long a hold on a control at rest says so, and its tag's gap above the readout. */
+        const val atRestMs = 1000L
+        val peekGap = 6.dp
     }
 
     /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */

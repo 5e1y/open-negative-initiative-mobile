@@ -206,6 +206,24 @@ class ScreensTest {
         paparazzi.snapshot("editor_turning_choice") { Screen { EditorScreen(m, hand) } }
     }
 
+    /** Temperature's name held still: the photo without it, its value struck, its knob on the rest, a ghost where it stood. */
+    @Test
+    fun editorPeekSlider() {
+        paparazzi.snapshot("editor_peek_slider") { Screen { EditorScreen(m, held(m, "temperature")) } }
+    }
+
+    /** The output profile held still: the photo without it, the option chosen struck. */
+    @Test
+    fun editorPeekChoice() {
+        paparazzi.snapshot("editor_peek_choice") { Screen { EditorScreen(m, held(m, "profile")) } }
+    }
+
+    /** A hold on Blue ↔ Yellow, already at rest: it says so over the capsule, the photo unchanged. */
+    @Test
+    fun editorPeekAtRest() {
+        paparazzi.snapshot("editor_peek_at_rest") { Screen { EditorScreen(m, held(m, "filtration.blue", rested = true)) } }
+    }
+
     /** The bar's Settings key: the whole panel in a sheet under the photo. */
     @Test
     fun editorSheet() {
@@ -324,6 +342,24 @@ private fun pressing(m: fr.courtillon.onimobile.roll.RollModel, finger: Offset, 
     picking = true
     val probe = BaseProbe(byteArrayOf(0xD9.toByte(), 0x8A.toByte(), 0x5B), uneven, 0.0014)
     loupe = Loupe(1, finger, fx, fy, shown, magnified(252, uneven), Offset(fx.toFloat(), fy.toFloat()), probe, leaving = false)
+}
+
+/**
+ * The readout's control `id` held still on its first line: the photo without it, a lighter picture, or, `rested`,
+ * already at rest and saying so.
+ */
+private fun held(m: fr.courtillon.onimobile.roll.RollModel, id: String, rested: Boolean = false): Hand {
+    m.pick(id)
+    if (rested) m.atRest = id
+    else {
+        m.peeking = id
+        m.before = placeholder(900, 600, grey = 0xB4)
+        m.blend = 1f
+    }
+    return Hand(m, recording()).apply {
+        turning = true
+        shown = true
+    }
 }
 
 /** Before held over the photo and split at `seam`, in the screen's pixels, the photo back whole right of it. */
@@ -510,6 +546,25 @@ class ScreensLandscapeTest {
         val m = model(paparazzi.context)
         m.photo = m.photo?.copy(awaitingBase = true)
         paparazzi.snapshot("editor_base_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    /** A slider held still on its side: the photo without it, its value struck, the knob on the rest. */
+    @Test
+    fun editorPeekSlider() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_peek_slider_landscape") { Screen { EditorScreen(m, held(m, "temperature")) } }
+    }
+
+    @Test
+    fun editorPeekChoice() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_peek_choice_landscape") { Screen { EditorScreen(m, held(m, "profile")) } }
+    }
+
+    @Test
+    fun editorPeekAtRest() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_peek_at_rest_landscape") { Screen { EditorScreen(m, held(m, "filtration.blue", rested = true)) } }
     }
 
     /** The base picked on its side, mid-photo: the loupe lifted over the finger. */
