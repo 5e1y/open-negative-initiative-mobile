@@ -72,7 +72,7 @@
     <string name="specimen_rows">Its rows</string>
 
     <string name="specimen_haptics">Haptics</string>
-    <string name="specimen_haptics_note">eight words, each key says its own</string>
+    <string name="specimen_haptics_note">four words, each key says its own</string>
     <string name="specimen_tick">Tick</string>
     <string name="specimen_chapter">Block</string>
     <string name="specimen_edge">Edge</string>
@@ -143,4 +143,32 @@
     <string name="specimen_step_header">Step header</string>
     <string name="specimen_inline_notice">Inline notice</string>
     <string name="specimen_panes">Two panes</string>
+    <string name="specimen_inks">Inks on the surfaces</string>
+    <string name="specimen_ground">ground</string>
+    <string name="specimen_surface">surface</string>
+    <string name="specimen_control">control</string>
+    <string name="specimen_commit_keys">Commit keys</string>
+    <string name="specimen_neutral">neutral</string>
+    <string name="specimen_glyph_keys">Glyph keys and close disc</string>
+    <string name="specimen_segmented">Segmented</string>
+    <string name="specimen_disclosure">Disclosure rows</string>
+    <string name="specimen_moved">with values off rest</string>
+    <string name="specimen_radio">Inline choices</string>
+    <string name="specimen_strip">Strip tiles</string>
+    <string name="specimen_chosen">the open frame</string>
+    <string name="specimen_marked">marked</string>
+    <string name="specimen_roll_object">Roll object</string>
+    <string name="specimen_unprepared">not prepared</string>
+    <string name="specimen_missing">missing</string>
+    <string name="specimen_missing_why">Its folder is gone. Plug the card back in.</string>
+    <string name="specimen_roll_name">Lisbon, May</string>
+    <string name="specimen_tags">Tags</string>
+    <string name="specimen_snackbar">Snackbar</string>
+    <string name="specimen_fault">Fault</string>
+    <string name="specimen_entry">Entry sheet</string>
+    <string name="specimen_progress_words">Export · 4 of 23</string>
+    <string name="specimen_progress_time">1 min left</string>
+    <string name="specimen_progress_wait">Reading the roll…</string>
+    <string name="specimen_entry_value">+0.35</string>
+    <string name="specimen_text_key">text key</string>
 </resources>

@@ -72,7 +72,7 @@
     <string name="specimen_rows">Ses rangs</string>
 
     <string name="specimen_haptics">Haptique</string>
-    <string name="specimen_haptics_note">huit mots, chaque touche dit le sien</string>
+    <string name="specimen_haptics_note">quatre mots, chaque touche dit le sien</string>
     <string name="specimen_tick">Cran</string>
     <string name="specimen_chapter">Bloc</string>
     <string name="specimen_edge">Butée</string>
@@ -143,4 +143,32 @@
     <string name="specimen_step_header">En-tête d’étape</string>
     <string name="specimen_inline_notice">Avis en ligne</string>
     <string name="specimen_panes">Deux panneaux</string>
+    <string name="specimen_inks">Encres sur les surfaces</string>
+    <string name="specimen_ground">fond</string>
+    <string name="specimen_surface">surface</string>
+    <string name="specimen_control">contrôle</string>
+    <string name="specimen_commit_keys">Touches de validation</string>
+    <string name="specimen_neutral">neutre</string>
+    <string name="specimen_glyph_keys">Touches à glyphe et disque de fermeture</string>
+    <string name="specimen_segmented">Choix segmenté</string>
+    <string name="specimen_disclosure">Rangées dépliables</string>
+    <string name="specimen_moved">avec réglages modifiés</string>
+    <string name="specimen_radio">Choix en ligne</string>
+    <string name="specimen_strip">Vignettes du ruban</string>
+    <string name="specimen_chosen">la photo ouverte</string>
+    <string name="specimen_marked">marquées</string>
+    <string name="specimen_roll_object">Objet rouleau</string>
+    <string name="specimen_unprepared">à préparer</string>
+    <string name="specimen_missing">introuvable</string>
+    <string name="specimen_missing_why">Son dossier a disparu. Rebranchez la carte.</string>
+    <string name="specimen_roll_name">Lisbonne, mai</string>
+    <string name="specimen_tags">Étiquettes</string>
+    <string name="specimen_snackbar">Message bref</string>
+    <string name="specimen_fault">Échec</string>
+    <string name="specimen_entry">Feuille de saisie</string>
+    <string name="specimen_progress_words">Export · 4 sur 23</string>
+    <string name="specimen_progress_time">encore 1 min</string>
+    <string name="specimen_progress_wait">Lecture du rouleau…</string>
+    <string name="specimen_entry_value">+0,35</string>
+    <string name="specimen_text_key">touche texte</string>
 </resources>

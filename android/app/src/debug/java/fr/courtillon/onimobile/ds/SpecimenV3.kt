@@ -1,0 +1,289 @@
+package fr.courtillon.onimobile.ds
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import fr.courtillon.onimobile.R
+
+/** Each surface with the three inks and the accent's words on it, as the floors are checked. */
+@Composable
+internal fun InkShelf() {
+    Shelf(R.string.specimen_inks, null, shown = false) {
+        for ((surface, name) in listOf(DS.Colour.ground to R.string.specimen_ground, DS.Colour.surface to R.string.specimen_surface, DS.Colour.control to R.string.specimen_control)) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.Corner.band)).background(surface).padding(DS.Rhythm.rowText),
+                horizontalArrangement = Arrangement.spacedBy(DS.Space.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Label(stringResource(name), Modifier.weight(1f), emphasis = true)
+                Label(stringResource(name), tone = Tone.INK2)
+                Label(stringResource(name), tone = Tone.OFF)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            for (c in listOf(DS.Colour.chosen, DS.Colour.switchOn, DS.Colour.warning, DS.Colour.destructive, DS.Colour.filmInk)) {
+                Box(Modifier.size(DS.Touch.target).clip(RoundedCornerShape(DS.Corner.well)).background(c))
+            }
+        }
+    }
+}
+
+/** The commit key, accent and neutral, at rest, pressed, disabled and at work; the destructive and the text key. */
+@Composable
+internal fun CommitShelf() {
+    Shelf(R.string.specimen_commit_keys, DS.Material.KEYCAP) {
+        val label = stringResource(R.string.export)
+        for ((kind, called) in listOf(ButtonKind.ACCENT to R.string.specimen_accent, ButtonKind.NEUTRAL to R.string.specimen_neutral)) {
+            Name(called)
+            Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                Button(label, kind = kind) {}
+                Button(label, kind = kind, interaction = remember { Held() }) {}
+                Button(label, kind = kind, enabled = false) {}
+            }
+            Button(label, Modifier.fillMaxWidth(), icon = Icons.export, kind = kind, working = stringResource(R.string.specimen_progress_words)) {}
+        }
+        Name(R.string.specimen_destructive)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Button(stringResource(R.string.stop), kind = ButtonKind.DESTRUCTIVE) {}
+            Button(stringResource(R.string.stop), kind = ButtonKind.DESTRUCTIVE, interaction = remember { Held() }) {}
+        }
+        Name(R.string.specimen_text_key)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            TextKey(stringResource(R.string.close)) {}
+            TextKey(stringResource(R.string.close), interaction = remember { Held() }) {}
+            TextKey(stringResource(R.string.share_the_log), icon = Icons.share, enabled = false) {}
+        }
+        Name(R.string.specimen_sunk)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Button(label, size = ButtonSize.SMALL, sunk = true) {}
+            Button(label, size = ButtonSize.SMALL, on = true) {}
+            Button(label, size = ButtonSize.SMALL, lamp = true) {}
+        }
+    }
+}
+
+/** A glyph key at rest, pressed and disabled; the close disc at rest and disabled. */
+@Composable
+internal fun GlyphShelf() {
+    Shelf(R.string.specimen_glyph_keys, null, shown = false) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val help = stringResource(R.string.undo)
+            GlyphKey(Icons.undo, help) {}
+            GlyphKey(Icons.undo, help, interaction = remember { Held() }) {}
+            GlyphKey(Icons.undo, help, enabled = false) {}
+            Box(Modifier.width(DS.Space.l))
+            CloseDisc {}
+            CloseDisc(enabled = false) {}
+        }
+    }
+}
+
+/** Two, three and four equal choices in the hollow, none and each taken, and idle. */
+@Composable
+internal fun SegmentedShelf() {
+    Shelf(R.string.specimen_segmented, DS.Material.HOLLOW) {
+        val two = listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll))
+        val four = listOf("JPEG", "TIFF", "DNG", "PNG")
+        Tabs(two, 0) {}
+        Tabs(two, 1) {}
+        Tabs(four.take(3), 1) {}
+        Tabs(four, 3) {}
+        Name(R.string.specimen_disabled)
+        Tabs(two, 0, enabled = false) {}
+    }
+}
+
+/** The value row at rest, pressed, disabled and named over it; then its inline choices on the ground. */
+@Composable
+internal fun RowShelf() {
+    val title = stringResource(R.string.stock)
+    val value = stringResource(R.string.specimen_stock_value)
+    Shelf(R.string.specimen_value_row, null, shown = false) {
+        Column(Modifier.fillMaxWidth()) {
+            ValueRow(title, value) {}
+            ValueRow(title, value, interaction = remember { Held() }) {}
+            ValueRow(title, value, enabled = false) {}
+            ValueRow(title, value, labelled = false) {}
+        }
+        Name(R.string.specimen_radio)
+        Column(Modifier.fillMaxWidth()) {
+            val tile = remember { swatch(DS.Touch.target.value.toInt(), DS.Touch.target.value.toInt(), 0.3f) }
+            RadioRow("Portra 160", false) {}
+            RadioRow(value, true) {}
+            RadioRow("Ektar 100", false, interaction = remember { Held() }) {}
+            RadioRow("Gold 200", false, picture = {
+                Image(tile, null, Modifier.size(DS.Touch.target - DS.Space.s).clip(RoundedCornerShape(DS.Corner.tile)), contentScale = ContentScale.Crop)
+            }) {}
+        }
+        Name(R.string.specimen_on_sheet)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.Corner.card)).background(DS.Colour.surface)) {
+            ValueRow(title, value, raised = true, interaction = remember { Held() }) {}
+            RadioRow(value, true, raised = true) {}
+        }
+    }
+}
+
+/** Block heads folded, folded with values moved, open, and under a finger. */
+@Composable
+internal fun DisclosureShelf() {
+    val block = stringResource(R.string.specimen_block)
+    Shelf(R.string.specimen_disclosure, null, shown = false) {
+        Column(Modifier.fillMaxWidth()) {
+            BlockHead(block, open = false) {}
+            BlockHead(block, open = false, moved = 3) {}
+            BlockHead(block, open = true, moved = 1) {}
+        }
+        CountPill("3")
+    }
+}
+
+/** A count's bar with its line, the wait with no count, and the bar alone. */
+@Composable
+internal fun ProgressV3Shelf() {
+    Shelf(R.string.specimen_progress, null, shown = false) {
+        ProgressLine(stringResource(R.string.specimen_progress_words), 4f / 23f, time = stringResource(R.string.specimen_progress_time))
+        ProgressLine(stringResource(R.string.specimen_progress_wait), null)
+        Name(R.string.specimen_known)
+        Progress(0.4f)
+    }
+}
+
+/** Strip tiles at their true aspect, the open frame on its pad, the number line, and their marks. */
+@Composable
+internal fun StripShelf() {
+    val s = DS.StripStyle
+    val tiles = remember { List(5) { swatch(78, 52, it / 5f) } }
+    Shelf(R.string.specimen_strip, null, shown = false) {
+        Row(horizontalArrangement = Arrangement.spacedBy(s.gap), verticalAlignment = Alignment.Bottom) {
+            tiles.forEachIndexed { i, tile ->
+                val open = i == 2
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+                    Box(
+                        Modifier
+                            .then(if (open) Modifier.clip(RoundedCornerShape(s.padRadius)).background(s.padFace).padding(s.rim) else Modifier.padding(s.rim)),
+                    ) {
+                        Image(tile, null, Modifier.height(s.height).width(s.tile).clip(RoundedCornerShape(s.radius)), contentScale = ContentScale.Crop)
+                        if (i == 4) Icon(Icons.check, Modifier.align(Alignment.TopEnd).padding(DS.Space.xs).size(DS.Space.sm), DS.Colour.ink)
+                    }
+                    Label((i + 11).toString(), role = TextRole.CAPTION, tone = if (open) Tone.INK else Tone.INK2, emphasis = open)
+                }
+            }
+        }
+    }
+}
+
+/** A roll prepared, one still to prepare, and one gone missing. */
+@Composable
+internal fun RollObjectShelf() {
+    val prints = remember { List(3) { swatch(120, 80, it / 3f) } }
+    val name = stringResource(R.string.specimen_roll_name)
+    Shelf(R.string.specimen_roll_object, null, shown = false) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
+            RollObject(name, 24, prints, Modifier.weight(1f))
+            RollObject(name, 36, null, Modifier.weight(1f))
+            RollObject(name, 12, prints.take(2), Modifier.weight(1f), missing = true, why = stringResource(R.string.specimen_missing_why))
+        }
+    }
+}
+
+/** The tags on a photo. */
+@Composable
+internal fun TagShelf() {
+    Shelf(R.string.specimen_tags, null, shown = false) {
+        val photo = remember { swatch(240, 96, 0.6f) }
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 2)) {
+            Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Row(Modifier.padding(DS.TagStyle.margin), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                Tag(stringResource(R.string.tag_before))
+                Tag(stringResource(R.string.percent, 100), figure = true)
+            }
+        }
+    }
+}
+
+/** The menu card laid in place: glyphs, a trailing state, the current row, a pressed one, a rule between groups. */
+@Composable
+internal fun MenuCardShelf() {
+    Shelf(R.string.specimen_menu, DS.Material.VEIL) {
+        MenuCard() {
+            MenuRow(stringResource(R.string.share_tiffs), Icons.share) {}
+            MenuRow(stringResource(R.string.share_as_jpeg), Icons.export, current = true) {}
+            MenuRule()
+            MenuRow(stringResource(R.string.rotate), Icons.rotate, trailing = "90°") {}
+        }
+    }
+}
+
+/** A snackbar alone and with its action. */
+@Composable
+internal fun SnackbarShelf() {
+    Shelf(R.string.specimen_snackbar, null, shown = false) {
+        NoticeCapsule(stringResource(R.string.notice_base_set), Icons.check, null, {}, {})
+        NoticeCapsule(stringResource(R.string.notice_base_set), Icons.check, stringResource(R.string.undo), {}, {})
+    }
+}
+
+/** A fault said whole, laid in place over the ground. */
+@Composable
+internal fun FaultShelf() {
+    Shelf(R.string.specimen_fault, DS.Material.VEIL) {
+        Box(Modifier.height(IntrinsicSize.Min)) {
+            CompositionLocalProvider(LocalDialogInPlace provides true) {
+                TroubleCard(
+                    stringResource(R.string.trouble_other_title),
+                    stringResource(R.string.trouble_other_kept),
+                    stringResource(R.string.specimen_reason),
+                    stringResource(R.string.prepare_again),
+                    {},
+                    {},
+                    onShare = {},
+                )
+            }
+        }
+    }
+}
+
+/** The entry sheet a value's tap opens: the name, − and +, the value typed, "Appliquer" at its foot. */
+@Composable
+internal fun EntryShelf() {
+    Shelf(R.string.specimen_entry, DS.Material.VEIL) {
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 5)) {
+            EntrySheet(stringResource(R.string.specimen_block), stringResource(R.string.specimen_entry_value), {}, {}, {}, {}, {})
+        }
+        Name(R.string.specimen_pressed)
+        EntryRow(stringResource(R.string.specimen_entry_value), {}, {}, {})
+    }
+}
+
+
+/** A stand-in photo `w` by `h`: a cold sky over a warm ground, `shift` turning its hue a little, so tiles differ. */
+internal fun swatch(w: Int, h: Int, shift: Float): ImageBitmap {
+    val image = ImageBitmap(w, h)
+    val sky = Brush.verticalGradient(listOf(DS.Ramp.blue.copy(alpha = 1f - shift), DS.Ramp.yellow, DS.Colour.control), 0f, h.toFloat())
+    Canvas(image).drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { sky.applyTo(Size(w.toFloat(), h.toFloat()), this, 1f) })
+    return image
+}

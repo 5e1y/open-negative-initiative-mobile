@@ -40,8 +40,8 @@ fun RhythmPlate(modifier: Modifier = Modifier) {
     val tops = remember { FloatArray(played.size) }
     val feet = remember { FloatArray(played.size) }
     val measurer = rememberTextMeasurer()
-    val caption = textStyle(TextRole.CAPTION, Tone.SECONDARY)
-    val mark = DS.Ink.secondary
+    val caption = textStyle(TextRole.CAPTION, Tone.INK2)
+    val mark = DS.Colour.ink2
     val side = gutter()
     val marked = Modifier.drawWithContent {
         drawContent()
@@ -67,7 +67,7 @@ fun RhythmPlate(modifier: Modifier = Modifier) {
                 }
                 when (part) {
                     Part.SECTION -> Engraved(title, at)
-                    Part.TITLE -> Label(stringResource(R.string.format), at, tone = Tone.SECONDARY)
+                    Part.TITLE -> Label(stringResource(R.string.format), at, tone = Tone.INK2)
                     Part.CONTROL -> Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), 0, at) {}
                     Part.GROUP -> Group(modifier = at) {
                         Label(stringResource(R.string.specimen_rows))
@@ -75,7 +75,7 @@ fun RhythmPlate(modifier: Modifier = Modifier) {
                     }
                     Part.ROW -> ValueRow(title, stringResource(R.string.specimen_stock_value), at) {}
                     Part.HEAD -> BlockHead(title, open = true, at) {}
-                    Part.FOOT -> Button(stringResource(R.string.next), at.fillMaxWidth(), kind = ButtonKind.KEYCAP) {}
+                    Part.FOOT -> Button(stringResource(R.string.next), at.fillMaxWidth(), kind = ButtonKind.NEUTRAL) {}
                 }
             }
         }
@@ -85,7 +85,7 @@ fun RhythmPlate(modifier: Modifier = Modifier) {
 /** A shape's corner, said small inside its top left, as `Corner.inner` gives it where it lies. */
 @Composable
 private fun Said(name: Int, corner: Dp, modifier: Modifier = Modifier) {
-    Label("${stringResource(name)} · ${corner.value.roundToInt()}", modifier, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+    Label("${stringResource(name)} · ${corner.value.roundToInt()}", modifier, role = TextRole.CAPTION, tone = Tone.INK2)
 }
 
 /**
@@ -112,7 +112,7 @@ private fun NestOnSheet(sheet: Dp) {
         Group(modifier = Modifier.part(Part.GROUP)) {
             Said(R.string.specimen_group, DS.GroupStyle.radius, Modifier.part(Part.TITLE))
             val row = DS.Corner.inner()
-            val inset = DS.Space.xs + DS.Space.xxs
+            val inset = DS.Space.xs + DS.Space.xs
             Nest(row, inset, Modifier.fillMaxWidth().hollow(row, style = DS.HollowStyle.control)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val tile = DS.Corner.inner()
