@@ -194,7 +194,7 @@ internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolea
     remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.MEASURE, m.prepWhy, fault = true), again = true) }
     Column(Modifier.fillMaxSize().safeVertical()) {
         WindowHead(hand, wide = false)
-        WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth(), top = true)
+        WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())
         StepFoot { WindowCommit(m) }
     }
 }
@@ -218,7 +218,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
 /** The step's words over its key, the column beside the film on a phone on its side. */
 @Composable
 internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier) {
-    PaneColumn(foot = { StepFoot(Modifier.padding(start = DS.StepHeadStyle.besideBack)) { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = true) }
+    PaneColumn(foot = { StepFoot { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = false) }
 }
 
 /** The frame with the window over it, its counter under it, in the room given. */
@@ -251,7 +251,7 @@ internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier
 
 /**
  * Prepare's film, alive across both steps on a phone on its side: the frame stays where it is, the window fading onto
- * it on the second step, its counter under it. `bare`, the first step upright: the frame alone, laid at the top.
+ * it on the second step, its counter under it. `bare`, the first step upright: the frame alone, centred in its room.
  */
 @Composable
 internal fun PrepareFilm(hand: WindowHand, look: WindowLook? = null, modifier: Modifier = Modifier, bare: Boolean = false) {
@@ -286,9 +286,9 @@ private fun FilmStage(
         val pane = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val fit = filmRect(pane, m.frameAspect, 1f, edge, below).size
         val size by animateReveal(fit)
-        // On whole pixels, so the frame, its veil and the window's border meet exactly; bare or `top`, from the top.
+        // On whole pixels, so the frame, its veil and the window's border meet exactly; `top`, from the top.
         val picture = when {
-            bare -> centred(pane, size, pane.height - size.height)
+            bare -> centred(pane, size, 0f)
             top -> centred(pane, size, pane.height - size.height - 2 * edge)
             else -> centred(pane, size, below)
         }

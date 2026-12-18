@@ -795,6 +795,8 @@ object DS {
         /** With the row gap a `Stack` keeps under a control, the content's 24 above the value rows. */
         val rows = Rhythm.content - Rhythm.keys
         val thumb = Touch.compact
+        /** The flat-field's thumb tone-mapped down to the panel's level, so the photo of the light never glares. */
+        const val thumbTone = 0.28f
         /** The air under a row's reason. */
         val reason = Rhythm.label
         /** The film choice's air under the head and over the foot, upright and on its side; then over the value rows. */

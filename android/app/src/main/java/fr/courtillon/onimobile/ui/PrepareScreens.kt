@@ -2,6 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -173,15 +176,14 @@ internal fun stepLine(step: Int, fact: String): String = stringResource(R.string
 @Composable
 private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: WindowHand? = null) {
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
-    val beside = Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)
+    val beside = Modifier
     val photos = pluralStringResource(R.plurals.photos, count, count)
     val fact = m.roll?.name?.let { it + stringResource(R.string.dot_between) + photos } ?: photos
     PaneColumn(foot = { Foot(m, beside) { sheets.stocks.value = true } }) {
-        StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm, wide = wide) { ReadOnlyChip(m.readOnly, bare = true) }
+        StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
-        if (hand != null) BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = DS.PrepareStyle.choiceTop)) {
-            val tall = (maxWidth - DS.Touch.edge * 2) / m.frameAspect.coerceAtLeast(DS.PrepareStyle.leastAspect)
-            if (maxHeight >= DS.Touch.target * 2) PrepareFilm(hand, modifier = Modifier.height(minOf(tall, maxHeight)), bare = true)
+        if (hand != null) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = DS.PrepareStyle.choiceTop)) {
+            if (maxHeight >= DS.Touch.target * 2) PrepareFilm(hand, bare = true)
         }
         Column(beside.fillMaxWidth().padding(top = if (wide) DS.PrepareStyle.choiceTopWide else DS.PrepareStyle.choiceTop, bottom = if (wide) DS.Space.none else DS.PrepareStyle.choiceFoot)) {
             FilmChoice(m)
@@ -224,8 +226,11 @@ private fun FlatRow(m: RollModel, open: () -> Unit) {
     val tile = flat?.let { m.tiles[it] }
     val thumb: (@Composable () -> Unit)? = if (flat == null) null else {
         {
-            Box(Modifier.size(DS.PrepareStyle.thumb).clip(RoundedCornerShape(DS.Corner.tile)).background(DS.Colour.control)) {
-                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            val shape = RoundedCornerShape(DS.Corner.tile)
+            val k = DS.PrepareStyle.thumbTone
+            val dim = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(k, k, k, 1f) }) }
+            Box(Modifier.size(DS.PrepareStyle.thumb).clip(shape).background(DS.Colour.surface).border(DS.Stroke.hairline, DS.Colour.lit, shape)) {
+                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = dim)
             }
         }
     }
