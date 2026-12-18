@@ -316,7 +316,7 @@ private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean, wait: Wait
 @Composable
 private fun StopKey(shown: Boolean, stop: () -> Unit, modifier: Modifier = Modifier) {
     if (!shown) return
-    Appear(true, modifier) { Button(stringResource(R.string.stop), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { stop() } }
+    Appear(true, modifier) { Button(stringResource(R.string.stop_reading), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { stop() } }
 }
 
 /** What happened at the foot, over the key: a folder that held no roll, or a roll taken off with its undo. */
@@ -364,9 +364,12 @@ private fun Modifier.told(opening: Opening): Modifier {
     }
 }
 
-/** What an opening roll is doing, in words: a wait with no count. */
+/** What an opening roll is doing, in words: counted once the engine gives a count, a plain wait until then. */
 @Composable
-private fun reading(): String = stringResource(R.string.prep_reading)
+private fun reading(m: RollModel): String {
+    val p = m.progress?.takeIf { it.total > 0u }
+    return if (p == null) stringResource(R.string.prep_reading) else stringResource(R.string.reading_count, p.done.toInt(), p.total.toInt())
+}
 
 /**
  * The grid: `told` and the access card first, then the current roll's tile over two columns (every column upright),
@@ -426,17 +429,21 @@ private fun twin(path: String, rolls: List<String>): String? {
         .toList().reversed().joinToString(File.separator)
 }
 
-/** What a tap on a roll promises, in one form on tile and cover alike: where it opens, what is ready, or that it waits. */
+/**
+ * A roll's one status line, on tile and cover alike: to prepare, what is ready, its export, where it opens, or ready.
+ */
 @Composable
-private fun said(meta: Meta?): String {
+private fun status(m: RollModel, path: String, meta: Meta?): String {
     meta ?: return ""
-    return when (promise(meta)) {
-        Promise.AT -> stringResource(R.string.roll_at, meta.pos ?: 0, meta.count)
-        Promise.PARTIAL -> stringResource(R.string.roll_ready, meta.ready, meta.count)
+    val export = exported(m, path)
+    val line = when (promise(meta)) {
         Promise.PREPARE -> stringResource(R.string.roll_prepare)
-        Promise.COUNT -> pluralStringResource(R.plurals.photos, meta.count, meta.count)
-        Promise.OPEN -> ""
+        Promise.PARTIAL -> stringResource(R.string.roll_ready, meta.ready, meta.count)
+        Promise.AT -> export ?: stringResource(R.string.roll_at, meta.pos ?: 0, meta.count)
+        Promise.COUNT -> export ?: pluralStringResource(R.plurals.roll_ready_all, meta.count, meta.count)
+        Promise.OPEN -> return ""
     }
+    return if (m.locked(path)) stringResource(R.string.roll_meta_readonly, line) else line
 }
 
 /** Why a ghost is out of reach, in its own words. */
@@ -464,17 +471,8 @@ private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Pa
     val meta = m.meta(path)
     val mine = p.wait?.holds(path) == true
     val name = File(path).name
-    val promised = said(meta)
-    val export = exported(m, path).firstOrNull()
-    val line = when {
-        gone != null -> stringResource(R.string.roll_said, goneWords(gone), stringResource(R.string.roll_ghost_hint))
-        else -> {
-            val parts = listOfNotNull(promised.takeIf { it.isNotEmpty() }, export)
-            val joined = if (parts.size == 2) stringResource(R.string.roll_said, parts[0], parts[1]) else parts.firstOrNull().orEmpty()
-            if (m.locked(path)) stringResource(R.string.roll_meta_readonly, joined) else joined
-        }
-    }
-    val opening = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading() else null
+    val line = if (gone != null) stringResource(R.string.roll_said, goneWords(gone), stringResource(R.string.roll_ghost_hint)) else status(m, path, meta)
+    val opening = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading(m) else null
     val cover = tiles.firstOrNull()
     val shape = RoundedCornerShape(s.currentRadius)
     val words = @Composable { mod: Modifier ->
@@ -543,7 +541,7 @@ private fun Cell(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts
     val meta = m.meta(path)
     val mine = p.wait?.holds(path) == true
     val name = File(path).name
-    val pill = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading() else said(meta).takeIf { it.isNotEmpty() }
+    val pill = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading(m) else status(m, path, meta).takeIf { it.isNotEmpty() }
     val frost = frostOf(tiles.firstOrNull(), DS.HomeStyle.objectMost)
     Column(
         Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = DS.HomeStyle.objectMost).pressable(m, p, path, gone, tiles, false).then(if (mine && p.wait!!.shown) Modifier.told(p.wait.opening) else Modifier),
@@ -552,7 +550,7 @@ private fun Cell(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts
     ) {
         RollObject(
             name, meta?.count ?: 0, printsOf(meta, tiles), missing = gone != null, why = gone?.let { goneWords(it) }, glyph = gone?.let { if (it == Presence.CARD_OUT) Icons.cardOut else Icons.folderLost },
-            pill = pill?.let { if (m.locked(path)) stringResource(R.string.roll_meta_readonly, it) else it }, frost = frost, lead = Modifier.lead(path, gone),
+            pill = pill, frost = frost, lead = Modifier.lead(path, gone),
         )
         if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
     }
@@ -677,14 +675,14 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
     }
 }
 
-/** Roll `path`'s last export, as its last visit left it: the day, or the photos changed since. */
+/** Roll `path`'s last export, as its last visit left it: the day, or the photos changed since; none if never exported. */
 @Composable
-private fun exported(m: RollModel, path: String): List<String> {
-    val record = remember(path, m.covered) { m.exportedRecord(path) } ?: return emptyList()
+private fun exported(m: RollModel, path: String): String? {
+    val record = remember(path, m.covered) { m.exportedRecord(path) } ?: return null
     val locale = LocalConfiguration.current.locales[0]
     val words = LocalContext.current.resources
     val pattern = remember(locale) { DateFormat.getBestDateTimePattern(locale, "dMMM") }
     val day = { at: Long -> day(at, pattern, locale) }
     val on = { d: String -> words.getString(R.string.exported_on, d) }
-    return listOf(exportedSaid(record.first, record.second, day, on) { words.getQuantityString(R.plurals.exported_changed_since, it, it) })
+    return exportedSaid(record.first, record.second, day, on) { words.getQuantityString(R.plurals.exported_changed_since, it, it) }
 }
