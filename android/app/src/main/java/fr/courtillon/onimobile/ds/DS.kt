@@ -45,7 +45,7 @@ object DS {
         /** A neutral key's face, the close disc, a pressed row on a surface, count pills, the sleeve's body. */
         val control = Color(0xFF383838)
         /** The chosen segment's flat face, the OFF switch's thumb and rim, every slider and progress track. */
-        val chosen = Color(0xFF666666)
+        val chosen = Color(0xFF404040)
         /** The ON switch's track only: lit, yet dark enough that its `ink` knob stands 3.6:1 on it. */
         val switchOn = Color(0xFF7A7A7A)
         /** The owner's hollow: the segmented control's well and the switch's slot only. */

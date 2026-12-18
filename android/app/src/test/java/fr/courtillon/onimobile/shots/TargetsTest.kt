@@ -25,6 +25,7 @@ import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextKey
+import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.ValueRow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -73,5 +74,16 @@ class TargetsTest {
         val small = sizes.filterValues { it.width < least || it.height < least }
         assertEquals("under 48 dp: $small", emptyMap<String, IntSize>(), small)
         assertTrue(least > 0)
+    }
+
+    /** An effect in the row: its whole item is its target, at least its least width by the row's height, both anatomies. */
+    @Test
+    fun everyEffectTakesFortyEightDp() {
+        for (compact in listOf(false, true)) {
+            val row = ToolsStyle.sized(compact, 1f).carousel
+            val least = if (compact) ToolsStyle.itemLeastCompact else ToolsStyle.item
+            assertTrue("row $row", row >= DS.Touch.target)
+            assertTrue("item $least", least >= DS.Touch.target)
+        }
     }
 }
