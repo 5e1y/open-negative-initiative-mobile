@@ -689,7 +689,7 @@ fun model(
         film = Film.COLOUR
         brands = brands()
         stock = "portra400"
-        photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
+        photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false, hasBase = true)
         blocks = blocks(french)
         glyphs.putAll(fixtureGlyphs)
         blockGlyphs.putAll(fixtureBlockGlyphs)
@@ -731,7 +731,7 @@ fun RollModel.opened(i: Int) = apply {
     if (i == frames.lastIndex) flat = null
     if (picture != null) picture = placeholder(900, 600, grey = tileSeed(i))
     if (frame != null) frame = placeholder(900, 600, grey = tileSeed(i))
-    photo = Photo(i.toUInt(), frames[i], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
+    photo = Photo(i.toUInt(), frames[i], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false, hasBase = true)
 }
 
 /** The model on a roll of one photo, open. */

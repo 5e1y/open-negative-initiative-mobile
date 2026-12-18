@@ -85,8 +85,8 @@ sealed interface Effect {
 }
 
 /**
- * The carousel's tiles, `blocks` in their order: the film base first while asked, then each photo block's controls (the
- * roll's own are left out), a slider's keys after it where `sibling` says; a block idle for one reason is one tile;
+ * The carousel's tiles, `blocks` in their order: the film base's pick first where `base`, then each photo block's controls
+ * (the roll's own are left out), a slider's keys after it where `sibling` says; a block idle for one reason is one tile;
  * Pivoter and Miroir last where `geometry`.
  */
 fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {

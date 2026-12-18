@@ -4863,6 +4863,11 @@ data class Photo (
     var `quarterTurns`: kotlin.UInt
     , 
     var `mirrored`: kotlin.Boolean
+    , 
+    /**
+     * Whether its roll has a film base to pick (a negative roll), asked for or already picked or skipped.
+     */
+    var `hasBase`: kotlin.Boolean = false 
     
 ){
     
@@ -4886,6 +4891,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -4896,7 +4902,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.allocationSize(value.`canUndo`) +
             FfiConverterBoolean.allocationSize(value.`canRedo`) +
             FfiConverterUInt.allocationSize(value.`quarterTurns`) +
-            FfiConverterBoolean.allocationSize(value.`mirrored`)
+            FfiConverterBoolean.allocationSize(value.`mirrored`) +
+            FfiConverterBoolean.allocationSize(value.`hasBase`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -4907,6 +4914,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.write(value.`canRedo`, buf)
             FfiConverterUInt.write(value.`quarterTurns`, buf)
             FfiConverterBoolean.write(value.`mirrored`, buf)
+            FfiConverterBoolean.write(value.`hasBase`, buf)
     }
 }
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -258,14 +259,16 @@ private fun RowBase(m: RollModel, asks: ZoneAsks) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
         Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
+        // Skip while the base is still asked; once picked or skipped, a touch on the photo picks it again.
+        if (m.photo?.awaitingBase == true) Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
     }
 }
 
 /** The photo armed for the base's touch as the question shows: an instruction, not a key, asks for it. */
 @Composable
 private fun ArmBase(m: RollModel) {
-    LaunchedEffect(m.photo?.index) { m.picking = true }
+    LaunchedEffect(m.photo?.index, m.basePicked) { m.picking = true }
+    DisposableEffect(m) { onDispose { m.picking = false } }
 }
 
 /** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */

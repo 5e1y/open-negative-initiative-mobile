@@ -21,8 +21,10 @@ interface over it (UniFFI).
   by the strip's own gate (no ring), every tap retargeting the row at once even mid-glide (owner's list 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list); a slider's line is −, track, +, value, ↺; a long press on an icon offers its block's menu.
-  The row holds the photo's effects alone: the roll's own settings (the engine's `Block::roll`: the Roll tab, the
-  film's stock, the film base) are out of it for now, and Pivoter (a quarter left or right) and Miroir close it as
+  The row holds the photo's effects, led on a negative roll by the film base's pick (`Photo::has_base`), always its
+  first item and set apart by a short hairline: the one roll-wide setting in it, as on the desktop (owner's call,
+  2026-12-18); the roll's other settings (the engine's `Block::roll`: the Roll tab, the film's stock) are out of it for
+  now, and Pivoter (a quarter left or right) and Miroir close it as
   their own group. A discreet one-pixel hairline runs edge to edge between the tiers: upright under the photo and over
   the strip, on its side between rail, photo, effects and strip (owner's calls, 2026-12-18). On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control with the open

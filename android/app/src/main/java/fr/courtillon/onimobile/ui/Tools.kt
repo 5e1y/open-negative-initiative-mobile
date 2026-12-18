@@ -109,6 +109,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var toward = 0f
     /** The film base's item open by the hand or by itself, over the effect the model keeps open. */
     var onBase by mutableStateOf(false)
+    /** Whether the roll's base was still asked when last seen: its answer gives the row back to the open effect. */
+    var awaited = false
     /** Whether the row was brought to its open item once since it was laid. */
     var laid = false
     /** Taps on the row's items, and the last one its glide answered: each tap glides again, from wherever the row is. */
@@ -215,12 +217,13 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
         ringAnchor(ToolsStyle.sized(tall < ToolsStyle.sideCompactBelow.value, density.fontScale), density)
     } else null
     val blocks = ordered(m.blocks)
-    // The film base is the roll's: out of the row with the roll's other settings (owner's call, 2026-12-18).
-    val base = false
+    // The film base's pick, the one roll-wide setting in the row, always its first item where the roll has one (owner, 2026-12-18).
+    val base = m.photo?.hasBase == true && m.unmeasured == null
+    val awaiting = base && m.photo?.awaitingBase == true
     val leave = keysLeave(zone, side)
     val list = effects(blocks, base, geometry = m.photo != null, sibling = leave)
     // Asked for the first time on this roll, the base's item is open from the first frame.
-    val asked = base && m.folder?.let { it !in m.baseShown } == true
+    val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
         if (i < 0) -1 else i + (if (base) 1 else 0)
     }
@@ -275,13 +278,14 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
         }
     }
     // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
-    LaunchedEffect(base, m.folder) {
+    LaunchedEffect(base, awaiting, m.folder) {
         val folder = m.folder ?: return@LaunchedEffect
         if (!base) state.onBase = false
-        else if (folder !in m.baseShown) {
+        else if (awaiting && folder !in m.baseShown) {
             m.baseShown(folder)
             state.onBase = true
-        }
+        } else if (!awaiting && state.awaited) state.onBase = false
+        state.awaited = awaiting
     }
     // The open effect brought under the ring: laid there with no motion on entering, else glided on CHROME; a
     // finger on the row leads it.

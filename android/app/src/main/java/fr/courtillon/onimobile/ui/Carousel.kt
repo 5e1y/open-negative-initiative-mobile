@@ -513,7 +513,7 @@ private fun EffectItem(
         is Effect.Live -> !e.control.atRest() && !idle
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
-        Effect.Base -> true
+        Effect.Base -> m.photo?.awaitingBase == true
         is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
