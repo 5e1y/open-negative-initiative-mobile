@@ -193,6 +193,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             modifier = modifier,
         )
     }
+    // The key turns blue as the finale settles; until then the status says it is finishing, never Ready beside a grey key.
+    val lit = { finale != null && (if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t())) >= 1f }
     val progress = @Composable { modifier: Modifier ->
         // Before the engine has begun there is no count to show yet: the bar sweeps.
         val fraction = when {
@@ -202,7 +204,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             else -> null
         }
         Counted(
-            if (finale != null) ready(finale) else stringResource(R.string.prep_progress, done, total),
+            if (finale != null) (if (lit()) ready(finale) else stringResource(R.string.prep_finishing)) else stringResource(R.string.prep_progress, done, total),
             fraction,
             if (finale != null) took(finale) else time?.text,
             stringResource(R.string.prep_count, done, total),
@@ -210,10 +212,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         )
     }
     val leave = @Composable {
-        // The one fact that changes what the person does on a long wait; once ready it fades, its room kept, so nothing moves.
+        // The one fact that changes what the person does on a long wait; once ready it goes at once, its room kept.
         Label(
             stringResource(R.string.prep_leave),
-            Modifier.gutters().padding(top = PreparingStyle.leaveTop).graphicsLayer { alpha = if (finale == null) 1f else Timeline.marks(t()) },
+            Modifier.gutters().padding(top = PreparingStyle.leaveTop).graphicsLayer { alpha = if (finale == null) 1f else 0f }
+                .then(if (finale == null) Modifier else Modifier.clearAndSetSemantics {}),
             role = TextRole.BODY,
             tone = Tone.INK2,
             wrap = true,
@@ -221,13 +224,12 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     }
     val foot = @Composable {
         StepFoot {
-            // Once ready the key says Open and works at once, as the status does; it turns blue as the finale settles.
-            val lit = finale != null && (if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t())) >= 1f
+            // Once ready the key says Open and works at once; it turns blue as the finale settles.
             Button(
                 stringResource(if (finale == null) R.string.stop else R.string.finale_open),
                 Modifier.fillMaxWidth(),
                 wide = true,
-                kind = if (lit) ButtonKind.ACCENT else ButtonKind.NEUTRAL,
+                kind = if (lit()) ButtonKind.ACCENT else ButtonKind.NEUTRAL,
             ) { if (m.finale != null) skipToEnd() else stopping = true }
         }
     }

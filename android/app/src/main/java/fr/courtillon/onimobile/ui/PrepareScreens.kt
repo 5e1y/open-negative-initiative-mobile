@@ -179,7 +179,8 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
     val beside = Modifier
     val photos = pluralStringResource(R.plurals.photos, count, count)
     // The roll's name held whole on its line where it fits: no break inside it.
-    val fact = m.roll?.name?.let { it.replace(' ', '\u00A0') + stringResource(R.string.dot_between) + photos } ?: photos
+    // On its side the count alone, so the head keeps to two lines and the three rows clear the key.
+    val fact = m.roll?.name?.takeIf { !wide }?.let { it.replace(' ', '\u00A0') + stringResource(R.string.dot_between) + photos } ?: photos
     PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
         StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
@@ -190,7 +191,7 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
             FilmChoice(m)
             Column(Modifier.clearsCutout().padding(top = if (wide) DS.PrepareStyle.rowsTopWide else DS.PrepareStyle.rowsTop)) {
                 StockValue(m) { sheets.stocks.value = true }
-                FlatRow(m) { sheets.flat.value = true }
+                FlatRow(m, noted = !wide) { sheets.flat.value = true }
             }
         }
     }
@@ -218,10 +219,10 @@ private fun StockValue(m: RollModel, open: () -> Unit) {
 
 /**
  * The flat-field in a value row laid as the stock's: its name over the file taken or None, the file's photo small
- * before the chevron (none taken, no picture); a file unread says so under it.
+ * before the chevron (none taken, no picture); upright a caption says what it is for. A file unread says so under it.
  */
 @Composable
-private fun FlatRow(m: RollModel, open: () -> Unit) {
+private fun FlatRow(m: RollModel, noted: Boolean, open: () -> Unit) {
     val flat = m.flat
     val name = flat?.let { m.roll?.photos?.getOrNull(it) }?.let { bare(it) } ?: stringResource(R.string.flat_none_value)
     val tile = flat?.let { m.tiles[it] }
@@ -235,7 +236,7 @@ private fun FlatRow(m: RollModel, open: () -> Unit) {
             }
         }
     }
-    ValueRow(stringResource(R.string.flat_caption), name, stacked = true, trailing = thumb, opened = open)
+    ValueRow(stringResource(R.string.flat_caption), name, stacked = true, note = if (noted) stringResource(R.string.flat_note) else null, trailing = thumb, opened = open)
     if (m.flatUnread) Reason(stringResource(R.string.flat_unread))
 }
 
@@ -305,7 +306,7 @@ private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
             Label(
                 brand.name,
                 Modifier.padding(start = DS.SheetStyle.gutter, top = DS.SheetStyle.brandTop, bottom = DS.SheetStyle.brandBottom),
-                role = TextRole.CAPTION, tone = Tone.INK2,
+                role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true,
             )
             for (s in brand.stocks) StockRow(s.name, s.key == m.stock, picked == s.key) {
                 picked = s.key

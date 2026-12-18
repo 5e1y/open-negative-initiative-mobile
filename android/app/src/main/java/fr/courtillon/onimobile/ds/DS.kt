@@ -808,10 +808,10 @@ object DS {
         val choiceTop = Rhythm.content
         /** The narrowest a frame is taken to be when sizing it, so a strip never grows past the screen. */
         const val leastAspect = 0.5f
-        val choiceTopWide = Rhythm.keys
+        val choiceTopWide = Space.l
         val choiceFoot = Rhythm.content
         val rowsTop = Rhythm.content
-        val rowsTopWide = Rhythm.keys
+        val rowsTopWide = Space.none
         const val commitAtLeast = 3
     }
 

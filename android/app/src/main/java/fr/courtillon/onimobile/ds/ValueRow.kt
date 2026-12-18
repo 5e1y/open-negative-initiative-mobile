@@ -69,6 +69,7 @@ fun ValueRow(
     trailing: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     stacked: Boolean = false,
+    note: String? = null,
     opened: () -> Unit,
 ) {
     val s = DS.ValueRowStyle
@@ -90,6 +91,8 @@ fun ValueRow(
         if (stacked) Column(Modifier.weight(1f).padding(vertical = s.stackedPad)) {
             // Its name over its value, each whole on its own line: a long label never squeezes a file's name.
             if (labelled) Label(title, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK2, wrap = true)
+            // Stacked only: one grey caption saying what the row is for.
+            if (note != null) Label(note, Modifier.clearAndSetSemantics {}, role = TextRole.CAPTION, tone = off ?: Tone.INK2, wrap = true)
             Label(value, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK, emphasis = true)
         } else {
             if (labelled) Label(title, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK2)

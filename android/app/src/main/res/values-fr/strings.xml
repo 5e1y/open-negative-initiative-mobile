@@ -50,6 +50,7 @@
     <string name="prep_writing">Écriture des réglages…</string>
     <string name="prep_flat">LUMIÈRE</string>
     <string name="prep_ready">Prêt</string>
+    <string name="prep_finishing">Finalisation…</string>
     <plurals name="prep_ready_partial">
         <item quantity="one">Prêt · %1$d photo mesurée sur %2$d</item>
         <item quantity="other">Prêt · %1$d photos mesurées sur %2$d</item>
@@ -279,6 +280,7 @@
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
     <string name="flat_caption">Photo de la lumière seule</string>
     <string name="flat_why">Pourquoi\u202F?</string>
+    <string name="flat_note">La lumière sans film, pour corriger un éclairage inégal</string>
     <string name="flat_why_1">Une source de lumière n’éclaire jamais tout à fait également\u202F: les coins reçoivent souvent un peu moins.</string>
     <string name="flat_why_2">Photographiez-la seule, sans film, avec les mêmes réglages que vos scans\u202F: ONI mesure l’écart et le retire de chaque photo.</string>
     <string name="flat_why_3">Facultatif\u202F: sans elle, tout fonctionne, les bords peuvent juste rester un peu plus sombres.</string>
