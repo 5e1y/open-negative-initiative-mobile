@@ -186,7 +186,7 @@ internal fun StripShelf() {
                         Modifier
                             .then(if (open) Modifier.clip(RoundedCornerShape(s.padRadius)).background(s.padFace).padding(s.rim) else Modifier.padding(s.rim)),
                     ) {
-                        Image(tile, null, Modifier.height(s.height).width(s.tile).clip(RoundedCornerShape(s.radius)), contentScale = ContentScale.Crop)
+                        Image(tile, null, Modifier.height(s.tile).width(s.tile).clip(RoundedCornerShape(s.radius)), contentScale = ContentScale.Crop)
                         if (i == 4) Icon(Icons.check, Modifier.align(Alignment.TopEnd).padding(DS.Space.xs).size(DS.Space.sm), DS.Colour.ink)
                     }
                     Label((i + 11).toString(), role = TextRole.CAPTION, tone = if (open) Tone.INK else Tone.INK2, emphasis = open)

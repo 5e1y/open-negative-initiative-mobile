@@ -78,8 +78,8 @@ object Arranged {
     val titled = Arrangement.spacedBy(DS.Rhythm.sectionBelow)
     /** The thin seams between a contact print's tiles. */
     val seams = Arrangement.spacedBy(DS.Stroke.emphasis)
-    /** The tuner's rail over its capsule. */
-    val tuner = Arrangement.spacedBy(DS.TunerStyle.between)
+    /** The menu's two half keys side by side. */
+    val halves = Arrangement.spacedBy(DS.EditorStyle.menuInset)
 }
 
 private data class Played(val part: Part, val fill: Boolean) : ModifierNodeElement<PlayedNode>() {

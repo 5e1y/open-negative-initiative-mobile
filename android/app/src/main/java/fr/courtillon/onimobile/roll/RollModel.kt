@@ -78,6 +78,7 @@ import uniffi.oni_mobile_ffi.Felt
 import uniffi.oni_mobile_ffi.View
 import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
+import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
 import uniffi.oni_mobile_ffi.ExportRecord
@@ -1227,6 +1228,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prefs.edit().putStringSet("folded", folded).apply()
     }
 
+    /** One block open at a time: every other block of `all` folded, or every one with none. */
+    fun openOnly(block: String?, all: List<String>) {
+        folded = all.filter { it != block }.toSet()
+        prefs.edit().putStringSet("folded", folded).apply()
+    }
+
     /** The view at rest rendered sharp; the scale a spring brought it to is said, one left as it was is not said twice. */
     fun settle() {
         val e = engine ?: return
@@ -2345,6 +2352,28 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun choose(id: String, key: String?) = edited { it.choose(id, key) }
 
+    /**
+     * Slider `id` laid where its readout reads `value` (a typed entry, or one step from it): the track halved until it
+     * does, in one gesture, so it is one undo step. The engine alone knows the scale; no figure is named here.
+     */
+    fun enter(id: String, value: Double) = edited { core ->
+        core.beginGesture()
+        try {
+            val read = { at: Float -> (core.setSlider(id, at) as? Control.Slider)?.readout?.let(::figureOf) }
+            val (low, high) = (read(0f) ?: return@edited) to (read(1f) ?: return@edited)
+            var (a, b) = 0f to 1f
+            repeat(DS.EditorStyle.entrySteps) {
+                val mid = (a + b) / 2
+                val v = read(mid) ?: return@repeat
+                if ((v < value) == (low < high)) a = mid else b = mid
+            }
+            core.setSlider(id, (a + b) / 2)
+        } finally {
+            core.endGesture()
+        }
+    }
+
+
     fun switch(id: String, on: Boolean) = edited { it.switch(id, on) }
 
     fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
@@ -2465,7 +2494,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The offer taken: every other photo laid as the open one in one step of the engine, their tiles drawn again. */
     fun orientRoll() {
-        val taken = offer?.takeIf { it.pending } ?: return
+        val taken = offer?.takeIf { it.pending }
         if (busy) return
         launchBusy {
             offering?.cancel()
@@ -2480,7 +2509,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             val was = stood
             val by = if (was == null || was.apart != 0u || now == null) null
             else Turn.between(was.quarterTurns, was.mirrored, now.quarterTurns.toInt(), now.mirrored)
-            offer = taken.copy(turned = turned.toInt(), serial = ++offers)
+            offer = (taken ?: Offer(0, now?.quarterTurns?.toInt() ?: 0, now?.mirrored == true)).copy(turned = turned.toInt(), serial = ++offers)
             retile(by, besides())
         }
     }

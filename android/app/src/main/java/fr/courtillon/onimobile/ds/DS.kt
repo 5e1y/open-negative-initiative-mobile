@@ -946,55 +946,48 @@ object DS {
      * its middle, the edge print under them; and Prepare's flat-field picker, its tiles alike and the chosen one ringed.
      */
     object StripStyle {
-        val tile = 104.dp
-        val height = tile * 2 / 3
-        /** A tile's side across the roll's run: its height in the row, its width in the column beside a photo on its side. */
-        val cross = 72.dp
+        /** Direction §4.10. Upright: 8 over the tiles, tiles 52 tall, 6, the number line, 6: 88 at font scale 1. */
+        val band = 88.dp
+        val top = Space.s
+        val tile = 52.dp
+        val under = 6.dp
+        val numberLine = Space.m
+        val foot = 6.dp
+        val gap = Space.xs
+        /** On its side: 12 each side of tiles 64 wide, frames 8 apart, each number under its tile. */
         val column = 88.dp
+        val columnTile = 64.dp
+        val columnSide = Space.sm
+        val columnGap = Space.s
         /** A frame's width over its height as a tile shows it, held between an upright and a wide frame; 3:2 unread. */
         const val aspectMin = 0.66f
         const val aspectMax = 1.6f
         const val aspectUnknown = 1.5f
-        val gap = Space.s
         val radius = Corner.tile
-        /** How far the gate's pad reaches past the tile it holds, and its corners, the tile's a rim further out. */
-        val rim = 6.dp
-        val padRadius = radius + rim
+        /** The open frame's flat pad, 4 larger than its tile all round, radius 10. */
+        val rim = Space.xs
+        val padRadius = Corner.pad
         val padFace = DS.Colour.chosen
-        /** The pad while the roll moves under it, and how far it swells as a frame opens. */
-        const val padMoving = 0.7f
-        /** A tile more than one frame from the gate. */
-        const val beyond = 0.85f
-        /** The air over the row, the edge print's line under it. */
-        val air = Space.m
-        val printLine = 14.dp
-        val printInk = DS.Colour.ink2
-        val printFaint = DS.Colour.ink2
-        val clear = Space.xs
+        /** The state marks in a tile's top-right corner, 4 inside: the unmeasured dot ringed in ground, the exported check. */
+        val markInset = Space.xs
+        val dot = 6.dp
+        val dotRing = 1.5.dp
+        val check = Space.sm
+        val checkStroke = 1.5.dp
         /** How far the tiles dissolve into the ground at an end with more to scroll. */
         val fade = Space.l
-        /** The air under the strip upright, and each side of its column on its side. */
-        val margin = Space.s + Space.xs
-        val columnWidth = column + margin * 2
         /** A release slower than this, a second, is no flick: the nearest frame takes the gate. */
         val flick = 400.dp
         /** How long the roll rests on a frame before it opens. */
         const val restMs = 250L
-        /** Tiles landing within the window come up this far apart, each over `developMs` from `developBlur`. */
+        /** A tile's picture fading in once drawn, opacity only. */
         const val revealStaggerMs = 40L
         const val revealWindowMs = 100L
-        const val developMs = 220
-        val developBlur = 6.dp
+        const val developMs = Motion.fadeInMs
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
         /** A tile still to draw: a still skeleton, never breathing. */
         val skeleton = Color(0x1FFFFFFF)
-        /** The strip stepped back while a dial turns or Before shows: its share, its shift, how long it stays after. */
-        const val back = 0.30f
-        val backShift = Space.xs
-        const val backOutMs = 160
-        const val backInMs = 220
-        const val backHoldMs = 400L
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
         val pickTile = 104.dp
         val pickHeight = pickTile * 2 / 3
@@ -1021,6 +1014,58 @@ object DS {
         const val markDamping = 0.6f
         const val markStiffness = 800f
         const val markStaggerMs = 30L
+    }
+
+    /**
+     * The editor (direction §3.1–3.2): bands top to bottom upright, the stage, the strip and a column side by side on its
+     * side; the bar's disc, capsule and pill; the panel under them.
+     */
+    object EditorStyle {
+        val bar = Touch.row
+        val strip = StripStyle.band
+        val panelLeast = 168.dp
+        /** The stage's most, a share of the height between the insets; the photo fitted 8 inside it. */
+        const val stageShare = 0.48f
+        val stageInset = Rhythm.float
+        /** On its side, the column at the right: 320 under 640 of window, never past 400. */
+        val column = 360.dp
+        val columnNarrow = 320.dp
+        val narrowWindow = 640.dp
+        val columnMost = 400.dp
+        /** From this width the editor takes its side-by-side layout in any orientation. */
+        val wideFrom = 600.dp
+        /** Back's disc, the glyph capsule and the Export pill, 44 drawn in 48 targets, 8 apart. */
+        val disc = Touch.bar
+        val capsulePad = Space.xs
+        val barGap = Space.s
+        /** Export's face inside its target, so its edge and Back's disc stand as far from either side. */
+        val faceInset = (Touch.target - Touch.bar) / 2
+        /** The bar's keys from the screen's side: their glyphs' discs on the gutter. */
+        val barSide = Rhythm.gutter - (Touch.target - Touch.bar) / 2
+        /** The docked menu from the screen's sides and the bottom inset, its half keys inside its card. */
+        val menuMargin = Rhythm.float
+        val menuInset = Rhythm.rowInset
+        /** The menu's Pivoter and Miroir: two half keys a row tall, concentric in the card. */
+        val halfKey = Touch.row
+        val halfRadius = Corner.inner(Corner.card, Rhythm.rowInset)
+        /** The Export pill takes its word from this window width at font scale 1; a disc otherwise. */
+        val pillFrom = 400.dp
+        const val pillScale = 1.0f
+        /** The open photo's tile is copied from the screen this long after its last edit. */
+        const val retileMs = 600L
+        /** No gap: a row laid against the next. */
+        val flush = 0.dp
+        /** An open block keeps 8 above and below it. */
+        val openGap = Space.s
+        /** A slider row: its label line, then its 48 band. */
+        val sliderLine = Space.l
+        /** Held this still on a slider's band, the drag runs at a quarter of the finger's travel. */
+        const val fineMs = 400L
+        const val fine = 0.25f
+        /** A ramp slider's ramp, along its whole track. */
+        val ramp = 6.dp
+        /** A typed value is found on its track in this many halvings. */
+        const val entrySteps = 18
     }
 
     /**
@@ -1264,29 +1309,6 @@ object DS {
         const val afterTurnMs = 2500L
         const val afterPickMs = 1000L
         const val afterUndoMs = 1200L
-    }
-
-    /**
-     * The parameters under the photo: the rail of dials a finger's height, its lens, each word's inset in it, the air
-     * a block keeps from the next, the ends' fade, a changed dial's dot; the capsule under it; on its side, a column.
-     */
-    object TunerStyle {
-        val rail = Touch.target
-        val lens = Touch.target - Space.s
-        val pad = Space.m
-        val blockGap = Space.m
-        val fade = Space.xl
-        val dot = 4.dp
-        val between = Space.xs
-        /** The air over the rail and under the capsule upright; on its side a row's height and the column's width and side air. */
-        val lead = Space.s
-        val foot = Space.s
-        val item = Touch.target
-        val column = 216.dp
-        val columnSide = Space.s
-        /** The most of the rail one word may take before it is cut; the least room a key of a well needs. */
-        const val widest = 0.5f
-        val keyWidth = 64.dp
     }
 
     /**

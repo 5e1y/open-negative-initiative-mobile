@@ -54,3 +54,13 @@ fun litOf(items: List<PanelItem>, dial: String?, block: String?): LitRow? {
     val head = items.indexOfFirst { it is PanelItem.Head && it.block.name == block }
     return if (block != null && head >= 0) LitRow(head, cued = false) else null
 }
+
+/** A readout's figure as a number, its locale's comma, minus and plus read; none for a value that is no number. */
+fun figureOf(r: uniffi.oni_mobile_ffi.Readout): Double? =
+    r.value.replace('\u2212', '-').replace(',', '.').filter { it.isDigit() || it == '-' || it == '.' }.toDoubleOrNull()
+
+/** One step of a readout as it is shown: a unit of its last decimal place. */
+fun stepOf(r: uniffi.oni_mobile_ffi.Readout): Double {
+    val places = r.value.substringAfterLast(',', "").ifEmpty { r.value.substringAfterLast('.', "") }.count { it.isDigit() }
+    return Math.pow(10.0, -places.toDouble())
+}

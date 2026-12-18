@@ -75,16 +75,15 @@ fun BoxScope.Menu(dismissed: () -> Unit, rows: @Composable ColumnScope.() -> Uni
     Popup(remember(gap, edge) { Above(gap, edge) }, dismissed, PopupProperties(focusable = true)) { card() }
 }
 
-/** The menu's card alone, for a place that lays it itself: its rows on the floating `surface`. */
+/** The menu's card alone, for a place that lays it itself: its rows on the floating `surface`; `docked`, full width. */
 @Composable
-fun MenuCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(MenuStyle.radius)
-    // The float shadow needs room round the card.
-    Box(Modifier.padding(DS.VeilStyle.floatBlur)) {
+    // The float shadow needs room round the card; docked, its place is the caller's.
+    Box(if (docked) Modifier else Modifier.padding(DS.VeilStyle.floatBlur)) {
         Column(
             modifier
-                .widthIn(MenuStyle.narrowest, MenuStyle.widest)
-                .width(IntrinsicSize.Max)
+                .then(if (docked) Modifier.fillMaxWidth() else Modifier.widthIn(MenuStyle.narrowest, MenuStyle.widest).width(IntrinsicSize.Max))
                 .veil(MenuStyle.radius)
                 .clip(shape)
                 .padding(vertical = DS.Rhythm.rowInset),
@@ -98,7 +97,7 @@ fun MenuCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
  * on the `current` one; the row fill under the finger, a tick as it is taken.
  */
 @Composable
-fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, clicked: () -> Unit) {
+fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, enabled: Boolean = true, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val lit by fade(interaction.collectIsPressedAsState().value)
     val haptics = LocalHaptics.current
@@ -107,7 +106,7 @@ fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, 
             .fillMaxWidth()
             .heightIn(min = MenuStyle.row)
             .rowFill({ lit }, DS.Colour.control)
-            .clickable(interaction, null, role = Role.Button) {
+            .clickable(interaction, null, enabled = enabled, role = Role.Button) {
                 haptics.tick()
                 clicked()
             }
@@ -116,8 +115,8 @@ fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, 
         horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.rowText),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (glyph != null) Icon(glyph, Modifier.size(MenuStyle.glyph), DS.Colour.ink2)
-        Label(text, Modifier.weight(1f), emphasis = true)
+        if (glyph != null) Icon(glyph, Modifier.size(MenuStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
+        Label(text, Modifier.weight(1f), tone = if (enabled) Tone.INK else Tone.OFF, emphasis = true)
         if (trailing != null) Label(trailing, tone = Tone.INK2)
         if (current) Icon(Icons.check, Modifier.size(MenuStyle.glyph), DS.Colour.ink)
     }

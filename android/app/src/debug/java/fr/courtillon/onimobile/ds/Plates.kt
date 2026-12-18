@@ -116,7 +116,7 @@ private fun NestOnSheet(sheet: Dp) {
             Nest(row, inset, Modifier.fillMaxWidth().hollow(row, style = DS.HollowStyle.control)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val tile = DS.Corner.inner()
-                    Surface(Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height), ground = Ground.SKELETON, rounded = true)
+                    Surface(Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.tile), ground = Ground.SKELETON, rounded = true)
                     Box(Modifier.padding(start = DS.Space.m)) {
                         Said(R.string.specimen_row, row)
                         Said(R.string.specimen_tile, tile, Modifier.padding(top = DS.Space.l))
