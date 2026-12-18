@@ -13,16 +13,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import fr.courtillon.onimobile.ui.shareLog
 import fr.courtillon.onimobile.ds.Ground
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.ProvideHaptics
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.AnimatedContent
+import fr.courtillon.onimobile.ds.LocalMotion
+import fr.courtillon.onimobile.ds.MotionPolicy
+import fr.courtillon.onimobile.ds.Screens
+import fr.courtillon.onimobile.ds.animationsOff
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
@@ -49,12 +49,8 @@ import java.io.File
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import fr.courtillon.onimobile.ds.Button
-import fr.courtillon.onimobile.ds.ButtonKind
-import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -64,6 +60,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.Over
 import fr.courtillon.onimobile.ui.WindowStep
 
 /** The folder a document tree names, on the device's own storage or a card. */
@@ -96,18 +93,49 @@ private const val PICK = ""
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
 
+    /** Whether the system's animations are off (Remove animations), read again whenever the setting changes. */
+    private val reduced = mutableStateOf(false)
+    private val scale = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            reduced.value = animationsOff(this@MainActivity)
+        }
+    }
+
+    override fun onDestroy() {
+        contentResolver.unregisterContentObserver(scale)
+        super.onDestroy()
+    }
+
+    /** On its side the bars stay hidden: a card's own window, once closed, hands the focus back with them shown. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        roll.speak(newConfig.locales[0].language)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         // The bars lie over the app's own black: no scrim of the system's between them.
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
+        // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
+        contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
+        reduced.value = animationsOff(this)
         // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
                 roll.flush()
             }
         })
+        // Recreated by a change of the phone's language, the activity hands it to an engine the model kept.
+        roll.speak(resources.configuration.locales[0].language)
         // A launch goes back to the roll left, on the photo left: a new model, from a cold start or a process the system took.
         val last = roll.folder
         if (roll.roll == null && !roll.busy && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
@@ -115,7 +143,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { ProvideHaptics {
+        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics {
             Moments(roll)
             var asking by remember { mutableStateOf(false) }
             // What the person asked while access was missing, done once they come back with it.
@@ -125,6 +153,11 @@ class MainActivity : ComponentActivity() {
             }
             // Rolls usually lie side by side: the picker opens beside the last one.
             val browse = { tree.launch(roll.folder?.let { File(it).parent }?.let(::documentOf)) }
+            // A roll that could not open offers the picker again, at its own folder.
+            DisposableEffect(tree) {
+                roll.chooseAgain = { path -> tree.launch(documentOf(path)) }
+                onDispose { roll.chooseAgain = null }
+            }
             val pick = {
                 if (Environment.isExternalStorageManager()) browse() else {
                     pending = PICK
@@ -179,22 +212,17 @@ class MainActivity : ComponentActivity() {
             Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
-                AnimatedContent(
-                    roll.step,
-                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                    transitionSpec = {
-                        (fadeIn(tween(DS.Motion.screenMs)) + scaleIn(tween(DS.Motion.screenMs), DS.Motion.screenFrom)) togetherWith
-                            fadeOut(tween(DS.Motion.screenOutMs))
-                    },
-                    label = "screen",
-                ) { step ->
-                    Box(Modifier.fillMaxSize()) {
-                        when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume, asking)
-                            Step.FILM -> FilmStep(roll)
-                            Step.WINDOW -> WindowStep(roll)
-                            Step.PREPARING -> PreparingStep(roll)
-                            Step.EDITOR -> EditorScreen(roll)
+                // The screen's notices and the trouble's one card at a time lie over them.
+                Over(roll) {
+                    Screens(roll.step, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { step ->
+                        Box(Modifier.fillMaxSize()) {
+                            when (step) {
+                                Step.HOME -> HomeScreen(roll, pick, resume, asking)
+                                Step.FILM -> FilmStep(roll)
+                                Step.WINDOW -> WindowStep(roll)
+                                Step.PREPARING -> PreparingStep(roll)
+                                Step.EDITOR -> EditorScreen(roll)
+                            }
                         }
                     }
                 }
@@ -210,14 +238,7 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                     }
                 }
-                roll.said?.let { said ->
-                    Dialog(said, "", { roll.said = null }) {
-                        // What went wrong is in the engine's log, which names nothing of the person's: it goes where it is read.
-                        if (roll.fault) Button(stringResource(R.string.share_log), kind = ButtonKind.KEYCAP) { shareLog(this@MainActivity) }
-                        Button(stringResource(R.string.got_it)) { roll.said = null }
-                    }
-                }
             }
-        } }
+        } } }
     }
 }

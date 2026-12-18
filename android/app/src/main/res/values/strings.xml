@@ -15,8 +15,8 @@
 <resources>
     <string name="app_name">ONI</string>
     <string name="open_roll">Open a roll</string>
-    <string name="before">Before</string>
-    <string name="fitted">Fit</string>
+    <string name="tag_before">BEFORE</string>
+    <string name="tag_fit">FIT</string>
     <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="work_signal">Working</string>
     <string name="step_of">Step %1$d of %2$d</string>
@@ -65,7 +65,6 @@
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
     <string name="no_photo">This folder holds no photo ONI can read.</string>
-    <string name="unwritable">The phone can’t write in this roll’s folder, so edits made here aren’t kept. Move the roll to a folder the phone can write in.</string>
     <string name="close">Close</string>
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
@@ -86,7 +85,6 @@
     </plurals>
     <string name="export_stopped">Stopped · %1$s</string>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
-    <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
     <string name="panel_open">Panel open</string>
@@ -105,9 +103,10 @@
     <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>
     <string name="share">Share</string>
     <string name="view">View</string>
-    <string name="share_log">Share the log</string>
     <string name="percent">%1$d%%</string>
-    <string name="cannot_lend">No app here can open this file.</string>
+    <string name="count">%1$02d</string>
+    <string name="count_of">\u202F/\u202F%1$d</string>
+    <string name="frame_number">%1$d</string>
     <string name="not_measured">This photo hasn’t been measured yet.</string>
     <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
@@ -115,4 +114,40 @@
     <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
+    <string name="trouble_open_roll_title">This roll couldn’t be opened</string>
+    <string name="trouble_open_roll_kept">Nothing in its folder was changed.</string>
+    <string name="trouble_open_roll_key">Choose another folder</string>
+    <string name="trouble_open_photo_title">This photo couldn’t be opened</string>
+    <string name="trouble_open_photo_kept">The roll’s other photos are untouched.</string>
+    <string name="trouble_open_photo_key">Try again</string>
+    <string name="trouble_open_photo_next">Go to the next one</string>
+    <string name="trouble_export_title">The export stopped at photo %1$s\u00A0of\u00A0%2$s</string>
+    <plurals name="trouble_export_kept">
+        <item quantity="one">The first photo is in exports.</item>
+        <item quantity="other">The first %1$s are in exports.</item>
+    </plurals>
+    <string name="trouble_export_kept_none">Nothing was written to exports.</string>
+    <string name="trouble_export_key">Resume at %1$s\u00A0of\u00A0%2$s</string>
+    <string name="trouble_keep_title">This edit wasn’t saved</string>
+    <string name="trouble_keep_kept">It stays on screen while the roll is open.</string>
+    <string name="trouble_keep_key">Try saving again</string>
+    <string name="trouble_other_title">Something went wrong</string>
+    <string name="trouble_other_kept">Your settings are kept.</string>
+    <string name="details">Details</string>
+    <string name="share_the_log">Share the log</string>
+    <string name="log_privacy">Only ONI’s log goes out: none of your photos or folder names.</string>
+    <string name="log_step_home">Home</string>
+    <string name="log_step_prepare">Preparing</string>
+    <string name="log_step_edit">Editing</string>
+    <string name="log_step_export">Export</string>
+    <string name="notice_fallback">Lighter preview on this phone</string>
+    <string name="notice_unlent">No app here can open this file</string>
+    <string name="notice_base_set">Film base set</string>
+    <string name="notice_exports_skipped">Opened the roll, not its exports</string>
+    <string name="notice_restored">Writing restored · edits saved</string>
+    <string name="details_action">Details</string>
+    <string name="trouble_read_only_title">This roll opens read-only</string>
+    <string name="trouble_read_only_kept">The phone can’t write in its folder: your edits won’t be kept.</string>
+    <string name="notice_closed_memory">The phone closed ONI to free memory.</string>
+    <string name="notice_closed_crash">ONI closed unexpectedly.</string>
 </resources>

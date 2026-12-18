@@ -1,62 +1,39 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.ui.window.Dialog as Window
 
 /** Whether a dialog lies in place over its dimmed screen rather than in a window of its own: the shots draw one window. */
 val LocalDialogInPlace = staticCompositionLocalOf { false }
 
+/** A question's keys, stacked the card's width: each closes the card, then runs what it does. */
+class DialogKeys internal constructor(column: ColumnScope, private val leave: (() -> Unit) -> Unit) : ColumnScope by column {
+    /** A key of `text`: the safe way is the one ACCENT, laid first; the other a neutral KEYCAP under it. */
+    @Composable
+    fun Key(text: String, kind: ButtonKind = ButtonKind.KEYCAP, clicked: () -> Unit) {
+        Button(text, Modifier.fillMaxWidth().height(DS.TroubleStyle.key), kind = kind) { leave(clicked) }
+    }
+}
+
 /**
- * `ask::sheet`: a question on a floating sheet over the dimmed window, its title, its message as a note, then its keys
- * at the card's right, the confirm last.
+ * `ask::sheet`: a question on the trouble card's chrome, anchored to the foot over ONI's scrim, its title, its message
+ * under it, then its keys stacked the card's width.
  */
 @Composable
-fun Dialog(question: String, detail: String, dismissed: () -> Unit, keys: @Composable RowScope.() -> Unit) {
-    val card = @Composable {
-        Sheet(
-            question,
-            Modifier.widthIn(max = DS.DialogStyle.width).fillMaxWidth(),
-            kind = SheetKind.FLOATING,
-            foot = { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.keys, Alignment.End), content = keys) },
-        ) {
-            if (detail.isNotEmpty()) Note(detail)
-        }
-    }
-    // The card keeps its own margin, wider than a screen's, so its corners never sit on the words' left edge below.
-    val placed = Modifier.padding(horizontal = DS.DialogStyle.margin, vertical = DS.Touch.edge)
-    if (LocalDialogInPlace.current) {
-        Box(Modifier.fillMaxSize().background(DS.DialogStyle.veil).then(placed), contentAlignment = Alignment.Center) { card() }
-        return
-    }
-    Window(onDismissRequest = dismissed, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        // The window's dim is the design system's, so the screen under the card darkens as the shots show it.
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(DS.DialogStyle.dim) }
-        // The margin lies inside the window: a tap there is outside the card and dismisses, as one past the window does.
-        val dismiss by rememberUpdatedState(dismissed)
-        Box(
-            Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { dismiss() } }.then(placed),
-            contentAlignment = Alignment.Center,
-        ) { card() }
+fun Dialog(question: String, detail: String, dismissed: () -> Unit, keys: @Composable DialogKeys.() -> Unit) {
+    CardWindow(dismissed) { leave ->
+        CardTitle(question)
+        if (detail.isNotEmpty()) CardWords(detail, Modifier.padding(top = DS.TroubleStyle.keptGap))
+        Column(
+            Modifier.fillMaxWidth().padding(top = DS.TroubleStyle.keyGap),
+            verticalArrangement = Arrangement.spacedBy(DS.TroubleStyle.keysGap),
+        ) { DialogKeys(this, leave).keys() }
     }
 }

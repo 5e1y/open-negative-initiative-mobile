@@ -230,7 +230,7 @@ fun blocks(french: Boolean): List<Block> {
             t("Conversion", "Conversion"),
             t("CONVERSION", "CONVERSION"),
             listOf(
-                Control.Switch("camera_matrix", t("Matrice couleur de l'appareil", "Camera colour matrix"), true, false, null, true, false),
+                Control.Switch("camera_matrix", t("Matrice couleur de l’appareil", "Camera colour matrix"), true, false, null, true, false),
                 Control.Choice(
                     "profile",
                     t("Profil de sortie", "Output profile"),
@@ -328,6 +328,9 @@ fun RollModel.single() = apply {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 fun done() = Dispatchers.resetMain()
+
+/** A bare readout as the engine sends it, its box as wide as itself. */
+fun figure(value: String, atRest: Boolean = false) = Readout(null, value, "", false, value, atRest)
 
 /** The export sheet's states. */
 fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING, at = 4u)

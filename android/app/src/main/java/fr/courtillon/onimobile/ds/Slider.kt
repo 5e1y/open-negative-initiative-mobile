@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -54,6 +52,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import uniffi.oni_mobile_ffi.Readout
 
 /** How the rail fills up to the knob: the track's fill, a tint's ramp, two ends' gradient, or metal. */
 sealed interface SliderFill {
@@ -81,12 +80,13 @@ interface SliderHand {
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
- * stands as under the finger while a hand elsewhere moves it.
+ * stands as under the finger while a hand elsewhere moves it. `said` is the readout in words, for accessibility.
  */
 @Composable
 fun Slider(
     label: String,
-    readout: String,
+    readout: Readout,
+    said: String,
     fraction: Float,
     hand: SliderHand,
     modifier: Modifier = Modifier,
@@ -109,7 +109,7 @@ fun Slider(
     val marks by rememberUpdatedState(notches)
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
-    val deep = animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
+    val deep = pressDepth(held || turned)
     val knobWidth = DS.SliderStyle.knobWidth
 
     Column(
@@ -117,7 +117,7 @@ fun Slider(
             .alpha(if (enabled) 1f else DS.State.disabled)
             .semantics {
                 contentDescription = label
-                stateDescription = readout
+                stateDescription = said
                 progressBarRangeInfo = ProgressBarRangeInfo(at(), 0f..1f)
                 if (enabled) {
                     setProgress { target ->
@@ -178,7 +178,7 @@ fun Slider(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f))
-            Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
+            Figure(readout)
         }
         val albedo = knobFace(knob)
         Box(
@@ -189,7 +189,8 @@ fun Slider(
                     val inks = RailInks(this, fill, size, DS.SliderStyle.track.toPx())
                     onDrawBehind {
                         val now = at()
-                        drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx())
+                        // The knob may pop past rest; the rail's inks are shares, so they stop at it.
+                        drawRail(fill, inks, now, rest, notches, deep.value.coerceIn(0f, 1f), knobWidth.toPx())
                         drawKnob(albedo, now, deep.value, knobWidth.toPx())
                     }
                 },

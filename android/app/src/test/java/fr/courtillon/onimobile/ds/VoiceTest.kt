@@ -9,9 +9,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /** One language's words as the phone shows them: each string, and each plural item as `key#quantity`. */
 internal object Words {
-    private val res = File("src/main/res")
-
-    fun read(dir: String): Map<String, String> {
+    fun read(dir: String, res: File = File("src/main/res")): Map<String, String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(res, "$dir/strings.xml"))
         val out = linkedMapOf<String, String>()
         val strings = doc.getElementsByTagName("string")
@@ -42,7 +40,7 @@ class VoiceTest {
 
     private val en by lazy { Words.read("values") }
     private val fr by lazy { Words.read("values-fr") }
-    private val placeholder = Regex("""%(\d+\$)?[ds]""")
+    private val placeholder = Regex("""%(\d+\$)?(0\d)?[ds]""")
     private fun words(text: String) = placeholder.replace(text, "")
 
     @Test
@@ -52,6 +50,15 @@ class VoiceTest {
         assertEquals(emptyList<String>(), drift)
         // Twin: a dropped figure is a drift.
         assertTrue(placeholders("%1\$d of %2\$d") != placeholders("%1\$d sur"))
+    }
+
+    @Test
+    fun theSpecimenSaysTheSameThingsInBoth() {
+        val debug = File("src/debug/res")
+        val (specimenEn, specimenFr) = Words.read("values", debug) to Words.read("values-fr", debug)
+        assertTrue(specimenEn.isNotEmpty())
+        assertEquals(specimenEn.keys, specimenFr.keys)
+        assertEquals(emptyList<String>(), specimenFr.mapNotNull { (k, v) -> frenchFaults(v).takeIf { it.isNotEmpty() }?.let { "$k: $it" } })
     }
 
     private fun placeholders(text: String) = placeholder.findAll(text).map { it.value }.sorted().toList()
@@ -114,7 +121,8 @@ class VoiceTest {
 
     @Test
     fun englishIsInSentenceCase() {
-        val found = en.mapNotNull { (k, v) -> titleCased(v).takeIf { it.isNotEmpty() }?.let { "$k: $it" } }
+        // A photo's tags are written in capitals, the one place the direction keeps them.
+        val found = en.filterKeys { !it.startsWith("tag_") }.mapNotNull { (k, v) -> titleCased(v).takeIf { it.isNotEmpty() }?.let { "$k: $it" } }
         assertEquals(emptyList<String>(), found)
         // Twin: title case is found, a second sentence and the names are not.
         assertEquals(listOf("Roll"), titleCased("Open a Roll"))
@@ -132,7 +140,7 @@ class VoiceTest {
         assertEquals(2, sentences("One. Two.\n%1\$s"))
     }
 
-    /** Capitals come from the strings, never from a transform; the carousel's block eyebrow is the one exception. */
+    /** Capitals come from the strings or the engine, never from a transform. */
     @Test
     fun noScreenShoutsInCapitals() {
         val caps = Regex("""\.uppercase\(\)|textAllCaps""")
@@ -141,9 +149,7 @@ class VoiceTest {
         val found = files.flatMap { file ->
             file.readLines().mapIndexedNotNull { i, line -> if (caps.containsMatchIn(line)) "${file.name}:${i + 1}" to line else null }
         }
-        val allowed = found.filter { (at, line) -> at.startsWith("Dials.kt:") && "block.uppercase()" in line }
-        assertEquals(1, allowed.size)
-        assertEquals(emptyList<String>(), (found - allowed.toSet()).map { it.first })
+        assertEquals(emptyList<String>(), found.map { it.first })
     }
 
     /** A figure as the reader sees it: each placeholder a digit. */

@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,12 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
 
 /**
@@ -43,11 +41,8 @@ fun ValueRow(
 ) {
     val touched by interaction.collectIsPressedAsState()
     val pressed = enabled && touched
-    val floor by animateColorAsState(
-        if (pressed) DS.HollowStyle.pressedFloor else DS.HollowStyle.control.floor,
-        tween(DS.Motion.fadeInMs),
-        label = "floor",
-    )
+    val under by fade(pressed)
+    val floor = lerp(DS.HollowStyle.control.floor, DS.HollowStyle.pressedFloor, under)
     // The detent, felt as the floor lifts.
     val haptics = LocalHaptics.current
     LaunchedEffect(touched) { if (touched && enabled) haptics.tick() }
@@ -70,7 +65,8 @@ fun ValueRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {
-        Label(value, Modifier.weight(1f).clearAndSetSemantics {}, weight = FontWeight.Medium)
+        // A name, a stock's or a format's: its digits stay proportional, as words.
+        Label(value, Modifier.weight(1f).clearAndSetSemantics {}, emphasis = true)
         Icon(Icons.chevronRight, Modifier.size(DS.ValueRowStyle.chevron), DS.Ink.secondary)
     }
 }

@@ -14,8 +14,8 @@
 -->
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
-    <string name="before">Avant</string>
-    <string name="fitted">Ajusté</string>
+    <string name="tag_before">AVANT</string>
+    <string name="tag_fit">AJUSTÉ</string>
     <string name="work_signal">Calcul en cours</string>
     <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
@@ -64,7 +64,6 @@
     <string name="export_photo">Cette photo</string>
     <string name="export_roll">Tout le rouleau</string>
     <string name="no_photo">Ce dossier ne contient aucune photo que ONI sache lire.</string>
-    <string name="unwritable">Le téléphone ne peut pas écrire dans le dossier de ce rouleau\u202F: les retouches faites ici ne sont pas gardées. Déplacez le rouleau dans un dossier où le téléphone peut écrire.</string>
     <string name="close">Fermer</string>
     <string name="got_it">Compris</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
@@ -85,7 +84,6 @@
     </plurals>
     <string name="export_stopped">Arrêté · %1$s</string>
     <string name="export_times">%1$s au total · décodage %2$s\u202Fs · développement %3$s\u202Fs · compression %4$s\u202Fs · écriture %5$s\u202Fs</string>
-    <string name="last_run_ended">Le téléphone a fermé ONI la dernière fois. Vos retouches sont gardées.</string>
     <string name="working">Travail sur le rouleau…</string>
     <string name="settings">Réglages</string>
     <string name="panel_open">Panneau ouvert</string>
@@ -104,9 +102,10 @@
     <string name="empty_note">Ouvrez le dossier des scans d’un rouleau. ONI reconnaît la pellicule, puis chaque photo est à vous.</string>
     <string name="share">Partager</string>
     <string name="view">Voir</string>
-    <string name="share_log">Partager le journal</string>
     <string name="percent">%1$d\u202F%%</string>
-    <string name="cannot_lend">Aucune app ne sait ouvrir ce fichier ici.</string>
+    <string name="count">%1$02d</string>
+    <string name="count_of">\u202F/\u202F%1$d</string>
+    <string name="frame_number">%1$d</string>
     <string name="not_measured">Cette photo n’a pas encore été mesurée.</string>
     <string name="not_measured_note">Préparez à nouveau le rouleau pour la retoucher.</string>
     <string name="prepare_again">Préparer à nouveau</string>
@@ -114,4 +113,40 @@
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+    <string name="trouble_open_roll_title">Ce rouleau n’a pas pu s’ouvrir</string>
+    <string name="trouble_open_roll_kept">Rien n’a été modifié dans son dossier.</string>
+    <string name="trouble_open_roll_key">Choisir un autre dossier</string>
+    <string name="trouble_open_photo_title">Cette photo n’a pas pu s’ouvrir</string>
+    <string name="trouble_open_photo_kept">Les autres photos du rouleau sont intactes.</string>
+    <string name="trouble_open_photo_key">Réessayer</string>
+    <string name="trouble_open_photo_next">Passer à la suivante</string>
+    <string name="trouble_export_title">L’export s’est arrêté à la photo %1$s\u00A0sur\u00A0%2$s</string>
+    <plurals name="trouble_export_kept">
+        <item quantity="one">La première photo est dans exports.</item>
+        <item quantity="other">Les %1$s premières sont dans exports.</item>
+    </plurals>
+    <string name="trouble_export_kept_none">Rien n’a été écrit dans exports.</string>
+    <string name="trouble_export_key">Reprendre à %1$s\u00A0sur\u00A0%2$s</string>
+    <string name="trouble_keep_title">Cette retouche n’a pas été enregistrée</string>
+    <string name="trouble_keep_kept">Elle reste à l’écran tant que le rouleau est ouvert.</string>
+    <string name="trouble_keep_key">Réessayer d’enregistrer</string>
+    <string name="trouble_other_title">Quelque chose s’est mal passé</string>
+    <string name="trouble_other_kept">Vos réglages sont gardés.</string>
+    <string name="details">Détails</string>
+    <string name="share_the_log">Partager le journal</string>
+    <string name="log_privacy">Seul le journal d’ONI part\u202F: ni vos photos, ni vos noms de dossiers.</string>
+    <string name="log_step_home">Accueil</string>
+    <string name="log_step_prepare">Préparation</string>
+    <string name="log_step_edit">Retouche</string>
+    <string name="log_step_export">Export</string>
+    <string name="notice_fallback">Aperçu allégé sur ce téléphone</string>
+    <string name="notice_unlent">Aucune app ne sait ouvrir ce fichier ici</string>
+    <string name="notice_base_set">Base film pointée</string>
+    <string name="notice_exports_skipped">Ouvert\u202F: le rouleau, pas ses exports</string>
+    <string name="notice_restored">Écriture rétablie · retouches enregistrées</string>
+    <string name="details_action">Détails</string>
+    <string name="trouble_read_only_title">Ce rouleau s’ouvre en lecture seule</string>
+    <string name="trouble_read_only_kept">Le téléphone ne peut pas écrire dans son dossier\u202F: vos retouches ne seront pas gardées.</string>
+    <string name="notice_closed_memory">Le téléphone a fermé ONI pour libérer de la mémoire.</string>
+    <string name="notice_closed_crash">ONI s’est fermé de façon inattendue.</string>
 </resources>

@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,13 +38,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+
+/** Whether the blue is held by a card or a question over the screen: provided at the root, and false again inside them. */
+val LocalAccentHeld = staticCompositionLocalOf { false }
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
@@ -111,6 +111,8 @@ fun Button(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
+    // While a card or a question holds the screen's one blue, this screen's own accent stands as a neutral cap.
+    val drawn = if (kind == ButtonKind.ACCENT && LocalAccentHeld.current) ButtonKind.KEYCAP else kind
     val small = size != ButtonSize.REGULAR
     val bar = size == ButtonSize.BAR
     val pressed by interaction.collectIsPressedAsState()
@@ -118,7 +120,7 @@ fun Button(
     val haptics = LocalHaptics.current
     var down by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
-        if (pressed && enabled && (kind == ButtonKind.KEYCAP || kind == ButtonKind.AWAITED)) haptics.tick()
+        if (pressed && enabled && (drawn == ButtonKind.KEYCAP || drawn == ButtonKind.AWAITED)) haptics.tick()
         if (pressed) down = true else if (down) {
             delay(DS.ButtonStyle.holdMs)
             down = false
@@ -133,13 +135,13 @@ fun Button(
     val pad = if (bar) DS.BarStyle.wordPad else if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
     val glyph = if (bar && text.isNotEmpty()) DS.BarStyle.wordGlyph else DS.ButtonStyle.icon
     // A sunk key's words keep the bar's ink, never the white over a fill.
-    val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
+    val tone = if (sunk) Tone.SELECTED else buttonInk(drawn, on && !capped(drawn))
     val shape = RoundedCornerShape(height / 2)
     // A bar's key takes the box its bar gives it, its face laid inside.
     val base = (if (bar) modifier.defaultMinSize(height, height) else modifier.height(height).defaultMinSize(minWidth = height))
         // A commit is felt as it is let go, once it has been done; a flat key says nothing.
         .clickable(interaction, null, enabled = enabled, role = Role.Button) {
-            if (kind == ButtonKind.ACCENT) haptics.commit()
+            if (drawn == ButtonKind.ACCENT) haptics.commit()
             clicked()
         }
         .semantics {
@@ -155,16 +157,16 @@ fun Button(
             // A glyph that points on, as Next's chevron, follows its words.
             if (icon != null && !iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
             if (text.isNotEmpty()) {
-                Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
+                Label(text, role = TextRole.KEY, tone = tone)
             }
             if (icon != null && iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
         }
     }
-    if (capped(kind)) {
-        val depth by animateFloatAsState(if (enabled && (down || pressed || on)) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "press")
-        val face = if (enabled) capFace(kind) else DS.Colour.lifted
+    if (capped(drawn)) {
+        val depth by pressDepth(enabled && (down || pressed || on))
+        val face = if (enabled) capFace(drawn) else DS.Colour.lifted
         // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
-        val sink by animateFloatAsState(if (sunk) 1f else 0f, tween(if (sunk) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "sink")
+        val sink by fade(sunk)
         // A bar's face is round, `export` tall in whatever box its bar gives it; its hollow a circle as concentric.
         val hollowRadius = if (bar) DS.ButtonStyle.sunk / 2 else DS.ButtonStyle.radius - (height - DS.ButtonStyle.sunk) / 2
         Box(base, contentAlignment = Alignment.Center) {
@@ -185,7 +187,7 @@ fun Button(
         }
         return
     }
-    val fill by animateColorAsState(buttonFill(kind, on, enabled && (pressed || down)), tween(DS.Motion.quickMs.toInt()), label = "fill")
+    val fill = buttonFill(drawn, on, enabled && (pressed || down))
     Box(base.alpha(if (enabled) 1f else DS.State.disabled).clip(shape).background(fill), contentAlignment = Alignment.Center) {
         words()
         if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
@@ -242,7 +244,7 @@ fun IconButton(
         ButtonSize.BAR -> DS.BarStyle.key
     }
     val pressed by interaction.collectIsPressedAsState()
-    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
+    val veil by fade(enabled && pressed)
     // Felt as it goes down; disabled, a tap is still taken, to be refused.
     val haptics = LocalHaptics.current
     LaunchedEffect(pressed) { if (pressed && enabled) haptics.tick() }
@@ -251,7 +253,7 @@ fun IconButton(
             .size(side)
             .width(side)
             .clip(RoundedCornerShape(DS.Corner.well))
-            .background(veil)
+            .background(DS.Colour.pressed.copy(alpha = DS.Colour.pressed.alpha * veil))
             .clickable(interaction, null, role = Role.Button) { if (enabled) clicked() else haptics.refuse() }
             .semantics {
                 contentDescription = help

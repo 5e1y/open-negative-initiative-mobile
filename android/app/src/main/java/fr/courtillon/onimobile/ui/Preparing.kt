@@ -4,20 +4,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
+import fr.courtillon.onimobile.ds.Handover
+import fr.courtillon.onimobile.ds.animateHandover
+import fr.courtillon.onimobile.ds.animatePop
+import fr.courtillon.onimobile.ds.beam
+import fr.courtillon.onimobile.ds.settleTo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -78,10 +69,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.times
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Progress
@@ -118,7 +112,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
     var stopping by remember { mutableStateOf(asked) }
     BackHandler(m.step == Step.PREPARING) { stopping = true }
     val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
-    val head = @Composable { Head(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), m.roll?.name ?: "") }
+    val head = @Composable {
+        Head(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), m.roll?.name ?: "")
+        // Its notices just under it.
+        Box(Modifier.fillMaxWidth().noticeRoom())
+    }
     // Until the first frame lands, the frame the window was laid on stands in.
     val hero = @Composable { modifier: Modifier ->
         Box(modifier.padding(DS.Touch.edge), contentAlignment = Alignment.Center) { Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m) }
@@ -128,15 +126,15 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
         Stack(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().gutters()) {
                 val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
-                Label(name, Modifier.fillMaxWidth(), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                Label(name, Modifier.fillMaxWidth(), role = TextRole.CAPTION, tone = Tone.SECONDARY)
                 // The total and the time left stand on the big count's baseline, never closer than a line's air.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline) {
                     Row(Modifier.alignBy(LastBaseline)) {
-                        Count(done, Modifier.alignByBaseline())
-                        Label(" / $total", Modifier.alignByBaseline(), role = TextRole.SECTION, tone = Tone.SECONDARY)
+                        Count(done, total, Modifier.alignByBaseline())
+                        Label(stringResource(R.string.count_of, total), Modifier.alignByBaseline(), role = TextRole.HEADING, tone = Tone.SECONDARY)
                     }
                     Column(Modifier.weight(1f).alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
-                        Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
+                        Figure(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", stringResource(R.string.percent, 100))
                         TimeLeft(m, done, total)
                     }
                 }
@@ -163,11 +161,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
     }
     // Going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare.
     if (stopping) Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), { stopping = false }) {
-        Button(stringResource(R.string.stop), kind = ButtonKind.KEYCAP) {
+        Key(stringResource(R.string.keep_going), ButtonKind.ACCENT) { stopping = false }
+        Key(stringResource(R.string.stop)) {
             stopping = false
             m.stop()
         }
-        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { stopping = false }
     }
 }
 
@@ -187,19 +185,17 @@ private fun TimeLeft(m: RollModel, done: Int, total: Int) {
         done >= total -> stringResource(R.string.prep_writing)
         else -> left(max(1, (spent / done * (total - done)).roundToInt()))
     }
-    Label(said, role = TextRole.VALUE, tone = Tone.SECONDARY)
+    // Room for its longest words from the start, so the line's right edge holds as it counts down.
+    val longest = listOf(stringResource(R.string.prep_reading), stringResource(R.string.prep_writing), left(LEFT_S), left(LEFT_MIN_S)).maxBy { it.length }
+    Figure(said, longest, tone = Tone.SECONDARY)
 }
 
-/** The count in the title face, each new figure sliding up over the last. */
+/** The count in the title face, each new figure sliding up over the last, in a box as wide as the total's. */
 @Composable
-private fun Count(done: Int, modifier: Modifier = Modifier) {
-    val style = textStyle(TextRole.HEADING).copy(fontSize = DS.FilmStyle.count, lineHeight = DS.FilmStyle.countLine)
-    AnimatedContent(
-        done,
-        modifier,
-        transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
-        label = "count",
-    ) { n -> BasicText("%02d".format(n), style = style) }
+private fun Count(done: Int, total: Int, modifier: Modifier = Modifier) {
+    Handover(done, modifier, rise = { _, _ -> DS.FilmStyle.countRise }) { n ->
+        Figure(stringResource(R.string.count, n), stringResource(R.string.count, total), role = FigureRole.Z_FIGURE)
+    }
 }
 
 /**
@@ -208,10 +204,9 @@ private fun Count(done: Int, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel) {
-    val sweep = rememberInfiniteTransition(label = "beam")
-    val beam by sweep.animateFloat(0f, 1f, infiniteRepeatable(tween(DS.FilmStyle.beamMs, easing = LinearEasing), RepeatMode.Reverse), label = "beam")
-    Crossfade(picture to key, label = "hero") { (shown, _) ->
-        if (shown == null) return@Crossfade Progress(null, Modifier.fillMaxWidth(0.5f))
+    val across by beam()
+    Handover(picture to key) { (shown, _) ->
+        if (shown == null) return@Handover Progress(null, Modifier.fillMaxWidth(0.5f))
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val density = LocalDensity.current
             val (bw, bh) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
@@ -234,7 +229,7 @@ private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel) {
                 // The beam, a line with its glow sweeping the window down and back while the roll is read, in a layer of
                 // its own: each frame of its sweep draws it again, not the picture under it.
                 Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-                    val y = window.top + beam * window.height
+                    val y = window.top + across * window.height
                     val glow = DS.FilmStyle.beamGlow.toPx()
                     val ink = DS.Ink.full
                     drawRect(
@@ -261,7 +256,7 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
     val landed = remember(m.measured.size) { m.measured.associateBy { it.photo } }
     // The film stands where the roll is from its first frame, a turned phone's new layout included.
     val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
-    LaunchedEffect(latest?.photo) { latest?.let { list.animateScrollToItem(max(0, it.photo - 1)) } }
+    LaunchedEffect(latest?.photo) { latest?.let { list.settleTo(max(0, it.photo - 1)) } }
     val s = DS.FilmStyle
     LazyRow(
         Modifier.fillMaxWidth().height(s.frameHeight + 2 * s.rail).drawBehind { drawRect(base) },
@@ -294,9 +289,11 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
 @Composable
 private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
     val s = DS.FilmStyle
-    val grown by animateFloatAsState(if (shown != null) 1f else 0f, tween(s.landMs), label = "land")
-    // A frame landing flashes white, the flash fading as its negative settles.
-    val flash = if (grown > 0f && grown < 1f) 1f - grown else 0f
+    // Its size lands on a pop; its light, the number giving way to the negative, is handed over.
+    val grown by animatePop(if (shown != null) 1f else 0f)
+    val seen by animateHandover(if (shown != null) 1f else 0f)
+    // A frame landing flashes white, the flash fading as its negative comes in.
+    val flash = if (seen > 0f && seen < 1f) 1f - seen else 0f
     Box(
         Modifier.size(s.frameWidth, s.frameHeight).clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(DS.Colour.ground) }
             .drawWithContent {
@@ -305,19 +302,23 @@ private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        val word = if (flat) stringResource(R.string.prep_flat) else "${index + 1}"
-        BasicText(word, Modifier.alpha(1f - grown), style = textStyle(TextRole.VALUE).copy(color = edge))
+        val word = if (flat) stringResource(R.string.prep_flat) else stringResource(R.string.frame_number, index + 1)
+        BasicText(word, Modifier.alpha(1f - seen), style = DS.Type.clamped(DS.Type.railPrint).copy(color = edge))
         val negative = shown?.negative
         if (negative != null) {
             Image(
                 negative,
                 null,
-                Modifier.fillMaxSize().scale(s.landFrom + (1f - s.landFrom) * grown).alpha(grown * if (shown.voted) 1f else s.unvoted),
+                Modifier.fillMaxSize().scale(s.landFrom + (1f - s.landFrom) * grown).alpha(seen * if (shown.voted) 1f else s.unvoted),
                 contentScale = ContentScale.Crop,
             )
         }
     }
 }
+
+/** The longest time left said in seconds, and a long one in minutes: the widths a time left is given. */
+private const val LEFT_S = 119
+private const val LEFT_MIN_S = 5970
 
 /** The time a Prepare has left, in seconds under two minutes, in minutes past them. */
 @Composable

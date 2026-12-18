@@ -24,7 +24,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.nio.ByteBuffer
-import java.util.Locale
 import java.util.concurrent.Executors
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
@@ -39,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.coroutineScope
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Edge
 import uniffi.oni_mobile_ffi.Displayed
@@ -54,6 +54,13 @@ import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Window
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.roll.Trouble.Kind.EXPORT
+import fr.courtillon.onimobile.roll.Trouble.Kind.KEEP
+import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_PHOTO
+import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_ROLL
+import fr.courtillon.onimobile.roll.Trouble.Kind.OTHER
+import fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY
 
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
 enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
@@ -61,6 +68,12 @@ enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
 private const val TILE = 256
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
+
+/** `ApplicationExitInfo.REASON_MEMORY_LIMITER`, which only API 35 names. */
+private const val MEMORY_LIMITER = 17
+
+/** The folder an export writes in, inside its roll's. */
+private const val EXPORTS = "exports"
 
 /** The rolls the home screen offers again. */
 private const val ROLLS_KEPT = 30
@@ -121,21 +134,44 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     val tiles = mutableStateMapOf<Int, ImageBitmap>()
     /** Bumped as the tiles are cleared for another roll or a new Prepare: a tile drawn for the last one is dropped. */
     private var generation = 0
-    private var saying by mutableStateOf<String?>(null)
-    /** Whether what is said came from the engine, whose log then holds its cause; the app's own words share no log. */
-    var fault by mutableStateOf(true)
+    /** The fault said whole, one card at a time, and the passing fact said a moment; the screens pick their words. */
+    var trouble by mutableStateOf<Trouble?>(null)
         private set
-    var said: String?
-        get() = saying
-        set(value) {
-            saying = value
-            fault = true
-        }
+    var notice by mutableStateOf<Notice?>(null)
+        private set
+    private val troubles = TroubleQueue(DS.TroubleStyle.repeatMs) { SystemClock.elapsedRealtime() }
+    private var noticed = 0
+    /** The fall back to pictures said once a roll's session. */
+    private var fallbackSaid = false
+    /** How many times in a row each photo refused to open: a second refusal moves on rather than tries again. */
+    private val refusals = mutableMapOf<Int, Int>()
+    /** The folder picker opened again at a folder: the activity hands it over while it is on screen. */
+    var chooseAgain: ((String) -> Unit)? = null
 
-    /** The app's own words said: what the person did or the phone refused, which no log explains. */
-    fun tell(words: String) {
-        said = words
-        fault = false
+    /** `t` said, or queued behind the card shown; `again` when the person asked for what failed once more. */
+    fun raise(t: Trouble, again: Boolean = false) {
+        if (troubles.offer(t, again)) trouble = troubles.shown
+    }
+
+    /** The card shown closed, the next one waiting said in its place. */
+    fun closeTrouble() {
+        trouble = troubles.close()
+    }
+
+    /** A passing fact said on the screen shown, `on`, or on any if none. */
+    fun notify(kind: NoticeKind, action: NoticeAction? = null, on: Step? = step) {
+        notice = Notice(kind, action, ++noticed, on)
+    }
+
+    /** Notice `n` gone, by its life or the hand; a newer one stays. */
+    fun noticeGone(n: Notice) {
+        if (notice?.id == n.id) notice = null
+    }
+
+    /** A line of the app's own in the engine's log, which the log share hands on, written off the main thread. */
+    private fun log(text: String) {
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { appendLog(app, "app: $text") }
     }
     var busy by mutableStateOf(false)
     var progress by mutableStateOf<Progress?>(null)
@@ -183,12 +219,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Seconds since the export began: a long frame shows the app alive between two stages. */
     var elapsed by mutableStateOf(0)
 
+    /** The language this model last set the engine's words in. */
+    private var spoken: String? = null
+
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
     private val aims = Channel<String>(Channel.CONFLATED)
 
     init {
-        lastEnded(app)?.let { said = it }
+        lastEnded(app)?.let { (kind, what) -> notify(kind, if (kind == NoticeKind.CLOSED_CRASH) NoticeAction.Details(what) else null, on = null) }
         Engines.core?.let { listen(it) }
         viewModelScope.launch {
             val asked = snapshotFlow {
@@ -202,22 +241,25 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             for (id in aims) {
-                call { it.press(id) }
-                call { it.panel() }?.let { blocks = it }
-                photo = call { it.photo() } ?: photo
+                call(OTHER) { it.press(id) }
+                call(OTHER) { it.panel() }?.let { blocks = it }
+                photo = call(OTHER) { it.photo() } ?: photo
             }
         }
         viewModelScope.launch {
             for ((id, at) in slides) {
                 // The slider alone is read back under the finger; the whole panel once the hand lifts.
-                call { it.setSlider(id, at) }?.let { moved -> blocks = blocks.map { b -> b.copy(controls = b.controls.map { c -> if (c.id() == moved.id()) moved else c }) } }
-                if (pictures) call { it.render((SHARP / 2).toUInt(), false) }?.let { picture = it.image() }
+                call(OTHER) { it.setSlider(id, at) }?.let { moved -> blocks = blocks.map { b -> b.copy(controls = b.controls.map { c -> if (c.id() == moved.id()) moved else c }) } }
+                if (pictures) call(OTHER) { it.render((SHARP / 2).toUInt(), false) }?.let { picture = it.image() }
             }
         }
     }
 
-    /** What the system says ended the last run when neither the person nor an update did: a kill for memory, a crash. */
-    private fun lastEnded(app: Application): String? {
+    /**
+     * What ended the last run when neither the person nor an update did: the system taking its memory back, or a
+     * crash, with the system's word for it; its signal, memory and status go to the log alone.
+     */
+    private fun lastEnded(app: Application): Pair<NoticeKind, String>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         val manager = app.getSystemService(ActivityManager::class.java) ?: return null
         val last = manager.getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull() ?: return null
@@ -225,21 +267,20 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putLong("ended", last.timestamp).apply()
         // A run the person was using, or one the system killed for memory: a cached app let go of otherwise is no news.
         if (last.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE && last.reason != ApplicationExitInfo.REASON_LOW_MEMORY) return null
-        val what = when (last.reason) {
-            ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
-            ApplicationExitInfo.REASON_CRASH -> "crash"
-            ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"
-            ApplicationExitInfo.REASON_SIGNALED -> "signal"
-            ApplicationExitInfo.REASON_ANR -> "not responding"
-            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "too many resources"
-            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "start failed"
+        val (kind, what) = when (last.reason) {
+            ApplicationExitInfo.REASON_LOW_MEMORY -> NoticeKind.CLOSED_MEMORY to "low memory"
             // REASON_MEMORY_LIMITER, which API 35 names.
-            17 -> "memory limit"
+            MEMORY_LIMITER -> NoticeKind.CLOSED_MEMORY to "memory limit"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> NoticeKind.CLOSED_MEMORY to "too many resources"
+            ApplicationExitInfo.REASON_CRASH -> NoticeKind.CLOSED_CRASH to "crash"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> NoticeKind.CLOSED_CRASH to "native crash"
+            ApplicationExitInfo.REASON_SIGNALED -> NoticeKind.CLOSED_CRASH to "signal"
+            ApplicationExitInfo.REASON_ANR -> NoticeKind.CLOSED_CRASH to "not responding"
+            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> NoticeKind.CLOSED_CRASH to "start failed"
             else -> return null
         }
-        // The system's own words go to the shared log, where a fault is read; the person is told only what is kept.
         appendLog(app, "last run ended: $what, ${last.description ?: ""}, status ${last.status}, ${last.rss / 1024} MB")
-        return app.getString(fr.courtillon.onimobile.R.string.last_run_ended)
+        return kind to listOfNotNull(what, last.description?.takeIf { it.isNotBlank() }).joinToString(": ")
     }
 
     /** The files written, made known to the Gallery and the Files app, which list a file only once it is scanned. */
@@ -254,7 +295,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private fun core(): Core = Engines.core ?: synchronized(Engines) {
         Engines.core ?: run {
             val app = getApplication<Application>()
-            Core(supportDir(app).path, File(app.cacheDir, "caches").path, Locale.getDefault().language).also {
+            // The language the app's own words resolved to, so the engine's readouts set its decimal mark alike.
+            val language = app.resources.configuration.locales[0].language
+            spoken = language
+            Core(supportDir(app).path, File(app.cacheDir, "caches").path, language).also {
                 Engines.core = it
                 listen(it)
                 trimWith(app, it)
@@ -275,16 +319,25 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
 
         override fun refused(reason: String) {
-            viewModelScope.launch(Dispatchers.Main) {
-                if (reason.contains("surface") && !pictures) {
-                    pictures = true
-                    waiting = null
-                    redraw()
-                }
-                said = reason
-            }
+            viewModelScope.launch(Dispatchers.Main) { refusedOn(reason, reason.contains("surface")) }
         }
     })
+
+    /**
+     * The screen refused `reason`: a `surface` refused shows the photo as pictures from now, said once a roll's session
+     * and its words kept in the log; any other refusal, or one while pictures already stand in, is a fault said whole.
+     */
+    private fun refusedOn(reason: String, surface: Boolean) {
+        if (!surface || pictures) return raise(Trouble(OTHER, reason, fault = true, recover = null))
+        log("pictures stand in for the screen: $reason")
+        pictures = true
+        waiting = null
+        redraw()
+        if (!fallbackSaid) {
+            fallbackSaid = true
+            notify(NoticeKind.FALLBACK)
+        }
+    }
 
     /**
      * What the engine holds is handed back as the screen is hidden (idle textures) and as the process is cached (every
@@ -307,12 +360,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val e = engine ?: return
         // A surface laid over a photo already open draws it anew: its tile stands in until that first frame lands.
         if (!pictures) photo?.let { waiting = it.index.toInt() }
-        runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure {
-            said = (it as? OniException.Failed)?.reason ?: it.message
-            pictures = true
-            waiting = null
-            redraw()
-        }
+        runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure { refusedOn(reasonOf(it), true) }
     }
 
     /** The photo drawn on the surface, or as pictures where a phone's surface misbehaves. */
@@ -329,7 +377,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private fun redraw() {
         if (!pictures) return
         viewModelScope.launch {
-            call { it.render(SHARP.toUInt(), false) }?.let { picture = it.image() }
+            call(OTHER) { it.render(SHARP.toUInt(), false) }?.let { picture = it.image() }
         }
     }
 
@@ -390,7 +438,27 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             if (path != null) launch { keepTiles(path, kept) }
         }
         // No engine, nothing to write: a launch left at once builds none.
-        if (engine != null) call { it.flush() }?.let { said = it }
+        if (engine != null) keep(false)
+    }
+
+    /** The open photo's edits written; a refusal is said with the way to try again, `again` when the person asked. */
+    private suspend fun keep(again: Boolean) {
+        val tried = attempt { it.flush() }
+        kept(tried.getOrElse { reasonOf(it) }, again)
+    }
+
+    /** Whether the last flush was refused: the next one that holds says the writing is back. */
+    private var unsaved = false
+
+    /** A flush's `refusal`, none if it held, said on its card with the way to try again; one that holds after a refusal is told. */
+    private fun kept(refusal: String?, again: Boolean) {
+        if (refusal == null) {
+            if (unsaved) notify(NoticeKind.RESTORED)
+            unsaved = false
+            return
+        }
+        unsaved = true
+        raise(Trouble(KEEP, refusal, fault = true, recover = { viewModelScope.launch { keep(true) } }), again)
     }
 
     /** The surface let go before it is destroyed. */
@@ -449,33 +517,72 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         pickAt(at[0], at[1])
     }
 
-    /** `f` on the engine's thread; what it refused is said on the screen and answers null. */
-    private suspend fun <T> call(on: kotlinx.coroutines.CoroutineDispatcher = work, f: (Core) -> T): T? {
-        val result = withContext(on) { runCatching { f(core()) } }
-        return result.getOrElse { e ->
-            said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
-            null
+    /** `f` on the engine's thread; what it refused is said as a trouble of `kind`, `recover` its way on, and answers null. */
+    private suspend fun <T> call(
+        kind: Trouble.Kind = OTHER,
+        on: kotlinx.coroutines.CoroutineDispatcher = work,
+        recover: (() -> Unit)? = null,
+        f: (Core) -> T,
+    ): T? = attempt(on, f).getOrElse { e ->
+        raise(Trouble(kind, reasonOf(e), fault = true, recover = recover))
+        null
+    }
+
+    /**
+     * The engine's words and readouts set in `language` and the panel read again in them, as the phone's language
+     * changes under a running app; an engine not built yet starts in the resources' own.
+     */
+    fun speak(language: String) {
+        if (Engines.core == null || language == spoken) return
+        spoken = language
+        viewModelScope.launch {
+            call { it.setLanguage(language) }
+            if (photo != null) call { it.panel() }?.let { blocks = it }
         }
     }
+
+    /** `f` on the engine's thread, what it refused left to the caller. */
+    private suspend fun <T> attempt(on: kotlinx.coroutines.CoroutineDispatcher = work, f: (Core) -> T): Result<T> =
+        withContext(on) { runCatching { f(core()) } }
+
+    /** The engine's own words for what it refused. */
+    private fun reasonOf(e: Throwable): String = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
 
     private fun launchBusy(f: suspend () -> Unit) = viewModelScope.launch {
         busy = true
         try { f() } finally { busy = false }
     }
 
-    fun openRoll(path: String) = launchBusy {
+    /** Bumped as a roll is asked to open: work begun on the last one knows the engine has moved on. */
+    private var opened = 0
+
+    fun openRoll(asked: String) = launchBusy {
+        opened++
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         waiting = null
-        val r = call { it.openRoll(path) } ?: return@launchBusy
+        fallbackSaid = false
+        // A roll's own exports folder, chosen, opens the roll it belongs to: its photos are the roll's, already edited.
+        val exports = File(asked).takeIf { it.name == EXPORTS }?.parentFile?.takeIf { it.isDirectory }
+        val path = exports?.path ?: asked
+        // Another folder chosen from inside this one, if the picker can be opened.
+        val again = chooseAgain?.let { choose -> { choose(path) } }
+        val r = call(OPEN_ROLL, recover = again) { it.openRoll(path) } ?: return@launchBusy
         if (r.photos.isEmpty()) {
             refused++
-            tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
+            // No photo here: the picker again, inside this folder, so a roll lying deeper is a tap away.
+            val none = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo)
+            raise(Trouble(OPEN_ROLL, none, fault = false, recover = again))
             return@launchBusy
         }
-        // The system's own words go to the log, which the dialog then offers; the person is told what it means.
-        r.refusal?.let {
-            appendLog(getApplication(), "roll unwritable: $it")
-            said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable)
+        if (exports != null) notify(NoticeKind.EXPORTS_SKIPPED, on = null)
+        // The system's own words go to the log; the person is told once, on the roll's first open, what it means.
+        val refusal = r.refusal
+        if (refusal == null) prefs.edit().remove("readOnly:$path").apply() else {
+            appendLog(getApplication(), "roll unwritable: $refusal")
+            if (!prefs.getBoolean("readOnly:$path", false)) {
+                prefs.edit().putBoolean("readOnly:$path", true).apply()
+                raise(Trouble(READ_ONLY, refusal, fault = false))
+            }
         }
         folder = path
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
@@ -504,8 +611,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         framing?.cancel()
         // A roll prepared before starts again from its own film and stock.
         roll?.film?.let { film = it }
-        brands = call { it.stocks(film) } ?: listOf()
-        stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
+        brands = call(OTHER) { it.stocks(film) } ?: listOf()
+        stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call(OTHER) { it.defaultStock(film) }
         step = Step.FILM
     }
 
@@ -522,12 +629,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun chooseFilm(f: Film) = launchBusy {
         film = f
-        brands = call { it.stocks(f) } ?: listOf()
-        stock = call { it.defaultStock(f) }
+        brands = call(OTHER) { it.stocks(f) } ?: listOf()
+        stock = call(OTHER) { it.defaultStock(f) }
     }
 
     fun toWindow() = launchBusy {
-        call { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
+        call(OTHER) { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
         shown = firstPhoto()
         step = Step.WINDOW
         loadFrame()
@@ -548,7 +655,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loadFrame() {
         frame = null
-        frame = call { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
+        frame = call(OTHER) { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
     }
 
     /** A stop asked of the Prepare or export under way, and whether the engine has begun it, which then hears it. */
@@ -584,19 +691,20 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 delay(150)
             }
         }
-        val written = call { it.prepare(film, chosen, window) }
+        val tried = attempt { it.prepare(film, chosen, window) }
         watch.cancel()
         progress = null
         val path = folder
+        val written = tried.getOrNull()
         if (written == null || path == null) {
             // A stop the person asked is no fault: back to the window they laid.
-            if (stopAsked) {
-                said = null
-                step = Step.WINDOW
-            } else step = Step.FILM
+            if (stopAsked) step = Step.WINDOW else {
+                tried.exceptionOrNull()?.let { raise(Trouble(OTHER, reasonOf(it), fault = true, recover = null)) }
+                step = Step.FILM
+            }
             return@launch
         }
-        call { it.openRoll(path) }?.let { roll = it }
+        call(OTHER) { it.openRoll(path) }?.let { roll = it }
         tiles.clear()
         generation++
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
@@ -608,29 +716,46 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (begun) engine?.stop()
     }
 
-    fun open(index: Int) = viewModelScope.launch {
+    fun open(index: Int) = open(index, false)
+
+    /** Photo `index` opened; `again` when the person asked for it after it refused. */
+    private fun open(index: Int, again: Boolean) = viewModelScope.launch {
         val left = photo?.index?.toInt()
         picking = false
         comparing = false
         zoom = null
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
-        val p = call { it.openPhoto(index.toUInt()) }
+        val p = attempt { it.openPhoto(index.toUInt()) }.getOrElse { e ->
+            refusedPhoto(index, reasonOf(e), again)
+            null
+        }
         if (p == null) {
             waiting = null
             // A refused open leaves no photo behind it: the progress screen is not the place to stay.
             if (step == Step.PREPARING) step = if (photo != null) Step.EDITOR else Step.HOME
             return@launch
         }
+        refusals.remove(index)
         photo = p
         prefs.edit().putInt("photo:$folder", index).apply()
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
-        blocks = call { it.panel() } ?: listOf()
+        blocks = call(OTHER) { it.panel() } ?: listOf()
         picture = null
         before = null
         redraw()
         if (left != null && left != index) tile(left, true)
+    }
+
+    /** Photo `index` refused to open: tried again the first time, the next measured photo opened after a second refusal. */
+    private fun refusedPhoto(index: Int, reason: String, again: Boolean) {
+        val times = (refusals[index] ?: 0) + 1
+        refusals[index] = times
+        val next = roll?.let { r -> (1 until r.photos.size).map { (index + it) % r.photos.size }.firstOrNull { r.prepared[it] && it != flat } }
+        val onward = onwardAfter(times, next)
+        val to = if (onward && next != null) next else index
+        raise(Trouble(OPEN_PHOTO, reason, fault = true, recover = { open(to, true) }, onward = onward), again)
     }
 
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
@@ -644,14 +769,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (!fresh && tiles.containsKey(i)) return
         snapshotFlow { waiting }.first { it == null }
         val g = generation
-        val tile = call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return
+        val tile = call(OTHER, strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return
         if (g == generation) tiles[i] = tile
     }
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
         before = null
-        blocks = call { f(it); it.panel() } ?: return@launch
-        photo = call { it.photo() } ?: photo
+        blocks = call(OTHER) { f(it); it.panel() } ?: return@launch
+        photo = call(OTHER) { it.photo() } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
         redraw()
@@ -661,7 +786,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         slides.trySend(id to at)
     }
 
-    fun grab() = viewModelScope.launch { call { it.beginGesture() } }
+    fun grab() = viewModelScope.launch { call(OTHER) { it.beginGesture() } }
 
     /** Key `id` pressed under the held hand, its photo shown at once; a detent crossed while one reads replaces it. */
     fun aim(id: String) {
@@ -674,8 +799,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val key = aims.tryReceive().getOrNull()
         return edited {
             if (last != null) it.setSlider(last.first, last.second)
-            // A key that finds nothing to read still lets the hand go.
-            if (key != null) runCatching { it.press(key) }.onFailure { e -> said = (e as? OniException.Failed)?.reason ?: e.message }
+            // A key that finds nothing to read still lets the hand go, what it refused said on the screen.
+            if (key != null) runCatching { it.press(key) }.onFailure { e ->
+                viewModelScope.launch(Dispatchers.Main) { raise(Trouble(OTHER, reasonOf(e), fault = true, recover = null)) }
+            }
             it.endGesture()
         }
     }
@@ -707,13 +834,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun pickAt(x: Double, y: Double) {
         picking = false
-        launchBusy { edited { it.pickBase(x, y) }.join() }
+        launchBusy {
+            edited { it.pickBase(x, y) }.join()
+            if (photo?.awaitingBase == false) notify(NoticeKind.BASE_SET)
+        }
     }
 
     fun compare(on: Boolean) {
         comparing = on
         if (!pictures) engine?.compare(if (on) 1.0 else 0.0)
-        else if (on && before == null) viewModelScope.launch { before = call { it.render(SHARP.toUInt(), true) }?.image() }
+        else if (on && before == null) viewModelScope.launch { before = call(OTHER) { it.render(SHARP.toUInt(), true) }?.image() }
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
@@ -723,6 +853,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val r = roll ?: return@launch
         val open = photo?.index ?: return@launch
         val which = if (all) r.photos.indices.filter { it != flat }.map { it.toUInt() } else listOf(open)
+        write(which, jpeg, 0, which.size, false)
+    }
+
+    /**
+     * Photos `which` written, the first `before` of the export's `total` already written: a failure says the photo it
+     * stopped at and resumes from it, `again` when the person asked to resume.
+     */
+    private suspend fun write(which: List<UInt>, jpeg: Boolean, before: Int, total: Int, again: Boolean): Unit = coroutineScope {
+        val r = roll ?: return@coroutineScope
         exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
         exported = null
         exporting = true
@@ -738,14 +877,27 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 delay(250)
             }
         }
-        val written = call { it.export(which, jpeg) }
+        val tried = attempt { it.export(which, jpeg) }
         watch.cancel()
         progress = null
         exporting = false
-        written?.let {
-            // A failure is said as before; the files written ahead of it are kept and scanned.
-            it.failure?.let { f -> said = f.reason } ?: run { exported = it }
+        tried.onSuccess {
+            // The files written ahead of a failure are kept and scanned; the export resumes at the first not written.
             scan(it.files)
+            val failure = it.failure
+            if (failure == null) {
+                exported = it
+                return@onSuccess
+            }
+            val (rest, n) = resumed(which, it.photos, before)
+            val resume = { viewModelScope.launch { write(rest, jpeg, n, total, true) }; Unit }
+            raise(Trouble(EXPORT, failure.reason, fault = true, n = n, total = total, recover = resume), again)
+        }.onFailure { e ->
+            // The photos counted done are in the exports folder; the rest is written again from the first not counted.
+            val done = withContext(Dispatchers.Default) { engine?.progress()?.done?.toInt() ?: 0 }.coerceIn(0, which.size)
+            val rest = which.drop(done)
+            val resume = { viewModelScope.launch { write(rest, jpeg, before + done, total, true) }; Unit }
+            raise(Trouble(EXPORT, reasonOf(e), fault = true, n = before + done, total = total, recover = resume), again)
         }
     }
 
@@ -762,13 +914,18 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val open = photo?.index?.toInt()
         val stale = open?.let { tiles[it]?.asAndroidBitmap() }
         val others = others()
+        val left = opened
         viewModelScope.launch {
             // The open photo drawn on the engine's thread behind its edits, before any other roll it is asked to open;
             // a photo that cannot be drawn keeps its strip tile, its own failure said where it is edited.
+            var refusal: String? = null
             val main = call { core ->
-                core.flush()
+                refusal = core.flush()
                 open?.let { runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }
             }?.image()?.asAndroidBitmap()
+            // A refusal is said while the engine still holds this roll; once another is opening, a retry would write
+            // that one, so the refusal goes to the log alone.
+            if (opened == left) kept(refusal, false) else refusal?.let { log("edits of a roll left not saved: $it") }
             keepTiles(path, listOfNotNull(main ?: stale) + others)
         }
     }

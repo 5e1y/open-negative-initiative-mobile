@@ -1,16 +1,13 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import fr.courtillon.onimobile.ds.cap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import fr.courtillon.onimobile.ds.Appear
+import fr.courtillon.onimobile.ds.Handover
+import fr.courtillon.onimobile.ds.animateLanding
+import fr.courtillon.onimobile.ds.catchOn
+import fr.courtillon.onimobile.ds.glide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +56,8 @@ import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Detent
+import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Magnet
 import fr.courtillon.onimobile.ds.Knob
@@ -74,12 +73,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.animation.core.AnimationState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDecay
-import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.spring
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
@@ -98,7 +91,7 @@ private const val KEYS = "#keys"
 private const val MS_PER_S = 1000f
 
 /** One thing a sideways drag on the photo turns: a control of the engine's panel, or the keys a slider carries. */
-internal data class Dial(val block: String, val control: Control, val keyed: Boolean = false) {
+internal data class Dial(val block: String, val caps: String, val control: Control, val keyed: Boolean = false) {
     val id: String get() = control.id() + if (keyed) KEYS else ""
     val keys: List<Key>
         get() = when (control) {
@@ -127,7 +120,7 @@ internal fun Control.id(): String = when (this) {
     is Control.Keys -> id
 }
 
-/** The engine's readout on one line: the end it leans to, then its figure, the unit held to it where the engine spaces it. */
+/** The engine's readout in words, for accessibility: its lean, then its figure and unit as the engine spaces them. */
 internal fun Readout.text(): String = listOfNotNull(lean, value + (if (spaced) "\u202F" else "") + unit).joinToString(" ")
 
 internal fun Control.label(): String = when (this) {
@@ -140,9 +133,17 @@ internal fun Control.label(): String = when (this) {
 /** The panel's controls in the order the panel lays them, the colour's blocks first, each slider's keys after it. */
 internal fun dials(m: RollModel): List<Dial> = ordered(m).flatMap { b ->
     b.controls.flatMap { c ->
-        val own = Dial(b.name, c)
-        if (c is Control.Slider && c.keys.isNotEmpty()) listOf(own, Dial(b.name, c, keyed = true)) else listOf(own)
+        val own = Dial(b.name, b.caps, c)
+        if (c is Control.Slider && c.keys.isNotEmpty()) listOf(own, Dial(b.name, b.caps, c, keyed = true)) else listOf(own)
     }
+}
+
+/** Whether what a dial stands on is its rest, as the engine tells it: its value then in the quiet ink. */
+private fun atRest(d: Dial): Boolean = when (val c = d.control) {
+    is Control.Slider -> if (d.keyed) d.keys.none { it.departed } else c.readout.atRest
+    is Control.Choice -> c.atRest
+    is Control.Switch -> c.atRest
+    is Control.Keys -> !c.departed
 }
 
 /** What a dial stands on, as the carousel says it beside its name. */
@@ -292,9 +293,11 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
             val flung = abs(speed) > st.flingFloor
             // A glide stopped by the column's end lands on its edge, which was the arrival.
             var walled = false
+            var rows = speed
             if (flung) {
                 var passed = at.roundToInt()
-                AnimationState(at, speed).animateDecay(exponentialDecay(st.friction)) {
+                // An end of the column stops the glide dead; else the row is caught at the speed the glide left.
+                rows = glide(at, speed, st.friction) { value ->
                     at = value.coerceIn(0f, last)
                     if (at.roundToInt() != passed) {
                         crossed(passed, at.roundToInt())
@@ -303,11 +306,11 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                     if (value != at) {
                         walled = true
                         atEnds()
-                        cancelAnimation()
                     }
+                    value == at
                 }
             }
-            animate(at, at.roundToInt().toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> at = v }
+            catchOn(at, at.roundToInt().toFloat(), rows) { at = it }
             // The lens catches its row: felt after a glide or a walk of a few rows, not a nudge to the next.
             if (!walled && (flung || walked >= DS.HapticStyle.landRows)) haptics.land()
             all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
@@ -560,11 +563,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
     val lit by remember(all.size) { derivedStateOf { hand.at.roundToInt().coerceIn(0, all.lastIndex) } }
     val item = with(LocalDensity.current) { DS.DialStyle.item.toPx() }
     // The lens swells a breath as each row lands in it, so a detent is seen as well as felt.
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(lit) {
-        pop.snapTo(DS.DialStyle.pop)
-        pop.animateTo(1f, spring(DS.DialStyle.popDamping, DS.DialStyle.popStiffness))
-    }
+    val pop = animateLanding(lit, DS.DialStyle.pop)
     Box(Modifier.fillMaxSize().background(DS.DialStyle.scrim).clipToBounds(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.widthIn(max = DS.DialStyle.width).fillMaxWidth().padding(horizontal = DS.DialStyle.inset).height(DS.DialStyle.lens)
@@ -604,25 +603,25 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arranged.inline,
                 ) {
+                    // The lit row reads a step above the column, its value a size above its name; every value is quiet at rest.
                     val on = i == lit
                     val tone = if (on) Tone.PRIMARY else Tone.SECONDARY
-                    Label(d.label, Modifier.weight(1f), tone = if (d.idle) Tone.TERTIARY else tone, weight = if (on) DS.Type.strong else null)
-                    Label(said(d), role = TextRole.VALUE, tone = if (on) Tone.SELECTED else tone)
+                    Label(d.label, Modifier.weight(1f), role = if (on) TextRole.HEADING else TextRole.BODY, tone = if (d.idle) Tone.TERTIARY else tone)
+                    val c = d.control
+                    if (c is Control.Slider && !d.keyed) Figure(c.readout, role = if (on) FigureRole.LIT else FigureRole.BODY)
+                    else Label(said(d), role = if (on) TextRole.HEADING else TextRole.BODY, tone = if (atRest(d)) Tone.TERTIARY else Tone.PRIMARY)
                 }
             }
         }
         // The block's name, sliding to the next as the column crosses into it.
-        AnimatedContent(
+        Handover(
             all[lit].block,
             Modifier.align(Alignment.TopCenter).padding(DS.DialStyle.blockMargin),
-            transitionSpec = {
-                val down = all.indexOfFirst { it.block == targetState } > all.indexOfFirst { it.block == initialState }
-                (slideInVertically { if (down) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (down) -it else it } + fadeOut())
-            },
-            label = "block",
+            align = Alignment.TopCenter,
+            rise = { from, to -> if (all.indexOfFirst { it.block == to } > all.indexOfFirst { it.block == from }) 1f else -1f },
         ) { block ->
-            // The one caps site: the carousel's eyebrow names the engine's block over a moving column.
-            Label(block.uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY, tracking = DS.DialStyle.blockTrack)
+            // The one caps site: the carousel's eyebrow names the engine's block, its capitals the engine's.
+            Label(all.first { it.block == block }.caps, role = TextRole.MICRO, tone = Tone.TERTIARY, caps = true)
         }
     }
 }
@@ -640,8 +639,8 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
     }
     val all = hand.all()
     val d = all.getOrNull(hand.current(all))
-    AnimatedVisibility(hand.shown && !hand.listing && d != null, modifier, enter = fadeIn(), exit = fadeOut()) {
-        if (d == null) return@AnimatedVisibility
+    Appear(hand.shown && !hand.listing && d != null, modifier) {
+        if (d == null) return@Appear
         Box(
             Modifier
                 .widthIn(max = DS.DialStyle.readoutWidth)
@@ -673,6 +672,7 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
         }
         c is Control.Slider -> Slider(
             c.label,
+            c.readout,
             c.readout.text(),
             hand.live?.takeIf { hand.turning || hand.pending == d.id } ?: c.position,
             object : SliderHand {
@@ -704,11 +704,12 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
             Row(Modifier.fillMaxWidth().part(Part.CONTROL), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arranged.inline) {
                 val side = @Composable { i: Int, mod: Modifier ->
                     c.options.getOrNull(i)?.let { o ->
-                        Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, role = TextRole.VALUE, tone = Tone.TERTIARY)
+                        Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, tone = Tone.TERTIARY)
                     } ?: Box(mod)
                 }
                 side(at - 1, Modifier.weight(1f))
-                Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.SECTION, centred = true)
+                val rested = c.atRest && c.options.getOrNull(at)?.key == c.chosen
+                Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.HEADING, tone = if (rested) Tone.TERTIARY else Tone.PRIMARY, centred = true)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { side(at + 1, Modifier) }
             }
         }

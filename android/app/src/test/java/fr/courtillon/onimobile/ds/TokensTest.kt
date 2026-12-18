@@ -131,4 +131,58 @@ class TokensTest {
         assertNotEquals(DS.Corner.none, DS.Corner.inner(DS.Corner.tile, DS.Corner.tile))
         assertTrue(mapOf("odd" to 10f).filterValues { it !in steps }.isNotEmpty())
     }
+
+    /** A face, a weight, a size, a tracking or a casing a screen sets itself, outside the type roles. */
+    private val typeset = Regex("""FontFamily\.Monospace|\.uppercase\(|toUpperCase|fontWeight =|fontSize =|letterSpacing =""")
+
+    /** A string literal, read from the line's start, and a hyphen-minus before a digit in one: a minus sign is U+2212. */
+    private val literalString = Regex(""""(?:[^"\\]|\\.)*"""")
+    private val hyphenated = Regex("""-\d""")
+
+    private fun hyphen(line: String): Boolean = literalString.findAll(line).any { hyphenated.containsMatchIn(it.value) }
+
+    private fun scan(found: (String) -> Boolean): List<String> = File(sources, "ui").listFiles { f -> f.extension == "kt" }.orEmpty().flatMap { file ->
+        file.readLines().mapIndexedNotNull { i, line -> if (found(line)) "${file.name}:${i + 1}: $line" else null }
+    }
+
+    @Test
+    fun noScreenSetsItsOwnTypeOrCasing() {
+        assertEquals(emptyList<String>(), scan(typeset::containsMatchIn))
+        // Twin: the screens' old overrides are what the pattern finds.
+        assertTrue(typeset.containsMatchIn("Label(word.uppercase(), role = TextRole.CAPTION)"))
+        assertTrue(typeset.containsMatchIn("textStyle(TextRole.HEADING).copy(fontSize = DS.FilmStyle.count)"))
+        assertTrue(typeset.containsMatchIn("style = style.copy(fontFamily = FontFamily.Monospace)"))
+    }
+
+    @Test
+    fun noScreenWritesAHyphenForAMinus() {
+        assertEquals(emptyList<String>(), scan(::hyphen))
+        // Twin: a hyphen before a digit in a literal is found; a true minus, a subtraction between two literals are not.
+        assertTrue(hyphen("Label(\"-0.48 EV\")"))
+        assertTrue(!hyphen("Label(\"\u22120.48 EV\")"))
+        assertTrue(!hyphen("val x = \"a\" + (total-1) + \"b\""))
+    }
+
+    /** A spec, an animation or the motion clock chosen outside `Motion.kt`, whose verbs own every one. */
+    private val motion = Regex(
+        """\b(spring|tween|keyframes|infiniteRepeatable|snap|exponentialDecay|Animatable|fadeIn|fadeOut)\(|\bSpring\.|\banimate\w*AsState\(|\banimateScrollTo|""" +
+            """import androidx\.compose\.animation\.|\bMotionDurationScale\b""",
+    )
+
+    @Test
+    fun noMotionIsChosenOutsideItsVerbs() {
+        val app = File("src")
+        val files = app.walkTopDown().filter { it.extension == "kt" && "/test/" !in it.path && it.name != "Motion.kt" }.toList()
+        assertTrue(files.any { it.path.endsWith("ui/Dials.kt") } && files.any { it.path.endsWith("ds/Button.kt") })
+        val found = files.flatMap { file ->
+            file.readLines().mapIndexedNotNull { i, line -> if (motion.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
+        }
+        assertEquals(emptyList<String>(), found)
+        // Twin: the call sites' old choices are what the pattern finds.
+        assertTrue(motion.containsMatchIn("animateFloatAsState(1f, tween(DS.Motion.riseMs.toInt()), label = \"press\")"))
+        assertTrue(motion.containsMatchIn("transitionSpec = { fadeIn() togetherWith fadeOut() }"))
+        assertTrue(motion.containsMatchIn("animate(at, to, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))"))
+        assertTrue(motion.containsMatchIn("import androidx.compose.animation.AnimatedVisibility"))
+        assertTrue(motion.containsMatchIn("list.animateScrollToItem(max(0, open - 2))"))
+    }
 }

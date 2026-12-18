@@ -87,8 +87,8 @@ fun Colours() {
     // A pair at rest, its hues faint, or under the hand.
     val track = @Composable { pair: Pair<String, Lit>, turned: Boolean ->
         val (name, lit) = pair
-        if (turned) Slider(name, "−0.48", 0.38f, Still, fill = painted(lit), rest = 0.5f, turned = true)
-        else Slider(name, "0.00", 0.5f, Still, fill = painted(lit), rest = 0.5f)
+        if (turned) Slider(name, figure("−0.48"), "−0.48", 0.38f, Still, fill = painted(lit), rest = 0.5f, turned = true)
+        else Slider(name, figure("0.00", atRest = true), "0.00", 0.5f, Still, fill = painted(lit), rest = 0.5f)
     }
     val tracks = @Composable { turned: Boolean ->
         Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) { for (pair in pairs) track(pair, turned) }

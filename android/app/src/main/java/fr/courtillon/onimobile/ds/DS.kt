@@ -1,13 +1,20 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
 import kotlin.math.roundToInt
@@ -87,6 +94,7 @@ object DS {
 
     /** The 4 dp scale, the studio's steps and the phone's own between them. */
     object Space {
+        val none = 0.dp
         val xxs = Studio.Layout.spaceXxs.dp
         val xs = Studio.Layout.spaceXs.dp
         val s = Studio.Layout.spaceSm.dp
@@ -166,7 +174,10 @@ object DS {
         val emphasis = 2.dp
     }
 
-    /** The studio's faces: ONI Sans for every word read, Zalando Sans Expanded Black for titles; scaled points. */
+    /**
+     * The type roles, closed: ONI Sans for every word read, ONI Sans Expanded Black for names and big figures. Each is
+     * a whole style, its line box the token itself; a figure role alone carries tabular figures.
+     */
     object Type {
         val family = FontFamily(
             Font(R.font.oni_sans_regular, FontWeight.Normal),
@@ -174,24 +185,85 @@ object DS {
             Font(R.font.oni_sans_semibold, FontWeight.SemiBold),
             Font(R.font.oni_sans_bold, FontWeight.Bold),
         )
-        val brandFamily = FontFamily(Font(R.font.zalando_sans_expanded_black, FontWeight.Black))
-        val regular = FontWeight.Normal
-        val strong = FontWeight.SemiBold
-        val label = sized(Studio.Text.labelSize)
-        val labelLine = sized(Studio.Text.labelLine)
-        val value = sized(Studio.Text.captionSize)
-        val chip = sized(Studio.Text.captionSize)
-        val captionLine = sized(Studio.Text.captionLine)
-        val noteLine = sized(Studio.Text.noteLine)
-        val title = sized(Studio.Text.headingSize)
-        val section = sized(Studio.Text.titleSize)
-        val sectionLine = sized(Studio.Text.titleLine)
-        val heading = sized(Studio.Text.headingSize)
-        val headingLine = sized(Studio.Text.headingLine)
-        val headline = sized(Studio.Text.headlineSize)
+        val brandFamily = FontFamily(Font(R.font.oni_sans_expanded_black, FontWeight.Black))
+        // Tabular figures: the phone's fonts lay plain digits in one advance under tnum, the space left a word's.
+        const val figures = "tnum"
+        /** Capitals' figures and punctuation set to their height. */
+        const val caps = "case"
 
-        /** Every role scaled alike, so the desktop's steps between them hold and a readout stays under its label. */
-        private fun sized(points: Float): TextUnit = (points * PHONE).roundToInt().sp
+        val micro = role(family, FontWeight.Medium, 11, 14)
+        val print = role(family, FontWeight.Medium, 10, 12, 0.04.em)
+        /** The Preparing rail's edge print, decorative, the film's own size. */
+        val railPrint = role(family, FontWeight.Medium, 8, 10, 0.04.em)
+        val caption = role(family, FontWeight.Normal, 13, 18)
+        val body = role(family, FontWeight.Normal, 15, 22)
+        val key = role(family, FontWeight.SemiBold, 16, 20)
+        val heading = role(family, FontWeight.SemiBold, 20, 26)
+        val zTitle = role(brandFamily, FontWeight.Black, 20, 24)
+        val zScreen = role(brandFamily, FontWeight.Black, 28, 32)
+        /** A screen's title on a phone on its side, a step less tall. */
+        val zScreenWide = role(brandFamily, FontWeight.Black, 26, 30)
+        val zFigure = role(brandFamily, FontWeight.Black, 56, 56, (-0.02).em, figures)
+        /** "ONI" alone, and its compact form. */
+        val mark = role(brandFamily, FontWeight.Black, 72, 72, (-2).sp)
+        val markCompact = role(brandFamily, FontWeight.Black, 40, 40, (-1.5).sp)
+
+        /** Figures among words: a value beside its label, a share on a tag, the carousel's lit value a size up. */
+        val figure = role(family, FontWeight.Medium, 15, 22, features = figures)
+        val microFigure = role(family, FontWeight.Medium, 11, 14, features = figures)
+        val headingLit = role(family, FontWeight.SemiBold, 21, 26, features = figures)
+
+        val words = listOf(micro, print, railPrint, caption, body, key, heading, zTitle, zScreen, zScreenWide, mark, markCompact)
+        val numbers = listOf(figure, microFigure, headingLit, zFigure)
+        val all = words + numbers
+
+        /** The air between capitals, which set tight read cramped; the tagline's, a breath. */
+        val capsTrack = 2.sp
+        val taglineTrack = 0.4.sp
+        /** A word's weight when it stands out from its role's regular. */
+        val emphasis = FontWeight.Medium
+
+        /** The system's font scale a role follows up to: words to 1.3; a big figure, the mark and the rail print not at all. */
+        const val maxScale = 1.3f
+        const val figureMaxScale = 1f
+
+        /** The scale `style` stops growing at. */
+        fun maxScaleOf(style: TextStyle): Float =
+            if (style == zFigure || style == mark || style == markCompact || style == railPrint) figureMaxScale else maxScale
+
+        /** `style` at `fontScale`, its sizes divided back so it grows no further than `max` times. */
+        fun clamp(style: TextStyle, fontScale: Float, max: Float = maxScaleOf(style)): TextStyle {
+            if (fontScale <= max) return style
+            val by = fontScale / max
+            return style.copy(
+                fontSize = style.fontSize / by,
+                lineHeight = style.lineHeight / by,
+                letterSpacing = if (style.letterSpacing.isSp) style.letterSpacing / by else style.letterSpacing,
+            )
+        }
+
+        /** `style` at the screen's font scale, no more than its role lets it grow. */
+        @Composable
+        @ReadOnlyComposable
+        fun clamped(style: TextStyle, max: Float = maxScaleOf(style)): TextStyle = clamp(style, LocalDensity.current.fontScale, max)
+
+        private fun role(
+            face: FontFamily,
+            weight: FontWeight,
+            size: Int,
+            line: Int,
+            tracking: TextUnit = TextUnit.Unspecified,
+            features: String? = null,
+        ) = TextStyle(
+            fontFamily = face,
+            fontWeight = weight,
+            fontSize = size.sp,
+            lineHeight = line.sp,
+            letterSpacing = tracking,
+            fontFeatureSettings = features,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        )
     }
 
     /** Opacities of a state, never of a colour. */
@@ -204,22 +276,27 @@ object DS {
         const val relief = Studio.Sliders.reliefAtRest
     }
 
+    /** The runs `Motion` eases, in milliseconds; its springs come from `Tokens.Motion`, the sheet's from here. */
     object Motion {
-        /** `motion::QUICK`, `SLIDE`, `SWEEP`, `RISE` and `GRAB` in milliseconds. */
-        const val quickMs = 140f
-        const val slideMs = 200f
-        const val sweepMs = 1200f
-        const val riseMs = 120f
-        const val grabMs = 220f
-        /** A screen coming in, from this share of its size, and the one it leaves fading. */
-        const val screenMs = 320
-        const val screenOutMs = 180
-        const val screenFrom = 0.96f
-        /** `motion::LIVELY`'s overshoot as a spring's damping ratio, the tabs' pill and a switch's knob. */
-        const val lively = 0.62f
-        /** Only opacity tweens: in this fast, out faster. */
+        /** Opacity: anything appearing, anything leaving, the carousel dissolving at rest, a stand-in giving way. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** Every opacity's run while the system's animations are off, whatever it would be otherwise. */
+        const val crossfadeMs = 90
+        const val dissolveMs = 220
+        const val handoverMs = 160
+        /** The next frame surfacing, a negative developing, a digit rolling. */
+        const val surfaceMs = 220
+        const val developMs = 600
+        const val rollMs = 160
+        /** The loops: the work's sweep there and back, a skeleton's breath. */
+        val sweepMs = Tokens.Motion.sweepDurationMs.toInt()
+        const val breathMs = 1600
+        /** Sheets and the photo refitted under them, the phone's own spring: 0.3 % overshoot. */
+        const val sheetDamping = 0.88f
+        const val sheetStiffness = 380f
+        /** A screen coming in grows from this share of its size. */
+        const val screenFrom = 0.98f
         /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
         const val waitMs = 300L
         const val waitHeldMs = 400L
@@ -255,9 +332,6 @@ object DS {
         /** A key's glyph to its word. */
         val iconGap = Space.xs
         val smallIcon = phone(Studio.Layout.icon)
-        val label = Type.label
-        val legend = Type.chip
-        val weight = Type.strong
         val lamp = phone(Studio.Sliders.lamp)
         /** A keycap's socket ring, lit top wall and foot, and how far a press sinks it. */
         val ring = Studio.Keys.keyRing.dp
@@ -331,13 +405,13 @@ object DS {
         /** The hollow's floor and the pill raised in it, the tabs' own. */
         val floor = Studio.Palette.canvas
         val pill = Studio.Palette.pill
-        /** A tab not taken: its words' ink, faded to over `fadeInMs`. */
+        /** A tab not taken: its words' ink, handed over to as the choice moves. */
         val unchosen = Color(0x73FFFFFF)
     }
 
     /**
-     * KEYCAP (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`Hollow`) holds: Tabs, the switch's slot, the
-     * rail, ValueRow, a sunk key. VEIL (`veil`) floats: Dialog, the sheets, the readout, Tag. Group is a surface step.
+     * KEYCAP (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`Hollow`) holds: Tabs, the switch's slot, the rail,
+     * ValueRow, a sunk key. VEIL (`veil`) floats: the trouble card, Dialog, the notice, the sheets, the readout, Tag.
      */
     enum class Material { KEYCAP, HOLLOW, VEIL }
 
@@ -425,6 +499,11 @@ object DS {
     }
 
     /** A value that opens a picker, in a control's well. */
+    /** A readout's lean, a word's space from its value. */
+    object FigureStyle {
+        val lean = Space.xs
+    }
+
     object ValueRowStyle {
         val height = Touch.target
         val padding = Space.m
@@ -494,13 +573,55 @@ object DS {
         val padding = Space.s + Space.xs
     }
 
-    /** A dialog's window: the screen under its card dimmed this much, as the platform's own dim. */
-    object DialogStyle {
-        const val dim = 0.6f
-        val veil = Color.Black.copy(alpha = dim)
-        /** The card's side margin, past a screen's gutter, and its widest on a phone on its side. */
-        val margin = Space.l
-        val width = 560.dp
+    /** A passing fact on the chrome's edge: a pill that floats in, stays its life and leaves, or is swiped away. */
+    object NoticeStyle {
+        val height = 44.dp
+        val padding = Space.m
+        val glyph = 16.dp
+        val minWidth = 160.dp
+        val maxWidth = Tokens.Control.noticeWidth
+        /** How far under its room's top it rests, and the least air it keeps above and below where it is centred. */
+        val below = Space.s
+        /** It comes down from this share of its height above its rest. */
+        const val from = 0.5f
+        /** Its life: a short line, a long one (past `long` characters), one with an action. */
+        const val life = 2400L
+        const val longLife = 3200L
+        const val actionLife = 4000L
+        const val long = 40
+        /** A swipe up past this, or any fling up, sends it away. */
+        val swipe = Space.m
+    }
+
+    /** A fault said whole: what happened, what is kept, what to do, the engine's words folded under Details. */
+    object TroubleStyle {
+        val margin = Space.m
+        val maxWidth = Tokens.Control.noticeWidth
+        val radius = Corner.sheet
+        val padding = Space.l
+        /** The screen under it, dimmed in the canvas's own grey, never the system's. */
+        val scrim = Colour.ground.copy(alpha = 0.6f)
+        /** Over the navigation bar. */
+        val lift = Space.sm
+        /** It rises from this share of its height below its rest. */
+        const val rise = 0.25f
+        val keptGap = Space.s
+        val detailsGap = Space.sm
+        val keyGap = Space.l
+        val keysGap = Space.s
+        val detailsRow = 40.dp
+        val chevron = 12.dp
+        /** The fade at the foot of the engine's words while more lies under it. */
+        val reasonFade = Space.sm
+        const val reasonLines = 6
+        const val shortReasonLines = 3
+        /** A window less tall than this folds the reason shorter and the privacy line into Details. */
+        val shortWindow = 360.dp
+        val key = 52.dp
+        val foot = Touch.target
+        val shareGlyph = 16.dp
+        /** The same reason again within this is not shown again. */
+        const val repeatMs = 10_000L
     }
 
     /**
@@ -575,12 +696,10 @@ object DS {
         val holePitch = 13.dp
         /** A frame left out of the roll's measure is shown at this share. */
         const val unvoted = 0.55f
-        /** A frame's negative growing in as it lands. */
-        const val landMs = 420
+        /** A frame's negative growing in as it lands, from this share of its size. */
         const val landFrom = 0.85f
-        /** The count, in the title face, and how high its figures slide as one turns. */
-        val count = 64.sp
-        val countLine = 64.sp
+        /** A new figure rises from this share of its height as the last leaves upward. */
+        const val countRise = 0.5f
         /** The beam sweeping the window while a frame is read: its glow, its line and one sweep's time. */
         val beamGlow = 36.dp
         val beamLine = 2.dp
@@ -609,15 +728,12 @@ object DS {
         /** The lens the lit row lies in, a breath taller than a row, and how it swells as a row lands. */
         val lens = phone(40f)
         const val pop = 1.045f
-        const val popDamping = 0.42f
-        const val popStiffness = 700f
         /** The drum: a row's lean per row away and its most, its shrink per row and its least, the eye's distance. */
         const val tilt = 11f
         const val tiltMax = 55f
         const val shrink = 0.035f
         const val shrinkFloor = 0.82f
         const val camera = 24f
-        val blockTrack = 2.sp
         /** The whole track in this share of the photo's width at speed; slow, a fifth of that, in finger speed dp per ms. */
         const val reach = 1.1f
         const val fine = 0.2f
@@ -629,11 +745,10 @@ object DS {
         /** How far past a detent's half the finger goes before it is crossed, in detents, either way. */
         const val detentHold = 0.15f
         const val readoutMs = 1000L
-        /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay and fade. */
+        /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay. */
         const val friction = 1f
         const val flingFloor = 1.5f
         const val lingerMs = 450L
-        const val fadeMs = 220
         val readoutWidth = 420.dp
         /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
         const val sheetShare = 0.62f
@@ -681,9 +796,6 @@ object DS {
 
     /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */
     object HomeStyle {
-        val mark = 72.sp
-        val markLine = 72.sp
-        val markTrack = (-2).sp
         val top = Rhythm.head
         /** The last cover's air above the screen's foot, the mark's and the rolls' heading's to what follows them. */
         val foot = Rhythm.keyFoot
@@ -724,7 +836,6 @@ object DS {
     object ScannerStyle {
         val keyHeight = Tokens.Scanner.keyHeight
         val wideKey = Tokens.Scanner.wideKeyWidth
-        val legend = Tokens.Scanner.keyLegendSize.value.sp
         val keyPadding = Tokens.Scanner.keyPaddingH
         val keyRadius = Corner.tile
         val keyGap = Space.xxs
@@ -747,11 +858,7 @@ object DS {
         val glass = Studio.Palette.screen
         val lcdInk = Studio.Sliders.lcdInk
         val screen = Tokens.Control.mainHistogramHeight
-        val screenLabel = Studio.Prepare.crtLabelSize.sp
-        val screenValue = Tokens.Scanner.screenValueSize.value.sp
         val scanlinePitch = Studio.Prepare.scanlinePitch.dp
         val scanline = Studio.Prepare.scanline
-        val valueWeight = FontWeight.Bold
-        val labelWeight = FontWeight.Medium
     }
 }

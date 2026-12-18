@@ -73,3 +73,6 @@ dependencies {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     if (name.endsWith("UnitTestKotlin")) compilerOptions.noJdk.set(false)
 }
+
+// The specimen on its side is a page of some twenty million pixels: its shot's encoding needs more than the default heap.
+tasks.withType<Test>().configureEach { maxHeapSize = "1g" }

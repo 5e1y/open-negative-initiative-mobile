@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -44,6 +42,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.R
 
@@ -144,7 +143,8 @@ private fun Frame(
                     horizontalArrangement = Arranged.inline,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Label(title, Modifier.weight(1f), role = TextRole.HEADING, wrap = true)
+                    // A sheet names itself in the display face; a dialog asks in words.
+                    Label(title, Modifier.weight(1f), role = if (kind == SheetKind.FLOATING) TextRole.HEADING else TextRole.Z_TITLE, wrap = true)
                     if (closed != null) Button(
                         "",
                         help = stringResource(R.string.close),
@@ -176,16 +176,16 @@ private fun Frame(
  * foot while more lies under it, each coming and going over a fade's time.
  */
 @Composable
-private fun Modifier.fades(state: ScrollableState): Modifier {
+internal fun Modifier.fades(state: ScrollableState, headFade: Dp = DS.SheetStyle.headFade, footFade: Dp = DS.SheetStyle.footFade): Modifier {
     val back by remember(state) { derivedStateOf { state.canScrollBackward } }
     // A scroll not yet measured holds its most as unknown, not as more to come: the foot opens unfaded.
     val on by remember(state) { derivedStateOf { state.canScrollForward && (state as? ScrollState)?.maxValue != Int.MAX_VALUE } }
-    val head by animateFloatAsState(if (back) 1f else 0f, tween(DS.Motion.fadeInMs), label = "head")
-    val foot by animateFloatAsState(if (on) 1f else 0f, tween(DS.Motion.fadeInMs), label = "foot")
+    val head by fade(back)
+    val foot by fade(on)
     return graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
         // What the content keeps is the mask's opacity: whole, but toward the faded edge.
-        val (h, f) = DS.SheetStyle.headFade.toPx() to DS.SheetStyle.footFade.toPx()
+        val (h, f) = headFade.toPx() to footFade.toPx()
         if (head > 0f) drawRect(
             Brush.verticalGradient(0f to Color.Black.copy(alpha = 1f - head), 1f to Color.Black, startY = 0f, endY = h),
             size = Size(size.width, h),

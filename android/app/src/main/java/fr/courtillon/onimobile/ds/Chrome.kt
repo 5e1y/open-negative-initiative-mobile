@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -82,7 +81,7 @@ fun ChromeKeys(
     SubcomposeLayout(modifier) { constraints ->
         val length = (if (vertical) constraints.maxHeight else constraints.maxWidth).toDp()
         // Measured as the pill draws it: a capped key's words are SemiBold.
-        val wordWidth = if (vertical) null else measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp()
+        val wordWidth = if (vertical) null else measurer.measure(word, textStyle(TextRole.KEY)).size.width.toDp()
         val c = chrome(length, edgeStart, edgeEnd, wordWidth, vertical, keys.size, groups.size)
         val box = c.box.roundToPx()
         val placed = keys.mapIndexed { i, key -> subcompose(i) { key() }.first().measure(Constraints.fixed(box, box)) }

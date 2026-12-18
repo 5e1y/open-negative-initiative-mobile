@@ -1,13 +1,10 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.unit.times
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import fr.courtillon.onimobile.ds.Appear
+import fr.courtillon.onimobile.ds.Dissolve
+import fr.courtillon.onimobile.ds.animateSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -107,6 +104,7 @@ import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Figure
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.LocalHaptics
 import androidx.compose.foundation.interaction.DragInteraction
@@ -131,8 +129,10 @@ import fr.courtillon.onimobile.ds.workEdge
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.NoticeKind
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Exported
@@ -141,6 +141,7 @@ import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.glideTo
+import fr.courtillon.onimobile.ds.LocalMotion
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -154,6 +155,9 @@ import kotlin.math.roundToInt
 
 /** How long the zoom's readout stays after the hand's last change. */
 private const val ZOOM_SAID_MS = 1200L
+
+/** The longest an export's time is given room for, its widest words: under an hour. */
+private const val LONGEST_S = 3599.0
 
 /**
  * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
@@ -186,14 +190,16 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, listing, { listing = it }, exporting) { exporting = m.exporting || !exporting }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
+                // The notices at the photo's top, clear of the rail and the panel.
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight().noticeRoom(), 0f, null)
                 if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
                 else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, listing, { listing = it }, exporting) { exporting = m.exporting || !exporting }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
+            // The notices just under the bar, on the ground above the photo.
+            Stage(m, hand, foot.fillMaxWidth().weight(1f).noticeRoom(), covered, if (listing) ({ listing = false }) else null)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
@@ -212,7 +218,7 @@ internal fun EditorScreen(
 @Composable
 private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
     // The photo rises above the panel's sheet as it opens.
-    val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
+    val inset by animateSheet(covered)
     val model by rememberUpdatedState(m)
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
@@ -233,10 +239,10 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
         Viewer(m, framing, inset, inset == covered, close)
-        if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
+        if (m.comparing) Badge(stringResource(R.string.tag_before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
-        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
+        Dissolve(hand.listing) { Carousel(hand, m) }
         Readout(hand, m, Modifier.align(Alignment.BottomCenter))
     }
 }
@@ -394,8 +400,8 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
 
 /** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
 @Composable
-private fun Badge(text: String, modifier: Modifier = Modifier) {
-    Tag(text, modifier.padding(DS.TagStyle.margin))
+private fun Badge(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
+    Tag(text, modifier.padding(DS.TagStyle.margin), figure)
 }
 
 /** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
@@ -409,8 +415,8 @@ private fun ZoomReadout(m: RollModel, modifier: Modifier) {
         shown = false
     }
     val z = m.zoom ?: return
-    AnimatedVisibility(shown, modifier, enter = fadeIn(), exit = fadeOut()) {
-        Badge(if (z.fitted) stringResource(R.string.fitted) else stringResource(R.string.percent, (z.scale * 100).roundToInt()))
+    Appear(shown, modifier) {
+        if (z.fitted) Badge(stringResource(R.string.tag_fit)) else Badge(stringResource(R.string.percent, (z.scale * 100).roundToInt()), figure = true)
     }
 }
 
@@ -518,11 +524,11 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     // A frame the roll has not measured, tapped: what it lacks and the way to it.
     var unmeasured by remember { mutableStateOf(false) }
     if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
-        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { unmeasured = false }
-        Button(stringResource(R.string.prepare_again), kind = ButtonKind.KEYCAP) {
+        Key(stringResource(R.string.prepare_again)) {
             unmeasured = false
             m.startPrepare()
         }
+        Key(stringResource(R.string.close)) { unmeasured = false }
     }
     val cell: @Composable (Int) -> Unit = { i ->
         LaunchedEffect(i) { m.load(i) }
@@ -578,6 +584,7 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
 @Composable
 private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, vertical: Boolean, dragged: () -> Boolean) {
     var placed by remember(roll) { mutableIntStateOf(-1) }
+    val reduced = LocalMotion.current.reduced
     LaunchedEffect(roll, open, viewport) {
         if (open == null) return@LaunchedEffect
         if (placed != viewport) {
@@ -595,7 +602,7 @@ private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, ver
         }
         val length = if (vertical) layout.viewportSize.height else layout.viewportSize.width
         val delta = gateDelta(item.offset - layout.viewportStartOffset, item.size, length)
-        if (delta != 0f) list.glideTo(delta)
+        if (delta != 0f) list.glideTo(delta, reduced)
     }
 }
 
@@ -634,7 +641,7 @@ private fun along(list: LazyListState): Float {
     return ((first.index + inside) / room).coerceIn(DS.HapticStyle.rearm, 1f - DS.HapticStyle.rearm)
 }
 
-/** The film base asked: what it is for, PICK FILM BASE and Skip. */
+/** The film base asked: what it is for, Pick the film base and Skip. */
 @Composable
 private fun BaseBand(m: RollModel) {
     Stack(Modifier.fillMaxWidth().gutters().footKeys()) {
@@ -686,6 +693,7 @@ private fun ControlRow(m: RollModel, c: Control) {
         is Control.Slider -> {
             Slider(
                 c.label,
+                c.readout,
                 c.readout.text(),
                 c.position,
                 object : SliderHand {
@@ -775,8 +783,8 @@ private fun shown(folder: String): String = folder.removePrefix("/storage/emulat
 private fun Written(m: RollModel, e: Exported) {
     val n = e.files.size
     val written = pluralStringResource(R.plurals.files_written, n, n)
-    Label(if (e.stopped) stringResource(R.string.export_stopped, written) else written, role = TextRole.SECTION, wrap = true)
-    Label(shown(e.folder), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true)
+    Label(if (e.stopped) stringResource(R.string.export_stopped, written) else written, role = TextRole.HEADING, wrap = true)
+    Label(shown(e.folder), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
     // Where the time went, summed over the photos: the next speed-up is aimed at the longest.
     val s = e.seconds.map { decimal(it, 1) }
     if (s.size == 4) Note(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]))
@@ -784,15 +792,14 @@ private fun Written(m: RollModel, e: Exported) {
     val context = LocalContext.current
     val files = e.files.map { java.io.File(it) }.filter { it.isFile }
     if (files.isNotEmpty()) KeyPlate(Modifier.fillMaxWidth()) {
-        val unlent = stringResource(R.string.cannot_lend)
-        Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { if (!view(context, files.first())) m.tell(unlent) }
-        Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { if (!share(context, files)) m.tell(unlent) }
+        Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { if (!view(context, files.first())) m.notify(NoticeKind.UNLENT) }
+        Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { if (!share(context, files)) m.notify(NoticeKind.UNLENT) }
     }
 }
 
 /**
  * Export as the desktop's column lays it, a sheet under the photo, which stays in view: what it writes, the format and
- * what was written, then EXPORT alone at its foot, Stop in its place while it runs; its close key is its way out.
+ * what was written, then Export alone at its foot, Stop in its place while it runs; its close key is its way out.
  */
 @Composable
 internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
@@ -826,10 +833,10 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                 val p = m.progress?.takeIf { it.running && it.total > 0u }
                 val total = m.exportNames.size
                 val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
-                Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
+                Figure(stringResource(R.string.exporting_photo, at + 1, total), stringResource(R.string.exporting_photo, total, total))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
-                    Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                    Figure(duration(m.elapsed.toDouble()), duration(LONGEST_S), tone = Tone.SECONDARY)
                 }
                 Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
             } else m.exported?.let { e -> Group(modifier = Modifier.part(Part.GROUP)) { Written(m, e) } }
