@@ -21,6 +21,7 @@
     <string name="tag_fit">AJUSTÉ</string>
     <string name="work_signal">Calcul en cours</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
+    <string name="step_short">%1$d/%2$d</string>
     <string name="allow">Autoriser</string>
     <string name="allow_and_open">Autoriser et ouvrir un rouleau</string>
     <string name="step_allow">Autoriser ONI à lire vos scans</string>

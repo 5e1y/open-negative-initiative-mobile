@@ -204,7 +204,7 @@ internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolea
     val hand = rememberWindowHand(m)
     remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.OTHER, m.prepWhy, fault = true), again = true) }
     Column(Modifier.fillMaxSize().safeVertical()) {
-        WindowHead(hand, wide = false)
+        WindowHead(hand, wide = false, Modifier.padding(top = DS.PrepareStyle.top))
         WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())
         WindowCommit(m, Modifier.gutters().footKeys())
     }
@@ -214,13 +214,18 @@ internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolea
 @Composable
 internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        StepHeader(2, 2, hand.m::backToFilm, Modifier.gutters())
-        Label(
-            stringResource(R.string.window_title),
-            Modifier.gutters().semantics { heading() },
-            role = TextRole.Z_SCREEN,
-            wrap = true,
-        )
+        // Upright, at the first step's own lines, so the title stays put as the steps exchange.
+        // On its side a bar, as the first step's; upright at the first step's own lines, so the title stays put.
+        if (wide) StepHeader(2, 2, hand.m::backToFilm, Modifier.gutters(), title = stringResource(R.string.window_title))
+        else {
+            StepHeader(2, 2, hand.m::backToFilm, Modifier.gutters().padding(bottom = DS.PrepareStyle.headGap))
+            Label(
+                stringResource(R.string.window_title),
+                Modifier.gutters().semantics { heading() },
+                role = TextRole.Z_SCREEN,
+                wrap = true,
+            )
+        }
         Label(
             stringResource(R.string.window_note),
             Modifier.gutters().padding(top = DS.WindowStyle.noteTop),

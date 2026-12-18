@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -171,7 +172,10 @@ private fun WhyKey(modifier: Modifier, pressed: () -> Unit) {
             .widthIn(min = DS.Touch.target)
             .clickable(touch, null, role = Role.Button, onClick = pressed),
         contentAlignment = Alignment.CenterStart,
-    ) { Label(stringResource(R.string.flat_why), emphasis = true, tone = if (down) Tone.SECONDARY else Tone.PRIMARY) }
+    ) {
+        // Home's own question's form, underlined: a bare bold word read as a stray title.
+        BasicText(stringResource(R.string.flat_why), style = textStyle(TextRole.CAPTION, if (down) Tone.TERTIARY else Tone.SECONDARY).copy(textDecoration = TextDecoration.Underline))
+    }
 }
 
 /** The sheet's body: the diagram drawn larger, on the roll's own choice, then why, how and that it is optional. */

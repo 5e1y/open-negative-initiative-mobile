@@ -60,8 +60,6 @@ import fr.courtillon.onimobile.R
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import fr.courtillon.onimobile.ds.GiveWay
 import fr.courtillon.onimobile.ds.StepSlide
@@ -204,13 +202,10 @@ private fun FilmColumn(m: RollModel, openStocks: () -> Unit, openFlat: () -> Uni
     val names = listOf(stringResource(R.string.colour_negative), stringResource(R.string.bw_negative))
     PaneColumn(
         head = {
-            StepHeader(1, 2, m::leaveFilm, Modifier.gutters()) { ReadOnlyChip(m.readOnly, bare = true) }
-            Label(
-                stringResource(R.string.prepare_title),
-                Modifier.gutters().padding(bottom = DS.PaneStyle.titleBottom).semantics { heading() },
-                role = TextRole.Z_SCREEN,
-                lines = 2,
-            )
+            // A bar: the column's height goes to the film type, the stock and the flat-field, all three in view.
+            StepHeader(1, 2, m::leaveFilm, Modifier.gutters().padding(bottom = DS.PaneStyle.titleBottom), title = stringResource(R.string.prepare_title)) {
+                ReadOnlyChip(m.readOnly, bare = true)
+            }
         },
         foot = {
             Box(Modifier.fillMaxWidth().gutters().footKeys(under = true), contentAlignment = Alignment.CenterEnd) {
@@ -287,15 +282,16 @@ private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, unfolded: Float?
         PreparePage(
             header = { StepHeader(1, 2, m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) } },
             title = { role ->
-                Column(verticalArrangement = Arranged.lines) {
-                    Row {
-                        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                // The title leads, the roll under it where the window step keeps its note: both steps read alike.
+                Column {
+                    Label(stringResource(R.string.prepare_title), role = role, wrap = true)
+                    Row(Modifier.padding(top = DS.WindowStyle.noteTop)) {
+                        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.BODY, tone = Tone.SECONDARY)
                         Label(
-                            " · " + pluralStringResource(R.plurals.photos, roll.photos.size, roll.photos.size),
-                            role = TextRole.CAPTION, tone = Tone.SECONDARY,
+                            stringResource(R.string.dot_between) + pluralStringResource(R.plurals.photos, roll.photos.size, roll.photos.size),
+                            role = TextRole.BODY, tone = Tone.SECONDARY,
                         )
                     }
-                    Label(stringResource(R.string.prepare_title), role = role, wrap = true)
                 }
             },
             film = {
@@ -493,7 +489,7 @@ private fun PreparePage(
         val footP = measure(8, Constraints(minWidth = footW, maxWidth = footW))
         val geo = FlatGeometry(this)
         val u = unfold()
-        val headGap = DS.Space.s.roundToPx()
+        val headGap = s.headGap.roundToPx()
         val label = s.label.roundToPx()
         // The room given back, step by step: air, then the found photo, then the title's size.
         val airs = intArrayOf(s.air.roundToPx(), s.airTight.roundToPx(), s.airTight.roundToPx(), s.airTight.roundToPx())
