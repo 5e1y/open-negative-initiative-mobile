@@ -64,6 +64,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.WindowStep
 
 /** The folder a document tree names, on the device's own storage or a card. */
@@ -139,6 +140,17 @@ class MainActivity : ComponentActivity() {
                     asking = true
                 }
             }
+            // A roll's own actions on the home screen: prepared again, looked for where its folder was, shown in Files.
+            val relink = rememberRelink(roll)
+            val files = rememberFiles()
+            val acts = remember(relink, files) {
+                RollActs(
+                    again = { path -> if (Environment.isExternalStorageManager()) roll.openRoll(path, prepare = true) else resume(path) },
+                    relink = { path -> if (Environment.isExternalStorageManager()) relink.find(path) else asking = true },
+                    files = files,
+                )
+            }
+            if (roll.step == Step.HOME) WatchCards(roll)
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 val p = pending
                 if (p != null && Environment.isExternalStorageManager()) {
@@ -192,7 +204,8 @@ class MainActivity : ComponentActivity() {
                 ) { step ->
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume, asking)
+                            // The question a folder unlike the roll raises holds the one blue, as the access dialog does.
+                            Step.HOME -> HomeScreen(roll, pick, resume, asking || relink.doubt != null, acts)
                             Step.FILM -> FilmStep(roll)
                             Step.WINDOW -> WindowStep(roll)
                             Step.PREPARING -> PreparingStep(roll)
@@ -212,6 +225,7 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                     }
                 }
+                RelinkDoubt(roll, relink)
                 roll.said?.let { said ->
                     Dialog(said, "", { roll.said = null }) {
                         // What went wrong is in the engine's log, which names nothing of the person's: it goes where it is read.

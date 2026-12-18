@@ -474,7 +474,64 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         try { f() } finally { busy = false }
     }
 
-    fun openRoll(path: String) = launchBusy {
+    /** Where each roll's folder stands, as last looked at; a roll not looked at yet is taken for there. */
+    var presence by mutableStateOf(mapOf<String, Presence>())
+    private var looking: Job? = null
+
+    /** Every roll's folder looked at again, off the main thread: a card back in or taken out, a folder moved. */
+    fun look() {
+        val paths = rolls
+        looking?.cancel()
+        looking = viewModelScope.launch {
+            presence = withContext(Dispatchers.IO) {
+                val mounted = mountedRoots(getApplication())
+                paths.associateWith { path -> presenceOf(path, { File(it).isDirectory }, mounted) }
+            }
+        }
+    }
+
+    /** The roll just taken off the home screen, still listed until its removal is kept or undone. */
+    var removed by mutableStateOf<String?>(null)
+        private set
+
+    /** Roll `path` leaves the home screen with nothing asked; a removal still waiting is kept first. */
+    fun remove(path: String) {
+        keepRemoval()
+        if (path in rolls) removed = path
+    }
+
+    /** The roll taken off comes back where it stood. */
+    fun undoRemove() {
+        removed = null
+    }
+
+    /** The waiting removal kept: the roll forgotten with all the phone held of it; its folder and sidecars are never touched. */
+    fun keepRemoval() {
+        val path = removed ?: return
+        removed = null
+        rolls = rolls - path
+        if (folder == path) {
+            folder = null
+            // The roll forgotten is no longer the one open.
+            roll = null
+            photo = null
+            tiles.clear()
+            generation++
+        }
+        forget(prefs, path, rolls)
+        val cover = coverOf(getApplication(), path)
+        viewModelScope.launch(Dispatchers.IO) { cover.deleteRecursively() }
+    }
+
+    /** Whether folder `new` holds too few of roll `old`'s photos to be taken for it without asking. */
+    suspend fun unlike(old: String, new: String): Boolean = withContext(Dispatchers.IO) { likeness(namesOf(prefs, old), File(new).list()) < LIKE }
+
+    /** Roll `old` found again in folder `new`: once it opens there, its place, what was kept of it and its cover follow it. */
+    fun relink(old: String, new: String) = openRoll(new, was = old)
+
+    /** Roll `path` opened; to its first step again where `prepare`; `was` is the folder it was known at, when found elsewhere. */
+    fun openRoll(path: String, prepare: Boolean = false, was: String? = null) = launchBusy {
+        keepRemoval()
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         waiting = null
         val r = call { it.openRoll(path) } ?: return@launchBusy
@@ -488,9 +545,17 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             appendLog(getApplication(), "roll unwritable: $it")
             said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable)
         }
+        // A roll found again keeps its place, what was kept of it and its cover under its new folder.
+        if (was != null && was != path && was in rolls) {
+            rolls = rehomed(rolls, was, path)
+            rehome(prefs, was, path, rolls)
+            withContext(Dispatchers.IO) { recover(coverOf(getApplication(), was), coverOf(getApplication(), path)) }
+            covered++
+        }
         folder = path
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
-        prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()
+        // Its photos' names are kept: a folder picked for it later is told from another roll's by them.
+        prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).putString("names:$path", r.photos.joinToString("\n")).apply()
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         tiles.clear()
         generation++
@@ -513,7 +578,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
-        if (ready == null) startPrepare() else open(ready)
+        if (ready == null || prepare) startPrepare() else open(ready)
     }
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
