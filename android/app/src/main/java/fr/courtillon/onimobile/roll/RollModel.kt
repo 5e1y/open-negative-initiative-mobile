@@ -68,6 +68,7 @@ import kotlin.math.max
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Change
+import uniffi.oni_mobile_ffi.CopiedSettings
 import uniffi.oni_mobile_ffi.Orientation
 import fr.courtillon.onimobile.ds.OrientStyle
 import uniffi.oni_mobile_ffi.Extent
@@ -171,6 +172,13 @@ fun numbered(i: Int, count: Int, flat: Int?): Pair<Int, Int>? {
     if (total <= 1) return null
     return (i + 1 - if (flatIn && flat!! < i) 1 else 0) to total
 }
+
+/**
+ * The photos a paste on `indices` of a roll of `count` reaches, each once and in order: every one of them if none is
+ * named, the flat-field too; an index past the roll reaches nothing, as the engine skips it.
+ */
+fun pastedOn(indices: List<UInt>?, count: Int): List<Int> =
+    indices?.map { it.toLong() }?.filter { it < count }?.map { it.toInt() }?.distinct()?.sorted() ?: (0 until count).toList()
 
 /**
  * The film base's loupe under the pressing finger at `finger`, over the photo's point `fx`, `fy`, the photo `shown` that
@@ -2283,8 +2291,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (!keep) closeOffer()
         before = null
         unweigh()
-        // A reset's offer to take it back lasts only until the next edit.
-        if (notice?.kind == NoticeKind.RESET) notice = null
+        // A reset's or a paste's offer to take it back lasts only until the next edit.
+        if (notice?.kind == NoticeKind.RESET || notice?.kind == NoticeKind.PASTED) notice = null
         blocks = call(OTHER) { f(it); it.panel() } ?: return@launch
         // A file written for this photo no longer says it.
         photo?.index?.toInt()?.let { export.edited(it) }
@@ -2496,6 +2504,58 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun reset() = viewModelScope.launch {
         edited { it.reset() }.join()
         notify(NoticeKind.RESET, NoticeAction.Undo { undo() })
+    }
+
+    /** The open photo's look as last copied, held across photos and rolls until another is copied; none before. */
+    var copied by mutableStateOf<CopiedSettings?>(null)
+        private set
+
+    /** The open photo's look held, to be laid on others: its colour and details, never its frame or its turn. */
+    fun copyLook() = viewModelScope.launch { call { it.copySettings() }?.let { copied = it } }
+
+    /** The look held laid on the open photo alone. */
+    fun pasteHere(): Job? = photo?.index?.let { paste(listOf(it)) }
+
+    /** The look held laid on every photo of the roll. */
+    fun pasteRoll(): Job? = paste(null)
+
+    /**
+     * The look held laid on `indices` of the roll, all of them if none, in one step: once it lands, a notice counts the
+     * photos it changed and offers to take it back with the bar's own Undo, their tiles drawn again either way.
+     */
+    private fun paste(indices: List<UInt>?): Job? {
+        val look = copied ?: return null
+        val count = roll?.photos?.size ?: return null
+        if (busy) return null
+        return launchBusy {
+            var laid = 0
+            edited { laid = it.pasteSettings(look, indices).toInt() }.join()
+            if (laid == 0) return@launchBusy
+            val on = pastedOn(indices, count)
+            unweigh(all = true)
+            on.forEach { export.edited(it) }
+            redrawTiles(on)
+            val words = getApplication<Application>().resources.getQuantityString(R.plurals.notice_pasted, laid, laid)
+            notify(NoticeKind.PASTED, NoticeAction.Undo { unpaste(on) }, words = words)
+        }
+    }
+
+    /** A paste taken back from its notice, as the bar's Undo takes it, the tiles it changed drawn again once it lands. */
+    private fun unpaste(on: List<Int>) = viewModelScope.launch {
+        if (peeking != null) return@launch
+        stepped(redo = false) { it.undo() }.join()
+        unweigh(all = true)
+        on.forEach { export.edited(it) }
+        redrawTiles(on)
+    }
+
+    /** The strip's tiles of `on` drawn again but the open photo's, which its screen gives; the nearest it drawn first. */
+    private fun redrawTiles(on: List<Int>) {
+        val open = photo?.index?.toInt() ?: 0
+        // Each asked goes first in line: the farthest asked first, so the nearest is drawn first.
+        on.filter { it != open && (tiles.containsKey(it) || it in failed) }
+            .sortedByDescending { kotlin.math.abs(it - open) }
+            .forEach { tile(it, true) }
     }
 
 
