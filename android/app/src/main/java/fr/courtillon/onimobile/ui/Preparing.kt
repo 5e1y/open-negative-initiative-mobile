@@ -10,10 +10,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -64,7 +65,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.cardLane
@@ -215,10 +215,10 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     }
     val foot = @Composable {
         StepFoot {
-            // Once ready nothing is left to stop: the one key turns the roll's blue, Stop fading out before Open comes in.
+            // Once ready nothing is left to stop: the one key turns the roll's blue, Stop and Open crossing faint, never blank.
             val open = { if (finale == null) 0f else if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t()) }
             val gone = { (open() / PreparingStyle.wordsOut).coerceIn(0f, 1f) }
-            val come = { ((open() - PreparingStyle.wordsIn) / (1f - PreparingStyle.wordsIn)).coerceIn(0f, 1f) }
+            val come = { ((open() - PreparingStyle.wordsIn) / (PreparingStyle.wordsInEnd - PreparingStyle.wordsIn)).coerceIn(0f, 1f) }
             Button(
                 stringResource(if (finale == null) R.string.stop else R.string.finale_open),
                 Modifier.fillMaxWidth(),
@@ -253,10 +253,15 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             },
         ) else Column(Modifier.fillMaxSize()) {
             head(false)
-            hero(Modifier.weight(1f).fillMaxWidth())
-            progress(Modifier.padding(top = PreparingStyle.progressTop))
-            Strip(m, photos, latest, finish, modifier = Modifier.fillMaxWidth().padding(top = PreparingStyle.stripTop))
-            leave()
+            // The photo at its own shape and the status under it, centred together in the room between head and Stop.
+            val shown = latest?.negative ?: m.frame
+            val aspect = shown?.let { if (it.width > 0 && it.height > 0) it.width.toFloat() / it.height else null }
+            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+                hero(if (aspect == null) Modifier.weight(1f).fillMaxWidth() else Modifier.weight(1f, fill = false).fillMaxWidth().aspectRatio(aspect))
+                progress(Modifier.padding(top = PreparingStyle.progressTop))
+                Strip(m, photos, latest, finish, modifier = Modifier.fillMaxWidth().padding(top = PreparingStyle.stripTop))
+                leave()
+            }
             foot()
         }
     }
@@ -453,25 +458,14 @@ private fun Strip(
 }
 
 /**
- * The strip on a phone on its side: inside its column's margins, an end melting into the canvas while more of the roll
- * lies past it, whole at the roll's own ends.
+ * The strip on a phone on its side: inside its column's margins, both ends always melting into the canvas, so no
+ * frame is cut hard.
  */
 @Composable
 private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?, finish: Finish, modifier: Modifier = Modifier) {
     val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
-    BoxWithConstraints(modifier.fillMaxWidth().gutters()) {
-        val cell = DS.FilmStyle.frameWidth + DS.FilmStyle.frameGap
-        // How far the film runs past its window: until the row is laid, where it was set down says which ends have more.
-        val past = cell * photos + DS.FilmStyle.frameGap - maxWidth
-        val more by remember(list, past) {
-            derivedStateOf {
-                if (list.layoutInfo.totalItemsCount == 0) (list.firstVisibleItemIndex > 0 && past > Dp(0f)) to (cell * list.firstVisibleItemIndex < past)
-                else list.canScrollBackward to list.canScrollForward
-            }
-        }
-        val back by fade(more.first)
-        val ahead by fade(more.second)
-        Strip(m, photos, latest, finish, list, Modifier.fillMaxWidth().fadeEnds(vertical = false, back, ahead))
+    Box(modifier.fillMaxWidth().gutters()) {
+        Strip(m, photos, latest, finish, list, Modifier.fillMaxWidth().fadeEnds(vertical = false, 1f, 1f))
     }
 }
 
