@@ -14,6 +14,7 @@ import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.PanelItem
 import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.litOf
+import fr.courtillon.onimobile.roll.ordered
 import fr.courtillon.onimobile.roll.panelItems
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.times
@@ -251,6 +252,12 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
     val felt = remember(haptics) { ZoomFelt(haptics) }
+    // An undo or a redo landed: the hand says what it took back and takes that dial.
+    LaunchedEffect(m.toldSerial) {
+        if (m.toldSerial == hand.heard) return@LaunchedEffect
+        hand.heard = m.toldSerial
+        m.told?.let { hand.told(it) }
+    }
     // A restored photo is a picture of the last visit: no hand reaches it before the engine holds it.
     val hands = if (!m.live) Modifier else Modifier.pointerInput(Unit) {
         hands(hand, { zoom, at, pan ->
@@ -788,11 +795,8 @@ private fun Footer(m: RollModel) {
     }
 }
 
-/** The panel's blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
-internal fun ordered(m: RollModel): List<Block> {
-    val tabs = m.blocks.map { it.tab }.distinct()
-    return m.blocks.sortedBy { -tabs.indexOf(it.tab) }
-}
+/** The open photo's panel in the order the phone lists it (see `ordered`). */
+internal fun ordered(m: RollModel): List<Block> = ordered(m.blocks)
 
 /**
  * One control of the panel, its name in the body's ink and only its value or state quieter; whatever the hand does

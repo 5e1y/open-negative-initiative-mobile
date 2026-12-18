@@ -84,7 +84,8 @@ interface SliderHand {
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
  * stands as under the finger while a hand elsewhere moves it. Told whether it is `rested`, its readout is bright once
- * moved off its rest and dim on it, on the label's baseline.
+ * moved off its rest and dim on it, on the label's baseline. `bare`, its words said beside it, it lays its rail
+ * alone.
  */
 @Composable
 fun Slider(
@@ -100,6 +101,7 @@ fun Slider(
     notches: List<Float> = emptyList(),
     turned: Boolean = false,
     rested: Boolean? = null,
+    bare: Boolean = false,
 ) {
     var held by remember { mutableStateOf(false) }
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -180,7 +182,7 @@ fun Slider(
             },
         verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        if (!bare) Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Label(label, Modifier.weight(1f).alignByBaseline())
             val tone = when {
                 held || turned || rested == false -> Tone.PRIMARY

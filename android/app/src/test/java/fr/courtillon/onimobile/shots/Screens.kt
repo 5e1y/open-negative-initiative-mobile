@@ -2,6 +2,8 @@ package fr.courtillon.onimobile.shots
 
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.ui.LocalCueHeld
 import android.app.Application
@@ -434,3 +436,21 @@ fun reset(m: RollModel) = litOn(m, "profile").apply {
 /** The panel's cue held whole, as it stands a moment after the panel opens. */
 @Composable
 fun Cued(content: @Composable () -> Unit) = CompositionLocalProvider(LocalCueHeld provides true, content = content)
+
+/** A step just taken back and said over the photo: the model told of it, a hand showing it as the editor's would. */
+internal fun told(m: RollModel, t: Told): Hand {
+    m.told = t
+    m.toldSerial++
+    if (t is Told.Moved) m.pick(t.dial)
+    return Hand(m, recording()).apply {
+        told = t
+        shown = true
+    }
+}
+
+/** An undo or a redo on control `id`, a slider standing a third further before it, `more` others moved with it. */
+internal fun undone(m: RollModel, id: String, redo: Boolean = false, more: Int = 0): Hand {
+    val now = m.blocks.flatMap { it.controls }.first { it.id() == id }
+    val before = if (now is Control.Slider) now.copy(position = (now.position + 0.3f).coerceAtMost(1f), readout = now.readout.copy(value = "30")) else now
+    return told(m, Told.Moved(id, keys = false, before = before, redo = redo, more = more))
+}

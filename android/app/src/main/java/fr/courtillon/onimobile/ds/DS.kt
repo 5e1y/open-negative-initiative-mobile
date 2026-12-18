@@ -598,6 +598,12 @@ object DS {
         const val tableInk = 0.28f
     }
 
+    /** The readout over the photo's foot. */
+    object ReadoutStyle {
+        /** How long an undo's or a redo's readout stays: what it took back is read at a glance. */
+        const val afterUndoMs = 1200L
+    }
+
     /** A word over the photo: `marks::tag`, on black at 60 %. */
     /**
      * The photo's own gestures: the carousel a vertical drag walks, its rows and the travel a row takes, the detent a

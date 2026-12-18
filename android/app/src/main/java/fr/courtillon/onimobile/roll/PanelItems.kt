@@ -16,6 +16,12 @@ fun Control.id(): String = when (this) {
 /** The panel's control a dial turns: a slider's keys are its slider's row. */
 fun controlOf(dial: String): String = dial.removeSuffix(KEYED)
 
+/** The panel's blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
+fun ordered(blocks: List<Block>): List<Block> {
+    val tabs = blocks.map { it.tab }.distinct()
+    return blocks.sortedBy { -tabs.indexOf(it.tab) }
+}
+
 /** One row of the panel's list: a block's head, or one control of an open block, its keys within it. */
 sealed interface PanelItem {
     val block: Block

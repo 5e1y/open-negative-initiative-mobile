@@ -119,4 +119,10 @@
     <string name="notice_reset">Settings reset</string>
     <string name="block_open">Open</string>
     <string name="block_folded">Folded</string>
+    <string name="undone_named">Undone · %1$s</string>
+    <string name="redone_named">Redone · %1$s</string>
+    <plurals name="more_changes">
+        <item quantity="one">+ %d more</item>
+        <item quantity="other">+ %d more</item>
+    </plurals>
 </resources>

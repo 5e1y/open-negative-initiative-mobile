@@ -118,4 +118,10 @@
     <string name="notice_reset">Réglages remis à zéro</string>
     <string name="block_open">Ouvert</string>
     <string name="block_folded">Replié</string>
+    <string name="undone_named">Annulé · %1$s</string>
+    <string name="redone_named">Rétabli · %1$s</string>
+    <plurals name="more_changes">
+        <item quantity="one">+\u00A0%d autre</item>
+        <item quantity="other">+\u00A0%d autres</item>
+    </plurals>
 </resources>

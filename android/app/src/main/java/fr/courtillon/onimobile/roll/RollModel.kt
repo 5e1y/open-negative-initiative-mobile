@@ -41,6 +41,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Change
 import uniffi.oni_mobile_ffi.Edge
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Zoom
@@ -856,9 +857,24 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
 
-    fun undo() = edited { it.undo() }
+    fun undo() = stepped(redo = false) { it.undo() }
 
-    fun redo() = edited { it.redo() }
+    fun redo() = stepped(redo = true) { it.redo() }
+
+    /** What the last undo or redo took back, and a count bumped with each, which the readout says. */
+    var told by mutableStateOf<Told?>(null)
+        internal set
+    var toldSerial by mutableIntStateOf(0)
+        internal set
+
+    /** A step of the history taken, then told against the panel as it stood before it. */
+    private fun stepped(redo: Boolean, f: (Core) -> List<Change>) = viewModelScope.launch {
+        val was = blocks
+        var changes = emptyList<Change>()
+        edited { changes = f(it) }.join()
+        told = told(changes, ordered(was), ordered(blocks), redo) ?: return@launch
+        toldSerial++
+    }
 
     /**
      * Every parameter back on its rest, Prepare's choices kept, at once: once it lands, a notice offers to take it back

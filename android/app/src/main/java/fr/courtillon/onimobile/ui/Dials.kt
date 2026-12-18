@@ -1,5 +1,14 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.roll.KEYED
 import fr.courtillon.onimobile.roll.id
 import androidx.compose.animation.AnimatedVisibility
@@ -178,6 +187,9 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     var aimed by mutableIntStateOf(-1)
     /** The dial whose `live` or `aimed` still stands over the engine's value once lifted, until the engine's own lands. */
     var pending by mutableStateOf<String?>(null)
+    /** What the last undo or redo took back, said by the readout until a turn or a walk; the step last heard. */
+    var told by mutableStateOf<Told?>(null)
+    var heard = m.toldSerial
 
     private var dial: Dial? = null
     private var start = 0
@@ -248,8 +260,26 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         return listing
     }
 
+    /**
+     * An undo or a redo said: the column put away without taking its lit row, then the dial it moved made the hand's,
+     * so the readout says it and the next turn goes on from it.
+     */
+    suspend fun told(t: Told) {
+        if (listing) {
+            settling?.cancel()
+            settling = null
+            listing = false
+            delay(DS.DialStyle.fadeMs.toLong())
+        }
+        if (t is Told.Moved) m.pick(t.dial)
+        told = t
+        shown = true
+        lifted++
+    }
+
     /** The column shown at once, on the dial the hand turns, or carried on from where it stands. */
     fun list() {
+        told = null
         if (!listing) {
             at = current(all()).toFloat()
             arrived = false
@@ -330,6 +360,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     }
 
     fun grab() {
+        told = null
         // A sideways drag over the lingering column turns the row it lit.
         if (listing) close()
         val all = all()
@@ -636,21 +667,121 @@ internal fun Carousel(hand: Hand, m: RollModel) {
 internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
     LaunchedEffect(hand.lifted) {
         if (hand.turning) return@LaunchedEffect
-        delay(DS.DialStyle.readoutMs)
+        delay(if (hand.told != null) DS.ReadoutStyle.afterUndoMs else DS.DialStyle.readoutMs)
         if (!hand.turning) hand.shown = false
     }
     val all = hand.all()
     val d = all.getOrNull(hand.current(all))
-    AnimatedVisibility(hand.shown && !hand.listing && d != null, modifier, enter = fadeIn(), exit = fadeOut()) {
-        if (d == null) return@AnimatedVisibility
+    val told = hand.told
+    AnimatedVisibility(hand.shown && !hand.listing && (d != null || told is Told.Named), modifier, enter = fadeIn(), exit = fadeOut()) {
         Box(
             Modifier
                 .widthIn(max = DS.DialStyle.readoutWidth)
                 .fillMaxWidth()
                 .padding(DS.DialStyle.readoutMargin)
                 .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Corner.card))
-                .padding(horizontal = DS.Touch.edge, vertical = DS.DialStyle.readoutInset),
-        ) { Turned(hand, m, d) }
+                .padding(horizontal = DS.Touch.edge, vertical = DS.DialStyle.readoutInset)
+                // An undo is said as it lands, as a sighted hand reads it.
+                .semantics { if (told != null) liveRegion = LiveRegionMode.Polite },
+        ) {
+            // A second undo while the first is said takes its place, never a second readout.
+            Crossfade(told to m.toldSerial, animationSpec = tween(DS.Motion.handoverMs), label = "told") { (t, serial) ->
+                when {
+                    t is Told.Named -> Named(t)
+                    t is Told.Moved -> all.firstOrNull { it.id == t.dial }?.let { Undone(hand, m, it, t, serial) }
+                    else -> if (d != null) Turned(hand, m, d)
+                }
+            }
+        }
+    }
+}
+
+/** What the readout calls a step taken back: the undone or redone dial's name. */
+@Composable
+private fun toldName(t: Told, name: String): String =
+    stringResource(if (t.redo) R.string.redone_named else R.string.undone_named, name)
+
+/** The others a step moved with the one said, kept whole while the name gives way first. */
+@Composable
+private fun More(t: Told) {
+    if (t.more > 0) Label(pluralStringResource(R.plurals.more_changes, t.more, t.more), role = TextRole.VALUE, tone = Tone.TERTIARY)
+}
+
+/** A step that moved nothing the panel lays, a turn or a mirror: its name alone, centred where a control would lie. */
+@Composable
+private fun Named(t: Told.Named) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = DS.Touch.target),
+        horizontalArrangement = Arranged.inline,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(toldName(t, t.label), Modifier.weight(1f, fill = false), centred = true)
+        More(t)
+    }
+}
+
+/**
+ * A step taken back on dial `d`: its name said undone or redone, the value it left seen, then the one restored as
+ * the knob glides back, the control as it now stands. A hand on it turns it as the readout's control.
+ */
+@Composable
+private fun Undone(hand: Hand, m: RollModel, d: Dial, t: Told.Moved, serial: Int) {
+    val c = d.control
+    val glide = remember(serial) { Animatable(0f) }
+    LaunchedEffect(serial) { glide.animateTo(1f, tween(DS.Motion.handoverMs, easing = LinearOutSlowInEasing)) }
+    val (left, restored) = said(Dial(d.block, t.before, d.keyed)) to said(d)
+    Stack {
+        Row(Modifier.fillMaxWidth().part(Part.TITLE), horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
+            Label(toldName(t, d.label), Modifier.weight(1f), tone = Tone.SECONDARY)
+            More(t)
+            Crossfade(if (glide.value < 1f) left else restored, animationSpec = tween(DS.Motion.handoverMs), label = "value") {
+                Label(it, role = TextRole.VALUE)
+            }
+        }
+        val control = Modifier.part(Part.CONTROL)
+        val keys = d.keys
+        when {
+            d.keyed || c is Control.Keys -> {
+                val lit = keys.indexOfFirst { it.pressed }
+                if (keys.size == 1) Button(keys[0].label, control, size = ButtonSize.SMALL, on = lit == 0, enabled = !m.busy) { m.press(keys[0].id) }
+                else Tabs(keys.map { it.label }, lit, control, enabled = !m.busy) { m.press(keys[it].id) }
+            }
+            c is Control.Slider -> {
+                val from = (t.before as? Control.Slider)?.position ?: c.position
+                Slider(
+                    "",
+                    "",
+                    from + (c.position - from) * glide.value,
+                    object : SliderHand {
+                        override fun grab() {
+                            hand.told = null
+                            hand.turning = true
+                            m.grab()
+                        }
+                        override fun slide(position: Float) = m.slide(c.id, position)
+                        override fun release() {
+                            hand.turning = false
+                            hand.lifted++
+                            m.release()
+                        }
+                        override fun reset() {
+                            hand.told = null
+                            hand.lifted++
+                            m.rest(c.id)
+                        }
+                    },
+                    control,
+                    fill = painted(c.lit),
+                    knob = when (c.knob) { Ink.WHITE -> Knob.WHITE; Ink.BLACK -> Knob.BLACK; else -> Knob.GREY },
+                    enabled = !c.idle,
+                    rest = c.rest,
+                    notches = c.notches,
+                    bare = true,
+                )
+            }
+            c is Control.Choice -> Label(c.options.firstOrNull { it.key == c.chosen }?.name ?: "—", control.fillMaxWidth(), role = TextRole.SECTION, centred = true)
+            c is Control.Switch -> Switch("", c.on, control.fillMaxWidth(), enabled = !c.idle) { m.switch(c.id, it) }
+        }
     }
 }
 

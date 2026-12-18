@@ -5,6 +5,7 @@ import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
@@ -237,6 +238,34 @@ class ScreensTest {
     fun panelResetNotice() {
         reset(m)
         paparazzi.snapshot("panel_reset_notice") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** An undo said over the photo: Temperature's name, the value it left giving way to the one restored. */
+    @Test
+    fun editorUndoneSlider() {
+        val hand = undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_slider") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A redo that moved three controls: the first in the panel's order said, the others counted. */
+    @Test
+    fun editorRedoneMore() {
+        val hand = undone(m, "contrast", redo = true, more = 2)
+        paparazzi.snapshot("editor_redone_more") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** An undo of a turn, which no panel control lays: the engine's name for it alone. */
+    @Test
+    fun editorUndoneNamed() {
+        val hand = told(m, Told.Named("Rotation", redo = false, more = 0))
+        paparazzi.snapshot("editor_undone_named") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** An undo from the panel: the sheet stays, the photo above it says the step. */
+    @Test
+    fun editorUndoneSheet() {
+        val hand = undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_sheet") { Screen { EditorScreen(m, hand, sheet = true) } }
     }
 
     /** The photo on the engine's surface, its tile standing in: the Before badge and the zoom readout over it. */
@@ -489,6 +518,20 @@ class ScreensLandscapeTest {
     fun sheet() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    @Test
+    fun editorUndoneSlider() {
+        val m = model(paparazzi.context)
+        val hand = undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_slider_landscape") { Screen { EditorScreen(m, hand) } }
+    }
+
+    @Test
+    fun editorUndoneNamed() {
+        val m = model(paparazzi.context)
+        val hand = told(m, Told.Named("Rotation", redo = false, more = 0))
+        paparazzi.snapshot("editor_undone_named_landscape") { Screen { EditorScreen(m, hand) } }
     }
 
     @Test
