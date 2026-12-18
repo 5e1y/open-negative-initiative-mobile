@@ -70,6 +70,8 @@ private fun words(kind: NoticeKind): Pair<Int, ImageVector> = when (kind) {
     NoticeKind.WHISPER_BEFORE -> R.string.whisper_before to Icons.info
     NoticeKind.WHISPER_FULL -> R.string.whisper_full to Icons.info
     NoticeKind.RESET -> R.string.notice_reset to Icons.restore
+    // Its count of photos given with the notice, in words of their own.
+    NoticeKind.PASTED -> R.string.app_name to Icons.check
     NoticeKind.PREPARE_WAITS -> R.string.prepare_waits to Icons.info
     NoticeKind.PHOTO_EXPORTED -> R.string.photo_exported to Icons.check
     // Words of their own, given with the notice.

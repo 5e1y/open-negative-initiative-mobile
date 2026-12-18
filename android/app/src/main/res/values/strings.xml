@@ -313,6 +313,10 @@
     <string name="reset_note">Back to the photo as prepared</string>
     <string name="reset_none">Already as prepared</string>
     <string name="notice_reset">Settings reset</string>
+    <plurals name="notice_pasted">
+        <item quantity="one">Settings pasted on %d photo</item>
+        <item quantity="other">Settings pasted on %d photos</item>
+    </plurals>
     <string name="block_open">Open</string>
     <string name="block_folded">Folded</string>
     <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
@@ -440,6 +444,9 @@
     <string name="no">No</string>
     <string name="orient_roll">Orientation for the whole roll</string>
     <string name="reset_photo">Reset this photo</string>
+    <string name="copy_look">Copy settings</string>
+    <string name="paste_here">Paste on this photo</string>
+    <string name="paste_roll">Paste on the whole roll</string>
     <string name="before_hold">Before, hold to see the photo without your edits</string>
     <string name="export_title">Export</string>
     <string name="exporting_one">Exporting the photo</string>

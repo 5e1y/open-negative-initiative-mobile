@@ -41,7 +41,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The bar's ⋯ (direction §3.1): a menu card docked at the foot, laid in its `Overlay`. Pivoter and Miroir leave it
- * open, the photo turning above it; any other row, a tap away or Back puts it away.
+ * open, the photo turning above it, and so does Copier, its two pastes coming in under it; any other row, a tap away
+ * or Back puts it away.
  */
 @Composable
 internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
@@ -60,6 +61,19 @@ internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
         MenuRow(stringResource(R.string.orient_roll), enabled = live && m.readOnly == null) {
             m.orientRoll()
             closed()
+        }
+        MenuRule()
+        MenuRow(stringResource(R.string.copy_look), enabled = live && p != null) { m.copyLook() }
+        // The pastes only once a look is held: nothing to lay before.
+        if (m.copied != null) {
+            MenuRow(stringResource(R.string.paste_here), enabled = live && p != null && !m.busy) {
+                closed()
+                m.pasteHere()
+            }
+            MenuRow(stringResource(R.string.paste_roll), enabled = live && m.readOnly == null && !m.busy) {
+                closed()
+                m.pasteRoll()
+            }
         }
         MenuRule()
         MenuRow(stringResource(R.string.reset_photo), enabled = live && !m.rested) {

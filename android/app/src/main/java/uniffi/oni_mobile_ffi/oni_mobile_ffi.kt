@@ -722,6 +722,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_undo(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_copy_settings(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_paste_settings(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_default_stock(
@@ -909,6 +913,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_switch(`ptr`: Long,`id`: RustB
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_undo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_copy_settings(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_paste_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,`indices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_awaiting(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_default_stock(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1203,6 +1211,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 10397) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_copy_settings() != 20119) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paste_settings() != 27549) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_awaiting() != 38550) {
@@ -2043,6 +2057,17 @@ public interface CoreInterface {
     fun `undo`(): List<Change>
     
     /**
+     * The open photo's settings as a paste lays them: no crop, turn, mirror or flat-field.
+     */
+    fun `copySettings`(): CopiedSettings
+    
+    /**
+     * `settings` laid on the photos at `indices`, else on every frame of the roll, each keeping its framing and
+     * flat-field, as one step; how many photos it changed.
+     */
+    fun `pasteSettings`(`settings`: CopiedSettings, `indices`: List<kotlin.UInt>?): kotlin.UInt
+    
+    /**
      * The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
      */
     fun `awaiting`(): List<kotlin.UInt>
@@ -2806,6 +2831,41 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_undo(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo's settings as a paste lays them: no crop, turn, mirror or flat-field.
+     */
+    @Throws(OniException::class)override fun `copySettings`(): CopiedSettings {
+            return FfiConverterTypeCopiedSettings.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_copy_settings(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * `settings` laid on the photos at `indices`, else on every frame of the roll, each keeping its framing and
+     * flat-field, as one step; how many photos it changed.
+     */
+    @Throws(OniException::class)override fun `pasteSettings`(`settings`: CopiedSettings, `indices`: List<kotlin.UInt>?): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_paste_settings(
+        it,
+        FfiConverterTypeCopiedSettings.lower(`settings`),FfiConverterOptionalSequenceUInt.lower(`indices`),_status)
 }
     }
     )
@@ -4013,6 +4073,43 @@ public object FfiConverterTypeChange: FfiConverterRustBuffer<Change> {
     override fun write(value: Change, buf: ByteBuffer) {
             FfiConverterOptionalString.write(value.`id`, buf)
             FfiConverterString.write(value.`label`, buf)
+    }
+}
+
+
+
+/**
+ * The open photo's Colour and Details tabs as a copy holds them, its framing and flat-field left out; the host keeps it
+ * sealed and hands it back to `paste_settings`.
+ */
+data class CopiedSettings (
+    var `sealed`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCopiedSettings: FfiConverterRustBuffer<CopiedSettings> {
+    override fun read(buf: ByteBuffer): CopiedSettings {
+        return CopiedSettings(
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CopiedSettings) = (
+            FfiConverterString.allocationSize(value.`sealed`)
+    )
+
+    override fun write(value: CopiedSettings, buf: ByteBuffer) {
+            FfiConverterString.write(value.`sealed`, buf)
     }
 }
 
@@ -6645,6 +6742,38 @@ public object FfiConverterOptionalTypePrepareStep: FfiConverterRustBuffer<Prepar
         } else {
             buf.put(1)
             FfiConverterTypePrepareStep.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>?> {
+    override fun read(buf: ByteBuffer): List<kotlin.UInt>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceUInt.read(buf)
+    }
+
+    override fun allocationSize(value: List<kotlin.UInt>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<kotlin.UInt>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceUInt.write(value, buf)
         }
     }
 }
