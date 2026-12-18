@@ -17,6 +17,11 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.graphicsLayer
+import fr.courtillon.onimobile.ds.Icon
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -304,8 +309,15 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
         val room = maxWidth - gutter() * 2 - DS.Touch.target - ToolsStyle.lineGap
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
             val title = logic.over?.let { nameOf(it) }
-            Overline(logic.over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"), blank = logic.list.isEmpty(), title = title, room = room)
-            Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
+            // The section over the effect's name, one head and one target over both: a tap lists the sections.
+            Box {
+                Column {
+                    Overline(logic.over?.block, size, Modifier.laid("overline"), blank = logic.list.isEmpty(), title = title, room = room)
+                    Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
+                }
+                Head(logic.over?.block, title, size, room) { b -> asks.menu(categoryKey(b)) }
+            }
+            Spacer(Modifier.height(size.rise))
             Carousel(m, logic.list, logic.centred, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"))
         }
     }
@@ -362,13 +374,9 @@ private fun SideHead(block: Block?, asked: (Block) -> Unit, blank: Boolean) {
     }
 }
 
-/** The open effect's section over the zone, Caption Medium: a tap lists the sections, a hold too. */
-@OptIn(ExperimentalFoundationApi::class)
+/** The open effect's section over the zone, Caption Medium, a chevron after it: the head over it lists the sections. */
 @Composable
-private fun Overline(
-    block: Block?, size: ToolsSize, asked: (Block) -> Unit, modifier: Modifier = Modifier, blank: Boolean = false, title: String? = null, room: Dp = Dp.Unspecified,
-) {
-    val haptics = LocalHaptics.current
+private fun Overline(block: Block?, size: ToolsSize, modifier: Modifier = Modifier, blank: Boolean = false, title: String? = null, room: Dp = Dp.Unspecified) {
     // Lowered to stand a hair over the name centred in the line under it: section and parameter read as one group.
     val measurer = rememberTextMeasurer()
     val nameStyle = textStyle(TextRole.LABEL)
@@ -378,29 +386,53 @@ private fun Overline(
         val wide = if (room == Dp.Unspecified) Int.MAX_VALUE else with(density) { room.roundToPx().coerceAtLeast(1) }
         measurer.measure(title?.takeIf { it.isNotEmpty() } ?: "Ag", nameStyle, maxLines = 2, constraints = Constraints(maxWidth = wide)).size.height
     }
-    val lowered = with(LocalDensity.current) { ((size.line - nameTall.toDp()) / 2 - DS.Space.xs).coerceAtLeast(DS.Space.none) }
-    val sections = stringResource(R.string.sections)
+    val lowered = with(density) { ((size.line - nameTall.toDp()) / 2 - DS.Space.xs).coerceAtLeast(DS.Space.none) }
     val name = block?.name.orEmpty()
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(size.overline)
-            .gutters()
-            .then(
-                if (block == null) Modifier else Modifier
-                    .combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { haptics.tick(); asked(block) }) { haptics.tick(); asked(block) }
-                    .clearAndSetSemantics {
-                        role = Role.Button
-                        contentDescription = name
-                        onClick(sections) { asked(block); true }
-                    },
-            ),
-        contentAlignment = Alignment.BottomStart,
-    ) {
+    Box(modifier.fillMaxWidth().height(size.overline).gutters().clearAndSetSemantics {}, contentAlignment = Alignment.BottomStart) {
         if (blank) Box(Modifier.offset(y = lowered).fillMaxWidth(BLANK_NAME / 2).height(DS.Space.s).background(DS.Colour.surface, CircleShape))
         // A section named as its open effect would say it twice: the word goes, its room stays so nothing moves.
-        else if (name != title) Label(name, Modifier.offset(y = lowered), role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
+        else if (name.isNotEmpty() && name != title) Row(Modifier.offset(y = lowered), verticalAlignment = Alignment.CenterVertically) {
+            Label(name, role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
+            Icon(Icons.chevronRight, Modifier.padding(start = DS.Space.xs).size(ToolsStyle.sectionChevron).graphicsLayer { rotationZ = 90f }, DS.Colour.ink2)
+        }
     }
+}
+
+/**
+ * The head's one target over the section and the effect's name, as wide as the wider of them: a tap or a hold lists
+ * the sections; TalkBack hears the section, the name and what it opens as one button.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Head(block: Block?, title: String?, size: ToolsSize, room: Dp, asked: (Block) -> Unit) {
+    block ?: return
+    val haptics = LocalHaptics.current
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val nameStyle = textStyle(TextRole.LABEL)
+    val sectionStyle = textStyle(TextRole.CAPTION, emphasis = true)
+    val sections = stringResource(R.string.sections)
+    val wide = remember(block.name, title, room, nameStyle, sectionStyle, density) {
+        with(density) {
+            val most = if (room == Dp.Unspecified) Int.MAX_VALUE else room.roundToPx().coerceAtLeast(1)
+            val named = measurer.measure(title.orEmpty(), nameStyle, maxLines = 2, constraints = Constraints(maxWidth = most)).size.width
+            val section = measurer.measure(block.name, sectionStyle, maxLines = 1).size.width + (DS.Space.xs + ToolsStyle.sectionChevron).roundToPx()
+            maxOf(named, section, DS.Touch.target.roundToPx()).toDp()
+        }
+    }
+    val said = listOf(block.name, title.orEmpty(), sections).filter { it.isNotEmpty() }.distinct().joinToString(", ")
+    Box(
+        Modifier
+            .padding(start = gutter())
+            .width(wide)
+            .height(size.overline + size.line)
+            .combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { haptics.tick(); asked(block) }) { haptics.tick(); asked(block) }
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = said
+                onClick(sections) { asked(block); true }
+            },
+    )
 }
 
 /** How many of a block's controls stand off their rest. */

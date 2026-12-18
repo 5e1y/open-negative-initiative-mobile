@@ -19,11 +19,14 @@ object ToolsStyle {
     val zoneBandCompact = DS.Touch.target
     val carousel = 88.dp
     val carouselCompact = DS.Space.xxl + DS.Space.xl
+    /** The air from the control down to the row, taken from the row's foot: control and row read as one group. */
+    val rowRise = DS.Space.s
+    val rowRiseCompact = DS.Space.xs
     /** The ground under the row, down to the tools' foot. */
-    val rowFoot = DS.Space.m
-    val rowFootCompact = DS.Space.s
-    val tools = overline + zoneLine + zoneBand + carousel + rowFoot
-    val toolsCompact = overline + zoneLine + zoneBandCompact + carouselCompact + rowFootCompact
+    val rowFoot = DS.Space.s
+    val rowFootCompact = DS.Space.xs
+    val tools = overline + zoneLine + zoneBand + rowRise + carousel + rowFoot
+    val toolsCompact = overline + zoneLine + zoneBandCompact + rowRiseCompact + carouselCompact + rowFootCompact
     // On its side (landscape §10)
     /** Under this height between the insets the side tools take their compact anatomy. */
     val sideCompactBelow = 400.dp
@@ -121,6 +124,10 @@ object ToolsStyle {
     val lineGap = DS.Space.s
     val lineParts: Arrangement.Horizontal = Arrangement.spacedBy(lineGap)
     val bandKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
+    /** The section's chevron after its name, over the effect's: the head lists the sections. */
+    val sectionChevron = DS.Space.sm
+    /** The labels of items further than this many places from the ring fade out, so no half word is drawn at the ends. */
+    const val labelReach = 1f
     /** The stepper's chevron under its name. */
     val stepperChevron = DS.Space.m
 
@@ -149,14 +156,15 @@ object ToolsStyle {
         val bare = ringTop + ringSide + labelGap + itemBottom
         val lines = if (bare + (2 * caption).dp <= least) 2 else 1
         val row = maxOf(least, bare + (lines * caption).dp)
-        return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines)
+        return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines, if (compact) rowRiseCompact else rowRise)
     }
 }
 
 /** The tools' bands as laid: the overline, the zone's line and band, the ring, the row and the ground under it. */
 data class ToolsSize(
     val compact: Boolean, val overline: Dp, val line: Dp, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp, val labelLines: Int = 1,
+    val rise: Dp = 0.dp,
 ) {
     val zone: Dp get() = line + band
-    val total: Dp get() = overline + line + band + carousel + foot
+    val total: Dp get() = overline + line + band + rise + carousel + foot
 }

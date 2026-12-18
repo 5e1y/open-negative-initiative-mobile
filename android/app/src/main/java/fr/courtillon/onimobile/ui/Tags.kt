@@ -1,6 +1,15 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.ToolsStyle
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -60,12 +69,13 @@ internal fun Tags(m: RollModel, modifier: Modifier = Modifier, origin: () -> Off
     // The stage stands for the photo until the engine has told where it lies.
     var stage by remember { mutableStateOf(Size.Zero) }
     val seat = { corner: Corner, tag: Size ->
-        m.displayed?.let { tagAt(it, corner, tag, inset) - origin() } ?: tagIn(Rect(Offset.Zero, stage), corner, tag, inset)
+        m.displayed?.let { tagAt(it, corner, tag, inset) - origin() }
+            ?: tagIn(m.picture?.let { wholeIn(stage, it.width, it.height) } ?: Rect(Offset.Zero, stage), corner, tag, inset)
     }
     val crowded by remember(m, crowd) { derivedStateOf { m.displayed?.let { crowded(it, crowd) } == true } }
     val zoom = m.zoom
     Box(modifier.fillMaxSize().onSizeChanged { stage = it.toSize() }) {
-        Pinned(stringResource(R.string.tag_before), m.comparing && m.splitAt == null, Corner.TOP_LEFT, seat)
+        Pinned(stringResource(R.string.tag_before), m.comparing && m.splitAt == null, Corner.TOP_LEFT, seat, plate = true)
         // No figure for a photo whose picture is not in yet.
         if (zoom != null && m.pictured()) {
             val figure = if (zoom.fitted) stringResource(R.string.tag_fit) else stringResource(R.string.percent, (zoom.scale * 100).roundToInt())
@@ -76,18 +86,29 @@ internal fun Tags(m: RollModel, modifier: Modifier = Modifier, origin: () -> Off
 
 /** One tag in its corner: it comes by a fade and goes by a shorter one. */
 @Composable
-private fun Pinned(text: String, shown: Boolean, corner: Corner, seat: (Corner, Size) -> Offset) {
+private fun Pinned(text: String, shown: Boolean, corner: Corner, seat: (Corner, Size) -> Offset, plate: Boolean = false) {
     val opacity = fade(shown)
     val there by remember { derivedStateOf { opacity.value > 0f } }
     if (!shown && !there) return
-    Tag(
-        text,
-        Modifier.graphicsLayer {
-            // On whole pixels, so the words stay sharp wherever the photo's edge falls.
-            val at = seat(corner, size)
-            translationX = at.x.roundToInt().toFloat()
-            translationY = at.y.roundToInt().toFloat()
-            alpha = opacity.value
-        },
-    )
+    val place = Modifier.graphicsLayer {
+        // On whole pixels, so the words stay sharp wherever the photo's edge falls.
+        val at = seat(corner, size)
+        translationX = at.x.roundToInt().toFloat()
+        translationY = at.y.roundToInt().toFloat()
+        alpha = opacity.value
+    }
+    // Before is said as the side plate says a name: the same dark round plate, Label Medium in ink.
+    if (plate) BeforePlate(text, place) else Tag(text, place)
+}
+
+/** The Before plate over the photo's corner: the side plate's fill, height and ends, its word in Label Medium. */
+@Composable
+private fun BeforePlate(text: String, modifier: Modifier) {
+    Box(
+        modifier
+            .drawBehind { drawRoundRect(ToolsStyle.plateFill, cornerRadius = CornerRadius(size.height / 2)) }
+            .heightIn(min = ToolsStyle.plateHeight)
+            .padding(horizontal = ToolsStyle.platePad, vertical = ToolsStyle.plateLift),
+        contentAlignment = Alignment.Center,
+    ) { Label(text, role = TextRole.LABEL, tone = Tone.INK, emphasis = true) }
 }

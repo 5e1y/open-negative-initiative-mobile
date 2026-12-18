@@ -290,11 +290,35 @@ internal fun Carousel(
                     e.category == section -> Lit.SECTION
                     else -> Lit.DIM
                 }
-                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }) { if (i != centred) tapped(e) }
+                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, label = { labelShown(list.placeAt(gaps), i) }) {
+                    if (i != centred) tapped(e)
+                }
             }
         }
     }
 }
+
+/**
+ * The row's place under the ring as a fractional index: between the two items whose middles stand either side of it,
+ * by how far it lies from each; none before the row is laid.
+ */
+internal fun LazyListState.placeAt(gaps: List<Int>): Float? {
+    val info = layoutInfo
+    val items = info.visibleItemsInfo
+    if (items.isEmpty()) return null
+    val middle = info.along() / 2f
+    val mids = items.map { it.index to (it.offset - info.viewportStartOffset + (gaps.getOrElse(it.index) { 0 } + it.size) / 2f) }
+    val after = mids.indexOfFirst { it.second >= middle }
+    if (after < 0) return mids.last().first.toFloat()
+    if (after == 0) return mids.first().first.toFloat()
+    val (a, ma) = mids[after - 1]
+    val (b, mb) = mids[after]
+    return a + (b - a) * ((middle - ma) / (mb - ma).coerceAtLeast(1f))
+}
+
+/** An item's label strength at `place`: whole on the ring and its neighbours, gone one place further, following the scroll. */
+internal fun labelShown(place: Float?, i: Int): Float =
+    if (place == null) 1f else (ToolsStyle.labelReach + 1f - abs(i - place)).coerceIn(0f, 1f)
 
 /**
  * The effects standing (on its side): the same effects and state as the row, glyph over name, the ring fixed at the
@@ -487,7 +511,9 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
  * off its rest, a lock while idle; `ink` and Medium while open, `ink2` in the open section, dim in the others.
  */
 @Composable
-private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, tapped: () -> Unit) {
+private fun EffectItem(
+    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, label: () -> Float = { 1f }, tapped: () -> Unit,
+) {
     // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
     val compact = size.compact
@@ -595,7 +621,12 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
             }
             val lines = if (vertical) 1 else size.labelLines
             val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
-            Box(Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot)) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer { alpha = label() }
+                    .padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot),
+            ) {
                 BasicText(
                     name,
                     style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN).copy(color = labelInk)),
