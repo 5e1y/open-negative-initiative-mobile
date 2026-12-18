@@ -52,7 +52,6 @@ import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.ui.AccessCard
-import fr.courtillon.onimobile.ui.AccessForm
 import fr.courtillon.onimobile.ui.decimal
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -628,6 +627,6 @@ internal fun Slips() {
 @Composable
 internal fun AccessShelf() {
     Shelf(R.string.specimen_access, null, shown = false) {
-        AccessCard(AccessState(Phase.REFUSED), AccessForm.FULL, {})
+        AccessCard(AccessState(Phase.REFUSED), {})
     }
 }

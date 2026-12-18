@@ -892,11 +892,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** A count bumped as a roll's cover is written, which the home screen reads again. */
     var covered by mutableStateOf(0)
 
-    /** Home's covers for this session, never saved: the rolls whose covers have developed in, their tray, each cover's light. */
-    val developed = mutableSetOf<String>()
-    val tray = fr.courtillon.onimobile.ui.Tray()
-    val lights = fr.courtillon.onimobile.ui.Lights(viewModelScope)
-
     /** One cover written at a time: the home screen's and the one kept as the app leaves the screen meet otherwise. */
     private val covering = Mutex()
 
@@ -1543,6 +1538,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun slipped(s: Slip) {
         slip = s
         if (s.from != From.LAUNCH) refused++
+        // A folder of rolls: the system's picker opens inside it at once, the slip saying why if they come back.
+        if (s is Slip.Rolls && s.from != From.LAUNCH) chooseAgain?.invoke(s.path)
     }
 
     /** Roll `r`, read from `path`, made the open one, on its photo left or into Prepare. */

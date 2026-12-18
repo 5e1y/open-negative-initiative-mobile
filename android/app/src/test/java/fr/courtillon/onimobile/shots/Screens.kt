@@ -41,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.AndroidUiDispatcher
+import androidx.compose.ui.platform.LocalInspectionMode
 import kotlin.coroutines.ContinuationInterceptor
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -579,10 +580,12 @@ private fun tilesOf(path: String): List<ImageBitmap> {
     return listOf(placeholder(900, 600, grey = 0x70 + seed % 0x30), placeholder(300, 200, grey = 0x60 + seed % 0x20), placeholder(300, 200, grey = 0x90 - seed % 0x20))
 }
 
-/** The home screen as the shots lay it: the rolls' covers drawn at once, the grid scrolled to `scrolled`. */
+/** The home screen as the shots lay it: the rolls' covers and their glow drawn at once, the grid scrolled to `scrolled`. */
 @Composable
 fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }) {
-    HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
+    CompositionLocalProvider(LocalInspectionMode provides true) {
+        HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
+    }
 }
 
 /** The export sheet's states. */

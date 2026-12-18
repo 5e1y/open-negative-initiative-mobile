@@ -2,9 +2,9 @@ package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,21 +21,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.R
 import kotlin.math.roundToInt
 
@@ -94,10 +94,8 @@ fun EntrySheet(
 }
 
 /**
- * `ds::roll_object` (direction §4.11): a square sleeve in `control`, `prints` fanned out of its top (null, a roll not
- * prepared: blank `chosen` cards), its front face white 8 % over their blur with the lit hairline; under it the `name`
- * and a count pill, `count` photos or "À préparer", unless not `labelled` (a hero whose words lie under it). `missing`,
- * the whole at 0.4 with `why` under it.
+ * The roll object (direction §4.11): a sleeve, `prints` fanned out of its top (none: blank cards), its front `frost`
+ * under white 8 %; under it the `name` and a pill. `missing` dims it with `why`; `foot` lies along its foot.
  */
 @Composable
 fun RollObject(
@@ -107,71 +105,88 @@ fun RollObject(
     modifier: Modifier = Modifier,
     missing: Boolean = false,
     why: String? = null,
+    glyph: ImageVector? = null,
+    pill: String? = null,
+    frost: ImageBitmap? = null,
+    lead: Modifier = Modifier,
     labelled: Boolean = true,
+    foot: @Composable BoxScope.() -> Unit = {},
 ) {
     val s = DS.RollObjectStyle
-    val pill = if (prints == null) stringResource(R.string.roll_prepare) else pluralStringResource(R.plurals.photos, count, count)
+    val said = pill ?: if (prints == null) stringResource(R.string.roll_prepare) else pluralStringResource(R.plurals.photos, count, count)
     Column(
-        modifier.alpha(if (missing) s.missing else 1f).semantics(mergeDescendants = true) { contentDescription = "$name, $pill" },
+        modifier.alpha(if (missing) s.missing else 1f).semantics(mergeDescendants = true) { contentDescription = "$name, $said" },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(s.gap),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
             val side = maxWidth
             val shape = RoundedCornerShape(s.radius)
-            val frontTop = side * (1f - s.front)
-            Box(Modifier.fillMaxSize().clip(shape).background(s.body)) {
-                Fan(prints, side)
-                // The front face: the prints' blur seen through white 8 %, its top edge lit.
-                Box(Modifier.fillMaxWidth().height(side * s.front).align(Alignment.BottomCenter).clip(RoundedCornerShape(bottomStart = s.radius, bottomEnd = s.radius))) {
-                    Box(Modifier.size(side).shiftedUp(frontTop).blur(s.frontBlur)) { Fan(prints, side) }
-                    Box(
-                        Modifier.fillMaxSize().background(s.frontFill).drawBehind {
-                            drawLine(DS.Colour.lit, Offset(0f, 0f), Offset(size.width, 0f), DS.Stroke.hairline.toPx())
+            Box(Modifier.fillMaxSize()) {
+                // The back, lower than the prints, so they rise out of the sleeve's top.
+                Box(Modifier.fillMaxSize().padding(top = side * s.back).clip(shape).background(s.body))
+                Fan(prints, side, lead)
+                // The front face: the lead print blurred through white 8 %, its top edge lit.
+                Box(
+                    Modifier.fillMaxWidth().height(side * (1f - s.front)).align(Alignment.BottomCenter).clip(shape)
+                        .background(s.body)
+                        .drawWithCache {
+                            val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                            onDrawBehind {
+                                if (frost != null) drawImage(frost, dstSize = whole, alpha = s.frostAlpha)
+                                drawRect(s.frontFill)
+                                drawLine(DS.Colour.lit, Offset(0f, 0f), Offset(size.width, 0f), DS.Stroke.hairline.toPx())
+                            }
                         },
-                    )
-                }
+                )
+                foot()
             }
         }
         if (labelled) {
-            Label(name, emphasis = true, centred = true)
-            CountPill(pill)
+            Label(name, emphasis = true, centred = true, wrap = true, lines = s.nameLines)
+            CountPill(said)
         }
-        if (missing && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
+        if (missing && why != null) Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            if (glyph != null) Icon(glyph, Modifier.size(s.glyph), DS.Colour.ink2)
+            Label(why, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
+        }
     }
 }
 
-/** Laid as its parent's size and drawn `by` higher, so a copy lines up with what lies above its clip. */
-private fun Modifier.shiftedUp(by: Dp): Modifier = layout { measurable, constraints ->
-    val placed = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.maxWidth))
-    layout(placed.width, placed.height) { placed.place(0, -by.toPx().roundToInt()) }
-}
-
-/** Two or three prints fanned from the sleeve's top, or blank cards for a roll not prepared. */
+/** Up to three prints fanned from the sleeve's top, the first in the middle and over the others; blank cards for none. */
 @Composable
-private fun Fan(prints: List<ImageBitmap>?, side: Dp) {
+private fun Fan(prints: List<ImageBitmap>?, side: Dp, lead: Modifier) {
     val s = DS.RollObjectStyle
-    val shown = prints?.take(s.fan.size) ?: List(2) { null }
     val wide = side * s.printWide
-    val tall = wide * 2 / 3
-    val top = side * (1f - s.front) - side * s.printTall
+    val tall = side * s.printTall
+    val middle = (side - wide) / 2
+    val spread = side * s.spread
     val shape = RoundedCornerShape(s.printRadius)
-    val spread = (side - wide) / 2
-    shown.forEachIndexed { i, print ->
-        val angle = s.fan[if (shown.size == 2) i * 2 else i]
-        val along = if (shown.size == 1) 0f else i / (shown.size - 1f) * 2 - 1
+    // Drawn left, right, then the middle over both; a roll not prepared shows two blank cards.
+    val laid: List<Pair<Int, ImageBitmap?>> = when {
+        prints == null || prints.isEmpty() -> listOf(0 to null, 2 to null)
+        prints.size == 1 -> listOf(1 to prints[0])
+        prints.size == 2 -> listOf(0 to prints[1], 1 to prints[0])
+        else -> listOf(0 to prints[1], 2 to prints[2], 1 to prints[0])
+    }
+    laid.forEach { (place, print) ->
+        val x = middle + spread * (place - 1)
         Box(
             Modifier
-                .offset(x = (side - wide) / 2 + spread * along * s.spread, y = top)
+                .offset(x = x, y = side * s.printTop + if (place == 1) 0.dp else s.printDrop)
                 .width(wide)
                 .height(tall)
-                .rotate(angle)
+                .rotate(s.fan[place])
                 .shadow(s.printBlur, shape, ambientColor = s.printShadow, spotColor = s.printShadow)
                 .clip(shape)
-                .background(if (print == null) DS.Colour.chosen else s.printEdge)
-                .border(s.printBorder, if (print == null) DS.Colour.chosen else s.printEdge, shape),
+                .background(if (print == null) DS.Colour.chosen else s.printEdge),
         ) {
-            if (print != null) Image(print, null, Modifier.fillMaxSize().padding(s.printBorder).clip(RoundedCornerShape(s.printRadius - s.printBorder)), contentScale = ContentScale.Crop)
+            if (print != null) Image(
+                print,
+                null,
+                (if (place == 1) lead else Modifier).fillMaxSize().padding(s.printBorder).clip(RoundedCornerShape(s.printRadius - s.printBorder)),
+                contentScale = ContentScale.Crop,
+            )
         }
     }
 }

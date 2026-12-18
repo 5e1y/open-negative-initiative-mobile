@@ -21,14 +21,8 @@
     <string name="tag_fit">Ajusté</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="step_short">%1$d/%2$d</string>
-    <string name="allow">Autoriser</string>
-    <string name="allow_and_open">Autoriser et ouvrir un rouleau</string>
     <string name="step_allow">Autoriser ONI à lire vos scans</string>
     <string name="step_allow_note">Lus là où ils sont, jamais copiés. ONI écrit un petit fichier à côté de chacun, comme l’app de bureau.</string>
-    <string name="step_pick">Choisir le dossier du rouleau</string>
-    <string name="open_roll_note">Un dossier avec les scans d’un rouleau\u202F: RAW, TIFF ou JPEG, son flat-field parmi eux.</string>
-    <string name="step_read">ONI lit la pellicule</string>
-    <string name="step_read_note">Puis chaque photo est à vous.</string>
     <string name="access_refused">Sans cet accès, ONI ne peut pas lire les scans. Vous pouvez l’accorder quand vous voulez.</string>
     <string name="access_refused_title">ONI n’a pas encore accès à vos scans</string>
     <string name="access_switch">Autoriser l’accès pour gérer tous les fichiers</string>
@@ -36,9 +30,6 @@
     <string name="access_switch_list">Choisissez ONI dans la liste, puis activez ce bouton.</string>
     <string name="open_settings">Ouvrir les réglages</string>
     <string name="access_lost_title">ONI n’a plus accès à vos scans</string>
-    <string name="access_reads">Ce qu’ONI lit\u202F: vos scans, là où ils sont</string>
-    <string name="access_writes">Ce qu’ONI écrit\u202F: un petit fichier à côté de chacun, partagé avec l’app de bureau</string>
-    <string name="not_now">Plus tard</string>
     <string name="prepare_title">Préparer le rouleau</string>
     <string name="film_type">Type de pellicule</string>
     <string name="colour_negative">Négatif couleur</string>
@@ -120,16 +111,15 @@
         <item quantity="other">%d scans</item>
     </plurals>
     <string name="roll_said">%1$s · %2$s</string>
-    <string name="roll_told">%1$s, %2$s, %3$s</string>
     <string name="roll_twin">dans %1$s</string>
-    <string name="rolls_count">· %1$d</string>
     <plurals name="opening_scans">
         <item quantity="one">Lecture de %1$d scan…</item>
         <item quantity="other">Lecture de %1$d scans…</item>
     </plurals>
     <string name="opening_named">Ouverture de %1$s</string>
-    <string name="rolls">Rouleaux</string>
-    <string name="empty_title">Votre premier rouleau</string>
+    <string name="home_empty_title">Ouvrez un rouleau</string>
+    <string name="home_empty_line">Choisissez le dossier de scans d’un rouleau. ONI les lit là où ils sont.</string>
+    <string name="roll_options">Options du rouleau</string>
     <string name="empty_no_scans">Pas de scans sur ce téléphone\u202F?</string>
     <string name="empty_no_scans_how">Branchez le téléphone en USB et copiez-y le dossier du rouleau. Ou insérez la carte de votre scanner, puis ouvrez le rouleau ici.</string>
     <string name="fold_shown">Déplié</string>
@@ -165,10 +155,6 @@
     <plurals name="exported_changed_since">
         <item quantity="one">Exporté · %d modifiée depuis</item>
         <item quantity="other">Exporté · %d modifiées depuis</item>
-    </plurals>
-    <plurals name="exported_changed">
-        <item quantity="one">Exporté · %d modifiée</item>
-        <item quantity="other">Exporté · %d modifiées</item>
     </plurals>
     <string name="tile_edited">%1$s, retouchée</string>
     <string name="tile_exported">%1$s, exportée</string>
@@ -388,8 +374,8 @@
         <item quantity="one">Ce dossier contient %d rouleau. Ouvrez-le.</item>
         <item quantity="other">Ce dossier contient %d rouleaux. Ouvrez l’un d’eux.</item>
     </plurals>
-    <string name="slip_rolls_action">Choisir dans ce dossier</string>
-    <string name="slip_nothing">Rien à développer dans «\u00A0%1$s\u00A0»</string>
+    <string name="slip_rolls_action">Choisir</string>
+    <string name="slip_nothing">Rien à développer dans «\u202F%1$s\u202F»</string>
     <plurals name="slip_found_first">
         <item quantity="one">%1$d fichier %2$s</item>
         <item quantity="other">%1$d fichiers %2$s</item>
@@ -397,8 +383,8 @@
     <string name="slip_found_more">%1$d %2$s</string>
     <string name="slip_found">%1$s · aucun RAW, TIFF ou JPEG.</string>
     <string name="slip_empty">Ce dossier est vide.</string>
-    <string name="slip_nothing_action">Choisir un autre dossier</string>
-    <string name="fixed_inner">Ouvert\u202F: «\u00A0%1$s\u00A0»</string>
+    <string name="slip_nothing_action">Autre dossier</string>
+    <string name="fixed_inner">Ouvert\u202F: «\u202F%1$s\u202F»</string>
     <string name="read_only">Lecture seule</string>
     <string name="read_only_title">Ce rouleau s’ouvre en lecture seule</string>
     <string name="read_only_note">Le téléphone ne peut pas écrire dans son dossier\u202F: vos retouches ne seront pas gardées.</string>

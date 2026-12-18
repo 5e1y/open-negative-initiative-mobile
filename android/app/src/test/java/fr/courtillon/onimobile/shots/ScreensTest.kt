@@ -21,7 +21,6 @@ import fr.courtillon.onimobile.ds.Rest
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.ui.AccessCard
-import fr.courtillon.onimobile.ui.AccessForm
 import fr.courtillon.onimobile.roll.PrepEnd
 import fr.courtillon.onimobile.ds.Grip
 import fr.courtillon.onimobile.ds.WindowLook
@@ -834,7 +833,7 @@ class AccentTwinsTest {
         paparazzi.snapshot("home_refused_rolls") {
             Screen {
                 Home(m)
-                AccessCard(AccessState(Phase.REFUSED), AccessForm.COMPACT, {})
+                AccessCard(AccessState(Phase.REFUSED), {})
             }
         }
         val density = phone("fr").density.dpiValue / 160f
