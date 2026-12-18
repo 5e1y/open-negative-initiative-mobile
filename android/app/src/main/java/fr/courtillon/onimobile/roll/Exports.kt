@@ -197,7 +197,8 @@ object Exports {
             }
             val how = job.failed?.let { "failed: $it" } ?: if (job.ended?.stopped == true) "stopped" else "done"
             appendLog(app, "export ended: ${job.written} of ${job.total} written, $how")
-            ExportNotices.ended(app, job)
+            // Its files are checked and its picture decoded off the main thread.
+            scope.launch(Dispatchers.IO) { ExportNotices.ended(app, job) }
         }
     }
 }
