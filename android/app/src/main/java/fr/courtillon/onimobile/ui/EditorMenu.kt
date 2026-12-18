@@ -76,7 +76,7 @@ internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
             }
         }
         MenuRule()
-        MenuRow(stringResource(R.string.reset_photo), enabled = live && !m.rested) {
+        MenuRow(stringResource(R.string.reset_photo), enabled = live && !m.rested, why = stringResource(R.string.reset_photo_none).takeIf { m.rested }) {
             closed()
             scope.launch {
                 m.reset().join()
