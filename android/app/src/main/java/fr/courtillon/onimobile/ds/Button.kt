@@ -135,7 +135,8 @@ fun Button(
     }
     val height = when (size) {
         ButtonSize.REGULAR, ButtonSize.DOCK -> DS.ButtonStyle.height
-        ButtonSize.SMALL, ButtonSize.BAR -> DS.ButtonStyle.smallHeight
+        ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
+        ButtonSize.BAR -> DS.ButtonStyle.barHeight
         ButtonSize.COMPACT, ButtonSize.CHIP -> DS.ButtonStyle.compact
     }
     val pad = when (size) {

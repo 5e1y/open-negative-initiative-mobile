@@ -31,7 +31,7 @@ import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ds.recording
-import fr.courtillon.onimobile.ui.EndingBlock
+import fr.courtillon.onimobile.ui.EndingDetails
 import fr.courtillon.onimobile.ui.TurningPrint
 import fr.courtillon.onimobile.ui.fitted
 import androidx.compose.ui.Modifier
@@ -546,11 +546,11 @@ class ScreensTest {
         paparazzi.snapshot("export_3g_skipped") { Screen { EditorScreen(m, export = true) } }
     }
 
-    /** Details unfolded under a failure: the engine's words scrolling past six lines, the timings, the log to share. */
+    /** A failure's details sheet: the summary, the engine's text folded, Copier and Partager le journal. */
     @Test
     fun endingDetails() {
         paparazzi.snapshot("ending_details") {
-            Screen { androidx.compose.foundation.layout.Box(Modifier.background(DS.Colour.surface).padding(DS.SectionStyle.inset)) { EndingBlock(m, failedRoll(12), side = false, open = true) } }
+            Screen { EndingDetails(m, failedRoll(12)) {} }
         }
     }
 

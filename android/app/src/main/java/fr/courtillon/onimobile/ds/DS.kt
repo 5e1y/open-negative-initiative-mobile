@@ -304,8 +304,10 @@ object DS {
         /** A commit key: 52 tall, a full pill, its label Body Medium 20 in from its ends, an optional 20 dp glyph 8 before it. */
         val label = DS.Type.bodyMedium
         val height = Touch.commit
-        /** A bar's key and pill, 44 drawn; a compact key and the close disc, 40 drawn; both in a 48 target. */
+        /** A small key and pill, 44 drawn; a compact key and the close disc, 40 drawn; both in a 48 target. */
         val smallHeight = Touch.bar
+        /** The editor bar's Export key, as tall as Back's disc and the glyph capsule. */
+        val barHeight = Touch.target
         val compact = Touch.compact
         val radius = Touch.commit / 2
         val smallRadius = Touch.bar / 2
@@ -1022,14 +1024,14 @@ object DS {
         val columnNarrow = 320.dp
         val narrowWindow = 640.dp
         val columnMost = 400.dp
-        /** Back's disc, the glyph capsule and the Export pill, 44 drawn in 48 targets, 8 apart. */
-        val disc = Touch.bar
+        /** Back's disc, the glyph capsule and the Export pill: one 48 height, 8 apart. */
+        val disc = Touch.target
         val capsulePad = Space.xs
         val barGap = Space.s
         /** Export's face inside its target, so its edge and Back's disc stand as far from either side. */
-        val faceInset = (Touch.target - Touch.bar) / 2
+        val faceInset = (Touch.target - disc) / 2
         /** The bar's keys from the screen's side: their glyphs' discs on the gutter. */
-        val barSide = Rhythm.gutter - (Touch.target - Touch.bar) / 2
+        val barSide = Rhythm.gutter - (Touch.target - disc) / 2
         /** The docked menu from the screen's sides and the bottom inset, its half keys inside its card. */
         val menuMargin = Rhythm.float
         val menuInset = Rhythm.rowInset

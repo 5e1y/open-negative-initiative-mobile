@@ -63,7 +63,8 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
         val live = m.unmeasured == null
         val capsule = @Composable { tight: Boolean ->
             Row(
-                Modifier.heightIn(min = e.disc).veil(e.disc / 2).padding(horizontal = e.capsulePad),
+                // Tight, the capsule's own ends go too: its glyphs' targets already keep them off its edge.
+                Modifier.heightIn(min = e.disc).veil(e.disc / 2).padding(horizontal = if (tight) DS.Space.none else e.capsulePad),
                 horizontalArrangement = e.capsuleKeys(tight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -95,7 +96,7 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
 
 private enum class BarSlot { KEYS, TIGHT, WORD }
 
-/** Back in a 44 dp `surface` disc with its lit hairline: Home, saying where the hand was. */
+/** Back in a 48 dp `surface` disc with its lit hairline: Home, saying where the hand was. */
 @Composable
 private fun BackDisc(m: RollModel) {
     val flight = LocalFlight.current
