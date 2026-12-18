@@ -5,7 +5,9 @@ import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
+import fr.courtillon.onimobile.ds.Rest
 import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.Framing
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
@@ -179,16 +181,53 @@ class ScreensTest {
         paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m, sheet = true) } }
     }
 
-    /** The photo on the engine's surface, its tile standing in: the Before badge and the zoom readout over it. */
+    /** The photo on the engine's surface, its tile standing in where the engine will lay it, the zoom readout over it. */
     @Test
-    fun editorBefore() {
+    fun editorStandIn() {
         m.pictures = false
         m.waiting = 3
         m.tiles[3] = placeholder(900, 600)
-        m.comparing = true
         m.zoom = Zoom(fitted = false, scale = 0.5)
         m.zoomTold = 1
-        paparazzi.snapshot("editor_before_badge") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_standin") { Screen { EditorScreen(m) } }
+    }
+
+    /** Before held: the original whole over the print, its tag inside the print's corner, the chrome stepped back. */
+    @Test
+    fun editorBefore() {
+        before(m)
+        paparazzi.snapshot("editor_before") { Screen { EditorScreen(m, compared(m)) } }
+    }
+
+    /** A dial turning: the bar, the strip and the band step back so the photo is judged alone. */
+    @Test
+    fun editorTurningDimmed() {
+        m.pick("temperature")
+        val hand = Hand(m, recording()).apply {
+            turning = true
+            shown = true
+            live = 0.62f
+        }
+        paparazzi.snapshot("editor_turning_dimmed") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** The settings sheet resting at its peek: the photo refitted whole above it. */
+    @Test
+    fun editorSheetPeek() {
+        paparazzi.snapshot("editor_sheet_peek") { Screen { EditorScreen(m, sheet = true, rest = Rest.PEEK) } }
+    }
+
+    /** A night frame on the canvas: the hairline keeps its edge. */
+    @Test
+    fun editorDark() {
+        m.picture = placeholder(900, 600, grey = 0x0c, sky = false)
+        paparazzi.snapshot("editor_dark") { Screen { EditorScreen(m) } }
+    }
+
+    /** A double tap landed: the pictures at 100 %, panned to their centre, the readout said. */
+    @Test
+    fun editorPictures100() {
+        paparazzi.snapshot("editor_pictures_100") { Screen { EditorScreen(m, framing = full(m)) } }
     }
 
     @Test
@@ -222,6 +261,23 @@ class ScreensTest {
     fun dsColours() {
         paparazzi.snapshot("ds_colours") { Screen { Colours() } }
     }
+}
+
+/** Before held whole on the pictures: its picture a cooler frame, so the shot tells it from After. */
+private fun before(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+    comparing = true
+    share = 1f
+    this.before = placeholder(900, 600, grey = 0x60, sky = false)
+}
+
+/** The hand holding Before, its tag shown. */
+private fun compared(m: fr.courtillon.onimobile.roll.RollModel) = Hand(m, recording()).apply { before = true }
+
+/** The pictures' view at 100 % of the full resolution, as a double tap lands it. */
+private fun full(m: fr.courtillon.onimobile.roll.RollModel) = Framing().apply {
+    scale = 1.0
+    m.zoom = Zoom(fitted = false, scale = 1.0)
+    m.zoomTold = 1
 }
 
 /** Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote. */
@@ -399,6 +455,19 @@ class ScreensLandscapeTest {
     fun sheet() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    @Test
+    fun editorBefore() {
+        val m = model(paparazzi.context)
+        before(m)
+        paparazzi.snapshot("editor_before_landscape") { Screen { EditorScreen(m, compared(m)) } }
+    }
+
+    @Test
+    fun editorPictures100() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("editor_pictures_100_landscape") { Screen { EditorScreen(m, framing = full(m)) } }
     }
 }
 

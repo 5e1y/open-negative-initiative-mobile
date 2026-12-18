@@ -74,6 +74,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.snapshotFlow
+import android.os.SystemClock
+import fr.courtillon.onimobile.ds.crossfade
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -226,6 +231,63 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
 
     /** A finger on the photo edits nothing while the base is picked or the photo before its edits is held. */
     fun free(): Boolean = !m.picking && !m.comparing && m.blocks.isNotEmpty()
+
+    /** A finger held still may show Before: no column nor readout up, no base being picked, a photo with edits to undo. */
+    fun comparable(): Boolean = !listing && !shown && !m.picking && m.blocks.isNotEmpty()
+
+    /** Before's tag shown: from the first frame of its blend, or once the photo before has lagged its backstop. */
+    var before by mutableStateOf(false)
+    private var blending: Job? = null
+    private var spoken: Job? = null
+
+    /**
+     * Before held or let go: the photo before any edit crossfaded over it, `hold` felt on the first frame it shows,
+     * nothing on release; `snap` lets it go at once, a gesture cut off.
+     */
+    fun compare(on: Boolean, snap: Boolean = false) {
+        blending?.cancel()
+        m.compare(on)
+        if (!on) before = false
+        val scope = scope
+        if (scope == null || snap) {
+            if (!on) m.compareAt(0f)
+            return
+        }
+        blending = scope.launch {
+            if (!on) return@launch crossfade(m.share, 0f) { m.compareAt(it) }
+            // As pictures, the photo before is rendered first: its tag shows by the backstop, its blend once it lands.
+            if (m.pictures && m.before == null) {
+                val landed = withTimeoutOrNull(DS.CompareStyle.backstopMs) { snapshotFlow { m.before }.first { it != null } }
+                if (landed == null) {
+                    before = true
+                    snapshotFlow { m.before }.first { it != null }
+                }
+            }
+            var felt = false
+            crossfade(m.share, 1f) { t ->
+                if (!felt && t > 0f) {
+                    felt = true
+                    haptics.hold()
+                    before = true
+                }
+                m.compareAt(t)
+            }
+        }
+    }
+
+    /** Before asked by a screen reader: shown `spokenMs`, or until asked again. */
+    fun spoken() {
+        val scope = scope ?: return
+        if (spoken?.isActive == true) {
+            spoken?.cancel()
+            return compare(false)
+        }
+        compare(true)
+        spoken = scope.launch {
+            delay(DS.CompareStyle.spokenMs)
+            compare(false)
+        }
+    }
 
     /**
      * The column moved from row `was` to `now`: a row's detent, a chapter where it enters another block, an edge where
@@ -471,9 +533,72 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     }
 }
 
+/** What a finger held on the photo has become: still waiting, Before engaged, handed to the hand, or none of it. */
+internal sealed interface Held {
+    data object Wait : Held
+    data object Engage : Held
+    data class Handoff(val vertical: Boolean) : Held
+    data object Gone : Held
+}
+
+/**
+ * Before's recogniser, pure: a finger kept within `slop` of where it landed for `holdMs` engages it; once engaged, a
+ * move past `handoff` hands the drag on, vertical or not; a second finger, or the slop left before, ends it.
+ */
+internal class Press(private val holdMs: Long, private val slop: Float, private val handoff: Float, private val clock: () -> Long) {
+    private var down = Offset.Zero
+    private var last = Offset.Zero
+    private var at = 0L
+    private var gone = false
+    var engaged = false
+        private set
+    /** Where Before was engaged, then where the drag was handed on. */
+    var origin = Offset.Zero
+        private set
+
+    fun down(p: Offset) {
+        down = p
+        last = p
+        origin = p
+        at = clock()
+        engaged = false
+        gone = false
+    }
+
+    /** Milliseconds left before a finger held still engages Before. */
+    fun remaining(): Long = max(0L, holdMs - (clock() - at))
+
+    /** No move, the time alone. */
+    fun still(): Held = move(last, 1)
+
+    fun move(p: Offset, pointers: Int): Held {
+        if (gone) return Held.Gone
+        last = p
+        if (pointers > 1) return end()
+        if (!engaged) {
+            if ((p - down).getDistance() > slop) return end()
+            if (clock() - at < holdMs) return Held.Wait
+            engaged = true
+            origin = p
+            return Held.Engage
+        }
+        val d = p - origin
+        if (d.getDistance() <= handoff) return Held.Wait
+        origin = p
+        gone = true
+        return Held.Handoff(abs(d.y) >= abs(d.x))
+    }
+
+    private fun end(): Held {
+        gone = true
+        return Held.Gone
+    }
+}
+
 /**
  * One finger edits and two frame: a vertical drag walks the carousel, a sideways one turns the dial, a second finger
- * ends the edit and pinches or pans the view through `pinch`, `pinched` once it lifts. Taps are the view's own.
+ * ends the edit and pinches or pans the view through `pinch`, `pinched` once it lifts; held still, it shows Before
+ * and hands the same drag on once it moves. Taps are the view's own, never one that held Before.
  */
 internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, Offset) -> Unit, pinched: () -> Unit) {
     awaitEachGesture {
@@ -483,20 +608,36 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
         val stopped = hand.hold()
         val tracker = VelocityTracker()
         tracker.addPosition(down.uptimeMillis, down.position)
-        // Undecided, walking, turning, framing; ended once the lift has been dealt with.
+        val press = Press(DS.CompareStyle.holdMs, viewConfiguration.touchSlop, DS.CompareStyle.handoff.toPx(), SystemClock::uptimeMillis)
+        press.down(down.position)
+        // A finger that caught a gliding column, or lands with a readout up, never shows Before.
+        var armed = !stopped && hand.comparable()
+        // Undecided, walking, turning, framing, comparing; ended once the lift has been dealt with.
         var mode = 0
         var travel = Offset.Zero
         // The travel when the drag was taken, so the slop is not counted into the walk or the detents.
         var origin = Offset.Zero
         var last = down.uptimeMillis
+        val engage = {
+            if (hand.comparable()) {
+                mode = 4
+                hand.compare(true)
+            } else armed = false
+        }
         try {
-            do {
-                val event = awaitPointerEvent()
-                if (event.changes.count { it.pressed } > 1 && mode != 3) {
+            while (true) {
+                val event = if (mode == 0 && armed) withTimeoutOrNull(max(1L, press.remaining())) { awaitPointerEvent() } else awaitPointerEvent()
+                if (event == null) {
+                    if (press.still() == Held.Engage) engage() else armed = false
+                    continue
+                }
+                val pointers = event.changes.count { it.pressed }
+                if (pointers > 1 && mode != 3) {
                     // The column goes at once and a turn ends, so neither covers nor edits the photo being framed.
                     when (mode) {
                         0, 1 -> hand.close()
                         2 -> hand.lift()
+                        4 -> hand.compare(false)
                     }
                     mode = 3
                 }
@@ -504,8 +645,8 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                     val zoom = event.calculateZoom()
                     val pan = event.calculatePan()
                     if (zoom != 1f || pan != Offset.Zero) pinch(zoom, event.calculateCentroid(), pan)
-                    // Taken from the first event, so the photo's long press never fires under two fingers held still.
                     event.changes.forEach { it.consume() }
+                    if (event.changes.none { it.pressed }) break
                     continue
                 }
                 val c = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -516,6 +657,11 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                 travel += d
                 val ms = c.uptimeMillis - last
                 last = c.uptimeMillis
+                if (mode == 0 && armed) when (press.move(c.position, pointers)) {
+                    Held.Engage -> engage()
+                    Held.Gone -> armed = false
+                    else -> Unit
+                }
                 when (mode) {
                     0 -> if (travel.getDistance() > viewConfiguration.touchSlop && hand.free()) {
                         mode = if (abs(travel.y) > abs(travel.x)) 1 else 2
@@ -531,13 +677,26 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                         hand.turn(d.x, ms, travel.x - origin.x)
                         c.consume()
                     }
+                    4 -> {
+                        // Every change taken while Before shows, its lift too, so it ends as no tap.
+                        event.changes.forEach { it.consume() }
+                        val held = press.move(c.position, pointers)
+                        if (held is Held.Handoff) {
+                            hand.compare(false)
+                            origin = travel
+                            mode = if (held.vertical) 1 else 2
+                            if (mode == 1) hand.list() else hand.grab()
+                        }
+                    }
                 }
-            } while (event.changes.any { it.pressed })
+                if (event.changes.none { it.pressed }) break
+            }
             when (mode) {
                 0 -> if (stopped) hand.close()
                 1 -> hand.chosen(tracker.calculateVelocity().y)
                 2 -> hand.lift()
                 3 -> pinched()
+                4 -> hand.compare(false)
             }
             mode = -1
         } finally {
@@ -546,6 +705,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                 0, 1 -> hand.close()
                 2 -> hand.lift()
                 3 -> pinched()
+                4 -> hand.compare(false, snap = true)
             }
         }
     }

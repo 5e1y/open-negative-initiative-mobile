@@ -204,6 +204,8 @@ object DS {
         const val locked = Studio.Palette.locked
         /** A well's shade and a knob's edge at rest, a share of their strength under the hand. */
         const val relief = Studio.Sliders.reliefAtRest
+        /** The chrome stepping back while the photo is judged: a dial turned, Before held. */
+        const val receded = 0.3f
     }
 
     object Motion {
@@ -762,5 +764,17 @@ object DS {
         const val detent = 0.04f
         /** The deepest zoom of the pictures, in fitted scales. */
         const val most = 8f
+    }
+
+    /**
+     * Before: a finger held `holdMs` still engages it, a move past `handoff` hands the drag to the hand; its tag shows by
+     * `backstopMs` even when the photo before lags, `tagInset` inside the print; spoken, it stays `spokenMs`.
+     */
+    object CompareStyle {
+        const val holdMs = 380L
+        val handoff = Space.l
+        const val backstopMs = 250L
+        const val spokenMs = 3000L
+        val tagInset = Space.sm
     }
 }

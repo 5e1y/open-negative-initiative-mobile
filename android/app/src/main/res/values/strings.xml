@@ -114,4 +114,5 @@
     <string name="sheet_handle">Panel handle</string>
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>
+    <string name="compare_original">Compare with original</string>
 </resources>
