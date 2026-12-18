@@ -102,7 +102,7 @@ internal fun GlyphShelf() {
     }
 }
 
-/** Two, three and four equal choices in the hollow, none and each taken, and idle. */
+/** Two, three and four equal choices in the hollow, none and each taken, and idle; five wrap as chips. */
 @Composable
 internal fun SegmentedShelf() {
     Shelf(R.string.specimen_segmented, DS.Material.HOLLOW) {
@@ -112,6 +112,7 @@ internal fun SegmentedShelf() {
         Tabs(two, 1) {}
         Tabs(four.take(3), 1) {}
         Tabs(four, 3) {}
+        Keyset(four + "HEIF", 4) {}
         Name(R.string.specimen_disabled)
         Tabs(two, 0, enabled = false) {}
     }
