@@ -15,12 +15,12 @@ import kotlin.math.max
 
 /**
  * The bands the interface lays over the photo's surface: what of `box` lies outside `stage`, the region left to the
- * photo, both in the same pixels, and what a sheet has `covered` of the stage's foot.
+ * photo, both in the same pixels, what a sheet has `covered` of the stage's foot and the island of its `end`.
  */
-internal fun bands(box: Rect, stage: Rect, covered: Float): Bands = Bands(
-    max(0f, stage.left - box.left).toDouble(),
+internal fun bands(box: Rect, stage: Rect, covered: Float, end: Float = 0f, rtl: Boolean = false): Bands = Bands(
+    max(0f, stage.left - box.left + if (rtl) end else 0f).toDouble(),
     max(0f, stage.top - box.top).toDouble(),
-    max(0f, box.right - stage.right).toDouble(),
+    max(0f, box.right - stage.right + if (rtl) 0f else end).toDouble(),
     max(0f, box.bottom - stage.bottom + covered).toDouble(),
 )
 
@@ -40,6 +40,9 @@ internal class Staged {
     /** What a sheet covers of the stage's foot, and whether it still moves. */
     var covered by mutableFloatStateOf(0f)
     var rising by mutableStateOf(false)
+    /** What the island covers of the stage's end, on a phone on its side, and whether the screen reads right to left. */
+    var aside by mutableStateOf<Aside?>(null)
+    var rtl = false
 
     fun box(at: LayoutCoordinates) {
         boxAt = at
@@ -60,11 +63,18 @@ internal class Staged {
     }
 
     /** None until the surface and the stage are laid. */
-    val bands: Bands? get() = if (size.isEmpty() || stage.isEmpty) null else bands(Rect(Offset.Zero, size), stage, covered)
+    val bands: Bands? get() = if (size.isEmpty() || stage.isEmpty) null else bands(Rect(Offset.Zero, size), stage, covered, aside?.px?.invoke() ?: 0f, rtl)
+
+    /** Whether the island, when there is one, stands still. */
+    val settled: Boolean get() = aside?.settled?.invoke() != false
 
     /** The stage's corner on the surface: a point of the stage is the engine's once moved by it. */
     val origin: Offset get() = stage.topLeft
 
     /** The stage clear of every band: where the photo is fitted. */
-    val free: Rect get() = Rect(stage.left, stage.top, stage.right, max(stage.top, stage.bottom - covered))
+    val free: Rect get() {
+        val end = aside?.px?.invoke() ?: 0f
+        val left = stage.left + if (rtl) end else 0f
+        return Rect(left, stage.top, max(left, stage.right - if (rtl) 0f else end), max(stage.top, stage.bottom - covered))
+    }
 }
