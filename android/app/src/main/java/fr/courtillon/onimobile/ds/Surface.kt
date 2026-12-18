@@ -87,6 +87,16 @@ fun Modifier.veil(radius: Dp, over: Boolean = false, float: Boolean = !over, doc
     }
 }
 
+/** A tag's capsule over the print: its fill seen through under the veil's lit hairline; no shadow, no blur over the photo. */
+fun Modifier.tag(): Modifier = drawWithCache {
+    val r = size.minDimension / 2
+    val top = TopLight(rounded(size, r), this)
+    onDrawBehind {
+        drawRoundRect(DS.TagStyle.fill, cornerRadius = CornerRadius(r))
+        top.draw(this)
+    }
+}
+
 /**
  * A group of rows: a card one step above the surface it lies `on` (see `above`), the veil's lit hairline, no shadow.
  * A step of the surfaces, not a material: what it holds keeps its own.

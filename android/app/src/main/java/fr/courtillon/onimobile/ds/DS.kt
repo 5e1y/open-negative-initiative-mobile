@@ -586,9 +586,10 @@ object DS {
     }
 
     object TagStyle {
-        val fill = Color(0x99000000)
-        val height = phone(20f)
-        val padding = Space.s
+        /** The raised grey seen through: a tag reads over any print and cuts no hole in it. */
+        val fill = Colour.raised.copy(alpha = 0.72f)
+        val height = 24.dp
+        val padding = 10.dp
     }
 
     object ProgressStyle {

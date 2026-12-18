@@ -296,7 +296,7 @@ private fun Blocks() {
 private fun Marks() {
     Shelf(R.string.specimen_marks, null, shown = false) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
-            Tag(stringResource(R.string.before))
+            Tag(stringResource(R.string.tag_before))
             Lamp(true)
             Name(R.string.specimen_lit)
             Lamp(false)

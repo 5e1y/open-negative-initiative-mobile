@@ -42,6 +42,8 @@ import kotlinx.coroutines.withContext
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Displayed
+import uniffi.oni_mobile_ffi.Felt
+import uniffi.oni_mobile_ffi.View
 import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
@@ -64,6 +66,9 @@ private const val SHARP = 2400
 
 /** The rolls the home screen offers again. */
 private const val ROLLS_KEPT = 30
+
+/** How long the zoom's tag stays after the view's last change of scale. */
+private const val ZOOM_SAID_MS = 1200L
 
 /** The tiles a roll's cover keeps, and their JPEG quality. */
 const val COVER_TILES = 3
@@ -162,9 +167,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     var comparing by mutableStateOf(false)
-    /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
+    /** The view's zoom as last told, and whether its tag still says it: awhile after each change, however the screen is laid. */
     var zoom by mutableStateOf<Zoom?>(null)
-    var zoomTold by mutableStateOf(0)
+    var zoomSaid by mutableStateOf(false)
+    private var zoomSaying: Job? = null
     /** Where the screen last laid the photo, its stage and its scale, as the engine told it. */
     var displayed by mutableStateOf<Displayed?>(null)
     /** The panel's blocks folded by the hand, remembered by title as the desktop does. */
@@ -386,16 +392,50 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         engine?.detach()
     }
 
-    /** A pinch and a drag on the photo, in screen pixels. */
-    fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float) {
-        val e = engine ?: return
-        e.gesture(zoom.toDouble(), x.toDouble(), y.toDouble(), dx.toDouble(), dy.toDouble())
+    /** A pinch and a drag on the photo, in screen pixels, and what the engine says the hand felt of it. */
+    fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float): Felt? {
+        val e = engine ?: return null
+        val felt = e.gesture(zoom.toDouble(), x.toDouble(), y.toDouble(), dx.toDouble(), dy.toDouble())
         if (zoom != 1f) told(e)
+        return felt
     }
+
+    /** The view shown, the lawful one it comes to rest at, and where it lays the photo now: the engine holds them. */
+    fun view(): View? = engine?.view()
+
+    fun rest(): View? = engine?.rest()
+
+    fun laid(): Displayed? = engine?.displayed()
+
+    /** The view set whole, frame by frame; `held` by a spring, it may pass where a hand's pull reaches. */
+    fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean) {
+        engine?.setView(scale, cx, cy, held)
+    }
+
+    /** How far, in pixels, a pan follows the hand past the photo's edge. */
+    fun rubber(reach: Float) {
+        engine?.rubber(reach.toDouble())
+    }
+
+    /** The pictures' box, in pixels: the photo is laid on it whole, nothing over its edges, with no surface under it. */
+    fun stage(width: Int, height: Int) {
+        val e = engine ?: return
+        e.inset(Bands(0.0, 0.0, 0.0, 0.0), true)
+        e.stage(width.toUInt(), height.toUInt())
+    }
+
+    /** A count bumped as a photo is asked for: what was moving the view of the one left stops there. */
+    var opening = 0
+        private set
 
     private fun told(e: Core) {
         zoom = e.zoom()
-        zoomTold++
+        zoomSaid = true
+        zoomSaying?.cancel()
+        zoomSaying = viewModelScope.launch {
+            delay(ZOOM_SAID_MS)
+            zoomSaid = false
+        }
     }
 
     /** The parameter a sideways drag on the photo turns, kept from one run to the next. */
@@ -420,11 +460,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putStringSet("folded", folded).apply()
     }
 
+    /** The view at rest rendered sharp; the scale a spring brought it to is said, one left as it was is not said twice. */
     fun settle() {
         val e = engine ?: return
-        // The view a hand left loose comes back at once to the lawful one it rests at.
-        e.rest().let { e.setView(it.scale, it.cx, it.cy, false) }
         e.settle()
+        if (e.zoom() != zoom) told(e)
     }
 
     fun toggleZoom(x: Float, y: Float) {
@@ -603,7 +643,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val left = photo?.index?.toInt()
         picking = false
         comparing = false
-        zoom = null
+        opening++
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
         val p = call { it.openPhoto(index.toUInt()) }
@@ -614,6 +654,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             return@launch
         }
         photo = p
+        // The loupe the engine kept from the frame left is said as this one lands; a fitted view says nothing.
+        engine?.let { e -> e.zoom().let { if (it.fitted) zoom = it else told(e) } }
         prefs.edit().putInt("photo:$folder", index).apply()
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR

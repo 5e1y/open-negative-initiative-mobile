@@ -187,7 +187,7 @@ class ScreensTest {
         m.tiles[3] = placeholder(900, 600)
         m.comparing = true
         m.zoom = Zoom(fitted = false, scale = 0.5)
-        m.zoomTold = 1
+        m.zoomSaid = true
         paparazzi.snapshot("editor_before_badge") { Screen { EditorScreen(m) } }
     }
 

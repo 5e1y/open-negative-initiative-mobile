@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The tags pinned on the print: capitals written here, never made by a transform. -->
+    <string name="tag_before">AVANT</string>
+    <string name="tag_fit">AJUSTÉ</string>
+</resources>

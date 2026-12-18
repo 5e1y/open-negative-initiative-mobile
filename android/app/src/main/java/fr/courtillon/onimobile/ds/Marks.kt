@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,18 +16,18 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.wrapContentHeight
 
-/** `marks::tag`: a few words over the photo, white on black at 60 %, so they read over any picture. */
+/** `marks::tag`: a word pinned on the print, a capsule of the raised grey seen through, lit along its top. */
 @Composable
 fun Tag(text: String, modifier: Modifier = Modifier) {
-    Label(
+    BasicText(
         text,
         modifier
             .heightIn(min = DS.TagStyle.height)
-            .background(DS.TagStyle.fill, RoundedCornerShape(DS.Radius.badge))
+            .tag()
             .wrapContentHeight(Alignment.CenterVertically)
             .padding(horizontal = DS.TagStyle.padding),
-        role = TextRole.VALUE,
-        tone = Tone.SELECTED,
+        style = TagSeat.text,
+        maxLines = 1,
     )
 }
 

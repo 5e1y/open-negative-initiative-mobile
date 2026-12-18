@@ -1,0 +1,208 @@
+package fr.courtillon.onimobile.ui
+
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.AnimationVector3D
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import fr.courtillon.onimobile.ds.Grammar
+import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.ZoomStyle
+import fr.courtillon.onimobile.roll.RollModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uniffi.oni_mobile_ffi.Displayed
+import uniffi.oni_mobile_ffi.Felt
+import uniffi.oni_mobile_ffi.View
+import kotlin.math.exp
+import kotlin.math.ln
+
+/** The engine's view as the loupe drives it: the engine holds the view and its rules, the loupe only the time. */
+internal interface Viewed {
+    /** A count that changes as another photo is asked for. */
+    val opening: Int
+    fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float): Felt?
+    fun view(): View?
+    fun rest(): View?
+    fun laid(): Displayed?
+    fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean)
+    fun settle()
+    fun toggleZoom(x: Float, y: Float)
+}
+
+internal fun RollModel.viewed(): Viewed = object : Viewed {
+    override val opening get() = this@viewed.opening
+    override fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float) = this@viewed.gesture(zoom, x, y, dx, dy)
+    override fun view() = this@viewed.view()
+    override fun rest() = this@viewed.rest()
+    override fun laid() = this@viewed.laid()
+    override fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean) = this@viewed.setView(scale, cx, cy, held)
+    override fun settle() = this@viewed.settle()
+    override fun toggleZoom(x: Float, y: Float) = this@viewed.toggleZoom(x, y)
+}
+
+/** What the engine says a pinch met, as the hand feels it: a tick on a detent it catches, the edge on a hard stop. */
+internal fun Grammar.felt(felt: Felt) {
+    if (felt.caught != null) tick()
+    if (felt.bound) edge()
+}
+
+/**
+ * The photo's view in time: a pinch passed to the engine, a flick gliding on once two fingers lift, and the spring
+ * that brings a view left loose back to the one it rests at. A hand landing on it takes over from where it is.
+ */
+internal class Loupe(
+    private val view: Viewed,
+    private val scope: CoroutineScope,
+    private val haptics: Grammar,
+    /** The speeds, in pixels a second, a flick glides on from and comes to rest under. */
+    private val flingFrom: Float,
+    private val flingRest: Float,
+) {
+    private var moving: Job? = null
+    private var zoomed = false
+    /** Whether the view lies where the engine rests it: not from a hand's first move until its release has settled. */
+    private var rested = true
+
+    fun pinch(zoom: Float, at: Offset, pan: Offset) {
+        hold()
+        rested = false
+        val felt = view.gesture(zoom, at.x, at.y, pan.x, pan.y) ?: return
+        zoomed = !felt.fitted
+        haptics.felt(felt)
+    }
+
+    /** A double tap about `at`: whatever was moving the view stops first. */
+    fun toggle(at: Offset) {
+        hold()
+        view.toggleZoom(at.x, at.y)
+        rested = true
+    }
+
+    fun hold() {
+        moving?.cancel()
+        moving = null
+    }
+
+    /** Two fingers lifted at `velocity`, in pixels a second: a zoomed photo glides on, then the view comes to rest. */
+    fun release(velocity: Offset) {
+        hold()
+        moving = scope.launch {
+            val photo = view.opening
+            val left = if (zoomed && velocity.getDistance() >= flingFrom) fling(velocity, photo) else Offset.Zero
+            comeToRest(left, photo)
+            view.settle()
+            rested = true
+        }
+    }
+
+    /** The stage is leaving: a view still in the hand or on its way lies at once on the one it rests at. */
+    fun drop() {
+        hold()
+        if (rested) return
+        view.rest()?.let { view.setView(it.scale, it.cx, it.cy, false) }
+        view.settle()
+        rested = true
+    }
+
+    /** The pan gliding on along `velocity` until it rests or the view goes loose: the speed it is left with. */
+    private suspend fun fling(velocity: Offset, photo: Int): Offset {
+        val speed = velocity.getDistance()
+        val along = velocity / speed
+        var last = 0f
+        val left = coast(speed, ZoomStyle.friction, flingRest) { at ->
+            val step = at - last
+            last = at
+            ours(photo)
+            view.gesture(1f, 0f, 0f, along.x * step, along.y * step)?.loose == false
+        }
+        return along * left
+    }
+
+    /** The view brought from where it is to the one it rests at, on the view's spring, starting at `velocity`. */
+    private suspend fun comeToRest(velocity: Offset, photo: Int) {
+        val from = view.view() ?: return
+        val to = view.rest() ?: return
+        val laid = view.laid()
+        if (from == to || laid == null) return
+        // A view fitted at both ends keeps no scale of its own; fitted at one, its scale there is the fit's.
+        val scaled = from.scale != null || to.scale != null
+        val (width, height) = (laid.photo.right - laid.photo.left).toFloat() to (laid.photo.bottom - laid.photo.top).toFloat()
+        animate(
+            Whole,
+            AnimationVector3D(ln(from.scale ?: laid.fit).toFloat(), from.cx.toFloat(), from.cy.toFloat()),
+            AnimationVector3D(ln(to.scale ?: laid.fit).toFloat(), to.cx.toFloat(), to.cy.toFloat()),
+            // A pan of the photo moves the point at the stage's centre the other way.
+            AnimationVector3D(0f, -velocity.x / width, -velocity.y / height),
+            spring(
+                ZoomStyle.revealDamping,
+                ZoomStyle.revealStiffness,
+                AnimationVector3D(ZoomStyle.restScale, ZoomStyle.restPixels / width, ZoomStyle.restPixels / height),
+            ),
+        ) { at, _ ->
+            ours(photo)
+            view.setView(if (scaled) exp(at.v1.toDouble()) else null, at.v2.toDouble(), at.v3.toDouble(), true)
+        }
+        view.setView(to.scale, to.cx, to.cy, false)
+    }
+
+    /** Another photo asked for ends what moved this one's view: the engine lays the next lawful itself. */
+    private fun ours(photo: Int) {
+        if (view.opening != photo) throw CancellationException("another photo")
+    }
+
+    private companion object {
+        /** A view as the spring moves it: its scale's logarithm and its centre, each copied so none is shared. */
+        val Whole = TwoWayConverter<AnimationVector3D, AnimationVector3D>({ AnimationVector3D(it.v1, it.v2, it.v3) }, { AnimationVector3D(it.v1, it.v2, it.v3) })
+    }
+}
+
+/** The stage's loupe, its speeds in this screen's pixels, and the engine told how far a pan gives past an edge. */
+@Composable
+internal fun rememberLoupe(m: RollModel): Loupe {
+    val haptics = LocalHaptics.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    // Told again as each photo opens: the first may land before the engine is built.
+    LaunchedEffect(m, density, m.photo?.index) { m.rubber(with(density) { ZoomStyle.reach.toPx() }) }
+    val loupe = remember(m, haptics, density) {
+        with(density) { Loupe(m.viewed(), scope, haptics, ZoomStyle.flingFrom.toPx(), ZoomStyle.flingRest.toPx()) }
+    }
+    DisposableEffect(loupe) { onDispose { loupe.drop() } }
+    return loupe
+}
+
+// stand-in for w1-06: Motion.Driven, the finger's own pace kept when animations are off
+private val Driven = object : MotionDurationScale {
+    override val scaleFactor = 1f
+}
+
+// stand-in for w1-06: glide, which must also tell the speed it is stopped at
+/**
+ * A flick's travel from nothing at `speed` a second, slowed by `friction`, until it is under `rest` or `each` says no;
+ * the speed it was stopped at, none once it rests.
+ */
+private suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> Boolean): Float = withContext(Driven) {
+    val state = AnimationState(0f, speed)
+    var stopped = false
+    state.animateDecay(exponentialDecay(friction, rest)) {
+        if (!each(value)) {
+            stopped = true
+            cancelAnimation()
+        }
+    }
+    if (stopped) state.velocity else 0f
+}
