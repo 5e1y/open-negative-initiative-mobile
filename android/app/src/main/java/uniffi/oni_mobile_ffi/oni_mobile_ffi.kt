@@ -748,7 +748,11 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_photo(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_pick_base(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_placed(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
     ): Int
@@ -931,7 +935,11 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_open_roll(`ptr`: Long,`folder`
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_photo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_photo_preview(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_pick_base(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_placed(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: RustBuffer.ByValue,`stock`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
@@ -1236,7 +1244,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo() != 13350) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo_preview() != 29049) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pick_base() != 41325) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_placed() != 21102) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 46757) {
@@ -2100,9 +2114,21 @@ public interface CoreInterface {
     fun `photo`(): Photo
     
     /**
+     * Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
+     * upright, any other file read small; what the editor shows until its render lands. None for a file carrying none.
+     */
+    fun `photoPreview`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture?
+    
+    /**
      * The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
      */
     fun `pickBase`(`x`: kotlin.Double, `y`: kotlin.Double): Photo
+    
+    /**
+     * Where photo `index` will lie once `open_photo` opens it on the view shown now, read from its header and its
+     * sidecar: its preview is laid there, where its render lands. None for a file whose size is unread.
+     */
+    fun `placed`(`index`: kotlin.UInt): Displayed?
     
     /**
      * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
@@ -3009,6 +3035,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
+     * upright, any other file read small; what the editor shows until its render lands. None for a file carrying none.
+     */override fun `photoPreview`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_photo_preview(
+        it,
+        FfiConverterUInt.lower(`index`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
      */
     @Throws(OniException::class)override fun `pickBase`(`x`: kotlin.Double, `y`: kotlin.Double): Photo {
@@ -3018,6 +3061,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_pick_base(
         it,
         FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Where photo `index` will lie once `open_photo` opens it on the view shown now, read from its header and its
+     * sidecar: its preview is laid there, where its render lands. None for a file whose size is unread.
+     */override fun `placed`(`index`: kotlin.UInt): Displayed? {
+            return FfiConverterOptionalTypeDisplayed.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_placed(
+        it,
+        FfiConverterUInt.lower(`index`),_status)
 }
     }
     )
