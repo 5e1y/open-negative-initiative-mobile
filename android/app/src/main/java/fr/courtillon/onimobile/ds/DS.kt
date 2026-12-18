@@ -1421,6 +1421,16 @@ object DS {
         val chip = Space.xs
     }
 
+    /** The roll's grid, as the Photos app: square tiles edge to edge, 2 apart, three across upright, more wider. */
+    object GridStyle {
+        val gap = Stroke.emphasis
+        val cellMost = 132.dp
+        const val columnsLeast = 3
+        val bar = Touch.row
+        val barEdge = StepHeadStyle.keyEdge
+        val markInset = Space.xs
+    }
+
     /**
      * Home (direction §3.3): the Mark's row, the current roll's tile lit by its own cover, the other rolls as objects
      * in a grid, the open pill floating at the foot.

@@ -46,8 +46,8 @@ interface over it (UniFFI).
   never over the photo (owner's call, 2026-12-18). Screens change by a fade-through.
 - **The home screen is the rolls' piles** (owner's call, 2026-12-18): ONI's mark and its one key; every roll an
   equal pile of its own prints (1 to 4, kept in the app's cache, `coverOf`) with its film's canister, the desktop's art
-  drawn by the engine (`canister()`), over the top print's corner; the last opened first, no hero. Back from the
-  editor flies the photo onto its pile as a print. On its side the mark and the key hold a rail at the left, the
+  drawn by the engine (`canister()`), over the top print's corner; the last opened first, no hero. A roll opens on
+  its grid of photos (owner's call, 2026-12-18, as the Photos app); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the mark and the key hold a rail at the left, the
   piles the rest.
 - **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
   walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
@@ -66,7 +66,7 @@ interface over it (UniFFI).
   exporté" ends a whole roll's export.
 - **Owner's calls, 2026-12-17**: a folder holding several rolls opens the system's picker inside it, no in-app list; a
   roll card to share comes later; a switch that is on is neutral grey, never the accent; a cold launch lands on the
-  last photo of the last roll, and Back leads to Home.
+  last photo of the last roll, and Back leads to its grid.
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error

@@ -164,6 +164,7 @@
     <string name="tile_mark_exported">Exported</string>
     <string name="tile_mark_todo">To measure</string>
     <string name="tile_mark_unread">Picture couldn’t be read</string>
+    <string name="grid_frame">Photo %1$d</string>
     <string name="tile_why_todo">Photo %1$d, not measured yet: it opens as it is</string>
     <string name="tile_why_unread">Photo %1$d unreadable</string>
     <string name="tile_mark_stale">Changed since export</string>

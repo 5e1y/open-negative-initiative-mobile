@@ -379,6 +379,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             stepNow = value
             keepRecord()
         }
+    /** The roll's grid over the editor: a roll opened from Home lands on it, and the editor's Back returns to it. */
+    var grid by mutableStateOf(false)
     var roll by mutableStateOf<Roll?>(null)
     var folder by mutableStateOf(prefs.getString("folder", null))
     /** Every roll opened on this phone, the last first. */
@@ -1712,6 +1714,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         openJob = job
         opening = Opening(path, from, SystemClock.uptimeMillis()).takeIf { from != From.LAUNCH }
+        grid = from != From.LAUNCH
         busy = true
         job.start()
         return job
@@ -1874,13 +1877,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (!live) return
         // A Prepare running behind Home, or ready there, is its screen to return to.
         if (prepRunning || finale != null) return run { step = Step.PREPARING }
-        if (photo != null) step = Step.EDITOR else startPrepare()
+        if (photo != null) {
+            grid = true
+            step = Step.EDITOR
+        } else startPrepare()
     }
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
     /** The editor shown again, the effect a Prepare was opened for open in its tools. */
     private fun toEditor() {
+        grid = false
         step = Step.EDITOR
         prepareAt = null
         returnTo?.let(::pick)
@@ -2105,6 +2112,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         pace.reset()
         prepareBegan = SystemClock.elapsedRealtime()
         runs.value = FrameRun(total = (roll?.photos?.size ?: 0) - if (flat != null) 1 else 0)
+        grid = false
         step = Step.PREPARING
         prepRunning = true
         val watch = launch {

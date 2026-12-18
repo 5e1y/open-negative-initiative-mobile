@@ -105,6 +105,7 @@ import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.Over
 
@@ -167,8 +168,17 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
     // The editor fades out under Home, never both half seen; its photo is the flight's meanwhile.
     val editor = leaving(m.step == Step.HOME)
     val flight = LocalFlight.current
+    // The roll's grid over its editor, by fade-through: a tile tapped opens its photo under it as it goes.
+    val grid = layered(m.step == Step.EDITOR && m.grid)
+    val gridThere by remember { derivedStateOf { grid.alpha.value > 0f } }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }) { EditorScreen(m, shown = m.step != Step.HOME) }
+        Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
+        if (gridThere) Surface(Modifier.fillMaxSize().graphicsLayer { this.alpha = grid.alpha.value }.ownTouches(), ground = Ground.GROUND) {
+            GridScreen(m, back = { m.home() }) { i ->
+                if (i != m.photo?.index?.toInt() || m.unmeasured != null) m.open(i)
+                m.grid = false
+            }
+        }
         // Opaque, and every touch its own: nothing of the editor under it shows or answers.
         if (there) Surface(
             Modifier.fillMaxSize().graphicsLayer {
@@ -213,7 +223,7 @@ class MainActivity : ComponentActivity() {
         if (photoWhole()) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
     }
 
-    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && roll.step == Step.EDITOR
+    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && roll.step == Step.EDITOR && !roll.grid
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         // The photo's still is taken and the bars change before the new layout, so one frame commits them all.
@@ -399,13 +409,16 @@ class MainActivity : ComponentActivity() {
                 onDispose { if (long) WorkingService.release(WorkingService.Reason.PREPARE) }
             }
             // The bars follow the screen as well as the turn: only the editor on its side hides them.
-            LaunchedEffect(roll.step) { bars() }
+            LaunchedEffect(roll.step, roll.grid) { bars() }
             // Preparing handles its own Back (it asks to stop); a restored roll's Back stops its open. Prepare's steps shrink with the
             // swipe; the editor's photo is scrubbed toward its pile, and once let go flies onto it.
-            val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW || roll.step == Step.EDITOR)
-            BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack)) {
+            val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW)
+            val editing = roll.live && roll.step == Step.EDITOR
+            BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack && !editing)) {
                 if (!roll.live) roll.abandon() else flight.back(roll)
             }
+            // The editor's Back goes to the roll's grid, the grid's Home.
+            BackHandler(editing) { if (roll.grid) roll.home() else roll.grid = true }
             val swiping = remember { mutableFloatStateOf(0f) }
             PredictiveBackHandler(stepBack) { progress ->
                 // The editor's swipe is the photo's: copied at the first progress, scrubbed toward its pile.
