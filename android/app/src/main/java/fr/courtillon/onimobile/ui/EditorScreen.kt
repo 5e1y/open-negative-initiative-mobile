@@ -173,6 +173,11 @@ internal fun EditorScreen(
     turning.still = true
     val glass = remember { Glass() }
     Retile(m, glass)
+    // The photo paged by a swipe at fit, its neighbour beside it (owner, 2026-12-18: no strip).
+    val pager = remember(m, haptics) { Pager(m, haptics) }
+    pager.scope = rememberCoroutineScope()
+    pager.glass = glass
+    pager.reduced = reducedMotion()
     // Back closes a sheet first (each sheet's own); an export runs on behind its closed sheet. Under Home none is the editor's.
     BackHandler(shown && m.picking) { m.picking = false }
     LaunchedEffect(exporting) { if (exporting) m.export.open(m.photo?.index?.toInt()) }
@@ -197,9 +202,9 @@ internal fun EditorScreen(
                 Box(Modifier.fillMaxSize().drawBehind { m.displayed?.let { hairline(it, line.value) } })
                 // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it. Over the
                 // bare ground Handoff lays before a first frame, so a restored photo stands on its own tile.
-                // The strip's scrub under the develop-in, which takes over with the same preview once the roll rests.
-                Scrub(m, Modifier.zIndex(1f), staged.stage)
                 DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key), staged.stage)
+                // The paged photo and its neighbour over the develop-in, till the neighbour's open has laid its own.
+                PagerOverlay(m, pager, Modifier.zIndex(1f), staged.stage)
                 // Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage.
                 val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
                 val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
@@ -238,7 +243,7 @@ internal fun EditorScreen(
             val across = ToolsStyle.sideColumn(fontScale)
             val ends = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
             val direction = LocalLayoutDirection.current
-            val left = maxWidth - ends.calculateStartPadding(direction) - ends.calculateEndPadding(direction) - e.rail - across - DS.StripStyle.column
+            val left = maxWidth - ends.calculateStartPadding(direction) - ends.calculateEndPadding(direction) - e.rail - across - e.tierAir
             var stageAt by remember { mutableStateOf<Rect?>(null) }
             var rowAt by remember { mutableStateOf<Rect?>(null) }
             val density = LocalDensity.current
@@ -255,26 +260,23 @@ internal fun EditorScreen(
             val band = photoAt?.let { p -> rowAt?.let { r -> with(density) { max((p.left - r.left).toDp(), DS.Space.none) to max((r.right - p.right).toDp(), DS.Space.none) } } }
             val bandWide = photoAt?.let { with(density) { it.width.toDp() } - ToolsStyle.sideRowGutter * 2 } ?: (left - DS.Rhythm.gutterWide * 2)
             val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
-            // Left to right: the rail, the photo over its open control, the effects standing, the strip at the far right.
-            // TalkBack reads the rail, the photo and its control, the effects, then the strip.
+            // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
                 Box(faded.laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { EditorRail(m, sunk, menuTapped, exportTapped) }
                 Column(Modifier.weight(1f).fillMaxHeight().tierRule(side = true).then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        Stage(m, turning, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
+                        Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
                     }
                     CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
                         .background(DS.Colour.ground).onGloballyPositioned { rowAt = it.boundsInWindow() }
                         .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none)) }
                 }
-                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.width(across).fillMaxHeight().tierRule(side = true).laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
-                Box(faded.tierRule(side = true).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("strip").semantics { isTraversalGroup = true; traversalIndex = 3f }) {
-                    Strip(m, vertical = true, Modifier.fillMaxHeight())
-                }
+                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.padding(start = e.tierAir).width(across).fillMaxHeight().tierRule(side = true)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
             }
             // The sheets slide in from the end as one full-height side sheet; their scrim leaves only the photo uncovered.
             // From the fitted photo's end: the pane may cover the stage's black, never the photo but its last edge.
-            val stageRoom = ends.calculateEndPadding(direction) + across + DS.StripStyle.column
+            val stageRoom = ends.calculateEndPadding(direction) + across + e.tierAir
             val pane by remember(maxWidth, maxHeight, stageRoom, density) {
                 derivedStateOf {
                     val photo = photoAt
@@ -287,19 +289,17 @@ internal fun EditorScreen(
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
             val size = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale)
+            // No strip (owner, 2026-12-18): what it took goes to the photo, its rule held in air on both sides.
             val stage = stageHeight(tall, size.total, fontScale)
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.
-                Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f).then(behind).laid("stage"), staged)
-                Spacer(Modifier.weight(1f))
-                // The tools, then the strip at the foot: notices stand above both, the strip clear of the gesture bar.
-                // Each tier ruled off from the one above, edge to edge (owner, 2026-12-18).
-                Column((if (shown) Modifier.noticeFloor() else Modifier).tierRule(side = false)) {
+                Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged)
+                // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
+                // Each tier ruled off from the one above, edge to edge, in air (owner, 2026-12-18).
+                Column((if (shown) Modifier.noticeFloor() else Modifier).windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom))) {
+                    Box(Modifier.fillMaxWidth().height(e.tierAir * 2).tierRule(side = false, middle = true))
                     parameters(size)
-                    Box(faded.tierRule(side = false).windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)).laid("strip")) {
-                        Strip(m, vertical = false)
-                    }
                 }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
@@ -398,7 +398,7 @@ private fun Sheets(
  * its edits, a press picks the film base while asked. Nothing lies over it but its tags.
  */
 @Composable
-private fun Stage(m: RollModel, turning: Turning, modifier: Modifier, staged: Staged) {
+private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifier, staged: Staged) {
     val model by rememberUpdatedState(m)
     val loupe = rememberLoupe(m)
     // The engine's points are the surface's: the stage's own, moved by its corner; the pictures' box is the stage's.
@@ -414,12 +414,17 @@ private fun Stage(m: RollModel, turning: Turning, modifier: Modifier, staged: St
         }) { loupe.release(it) }
     }
     val origin = { if (model.pictures) Offset.Zero else staged.origin }
+    // At fit one finger across pages the roll; zoomed it pans, as `framing` has it.
+    val paging = Modifier.pointerInput(pager) {
+        paging(pager) { model.zoom?.fitted != false && !model.picking && !model.comparing && !model.veiled && model.roll != null }
+    }
     Box(modifier) {
         Box(
-            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it) }.then(framing),
+            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it) }.then(paging).then(framing),
             contentAlignment = Alignment.Center,
         ) {
             Viewer(m, turning, compare, loupe, staged)
+            if (m.pictures) PagerOverlay(m, pager, Modifier.zIndex(1f))
             Opening(m)
             Tags(m, origin = origin)
             // A split's tags take the Before tag's place.
@@ -530,7 +535,8 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                     }
                     if (model.picking) pressToPick(haptics, { model.loupeAt(it.x + staged.origin.x, it.y + staged.origin.y, it) }, model::loupeLift, zoom)
                     // A hold is Compare's (`held`), never a tap as well.
-                    else detectTapGestures(onDoubleTap = zoom, onLongPress = {})
+                    // No long press here: it would take the held finger's jitter and starve Compare's hold on a phone.
+                    else detectTapGestures(onDoubleTap = { if (!compare.lately(viewConfiguration.doubleTapTimeoutMillis)) zoom(it) })
                 }
                 .pointerInput(compare) { held(compare, { staged.origin }) { !model.picking && !model.veiled } },
         )
@@ -625,7 +631,6 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         val flight = LocalFlight.current
         val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
-        Scrub(m, Modifier.zIndex(1f))
         DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
         // The photo's own preview (a RAW's embedded JPEG), else its tile, drawn until its picture comes, then faded under.
         val awaited = m.waiting?.let { m.preview(it) ?: m.tiles[it] }
@@ -654,7 +659,8 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
                         }
                     }
                     if (model.picking) pressToPick(haptics, { model.loupeAt(it.x, it.y) }, model::loupeLift, zoom)
-                    else detectTapGestures(onDoubleTap = zoom, onLongPress = {})
+                    // No long press here: it would take the held finger's jitter and starve Compare's hold on a phone.
+                    else detectTapGestures(onDoubleTap = { if (!compare.lately(viewConfiguration.doubleTapTimeoutMillis)) zoom(it) })
                 }
                 .pointerInput(compare) { held(compare) { !model.picking && !model.veiled } }
                 .graphicsLayer { laid(model, shown) },
@@ -745,9 +751,9 @@ private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
     }
 }
 
-/** The tier's rule along its start edge, on its `side`, else along its top: one physical pixel, over its ground. */
-private fun Modifier.tierRule(side: Boolean): Modifier = drawWithContent {
+/** The tier's rule along its start edge, on its `side`, else along its top, or across its `middle`: one physical pixel. */
+internal fun Modifier.tierRule(side: Boolean, middle: Boolean = false): Modifier = drawWithContent {
     drawContent()
     if (side) drawRect(DS.EditorStyle.tierRule, Offset.Zero, Size(1f, size.height))
-    else drawRect(DS.EditorStyle.tierRule, Offset.Zero, Size(size.width, 1f))
+    else drawRect(DS.EditorStyle.tierRule, Offset(0f, if (middle) (size.height / 2).let { floor(it) } else 0f), Size(size.width, 1f))
 }

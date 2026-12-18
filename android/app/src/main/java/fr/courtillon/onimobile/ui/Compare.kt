@@ -104,6 +104,12 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
     /** Bumped by each hold and each cut, so a release fading out never ends the hold come after it. */
     private var held = 0
 
+    /** When the last hold ended, so its lift is never the first tap of a double tap. */
+    private var endedAt = 0L
+
+    /** Whether a hold ended within `ms`. */
+    fun lately(ms: Long): Boolean = android.os.SystemClock.uptimeMillis() - endedAt < ms
+
     /** Whether a split follows the finger. */
     val splitting: Boolean get() = wipe != null
 
@@ -147,6 +153,7 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
 
     /** The finger lifted: a split fades back to the photo, Before whole is let go at once. */
     fun onHeldEnd() {
+        endedAt = android.os.SystemClock.uptimeMillis()
         entering?.cancel()
         val split = wipe != null
         wipe = null
@@ -165,6 +172,7 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
 
     /** The gesture cut off (the phone turned, the editor left): Before let go at once. */
     fun cut() {
+        endedAt = android.os.SystemClock.uptimeMillis()
         held++
         entering?.cancel()
         fading?.cancel()

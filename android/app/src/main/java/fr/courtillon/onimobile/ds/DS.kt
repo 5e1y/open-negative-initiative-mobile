@@ -1054,6 +1054,16 @@ object DS {
         val flush = 0.dp
         /** The rule between the editor's tiers, edge to edge (owner, 2026-12-18): one physical pixel in the hairline's ink. */
         val tierRule = Colour.hairline
+        /** The air each side of a tier's rule, so it never touches the photo or the controls (owner, 2026-12-18). */
+        val tierAir = Space.sm
+        /** The photo paged at fit: the gap between two passing, a third to commit, a fling's speed, the ends' rubber. */
+        val pageGap = Space.l
+        const val pageCommit = 0.33f
+        val pageFling = 600.dp
+        const val pageBand = 0.3f
+        const val pageEndAt = 0.08f
+        /** At most this long the neighbour holds the stage while its open lays its own picture. */
+        const val pageHandMs = 1500L
         /** Between two controls of an open block: clearly more than from a label to its track. */
         val rowGap = Rhythm.content
         /** A slider row: its label line, then its 48 band. */
