@@ -209,14 +209,16 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
             hand.m::backToFilm,
             wide = wide,
         )
-        SourceLine(hand.line, hand.undo != null, hand::reset, hand::undone)
+        Box(Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)) {
+            SourceLine(hand.line, hand.undo != null, hand::reset, hand::undone)
+        }
     }
 }
 
 /** The step's words over its key, the column beside the film on a phone on its side. */
 @Composable
 internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier) {
-    PaneColumn(foot = { StepFoot { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = true) }
+    PaneColumn(foot = { StepFoot(Modifier.padding(start = DS.StepHeadStyle.besideBack)) { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = true) }
 }
 
 /** The frame with the window over it, its counter under it, in the room given. */

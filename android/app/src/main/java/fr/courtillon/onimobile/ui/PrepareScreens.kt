@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -36,11 +37,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.Arranged
-import fr.courtillon.onimobile.ds.Part
-import fr.courtillon.onimobile.ds.Stack
 import fr.courtillon.onimobile.ds.gutters
-import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
@@ -167,22 +164,24 @@ private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
 internal fun stepLine(step: Int, fact: String): String = stringResource(R.string.step_of, step, 2) + stringResource(R.string.dot_between) + fact
 
 /**
- * Step one in one column: the head, the film type, the stock's row and the flat-field's row, Continue pinned at the
- * foot; what large type pushes past the foot scrolls above it, so no row ever lies under the key.
+ * Step one in one column: the head at the top, then, gathered by the foot within the thumb's reach, the film type and
+ * the two value rows over Continue; what large type pushes past the foot scrolls above it, so no row lies under the
+ * key. On its side every word and control stands on the title's edge, beside Back.
  */
 @Composable
 private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean) {
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
-    PaneColumn(foot = { Foot(m) { sheets.stocks.value = true } }) {
-        Stack(Modifier.fillMaxWidth()) {
-            StepHead(
-                stringResource(R.string.prepare_title),
-                stepLine(1, pluralStringResource(R.plurals.photos, count, count)),
-                m::leaveFilm,
-                wide = wide,
-            ) { ReadOnlyChip(m.readOnly, bare = true) }
-            FilmChoice(m)
-            Column(Modifier.clearsCutout().padding(top = DS.PrepareStyle.rows)) {
+    val beside = Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)
+    PaneColumn(foot = { Foot(m, beside) { sheets.stocks.value = true } }, arranged = Arrangement.SpaceBetween) {
+        StepHead(
+            stringResource(R.string.prepare_title),
+            stepLine(1, pluralStringResource(R.plurals.photos, count, count)),
+            m::leaveFilm,
+            wide = wide,
+        ) { ReadOnlyChip(m.readOnly, bare = true) }
+        Column(beside.fillMaxWidth().padding(top = if (wide) DS.Rhythm.keys else DS.Rhythm.section, bottom = if (wide) DS.Space.none else DS.Rhythm.content)) {
+            FilmChoice(m, named = !wide)
+            Column(Modifier.clearsCutout().padding(top = if (wide) DS.Rhythm.keys else DS.Rhythm.content)) {
                 StockValue(m) { sheets.stocks.value = true }
                 FlatRow(m) { sheets.flat.value = true }
             }
@@ -190,16 +189,19 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean) {
     }
 }
 
-/** The film type, two children of the page's `Stack`: its label, then the two choices with the choice named in full. */
+/**
+ * The film type: its head in Body Medium `ink` (a section, above the rows' quieter labels), the two choices, and
+ * `named`, the choice named in full under them.
+ */
 @Composable
-private fun FilmChoice(m: RollModel) {
+private fun FilmChoice(m: RollModel, named: Boolean) {
     val films = listOf(Film.COLOUR, Film.MONOCHROME)
     // A second switch while the first one's stocks are asked takes over: the choice never waits.
     val picked = m.asked ?: m.film
-    Label(stringResource(R.string.film_type), Modifier.gutters().part(Part.TITLE), tone = Tone.INK2)
-    Column(Modifier.gutters().part(Part.CONTROL), verticalArrangement = Arranged.lines) {
+    Column(Modifier.gutters(), verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
+        Label(stringResource(R.string.film_type), emphasis = true)
         Tabs(listOf(stringResource(R.string.film_colour), stringResource(R.string.film_bw)), films.indexOf(picked)) { m.chooseFilm(films[it]) }
-        Label(
+        if (named) Label(
             stringResource(if (picked == Film.MONOCHROME) R.string.film_bw_full else R.string.film_colour_full),
             role = TextRole.CAPTION,
             tone = Tone.INK2,
@@ -212,17 +214,20 @@ private fun FilmChoice(m: RollModel) {
 @Composable
 private fun StockValue(m: RollModel, open: () -> Unit) {
     val name = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name
-    ValueRow(stringResource(R.string.stock), name ?: stringResource(R.string.choose_stock), enabled = m.brands.isNotEmpty(), opened = open)
+    ValueRow(stringResource(R.string.stock), name ?: stringResource(R.string.choose_stock), enabled = m.brands.isNotEmpty(), stacked = true, opened = open)
     if (m.brands.isEmpty()) Reason(stringResource(R.string.no_stock_for_type))
 }
 
-/** The flat-field in a value row: its photo small before its words, the file taken or none; a file unread says so under it. */
+/**
+ * The flat-field in a value row laid as the stock's: its name over the file taken or none, its photo small before the
+ * chevron; a file unread says so under it.
+ */
 @Composable
 private fun FlatRow(m: RollModel, open: () -> Unit) {
     val flat = m.flat
     val name = flat?.let { m.roll?.photos?.getOrNull(it) }?.let { bare(it) } ?: stringResource(R.string.flat_none_value)
     val tile = flat?.let { m.tiles[it] }
-    ValueRow(stringResource(R.string.flat_caption), name, stacked = true, leading = {
+    ValueRow(stringResource(R.string.flat_caption), name, stacked = true, trailing = {
         Box(Modifier.size(DS.PrepareStyle.thumb).clip(RoundedCornerShape(DS.Corner.tile)).background(DS.Colour.control)) {
             if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
@@ -244,12 +249,12 @@ internal fun StepFoot(modifier: Modifier = Modifier, key: @Composable () -> Unit
 
 /** The one key: Continue, never greyed, at work a bar along its foot. With no stock it opens the stocks instead. */
 @Composable
-private fun Foot(m: RollModel, choose: () -> Unit) {
+private fun Foot(m: RollModel, modifier: Modifier, choose: () -> Unit) {
     val none = m.stock == null
     // A roll that cannot keep its edits is prepared knowingly.
     val next = if (m.readOnly != null) R.string.prepare_anyway else R.string.continue_step
     val words = stringResource(if (none) R.string.choose_stock else next)
-    StepFoot {
+    StepFoot(modifier) {
         Button(
             words,
             Modifier.fillMaxWidth(),

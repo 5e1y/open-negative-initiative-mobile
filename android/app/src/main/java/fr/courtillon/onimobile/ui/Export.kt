@@ -185,13 +185,20 @@ private fun Choices(m: RollModel, session: ExportSession) {
     val waiting = session.awaiting.filter { it in asked }
     val haptics = LocalHaptics.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Rhythm.keys)) {
+        // What goes out sits under the title that names it; the format stands apart under its own label.
         if (exportable.size > 1) {
             Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (session.roll) 1 else 0) {
                 session.roll = it == 1
             }
         }
-        Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (session.jpeg) 0 else 1) {
-            session.jpeg = it == 0
+        Column(
+            Modifier.padding(top = if (exportable.size > 1) DS.Rhythm.content - DS.Rhythm.keys else DS.Space.none),
+            verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label),
+        ) {
+            Label(stringResource(R.string.format), tone = Tone.INK2)
+            Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (session.jpeg) 0 else 1) {
+                session.jpeg = it == 0
+            }
         }
         WhatLine(m, session, asked.size)
         // Only the photos changed are offered once the roll holds its files: the whole roll again is the quiet choice.
