@@ -239,9 +239,9 @@ private fun SpringPlot(named: Motion.Named) {
 @Composable
 private fun FrameCounters() {
     Shelf(R.string.specimen_counter, null, shown = false) {
-        Counter(7, 23, stringResource(R.string.raw_preview), {})
+        Counter(7, 23, stringResource(R.string.window_check), {})
         Counter(12, 36, stringResource(R.string.unreadable_frame), {})
-        Counter(1, 1, stringResource(R.string.raw_preview), {})
+        Counter(1, 1, stringResource(R.string.window_check), {})
     }
 }
 

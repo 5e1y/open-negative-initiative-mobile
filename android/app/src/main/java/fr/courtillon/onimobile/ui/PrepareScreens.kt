@@ -184,8 +184,10 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
     PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
         StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
-        if (hand != null) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = DS.PrepareStyle.choiceTop)) {
-            if (maxHeight >= DS.Touch.target * 2) PrepareFilm(hand, bare = true)
+        // Its height its own, right under the head: the room it leaves goes over the foot, not around the picture.
+        if (hand != null) BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = DS.PrepareStyle.pictureTop)) {
+            val tall = minOf(maxHeight, (maxWidth - DS.Touch.edge * 2) / m.frameAspect)
+            if (tall >= DS.Touch.target * 2) PrepareFilm(hand, modifier = Modifier.height(tall), bare = true)
         }
         Column(beside.fillMaxWidth().padding(top = if (wide) DS.PrepareStyle.choiceTopWide else DS.PrepareStyle.choiceTop, bottom = if (wide) DS.Space.none else DS.PrepareStyle.choiceFoot)) {
             FilmChoice(m)

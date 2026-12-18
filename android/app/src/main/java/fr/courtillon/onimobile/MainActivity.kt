@@ -400,7 +400,7 @@ class MainActivity : ComponentActivity() {
             }
             // The bars follow the screen as well as the turn: only the editor on its side hides them.
             LaunchedEffect(roll.step) { bars() }
-            // Preparing leaves Back to the system; a restored roll's Back stops its open. Prepare's steps shrink with the
+            // Preparing handles its own Back (it asks to stop); a restored roll's Back stops its open. Prepare's steps shrink with the
             // swipe; the editor's photo is scrubbed toward its pile, and once let go flies onto it.
             val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW || roll.step == Step.EDITOR)
             BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack)) {

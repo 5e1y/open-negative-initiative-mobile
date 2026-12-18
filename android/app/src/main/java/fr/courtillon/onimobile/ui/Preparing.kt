@@ -123,6 +123,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val total = finale?.total ?: p?.total?.toInt()?.takeIf { it > 0 } ?: (photos - if (m.flat != null) 1 else 0)
     val done = finale?.measured ?: max(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(max(total, 0))
     val latest = m.measured.lastOrNull()
+    // Every frame measured, the roll still being written: nothing left to stop, the open key shown grey already.
+    val finishing = finale == null && total > 0 && done >= total
     // The finale's one clock: the marks fade, the positives come in, then the editor takes over.
     val reduced = reducedMotion()
     val clock = remember(finale) { motionShare(0f) }
@@ -154,8 +156,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         scope.launch { clock.snapTo(Timeline.openAt(reduced)) }
         m.handOver()
     }
-    // A Prepare runs for minutes and a stop discards it: Stop asks first. Back leaves ONI with the Prepare running on,
-    // its notification the way back; once ready, both open the roll.
+    // A Prepare runs for minutes and a stop discards it: Stop asks first, and so does Back, which never leaves silently;
+    // once ready, both open the roll.
     var stopping by remember { mutableStateOf(asked) }
     // The notification's Stop asks here too.
     LaunchedEffect(m.askingStop) {
@@ -170,8 +172,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val time = remember(readyBy, context, m.measured.size) { prepTime(context, readyBy, m.measured.size, wall()) }
     // A run that ends while the question is up, ready or refused, takes it away.
     LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
-    // Until ready, Back is the system's own: it backgrounds the task with its predictive preview, the Prepare running on.
-    BackHandler(m.step == Step.PREPARING && m.finale != null) { m.handOver() }
+    // The run lives with this screen, not the process: until ready, Back asks the stop question rather than leave.
+    BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else if (!finishing) stopping = true }
     val type = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
     val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name
     val rollName = m.roll?.name?.takeIf { it.isNotBlank() } ?: m.folder?.substringAfterLast('/').orEmpty()
@@ -203,7 +205,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             else -> null
         }
         Counted(
-            if (finale != null) (if (lit()) ready(finale) else stringResource(R.string.prep_finishing)) else stringResource(R.string.prep_progress, done, total),
+            when {
+                finale != null -> if (lit()) ready(finale) else stringResource(R.string.prep_finishing)
+                finishing -> stringResource(R.string.prep_finishing)
+                else -> stringResource(R.string.prep_progress, done, total)
+            },
             fraction,
             if (finale != null) took(finale) else time?.text,
             stringResource(R.string.prep_count, done, total),
@@ -225,11 +231,12 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         StepFoot {
             // Once ready the key says Open and works at once; it turns blue as the finale settles.
             Button(
-                stringResource(if (finale == null) R.string.stop else R.string.finale_open),
+                stringResource(if (finale == null && !finishing) R.string.stop else R.string.finale_open),
                 Modifier.fillMaxWidth(),
                 wide = true,
                 kind = if (lit()) ButtonKind.ACCENT else ButtonKind.NEUTRAL,
-            ) { if (m.finale != null) skipToEnd() else stopping = true }
+                enabled = finale != null || !finishing,
+            ) { if (m.finale != null) skipToEnd() else if (!finishing) stopping = true }
         }
     }
     val finish = Finish(finale, t)
@@ -259,7 +266,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             foot()
         }
     }
-    if (stopping && finale == null) {
+    if (stopping && finale == null && !finishing) {
         if (m.measured.isEmpty()) StopQuestion(m, done, total, time, readyBy) { stopping = false } else CommitDialog(m, total) { stopping = false }
     }
 }
