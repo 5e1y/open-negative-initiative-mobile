@@ -91,9 +91,9 @@ fun ValueRow(
         if (stacked) Column(Modifier.weight(1f).padding(vertical = s.stackedPad)) {
             // Its name over its value, each whole on its own line: a long label never squeezes a file's name.
             if (labelled) Label(title, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK2, wrap = true)
-            // Stacked only: one grey caption saying what the row is for.
-            if (note != null) Label(note, Modifier.clearAndSetSemantics {}, role = TextRole.CAPTION, tone = off ?: Tone.INK2, wrap = true)
             Label(value, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK, emphasis = true)
+            // Stacked only: one grey caption under the value saying what the row is for.
+            if (note != null) Label(note, Modifier.clearAndSetSemantics {}, role = TextRole.CAPTION, tone = off ?: Tone.INK2, wrap = true)
         } else {
             if (labelled) Label(title, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK2)
             Box(Modifier.weight(1f), contentAlignment = if (labelled) Alignment.CenterEnd else Alignment.CenterStart) {

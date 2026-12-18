@@ -816,6 +816,8 @@ object DS {
         val titleBeside = (Touch.target - Space.l - Space.xs) / 2
         /** Back's disc, the editor's own. */
         val disc = Touch.bar
+        /** Upright, the air between Back's bar and the title, so the disc never crowds it. */
+        val underBar = Space.s
         /** On its side, the air between Back's whole target and the title. */
         val titleGap = Space.s
         /** On its side, how far in from the gutter the column's words and controls stand: beside Back, on the title's edge. */
@@ -834,8 +836,12 @@ object DS {
         /** The column's line under the top of the screen, and the air under its title. */
         val headTop = Space.sm
         val titleBottom = Space.m
-        /** The fade over words scrolling under the foot: tall enough to cross a row's air and show more comes. */
-        val fade = Space.xxl + Space.m
+        /** The fade over words scrolling under the foot: shorter than a row's label, so no word drowns in it. */
+        val fade = Space.ml
+        /** From this font scale the column takes a larger share, so its rows fit beside a smaller picture. */
+        const val largeScale = 1.15f
+        const val largeFraction = 0.5f
+        val largeMax = 480.dp
         /** The column's words leaving and coming: how far they slide, how long each takes, the wait before they come. */
         val shift = Space.l
         const val outMs = 160
