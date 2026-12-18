@@ -2,11 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.fitted
-import android.graphics.Bitmap
-import android.os.Handler
-import android.os.HandlerThread
 import android.os.SystemClock
-import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +21,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,9 +38,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import uniffi.oni_mobile_ffi.Bounds
 import uniffi.oni_mobile_ffi.Displayed
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -92,12 +84,9 @@ internal suspend fun handBack(ready: Flow<Boolean>, since: Long, now: () -> Long
     withTimeoutOrNull((HandoffStyle.timeoutMs - (now() - since)).coerceAtLeast(0L)) { ready.first { it } }
 }
 
-/** The one thread the screen answers a copy on, for the process's life: the main one waits for it. */
-private val copier by lazy { HandlerThread("oni-shutter").apply { start() } }
-
 /**
- * Takes the photo's still off the screen as the phone turns. The viewer lends it the view the engine draws on, so the
- * model holds none.
+ * Takes the photo's still as the phone turns, never waiting on the screen: the fitted still kept after the last edit,
+ * else the strip's tile. The viewer lends it the view the engine draws on, so the model holds none.
  */
 internal class Shutter {
     private var view: SurfaceView? = null
@@ -131,16 +120,15 @@ internal class Shutter {
         val d = m.displayed
         // Pictures are the view's own, and a photo with no frame yet keeps its tile's path.
         if (m.pictures || (m.waiting != null && d == null)) return
-        // What of the photo the stage shows; a surface still covered has no frame of its own to copy.
+        // What of the photo the stage shows; a surface still covered has no frame of its own.
         val seen = d?.takeIf { m.handoff == null && m.presented != null }?.let { it.photo.rect().intersect(it.stage.rect()) }?.let(::whole)
-        // The fitted photo kept since its last edit goes at once; else a copy at stage scale, a frame waited at most.
-        val ready = kept?.takeIf { it.photo == open && it.blocks === m.blocks && d?.fitted == true && !m.comparing }
-        val still = seen?.let { ready?.still ?: copy(v, it) }
+        // Only the fitted photo kept since its last edit goes as a still: the turn never waits for the screen's pixels.
+        val still = kept?.takeIf { it.photo == open && it.blocks === m.blocks && d?.fitted == true && !m.comparing }?.still
         val lay = if (seen != null && d != null) Taken(seen, d.stage.rect(), Size(v.width.toFloat(), v.height.toFloat()), !d.fitted) else null
         val now = SystemClock.uptimeMillis()
         m.handoff = when {
             still != null && lay != null -> Still(still, lay, now, null)
-            // The screen gave no pixels in time: the strip's tile, the whole photo, from where it lay if it lay whole.
+            // None kept: the strip's tile, the whole photo, from where it lay if it lay whole.
             else -> m.tiles[open]?.let { tile -> Still(tile, lay?.takeIf { !it.zoomed }, now, null) } ?: m.handoff
         }
     }
@@ -148,22 +136,6 @@ internal class Shutter {
     /** `r` on whole pixels, none if it holds none. */
     private fun whole(r: Rect): Rect? =
         Rect(r.left.roundToInt().toFloat(), r.top.roundToInt().toFloat(), r.right.roundToInt().toFloat(), r.bottom.roundToInt().toFloat()).takeIf { it.width >= 1f && it.height >= 1f }
-
-    /** The surface's pixels in `src` at stage scale, waited for `captureMs` at most: the turn is never held for a still. */
-    private fun copy(v: SurfaceView, src: Rect): androidx.compose.ui.graphics.ImageBitmap? {
-        if (!v.holder.surface.isValid) return null
-        val from = android.graphics.Rect(src.left.toInt(), src.top.toInt(), src.right.toInt(), src.bottom.toInt())
-        val (w, h) = scaledTo(from.width(), from.height(), stageSide(v, from.width(), from.height()))
-        val into = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val done = CountDownLatch(1)
-        val result = AtomicInteger(PixelCopy.ERROR_UNKNOWN)
-        // Answered on a thread of its own: this one waits for it.
-        val asked = runCatching {
-            PixelCopy.request(v, from, into, { result.set(it); done.countDown() }, Handler(copier.looper))
-        }
-        if (asked.isFailure || !done.await(HandoffStyle.captureMs, TimeUnit.MILLISECONDS) || result.get() != PixelCopy.SUCCESS) return null
-        return into.asImageBitmap()
-    }
 }
 
 /** A `w` by `h` copy's long side at the stage's scale once turned: the view's short side over its long one, at most whole. */
