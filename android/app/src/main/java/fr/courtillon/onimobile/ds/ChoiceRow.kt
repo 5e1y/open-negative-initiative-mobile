@@ -87,7 +87,7 @@ fun ChoiceRow(
     val plus = stringResource(R.string.choice_departed, names.getOrElse(chosen) { "" })
     val shown = if (departed && chosen in names.indices) names.mapIndexed { i, name -> if (i == chosen) plus else name } else names
     val measurer = rememberTextMeasurer()
-    val style = textStyle(TextRole.LABEL, Tone.SELECTED, centred = true)
+    val style = textStyle(TextRole.BODY, Tone.SELECTED, centred = true)
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier
@@ -112,11 +112,11 @@ fun ChoiceRow(
         LaunchedEffect(chosen, cells, room) {
             val to = aim(scroll.value)
             if (!runs || to == scroll.value) return@LaunchedEffect
-            if (still) scroll.scrollTo(to) else scroll.animateScrollTo(to, PanelMotion.reveal())
+            if (still) scroll.scrollTo(to) else scroll.animateScrollTo(to, Motion.reveal())
         }
         // The pill's place and width go together, so it stretches to a longer name as it slides.
-        val at = animateFloatAsState(starts.getOrElse(chosen) { 0 }.toFloat(), PanelMotion.pop<Float>().unless(still), label = "pill")
-        val wide = animateFloatAsState(cells.getOrElse(chosen) { 0 }.toFloat(), PanelMotion.pop<Float>().unless(still), label = "pill width")
+        val at = animateFloatAsState(starts.getOrElse(chosen) { 0 }.toFloat(), Motion.pop<Float>().unless(still), label = "pill")
+        val wide = animateFloatAsState(cells.getOrElse(chosen) { 0 }.toFloat(), Motion.pop<Float>().unless(still), label = "pill width")
         Row(
             Modifier
                 .fillMaxSize()

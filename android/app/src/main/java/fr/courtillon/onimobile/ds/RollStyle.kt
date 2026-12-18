@@ -43,7 +43,7 @@ object RollStyle {
 
     /** The held cover's menu: a card under it, its rows a thumb wide. */
     val menuWidth = 248.dp
-    val menuRadius = DS.Radius.group
+    val menuRadius = DS.Corner.card
     val menuPadding = 6.dp
     val menuGap = DS.Space.s
     val menuRoom = DS.Space.m

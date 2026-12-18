@@ -117,7 +117,7 @@ internal class RollRow(val label: String, val glyph: ImageVector, val act: () ->
 
 /** What the home screen holds over its covers: the roll whose menu is up, the ghost whose sheet is, where each cover lies. */
 @Stable
-internal class Held(menu: String?, sheet: String?) {
+internal class RollHold(menu: String?, sheet: String?) {
     var menu by mutableStateOf(menu)
         private set
     var sheet by mutableStateOf(sheet)
@@ -183,7 +183,7 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
 
 /** Roll `path`'s cover held: a soft word under the finger, then its menu. */
 @Composable
-internal fun holding(held: Held, path: String): () -> Unit {
+internal fun holding(held: RollHold, path: String): () -> Unit {
     val haptics = LocalHaptics.current
     return {
         haptics.hold()
@@ -245,12 +245,12 @@ internal fun Modifier.sleeve(radius: Dp): Modifier = drawBehind {
 
 /** How much light is left to what lies under a cover's menu while one is up; all of it to `path`'s own cover. */
 @Composable
-private fun dim(held: Held, path: String?): State<Float> =
+private fun dim(held: RollHold, path: String?): State<Float> =
     animateFloatAsState(if (held.menu != null && held.menu != path) RollStyle.dimmed else 1f, tween(RollStyle.dimMs), label = "dim")
 
 /** Dimmed while a cover's menu is up. */
 @Composable
-internal fun Modifier.dimmed(held: Held): Modifier {
+internal fun Modifier.dimmed(held: RollHold): Modifier {
     val dim = dim(held, null)
     return graphicsLayer { alpha = dim.value }
 }
@@ -260,7 +260,7 @@ internal fun Modifier.dimmed(held: Held): Modifier {
  * away as the roll is taken off.
  */
 @Composable
-internal fun Modifier.place(m: RollModel, held: Held, path: String): Modifier {
+internal fun Modifier.place(m: RollModel, held: RollHold, path: String): Modifier {
     val fold by animateFloatAsState(if (m.removed == path) 0f else 1f, tween(RollStyle.collapseMs), label = "fold")
     val dim = dim(held, path)
     DisposableEffect(path) { onDispose { held.covers.remove(path) } }
@@ -277,7 +277,7 @@ internal fun Modifier.place(m: RollModel, held: Held, path: String): Modifier {
  * undo of a roll taken off, kept as the screen is left.
  */
 @Composable
-internal fun RollLayers(m: RollModel, held: Held, acts: RollActs, wide: Boolean) {
+internal fun RollLayers(m: RollModel, held: RollHold, acts: RollActs, wide: Boolean) {
     DisposableEffect(m) { onDispose { m.keepRemoval() } }
     // A ghost come back while its sheet is up needs no finding.
     val asked = held.sheet
@@ -289,7 +289,7 @@ internal fun RollLayers(m: RollModel, held: Held, acts: RollActs, wide: Boolean)
 
 /** The held cover's menu: a card under it, or over it where the screen's foot is near, each row one of its actions. */
 @Composable
-private fun RollMenu(m: RollModel, held: Held, acts: RollActs) {
+private fun RollMenu(m: RollModel, held: RollHold, acts: RollActs) {
     val up = held.menu != null
     val path = held.menuOf ?: return
     val scale = remember { Animatable(if (up) 1f else RollStyle.menuFrom) }
@@ -370,7 +370,7 @@ private fun MenuCard(rows: List<RollRow>, modifier: Modifier, chosen: (RollRow) 
 
 /** A ghost's sheet: where its roll went, the key that looks for it, and the way to take it off the home screen. */
 @Composable
-private fun GoneSheet(m: RollModel, held: Held, acts: RollActs) {
+private fun GoneSheet(m: RollModel, held: RollHold, acts: RollActs) {
     val up = held.sheet != null
     val seen = remember { MutableTransitionState(up) }.apply { targetState = up }
     val path = held.sheetOf ?: return
@@ -399,7 +399,7 @@ private fun GoneSheet(m: RollModel, held: Held, acts: RollActs) {
                         .size(RollStyle.handleWidth, RollStyle.handleHeight)
                         .background(RollStyle.handleInk, CircleShape),
                 )
-                Label(stringResource(R.string.roll_gone_title), role = TextRole.SECTION, wrap = true)
+                Label(stringResource(R.string.roll_gone_title), role = TextRole.HEADING, wrap = true)
                 Note(stringResource(if (why == Presence.CARD_OUT) R.string.roll_gone_card else R.string.roll_gone_moved))
                 Button(stringResource(R.string.find_it), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) {
                     held.close()
@@ -486,7 +486,7 @@ private fun RemovedNotice(m: RollModel, wide: Boolean) {
                             .heightIn(min = RollStyle.noticeHeight)
                             .wrapContentHeight()
                             .padding(horizontal = RollStyle.noticePadding),
-                        weight = DS.Type.strong,
+                        emphasis = true,
                     )
                 }
             }

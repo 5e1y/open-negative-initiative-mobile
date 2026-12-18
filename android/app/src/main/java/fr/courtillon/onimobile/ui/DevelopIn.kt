@@ -35,7 +35,7 @@ import fr.courtillon.onimobile.ds.breath
 import fr.courtillon.onimobile.ds.surfacing
 import fr.courtillon.onimobile.roll.Develop
 import fr.courtillon.onimobile.roll.Laid
-import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.roll.DevelopPhase
 import kotlin.math.min
 import kotlin.math.roundToInt
 import uniffi.oni_mobile_ffi.Bounds
@@ -45,28 +45,28 @@ import uniffi.oni_mobile_ffi.Displayed
 val LocalSoftFocus = staticCompositionLocalOf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
 
 /** Where an awaited photo lies in the box drawn on, past the stage once zoomed, and the stage it is cut to. */
-internal class Lay(val photo: Rect, val stage: Rect)
+internal class DevelopSeat(val photo: Rect, val stage: Rect)
 
 /** The photo in `box` as the engine laid it at `at`; told no stage, its shape, else its tile's, fitted whole in the box. */
-internal fun lay(at: Displayed?, tile: Size?, box: Rect): Lay? {
+internal fun lay(at: Displayed?, tile: Size?, box: Rect): DevelopSeat? {
     val stage = at?.stage?.rect()?.takeIf { it.width > 0f && it.height > 0f }
-    if (at != null && stage != null) return Lay(at.photo.rect(), stage.intersect(box))
+    if (at != null && stage != null) return DevelopSeat(at.photo.rect(), stage.intersect(box))
     val shape = at?.let { Size(it.fullWidth.toFloat(), it.fullHeight.toFloat()) } ?: tile ?: return null
     if (shape.width <= 0f || shape.height <= 0f || box.width <= 0f || box.height <= 0f) return null
     val fit = min(box.width / shape.width, box.height / shape.height)
     val size = Size(shape.width * fit, shape.height * fit)
-    return Lay(Rect(box.center - Offset(size.width / 2, size.height / 2), size), box)
+    return DevelopSeat(Rect(box.center - Offset(size.width / 2, size.height / 2), size), box)
 }
 
 /** What of the photo the stage shows, on whole pixels; none when it lies outside it. */
-internal fun Lay.seen(): IntRect? {
+internal fun DevelopSeat.seen(): IntRect? {
     val cut = photo.intersect(stage)
     val on = IntRect(cut.left.roundToInt(), cut.top.roundToInt(), cut.right.roundToInt(), cut.bottom.roundToInt())
     return on.takeIf { it.width > 0 && it.height > 0 }
 }
 
 /** What stood over the stage and where, as last laid: kept while it surfaces, once the wait itself has ended. */
-private class Standing(val phase: Phase, val tile: ImageBitmap?, val at: Displayed?)
+private class Standing(val phase: DevelopPhase, val tile: ImageBitmap?, val at: Displayed?)
 
 /**
  * The next photo developing in: the canvas over the stage, on it the photo's tile blurred where the engine will lay it,
@@ -82,7 +82,7 @@ fun DevelopIn(develop: Develop, standIn: (Int) -> ImageBitmap?, laid: Laid?, mod
     val standing = kept.value?.takeIf { there } ?: return
     val reduced = LocalMotion.current.reduced
     val blur = if (LocalSoftFocus.current && !reduced) with(LocalDensity.current) { DevelopStyle.blur.toPx() } else 0f
-    val breathing = if (standing.phase == Phase.PLACEHOLDER && !reduced) breath() else null
+    val breathing = if (standing.phase == DevelopPhase.PLACEHOLDER && !reduced) breath() else null
     // The plate and what lies on it leave as one layer, so the frame never shows through one before the other.
     BoxWithConstraints(modifier.fillMaxSize().graphicsLayer { alpha = share.value }) {
         val box = Rect(0f, 0f, constraints.maxWidth.toFloat(), constraints.maxHeight - foot)
@@ -93,14 +93,14 @@ fun DevelopIn(develop: Develop, standIn: (Int) -> ImageBitmap?, laid: Laid?, mod
             Modifier.matchParentSize().drawBehind {
                 // The canvas over the whole stage: a wider photo left never shows round a narrower one.
                 drawRect(DS.Colour.ground, stage.topLeft, stage.size)
-                if (standing.phase == Phase.PLACEHOLDER && seen != null) {
+                if (standing.phase == DevelopPhase.PLACEHOLDER && seen != null) {
                     val grey = lerp(DS.Colour.raised, DevelopStyle.breathTo, breathing?.value ?: 0f)
                     drawRect(grey, Offset(seen.left.toFloat(), seen.top.toFloat()), Size(seen.width.toFloat(), seen.height.toFloat()))
                 }
             },
         )
         val tile = standing.tile
-        if (standing.phase == Phase.STAND_IN && tile != null && lay != null && seen != null) StandIn(tile, lay.photo, seen, blur, share)
+        if (standing.phase == DevelopPhase.STAND_IN && tile != null && lay != null && seen != null) StandIn(tile, lay.photo, seen, blur, share)
     }
 }
 

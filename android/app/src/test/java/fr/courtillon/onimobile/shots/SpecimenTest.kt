@@ -8,10 +8,12 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.MotionSpecimen
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.SPECIMEN_ACCENTS
 import fr.courtillon.onimobile.ds.Specimen
@@ -50,6 +52,33 @@ class SpecimenLandscapeTest {
     fun dsSpecimen() = camera.shoot("ds_specimen_landscape")
 }
 
+/** The specimen's motion shelf alone, upright and on its side, each curve drawn from its own spec. */
+class MotionSpecimenTest {
+    private val camera = Camera(page(phone("fr"), MOTION), content = { MotionSpecimen(it) })
+
+    @get:Rule
+    val paparazzi = camera.paparazzi
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun dsMotion() = camera.shoot("ds_motion")
+}
+
+class MotionSpecimenLandscapeTest {
+    private val camera = Camera(page(phone("fr").copy(screenWidth = phoneOnItsSide("fr").screenWidth), MOTION), content = { MotionSpecimen(it) })
+
+    @get:Rule
+    val paparazzi = camera.paparazzi
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun dsMotion() = camera.shoot("ds_motion_landscape")
+}
+
 /** The specimen's budget is its count: the accent key's lit states and the accent keycap, no fewer, so no stray blue hides. */
 class SpecimenAccentsTest {
     private val capture = Capture()
@@ -74,7 +103,11 @@ class SpecimenAccentsTest {
  * The specimen's camera on `device`: it runs the specimen until a held finger has sunk every key it holds and keeps the
  * last frame alone, cut to the specimen's own height, for `inner` (the accent guard's writer unless told).
  */
-private class Camera(device: DeviceConfig, inner: SnapshotHandler? = null) : SnapshotHandler {
+private class Camera(
+    device: DeviceConfig,
+    inner: SnapshotHandler? = null,
+    private val content: @Composable (Modifier) -> Unit = { Specimen(it) },
+) : SnapshotHandler {
     private val inner = inner ?: AccentGuard.around(device.density.dpiValue / 160f)
     private var tall = 0
 
@@ -90,7 +123,7 @@ private class Camera(device: DeviceConfig, inner: SnapshotHandler? = null) : Sna
         val view = ComposeView(paparazzi.context).apply {
             setContent {
                 CompositionLocalProvider(LocalHaptics provides remember { recording() }) {
-                    Surface(ground = Ground.GROUND, alignment = Alignment.TopCenter) { Specimen(Modifier.onSizeChanged { tall = it.height }) }
+                    Surface(ground = Ground.GROUND, alignment = Alignment.TopCenter) { content(Modifier.onSizeChanged { tall = it.height }) }
                 }
             }
         }
@@ -122,5 +155,6 @@ private const val SETTLED = 1000L
 private const val FPS = 10
 
 /** The pages, upright and on its side: each about a third past its specimen, so a shelf more still fits. */
-private const val UPRIGHT = 12000
-private const val ON_ITS_SIDE = 6000
+private const val UPRIGHT = 44000
+private const val ON_ITS_SIDE = 24000
+private const val MOTION = 3000

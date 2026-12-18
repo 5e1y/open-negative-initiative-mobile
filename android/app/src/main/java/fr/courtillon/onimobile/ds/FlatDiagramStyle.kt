@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.dp
  * its sheet. Every colour a grey, so the diagram brings no hue to the page.
  */
 object FlatDiagramStyle {
+    /** The note's air under the flat-field line it explains. */
+    val noteAbove = DS.Space.s
     /** The diagram beside the note, and the room it is drawn larger in on the sheet. */
     val width = 124.dp
     val height = 48.dp
@@ -15,7 +17,7 @@ object FlatDiagramStyle {
     val bigHeight = 100.dp
     val tileWidth = 52.dp
     val tileHeight = 36.dp
-    val tileRadius = DS.Radius.track
+    val tileRadius = DS.Corner.tile
     val tileGap = 20.dp
 
     /** Uneven light: this grey at the tile's centre falling to the lifted grey in its corners; `even` is the light evened. */

@@ -17,13 +17,29 @@
     <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
     <string name="after">After</string>
-    <string name="without_setting">Without this setting</string>
-    <string name="already_rest">Already at rest</string>
     <string name="flat_note">A photo of your light source with no film in it. It evens the light across the roll.</string>
+    <string name="tag_before">BEFORE</string>
+    <string name="tag_fit">FIT</string>
+    <string name="work_signal">Working</string>
     <string name="step_of">Step %1$d of %2$d</string>
-    <string name="access_title">Access to the photos</string>
-    <string name="access_note">ONI reads the roll’s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
     <string name="allow">Allow</string>
+    <string name="allow_and_open">Allow and open a roll</string>
+    <string name="step_allow">Allow ONI to read your scans</string>
+    <string name="step_allow_note">Read where they are, never copied. ONI writes a small file beside each, as the desktop app does.</string>
+    <string name="step_pick">Choose the roll’s folder</string>
+    <string name="open_roll_note">A folder of one roll’s scans: RAW, TIFF or JPEG, its flat-field among them.</string>
+    <string name="step_read">ONI reads the film</string>
+    <string name="step_read_note">Then every photo is yours.</string>
+    <string name="access_refused">Without this access, ONI can’t read the scans. You can grant it whenever you like.</string>
+    <string name="access_refused_title">ONI can’t reach your scans yet</string>
+    <string name="access_switch">Allow access to manage all files</string>
+    <string name="access_switch_hint">Turn on this switch on the page that opens.</string>
+    <string name="access_switch_list">Pick ONI in the list, then turn on this switch.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="access_lost_title">ONI can no longer reach your scans</string>
+    <string name="access_reads">What ONI reads: your scans, where they are</string>
+    <string name="access_writes">What ONI writes: a small file beside each, shared with the desktop app</string>
+    <string name="not_now">Not now</string>
     <string name="prepare_title">Prepare the roll</string>
     <string name="film_type">Film type</string>
     <string name="colour_negative">Colour negative</string>
@@ -31,14 +47,11 @@
     <string name="stock">Stock</string>
     <string name="no_flat">None</string>
     <string name="next">Next</string>
-    <string name="previous_frame">Previous</string>
-    <string name="next_frame">Next</string>
     <string name="back">Back</string>
     <string name="back_where">Back to rolls, %1$s, photo %2$d of %3$d</string>
     <string name="back_roll">Back to rolls, %1$s</string>
     <string name="window_title">Measuring window</string>
-    <string name="window_note">Lay the window over the photo alone, inside the film’s border: every photo of the roll is measured inside it.</string>
-    <string name="prepare_roll">Prepare the roll</string>
+    <string name="window_note">Take in the photo only, not the film’s edge.</string>
     <string name="prep_head">Preparing · %1$s · %2$s</string>
     <string name="film_colour">Colour</string>
     <string name="film_bw">B&amp;W</string>
@@ -46,9 +59,6 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
-    <string name="prep_reading">Reading the roll…</string>
-    <string name="prep_left">about %1$d\u202Fs left</string>
-    <string name="prep_left_minutes">about %1$d\u202Fmin left</string>
     <string name="prep_writing">Saving the roll…</string>
     <string name="prep_flat">Flat</string>
     <string name="prep_ready">Ready</string>
@@ -81,52 +91,71 @@
     <string name="format">Format</string>
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
-    <string name="no_photo">This folder holds no photo ONI can read.</string>
     <string name="close">Close</string>
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
     <string name="jpeg">JPEG</string>
-    <string name="export_note">Written in sRGB at full definition, in the roll’s exports folder.</string>
-    <string name="exporting_photo">Export · %1$d of %2$d</string>
-    <string name="stage_waiting">Next in line</string>
-    <string name="stage_decoding">Reading the RAW file…</string>
-    <string name="stage_rendering">Developing at full size…</string>
-    <string name="stage_encoding">Compressing the file…</string>
-    <string name="stage_writing">Writing the file…</string>
     <string name="dur_s">%1$d\u202Fs</string>
     <string name="dur_min">%1$d\u202Fmin</string>
     <string name="dur_min_s">%1$d\u202Fmin %2$d\u202Fs</string>
-    <plurals name="files_written">
-        <item quantity="one">%d file written</item>
-        <item quantity="other">%d files written</item>
-    </plurals>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
     <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
+    <string name="panel_open">Panel open</string>
+    <string name="panel_closed">Panel closed</string>
+    <string name="sheet_open">open</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
-    <string name="hint_choose">Drag up or down to choose a setting</string>
-    <string name="hint_turn">Drag sideways to adjust it</string>
-    <string name="hint_more">Two fingers: zoom · hold: before · double tap: 100%</string>
+    <string name="lesson_walk">Slide to pick a setting</string>
+    <string name="lesson_turn">Slide to adjust %1$s</string>
+    <string name="lesson_walk_said">Slide up or down to pick a setting</string>
+    <string name="lesson_turn_said">Slide left or right to adjust %1$s</string>
+    <string name="whisper_before">Hold the photo to see before</string>
+    <string name="whisper_full">Double-tap for 100%</string>
+    <string name="gestures_all">Two fingers: zoom · hold: before · double tap: 100%</string>
     <string name="tagline">Open Negative Initiative</string>
-    <string name="carry_on">Continue</string>
+    <string name="roll_open">Continue</string>
+    <string name="roll_prepare">To prepare</string>
+    <string name="roll_at">Photo %1$d of %2$d</string>
+    <string name="roll_at_short">Photo %1$d/%2$d</string>
+    <string name="roll_ready">%1$d of %2$d ready</string>
+    <string name="roll_ready_short">%1$d/%2$d ready</string>
+    <plurals name="roll_scans">
+        <item quantity="one">%d scan</item>
+        <item quantity="other">%d scans</item>
+    </plurals>
+    <string name="roll_said">%1$s · %2$s</string>
+    <string name="roll_told">%1$s, %2$s, %3$s</string>
+    <string name="roll_twin">in %1$s</string>
+    <string name="rolls_count">· %1$d</string>
+    <plurals name="opening_scans">
+        <item quantity="one">Reading %1$d scan…</item>
+        <item quantity="other">Reading %1$d scans…</item>
+    </plurals>
+    <string name="opening_named">Opening %1$s</string>
     <string name="rolls">Rolls</string>
-    <string name="roll_unprepared">To prepare</string>
     <string name="empty_title">Your first roll</string>
-    <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>
     <string name="empty_no_scans">No scans on this phone?</string>
     <string name="empty_no_scans_how">Plug the phone in over USB and copy the roll’s folder onto it. Or insert your scanner’s card, then open the roll here.</string>
     <string name="fold_shown">Expanded</string>
     <string name="fold_hidden">Collapsed</string>
     <string name="share">Share</string>
     <string name="view">View</string>
-    <string name="share_log">Share the log</string>
     <string name="percent">%1$d%%</string>
     <string name="cannot_lend">No app here can open this file.</string>
+    <string name="not_measured">This photo hasn’t been measured yet.</string>
+    <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
+    <string name="told_memory">The phone closed ONI to free memory. Your edits are kept.</string>
+    <string name="told_memory_recent">The phone closed ONI to free memory. The last few seconds of edits may be lost.</string>
+    <string name="told_crash">ONI closed unexpectedly. Your edits are kept.</string>
+    <string name="told_prepare">The phone closed ONI while it prepared the roll. Your choices are kept.</string>
+    <string name="told_prepare_kept">The phone closed ONI while it prepared the roll again. The roll prepared before is kept.</string>
+    <string name="told_resume_window">Resume from the window</string>
+    <string name="told_details">Details</string>
+    <string name="told_resume">Resume</string>
     <string name="stop_title">Stop preparing?</string>
-    <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
     <plurals name="export_changed">
@@ -134,8 +163,6 @@
         <item quantity="other">Export the %d changed</item>
     </plurals>
     <string name="export_all_again">Re-export all (%1$d)</string>
-    <string name="export_replaces">Replaces the existing files.</string>
-    <string name="export_current">Every photo is exported as it stands.</string>
     <plurals name="export_resume">
         <item quantity="one">Resume the last photo</item>
         <item quantity="other">Resume the remaining %d</item>
@@ -210,13 +237,7 @@
     <string name="base_title">Film base</string>
 
     <!-- The tags pinned on the print: capitals written here, never made by a transform. -->
-    <string name="tag_before">BEFORE</string>
-    <string name="tag_fit">FIT</string>
 
-    <string name="reset_rest">Back to neutral</string>
-    <string name="fine_mode">fine</string>
-    <string name="idle_fallback">No effect on this photo</string>
-    <string name="keys_more">+%d</string>
 
     <string name="block_at_rest">at rest</string>
     <string name="block_folded_rest">%1$s, folded, at rest</string>
@@ -253,7 +274,6 @@
         <item quantity="one">%d photo ready</item>
         <item quantity="other">%d photos ready</item>
     </plurals>
-    <string name="export_stopped">Stopped · %1$s</string>
     <string name="export_stopped_at">Export stopped · %1$d of %2$d</string>
     <string name="export_failed_at">Export failed · %1$d of %2$d</string>
     <string name="exporting_help">Exporting, %1$d of %2$d</string>
@@ -289,9 +309,6 @@
 
     <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
     <string name="readonly">Read-only</string>
-    <string name="readonly_title">This roll opens read-only</string>
-    <string name="readonly_kept">The phone can’t write in its folder: your edits won’t be kept. Exports will go to Pictures/ONI.</string>
-    <string name="readonly_details">Details: %1$s</string>
     <string name="roll_meta_readonly">%1$s · read-only</string>
     <string name="export_readonly">Written to Pictures/ONI/%1$s, since the roll’s folder is read-only.</string>
     <string name="writing_restored">Writing restored · edits saved</string>
@@ -307,4 +324,174 @@
     <string name="flat_why_3">Optional: without it everything works, the edges may just stay a little darker.</string>
     <string name="flat_diagram">Before, darker corners; after, even light.</string>
     <string name="flat_diagram_none">Without it, the corners stay darker.</string>
+    <string name="trouble_open_roll_title">This roll couldn’t be opened</string>
+    <string name="trouble_open_roll_kept">Nothing in its folder was changed.</string>
+    <string name="trouble_open_roll_key">Choose another folder</string>
+    <string name="trouble_open_photo_title">This photo couldn’t be opened</string>
+    <string name="trouble_open_photo_kept">The roll’s other photos are untouched.</string>
+    <string name="trouble_open_photo_key">Try again</string>
+    <string name="trouble_open_photo_next">Go to the next one</string>
+    <string name="trouble_export_title">The export stopped at photo %1$s\u00A0of\u00A0%2$s</string>
+    <plurals name="trouble_export_kept">
+        <item quantity="one">The first photo is in exports.</item>
+        <item quantity="other">The first %1$s are in exports.</item>
+    </plurals>
+    <string name="trouble_export_kept_none">Nothing was written to exports.</string>
+    <string name="trouble_export_key">Resume at %1$s\u00A0of\u00A0%2$s</string>
+    <string name="trouble_keep_title">This edit wasn’t saved</string>
+    <string name="trouble_keep_kept">It stays on screen while the roll is open.</string>
+    <string name="trouble_keep_key">Try saving again</string>
+    <string name="trouble_other_title">Something went wrong</string>
+    <string name="trouble_other_kept">Your settings are kept.</string>
+    <string name="share_the_log">Share the log</string>
+    <string name="log_step_home">Home</string>
+    <string name="log_step_prepare">Preparing</string>
+    <string name="log_step_edit">Editing</string>
+    <string name="log_step_export">Export</string>
+    <string name="notice_fallback">Lighter preview on this phone</string>
+    <string name="notice_unlent">No app here can open this file</string>
+    <string name="notice_base_set">Film base set</string>
+    <string name="notice_exports_skipped">Opened the roll, not its exports</string>
+    <string name="notice_restored">Writing restored · edits saved</string>
+    <string name="details_action">Details</string>
+    <string name="trouble_read_only_title">This roll opens read-only</string>
+    <string name="trouble_read_only_kept">The phone can’t write in its folder: your edits won’t be kept.</string>
+    <string name="notice_closed_memory">The phone closed ONI to free memory.</string>
+    <string name="notice_closed_crash">ONI closed unexpectedly.</string>
+    <string name="sheet_handle">Panel handle</string>
+    <string name="sheet_expand">Expand</string>
+    <string name="sheet_collapse">Collapse</string>
+    <string name="settings_meta">Photo %1$d of %2$d · %3$s</string>
+    <string name="settings_meta_bare">Photo %1$d of %2$d</string>
+    <string name="prepare_again_note">Film, stock, flat-field and measuring window</string>
+    <string name="reset_all">Reset all</string>
+    <string name="reset_note">Back to the photo as prepared</string>
+    <string name="reset_none">Already as prepared</string>
+    <string name="notice_reset">Settings reset</string>
+    <string name="block_open">Open</string>
+    <string name="block_folded">Folded</string>
+    <string name="undone_named">Undone · %1$s</string>
+    <string name="redone_named">Redone · %1$s</string>
+    <plurals name="more_changes">
+        <item quantity="one">+ %d more</item>
+        <item quantity="other">+ %d more</item>
+    </plurals>
+    <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
+    <string name="ready_at">Ready around %1$s</string>
+    <string name="ready_tomorrow">Ready tomorrow around %1$s</string>
+    <string name="left_about">About %1$s left</string>
+    <string name="ready_in">Ready in %1$s</string>
+    <string name="estimating">Estimating…</string>
+    <string name="notif_running">%1$d of %2$d · ready around %3$s</string>
+    <string name="notif_running_tomorrow">%1$d of %2$d · ready tomorrow around %3$s</string>
+    <string name="notif_count">%1$d of %2$d</string>
+    <string name="notif_stop_action">Stop…</string>
+    <plurals name="notif_ready">
+        <item quantity="one">Roll ready · %d photo</item>
+        <item quantity="other">Roll ready · %d photos</item>
+    </plurals>
+    <string name="notif_failed">Preparing failed</string>
+    <plurals name="prep_stop_note">
+        <item quantity="one">%1$d of %2$d photos measured, %3$s. The photo measured so far will be lost.</item>
+        <item quantity="other">%1$d of %2$d photos measured, %3$s. The photos measured so far will be lost.</item>
+    </plurals>
+    <plurals name="prep_stop_counted">
+        <item quantity="one">%1$d of %2$d photos measured. The photo measured so far will be lost.</item>
+        <item quantity="other">%1$d of %2$d photos measured. The photos measured so far will be lost.</item>
+    </plurals>
+    <string name="prep_stop_none">Nothing is measured yet.</string>
+    <string name="prep_stop_saving">Every photo is measured; the roll is being saved.</string>
+    <string name="prep_leave">You can leave the app, preparing carries on.</string>
+    <!-- Export: the key that says what it does, the run, the roll developed, the strip's marks. -->
+    <plurals name="export_n">
+        <item quantity="one">Export %d photo</item>
+        <item quantity="other">Export %d photos</item>
+    </plurals>
+    <string name="export_one">Export this photo</string>
+    <string name="export_again">Export again</string>
+    <plurals name="export_awaiting">
+        <item quantity="one">%d photo still awaits its film base</item>
+        <item quantity="other">%d photos still await their film base</item>
+    </plurals>
+    <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
+    <string name="export_summary">%1$s · %2$s</string>
+    <string name="of_count">%1$d of %2$d</string>
+    <string name="hold_to_stop">Hold to stop</string>
+    <plurals name="developed_line">
+        <item quantity="one">%1$d photo developed · %2$s · %3$s</item>
+        <item quantity="other">%1$d photos developed · %2$s · %3$s</item>
+    </plurals>
+    <plurals name="stopped_of">
+        <item quantity="one">%1$d of %2$d photos written</item>
+        <item quantity="other">%1$d of %2$d photos written</item>
+    </plurals>
+    <string name="export_kind_size">%1$s · %2$s</string>
+    <string name="export_folder">%1$s › exports</string>
+    <string name="in_folder">In %1$s</string>
+    <string name="export_stages">Decoding %1$s\u202Fs · developing %2$s\u202Fs · compressing %3$s\u202Fs · writing %4$s\u202Fs</string>
+    <string name="export_failed">The export stopped on an error. The photos written are kept.</string>
+    <string name="mark_written">written</string>
+    <string name="mark_writing">being written</string>
+    <string name="mark_waiting">waiting</string>
+    <plurals name="slip_rolls">
+        <item quantity="one">This folder holds %d roll. Open it.</item>
+        <item quantity="other">This folder holds %d rolls. Open one of them.</item>
+    </plurals>
+    <string name="slip_rolls_action">Choose inside this folder</string>
+    <string name="slip_nothing">Nothing to develop in “%1$s”</string>
+    <plurals name="slip_found_first">
+        <item quantity="one">%1$d %2$s file</item>
+        <item quantity="other">%1$d %2$s files</item>
+    </plurals>
+    <string name="slip_found_more">%1$d %2$s</string>
+    <string name="slip_found">%1$s · no RAW, TIFF or JPEG.</string>
+    <string name="slip_empty">This folder is empty.</string>
+    <string name="slip_nothing_action">Choose another folder</string>
+    <string name="fixed_inner">Opened “%1$s”</string>
+    <string name="read_only">Read-only</string>
+    <string name="read_only_title">This roll opens read-only</string>
+    <string name="read_only_note">The phone can’t write in its folder: your edits won’t be kept.</string>
+    <string name="prepare_anyway">Prepare anyway</string>
+    <string name="continue_step">Continue</string>
+    <string name="choose_stock">Choose a stock</string>
+    <string name="flat_found_name">Found in the roll</string>
+    <string name="flat_found_kept">Kept from last time</string>
+    <string name="flat_found_user">Your pick</string>
+    <string name="flat_change">Change</string>
+    <string name="flat_none_found">None found. Tap the photo of the bare light, or carry on without.</string>
+    <string name="flat_without">Without one, the edges of your photos may stay darker.</string>
+    <string name="flat_unread">The light source photo couldn’t be read. Pick another, or carry on without.</string>
+    <string name="flat_none_tile">No light source photo</string>
+    <string name="photo_n">photo %1$d</string>
+    <string name="photo_named">Photo %1$d, %2$s</string>
+    <string name="same_as_last">Same as your last roll</string>
+    <string name="no_stock_for_type">No stock for this film type.</string>
+    <plurals name="prepare_photos">
+        <item quantity="one">Prepare the photo</item>
+        <item quantity="other">Prepare %d photos</item>
+    </plurals>
+    <string name="prepare_short">Prepare</string>
+    <string name="frame_counter_desc">Photo %1$d of %2$d, %3$s</string>
+    <string name="counter_of">\u00A0/\u00A0%1$d</string>
+    <string name="raw_preview">raw preview</string>
+    <string name="reading">Reading…</string>
+    <string name="unreadable_frame">Couldn’t read this photo</string>
+    <string name="frame_previous">Previous photo</string>
+    <string name="frame_next">Next photo</string>
+    <string name="window_desc">Measuring window, %1$d%% wide, %2$d%% high</string>
+    <string name="window_enlarge">Enlarge window</string>
+    <string name="window_shrink">Shrink window</string>
+    <string name="window_reset">Reset window</string>
+    <string name="window_from_roll">Window from the last run</string>
+    <string name="window_from_previous">Window from your previous roll</string>
+    <string name="window_adjusted">Window adjusted</string>
+    <string name="dot_between">\u00A0·\u0020</string>
+    <string name="prep_stopped">Measuring stopped. Your window is kept.</string>
+    <string name="prep_failed">Measuring failed. Your choices are kept.</string>
+    <string name="prep_failed_hint">Adjust the window or try again.</string>
+    <string name="prep_unwritten">The roll couldn’t be saved. Your choices are kept.</string>
+    <string name="prep_unwritten_hint">Try again.</string>
+    <string name="prep_reading">Reading the roll…</string>
+    <string name="exporting_photo">Export · %1$d of %2$d</string>
+    <string name="share_log">Share the log</string>
 </resources>

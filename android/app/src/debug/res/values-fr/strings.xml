@@ -7,13 +7,18 @@
     <string name="specimen_slider">Curseur</string>
     <string name="specimen_value_row">Ligne de valeur</string>
     <string name="specimen_hollow">Creux</string>
+    <string name="specimen_readout">Lecture</string>
     <string name="specimen_veil">Voile</string>
     <string name="specimen_dialog">Dialogue</string>
     <string name="specimen_group">Groupe</string>
     <string name="specimen_text_field">Champ de texte</string>
     <string name="specimen_progress">Progression et état</string>
     <string name="specimen_blocks">Blocs</string>
+    <string name="specimen_dial_rows">Rangs du carrousel</string>
+    <string name="specimen_lessons">Leçons</string>
+    <string name="specimen_counter">Compteur</string>
     <string name="specimen_marks">Marques et signaux</string>
+    <string name="specimen_bar">Barre</string>
 
     <string name="specimen_capped">Relief\u202F: agit</string>
     <string name="specimen_hollowed">Creux\u202F: contient</string>
@@ -44,7 +49,6 @@
     <string name="specimen_unknown">indéterminée</string>
     <string name="specimen_folded">replié</string>
     <string name="specimen_open">ouvert</string>
-    <string name="specimen_pending">Section et séparateur, à retirer en w1-04</string>
     <string name="specimen_lit">allumé</string>
     <string name="specimen_dark">éteint</string>
 
@@ -54,12 +58,12 @@
     <string name="specimen_awaited">attendue</string>
     <string name="specimen_destructive">destructrice</string>
     <string name="specimen_glyph">glyphe</string>
+    <string name="specimen_toggle">bascule</string>
 
     <string name="specimen_stock_value">Portra 400</string>
     <string name="specimen_zero">0,00</string>
     <string name="specimen_plus">+0,35</string>
     <string name="specimen_minus">−0,48</string>
-    <string name="specimen_exposure">+0,35 EV</string>
     <string name="specimen_roll">Nom du rouleau</string>
     <string name="specimen_typed">2024-11 Portra 400</string>
     <string name="specimen_ready">Moteur prêt</string>
@@ -85,6 +89,58 @@
     <string name="specimen_menu">Menu</string>
     <string name="specimen_departed">modifié depuis</string>
 
-    <!-- stand-in for w1-09, whose specimen names this shelf. -->
-    <string name="specimen_notice">Notice</string>
+
+    <string name="specimen_rhythm">Rythme</string>
+    <string name="specimen_nest">Coins imbriqués</string>
+    <string name="specimen_well">puits</string>
+    <string name="specimen_row">rangée</string>
+    <string name="specimen_tile">vignette</string>
+    <string name="specimen_sheets">Feuilles</string>
+
+    <string name="specimen_type">Caractères</string>
+    <string name="specimen_role">%1$s · %2$d/%3$d</string>
+    <string name="specimen_micro">Micro</string>
+    <string name="specimen_print">Marquage</string>
+    <string name="specimen_caption">Légende</string>
+    <string name="specimen_body">Texte</string>
+    <string name="specimen_key">Touche</string>
+    <string name="specimen_heading">Intertitre</string>
+    <string name="specimen_z_title">Z-Titre</string>
+    <string name="specimen_z_screen">Z-Écran</string>
+    <string name="specimen_z_figure">Z-Chiffre</string>
+    <string name="specimen_mark">Marque</string>
+    <string name="specimen_type_sample">2024-10 HP5 Plus</string>
+    <string name="specimen_figure_sample">09</string>
+    <string name="specimen_mark_sample">ONI</string>
+    <string name="specimen_widest">−5,00</string>
+    <string name="specimen_cold">Froid</string>
+    <string name="specimen_figure_plus">+0,06</string>
+
+    <string name="specimen_motion">Mouvement</string>
+    <string name="specimen_springs">ressorts sur 800\u202Fms, un trait où chacun se pose</string>
+    <string name="specimen_runs">opacité et boucles sur 1\u202F600\u202Fms, sous leur courbe</string>
+    <string name="specimen_spring">%1$s / %2$s</string>
+    <string name="specimen_run">%1$s · %2$s\u202Fms</string>
+    <string name="specimen_ms">%1$s\u202Fms</string>
+    <string name="specimen_notice">Notice et carte d’incident</string>
+    <string name="specimen_reason">The surface texture was lost (wgpu validation error)</string>
+    <string name="specimen_quiet">discret</string>
+    <string name="specimen_film">Pellicule</string>
+    <string name="specimen_film_note">mesurée, hors du vote, flat-field, en attente</string>
+    <string name="specimen_hold_key">Touche à maintenir</string>
+    <string name="specimen_long_roll">Rouleau 2024-11 Portra 400 Lisbonne et la côte de l’Alentejo en novembre</string>
+    <string name="specimen_prints">Tirage</string>
+    <string name="specimen_printed">en relief par la lumière seule</string>
+    <string name="specimen_single">Seul</string>
+    <string name="specimen_contact">Planche contact</string>
+    <string name="specimen_bare">Film nu</string>
+    <string name="specimen_dock">Dock</string>
+    <string name="specimen_working">en cours</string>
+    <string name="specimen_slips">Écarts et états</string>
+    <string name="specimen_folder">Factures</string>
+    <string name="specimen_access">Accès</string>
+    <string name="specimen_sheet_shelf">Feuille</string>
+    <string name="specimen_step_header">En-tête d’étape</string>
+    <string name="specimen_inline_notice">Avis en ligne</string>
+    <string name="specimen_panes">Deux panneaux</string>
 </resources>

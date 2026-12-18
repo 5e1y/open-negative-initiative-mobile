@@ -46,6 +46,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,8 +55,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -72,6 +76,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -85,6 +90,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -92,21 +100,35 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.times
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
+import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
+import fr.courtillon.onimobile.ds.FilmScroll
+import fr.courtillon.onimobile.ds.FilmStrip
+import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
@@ -118,25 +140,41 @@ import fr.courtillon.onimobile.ds.RollingDigits
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.WindowPaths
+import fr.courtillon.onimobile.ds.animateHandover
+import fr.courtillon.onimobile.ds.animatePop
+import fr.courtillon.onimobile.ds.beam
+import fr.courtillon.onimobile.ds.clearsCutout
+import fr.courtillon.onimobile.ds.decidedWindow
 import fr.courtillon.onimobile.ds.digitsOf
+import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fadeEnds
 import fr.courtillon.onimobile.ds.filmRect
 import fr.courtillon.onimobile.ds.footKeys
+import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.holeX
+import fr.courtillon.onimobile.ds.ink
 import fr.courtillon.onimobile.ds.measuringWindow
+import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.rememberFilmScroll
 import fr.courtillon.onimobile.ds.safeVertical
+import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.textStyle
+import fr.courtillon.onimobile.roll.Estimate
 import fr.courtillon.onimobile.roll.Finale
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Said
 import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.roll.headFacts
+import fr.courtillon.onimobile.roll.readyText
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -191,26 +229,43 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
     // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first. Once ready, both
     // open the roll, never the window.
     var stopping by remember { mutableStateOf(asked) }
+    // The notification's Stop asks here too.
+    LaunchedEffect(m.askingStop) {
+        if (m.askingStop) {
+            stopping = true
+            m.askingStop = false
+        }
+    }
+    val run by m.run.collectAsState()
+    val readyBy by m.readyBy.collectAsState()
+    val hint = leaveHint(m, run?.begunAt)
+    val context = LocalContext.current
+    val wall = LocalWall.current
+    val time = remember(readyBy, context) { readyText(context, readyBy, wall()) }
     // A run that ends while the question is up, ready or refused, takes it away.
     LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
     BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else stopping = true }
-    val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
+    val type = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
+    val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name
+    val rollName = m.roll?.name?.takeIf { it.isNotBlank() } ?: m.folder?.substringAfterLast('/').orEmpty()
     val turned = { if (finale == null) 0f else Timeline.eyebrow(t()) }
     val developed = { if (finale == null) 0f else Timeline.hero(t(), plain) }
     val head = @Composable { wide: Boolean ->
         Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
             Box {
                 Label(
-                    stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)),
+                    stringResource(R.string.prep_head, headFacts(type, stock, rollName), pluralStringResource(R.plurals.photos, total, total)),
                     Modifier.graphicsLayer { alpha = 1f - turned() },
-                    role = TextRole.VALUE,
+                    role = TextRole.CAPTION,
                     tone = Tone.SECONDARY,
                 )
-                if (finale != null) Label(ready(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.VALUE, tone = Tone.SECONDARY)
+                if (finale != null) Label(ready(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.CAPTION, tone = Tone.SECONDARY)
             }
             // On its side a long name keeps to its lines, so the count under it never leaves the screen.
             if (wide) BasicText(m.roll?.name ?: "", style = textStyle(TextRole.HEADING), maxLines = OnItsSide.nameLines, overflow = TextOverflow.Ellipsis)
             else Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
+            // Its notices just under it.
+            Box(Modifier.fillMaxWidth().noticeRoom())
         }
     }
     // Until the first frame lands, the frame the window was laid on stands in; once ready, the editor's first photo.
@@ -233,8 +288,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
         // The big frame's name, the editor's first photo once it develops there.
         val name = { i: Int? -> i?.let { m.roll?.photos?.getOrNull(it) }?.substringAfterLast('/') ?: "" }
         Box(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
-            Label(name(latest?.photo), Modifier.graphicsLayer { alpha = 1f - developed() }, role = TextRole.VALUE, tone = Tone.SECONDARY)
-            if (finale != null) Label(name(finale.first), Modifier.graphicsLayer { alpha = developed() }, role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Label(name(latest?.photo), Modifier.graphicsLayer { alpha = 1f - developed() }, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            if (finale != null) Label(name(finale.first), Modifier.graphicsLayer { alpha = developed() }, role = TextRole.CAPTION, tone = Tone.SECONDARY)
         }
         // The total and the time left stand on the big count's baseline; once ready, a check and the time it took.
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
@@ -249,15 +304,23 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
             // What is left takes the rest of the line, a gap from the total, so a long reading never meets it.
             Box(Modifier.weight(1f).padding(start = DS.Space.s).alignBy(LastBaseline), contentAlignment = Alignment.BottomEnd) {
                 Column(Modifier.graphicsLayer { alpha = 1f - turned() }, horizontalAlignment = Alignment.End) {
-                    Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
-                    TimeLeft(m, done, total)
+                    Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.HEADING)
+                    Time(time)
                 }
-                if (finale != null) Label(took(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.VALUE)
+                if (finale != null) Label(took(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.CAPTION)
             }
         }
         Progress(if (finale != null) 1f else if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s))
         // On its side the film stays in its column, and Stop hugs its word at the column's start, off the swipe zone.
         if (wide) ContainedStrip(m, photos, latest, finish) else Strip(m, photos, latest, finish)
+        // The leave hint's room is kept whether it shows or not, so nothing moves as it comes and goes.
+        Label(
+            stringResource(R.string.prep_leave),
+            Modifier.padding(start = DS.Touch.edge, end = DS.Touch.edge, top = DS.Space.s).graphicsLayer { alpha = hint.value },
+            role = TextRole.CAPTION,
+            tone = Tone.SECONDARY,
+            wrap = true,
+        )
         Box(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = DS.Touch.edge, end = DS.Touch.edge).footKeys()) {
             val width = if (wide) Modifier.widthIn(min = OnItsSide.stopMin) else Modifier.fillMaxWidth()
             val held = finale?.held == true
@@ -295,21 +358,9 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
         }
     }
     if (stopping && finale == null) {
-        if (m.measured.isEmpty()) StopDialog(m) { stopping = false } else CommitDialog(m, total) { stopping = false }
+        if (m.measured.isEmpty()) StopQuestion(m, done, total, time, readyBy) { stopping = false } else CommitDialog(m, total) { stopping = false }
     }
 }
-/** Before a frame is measured: going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare. */
-@Composable
-private fun StopDialog(m: RollModel, close: () -> Unit) {
-    Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), close) {
-        Button(stringResource(R.string.stop), kind = ButtonKind.KEYCAP) {
-            close()
-            m.stop()
-        }
-        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { close() }
-    }
-}
-
 /**
  * Once frames are measured, a stop can keep them: the roll written from those read, the rest taking their reference,
  * once enough of them voted; going on stays the blue, a discard back to the window the plainest key.
@@ -319,20 +370,12 @@ private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
     val read = m.measured.size
     val voted = m.measured.count { it.voted }
     val enough = voted >= DS.PrepareStyle.commitAtLeast
-    val note = if (enough) R.plurals.stop_commit_note else R.plurals.stop_measured_note
-    Dialog(stringResource(R.string.stop_now), pluralStringResource(note, read, read, total), close, stacked = true) {
-        Button(stringResource(R.string.keep_going), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { close() }
-        Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Button(pluralStringResource(R.plurals.stop_commit, read, read), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP, enabled = enough) {
-                close()
-                m.commit()
-            }
-            if (!enough) Label(stringResource(R.string.stop_too_few), Modifier.fillMaxWidth(), role = TextRole.VALUE, tone = Tone.SECONDARY, centred = true)
-        }
-        Button(stringResource(R.string.stop_discard), Modifier.fillMaxWidth(), kind = ButtonKind.PLAIN) {
-            close()
-            m.stop()
-        }
+    val note = pluralStringResource(if (enough) R.plurals.stop_commit_note else R.plurals.stop_measured_note, read, read, total)
+    val words = if (enough) note else note + " " + stringResource(R.string.stop_too_few)
+    Dialog(stringResource(R.string.stop_now), words, close) {
+        Key(stringResource(R.string.keep_going), ButtonKind.ACCENT, close)
+        if (enough) Key(pluralStringResource(R.plurals.stop_commit, read, read)) { m.commit() }
+        Key(stringResource(R.string.stop_discard)) { m.stop() }
     }
 }
 
@@ -391,25 +434,6 @@ private fun Total(total: Int, ready: Boolean, out: () -> Float, check: () -> Flo
             disc?.place(0, base - disc.height)
         }
     }
-}
-
-/** What the Prepare has left to do, its clock ticking here alone so the screen around it is not composed again. */
-@Composable
-private fun TimeLeft(m: RollModel, done: Int, total: Int) {
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(500)
-            now = SystemClock.elapsedRealtime()
-        }
-    }
-    val spent = (now - m.prepareBegan) / 1000f
-    val said = when {
-        done == 0 -> stringResource(R.string.prep_reading)
-        done >= total -> stringResource(R.string.prep_writing)
-        else -> left(max(1, (spent / done * (total - done)).roundToInt()))
-    }
-    Label(said, role = TextRole.VALUE, tone = Tone.SECONDARY)
 }
 
 /** The count in the title face, turning over a figure at a time; read aloud as "9 of 24", no more often than `countSayMs`. */
@@ -713,7 +737,69 @@ private fun Frame(shown: Shown?, modifier: Modifier = Modifier, positive: ImageB
     }
 }
 
-/** The time a Prepare has left, in seconds under two minutes, in minutes past them. */
+/** The wall clock a finish is said against: the phone's, a fixed one in the shots so their times never drift. */
+val LocalWall = staticCompositionLocalOf<() -> Long> { System::currentTimeMillis }
+
+/**
+ * Whether to go on or stop, the safe choice the card's one blue: Continue full width over a neutral Stop, the note
+ * saying from the run what a stop loses and when it would have been ready.
+ */
 @Composable
-private fun left(seconds: Int): String =
-    if (seconds < 120) stringResource(R.string.prep_left, seconds) else stringResource(R.string.prep_left_minutes, (seconds + 30) / 60)
+private fun StopQuestion(m: RollModel, done: Int, total: Int, time: Said?, readyBy: Estimate, kept: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val note = when {
+        done == 0 -> stringResource(R.string.prep_stop_none)
+        done >= total -> stringResource(R.string.prep_stop_saving)
+        readyBy is Estimate.Ready && time != null ->
+            pluralStringResource(R.plurals.prep_stop_note, done, done, total, time.text.replaceFirstChar { it.lowercase(locale) })
+        else -> pluralStringResource(R.plurals.prep_stop_counted, done, done, total)
+    }
+    // Going on is the safe choice, so it is the card's blue; a stop discards the Prepare.
+    Dialog(stringResource(R.string.stop_title), note, kept) {
+        Key(stringResource(R.string.keep_going), ButtonKind.ACCENT, kept)
+        Key(stringResource(R.string.stop)) {
+            kept()
+            m.stop()
+        }
+    }
+}
+
+/**
+ * The leave hint's opacity: once a Prepare, `leaveAfterMs` after it began and only when the finish lies more than
+ * `leaveOverMs` away, faded in, held `leaveHoldMs`, faded out, never again for that run.
+ */
+@Composable
+private fun leaveHint(m: RollModel, begunAt: Long?): State<Float> {
+    val s = DS.FilmStyle
+    var hinted by rememberSaveable(begunAt) { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(begunAt) {
+        val at = begunAt ?: return@LaunchedEffect
+        if (hinted) return@LaunchedEffect
+        delay(max(0L, at + s.leaveAfterMs - SystemClock.elapsedRealtime()))
+        val e = m.readyBy.first { it !is Estimate.Estimating }
+        if (e !is Estimate.Ready || e.at - SystemClock.elapsedRealtime() <= s.leaveOverMs) return@LaunchedEffect
+        hinted = true
+        shown = true
+        delay(s.leaveHoldMs)
+        shown = false
+    }
+    return fade(shown)
+}
+
+/** The finish: its words in the secondary ink, its time in the primary; a new one handed over as the old rises out. */
+@Composable
+private fun Time(said: Said?) {
+    Handover(said, align = Alignment.BottomEnd, rise = { _, _ -> DS.FilmStyle.countRise }) { shown ->
+        BasicText(shown?.let(::lit) ?: AnnotatedString(""), style = textStyle(TextRole.CAPTION, Tone.SECONDARY), maxLines = 1)
+    }
+}
+
+/** `said` with its value in the primary ink. */
+private fun lit(said: Said): AnnotatedString = buildAnnotatedString {
+    val v = said.value
+    if (v.isEmpty()) return@buildAnnotatedString append(said.text)
+    append(said.text.substring(0, v.first))
+    withStyle(SpanStyle(color = ink(Tone.PRIMARY))) { append(said.text.substring(v.first, v.last + 1)) }
+    append(said.text.substring(v.last + 1))
+}

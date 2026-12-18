@@ -27,20 +27,24 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import kotlin.math.abs
 import kotlin.math.min
+import androidx.compose.foundation.layout.Box
 
-/** `marks::tag`: a word pinned on the print, a capsule of the raised grey seen through, lit along its top. */
+/**
+ * `marks::tag`: a word pinned on the print, a capsule of the raised grey seen through, lit along its top: words written
+ * in capitals by their source and spaced as capitals, or a `figure` such as a zoom's share.
+ */
 @Composable
-fun Tag(text: String, modifier: Modifier = Modifier) {
-    BasicText(
-        text,
+fun Tag(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
+    Box(
         modifier
             .heightIn(min = DS.TagStyle.height)
             .tag()
-            .wrapContentHeight(Alignment.CenterVertically)
             .padding(horizontal = DS.TagStyle.padding),
-        style = TagSeat.text,
-        maxLines = 1,
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        if (figure) Figure(text, text, role = FigureRole.MICRO, tone = Tone.SELECTED)
+        else Label(text, role = TextRole.MICRO, tone = Tone.SELECTED, caps = true)
+    }
 }
 
 /** A photo's tile in the strip: its corners rounded on the tile's dark, as the studio's column lays its photos. */
@@ -120,3 +124,4 @@ fun Modifier.workMark(work: Work, scale: () -> Float = { 1f }): Modifier = drawW
         }
     }
 }
+

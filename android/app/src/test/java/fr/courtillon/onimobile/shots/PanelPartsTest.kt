@@ -14,7 +14,6 @@ import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.ChoiceRow
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Divider
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tabs
@@ -98,13 +97,9 @@ class PanelPartsGuardTest {
 @Composable
 private fun Parts() {
     Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap)) {
-        Divider()
         BlockHead("COULEUR", open = false, teaser = "Froid −0,48 · +0,06 · Neutre\u00A0+", folded = {})
-        Divider()
         BlockHead("LUMIÈRE", open = false, teaser = "au repos", faint = true, folded = {})
-        Divider()
         BlockHead("BALANCE DES BLANCS", open = false, teaser = "Prise de vue · Froid −0,48 · Magenta +0,06 · +12\u202F%", folded = {})
-        Divider()
         BlockHead("CONVERSION", open = true, teaser = "Désactivé", folded = {})
         Label("Profil de sortie", tone = Tone.SECONDARY)
         ChoiceRow(listOf("Standard", "Doux", "Contrasté"), 0) {}

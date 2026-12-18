@@ -35,8 +35,10 @@ class PrepareReturnTest {
     fun leftAtTheFlatFieldItComesBackOnTheControlsBlockOpen() = alone {
         m.blocks = idleBlocks(french = true)
         m.folded = setOf("Flat-field")
-        m.startPrepare(PrepareStep.FLAT_FIELD, back = "flat.tint")
+        m.startPrepare(at = PrepareStep.FLAT_FIELD, back = "flat.tint")
         assertEquals(PrepareStep.FLAT_FIELD, m.prepareAt)
+        // The film step as toFilm lays it for a roll already open: its coroutine is held in the shots.
+        m.prep.again = true
         m.step = Step.FILM
         m.leaveFilm()
         assertEquals(Step.EDITOR, m.step)
@@ -50,6 +52,8 @@ class PrepareReturnTest {
     fun openedForNoControlItComesBackWithThePanelClosed() = alone {
         m.panelOpen = true
         m.startPrepare()
+        // The film step as toFilm lays it for a roll already open: its coroutine is held in the shots.
+        m.prep.again = true
         m.step = Step.FILM
         m.leaveFilm()
         assertEquals(Step.EDITOR, m.step)

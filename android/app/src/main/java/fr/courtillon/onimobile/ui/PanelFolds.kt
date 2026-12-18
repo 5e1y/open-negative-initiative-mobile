@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.FoldStyle
-import fr.courtillon.onimobile.ds.PanelMotion
+import fr.courtillon.onimobile.ds.Motion
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 
@@ -69,9 +69,9 @@ internal fun ColumnScope.Fold(open: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         open,
         enter = if (still) EnterTransition.None
-        else expandVertically(PanelMotion.settle(), expandFrom = Alignment.Top) + fadeIn(tween(DS.Motion.fadeInMs, delayMillis = FoldStyle.fadeLagMs)),
+        else expandVertically(Motion.settle(), expandFrom = Alignment.Top) + fadeIn(tween(DS.Motion.fadeInMs, delayMillis = FoldStyle.fadeLagMs)),
         exit = if (still) ExitTransition.None
-        else shrinkVertically(PanelMotion.settle(), shrinkTowards = Alignment.Top) + fadeOut(tween(DS.Motion.fadeOutMs)),
+        else shrinkVertically(Motion.settle(), shrinkTowards = Alignment.Top) + fadeOut(tween(DS.Motion.fadeOutMs)),
     ) { content() }
 }
 
@@ -79,7 +79,7 @@ internal fun ColumnScope.Fold(open: Boolean, content: @Composable () -> Unit) {
 @Composable
 internal fun LazyItemScope.gliding(): Modifier =
     if (reducedMotion()) Modifier
-    else Modifier.animateItem(fadeInSpec = tween(DS.Motion.fadeInMs), placementSpec = PanelMotion.reveal(), fadeOutSpec = tween(DS.Motion.fadeOutMs))
+    else Modifier.animateItem(fadeInSpec = tween(DS.Motion.fadeInMs), placementSpec = Motion.reveal(), fadeOutSpec = tween(DS.Motion.fadeOutMs))
 
 /** The key of the list's last row, the room under its last block. */
 internal const val PANEL_FOOT = "panel foot"

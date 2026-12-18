@@ -8,7 +8,7 @@
     <!-- Prepare and an export run for minutes: as a service in the foreground they outlive the screen's sleep. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- An export runs on with the screen asleep, so the processor is held awake; its progress and its end are notified. -->
+    <!-- An export runs on with the screen asleep, so the processor is held awake; an export's and a Prepare's progress and end are notified. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="false" />

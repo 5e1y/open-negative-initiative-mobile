@@ -1,5 +1,8 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.Color
@@ -48,5 +51,7 @@ object KeyMotion {
     val INK = Fade(BarKeyStyle.inkMs, LinearEasing)
 }
 
-// stand-in for w1-14
-val DS.ButtonStyle.litDrop get() = 0.5.dp
+/** A timed run for what is not a place: an opacity, a colour. */
+class Fade(val ms: Int, val easing: Easing) {
+    fun <T> spec(): FiniteAnimationSpec<T> = tween(ms, easing = easing)
+}

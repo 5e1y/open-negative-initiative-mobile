@@ -84,16 +84,17 @@ import kotlin.math.roundToInt
  * words and the timings folded under Details, then the one next step; Close at the head, the choices one key away.
  */
 @Composable
-internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean, again: () -> Unit, closed: () -> Unit) {
+internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean, again: () -> Unit, closed: () -> Unit, sheeted: Boolean = false) {
     val st = DS.ExportStyle
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset)) {
+    // In the export sheet its head holds Close, its gutters the sides, its pinned foot the keys.
+    BoxWithConstraints(Modifier.fillMaxWidth().then(if (sheeted) Modifier else Modifier.padding(DS.SectionStyle.inset))) {
         val small = side || maxWidth < st.figureFits
         var open by remember(e) { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Label(head(m, e), Modifier.weight(1f).padding(top = DS.Space.xs), role = TextRole.HEADING, wrap = true)
                 // On its side the island's title row holds Close already.
-                if (!side) Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
+                if (!side && !sheeted) Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
             }
             if (e.asked.size > 1 && e.written.isNotEmpty()) Figure(e, landed, small, Modifier.padding(top = DS.Space.s))
             Line(e, Modifier.padding(top = DS.Space.xs))
@@ -108,7 +109,7 @@ internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean
             Details(e, open, m.readOnly != null)
             // Its words on the column's edge, past the key's own padding.
             TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs, bottom = st.gap).offset(x = -DS.Space.s)) { again() }
-            Foot(m, e)
+            if (!sheeted) Foot(m, e)
         }
     }
 }
@@ -179,7 +180,7 @@ private fun Line(e: Ending, modifier: Modifier) {
         e.asked.size == 1 -> listOfNotNull(stringResource(if (e.jpeg) R.string.jpeg else R.string.tiff), size).joinToString(SEPARATOR)
         else -> listOfNotNull(pluralStringResource(R.plurals.developed, n), duration(e.total), size, skipped).joinToString(SEPARATOR)
     }
-    Label(text, modifier, role = TextRole.NOTE, tone = Tone.SECONDARY, wrap = true)
+    Label(text, modifier, role = TextRole.BODY, tone = Tone.SECONDARY, wrap = true)
 }
 
 /** The dot the voice sets between two facts of a line. */
@@ -227,7 +228,7 @@ internal fun documentId(folder: String): String? {
 }
 
 /** `folder` opened in the system's Files app; false where none takes it. */
-private fun openFolder(context: Context, folder: String): Boolean {
+internal fun openFolder(context: Context, folder: String): Boolean {
     val id = documentId(folder) ?: return false
     val uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", id)
     val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -250,14 +251,14 @@ private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
     Row(
         modifier
             .heightIn(min = DS.Touch.target)
-            .clip(RoundedCornerShape(DS.Radius.badge))
+            .clip(RoundedCornerShape(DS.Corner.tile))
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = toggled)
             .semantics { stateDescription = state }
             .padding(horizontal = DS.Space.s),
         horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Label(stringResource(R.string.details), role = TextRole.VALUE, tone = Tone.SECONDARY)
+        Label(stringResource(R.string.details), role = TextRole.CAPTION, tone = Tone.SECONDARY)
         // The set's chevron points right: turned down, then up as the details open.
         Icon(Icons.chevronRight, Modifier.size(st.chevron).rotate(90f + turn))
     }
@@ -275,6 +276,7 @@ internal fun Details(e: Ending, open: Boolean, readOnly: Boolean) {
         if (!open) return@Column
         val failed = e.how == How.FAILED
         val reason = e.reason
+        val exportStep = stringResource(R.string.export)
         if (failed && reason != null) {
             val most = with(LocalDensity.current) { DS.Type.captionLine.toDp() } * st.detailsLines
             Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) {
@@ -284,7 +286,7 @@ internal fun Details(e: Ending, open: Boolean, readOnly: Boolean) {
         val s = e.seconds.map { decimal(it, 1) }
         if (s.size == 4) Label(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
         if (failed && !readOnly) {
-            TextKey(stringResource(R.string.share_log), Modifier.offset(x = -DS.Space.s), icon = Icons.share) { shareLog(context) }
+            TextKey(stringResource(R.string.share_log), Modifier.offset(x = -DS.Space.s), icon = Icons.share) { shareLog(context, exportStep, logText(exportStep, "", "", e.reason.orEmpty(), versionOf(context))) }
             BasicText(stringResource(R.string.log_privacy), style = textStyle(TextRole.CAPTION, Tone.TERTIARY).copy(fontSize = st.privacy))
         }
     }
@@ -329,6 +331,10 @@ private fun Foot(m: RollModel, e: Ending) {
         }
     }
 }
+
+/** The ending's next steps, for a sheet that pins them under its body. */
+@Composable
+internal fun EndingKeys(m: RollModel, e: Ending) = Foot(m, e)
 
 /** The files the ending wrote, in the order asked, looked for at the tap off the main thread, then viewed or shared. */
 private fun lend(scope: CoroutineScope, context: Context, m: RollModel, e: Ending, gone: String, unlent: String, all: Boolean) = scope.launch {

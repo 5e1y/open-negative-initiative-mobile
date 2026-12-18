@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -15,7 +16,7 @@ object ZoomStyle {
     val flingFrom = 400.dp
     val flingRest = 16.dp
     const val friction = 1.5f
-    // stand-in for w1-06: REVEAL, the view's own spring, critically damped
+    /** REVEAL, the view's own spring, critically damped. */
     const val revealDamping = Tokens.Motion.revealDamping
     val revealStiffness = stiffness(Tokens.Motion.revealResponse)
     /** Where a view's spring is at rest: this share of its scale, this much of a pixel. */
@@ -34,16 +35,10 @@ object TagSeat {
     val crowd = 180.dp
     /** A tag grows from this share of its size, out of its corner. */
     const val enterFrom = 0.92f
-    // stand-in for w1-06: POP
+    /** POP. */
     const val popDamping = Tokens.Motion.liftDamping
     val popStiffness = ZoomStyle.stiffness(Tokens.Motion.liftResponse)
-    // stand-in for w1-05: the Micro role in capitals, its figures of one width
+    /** The Micro role, its figures of one width; its words in capitals where it is laid. */
     val text: TextStyle
-        get() = textStyle(TextRole.CAPTION, Tone.SELECTED).copy(
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            letterSpacing = 0.06.em,
-            fontFeatureSettings = "tnum",
-        )
+        @Composable get() = textStyle(TextRole.MICRO, Tone.SELECTED).copy(fontFeatureSettings = DS.Type.figures)
 }

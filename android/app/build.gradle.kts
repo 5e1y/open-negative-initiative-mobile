@@ -15,9 +15,11 @@ android {
         minSdk = 30
         targetSdk = 35
         // Rises with every CI run, so a newer APK installs over the last one.
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "21").toInt()
-        versionName = "0.6.2"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "22").toInt()
+        versionName = "0.7.0"
         ndk { abiFilters += "arm64-v8a" }
+        // The instrumented checks, on the owner's phone alone: what only the real surface shows.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // The engine's library is read in place, never extracted twice.
@@ -59,6 +61,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     lintChecks(project(":lint-rules"))
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     // The model's coroutines held on a dispatcher never run in the screenshots, so no call reaches the engine.
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
@@ -66,4 +72,9 @@ dependencies {
 // The screenshots' accent guard reads their pixels through java.awt, which android.jar lacks: unit tests see the JDK.
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     if (name.endsWith("UnitTestKotlin")) compilerOptions.noJdk.set(false)
+}
+
+// The specimen, both waves' shelves, is one frame thousands of pixels tall, held several times over as Paparazzi compresses it.
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "3g"
 }

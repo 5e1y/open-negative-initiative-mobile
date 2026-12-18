@@ -30,21 +30,21 @@ class OnItsSideTest {
     @Test
     fun homeScrolled() {
         val m = shelf(paparazzi.context, 9)
-        paparazzi.snapshot("home_landscape_scrolled") { Screen { HomeScreen(m, {}, {}, grid = rememberLazyGridState(0, 200)) } }
+        paparazzi.snapshot("home_landscape_scrolled") { Screen { HomeScreen(m, {}, { _, _ -> }, grid = rememberLazyGridState(0, 200)) } }
     }
 
     /** One roll alone: its band at its deepest, at the pane's top. */
     @Test
     fun homeOneRoll() {
         val m = shelf(paparazzi.context, 1)
-        paparazzi.snapshot("home_landscape_one_roll") { Screen { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot("home_landscape_one_roll") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
     }
 
     /** No roll yet: what a roll is, in the middle of the pane's height. */
     @Test
     fun homeEmpty() {
         val m = shelf(paparazzi.context, 0)
-        paparazzi.snapshot("home_empty_landscape") { Screen { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot("home_empty_landscape") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
     }
 
     /** Prepare at its first frame: the strip whole at the roll's start, melting only where the roll runs on. */

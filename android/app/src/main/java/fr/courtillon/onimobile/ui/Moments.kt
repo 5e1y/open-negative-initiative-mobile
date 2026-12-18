@@ -9,11 +9,13 @@ import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
  * The moments the roll's work reaches with no finger on the screen, felt whichever screen or sheet is up: a roll ready
- * and an export done signed, a folder with no photo refused, a film base read, the files an export writes ticked.
+ * and an export done signed, a film base read, the files an export writes ticked. A folder refused is felt as what
+ * started it shakes.
  */
 @Composable
 fun Moments(m: RollModel) {
@@ -21,7 +23,6 @@ fun Moments(m: RollModel) {
     // Each flow skips the value it starts on, so an activity made again never replays what was already felt.
     LaunchedEffect(m, haptics) {
         launch { snapshotFlow { m.readied }.drop(1).collect { haptics.signature() } }
-        launch { snapshotFlow { m.refused }.drop(1).collect { haptics.refuse() } }
         launch { snapshotFlow { m.basePicked }.drop(1).collect { haptics.commit() } }
         // The process's export, whichever roll is open: its end is felt once, however often its roll is opened again;
         // a stop has its word at the press, and an error is not punished (R1).

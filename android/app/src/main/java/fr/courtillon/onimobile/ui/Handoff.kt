@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.fitted
 import android.graphics.Bitmap
@@ -169,11 +170,11 @@ internal fun Handoff(m: RollModel, staged: Staged, held: Float? = null) {
     Box(Modifier.fillMaxSize().drawBehind { if (!m.pictures && m.presented == null) drawRect(ground) })
     val h = m.handoff ?: return
     // One still, one run: a turn made before the last still is handed back starts afresh.
-    key(h.since) { Held(m, h, staged, held) }
+    key(h.since) { HeldStill(m, h, staged, held) }
 }
 
 @Composable
-private fun Held(m: RollModel, h: Still, staged: Staged, held: Float?) {
+private fun HeldStill(m: RollModel, h: Still, staged: Staged, held: Float?) {
     val reduced = reducedMotion()
     // A still taken fitted glides; one zoomed, or a tile laid where the photo lies, stays and gives way in place.
     val glides = h.from?.zoomed == false && !reduced
@@ -182,12 +183,12 @@ private fun Held(m: RollModel, h: Still, staged: Staged, held: Float?) {
     var glided by remember { mutableStateOf(!glides) }
     if (held == null) {
         LaunchedEffect(Unit) {
-            if (glides) share.animateTo(1f, sheetSpring(FLOAT))
+            if (glides) share.animateTo(1f, Motion.sheet(0.001f))
             glided = true
         }
         LaunchedEffect(Unit) {
             handBack(snapshotFlow { ready(glided, m.handoff?.size, m.presented) }, h.since) { SystemClock.uptimeMillis() }
-            if (reduced) withContext(Driven) { fade.animateTo(0f, tween(DS.Motion.fadeOutMs, easing = LinearEasing)) }
+            if (reduced) withContext(Motion.Driven) { fade.animateTo(0f, tween(DS.Motion.fadeOutMs, easing = LinearEasing)) }
             else fade.animateTo(0f, tween(HandoffStyle.handoverMs, easing = LinearOutSlowInEasing))
             if (m.handoff?.since == h.since) m.handoff = null
         }

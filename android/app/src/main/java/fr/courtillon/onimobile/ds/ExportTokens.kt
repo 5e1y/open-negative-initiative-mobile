@@ -12,8 +12,8 @@ object MenuStyle {
 
 /** The line under the export's format: what the format is for and what it will weigh. */
 object WeightStyle {
-    // stand-in for w1-06: HANDOVER, the crossfade of words that take each other's place.
-    const val handoverMs = 160
+    /** HANDOVER, the crossfade of words that take each other's place. */
+    const val handoverMs = DS.Motion.handoverMs
     /** An export fits while it takes no more than this many tenths of the room left. */
     const val roomTenths = 9L
 }

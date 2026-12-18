@@ -37,7 +37,6 @@ import androidx.lifecycle.viewModelScope
 import fr.courtillon.onimobile.ds.Corners
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Flight
-import fr.courtillon.onimobile.ds.FlightMotion
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightKey
@@ -86,7 +85,7 @@ fun ProvideFlight(m: RollModel, content: @Composable () -> Unit) {
 internal fun Flight.exchange(m: RollModel): ContentTransform? {
     val leaving = m.step == Step.EDITOR && due(m.folder, m.photo?.index?.toInt())
     if (phase == Flight.Phase.IDLE && !leaving) return null
-    return fadeIn(tween(FlightMotion.dissolveMs, easing = FastOutSlowInEasing)) togetherWith
+    return fadeIn(tween(DS.Motion.dissolveMs, easing = FastOutSlowInEasing)) togetherWith
         fadeOut(tween(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing))
 }
 
@@ -105,7 +104,7 @@ internal fun Modifier.coverSource(path: String?, tiles: Int, shade: Brush?): Mod
 internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: List<ImageBitmap>, whole: Boolean, shade: Brush?) {
     val index = m.leftOn(path)
     val shown = tiles.firstOrNull()
-    val prepared = (m.meta(path)?.second ?: 0) > 0
+    val prepared = (m.meta(path)?.ready ?: 0) > 0
     if (!arm(path, prepared, index, shown, coverCorners(tiles.size), shade) || index == null || shown == null) return
     m.coverStandIn = index to shown
     if (whole) return

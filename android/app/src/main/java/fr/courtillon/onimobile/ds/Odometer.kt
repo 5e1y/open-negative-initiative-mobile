@@ -73,7 +73,7 @@ class OdometerPace(private val rate: Float = OdometerStyle.rate) {
 private fun rolled(roll: Roll, travel: Int): ContentTransform {
     if (roll == Roll.CUT) return ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
     val by = if (roll == Roll.UP) travel else -travel
-    val ms = MotionStandIn.rollMs
+    val ms = DS.Motion.rollMs
     return ContentTransform(
         slideInVertically(tween(ms, easing = FastOutSlowInEasing)) { by } + fadeIn(tween(ms, easing = FastOutSlowInEasing)),
         slideOutVertically(tween(ms, easing = FastOutSlowInEasing)) { -by } + fadeOut(tween(ms, easing = FastOutSlowInEasing)),
@@ -88,7 +88,7 @@ private fun rolled(roll: Roll, travel: Int): ContentTransform {
 @Composable
 fun Odometer(text: String, style: TextStyle, modifier: Modifier = Modifier) {
     val pace = remember { OdometerPace() }
-    val roll = if (MotionStandIn.reduced) Roll.CUT else pace.change(text, System.nanoTime() / NS_PER_MS)
+    val roll = if (reducedMotion()) Roll.CUT else pace.change(text, System.nanoTime() / NS_PER_MS)
     val travel = with(LocalDensity.current) { OdometerStyle.travel.roundToPx() }
     val figures = style.copy(fontFeatureSettings = TABULAR)
     Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {

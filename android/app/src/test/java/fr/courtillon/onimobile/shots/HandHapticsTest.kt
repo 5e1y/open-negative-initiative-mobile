@@ -35,18 +35,6 @@ class HandHapticsTest {
     @After
     fun after() = done()
 
-    /**
-     * `body` in a snapshot of its own, dropped once it ends: written in the global one, its states would post their
-     * news to the UI dispatcher of a session that renders no frame, and stall the next test's effects.
-     */
-    private fun alone(body: () -> Unit) {
-        val own = Snapshot.takeMutableSnapshot()
-        try {
-            own.enter(body)
-        } finally {
-            own.dispose()
-        }
-    }
 
     /** A slow walk down the column, a row each quarter second, from the first row into the second block and on. */
     @Test
@@ -162,14 +150,15 @@ class HandHapticsTest {
         assertEquals(listOf(Word.TICK to IdleStyle.tick), heard.heard)
     }
 
-    /** A slider's keys ride its row: no row of their own is walked. */
+    /** A slider's keys are one row of the column, just after the slider's own: the carousel walks to them. */
     @Test
-    fun aSlidersKeysAreNoRowOfTheirOwn() = alone {
+    fun aSlidersKeysAreOneRowBesideIt() = alone {
         val hand = Hand(m, recording(heard, time))
         val rows = hand.all()
-        assertEquals(m.blocks.sumOf { it.controls.size }, rows.size)
+        val keyed = m.blocks.sumOf { b -> b.controls.count { it is Control.Slider && it.keys.isNotEmpty() } }
+        assertEquals(m.blocks.sumOf { it.controls.size } + keyed, rows.size)
         assertEquals(rows.size, rows.map { it.id }.distinct().size)
-        assertTrue(rows.any { it.control is Control.Slider && it.keys.isNotEmpty() })
+        assertTrue(rows.any { it.keyed && it.keys.isNotEmpty() })
     }
 
     /** A switch is a rail of two stops: a detent on flips it, the lean told on the way, its end felt past it. */
@@ -273,6 +262,82 @@ class HandHapticsTest {
             advanceUntilIdle()
             assertEquals(1, heard.words.size)
             assertTrue(Word.LAND !in heard.words)
+        }
+    }
+
+    /** Before held: `hold` once, on the first frame its blend shows, and nothing as it is let go. */
+    @Test
+    fun beforeIsFeltOnceAndLetGoInSilence() = alone {
+        runTest(Frames()) {
+            m.pictures = false
+            val hand = Hand(m, recording(heard, time))
+            hand.scope = this
+            hand.compare(true)
+            advanceUntilIdle()
+            assertEquals(listOf(Word.HOLD), heard.words)
+            assertEquals(1f, m.blend)
+            assertTrue(hand.before)
+            hand.compare(false)
+            advanceUntilIdle()
+            assertEquals(listOf(Word.HOLD), heard.words)
+            assertEquals(0f, m.blend)
+        }
+    }
+
+    /** A slow walk swells the lens at each row; a quick one, three rows a second or more, steps nothing. */
+    @Test
+    fun onlyASlowStepSwellsTheLens() = alone {
+        val hand = Hand(m, recording(heard, time))
+        hand.list()
+        val row = DS.DialStyle.step.value * hand.density
+        val slow = (2000 / DS.DialStyle.glideRows).toLong()
+        for (i in 1..3) {
+            time.advance(slow)
+            hand.walk(-i * row)
+        }
+        assertEquals(3, hand.stepped)
+        // Twin: a row every 100 ms is ten rows a second, a glide the lens holds still for.
+        for (i in 4..6) {
+            time.advance(100)
+            hand.walk(-i * row)
+        }
+        assertEquals(3, hand.stepped)
+    }
+
+    /** The lens catches exactly when the grammar says LAND; a flick's glide crosses rows without one slow step. */
+    @Test
+    fun theLensCatchesExactlyWhenTheLandingIsFelt() = alone {
+        runTest(Frames()) {
+            val hand = Hand(m, recording(heard, time))
+            hand.scope = this
+            hand.list()
+            val row = DS.DialStyle.step.value * hand.density
+            for (i in 1..DS.HapticStyle.landRows) {
+                time.advance(250)
+                hand.walk(-i * row)
+            }
+            time.advance(250)
+            hand.chosen(0f)
+            advanceTimeBy(DS.DialStyle.lingerMs / 2)
+            assertEquals(1, heard.words.count { it == Word.LAND })
+            assertEquals(1, hand.landed)
+            advanceUntilIdle()
+            // Twin: a nudge of one row lands nowhere, and the lens is still.
+            hand.list()
+            time.advance(250)
+            hand.walk(-row)
+            time.advance(250)
+            hand.chosen(0f)
+            advanceUntilIdle()
+            assertEquals(1, heard.words.count { it == Word.LAND })
+            assertEquals(1, hand.landed)
+            // A flick: its glide passes rows, none of them a step.
+            val steps = hand.stepped
+            hand.list()
+            time.advance(250)
+            hand.chosen(row * 12f)
+            advanceUntilIdle()
+            assertEquals(steps, hand.stepped)
         }
     }
 }

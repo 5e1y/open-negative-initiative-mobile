@@ -1,0 +1,247 @@
+package fr.courtillon.onimobile.roll
+
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import uniffi.oni_mobile_ffi.Brand
+import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.Roll
+import uniffi.oni_mobile_ffi.Window
+import fr.courtillon.onimobile.ds.WindowGeometry
+
+/**
+ * Where the flat-field on the step came from: found by its name, kept from the roll's last visit, or the person's pick;
+ * none with NAME is none found.
+ */
+enum class FlatSource { NAME, KEPT, USER }
+
+/** Prepare's first step as chosen, whole; `fromMemory` says the stock is the one this film type was last prepared on. */
+data class Choice(val film: Film, val stock: String?, val flat: Int?, val source: FlatSource, val fromMemory: Boolean)
+
+/** A roll's record as read back, each field null where it is missing or malformed; `flat` -1 is none chosen. */
+data class Record(val film: Film?, val stock: String?, val flat: Int?, val window: Window?, val step: Step?)
+
+/** What the phone remembers across rolls: the film type last prepared and each type's stock. */
+data class Memory(val film: Film?, val stocks: Map<Film, String>)
+
+private fun Brand.has(key: String?) = key != null && stocks.any { it.key == key }
+private fun List<Brand>.has(key: String?) = any { it.has(key) }
+
+/**
+ * Prepare's choices for the roll at `path`, as a state machine of pure reducers, each written to `prefs` at the moment
+ * it changes: the record `prep:<path>` (`film;stock;flat;x,y,w,h;step`) is also the draft a Back leaves.
+ */
+class Prepare(
+    private val prefs: SharedPreferences,
+    val path: String,
+    private val scope: CoroutineScope,
+    /** Each film type's stock last set while the app runs, so a switch back finds it. */
+    private val session: MutableMap<Film, String> = mutableMapOf(),
+) {
+    var choice by mutableStateOf(Choice(Film.COLOUR, null, null, FlatSource.NAME, false))
+        private set
+    var window by mutableStateOf(WindowGeometry.default)
+        private set
+    /** Whether this roll's window was laid on its step, by the hand or kept from its last visit, and so is in hand. */
+    var windowLaid = false
+        private set
+    private var laidAtStart = false
+    var step by mutableStateOf(Step.FILM)
+        private set
+    /** Whether the record left the window's step open: it opens again once the film's step is laid. */
+    var resume = false
+        private set
+    /** A roll prepared before, whose Back returns to its photo with the choices it came with. */
+    var again = false
+        internal set
+    private var brands = listOf<Brand>()
+    private var snapshot: Pair<Choice, Window>? = null
+    private var debounce: Job? = null
+
+    /** The choices laid by hand, never written: a picture of a state, not a step taken. */
+    fun lay(c: Choice = choice, w: Window = window) {
+        choice = c
+        window = w
+    }
+
+    /** The window the step opens on, from the windows remembered: laid, but not yet the hand's. */
+    fun opened(w: Window) {
+        window = w
+    }
+
+    /** The film the step opens on, before its stocks are asked of the engine. */
+    fun film(roll: Roll): Film = startFilm(roll, record(), memory())
+
+    /** The step opened on `roll`, `brands` its film's stocks and `default` the engine's; `again` from the roll's photo. */
+    fun start(roll: Roll, brands: List<Brand>, default: String?, again: Boolean, exists: (Int) -> Boolean): Choice {
+        val saved = record()
+        this.brands = brands
+        this.again = again
+        choice = start(roll, saved, memory(), brands, default, exists)
+        window = saved?.window ?: WindowGeometry.default
+        windowLaid = saved?.window != null
+        laidAtStart = windowLaid
+        step = Step.FILM
+        resume = !again && saved?.step == Step.WINDOW
+        snapshot = choice to window
+        choice.stock?.let { session[choice.film] = it }
+        return choice
+    }
+
+    /** Only the flat-field of a roll opened on its photo: the strip and the export leave it out. */
+    fun open(roll: Roll, exists: (Int) -> Boolean) {
+        val (flat, source) = flatOf(roll, record(), exists)
+        choice = choice.copy(flat = flat, source = source)
+    }
+
+    /** Another film type, `brands` its stocks: the stock this type had last, here or on a roll before, else the engine's. */
+    fun film(f: Film, brands: List<Brand>, default: String?) {
+        this.brands = brands
+        choice = film(choice, f, brands, default, session, memory())
+        choice.stock?.let { session[f] = it }
+        write()
+    }
+
+    fun stock(key: String) {
+        choice = choice.copy(stock = key, fromMemory = false)
+        session[choice.film] = key
+        write()
+    }
+
+    /** The flat-field taken, `null` for none. */
+    fun flat(i: Int?) {
+        choice = choice.copy(flat = i, source = FlatSource.USER)
+        write()
+    }
+
+    /** On to the window: the record says so, and this type's stock and the type are remembered for the next roll. */
+    fun toWindow() {
+        step = Step.WINDOW
+        windowLaid = true
+        write()
+        prefs.edit().apply {
+            choice.stock?.let { putString("stock:last:${choice.film.name}", it) }
+            putString("film:last", choice.film.name)
+        }.apply()
+    }
+
+    /** The window moved: written once the hand rests `DEBOUNCE_MS`. */
+    fun moved(w: Window) {
+        window = w
+        windowLaid = true
+        debounce?.cancel()
+        debounce = scope.launch {
+            delay(DEBOUNCE_MS)
+            write()
+        }
+    }
+
+    fun backToFilm() {
+        step = Step.FILM
+        write()
+    }
+
+    /** Back from the film's step: a roll prepared before has its choices back and returns to its photo, else home. */
+    fun leave(): Step {
+        if (!again) return Step.HOME
+        snapshot?.let { (c, w) ->
+            choice = c
+            window = w
+        }
+        windowLaid = laidAtStart
+        step = Step.FILM
+        write()
+        return Step.EDITOR
+    }
+
+    /** Whether this roll's ring has been drawn round once, and the moment it was. */
+    val drawn: Boolean get() = prefs.getBoolean("flatShown:$path", false)
+
+    fun drawnOnce() = prefs.edit().putBoolean("flatShown:$path", true).apply()
+
+    private fun record(): Record? = parse(prefs.getString("prep:$path", null))
+
+    private fun memory() = Memory(
+        Film.values().firstOrNull { it.name == prefs.getString("film:last", null) },
+        Film.values().mapNotNull { f -> prefs.getString("stock:last:${f.name}", null)?.let { f to it } }.toMap(),
+    )
+
+    private fun write() {
+        debounce?.cancel()
+        val c = choice
+        val w = window
+        prefs.edit().apply {
+            // The window field stays empty until a window is laid, so the windows remembered can offer theirs.
+            val laid = if (windowLaid) WindowMemory.format(w) else ""
+            putString("prep:$path", "${c.film.name};${c.stock.orEmpty()};${c.flat ?: -1};$laid;${step.name}")
+            // The home screen names the stock a roll waits on without asking the engine.
+            brands.flatMap { it.stocks }.firstOrNull { it.key == c.stock }?.let { putString("stockName:${it.key}", it.name) }
+        }.apply()
+    }
+
+    companion object {
+        const val DEBOUNCE_MS = 300L
+
+        /** A record read field by field: a field missing or malformed is null, the others kept. */
+        fun parse(text: String?): Record? {
+            val f = text?.split(';') ?: return null
+            val window = f.getOrNull(3)?.split(',')?.map { it.toDoubleOrNull() }
+                ?.takeIf { v -> v.size == 4 && v.all { it != null && it in 0.0..1.0 } }
+                ?.let { Window(it[0]!!, it[1]!!, it[2]!!, it[3]!!) }
+                ?.takeIf { it.width > 0.0 && it.height > 0.0 && it.x + it.width <= 1.0 + EDGE && it.y + it.height <= 1.0 + EDGE }
+            return Record(
+                Film.values().firstOrNull { it.name == f.getOrNull(0) },
+                f.getOrNull(1)?.takeIf { it.isNotEmpty() },
+                f.getOrNull(2)?.toIntOrNull()?.takeIf { it >= -1 },
+                window,
+                listOf(Step.FILM, Step.WINDOW).firstOrNull { it.name == f.getOrNull(4) },
+            )
+        }
+
+        private const val EDGE = 1e-6
+
+        /** The film the step opens on: the record's, the roll's own, the type last prepared, colour. */
+        fun startFilm(roll: Roll, saved: Record?, memory: Memory): Film = saved?.film ?: roll.film ?: memory.film ?: Film.COLOUR
+
+        /** The first file named as a flat-field, if any. */
+        fun byName(roll: Roll): Int? = roll.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
+
+        /** The flat-field: the record's while its file is still there, else the one named so, else none. */
+        fun flatOf(roll: Roll, saved: Record?, exists: (Int) -> Boolean): Pair<Int?, FlatSource> {
+            val named = byName(roll)
+            return when (val kept = saved?.flat) {
+                -1 -> null to FlatSource.KEPT
+                null -> named to FlatSource.NAME
+                else -> if (kept in roll.photos.indices && exists(kept)) kept to (if (kept == named) FlatSource.NAME else FlatSource.KEPT) else named to FlatSource.NAME
+            }
+        }
+
+        /** The step's choices on entry: the record, then the roll's own, then the type's memory, then the engine's default. */
+        fun start(roll: Roll, saved: Record?, memory: Memory, brands: List<Brand>, default: String?, exists: (Int) -> Boolean): Choice {
+            val film = startFilm(roll, saved, memory)
+            val remembered = memory.stocks[film]?.takeIf { brands.has(it) }
+            val stock = saved?.stock?.takeIf { brands.has(it) } ?: roll.stock?.takeIf { brands.has(it) }
+            val (flat, source) = flatOf(roll, saved, exists)
+            return Choice(film, stock ?: remembered ?: default, flat, source, stock == null && remembered != null)
+        }
+
+        /** Another film type: its stock set this run, else on a roll before, else the engine's default. */
+        fun film(c: Choice, f: Film, brands: List<Brand>, default: String?, session: Map<Film, String>, memory: Memory): Choice {
+            val set = session[f]?.takeIf { brands.has(it) }
+            val remembered = memory.stocks[f]?.takeIf { brands.has(it) }
+            return c.copy(film = f, stock = set ?: remembered ?: default, fromMemory = set == null && remembered != null)
+        }
+
+        /** The stock name a roll waits to be prepared on, as its record left it. */
+        fun waitingOn(prefs: SharedPreferences, path: String): String? =
+            parse(prefs.getString("prep:$path", null))?.stock?.let { prefs.getString("stockName:$it", null) }
+
+        /** A roll gone from the home screen leaves nothing behind. */
+        fun forget(prefs: SharedPreferences, path: String) = prefs.edit().remove("prep:$path").remove("flatShown:$path").apply()
+    }
+}

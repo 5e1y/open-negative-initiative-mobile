@@ -188,7 +188,7 @@ private fun Band(m: RollModel, nudge: () -> Float) {
         horizontalArrangement = Arrangement.spacedBy(UnmeasuredStyle.gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Label(stringResource(R.string.not_measured_yet), Modifier.weight(1f), role = TextRole.LABEL, wrap = true)
+        Label(stringResource(R.string.not_measured_yet), Modifier.weight(1f), role = TextRole.BODY, wrap = true)
         Box(contentAlignment = Alignment.CenterStart) {
             Button(
                 stringResource(if (donor) R.string.measure_photo else R.string.prepare_again),

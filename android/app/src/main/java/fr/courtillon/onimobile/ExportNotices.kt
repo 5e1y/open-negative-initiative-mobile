@@ -21,7 +21,7 @@ object ExportNotices {
     /** The extra of the intent a notification opens the app with: the export's roll, its sheet open. */
     const val EXTRA_EXPORT = "fr.courtillon.onimobile.EXPORT"
     const val ONGOING = 1
-    private const val ENDED = 2
+    private const val ENDED = 3
     private const val WORK = "work"
     private const val DONE = "done"
     /** The longest side the end's picture is decoded at: a notification shows it no larger. */

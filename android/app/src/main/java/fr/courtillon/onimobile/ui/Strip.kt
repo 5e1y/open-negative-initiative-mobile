@@ -330,6 +330,7 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
         val work = m.marks.getOrNull(i)?.work() ?: Work.NONE
         val said = number?.let { described(stringResource(R.string.strip_frame, it, count), work) }
         val (wide, tall) = if (vertical) across to length else length to across
+        val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else null
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Tile(
                 m, i, breath,
@@ -337,9 +338,12 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
                 dim = { (if (i != m.flat) 1f else DS.State.disabled) * (if (abs(i - gated) > 1) s.beyond else 1f) },
                 todo,
                 { list.firstVisibleItemIndex },
-                Modifier.size(wide, tall).unmeasuredDot(vertical, dotShown(todo, i == open))
+                // While an export runs its marks lie on the tile: waiting, traced as it is written, checked once written; after it
+                // the work mark on the print says what was exported.
+                Modifier.size(wide, tall).unmeasuredDot(vertical, dotShown(todo, i == open)).exportMark(i, m.export, ringed = false, running = m.export.running)
                     .semantics {
                         if (said != null) contentDescription = said
+                        markSaid?.let { stateDescription = it }
                         if (back) stateDescription = adjusting
                     }
                     .clickable(enabled = i != open && i != m.flat, onClickLabel = opens) {

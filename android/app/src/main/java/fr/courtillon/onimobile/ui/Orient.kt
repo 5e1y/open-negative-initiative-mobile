@@ -37,7 +37,6 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.NoticeCapsule
-import fr.courtillon.onimobile.ds.NoticeStyle
 import fr.courtillon.onimobile.ds.OrientStyle
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.roll.Offer
@@ -55,12 +54,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** What an offer says at each of its three moments: offered, taken, taken back. */
-private enum class Said { OFFER, DONE, UNDONE }
+private enum class OrientSaid { OFFER, DONE, UNDONE }
 
 private fun said(o: Offer) = when {
-    o.undone != null -> Said.UNDONE
-    o.turned != null -> Said.DONE
-    else -> Said.OFFER
+    o.undone != null -> OrientSaid.UNDONE
+    o.turned != null -> OrientSaid.DONE
+    else -> OrientSaid.OFFER
 }
 
 /**
@@ -92,19 +91,19 @@ internal fun OrientNotice(m: RollModel, modifier: Modifier = Modifier) {
         if (o == null) return@AnimatedContent Box(Modifier)
         // The glyph lies as the open photo does, so the capsule shows the orientation it offers.
         val glyph = remember(o.turns, o.mirrored) { Icons.rotate.laid(Turn.between(0, false, o.turns, o.mirrored)) }
-        // Said anew, the same words begin their life again.
+        // OrientSaid anew, the same words begin their life again.
         key(o.serial) {
             when (said(o)) {
-                Said.OFFER -> NoticeCapsule(
+                OrientSaid.OFFER -> NoticeCapsule(
                     pluralStringResource(R.plurals.orient_offer, o.apart, o.apart), glyph, null, {}, { m.dismiss(o) },
                     onTap = { m.orientRoll() },
                 )
-                Said.DONE -> NoticeCapsule(
+                OrientSaid.DONE -> NoticeCapsule(
                     pluralStringResource(R.plurals.orient_done, o.turned ?: 0, o.turned ?: 0), glyph, stringResource(R.string.undo),
                     { m.unorient() }, { m.dismiss(o) },
                     life = OrientStyle.doneMs,
                 )
-                Said.UNDONE -> NoticeCapsule(stringResource(R.string.orient_undone, o.undone.orEmpty()), Icons.undo, null, {}, { m.dismiss(o) })
+                OrientSaid.UNDONE -> NoticeCapsule(stringResource(R.string.orient_undone, o.undone.orEmpty()), Icons.undo, null, {}, { m.dismiss(o) })
             }
         }
     }

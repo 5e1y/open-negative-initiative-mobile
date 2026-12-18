@@ -48,26 +48,26 @@ class RollGhostsTest {
     /** A ghost hero dimmed under its disc, a sleeve for the roll never seen, a live card beside it. */
     @Test
     fun ghosts() {
-        paparazzi.snapshot("home_ghosts") { Covered(m) { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot("home_ghosts") { Covered(m) { HomeScreen(m, {}, { _, _ -> }) } }
     }
 
     /** A ghost tapped: Le retrouver is the one blue, the open key a keycap under the scrim. */
     @Test
     fun ghostSheet() {
-        paparazzi.snapshot("home_ghost_sheet") { Covered(m) { HomeScreen(m, {}, {}, gone = CARD) } }
+        paparazzi.snapshot("home_ghost_sheet") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, gone = CARD) } }
     }
 
     /** The live roll held: lifted, the rest dimmed, its three rows under it. */
     @Test
     fun menu() {
-        paparazzi.snapshot("home_menu") { Covered(m) { HomeScreen(m, {}, {}, acts = RollActs(files = { {} }), menu = m.rolls.last()) } }
+        paparazzi.snapshot("home_menu") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }), menu = m.rolls.last()) } }
     }
 
     /** The moved roll taken off: the grid closed over it, its undo at the screen's foot. */
     @Test
     fun removed() {
         m.remove(m.rolls[1])
-        paparazzi.snapshot("home_removed") { Covered(m) { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot("home_removed") { Covered(m) { HomeScreen(m, {}, { _, _ -> }) } }
     }
 }
 
@@ -83,22 +83,22 @@ class RollGhostsLandscapeTest {
 
     @Test
     fun ghosts() {
-        paparazzi.snapshot("home_ghosts_landscape") { Covered(m) { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot("home_ghosts_landscape") { Covered(m) { HomeScreen(m, {}, { _, _ -> }) } }
     }
 
     @Test
     fun ghostSheet() {
-        paparazzi.snapshot("home_ghost_sheet_landscape") { Covered(m) { HomeScreen(m, {}, {}, gone = CARD) } }
+        paparazzi.snapshot("home_ghost_sheet_landscape") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, gone = CARD) } }
     }
 
     @Test
     fun menu() {
-        paparazzi.snapshot("home_menu_landscape") { Covered(m) { HomeScreen(m, {}, {}, acts = RollActs(files = { {} }), menu = m.rolls.last()) } }
+        paparazzi.snapshot("home_menu_landscape") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }), menu = m.rolls.last()) } }
     }
 
     @Test
     fun removed() {
         m.remove(m.rolls[1])
-        paparazzi.snapshot("home_removed_landscape") { Covered(m) { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot("home_removed_landscape") { Covered(m) { HomeScreen(m, {}, { _, _ -> }) } }
     }
 }

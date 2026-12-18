@@ -65,7 +65,7 @@ internal fun idleNotes(controls: List<Control>): IdleNotes {
 internal fun IdleNote(m: RollModel, idle: Idle, back: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Label(idle.said, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
-        idle.prepare?.let { step -> PrepareKey(enabled = !m.busy && !m.exporting) { m.startPrepare(step, back) } }
+        idle.prepare?.let { step -> PrepareKey(enabled = !m.busy && !m.exporting) { m.startPrepare(at = step, back = back) } }
     }
 }
 
@@ -84,14 +84,14 @@ private fun PrepareKey(enabled: Boolean, clicked: () -> Unit) {
                 layout(p.width, line) { p.place(0, (line - p.height) / 2) }
             }
             .height(DS.PanelStyle.reasonKey)
-            .clip(RoundedCornerShape(DS.Radius.badge))
+            .clip(RoundedCornerShape(DS.Corner.tile))
             .background(veil)
             .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
             .padding(horizontal = DS.Space.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.xxs),
     ) {
-        Label(stringResource(R.string.prepare_again), role = TextRole.VALUE, tone = if (enabled) Tone.PRIMARY else Tone.TERTIARY, weight = FontWeight.Medium)
-        Icon(Icons.chevronRight, Modifier.size(DS.PanelStyle.chevron), ink = if (enabled) DS.Ink.primary else DS.Ink.tertiary)
+        Label(stringResource(R.string.prepare_again), role = TextRole.CAPTION, tone = if (enabled) Tone.PRIMARY else Tone.TERTIARY, emphasis = true)
+        Icon(Icons.chevronRight, Modifier.size(DS.PanelStyle.reasonChevron), ink = if (enabled) DS.Ink.primary else DS.Ink.tertiary)
     }
 }

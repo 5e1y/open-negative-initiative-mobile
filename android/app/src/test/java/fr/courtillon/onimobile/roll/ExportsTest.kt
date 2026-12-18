@@ -40,7 +40,7 @@ private class FakeExporter : Exporter {
 }
 
 /** The phone around a job, as a list of what it was told. */
-private class Told : Around {
+private class HeardAround : Around {
     val heard = java.util.Collections.synchronizedList(mutableListOf<String>())
     override fun now() = 0L
     override fun began(job: ExportJob) { heard += "began" }
@@ -53,7 +53,7 @@ class ExportsTest {
     private val main = Executors.newSingleThreadExecutor()
     private val engine = Executors.newSingleThreadExecutor()
     private val scope = CoroutineScope(main.asCoroutineDispatcher())
-    private val around = Told()
+    private val around = HeardAround()
 
     private fun start(exporter: Exporter, indices: List<UInt> = listOf(0u, 1u, 2u)) = Exports.start(
         around, exporter, scope, engine.asCoroutineDispatcher(), main.asCoroutineDispatcher(),

@@ -150,7 +150,7 @@ fun FlatNote(m: RollModel, wide: Boolean, why: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(st.beside)) {
         Column(Modifier.weight(1f)) {
-            BasicText(words, style = textStyle(TextRole.NOTE, Tone.SECONDARY))
+            BasicText(words, style = textStyle(TextRole.BODY, Tone.SECONDARY))
             if (under) FlatDiagram(none, Modifier.padding(top = st.under))
             WhyKey(if (under) Modifier.padding(top = st.under) else Modifier, why)
         }
@@ -171,7 +171,7 @@ private fun WhyKey(modifier: Modifier, pressed: () -> Unit) {
             .widthIn(min = DS.Touch.target)
             .clickable(touch, null, role = Role.Button, onClick = pressed),
         contentAlignment = Alignment.CenterStart,
-    ) { Label(stringResource(R.string.flat_why), weight = DS.Type.strong, tone = if (down) Tone.SECONDARY else Tone.PRIMARY) }
+    ) { Label(stringResource(R.string.flat_why), emphasis = true, tone = if (down) Tone.SECONDARY else Tone.PRIMARY) }
 }
 
 /** The sheet's body: the diagram drawn larger, on the roll's own choice, then why, how and that it is optional. */
@@ -245,7 +245,7 @@ private fun WhySheet(title: String, closed: () -> Unit, content: @Composable () 
                 .padding(DS.SheetStyle.padding),
             verticalArrangement = Arrangement.spacedBy(DS.SheetStyle.gap),
         ) {
-            Label(title, role = TextRole.SECTION, wrap = true)
+            Label(title, role = TextRole.HEADING, wrap = true)
             content()
         }
     }

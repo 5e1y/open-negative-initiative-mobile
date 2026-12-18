@@ -15,7 +15,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import fr.courtillon.onimobile.ds.CarouselFit
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.MotionStandIn
+import fr.courtillon.onimobile.ds.Motion
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.OnItsSide
 import fr.courtillon.onimobile.ds.ReadoutFit
 import kotlin.math.max
@@ -36,6 +37,7 @@ internal fun footFloor(): Float = with(LocalDensity.current) {
  */
 @Composable
 internal fun thumbSide(hand: Hand, visible: MutableTransitionState<Boolean>): () -> Float {
+    val reduced = reducedMotion()
     val side = remember { Animatable(hand.turnSide.toFloat()) }
     val hidden = visible.isIdle && !visible.currentState
     LaunchedEffect(hand.turnSide, hidden) {
@@ -45,8 +47,8 @@ internal fun thumbSide(hand: Hand, visible: MutableTransitionState<Boolean>): ()
                 side.snapTo(0f)
                 hand.turnSide = 0
             }
-            !visible.currentState || MotionStandIn.reduced -> side.snapTo(to)
-            else -> side.animateTo(to, spring(MotionStandIn.settleDamping, MotionStandIn.settleStiffness, SETTLED))
+            !visible.currentState || reduced -> side.snapTo(to)
+            else -> side.animateTo(to, Motion.settle(SETTLED))
         }
     }
     return { side.value }

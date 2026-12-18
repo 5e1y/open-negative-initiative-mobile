@@ -16,19 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 
-// stand-in for w1-06
-/** Whether what moves in space cuts at once behind a crossfade: the system's "Remove animations". */
-data class MotionPolicy(val reduced: Boolean)
-
-// stand-in for w1-06
-val LocalMotion = staticCompositionLocalOf { MotionPolicy(false) }
-
-// stand-in for w1-06
-/** A skeleton's breath, 0 to 1 and back on BREATH. */
-@Composable
-fun breath(): State<Float> = rememberInfiniteTransition(label = "breath")
-    .animateFloat(0f, 1f, infiniteRepeatable(tween(DevelopStyle.breathMs, easing = EaseInOut), RepeatMode.Reverse), label = "breath")
-
 /** A cover's share: whole the moment it is `laid`, then to nothing on SURFACE, on the crossfade when motion is reduced. */
 @Composable
 fun surfacing(laid: Boolean): State<Float> {

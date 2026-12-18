@@ -6,7 +6,6 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.HomeScreen
-import fr.courtillon.onimobile.ui.ReadOnlyCard
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -37,17 +36,12 @@ class ReadOnlyTest {
         paparazzi.snapshot("editor_readonly") { Screen { EditorScreen(m) } }
     }
 
-    /** The card said once as the roll first opens: no blue in it, its key neutral. */
+    /** The lock's tap: the trouble card says why the roll is read-only, no blue in it. */
     @Test
     fun card() {
         m.readOnly()
-        m.readOnlyCard = true
-        paparazzi.snapshot("editor_readonly_card") {
-            Screen {
-                EditorScreen(m)
-                ReadOnlyCard(m)
-            }
-        }
+        m.readOnly?.let { m.raise(fr.courtillon.onimobile.roll.Trouble(fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY, it, fault = false)) }
+        paparazzi.snapshot("editor_readonly_card") { Screen { EditorScreen(m) } }
     }
 
     /** The roll left last was read-only: its cover says so behind the lock. */
@@ -55,7 +49,7 @@ class ReadOnlyTest {
     fun home() {
         m.step = Step.HOME
         m.getApplication<Application>().getSharedPreferences("roll", 0).edit().putBoolean("readonly:${m.rolls.first()}", true).apply()
-        paparazzi.snapshot("home_readonly") { Screen { HomeScreen(m, {}, {}) } }
+        paparazzi.snapshot("home_readonly") { Screen { HomeScreen(m, {}, { _, _ -> }) } }
     }
 
     /** The export sheet says where the files go; Export stays its one blue. */
@@ -69,7 +63,7 @@ class ReadOnlyTest {
     @Test
     fun healed() {
         m.waiting = null
-        m.notice = R.string.writing_restored
+        m.tell(paparazzi.context.getString(R.string.writing_restored))
         paparazzi.snapshot("editor_healed") { Screen { EditorScreen(m) } }
     }
 }

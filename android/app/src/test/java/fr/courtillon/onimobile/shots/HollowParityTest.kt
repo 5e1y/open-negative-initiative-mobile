@@ -32,7 +32,6 @@ import fr.courtillon.onimobile.ds.Studio
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.SwitchFeel
 import fr.courtillon.onimobile.ds.Tabs
-import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.cap
 import fr.courtillon.onimobile.ds.onFirstLine
@@ -124,7 +123,7 @@ class HollowParityTest {
         )
         for (fill in fills) for (turned in listOf(false, true)) {
             val d = delta(
-                { Slider("", "", 0.38f, Still, fill = fill, notches = listOf(0.25f), turned = turned) },
+                { Slider("", figure(""), "", 0.38f, Still, fill = fill, notches = listOf(0.25f), turned = turned) },
                 { FormerSlider(fill, 0.38f, null, listOf(0.25f), if (turned) 1f else 0f) },
             )
             assertTrue("the rail moved by $d, $fill, turned $turned", d <= 1)
@@ -186,7 +185,7 @@ private fun FormerSlider(fill: SliderFill, at: Float, rest: Float?, notches: Lis
     Column(verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap)) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label("", Modifier.weight(1f))
-            Label("", role = TextRole.VALUE, tone = if (deep > 0f) Tone.PRIMARY else Tone.SECONDARY)
+            Label("", tone = if (deep > 0f) Tone.PRIMARY else Tone.SECONDARY)
         }
         val knob = DS.SliderStyle.knobWidth
         Box(

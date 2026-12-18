@@ -21,8 +21,9 @@ interface over it (UniFFI).
   moment on its rest; an option, a key or a switch by detents), each detent a tick and laid at once, the photo
   following under the finger; its control lies over the photo's foot while it turns and a moment after, the photo
   unmoved. The photo rises above the panel's sheet as it opens (`Core::inset`), no surface made again. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
-  Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and docked in
-  the strip's place on its side, so every value and key stays a tap away. A hand's sweep through a choice is one undo
+  Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and, on its
+  side, an island over the stage's end with the roll's frames along its top (Settings, Export and the film base all
+  open there, the stage never resized), so every value and key stays a tap away. A hand's sweep through a choice is one undo
   step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
   on the canvas #0d0d0d, the status and navigation bars transparent with no contrast scrim, every screen laid inside
@@ -33,6 +34,14 @@ interface over it (UniFFI).
 - **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
   walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
   no line parts the face from a wall; the slider's and the switch's knobs and the carousel's lens are drawn the same.
+- **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
+  another roll or leaving the app lets it run on, its progress in the notification; one sheet says it, and "Rouleau
+  développé" ends a whole roll's export.
+- **Owner's calls, 2026-12-17**: a folder holding several rolls opens the system's picker inside it, no in-app list; a
+  roll card to share comes later; a switch that is on is neutral grey, never the accent; a cold launch lands on the
+  last photo of the last roll, and Back leads to Home.
+- **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid on
+  the panel, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error
   dialog shares the log, so a failure seen on the phone reaches the desktop with its words.
 - **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the

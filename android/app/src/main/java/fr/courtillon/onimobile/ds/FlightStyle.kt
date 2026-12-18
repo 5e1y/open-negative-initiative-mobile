@@ -9,12 +9,3 @@ object FlightStyle {
     /** The flight is down once every edge lies this near its place, in pixels. */
     const val settled = 0.5f
 }
-
-// stand-in for w1-06
-/** The SHEET spring and the two opacity runs `DS.Motion` holds under these names once w1-06 lands. */
-object FlightMotion {
-    const val sheetDamping = 0.88f
-    const val sheetStiffness = 380f
-    const val dissolveMs = 220
-    const val handoverMs = 160
-}

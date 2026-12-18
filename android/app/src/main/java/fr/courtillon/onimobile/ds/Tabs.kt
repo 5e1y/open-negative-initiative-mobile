@@ -1,10 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -30,11 +25,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 
 /**
  * `ds::segmented`: every choice among a few, a hollow sunk to the canvas with a keycap pill under the tab taken,
- * sliding to the next on a lively spring; a tab not taken fades its words, so a choice never moves a word.
+ * popping to the next; a tab not taken fades its words, so a choice never moves a word.
  */
 @Composable
 fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enabled: Boolean = true, picked: (Int) -> Unit) {
@@ -48,7 +42,7 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
     ) {
         val haptics = LocalHaptics.current
         val pitch = maxWidth / maxOf(1, names.size)
-        val at by animateDpAsState(pitch * selected.coerceAtLeast(0), spring(DS.Motion.lively, 500f, Dp.VisibilityThreshold), label = "pill")
+        val at by animatePop(pitch * selected.coerceAtLeast(0))
         if (selected >= 0) Box(Modifier.offset(x = at).width(pitch).fillMaxHeight().pill())
         Row(Modifier.fillMaxSize()) {
             names.forEachIndexed { i, name ->
@@ -65,11 +59,7 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
                     contentAlignment = Alignment.Center,
                 ) {
                     // The chosen tab's words in the selection's white, the others faded to the unchosen ink, both ways alike.
-                    val ink by animateFloatAsState(
-                        if (i == selected) 1f else DS.TabsStyle.unchosen.alpha / DS.Ink.selected.alpha,
-                        tween(DS.Motion.fadeInMs),
-                        label = "ink",
-                    )
+                    val ink by animateHandover(if (i == selected) 1f else DS.TabsStyle.unchosen.alpha / DS.Ink.selected.alpha)
                     Label(name, Modifier.padding(horizontal = DS.Space.xs).graphicsLayer { alpha = ink }, tone = Tone.SELECTED, centred = true)
                 }
             }

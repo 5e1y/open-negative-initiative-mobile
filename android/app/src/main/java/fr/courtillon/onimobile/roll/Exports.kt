@@ -28,6 +28,10 @@ interface Exporter {
     fun export(indices: List<UInt>, jpeg: Boolean, to: String?): Exported
     fun progress(): Progress
     fun stop()
+    /** The photos landed past the first `since`, in the order they landed. */
+    fun exported(since: UInt): List<UInt> = emptyList()
+    /** The photos still awaiting their film base. */
+    fun awaiting(): List<UInt> = emptyList()
 }
 
 /** What an export asks of the phone around it: held in the foreground as it begins, each change told, its end made known. */

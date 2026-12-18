@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -219,9 +220,8 @@ internal fun DockIsland(m: RollModel, hand: Hand, place: DockPlace, mode: Dock?,
                             val base: (@Composable () -> Unit)? = if (m.photo?.awaitingBase == true) ({ BaseCard(m) }) else null
                             PanelBody(m, panel, Modifier.weight(1f), base)
                         }
-                        Dock.EXPORT -> Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                            ExportBody(m, choice, titled = false) { close?.invoke() }
-                        }
+                        // Its keys pinned under the body that scrolls: the blue one is never below the fold.
+                        Dock.EXPORT -> ExportPane(m, Modifier.weight(1f)) { close?.invoke() }
                         Dock.BASE -> BaseCard(m, Modifier.padding(horizontal = DS.SectionStyle.inset))
                     }
                 }
@@ -277,9 +277,11 @@ private fun TitleRow(m: RollModel, place: DockPlace, mode: Dock, live: Boolean, 
 @Composable
 internal fun BaseCard(m: RollModel, modifier: Modifier = Modifier) {
     Group(Ground.RAISED, modifier) {
-        Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
-        Button(stringResource(R.string.pick_base), Modifier.fillMaxWidth(), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
-        Button(stringResource(R.string.skip), Modifier.align(Alignment.CenterHorizontally), size = ButtonSize.SMALL) { m.skipBase() }
+        Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
+            Button(stringResource(R.string.pick_base), Modifier.fillMaxWidth(), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
+            Button(stringResource(R.string.skip), Modifier.align(Alignment.CenterHorizontally), size = ButtonSize.SMALL) { m.skipBase() }
+        }
     }
 }
 

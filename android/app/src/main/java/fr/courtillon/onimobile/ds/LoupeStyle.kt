@@ -32,9 +32,9 @@ object LoupeStyle {
     /** The share of its size it opens from and closes toward. */
     const val openFrom = 0.6f
     const val closeTo = 0.9f
-    // stand-in for w1-06: GRAB opens and closes it, REVEAL has it follow, each a damping ratio and a stiffness.
-    const val grabDamping = 0.62f
-    const val grabStiffness = 816f
-    const val revealDamping = 1f
-    const val revealStiffness = 987f
+    /** GRAB opens and closes it, REVEAL has it follow, each a damping ratio and a stiffness. */
+    const val grabDamping = Tokens.Motion.grabDamping
+    val grabStiffness = ZoomStyle.stiffness(Tokens.Motion.grabResponse)
+    const val revealDamping = Tokens.Motion.revealDamping
+    val revealStiffness = ZoomStyle.stiffness(Tokens.Motion.revealResponse)
 }

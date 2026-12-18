@@ -60,16 +60,12 @@ fun Switch(
 ) {
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHaptics.current
-    val along by animateFloatAsState(
-        // A switch is at rest on the side it does not stand on: without it, the knob crosses there.
-        when (if (peeked) on?.not() else on) { true -> 1f; false -> 0f; null -> 0.5f },
-        PanelMotion.pop(0.001f).unless(reducedMotion()),
-        label = "switch",
-    )
+    // A switch is at rest on the side it does not stand on: without it, the knob crosses there.
+    val along by animatePop(when (if (peeked) on?.not() else on) { true -> 1f; false -> 0f; null -> 0.5f })
     // The slot's grey and the knob's face are inks: they fade as inks do, apart from the knob's spring.
-    val fill by animateFloatAsState(if (on == false) 0f else 1f, tween(DS.Motion.fadeInMs), label = "fill")
-    val face by animateFloatAsState(if (on == true) 1f else 0f, tween(DS.Motion.fadeInMs), label = "face")
-    val deep by animateFloatAsState(if (enabled && pressed) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
+    val fill by fade(on != false)
+    val face by fade(on == true)
+    val deep by pressDepth(enabled && pressed)
     val state = when (on) { true -> ToggleableState.On; false -> ToggleableState.Off; null -> ToggleableState.Indeterminate }
     val said = stringResource(if (on == true) R.string.switch_on else R.string.switch_off)
     val dim = if (enabled) 1f else DS.State.disabled
@@ -110,10 +106,39 @@ fun Switch(
 /** A switch's place beside words standing on their baseline in a row: centred on their first line, half a capital up. */
 @Composable
 internal fun RowScope.onFirstLine(): Modifier {
-    val lift = with(LocalDensity.current) { (DS.Type.label.toPx() * SwitchFeel.capHalf).roundToInt() }
+    val lift = with(LocalDensity.current) { (DS.Type.body.fontSize.toPx() * SwitchFeel.capHalf).roundToInt() }
     return Modifier.alignBy { it.measuredHeight / 2 + lift }
 }
 
+/** The switch bare, for a place whose own words name it: the whole of `modifier` takes the finger, the slot at its centre. */
+@Composable
+fun Switch(
+    on: Boolean?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    flipped: (Boolean) -> Unit,
+) {
+    val haptics = LocalHaptics.current
+    val state = when (on) { true -> ToggleableState.On; false -> ToggleableState.Off; null -> ToggleableState.Indeterminate }
+    Box(
+        modifier.alpha(if (enabled) 1f else DS.State.disabled).triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
+            haptics.tick()
+            flipped(on != true)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        val pressed by interaction.collectIsPressedAsState()
+        val along by animatePop(when (on) { true -> 1f; false -> 0f; null -> 0.5f })
+        val fill by fade(on != false)
+        val face by fade(on == true)
+        val deep by pressDepth(enabled && pressed)
+        Box(Modifier.size(DS.SliderStyle.knobWidth + DS.SwitchStyle.travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
+            val well = SlotInks(this, size)
+            onDrawBehind { slot(well, along, fill, face, deep) }
+        })
+    }
+}
 /** The slot's hollow and the lamp's ring, made once a size rather than at every frame drawn. */
 private class SlotInks(density: Density, size: Size) {
     val tall = with(density) { DS.SwitchStyle.slot.toPx() }

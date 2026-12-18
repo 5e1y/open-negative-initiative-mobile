@@ -1,10 +1,39 @@
 package fr.courtillon.onimobile.shots
 
+import fr.courtillon.onimobile.roll.NoticeAction
+import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.ui.Hand
+import fr.courtillon.onimobile.roll.id
+import fr.courtillon.onimobile.ui.LocalCueHeld
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import fr.courtillon.onimobile.ui.LocalWall
+import fr.courtillon.onimobile.roll.ExportSession
+import fr.courtillon.onimobile.roll.ExportMemory
+import fr.courtillon.onimobile.roll.Estimate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.runtime.LaunchedEffect
+import fr.courtillon.onimobile.RollScene
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ui.HomeScreen
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import fr.courtillon.onimobile.ds.LocalCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
@@ -12,6 +41,9 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.AndroidUiDispatcher
+import kotlin.coroutines.ContinuationInterceptor
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
@@ -19,6 +51,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import app.cash.paparazzi.Snapshot as Shot
+import app.cash.paparazzi.SnapshotHandler
+import java.awt.image.BufferedImage
 import com.android.resources.Density
 import com.android.resources.NightMode
 import fr.courtillon.onimobile.ds.Ground
@@ -26,9 +61,19 @@ import fr.courtillon.onimobile.ds.LocalDialogInPlace
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.roll.AccessState
+import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.roll.Whisper
+import fr.courtillon.onimobile.ui.Waits
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -71,7 +116,7 @@ fun phone(locale: String) = DeviceConfig(
 )
 
 /** Preferences held in memory: the model reads and writes a few, none outlives the test. */
-private class Memory : SharedPreferences, SharedPreferences.Editor {
+internal class Memory : SharedPreferences, SharedPreferences.Editor {
     private val values = mutableMapOf<String, Any?>()
     override fun getAll(): MutableMap<String, *> = values
     override fun getString(key: String, defValue: String?) = values[key] as String? ?: defValue
@@ -109,6 +154,8 @@ class FakeApp(base: Context) : Application() {
             override fun getSystemServiceName(serviceClass: Class<*>): String? = null
             override fun getSystemService(name: String): Any? = null
             override fun getApplicationContext(): Context = this@FakeApp
+            // The covers' cache under the build, the same each run.
+            override fun getCacheDir(): File = File("build/shots-cache").apply { mkdirs() }
         })
     }
 }
@@ -125,10 +172,18 @@ fun Screen(content: @Composable () -> Unit) {
     }
     // The words a screen would say are kept, never played.
     val haptics = remember { recording() }
-    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back, LocalDialogInPlace provides true, LocalHaptics provides haptics) {
+    CompositionLocalProvider(
+        LocalOnBackPressedDispatcherOwner provides back,
+        LocalDialogInPlace provides true,
+        LocalHaptics provides haptics,
+        LocalWall provides { evening },
+    ) {
         Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }
+
+/** The shots' wall clock, 20:30 on a December evening: a run 70 min from its finish says 21 h 40. */
+val evening: Long = java.time.LocalDateTime.of(2026, 12, 17, 20, 30).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** A grey picture of `w` by `h` with a soft gradient and a darker frame line, standing in for a photo or a tile. */
 fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBitmap {
@@ -149,6 +204,12 @@ fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBit
         b.setPixels(row, 0, w, 0, y, w, 1)
     }
     return b.asImageBitmap()
+}
+
+/** Every tile of the roll drawn, as Prepare's strip shows them: the flat-field last, light and even. */
+fun RollModel.allTiles(): RollModel = apply {
+    for (i in 0 until frames.lastIndex) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50)
+    tiles[frames.lastIndex] = placeholder(96, 64, grey = 0xC8, sky = false)
 }
 
 /** A colour negative as the measure reads it: the scene inverted under the orange mask, a little different per frame. */
@@ -199,6 +260,16 @@ val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 
 fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "portra400", "Portra 400")
 
+/** The system's words for a card the phone cannot write to. */
+const val READ_ONLY = "Read-only file system (os error 30)"
+
+/** A folder of three rolls picked from the key. */
+fun slipRolls() = Slip.Rolls("/storage/emulated/0/DCIM/Scans 2024", From.KEY, 3)
+
+/** A folder of documents picked from the key, `found` in it and nothing to develop. */
+fun slipNothing(found: Map<String, Int> = mapOf("PDF" to 12, "XMP" to 3)) =
+    Slip.Nothing("/storage/emulated/0/Documents/Factures", From.KEY, Look(exportsParent = false, inner = emptyList(), found = found))
+
 /** Three rolls opened before, as folders that exist: the home screen lists only folders still there. */
 fun rollFolders(): List<String> {
     // One folder under the build, the same each run: nothing is left behind in the system's temporary folder.
@@ -214,8 +285,16 @@ fun brands() = listOf(
     Brand("Cinestill", listOf(Stock("800t", "800T"))),
 )
 
-private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false) =
-    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, readout, idle, null, keys, lits[id] ?: Lit.Level, null, position == 0.5f, position != 0.5f)
+/** A slider resting at its track's middle, `departed` from that rest on this frame as the engine tells it. */
+private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false, departed: Boolean = position != 0.5f) =
+    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, readout, idle, null, keys, lits[id] ?: Lit.Level, null, !departed, departed)
+
+/** A choice of `options`, `departed` when the one chosen is not the one a fresh frame holds. */
+private fun choice(id: String, label: String, options: List<Entry>, chosen: String, departed: Boolean = false) =
+    Control.Choice(id, label, options, chosen, false, null, !departed, departed, false)
+
+/** A switch, `departed` when it stands otherwise than on a fresh frame. */
+private fun switch(id: String, label: String, on: Boolean, departed: Boolean = false) = Control.Switch(id, label, on, false, null, !departed, departed)
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */
 private val lits = mapOf(
@@ -243,7 +322,7 @@ fun blocks(french: Boolean): List<Block> {
             t("FILTRATION", "FILTRATION"),
             listOf(
                 slider("filtration.red", t("Rouge ↔ Cyan", "Red ↔ Cyan"), 0.56f, r("+0.06", "EV")),
-                slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.47f, r("−0.03", "EV")),
+                slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.5f, r("0.00", "EV")),
                 slider("filtration.blue", t("Bleu ↔ Jaune", "Blue ↔ Yellow"), 0.5f, r("0.00", "EV")),
             ),
         ),
@@ -252,17 +331,13 @@ fun blocks(french: Boolean): List<Block> {
             t("Conversion", "Conversion"),
             t("CONVERSION", "CONVERSION"),
             listOf(
-                Control.Switch("camera_matrix", t("Matrice couleur de l'appareil", "Camera colour matrix"), true, false, null, true, false),
-                Control.Choice(
+                // Switched off on this frame: a change that is no slider's still reads as touched.
+                switch("camera_matrix", t("Matrice couleur de l’appareil", "Camera colour matrix"), false, departed = true),
+                choice(
                     "profile",
                     t("Profil de sortie", "Output profile"),
                     listOf(Entry("standard", t("Standard", "Standard"), ""), Entry("soft", t("Doux", "Soft"), ""), Entry("punchy", t("Contrasté", "Punchy"), "")),
                     "standard",
-                    false,
-                    null,
-                    true,
-                    false,
-                    false,
                 ),
             ),
         ),
@@ -276,7 +351,7 @@ fun blocks(french: Boolean): List<Block> {
                     t("Balance", "Balance"),
                     listOf(
                         Key("original", t("Original", "Original"), false, false),
-                        Key("neutral", t("Neutre", "Neutral"), true, false),
+                        Key("neutral", t("Neutre", "Neutral"), true, true),
                         Key("soft", t("Doux", "Soft"), false, false),
                         Key("warm", t("Chaud", "Warm"), false, false),
                         Key("cool", t("Froid", "Cool"), false, false),
@@ -295,7 +370,7 @@ fun blocks(french: Boolean): List<Block> {
             t("LUMIÈRE", "LIGHTING"),
             listOf(
                 slider("exposure", t("Exposition", "Exposure"), 0.58f, r("+0.35", "EV"), listOf(Key("auto_exposure", t("Auto", "Auto"), true, false))),
-                slider("contrast", t("Contraste", "Contrast"), 0.55f, r("+10", "%")),
+                slider("contrast", t("Contraste", "Contrast"), 0.5f, r("0", "%")),
                 slider("highlights", t("Hautes lumières", "Highlights"), 0.32f, r("−36", "%")),
                 slider("shadows", t("Ombres", "Shadows"), 0.66f, r("+32", "%")),
             ),
@@ -355,16 +430,21 @@ fun idleBlocks(french: Boolean): List<Block> {
  * lazily on the first call, is never asked for: nothing loads the native library.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList()): RollModel {
+fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList(), learnt: Int = 2): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
     val app = FakeApp(context)
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
     val kept = app.getSharedPreferences("oni", 0).edit()
-    rollFolders().zip(listOf("24;24", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    // The last roll was left on its fourteenth photo.
+    rollFolders().zip(listOf("24;24;25;13;14", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    // The ring round the flat-field was drawn on before: the shots show it whole, not drawing.
+    kept.putBoolean("flatShown:", true)
     // Each roll's last export, as its last visit kept it.
     rollFolders().zip(exported).forEach { (path, record) -> record?.let { kept.putString("exported:$path", it) } }
-    return RollModel(app).apply {
+    return RollModel(app).held().apply {
         this.step = step
+        // Access given long ago: its own shots lay what it was before.
+        access = AccessState(Phase.GRANTED)
         rolls = rollFolders()
         folder = rolls.first()
         roll = roll()
@@ -374,8 +454,9 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
         stock = "portra400"
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
         blocks = blocks(french)
-        // The gestures' hint shows only until they are used: its own shot lays it.
-        taught = true
+        // The gestures' lessons show only until they are learnt, `learnt` of the two: their own shots lay them.
+        if (learnt > 0) walked()
+        if (learnt > 1) turned()
         // The photo is shown as pictures, never on a SurfaceView the engine draws on.
         pictures = true
         picture = placeholder(900, 600)
@@ -415,11 +496,95 @@ fun RollModel.single() = apply {
     opened(0)
 }
 
+/** The editor restored from its snapshot on a cold launch: the roll and its tiles, photo 12 waiting, no engine behind. */
+fun restored(m: RollModel) = m.apply {
+    photo = null
+    blocks = emptyList()
+    pictures = false
+    live = false
+    // The cover kept as the roll was left stands in for photo 12, the same picture the editor shot shows; the strip's
+    // tiles round it were kept beside it.
+    tiles[11] = placeholder(900, 600)
+    for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+    waiting = 11
+}
+
+/** The models a test made: one left collecting would throw into a later test's frames once Main is gone. */
+private val made = mutableListOf<RollModel>()
+
+/** This model, its coroutines stopped by `done()`. */
+fun RollModel.held(): RollModel = also { made += it }
 @OptIn(ExperimentalCoroutinesApi::class)
 fun done() {
+    made.forEach { it.viewModelScope.cancel() }
+    made.clear()
     Dispatchers.resetMain()
     // The process's export is laid by a shot for itself alone.
     exportShot(null)
+    unstall()
+}
+
+/**
+ * The UI dispatcher freed of a dispatch it believes scheduled: a session that renders nothing (KeepDebounceTest) leaves
+ * it waiting on a choreographer no later session drives, holding every later test's frames and effects.
+ */
+private fun unstall() {
+    val ui = AndroidUiDispatcher.CurrentThread[ContinuationInterceptor] as AndroidUiDispatcher
+    for (flag in listOf("scheduledFrameDispatch", "scheduledTrampolineDispatch")) {
+        val f = AndroidUiDispatcher::class.java.getDeclaredField(flag).apply { isAccessible = true }
+        f.setBoolean(ui, false)
+    }
+}
+
+/** A bare readout as the engine sends it, its box as wide as itself. */
+fun figure(value: String, atRest: Boolean = false) = Readout(null, value, "", false, value, atRest)
+
+/**
+ * `body` in a snapshot of its own, dropped once it ends: a test that renders no frame writes its states there, or they
+ * would post their news to the UI dispatcher of a session that renders none, and stall a later test's effects.
+ */
+fun alone(body: () -> Unit) {
+    val own = Snapshot.takeMutableSnapshot()
+    try {
+        own.enter(body)
+    } finally {
+        own.dispose()
+    }
+}
+
+/** Rolls in every state a cover can promise, twins among them, each folder made so the home screen lists it. */
+fun statesModel(context: Context, french: Boolean = true): RollModel {
+    val root = File("build/shots-rolls")
+    val kept = listOf(
+        "2024-11 Portra 400" to ("24;24" to 14), "2024-08 Gold 200" to ("36;12" to 5), "2024-09 Ektar 100" to ("12;0" to 0),
+        "2024-10 HP5 Plus" to ("36;36" to 0), "Lab A/Scans/2024-07 Tri-X 400" to ("24;24" to 3), "Lab B/Scans/2024-07 Tri-X 400" to ("36;36" to 36),
+        "2024-06 Superia 400" to (null to 0), "2024-05 Portra 160" to ("24;24" to 2), "2024-04 HP5 Plus" to ("36;36" to 30),
+        "2024-03 Ektar 100" to ("36;36" to 0), "2024-02 Gold 200" to ("24;6" to 1),
+    )
+    return model(context, french, Step.HOME).apply {
+        val prefs = getApplication<Application>().getSharedPreferences("oni", 0).edit()
+        rolls = kept.map { (name, meta) ->
+            File(root, name).apply { mkdirs() }.absolutePath.also { path ->
+                // Where it was left as the five fields keep it, or the two counts an older version kept.
+                val (counts, pos) = meta
+                counts?.let { prefs.putString("meta:$path", if (pos > 0) "$it;${it.substringBefore(';').toInt() + 1};${pos - 1};$pos" else it) }
+            }
+        }
+    }
+}
+
+/** A roll's cover tiles as its last visit kept them: photos of their own greys, none for a roll never prepared. */
+private fun tilesOf(path: String): List<ImageBitmap> {
+    val name = File(path).name
+    if (name.startsWith("2024-09") || name.startsWith("2024-06")) return emptyList()
+    val seed = name.hashCode().and(0x3F)
+    return listOf(placeholder(900, 600, grey = 0x70 + seed % 0x30), placeholder(300, 200, grey = 0x60 + seed % 0x20), placeholder(300, 200, grey = 0x90 - seed % 0x20))
+}
+
+/** The home screen as the shots lay it: the rolls' covers drawn at once, the grid scrolled to `scrolled`. */
+@Composable
+fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }) {
+    HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
 }
 
 /** The export sheet's states. */
@@ -495,11 +660,163 @@ fun exportedMarks(stale: Set<Int> = emptySet(), unwritten: Set<Int> = emptySet()
     }
 }
 
-/** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget. */
+
+/** A map standing in for the app's preferences. */
+class Kept(vararg pairs: Pair<String, String>) : ExportMemory {
+    private val map = mutableMapOf(*pairs)
+    override fun read(key: String) = map[key]
+    override fun write(key: String, value: String) {
+        map[key] = value
+    }
+}
+
+/** The open roll's exports with no engine behind them, its choices as `kept` remembers them for the roll. */
+fun exports(m: RollModel, kept: String? = null): ExportSession = ExportSession(
+    path = m.folder.orEmpty(),
+    photos = m.roll?.photos?.size ?: 0,
+    flat = m.flat,
+    engine = { null },
+    memory = Kept(*listOfNotNull(kept?.let { "export:${m.folder}" to it }).toTypedArray()),
+    // A scope already over: no clock runs behind a still, which shows the finish it is given.
+    scope = CoroutineScope(Job().apply { cancel() }),
+    work = Dispatchers.Unconfined,
+).also { m.export = it }
+
+/** The roll being written: four photos landed, the fifth rendering, four minutes left. */
+fun exportRunning(m: RollModel) = exports(m, "roll;jpeg").apply {
+    begin(exportable())
+    for (i in 0 until 4) landed(i)
+    progressed(exportingProgress())
+    val now = android.os.SystemClock.elapsedRealtime()
+    readies.value = Estimate.Ready(now + 4 * 60_000L, 4 * 60_000L)
+}
+
+/** The whole roll written. */
+fun exportDoneRoll(m: RollModel) = exports(m, "roll;jpeg").apply {
+    begin(exportable())
+    exportable().forEach(::landed)
+    finish(exportedRoll(), 186_000_000L)
+}
+
+/** One photo written. */
+fun exportDoneSingle(m: RollModel) = exports(m, "photo;jpeg").apply {
+    begin(listOf(3))
+    landed(3)
+    finish(exportedRoll().let { e -> e.copy(files = e.files.subList(3, 4), photos = listOf(3u), seconds = listOf(1.6, 2.4, 0.5, 0.1), total = 4.6) }, 4_200_000L)
+}
+
+/** The roll stopped by the hand after seven photos. */
+fun exportStopped(m: RollModel) = exports(m, "roll;jpeg").apply {
+    begin(exportable())
+    for (i in 0 until 7) landed(i)
+    finish(exportedRoll().let { e -> e.copy(files = e.files.take(7), photos = e.photos.take(7), stopped = true) }, 54_000_000L)
+}
+
+/** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget and kept from rules. */
 fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(
     deviceConfig = device,
     theme = "android:Theme.Material.NoActionBar",
     maxPercentDifference = 0.0,
-    snapshotHandler = AccentGuard.around(device.density.dpiValue / 160f),
+    snapshotHandler = LastFrame(RuleGuard(AccentGuard.around(device.density.dpiValue / 160f), device.density.dpiValue / 160f)),
     useDeviceResolution = true,
 )
+
+/** The cutout a phone on its side shows on its left, as wide as a front camera's notch. */
+val CUTOUT = 32.dp
+
+/** `content` on a phone whose cutout, where `on`, lies on its left (on its right, `end`): drawn there and told to the gutters. */
+@Composable
+fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> Unit) {
+    val inset = if (!on) WindowInsets(0.dp) else if (end) WindowInsets(right = CUTOUT) else WindowInsets(left = CUTOUT)
+    CompositionLocalProvider(LocalCutout provides inset) {
+        Box(Modifier.fillMaxSize()) {
+            content()
+            if (on) Box(
+                Modifier
+                    .align(if (end) Alignment.CenterEnd else Alignment.CenterStart)
+                    .width(CUTOUT)
+                    .height(CUTOUT * 3)
+                    .background(
+                        Color.Black,
+                        if (end) RoundedCornerShape(topStart = CUTOUT, bottomStart = CUTOUT) else RoundedCornerShape(topEnd = CUTOUT, bottomEnd = CUTOUT),
+                    ),
+            )
+        }
+    }
+}
+
+/** A hand whose lesson pill stands shown, as it does once its wait after the first frame has passed. */
+internal fun telling(m: RollModel) = Hand(m, recording()).apply { teaching = true }
+
+/** The whisper said over the photo, as the model says it once. */
+fun whispering(m: RollModel, w: Whisper = Whisper.BEFORE) = m.apply {
+    waiting = null
+    whisper(w)
+}
+
+/** Home leaving the open roll as the hero is tapped, held half faded; `m`'s step is back on the editor. */
+@Composable
+fun Leaving(m: RollModel) {
+    Screen { RollScene(m, { 0.5f }, { 1f }) { HomeScreen(m, {}, { _, _ -> }) } }
+}
+
+/** The carousel left on `dial`, its block folded, as the Settings key finds it: the panel opens there. */
+fun litOn(m: RollModel, dial: String) = m.apply {
+    pick(dial)
+    folded = blocks.mapNotNull { b -> b.name.takeIf { b.controls.any { c -> c.id() == dial } } }.toSet()
+    unfoldLit()
+}
+
+/** Just reset, from the panel's end: every parameter on its rest, the notice offering to take it back. */
+fun reset(m: RollModel) = litOn(m, "profile").apply {
+    rested = true
+    notify(NoticeKind.RESET, NoticeAction.Undo {})
+}
+
+/** The panel's cue held whole, as it stands a moment after the panel opens. */
+@Composable
+fun Cued(content: @Composable () -> Unit) = CompositionLocalProvider(LocalCueHeld provides true, content = content)
+
+/** A step just taken back and said over the photo: the model told of it, a hand showing it as the editor's would. */
+internal fun told(m: RollModel, t: Told): Hand {
+    m.told = t
+    m.toldSerial++
+    if (t is Told.Moved) m.pick(t.dial)
+    return Hand(m, recording()).apply {
+        told = t
+        shown = true
+    }
+}
+
+/** An undo or a redo on control `id`, a slider standing a third further before it, `more` others moved with it. */
+internal fun undone(m: RollModel, id: String, redo: Boolean = false, more: Int = 0): Hand {
+    val now = m.blocks.flatMap { it.controls }.first { it.id() == id }
+    val before = if (now is Control.Slider) now.copy(position = (now.position + 0.3f).coerceAtMost(1f), readout = now.readout.copy(value = "30")) else now
+    return told(m, Told.Moved(id, keys = false, before = before, redo = redo, more = more))
+}
+
+/** A handler that passes on the last frame of a run alone, as one picture: a screen as its timers left it. */
+class LastFrame(private val inner: SnapshotHandler) : SnapshotHandler {
+    override fun newFrameHandler(snapshot: Shot, frameCount: Int, fps: Int): SnapshotHandler.FrameHandler {
+        val frame = inner.newFrameHandler(snapshot, 1, -1)
+        var left = frameCount
+        return object : SnapshotHandler.FrameHandler {
+            override fun handle(image: BufferedImage) {
+                if (--left == 0) frame.handle(image)
+            }
+
+            override fun close() = frame.close()
+        }
+    }
+
+    override fun close() = inner.close()
+}
+
+/** `content` run for `ms` on the screen's clock and pictured as it stands then, as `name`. */
+fun Paparazzi.settled(name: String, ms: Long, content: @Composable () -> Unit) {
+    val view = androidx.compose.ui.platform.ComposeView(context).apply { setContent { Screen(content) } }
+    gif(view, name, 0, ms, SETTLE_FPS)
+}
+
+/** How often a settled run is drawn: enough to step its timers, few enough to stay quick. */
+private const val SETTLE_FPS = 4

@@ -31,7 +31,7 @@ private fun Paparazzi.homeFlightMid(name: String) {
     snapshot(name) {
         Screen {
             CompositionLocalProvider(LocalFlight provides flight) {
-                HomeScreen(m, {}, {})
+                HomeScreen(m, {}, { _, _ -> })
                 PhotoPlace(null, cover.width.toFloat() / cover.height, flightKey(path))
                 FlightLayer(frozen = MID)
             }

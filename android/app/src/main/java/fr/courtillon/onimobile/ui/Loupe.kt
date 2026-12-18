@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.coast
+import fr.courtillon.onimobile.ds.Motion
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector3D
 import androidx.compose.animation.core.TwoWayConverter
@@ -44,7 +46,7 @@ internal interface Viewed {
 }
 
 internal fun RollModel.viewed(): Viewed = object : Viewed {
-    override val opening get() = this@viewed.opening
+    override val opening get() = this@viewed.photoAsks
     override fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float) = this@viewed.gesture(zoom, x, y, dx, dy)
     override fun view() = this@viewed.view()
     override fun rest() = this@viewed.rest()
@@ -185,19 +187,3 @@ internal fun rememberLoupe(m: RollModel): Loupe {
     return loupe
 }
 
-// stand-in for w1-06: glide, which must also tell the speed it is stopped at
-/**
- * A flick's travel from nothing at `speed` a second, slowed by `friction`, until it is under `rest` or `each` says no;
- * the speed it was stopped at, none once it rests.
- */
-private suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> Boolean): Float = withContext(Driven) {
-    val state = AnimationState(0f, speed)
-    var stopped = false
-    state.animateDecay(exponentialDecay(friction, rest)) {
-        if (!each(value)) {
-            stopped = true
-            cancelAnimation()
-        }
-    }
-    if (stopped) state.velocity else 0f
-}

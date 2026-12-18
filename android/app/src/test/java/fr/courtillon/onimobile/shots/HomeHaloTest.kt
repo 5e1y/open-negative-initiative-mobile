@@ -53,7 +53,7 @@ private fun light(m: RollModel) = casts().forEach { (path, cast) -> m.lights.kee
 /** Home with its covers `t` of the way from negatives to prints. */
 @Composable
 private fun Home(m: RollModel, t: Float, covers: Map<String, List<ImageBitmap>>) {
-    Screen { CompositionLocalProvider(LocalStill provides Still(t) { covers.getValue(it) }) { HomeScreen(m, {}, {}) } }
+    Screen { CompositionLocalProvider(LocalStill provides Still(t) { covers.getValue(it) }) { HomeScreen(m, {}, { _, _ -> }) } }
 }
 
 /** Home lit by the roll left last, and its covers before and after they develop in. */

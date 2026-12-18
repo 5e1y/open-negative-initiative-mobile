@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
@@ -55,7 +56,7 @@ private fun Inks() {
 @Composable
 private fun Layer(fill: Color, inner: @Composable () -> Unit = {}) {
     Column(
-        Modifier.fillMaxWidth().background(fill, RoundedCornerShape(DS.Radius.card)).padding(DS.Space.m),
+        Modifier.fillMaxWidth().background(fill, RoundedCornerShape(DS.Corner.card)).padding(DS.Space.m),
         verticalArrangement = Arrangement.spacedBy(DS.Space.m),
     ) {
         Inks()
@@ -86,8 +87,8 @@ fun Colours() {
     // A pair at rest, its hues faint, or under the hand.
     val track = @Composable { pair: Pair<String, Lit>, turned: Boolean ->
         val (name, lit) = pair
-        if (turned) Slider(name, "−0.48", 0.38f, Still, fill = painted(lit), rest = 0.5f, turned = true)
-        else Slider(name, "0.00", 0.5f, Still, fill = painted(lit), rest = 0.5f)
+        if (turned) Slider(name, figure("−0.48"), "−0.48", 0.38f, Still, fill = painted(lit), rest = 0.5f, turned = true)
+        else Slider(name, figure("0.00", atRest = true), "0.00", 0.5f, Still, fill = painted(lit), rest = 0.5f)
     }
     val tracks = @Composable { turned: Boolean ->
         Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) { for (pair in pairs) track(pair, turned) }
@@ -120,4 +121,22 @@ fun Colours() {
             keys()
         }
     }
+}
+
+/** Whether `argb`, a pixel of a shot, is the ground's grey. */
+fun isGround(argb: Int) = argb and 0xFFFFFF == DS.Colour.ground.toArgb() and 0xFFFFFF
+
+/** The longest run of rows off the ground down column `x` of `image`: a picture laid on the stage. */
+fun pictureRows(image: java.awt.image.BufferedImage, x: Int): IntRange {
+    var best = IntRange.EMPTY
+    var start = -1
+    for (y in 0..image.height) {
+        val off = y < image.height && !isGround(image.getRGB(x, y))
+        if (off && start < 0) start = y
+        if (!off && start >= 0) {
+            if (y - start > best.count()) best = start until y
+            start = -1
+        }
+    }
+    return best
 }

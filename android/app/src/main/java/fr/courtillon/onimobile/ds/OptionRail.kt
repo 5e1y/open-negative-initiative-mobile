@@ -108,7 +108,7 @@ fun OptionRail(
     val haptics = LocalHaptics.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val measurer = rememberTextMeasurer()
-    val style = textStyle(TextRole.VALUE)
+    val style = textStyle(TextRole.CAPTION)
     val gap = with(density) { RailStyle.gap.toPx() }
     val pad = with(density) { RailStyle.wellPad.toPx() }
     // Each name at its own width, measured once: the well's width and the row's stops hang on them.
@@ -141,11 +141,11 @@ fun OptionRail(
     val crossed = seat.crossed.intValue
     LaunchedEffect(seat, crossed) {
         if (crossed == 0) return@LaunchedEffect
-        animate(seat.settle.floatValue, 1f, animationSpec = spring(TurnMotion.revealDamping, TurnMotion.revealStiffness)) { v, _ -> seat.settle.floatValue = v }
+        animate(seat.settle.floatValue, 1f, animationSpec = Motion.reveal()) { v, _ -> seat.settle.floatValue = v }
     }
     val wide by animateDpAsState(
         with(density) { ((widths.getOrNull(at) ?: 0) + pad).toDp() },
-        spring(TurnMotion.revealDamping, TurnMotion.revealStiffness, Dp.VisibilityThreshold),
+        Motion.reveal(Dp.VisibilityThreshold),
         label = "well",
     )
     // A name aside keeps the tertiary ink's share of the primary's.
@@ -209,7 +209,7 @@ fun OptionRail(
                                 picked(i)
                             },
                         contentAlignment = Alignment.Center,
-                    ) { Label(name, Modifier.widthIn(max = RailStyle.maxName), role = TextRole.VALUE) }
+                    ) { Label(name, Modifier.widthIn(max = RailStyle.maxName), role = TextRole.CAPTION) }
                 }
             }
         }

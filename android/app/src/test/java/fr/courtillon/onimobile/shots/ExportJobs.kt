@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.shots
 
 import android.os.SystemClock
+import androidx.compose.runtime.snapshots.Snapshot
 import fr.courtillon.onimobile.roll.ExportJob
 import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.RollModel
@@ -17,7 +18,10 @@ fun exportJob(m: RollModel, progress: Progress? = null, ended: Exported? = null,
     )
 }
 
-/** The process's export as a shot lays it, none once the shot is over. */
+/**
+ * The process's export as a shot lays it, none once the shot is over: written in a snapshot applied at once, so no
+ * global write is left for a session that renders no more frames to tell, stalling a later test's effects.
+ */
 fun exportShot(job: ExportJob?) {
-    Exports.job = job
+    Snapshot.withMutableSnapshot { Exports.job = job }
 }

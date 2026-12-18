@@ -7,13 +7,18 @@
     <string name="specimen_slider">Slider</string>
     <string name="specimen_value_row">Value row</string>
     <string name="specimen_hollow">Hollow</string>
+    <string name="specimen_readout">Readout</string>
     <string name="specimen_veil">Veil</string>
     <string name="specimen_dialog">Dialog</string>
     <string name="specimen_group">Group</string>
     <string name="specimen_text_field">Text field</string>
     <string name="specimen_progress">Progress and status</string>
     <string name="specimen_blocks">Blocks</string>
+    <string name="specimen_dial_rows">Carousel rows</string>
+    <string name="specimen_lessons">Lessons</string>
+    <string name="specimen_counter">Counter</string>
     <string name="specimen_marks">Marks and signals</string>
+    <string name="specimen_bar">Bar</string>
 
     <string name="specimen_capped">Keycap: acts</string>
     <string name="specimen_hollowed">Hollow: holds</string>
@@ -44,7 +49,6 @@
     <string name="specimen_unknown">unknown</string>
     <string name="specimen_folded">folded</string>
     <string name="specimen_open">open</string>
-    <string name="specimen_pending">Section and Divider, pending removal in w1-04</string>
     <string name="specimen_lit">lit</string>
     <string name="specimen_dark">dark</string>
 
@@ -54,12 +58,12 @@
     <string name="specimen_awaited">awaited</string>
     <string name="specimen_destructive">destructive</string>
     <string name="specimen_glyph">glyph</string>
+    <string name="specimen_toggle">toggle</string>
 
     <string name="specimen_stock_value">Portra 400</string>
     <string name="specimen_zero">0.00</string>
     <string name="specimen_plus">+0.35</string>
     <string name="specimen_minus">−0.48</string>
-    <string name="specimen_exposure">+0.35 EV</string>
     <string name="specimen_roll">Roll name</string>
     <string name="specimen_typed">2024-11 Portra 400</string>
     <string name="specimen_ready">Engine ready</string>
@@ -85,6 +89,58 @@
     <string name="specimen_menu">Menu</string>
     <string name="specimen_departed">moved since</string>
 
-    <!-- stand-in for w1-09, whose specimen names this shelf. -->
-    <string name="specimen_notice">Notice</string>
+
+    <string name="specimen_rhythm">Rhythm</string>
+    <string name="specimen_nest">Nested corners</string>
+    <string name="specimen_well">well</string>
+    <string name="specimen_row">row</string>
+    <string name="specimen_tile">tile</string>
+    <string name="specimen_sheets">Sheets</string>
+
+    <string name="specimen_type">Type</string>
+    <string name="specimen_role">%1$s · %2$d/%3$d</string>
+    <string name="specimen_micro">Micro</string>
+    <string name="specimen_print">Print</string>
+    <string name="specimen_caption">Caption</string>
+    <string name="specimen_body">Body</string>
+    <string name="specimen_key">Key</string>
+    <string name="specimen_heading">Heading</string>
+    <string name="specimen_z_title">Z-Title</string>
+    <string name="specimen_z_screen">Z-Screen</string>
+    <string name="specimen_z_figure">Z-Figure</string>
+    <string name="specimen_mark">Mark</string>
+    <string name="specimen_type_sample">2024-10 HP5 Plus</string>
+    <string name="specimen_figure_sample">09</string>
+    <string name="specimen_mark_sample">ONI</string>
+    <string name="specimen_widest">−5.00</string>
+    <string name="specimen_cold">Cold</string>
+    <string name="specimen_figure_plus">+0.06</string>
+
+    <string name="specimen_motion">Motion</string>
+    <string name="specimen_springs">springs over 800 ms, a tick where each settles</string>
+    <string name="specimen_runs">opacity and loops over 1,600 ms, under their easing</string>
+    <string name="specimen_spring">%1$s / %2$s</string>
+    <string name="specimen_run">%1$s · %2$s ms</string>
+    <string name="specimen_ms">%1$s ms</string>
+    <string name="specimen_notice">Notice and trouble card</string>
+    <string name="specimen_reason">The surface texture was lost (wgpu validation error)</string>
+    <string name="specimen_quiet">quiet</string>
+    <string name="specimen_film">Film</string>
+    <string name="specimen_film_note">landed, left out, flat-field, pending</string>
+    <string name="specimen_hold_key">Hold key</string>
+    <string name="specimen_long_roll">Roll 2024-11 Portra 400 Lisbon and the Alentejo coast in November</string>
+    <string name="specimen_prints">Print</string>
+    <string name="specimen_printed">raised by light alone</string>
+    <string name="specimen_single">Alone</string>
+    <string name="specimen_contact">Contact print</string>
+    <string name="specimen_bare">Bare film</string>
+    <string name="specimen_dock">Dock</string>
+    <string name="specimen_working">working</string>
+    <string name="specimen_slips">Slips and states</string>
+    <string name="specimen_folder">Invoices</string>
+    <string name="specimen_access">Access</string>
+    <string name="specimen_sheet_shelf">Sheet</string>
+    <string name="specimen_step_header">Step header</string>
+    <string name="specimen_inline_notice">Inline notice</string>
+    <string name="specimen_panes">Two panes</string>
 </resources>

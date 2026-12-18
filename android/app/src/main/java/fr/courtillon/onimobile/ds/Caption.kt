@@ -42,7 +42,7 @@ internal fun CaptionChip(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier.height(CaptionStyle.height).veil(CaptionStyle.height / 2, over = true, float = true).padding(horizontal = CaptionStyle.padding),
         contentAlignment = Alignment.Center,
-    ) { Label(text, role = TextRole.CAPTION, weight = FontWeight.Medium) }
+    ) { Label(text, role = TextRole.CAPTION, emphasis = true) }
 }
 
 /**

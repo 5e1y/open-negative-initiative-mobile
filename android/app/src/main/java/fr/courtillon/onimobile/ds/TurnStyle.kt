@@ -3,13 +3,8 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** The direction's motions a turned dial plays, under their names there. */
+/** The runs a turned dial plays beside `Motion`'s springs. */
 object TurnMotion {
-    /** REVEAL and POP, each a spring's damping ratio and stiffness. */
-    const val revealDamping = 1f
-    const val revealStiffness = 987f
-    const val popDamping = 0.55f
-    const val popStiffness = 1542f
     /** HANDOVER, one thing giving its place to another, and FADE, a state crossing over. */
     const val handoverMs = 160
     const val fadeMs = 160
