@@ -63,7 +63,7 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
         val capsule = @Composable { tight: Boolean ->
             Row(
                 Modifier.heightIn(min = e.disc).veil(e.disc / 2).padding(horizontal = e.capsulePad),
-                horizontalArrangement = Arrangement.spacedBy(if (tight) e.keyTight - DS.Touch.target else DS.Space.none),
+                horizontalArrangement = e.capsuleKeys(tight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AvantKey(m, enabled = live && m.live)

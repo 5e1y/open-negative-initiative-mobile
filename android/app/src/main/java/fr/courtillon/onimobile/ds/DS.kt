@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -1025,6 +1026,9 @@ object DS {
         val halfRadius = Corner.inner(Corner.card, Rhythm.rowInset)
         /** In a narrow column the capsule's keys stand 40 apart, their 48 targets overlapping. */
         val keyTight = 40.dp
+        /** The capsule's keys: side by side, or overlapped to [keyTight] in a narrow column. */
+        fun capsuleKeys(tight: Boolean): Arrangement.Horizontal =
+            Arrangement.spacedBy(if (tight) keyTight - Touch.target else Space.none)
         /** The open photo's tile is copied from the screen this long after its last edit. */
         const val retileMs = 600L
         /** No gap: a row laid against the next. */
