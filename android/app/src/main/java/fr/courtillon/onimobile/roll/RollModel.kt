@@ -582,6 +582,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** What stands for photo `i` until its first frame: its own preview, a RAW's embedded JPEG, none until read. */
     fun preview(i: Int): ImageBitmap? = previews[i].takeIf { previewed == generation }
 
+    /** What the stage lays for photo `i` while it waits: its preview, else, restored with no engine yet, its kept tile. */
+    fun standIn(i: Int): ImageBitmap? = preview(i) ?: tiles[i]?.takeIf { !live }
+
     /** The photo roll `path` was left on, as kept when it was opened. */
     fun leftOn(path: String): Int? = storedPhoto(path).takeIf { it >= 0 }
 
@@ -747,7 +750,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         viewModelScope.launch { snapshotFlow { Exports.job }.collect { j -> if (j != null && !j.running && j.began == ran) landed(j) } }
         viewModelScope.launch {
             val awaited = snapshotFlow {
-                waiting?.let { Awaited(it, preview(it) != null && laid?.photo == it && landedOn != it, if (pictures) picture != null else !bare) }
+                waiting?.let { Awaited(it, standIn(it) != null && (laid?.photo == it || !live) && landedOn != it, if (pictures) picture != null else !bare) }
             }
             develop(awaited, android.os.SystemClock::uptimeMillis) { develop = it }
         }
@@ -2792,6 +2795,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Before laid over the photo by `t`, 0 to 1, frame by frame as a split is let go. */
     fun fade(t: Float) {
         blend = t
+        // compare and split take only the engine's short view lock, as setView does (checked in the engine): safe per frame.
         if (!pictures) engine?.compare(t.toDouble())
     }
 

@@ -194,10 +194,11 @@ internal fun EditorScreen(
                 // A dark frame keeps its edge: a line just outside the print, while it holds still.
                 val line = stillness { m.displayed?.photo }
                 Box(Modifier.fillMaxSize().drawBehind { m.displayed?.let { hairline(it, line.value) } })
-                // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it.
-                DevelopIn(m.develop, m::preview, m.laid, Modifier.flightHidden(flight, key), staged.stage)
+                // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it. Over the
+                // bare ground Handoff lays before a first frame, so a restored photo stands on its own tile.
+                DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key), staged.stage)
                 // Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage.
-                val aspect = m.waiting?.let(m::preview)?.let { it.width.toFloat() / it.height }
+                val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
                 val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
                 val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
                 PhotoPlace(at, aspect, key)
@@ -450,7 +451,7 @@ internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else 
 @Composable
 private fun Opening(m: RollModel) {
     val at = m.waiting ?: m.photo?.index?.toInt()
-    val waits = at != null && !m.pictured() && m.preview(at) == null && (!m.pictures || m.tiles[at] == null) && m.unmeasured == null
+    val waits = at != null && !m.pictured() && m.standIn(at) == null && (!m.pictures || m.tiles[at] == null) && m.unmeasured == null
     // Said as Opening's wait is: only past `waitMs`, held `waitHeldMs` once shown, faded in and out.
     val asked by rememberUpdatedState(if (waits) Work.UNDER_WAY else Work.NONE)
     var on by remember { mutableStateOf(false) }
@@ -638,7 +639,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         val flight = LocalFlight.current
         val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
-        DevelopIn(m.develop, m::preview, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
+        DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
         // The photo's own preview (a RAW's embedded JPEG), else its tile, drawn until its picture comes, then faded under.
         val awaited = m.waiting?.let { m.preview(it) ?: m.tiles[it] }
         var stand by remember { mutableStateOf<ImageBitmap?>(null) }

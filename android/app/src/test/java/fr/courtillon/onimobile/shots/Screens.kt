@@ -3,6 +3,8 @@ package fr.courtillon.onimobile.shots
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.roll.Develop
+import fr.courtillon.onimobile.roll.DevelopPhase
 import fr.courtillon.onimobile.roll.id
 import android.app.Application
 import android.content.Context
@@ -691,12 +693,13 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
         if (learnt > 1) turned()
         // The photo is shown as pictures, never on a SurfaceView the engine draws on.
         pictures = true
-        picture = placeholder(900, 600)
-        frame = placeholder(900, 600)
+        // The open photo's picture is its tile's scene, so the stage and the gated tile show one photo.
+        picture = placeholder(900, 600, grey = tileSeed(3))
+        frame = placeholder(900, 600, grey = tileSeed(3))
         // The frames' own shapes: wide, upright, square and a panorama the strip holds to its widest tile.
         aspects.addAll(frames.indices.map { shapes[it % shapes.size] })
         // The first frames' tiles are drawn and were shown before; one is still to draw, one failed, the rest loading.
-        for (i in 0 until 9) tiles[i] = placeholder((64 * aspects[i]).toInt(), 64, grey = 0x50 + (i * 13) % 0x50)
+        for (i in 0 until 9) tiles[i] = placeholder((64 * aspects[i]).toInt(), 64, grey = tileSeed(i))
         tiles.remove(STRIP_UNDRAWN)
         tiles.remove(STRIP_FAILED)
         failed.add(STRIP_FAILED)
@@ -715,9 +718,14 @@ internal const val STRIP_FAILED = 1
 internal const val STRIP_UNMEASURED = 2
 internal const val STRIP_UNDRAWN = 5
 
+/** The scene of frame `i`'s tile, which its picture on the stage shares. */
+fun tileSeed(i: Int) = 0x50 + (i * 13) % 0x50
+
 /** The model with its `i`th frame open; at the roll's end, its flat-field set aside so that frame is the strip's last. */
 fun RollModel.opened(i: Int) = apply {
     if (i == frames.lastIndex) flat = null
+    if (picture != null) picture = placeholder(900, 600, grey = tileSeed(i))
+    if (frame != null) frame = placeholder(900, 600, grey = tileSeed(i))
     photo = Photo(i.toUInt(), frames[i], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
 }
 
@@ -734,11 +742,13 @@ fun restored(m: RollModel) = m.apply {
     blocks = emptyList()
     pictures = false
     live = false
-    // The strip's tiles were kept with the snapshot; photo 12 waits on the canvas for its own preview, laid once the
-    // engine says where.
-    tiles[11] = placeholder(900, 600)
-    for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50)
+    // The strip's tiles were kept with the snapshot; photo 12 stands on its own tile, scaled on the stage, until the
+    // engine lays it.
+    tiles[11] = placeholder(400, 600, grey = tileSeed(11))
+    for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = tileSeed(i))
+    revealed.addAll(tiles.keys)
     waiting = 11
+    develop = Develop(DevelopPhase.PREVIEW, 11)
 }
 
 /** The models a test made: one left collecting would throw into a later test's frames once Main is gone. */

@@ -253,7 +253,8 @@ private class Shapes(aspects: List<Float>) {
 internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifier) {
     val roll = m.roll ?: return
     val s = DS.StripStyle
-    val open = m.unmeasured ?: m.photo?.index?.toInt()
+    // A restored roll has no photo open yet: its gate stands on the one awaited.
+    val open = m.unmeasured ?: m.photo?.index?.toInt() ?: m.waiting?.takeIf { it >= 0 }
     val opened by rememberUpdatedState(open)
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
