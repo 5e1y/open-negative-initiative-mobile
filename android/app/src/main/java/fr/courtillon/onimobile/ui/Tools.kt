@@ -396,7 +396,7 @@ private fun Overline(block: Block?, size: ToolsSize, modifier: Modifier = Modifi
         // A section named as its open effect would say it twice: the word goes, its room stays so nothing moves.
         else if (name.isNotEmpty() && name != title) Row(Modifier.offset(y = lowered), verticalAlignment = Alignment.CenterVertically) {
             Label(name, role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
-            Icon(Icons.chevronRight, Modifier.padding(start = DS.Space.xs).size(ToolsStyle.sectionChevron).graphicsLayer { rotationZ = 90f }, DS.Colour.ink2)
+            Icon(Icons.chevronRight, Modifier.padding(start = ToolsStyle.sectionChevronGap).size(ToolsStyle.sectionChevron).graphicsLayer { rotationZ = 90f }, DS.Colour.ink2)
         }
     }
 }

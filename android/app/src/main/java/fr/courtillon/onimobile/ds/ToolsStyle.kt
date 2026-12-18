@@ -126,6 +126,8 @@ object ToolsStyle {
     val bandKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
     /** The section's chevron after its name, over the effect's: the head lists the sections. */
     val sectionChevron = DS.Space.sm
+    /** Between the section's name and its chevron. */
+    val sectionChevronGap = DS.Space.xs
     /** The labels of items further than this many places from the ring fade out, so no half word is drawn at the ends. */
     const val labelReach = 1f
     /** The stepper's chevron under its name. */

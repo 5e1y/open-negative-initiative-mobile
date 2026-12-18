@@ -265,21 +265,29 @@ private fun cropped(source: ImageBitmap, a: Aim, side: Int): ImageBitmap {
 /** A surface built without a refusal, told apart from no build at all. */
 private val DONE = Throwable()
 
-/** Two bitmaps per size a slide's pictures take in turn: each step fills the one off screen, none made per step. */
+/** Three bitmaps per size a slide's pictures take in turn: the one filled is never on screen nor the one just left. */
 internal class Buffers {
-    private val pairs = HashMap<Long, List<ImageBitmap>>()
+    private val rings = HashMap<Long, Ring>()
 
-    /** `p` copied into the bitmap of its size that is not `shown`, off the main thread. */
+    private class Ring(w: Int, h: Int) {
+        val all = List(3) { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).asImageBitmap() }
+        var next = 0
+    }
+
+    /** `p` copied, off the main thread, into the ring's oldest bitmap: a frame still queued may draw the other two. */
     suspend fun fill(p: Picture, shown: ImageBitmap?): ImageBitmap = withContext(Dispatchers.Default) {
         val w = p.width.toInt()
         val h = p.height.toInt()
-        val pair = synchronized(pairs) { pairs.getOrPut(w.toLong() shl 32 or h.toLong()) { List(2) { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).asImageBitmap() } } }
-        val next = if (pair[0] === shown) pair[1] else pair[0]
-        next.asAndroidBitmap().apply { copyPixelsFromBuffer(ByteBuffer.wrap(p.rgba)); prepareToDraw() }
-        next
+        val target = synchronized(rings) {
+            val ring = rings.getOrPut(w.toLong() shl 32 or h.toLong()) { Ring(w, h) }
+            if (ring.all[ring.next] === shown) ring.next = (ring.next + 1) % 3
+            ring.all[ring.next].also { ring.next = (ring.next + 1) % 3 }
+        }
+        target.asAndroidBitmap().apply { copyPixelsFromBuffer(ByteBuffer.wrap(p.rgba)); prepareToDraw() }
+        target
     }
 
-    fun clear() = synchronized(pairs) { pairs.clear() }
+    fun clear() = synchronized(rings) { rings.clear() }
 }
 
 /** A picture made a bitmap off the main thread: a large one is megabytes to copy, a frame's time and more. */
@@ -1779,6 +1787,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         marks = List(r.photos.size) { UNMARKED }
         jpeg = prefs.getString("format:$path", null) != "tiff"
         picture = null
+        buffers.clear()
         dropBefore()
         frame = null
         glimpse = null
@@ -2277,6 +2286,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         blocks = call(OTHER) { it.panel() } ?: listOf()
         rested = call(OTHER) { it.rested() } ?: rested
         picture = null
+        // A picture left with its photo, kept as a cover, is never filled again.
+        buffers.clear()
         dropBefore()
         redraw()
         readMarks()
