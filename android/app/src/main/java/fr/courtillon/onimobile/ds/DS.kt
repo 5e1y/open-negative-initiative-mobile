@@ -756,4 +756,11 @@ object DS {
         /** How long the print holds still before its line comes back. */
         const val stillMs = 160L
     }
+
+    /** The view's own zoom: a scale within `detent` of Fit is Fit, a double tap goes from there to 100 %. */
+    object ViewStyle {
+        const val detent = 0.04f
+        /** The deepest zoom of the pictures, in fitted scales. */
+        const val most = 8f
+    }
 }
