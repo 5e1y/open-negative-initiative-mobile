@@ -68,10 +68,10 @@ fun RowScope.Key(
     Box(
         sized
             .height(DS.ScannerStyle.keyHeight)
+            // 46 drawn, 48 under the finger: the touch spills into the gap round the key.
+            .reach(Modifier.clickable(touch, null, enabled = enabled, role = Role.Button, onClick = clicked).semantics { contentDescription = help })
             .alpha(if (enabled) 1f else DS.State.disabled)
             .background(face, RoundedCornerShape(DS.ScannerStyle.keyRadius))
-            .clickable(touch, null, enabled = enabled, role = Role.Button, onClick = clicked)
-            .semantics { contentDescription = help }
             .padding(horizontal = DS.ScannerStyle.keyPadding),
         contentAlignment = Alignment.Center,
     ) {

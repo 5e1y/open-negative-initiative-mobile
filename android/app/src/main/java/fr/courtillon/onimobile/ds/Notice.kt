@@ -21,6 +21,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.em
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +69,29 @@ fun noticeLife(text: String, action: Boolean): Long = when {
     text.length > DS.NoticeStyle.long -> DS.NoticeStyle.longLife
     else -> DS.NoticeStyle.life
 }
+
+/** The strip's to-measure sign, which the type does not draw: an inline ring and dot at the text's cap height. */
+private const val TARGET = "\u25ce"
+
+private fun signed(text: String): AnnotatedString = buildAnnotatedString {
+    text.split(TARGET).forEachIndexed { k, part ->
+        if (k > 0) appendInlineContent(TARGET, TARGET)
+        append(part)
+    }
+}
+
+private val signs = mapOf(
+    TARGET to InlineTextContent(Placeholder(DS.NoticeStyle.signEm.em, DS.NoticeStyle.signEm.em, PlaceholderVerticalAlign.AboveBaseline)) {
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val r = size.minDimension / 2
+                val c = Offset(size.width / 2, size.height / 2)
+                drawCircle(DS.Colour.ground, r * DS.NoticeStyle.signRing, c, style = Stroke(r * DS.NoticeStyle.signStroke))
+                drawCircle(DS.Colour.ground, r * DS.NoticeStyle.signDot, c)
+            },
+        )
+    },
+)
 
 /**
  * `ds::snackbar` (direction §4.14): an `ink` card, radius 16, at least 48 tall; `glyph` and `text` in Body `ground`, an
@@ -122,8 +154,9 @@ fun NoticeCapsule(
     ) {
         Icon(glyph, Modifier.size(DS.NoticeStyle.glyph), DS.Colour.ground)
         BasicText(
-            text,
+            signed(text),
             Modifier.weight(1f, fill = false).padding(vertical = DS.NoticeStyle.paddingV),
+            inlineContent = signs,
             style = textStyle(TextRole.BODY, Tone.ON_INK),
             maxLines = DS.NoticeStyle.lines,
             overflow = TextOverflow.Ellipsis,

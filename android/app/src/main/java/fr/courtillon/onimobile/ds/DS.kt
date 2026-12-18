@@ -652,6 +652,11 @@ object DS {
         /** Its words wrap, never an ellipsis. */
         const val lines = Int.MAX_VALUE
         val paddingV = Space.sm
+        /** The strip's to-measure sign said inline: its side in em (the type's cap height), ring and dot as shares of its half, ring stroke likewise. */
+        const val signEm = 0.72f
+        const val signRing = 0.82f
+        const val signDot = 0.3f
+        const val signStroke = 0.22f
         /** Its air above what floats at the foot, and above a screen's primary key. */
         val below = Rhythm.float
         val aboveKey = Space.m
