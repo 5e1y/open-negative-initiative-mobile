@@ -48,10 +48,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
@@ -343,6 +345,9 @@ private fun SideHead(block: Block?, asked: (Block) -> Unit, blank: Boolean) {
                     .clearAndSetSemantics {
                         role = Role.Button
                         contentDescription = name
+                        heading()
+                        // Drawn over the items, it is heard before them.
+                        traversalIndex = -1f
                         onClick(sections) { asked(block); true }
                     },
             )
