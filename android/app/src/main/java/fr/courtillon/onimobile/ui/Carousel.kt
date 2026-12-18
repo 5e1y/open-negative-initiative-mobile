@@ -12,7 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -147,7 +147,7 @@ internal fun followsNow(moving: Boolean, finger: Boolean, crossed: Long): Boolea
 @Composable
 internal fun rememberSettled(list: LazyListState, centred: () -> Int?): State<Int?> {
     val settled = remember(list) { mutableStateOf(centred()) }
-    val dragged = list.interactionSource.collectIsDraggedAsState()
+    val dragged = list.draggedNow()
     LaunchedEffect(list) {
         var crossedAt = 0L
         var was: Int? = settled.value
@@ -161,6 +161,24 @@ internal fun rememberSettled(list: LazyListState, centred: () -> Int?): State<In
         }
     }
     return settled
+}
+
+/** Whether a finger drags this list, fresh for each list: the stock reader keeps the last list's answer across a new one. */
+@Composable
+internal fun LazyListState.draggedNow(): State<Boolean> {
+    val dragged = remember(this) { mutableStateOf(false) }
+    LaunchedEffect(this) {
+        val held = mutableListOf<DragInteraction.Start>()
+        interactionSource.interactions.collect { i ->
+            when (i) {
+                is DragInteraction.Start -> held += i
+                is DragInteraction.Stop -> held -= i.start
+                is DragInteraction.Cancel -> held -= i.start
+            }
+            dragged.value = held.isNotEmpty()
+        }
+    }
+    return dragged
 }
 
 /** Each effect's item width in the row (§4.1, §4.2), measured in Caption Medium so opening never widens one. */

@@ -403,6 +403,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var live by mutableStateOf(true)
     /** Bumped as an open is abandoned: what the engine answers it after is dropped. */
     private var ticket = 0
+    private val turns = RollTurns()
+    /** Bumped as another roll is laid: the editor's whole state (the row, its scroll, its taps) is keyed on it. */
+    var rollKey by mutableIntStateOf(0)
+        private set
     private var restoring: Job? = null
     /** The screen's surface, laid before a photo was open: attached once the engine holds one. */
     private var parked: Triple<Surface, Int, Int>? = null
@@ -1675,8 +1679,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         if (finale != null && path != folder) finale = null
         keepRemoval()
+        // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
+        ticket = turns.open()
         openJob?.cancel()
         negativesJob?.cancel()
+        latest?.cancel()
+        zoomSaying?.cancel()
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val left = folder to rolls
             try {
@@ -1808,6 +1816,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         finale = null
         if (!same) {
+            rollKey++
             tiles.clear()
             stale.clear()
             generation++
@@ -2298,7 +2307,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
         val p = attempt { it.openPhoto(index.toUInt()) }.getOrElse { e ->
-            if (asks.current(ask)) refusedPhoto(index, reasonOf(e), again)
+            if (t == ticket && asks.current(ask)) refusedPhoto(index, reasonOf(e), again)
             null
         }
         if (t != ticket) return
@@ -2322,13 +2331,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         live = true
         parked?.let { (surface, width, height) -> attach(surface, width, height) }
         fullSize = call { core -> runCatching { core.frameSizes().getOrNull(index) }.getOrNull() }
+        if (t != ticket) return
         keepSetting("photo:$folder", index)
         unweigh()
         laid = Laid(index, engine?.displayed())
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
-        blocks = call(OTHER) { it.panel() } ?: listOf()
-        rested = call(OTHER) { it.rested() } ?: rested
+        val panel = call(OTHER) { it.panel() } ?: listOf()
+        val rest = call(OTHER) { it.rested() } ?: rested
+        // Another roll opened meanwhile: this panel is no longer the one shown.
+        if (t != ticket) return
+        blocks = panel
+        rested = rest
         picture = null
         // A picture left with its photo, kept as a cover, is never filled again.
         buffers.clear()
@@ -2353,7 +2367,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val g = generation
         viewModelScope.launch {
             val at = attempt(reading) { it.placed(index.toUInt()) }.getOrNull()
-            if (laid == null && waiting == index) laid = Laid(index, at)
+            if (g == generation && laid == null && waiting == index) laid = Laid(index, at)
             if (previews[index] != null) return@launch
             attempt(reading) { it.photoPreview(index.toUInt(), previewSide().toUInt()) }.getOrNull()?.image()?.let { if (g == generation) previews[index] = it }
         }
@@ -3323,7 +3337,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Back from a restored roll before the engine stands behind it: the open stopped, the home screen at once. */
     fun abandon() {
-        ticket++
+        ticket = turns.open()
         askedPhoto = null
         scrubbing = null
         restoring?.cancel()
@@ -3390,4 +3404,11 @@ private fun keepAccess(saved: SavedStateHandle, s: AccessState) {
     saved["access.listed"] = s.listed
     saved["access.lost"] = s.lost
     saved["access.just"] = s.justGranted
+}
+
+/** The roll opened last: a token taken by work begun on one roll is stale once another opens. */
+internal class RollTurns {
+    private var count = 0
+    fun open(): Int = ++count
+    fun fresh(token: Int): Boolean = token == count
 }

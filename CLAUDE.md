@@ -21,6 +21,7 @@ interface over it (UniFFI).
   by the strip's own gate (no ring), every tap retargeting the row at once even mid-glide (owner's list 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list); a slider's line is −, track, +, value, ↺; a long press on an icon offers its block's menu.
+  The row's whole state (scroll, taps, drag, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
   The row holds the photo's effects, led on a negative roll by the film base's pick (`Photo::has_base`), always its
   first item and set apart by a short hairline: the one roll-wide setting in it, as on the desktop (owner's call,
   2026-12-18); the roll's other settings (the engine's `Block::roll`: the Roll tab, the film's stock) are out of it for
