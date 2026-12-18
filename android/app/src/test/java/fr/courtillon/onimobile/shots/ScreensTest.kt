@@ -345,10 +345,17 @@ class ScreensTest {
 
 
 
-    /** The bar's ⋯: Pivoter and Miroir, the roll's orientation, then the ways to begin again, docked at the foot. */
+    /** The bar's ⋯: the photo's copy and resets, the roll's orientation, then the ways to begin again, docked at the foot. */
     @Test
     fun editorMenu() {
         paparazzi.snapshot("editor_menu") { Screen { EditorScreen(m, menu = true) } }
+    }
+
+    /** Pivoter open at the row's end: a quarter left and a quarter right, Miroir after it. */
+    @Test
+    fun editorRotate() {
+        m.pick(fr.courtillon.onimobile.roll.Effect.Geometry(mirror = false).key)
+        paparazzi.snapshot("editor_rotate") { Screen { EditorScreen(m) } }
     }
 
     /** A choice of more than four options: a value row opened on its radio rows. */

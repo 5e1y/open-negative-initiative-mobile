@@ -215,9 +215,10 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
         ringAnchor(ToolsStyle.sized(tall < ToolsStyle.sideCompactBelow.value, density.fontScale), density)
     } else null
     val blocks = ordered(m.blocks)
-    val base = m.photo?.awaitingBase == true && m.unmeasured == null
+    // The film base is the roll's: out of the row with the roll's other settings (owner's call, 2026-12-18).
+    val base = false
     val leave = keysLeave(zone, side)
-    val list = effects(blocks, base, leave)
+    val list = effects(blocks, base, geometry = m.photo != null, sibling = leave)
     // Asked for the first time on this roll, the base's item is open from the first frame.
     val asked = base && m.folder?.let { it !in m.baseShown } == true
     val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->

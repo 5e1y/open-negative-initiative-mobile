@@ -120,6 +120,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                     is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                     is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                     Effect.Base -> RowBase(m, asks)
+                    is Effect.Geometry -> GeometryRow(m, e.mirror)
                 }
             }
         }
@@ -156,6 +157,7 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
     Effect.Base -> stringResource(R.string.base_tile)
+    is Effect.Geometry -> geometryName(e.mirror)
 }
 
 /** One control open: its band weighted, then (a slider) + and its value, then ↺ at the far right. */

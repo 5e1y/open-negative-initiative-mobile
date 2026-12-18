@@ -3918,7 +3918,8 @@ public object FfiConverterTypeBaseProbe: FfiConverterRustBuffer<BaseProbe> {
 
 
 /**
- * A block of the panel: its tab, its name and that name in capitals, cased in the app's language.
+ * A block of the panel: its tab, its name and that name in capitals, cased in the app's language; `roll` where its
+ * controls are the roll's own (the Roll tab, the film's stock) rather than the photo's.
  */
 data class Block (
     var `tab`: kotlin.String
@@ -3928,6 +3929,8 @@ data class Block (
     var `caps`: kotlin.String
     , 
     var `controls`: List<Control>
+    , 
+    var `roll`: kotlin.Boolean = false 
     
 ){
     
@@ -3948,6 +3951,7 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterSequenceTypeControl.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -3955,7 +3959,8 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.allocationSize(value.`tab`) +
             FfiConverterString.allocationSize(value.`name`) +
             FfiConverterString.allocationSize(value.`caps`) +
-            FfiConverterSequenceTypeControl.allocationSize(value.`controls`)
+            FfiConverterSequenceTypeControl.allocationSize(value.`controls`) +
+            FfiConverterBoolean.allocationSize(value.`roll`)
     )
 
     override fun write(value: Block, buf: ByteBuffer) {
@@ -3963,6 +3968,7 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterString.write(value.`caps`, buf)
             FfiConverterSequenceTypeControl.write(value.`controls`, buf)
+            FfiConverterBoolean.write(value.`roll`, buf)
     }
 }
 

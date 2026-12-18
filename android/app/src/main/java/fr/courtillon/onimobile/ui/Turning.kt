@@ -79,23 +79,26 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     val angleY = motionShare(0f)
     val shown = motionShare(1f)
 
-    /** Taps not yet sent, Rotate true and Mirror false, and the springs moving. */
-    private val taps = mutableStateListOf<Boolean>()
+    /** Taps not yet sent, a quarter right 1, left -1 and Mirror 0, and the springs moving. */
+    private val taps = mutableStateListOf<Int>()
     private var moving by mutableIntStateOf(0)
     private var job: Job? = null
     private var last: Job? = null
     private var kept: Bitmap? = null
 
-    fun rotate() = tapped(true)
+    fun rotate() = tapped(RIGHT)
 
-    fun mirror() = tapped(false)
+    /** A quarter counter-clockwise on the screen. */
+    fun rotateLeft() = tapped(LEFT)
+
+    fun mirror() = tapped(MIRROR)
 
     /** The overlay dropped at once: the open photo changed or the surface went, the stand-in covering the photo. */
     fun drop() {
         job?.cancel()
     }
 
-    private fun tapped(rotate: Boolean) {
+    private fun tapped(rotate: Int) {
         val s = scope
         // Nothing laid to turn yet: the command goes alone, as it always went.
         val bare = s == null || m.displayed == null || m.waiting != null
@@ -108,8 +111,8 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     }
 
     /** One command for one tap, on `pose` as the engine will hold it; the pose it leaves. */
-    private fun send(rotate: Boolean, pose: TurnPose): TurnPose = if (rotate) {
-        val q = pose.clockwise
+    private fun send(rotate: Int, pose: TurnPose): TurnPose = if (rotate != MIRROR) {
+        val q = pose.clockwise * rotate
         last = m.rotate(q)
         pose.turned(q)
     } else {
@@ -148,9 +151,9 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
                         val rotate = taps.removeAt(0)
                         pose = send(rotate, pose)
                         if (still || m.pictures) continue
-                        if (rotate) {
+                        if (rotate != MIRROR) {
                             // A quarter clockwise on the screen is a quarter back once the print is turned over.
-                            turned += if (Math.floorMod((flipped / DS.TurnStyle.flip).roundToInt(), 2) == 1) -DS.TurnStyle.quarter else DS.TurnStyle.quarter
+                            turned += rotate * if (Math.floorMod((flipped / DS.TurnStyle.flip).roundToInt(), 2) == 1) -DS.TurnStyle.quarter else DS.TurnStyle.quarter
                             move(angleZ, turned) {}
                         } else {
                             flipped += DS.TurnStyle.flip
@@ -297,3 +300,7 @@ internal fun TurningPrint(snapshot: ImageBitmap, from: Rect, stage: Rect, angleZ
         )
     }
 }
+
+private const val RIGHT = 1
+private const val LEFT = -1
+private const val MIRROR = 0

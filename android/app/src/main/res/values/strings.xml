@@ -73,6 +73,8 @@
     <string name="reset">Reset</string>
     <string name="rotate">Rotate 90°</string>
     <string name="mirror">Mirror</string>
+    <string name="rotate_left">Left</string>
+    <string name="rotate_right">Right</string>
     <string name="export">Export</string>
     <string name="format">Format</string>
     <string name="export_which">Photos</string>
@@ -473,7 +475,6 @@
     <string name="copy_look">Copy settings</string>
     <string name="paste_here">Paste on this photo</string>
     <string name="paste_roll">Paste on the whole roll</string>
-    <string name="before_hold">Before, hold to see the photo without your edits</string>
     <string name="export_title">Export</string>
     <string name="exporting_one">Exporting the photo</string>
     <string name="export_busy">Another roll is exporting: %1$s · %2$d of %3$d</string>

@@ -77,6 +77,7 @@ internal fun SidePlate(
         is Effect.KeysOf -> e.slider.label
         is Effect.IdleBlock -> e.block.name
         Effect.Base -> stringResource(R.string.base_tile)
+        is Effect.Geometry -> geometryName(e.mirror)
     }
     val density = LocalDensity.current
     var wide by remember { mutableStateOf<Dp?>(null) }

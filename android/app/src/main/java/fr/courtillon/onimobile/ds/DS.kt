@@ -1054,6 +1054,8 @@ object DS {
         const val retileMs = 600L
         /** No gap: a row laid against the next. */
         val flush = 0.dp
+        /** The rule between the editor's tiers, edge to edge (owner, 2026-12-18): one physical pixel in the hairline's ink. */
+        val tierRule = Colour.hairline
         /** Between two controls of an open block: clearly more than from a label to its track. */
         val rowGap = Rhythm.content
         /** A slider row: its label line, then its 48 band. */

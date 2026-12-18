@@ -93,3 +93,6 @@ val CATEGORY_GLYPHS = listOf(
 
 /** The ONI addition's path, for the parse test. */
 internal const val THERMOMETER_PATH = THERMOMETER
+
+/** Pivoter's glyph, or Miroir's where `mirror`. */
+fun geometryIcon(mirror: Boolean, size: Dp): ImageVector = trinilAt(if (mirror) TrinilPaths.MIRROR else TrinilPaths.ROTATE_90, size)

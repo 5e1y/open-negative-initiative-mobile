@@ -204,6 +204,7 @@ internal fun nameOf(e: Effect): String = when (e) {
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
     Effect.Base -> stringResource(R.string.base_tile)
+    is Effect.Geometry -> geometryName(e.mirror)
 }
 
 /**
@@ -490,6 +491,7 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
         is Effect.KeysOf -> listOfNotNull(name, section, e.slider.keys.firstOrNull { it.pressed }?.label ?: words.byHand)
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
         Effect.Base -> listOf(name, stringResource(R.string.base_note_short))
+        is Effect.Geometry -> listOf(name)
     }
     return (parts + position).joinToString(", ")
 }
@@ -512,6 +514,7 @@ private fun EffectItem(
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
         Effect.Base -> true
+        is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
     val near = fade(lit != Lit.DIM)
@@ -590,7 +593,7 @@ private fun EffectItem(
                 contentAlignment = Alignment.Center,
             ) {
                 val control = when (e) {
-                    Effect.Base -> null
+                    Effect.Base, is Effect.Geometry -> null
                     is Effect.Live -> e.control
                     is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
                     is Effect.IdleBlock -> e.block.controls.first()
@@ -604,6 +607,7 @@ private fun EffectItem(
                         val vector = when {
                             e is Effect.IdleBlock -> categoryIcon(m.blockGlyphs[e.category], glyph)
                             e is Effect.Base -> baseIcon(glyph)
+                            e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
                             else -> named?.let(::effectIcon) ?: kindIcon(kindOf(control), glyph)
                         }
                         Glyph(vector, Modifier.size(glyph), ink = glyphInk)

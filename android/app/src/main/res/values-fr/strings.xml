@@ -72,6 +72,8 @@
     <string name="reset">Réinitialiser</string>
     <string name="rotate">Pivoter 90°</string>
     <string name="mirror">Miroir</string>
+    <string name="rotate_left">À gauche</string>
+    <string name="rotate_right">À droite</string>
     <string name="export">Exporter</string>
     <string name="format">Format</string>
     <string name="export_which">Photos</string>
@@ -472,7 +474,6 @@
     <string name="copy_look">Copier les réglages</string>
     <string name="paste_here">Coller sur cette photo</string>
     <string name="paste_roll">Coller sur tout le rouleau</string>
-    <string name="before_hold">Avant, maintenir pour voir la photo sans vos retouches</string>
     <string name="export_title">Export</string>
     <string name="exporting_one">Export de la photo</string>
     <string name="export_busy">Un autre rouleau s’exporte\u202F: %1$s · %2$d sur %3$d</string>
