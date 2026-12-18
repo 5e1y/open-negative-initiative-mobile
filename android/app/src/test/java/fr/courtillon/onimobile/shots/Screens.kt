@@ -37,6 +37,8 @@ import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.roll.Whisper
+import fr.courtillon.onimobile.ui.Hand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -285,11 +287,11 @@ fun blocks(french: Boolean): List<Block> {
 }
 
 /**
- * A model whose state is laid by hand. Its coroutines go to a main dispatcher no one runs, and the engine, built
- * lazily on the first call, is never asked for: nothing loads the native library.
+ * A model whose state is laid by hand, `learnt` of the photo's two lessons learnt. Its coroutines go to a main
+ * dispatcher no one runs, and the engine, built lazily on the first call, is never asked for: no native library loads.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): RollModel {
+fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, learnt: Int = 2): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
     val app = FakeApp(context)
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
@@ -306,8 +308,9 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
         stock = "portra400"
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false)
         blocks = blocks(french)
-        // The gestures' hint shows only until they are used: its own shot lays it.
-        taught = true
+        // The gestures' lessons show only until they are learnt, `learnt` of the two: their own shots lay them.
+        if (learnt > 0) walked()
+        if (learnt > 1) turned()
         // The photo is shown as pictures, never on a SurfaceView the engine draws on.
         pictures = true
         picture = placeholder(900, 600)
@@ -365,4 +368,13 @@ fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> 
             )
         }
     }
+}
+
+/** A hand whose lesson pill stands shown, as it does once its wait after the first frame has passed. */
+internal fun telling(m: RollModel) = Hand(m, recording()).apply { told = true }
+
+/** The whisper said over the photo, as the model says it once. */
+fun whispering(m: RollModel, w: Whisper = Whisper.BEFORE) = m.apply {
+    waiting = null
+    whisper(w)
 }

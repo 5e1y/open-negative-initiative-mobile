@@ -105,6 +105,15 @@ import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import fr.courtillon.onimobile.ds.Lesson
+import fr.courtillon.onimobile.ds.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
+import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.ghost
+import fr.courtillon.onimobile.roll.Whisper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -239,7 +248,17 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     /** The dial whose `live` or `aimed` still stands over the engine's value once lifted, until the engine's own lands. */
     var pending by mutableStateOf<String?>(null)
 
+    /** Fingers landed on the photo, counted so a lesson's ghost plays again only over a photo left untouched. */
+    var fingers = 0
+        private set
+    /** The lesson pill shown over the photo's foot, which `Lessons` brings and puts away. */
+    var told by mutableStateOf(false)
+
     private var dial: Dial? = null
+    /** The row a walk started on, and where a turn took its dial: a lesson is learnt only by moving off either. */
+    private var walkFrom = 0
+    private var grabbed = 0f
+    private var aimedFrom = -1
     private var start = 0
     /** The detent the finger stands on, crossed a little past its half either way so a resting thumb does not flip it. */
     private var step = 0
@@ -303,6 +322,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
      * a tap on it only puts it away.
      */
     fun hold(): Boolean {
+        fingers++
         settling?.cancel()
         settling = null
         if (listing) all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
@@ -313,6 +333,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     fun list() {
         if (!listing) {
             at = current(all()).toFloat()
+            walkFrom = at.roundToInt()
             arrived = false
             haptics.tick()
         }
@@ -367,7 +388,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                 landed++
             }
             all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
-            m.learnt()
+            if (at.roundToInt() != walkFrom) m.walked()
             delay(st.lingerMs)
             close()
         }
@@ -378,11 +399,11 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         settling = null
         if (!listing) return
         all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
+        if (at.roundToInt() != walkFrom) m.walked()
         listing = false
         shown = true
         life = DS.ReadoutStyle.afterPickMs
         lifted++
-        m.learnt()
     }
 
     fun grab() {
@@ -409,6 +430,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
             c is Control.Slider -> {
                 m.grab()
                 raw = c.position
+                grabbed = c.position
                 live = c.position
                 magnet.start(abs(c.position - c.rest) < DS.DialStyle.magnet)
             }
@@ -422,6 +444,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                 aimed = if (c.on) 1 else 0
             }
         }
+        aimedFrom = aimed
     }
 
     /** The finger moved `dx` pixels in `ms`, `total` since the drag was taken for a turn. */
@@ -509,8 +532,12 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         turning = false
         life = DS.ReadoutStyle.afterTurnMs
         lifted++
-        m.learnt()
         if (d == null || d.idle) return settled()
+        // A turn is learnt once it moved the value: a slider by a share of its track, anything else by a detent.
+        val moved = if (d.control is Control.Slider && !d.keyed) abs((live ?: grabbed) - grabbed) else if (aimed != aimedFrom) 1f else 0f
+        if (moved > 0f) m.edited()
+        // A track's position is a float, good to its last bit at 1: a share is read to that bit.
+        if (moved + Math.ulp(1f) >= DS.LessonStyle.turnShare) m.turned()
         // The value under the finger stays shown until the step it ends lands, the engine's panel still behind it.
         val job = m.release()
         landing = job
@@ -934,20 +961,124 @@ internal fun Turned(hand: Hand, m: RollModel, d: Dial, modifier: Modifier = Modi
     }
 }
 
-/** The photo's gestures said once over it, until the hand has used them. */
+/** The two gestures a lesson teaches, one at a time. */
+private enum class Taught { WALK, TURN }
+
+/**
+ * The photo's gestures taught by doing them, a pill at its foot and a ghost fingertip: walk onto another row, then turn
+ * a value; each learnt shows its check. It waits while anything lies over the photo, a turn for a dial that moves.
+ */
 @Composable
-internal fun Hint(modifier: Modifier) {
-    Column(
-        modifier
-            .padding(DS.DialStyle.hintMargin)
-            .widthIn(max = DS.DialStyle.hintWidth)
-            .background(DS.DialStyle.readoutScrim, RoundedCornerShape(DS.Corner.card))
-            .padding(DS.Touch.edge),
-        verticalArrangement = Arranged.lines,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Label(stringResource(R.string.hint_choose), wrap = true, centred = true)
-        Label(stringResource(R.string.hint_turn), wrap = true, centred = true)
-        Label(stringResource(R.string.hint_more), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true, centred = true)
+internal fun Lessons(hand: Hand, m: RollModel, covered: Boolean) {
+    val st = DS.LessonStyle
+    val all = hand.all()
+    val dial = all.getOrNull(hand.current(all))?.takeIf { !it.idle }
+    val due = when {
+        !m.walked -> Taught.WALK
+        !m.turned -> Taught.TURN
+        else -> null
     }
+    // The lesson on the pill: it stays past its learning to show its check.
+    var on by remember { mutableStateOf(due) }
+    var ticked by remember { mutableStateOf(false) }
+    var first by remember { mutableStateOf(true) }
+    val clear = on != null && hand.free() && !hand.listing && !hand.shown && !covered && m.waiting == null &&
+        (on != Taught.TURN || dial != null || ticked)
+    LaunchedEffect(clear) {
+        if (!clear) {
+            hand.told = false
+            return@LaunchedEffect
+        }
+        if (hand.told) return@LaunchedEffect
+        delay(if (first) st.appearMs else st.returnMs)
+        first = false
+        hand.told = true
+    }
+    val haptics = LocalHaptics.current
+    LaunchedEffect(hand.told, due) {
+        val was = on ?: return@LaunchedEffect
+        if (!hand.told || due == was) return@LaunchedEffect
+        // Learnt while the pill was away: its check traces, holds, then the next lesson's words come in, or it goes.
+        ticked = true
+        if (due == null) haptics.land()
+        delay(st.checkMs + st.doneHoldMs)
+        on = due
+        ticked = false
+    }
+    val reduced = reducedMotion()
+    val density = LocalDensity.current
+    val ghost = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val ghostAlpha = remember { Animatable(0f) }
+    LaunchedEffect(hand.told, on, ticked) {
+        val lesson = on
+        if (!hand.told || ticked || reduced || lesson == null) return@LaunchedEffect
+        // Out one way, through the centre to the other, and back, in one run; once more if the photo stays untouched.
+        val (out, back) = with(density) {
+            if (lesson == Taught.WALK) Offset(0f, -st.travelWalk.toPx()) to Offset(0f, st.travelWalkBack.toPx() - st.travelWalk.toPx())
+            else Offset(st.travelTurn.toPx(), 0f) to Offset(st.travelTurn.toPx() - st.travelTurnBack.toPx(), 0f)
+        }
+        suspend fun run() {
+            ghost.snapTo(Offset.Zero)
+            ghostAlpha.animateTo(1f, tween(st.ghostFadeMs))
+            ghost.animateTo(out, tween(st.legMs / 4, easing = FastOutSlowInEasing))
+            ghost.animateTo(back, tween(st.legMs / 2, easing = FastOutSlowInEasing))
+            ghost.animateTo(Offset.Zero, tween(st.legMs / 4, easing = FastOutSlowInEasing))
+            ghostAlpha.animateTo(0f, tween(st.ghostFadeMs))
+        }
+        run()
+        val fingers = hand.fingers
+        delay(st.replayMs)
+        if (hand.fingers == fingers) run()
+    }
+    // What the pill says and leads with, kept as it fades away once its last lesson is learnt; the turn names the dial
+    // as the engine does, and TalkBack hears the gesture's direction in words.
+    var words by remember { mutableStateOf(Said("", "", null)) }
+    var checked by remember { mutableStateOf(false) }
+    val lesson = on
+    if (lesson == Taught.WALK) words = Said(stringResource(R.string.lesson_walk), stringResource(R.string.lesson_walk_said), Icons.slideVertical)
+    else if (lesson == Taught.TURN && dial != null) {
+        words = Said(stringResource(R.string.lesson_turn, dial.label), stringResource(R.string.lesson_turn_said, dial.label), Icons.slideHorizontal)
+    }
+    if (lesson != null) checked = ticked
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+            if (hand.told && !ticked) ghost(center + ghost.value, ghostAlpha.value)
+        }
+        Floated(hand.told, Modifier.align(Alignment.BottomCenter).padding(bottom = st.lift), from = 1) {
+            Lesson(words.text, words.said, words.glyph, checked = checked)
+        }
+    }
+}
+
+/** A lesson's words, what TalkBack says for them, and the glyph they lead with. */
+private data class Said(val text: String, val said: String, val glyph: ImageVector?)
+
+/** A fact floating in: on SETTLE and FADE_IN, risen from `from` (1 below, −1 above) by its rise, gone on DISSOLVE. */
+@Composable
+private fun Floated(shown: Boolean, modifier: Modifier, from: Int, content: @Composable () -> Unit) {
+    val st = DS.LessonStyle
+    val rise = with(LocalDensity.current) { st.rise.roundToPx() }
+    AnimatedVisibility(
+        shown,
+        modifier,
+        enter = fadeIn(tween(st.inMs, easing = LinearOutSlowInEasing)) +
+            slideInVertically(spring(st.settleDamping, st.settleStiffness, IntOffset.VisibilityThreshold)) { rise * from },
+        exit = fadeOut(tween(st.outMs, easing = FastOutSlowInEasing)),
+    ) { content() }
+}
+
+/** A gesture whispered once where a notice rests under the bar, for a notice's life, then gone. */
+@Composable
+internal fun Whispers(m: RollModel, modifier: Modifier) {
+    val st = DS.LessonStyle
+    val w = m.whispering
+    var last by remember { mutableStateOf(w) }
+    if (w != null) last = w
+    LaunchedEffect(w) {
+        if (w == null) return@LaunchedEffect
+        delay(st.whisperLife)
+        m.whispered()
+    }
+    val said = stringResource(if (last == Whisper.FULL) R.string.whisper_full else R.string.whisper_before)
+    Floated(w != null, modifier.padding(top = st.below), from = -1) { Lesson(said, said, null) }
 }

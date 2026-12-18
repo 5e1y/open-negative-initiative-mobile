@@ -4,6 +4,7 @@ import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.roll.Whisper
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
@@ -125,12 +126,26 @@ class ScreensTest {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
     }
 
-    /** The gestures said over the photo, the first time it opens. */
+    /** The first lesson over the photo's foot, the first time it opens: a vertical slide picks a setting. */
     @Test
-    fun editorHint() {
-        m.taught = false
-        m.waiting = null
-        paparazzi.snapshot("editor_hint") { Screen { EditorScreen(m) } }
+    fun editorLessonWalk() {
+        val m = model(paparazzi.context, learnt = 0).apply { waiting = null }
+        paparazzi.snapshot("editor_lesson_walk") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    /** The second lesson, once the carousel was walked: a sideways slide turns the dial it took, named. */
+    @Test
+    fun editorLessonTurn() {
+        val m = model(paparazzi.context, learnt = 1).apply { waiting = null }
+        m.pick("temperature")
+        paparazzi.snapshot("editor_lesson_turn") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    /** A whisper under the bar after a few edits on a photo never held: hold it to see before. */
+    @Test
+    fun editorWhisper() {
+        whispering(m)
+        paparazzi.snapshot("editor_whisper") { Screen { EditorScreen(m) } }
     }
 
     /** A vertical drag held between two rows: every parameter over the dimmed photo, Contrast lit. */
@@ -452,6 +467,26 @@ class ScreensLandscapeTest {
             }
             paparazzi.snapshot("editor_turning_${name}_landscape") { Screen { EditorScreen(m, hand) } }
         }
+    }
+
+    @Test
+    fun editorLessonWalk() {
+        val m = model(paparazzi.context, learnt = 0).apply { waiting = null }
+        paparazzi.snapshot("editor_lesson_walk_landscape") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    @Test
+    fun editorLessonTurn() {
+        // A dial whose own name holds an arrow: only the lesson's is drawn.
+        val m = model(paparazzi.context, learnt = 1).apply { waiting = null }
+        m.pick("filtration.red")
+        paparazzi.snapshot("editor_lesson_turn_landscape") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    @Test
+    fun editorWhisper() {
+        val m = whispering(model(paparazzi.context), Whisper.FULL)
+        paparazzi.snapshot("editor_whisper_landscape") { Screen { EditorScreen(m) } }
     }
 
     @Test

@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.Layout
@@ -382,6 +383,22 @@ private fun Marks() {
     }
 }
 
+/** The photo's lessons in the notice's veil: a slide to learn, one learnt, a whisper; the ghost fingertip over the photo. */
+@Composable
+private fun Lessons() {
+    Shelf(R.string.specimen_lessons, DS.Material.VEIL) {
+        val walk = stringResource(R.string.lesson_walk)
+        val walkSaid = stringResource(R.string.lesson_walk_said)
+        Lesson(walk, walkSaid, Icons.slideVertical)
+        Lesson(walk, walkSaid, Icons.slideVertical, checked = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
+            val before = stringResource(R.string.whisper_before)
+            Lesson(before, before, null)
+            Box(Modifier.width(DS.Touch.target).height(DS.Touch.target).drawBehind { ghost(center, 1f) })
+        }
+    }
+}
+
 /** The eight words with their names, in the order the grammar lists them. */
 private val words = listOf(
     Word.TICK to R.string.specimen_tick, Word.CHAPTER to R.string.specimen_chapter, Word.EDGE to R.string.specimen_edge,
@@ -407,7 +424,7 @@ private fun HapticsShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() }, { Readouts() }, { DialRows() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() }, { Lessons() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

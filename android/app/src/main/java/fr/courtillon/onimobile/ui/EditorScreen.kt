@@ -101,6 +101,7 @@ import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.part
+import fr.courtillon.onimobile.ds.between
 import fr.courtillon.onimobile.ds.DimSpan
 import fr.courtillon.onimobile.ds.dim
 import fr.courtillon.onimobile.ds.BlockHead
@@ -132,6 +133,7 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Whisper
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Exported
@@ -177,14 +179,14 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null, wide = true)
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null, wide = true, sheet = listing || exporting)
                 if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
                 else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null, wide = false)
+            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null, wide = false, sheet = listing || exporting)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
@@ -198,10 +200,10 @@ internal fun EditorScreen(
 
 /**
  * The photo and what lies over it, bar to strip upright, rail to strip on its side: the band, the carousel, the readout,
- * the zoom, the hint until learnt. The hand takes every finger on it; a tap closes the sheet, `close`, when one is open.
+ * the zoom, its lessons. The hand takes every finger on it; a tap closes the sheet, `close`, when one is open, or `sheet`.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?, wide: Boolean) {
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?, wide: Boolean, sheet: Boolean) {
     // The photo rises above the panel's sheet as it opens.
     val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
     val model by rememberUpdatedState(m)
@@ -220,12 +222,18 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
                 val now = model.zoom?.scale
                 if (zoom != 1f && was != null && now != null) felt.pinched(was, zoom, now)
             }
-        }) { if (!model.pictures) model.settle() }
+        }) {
+            if (!model.pictures) model.settle()
+            // A pinch that settles well past the photo fitted is told the double tap that goes to 100 %.
+            val magnified = if (model.pictures) framing.zoom.toDouble() else model.magnified()
+            if (magnified != null && magnified > DS.LessonStyle.zoomWhisper) model.whisper(Whisper.FULL)
+        }
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
         Viewer(m, framing, inset, inset == covered, close)
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
-        if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
+        Lessons(hand, m, sheet)
+        Whispers(m, Modifier.align(Alignment.TopCenter))
         // The band's own fade, carried in its paint so it stays one draw and kept until it ends; the column is live at once.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = ExitTransition.None) {
             val shown by transition.animateFloat(
@@ -611,6 +619,17 @@ private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, closed
             val open = block.name !in m.folded
             BlockHead(block.name, open, Modifier.part(Part.SECTION)) { m.fold(block.name) }
             if (open) Group(modifier = Modifier.part(Part.GROUP)) { for (c in block.controls) ControlRow(m, c) }
+        }
+        // Every gesture of the photo, said for good at the panel's foot.
+        item(key = "gestures") {
+            Label(
+                stringResource(R.string.gestures_all),
+                Modifier.fillMaxWidth().padding(top = between(Part.GROUP, Part.FOOT)),
+                role = TextRole.CAPTION,
+                tone = Tone.SECONDARY,
+                centred = true,
+                wrap = true,
+            )
         }
     }
 }

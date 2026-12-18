@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 
+/** The check's stroke on a 24-point grid, drawn whole by `Icons.check` or traced by a lesson as it is learnt. */
+const val CHECK = "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25"
+
 /** A glyph tinted by an ink, square at the size it is given; its words are its owner's. */
 @Composable
 fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Ink.secondary) {
@@ -62,7 +65,10 @@ object Icons {
         "M17.25 6.75H21.75M17.25 6.75C17.25 7.99264 16.2426 9 15 9C13.7574 9 12.75 7.99264 12.75 6.75M17.25 6.75C17.25 5.50736 16.2426 4.5 15 4.5C13.7574 4.5 12.75 5.50736 12.75 6.75M12.75 6.75H2.25M11.25 17.25H21.75M11.25 17.25C11.25 18.4926 10.2426 19.5 9 19.5C7.75736 19.5 6.75 18.4926 6.75 17.25M11.25 17.25C11.25 16.0074 10.2426 15 9 15C7.75736 15 6.75 16.0074 6.75 17.25M6.75 17.25H2.25",
     )
     val cross = trinil(24f, 1.5f, "M21 3L12 12M12 12L3 21M12 12L3 3M12 12L21 21")
-    val check = trinil(24f, 1.5f, "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25")
+    val check = trinil(24f, 1.5f, CHECK)
+    /** The two ways a finger slides on the photo: along the carousel, and across a value. */
+    val slideVertical = trinil(24f, 1.5f, "M12 2.25V21.75M12 2.25L7.5 6.75M12 2.25L16.5 6.75M12 21.75L7.5 17.25M12 21.75L16.5 17.25")
+    val slideHorizontal = trinil(24f, 1.5f, "M2.25 12H21.75M2.25 12L6.75 7.5M2.25 12L6.75 16.5M21.75 12L17.25 7.5M21.75 12L17.25 16.5")
 
     private fun trinil(side: Float, stroke: Float, path: String): ImageVector =
         ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side)

@@ -639,8 +639,6 @@ object DS {
         val step = phone(22f)
         val detent = phone(36f)
         val width = 340.dp
-        /** The readout's and the hint's capsule over the photo. */
-        val readoutScrim = Color(0xB3000000)
         /** A row's ink by its distance in rows from the lens, met linearly between, none from the table's end. */
         val ink = floatArrayOf(1f, 0.62f, 0.34f, 0.14f)
         /** The rows the window shows, those composed past each of its ends, and the share each end dissolves over. */
@@ -700,15 +698,11 @@ object DS {
         const val friction = 1f
         const val flingFloor = 1.5f
         const val lingerMs = 450L
-        /** The gestures' hint over the photo, at its widest. */
-        val hintWidth = 420.dp
         /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
         const val sheetShare = 0.62f
         val sheetSide = 380.dp
         /** The bar as a rail down the photo's left on a phone on its side. */
         val railGap = Space.m
-        /** The hint's margin. */
-        val hintMargin = Space.l
     }
 
     /** The editor's bar over the photo: its keys' inset from the sides and top, the air between pairs, a rail's ends. */
@@ -741,6 +735,51 @@ object DS {
         /** The hero's lower part shaded so its words read over any photo. */
         val shade = Color(0xE6000000)
         const val shadeFrom = 0.45f
+    }
+
+    /** The photo's lessons and whispers: one capsule in the notice's veil, over the photo's foot or under the bar. */
+    object LessonStyle {
+        /** The notice capsule's measures: its height, its words' inset, the glyph leading them and the air after it. */
+        val height = Touch.target - Space.xs
+        val pad = Space.m
+        val glyph = 16.dp
+        val gap = Space.s
+        /** Above the photo's foot, and a whisper below the bar as a notice rests; the rise it comes in by. */
+        val lift = 16.dp
+        val below = Space.s
+        val rise = 8.dp
+        /** The ghost fingertip: a disc of ink, its halo fading to nothing past its edge. */
+        val ghost = 28.dp
+        val halo = 10.dp
+        val ghostInk = Ink.primary.copy(alpha = 0.22f)
+        /** The ghost's legs, out then through the centre to the far side, for a walk and for a turn. */
+        val travelWalk = 64.dp
+        val travelWalkBack = 128.dp
+        val travelTurn = 56.dp
+        val travelTurnBack = 112.dp
+        /** The demonstration's tempo: the ghost's whole run, its fade, and the wait before its one replay over an untouched photo. */
+        const val legMs = 1000
+        const val ghostFadeMs = 150
+        const val replayMs = 5000L
+        /** The pill's wait after the editor's first frame, after what hid it goes; its check's trace and hold. */
+        const val appearMs = 600L
+        const val returnMs = 300L
+        const val checkMs = 240
+        const val doneHoldMs = 600L
+        /** A whisper's life, a notice's. */
+        const val whisperLife = 2400L
+        /** It comes on SETTLE and FADE_IN, hands its words over on HANDOVER, goes on DISSOLVE; its check traces on POP. */
+        const val settleDamping = ReadoutStyle.settleDamping
+        val settleStiffness = ReadoutStyle.settleStiffness
+        const val inMs = Motion.fadeInMs
+        const val handoverMs = Motion.handoverMs
+        const val outMs = Motion.dissolveMs
+        const val popDamping = DialStyle.popDamping
+        val popStiffness = DialStyle.popStiffness
+        /** A slider's share moved that counts as a turn; the zoom past which 100 % is whispered; edits before Before is. */
+        const val turnShare = 0.01f
+        const val zoomWhisper = 1.5
+        const val beforeEdits = 3
     }
 
     object TagStyle {
