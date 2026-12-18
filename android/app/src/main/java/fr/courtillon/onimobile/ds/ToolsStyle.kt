@@ -65,6 +65,10 @@ object ToolsStyle {
     val edgeFade = DS.Space.xl
     /** The upright row's end fades, an item wide, so a half item there (glyph and label) dissolves whole. */
     val rowFade = DS.Space.xxl
+    /** The upright row's end fade as a share of its widest item, when that passes [rowFade]. */
+    const val rowFadeShare = 0.75f
+    /** The upright row's share of an end fade that is whole ground: half, so a part item never reads. */
+    const val rowSolid = 0.5f
     /** The share of an end's fade that is whole ground, at the very edge. */
     const val edgeSolid = 0.25f
     /** Under a drag, items crossed faster than this (ms) apart leave the open control until the row rests or holds. */
@@ -140,8 +144,8 @@ object ToolsStyle {
         val line = maxOf(zoneLine, (2 * body).dp)
         val band = if (compact) zoneBandCompact else zoneBand
         val ringSide = if (compact) ringCompact else ring
-        // A label is one line: the row grows by that line only, the rest goes to the photo.
-        val row = maxOf(if (compact) carouselCompact else carousel, ringTop + ringSide + labelGap + caption.dp + itemBottom)
+        // A label takes two lines at most: the row holds both always, so it never jumps.
+        val row = maxOf(if (compact) carouselCompact else carousel, ringTop + ringSide + labelGap + (2 * caption).dp + itemBottom)
         return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot)
     }
 }

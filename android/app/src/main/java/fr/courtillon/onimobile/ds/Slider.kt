@@ -153,15 +153,15 @@ fun Slider(
         caught = caught, fine = fine, peek = peek, peeked = peeked,
     ) { held ->
         Row(Modifier.heightIn(min = DS.EditorStyle.sliderLine), horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Label(label, Modifier.weight(1f), tone = if (enabled) Tone.INK else Tone.OFF)
+            Label(label, Modifier.weight(1f), tone = if (enabled) Tone.INK else Tone.INK2)
             lead()
             val struck = Modifier.struck { without }.then(if (entered != null && enabled) Modifier.entry(entered) else Modifier)
             if (rolling) {
-                val tone = if (!enabled) Tone.OFF else if (peeked) Tone.INK2 else if (held || turned) Tone.INK else Tone.INK2
+                val tone = if (!enabled) Tone.INK2 else if (peeked) Tone.INK2 else if (held || turned) Tone.INK else Tone.INK2
                 val joiner = if (readout.spaced) UNIT_SPACE else ""
                 Odometer(readout.value + joiner + readout.unit, figureStyle(FigureRole.BODY).copy(color = ink(tone)), struck)
             } else if (enabled) Figure(readout, struck)
-            else BasicText(readout.value + (if (readout.spaced) UNIT_SPACE else "") + readout.unit, struck, style = figureStyle(FigureRole.BODY).copy(color = ink(Tone.OFF)), maxLines = 1)
+            else BasicText(readout.value + (if (readout.spaced) UNIT_SPACE else "") + readout.unit, struck, style = figureStyle(FigureRole.BODY).copy(color = ink(Tone.INK2)), maxLines = 1)
         }
     }
 }
@@ -260,7 +260,7 @@ internal fun Rail(
     }
     val ruled = animateFloatAsState(if (fine() || finer) 1f else 0f, tween(FineStyle.fadeMs), label = "ruler")
 
-    // Idle, the words read in `inkOff` on their own and only the rail dims: never both, which falls under the floor.
+    // Idle, the words stay in `ink2` (they are live, 4.5:1 at least) and only the rail and knob dim to say it.
     Column(
         modifier
             .semantics {
