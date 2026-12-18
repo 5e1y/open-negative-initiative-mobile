@@ -65,22 +65,9 @@
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
     <string name="jpeg">JPEG</string>
-    <string name="export_note">Written in sRGB at full definition, in the roll’s exports folder.</string>
-    <string name="exporting_photo">Export · %1$d of %2$d</string>
-    <string name="stage_waiting">Next in line</string>
-    <string name="stage_decoding">Reading the RAW file…</string>
-    <string name="stage_rendering">Developing at full size…</string>
-    <string name="stage_encoding">Compressing the file…</string>
-    <string name="stage_writing">Writing the file…</string>
     <string name="dur_s">%1$d\u202Fs</string>
     <string name="dur_min">%1$d\u202Fmin</string>
     <string name="dur_min_s">%1$d\u202Fmin %2$d\u202Fs</string>
-    <plurals name="files_written">
-        <item quantity="one">%d file written</item>
-        <item quantity="other">%d files written</item>
-    </plurals>
-    <string name="export_stopped">Stopped · %1$s</string>
-    <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
     <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
@@ -138,4 +125,39 @@
     <string name="prep_stop_none">Nothing is measured yet.</string>
     <string name="prep_stop_saving">Every photo is measured; the roll is being saved.</string>
     <string name="prep_leave">You can leave the app, preparing carries on.</string>
+    <!-- Export: the key that says what it does, the run, the roll developed, the strip's marks. -->
+    <plurals name="export_n">
+        <item quantity="one">Export %d photo</item>
+        <item quantity="other">Export %d photos</item>
+    </plurals>
+    <string name="export_one">Export this photo</string>
+    <string name="export_again">Export again</string>
+    <string name="export_differently">Export differently</string>
+    <plurals name="export_awaiting">
+        <item quantity="one">%d photo still awaits its film base</item>
+        <item quantity="other">%d photos still await their film base</item>
+    </plurals>
+    <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
+    <string name="export_summary">%1$s · %2$s</string>
+    <string name="of_count">%1$d of %2$d</string>
+    <string name="hold_to_stop">Hold to stop</string>
+    <string name="roll_developed">Roll developed</string>
+    <string name="photo_developed">Photo developed</string>
+    <plurals name="developed_line">
+        <item quantity="one">%1$d photo developed · %2$s · %3$s</item>
+        <item quantity="other">%1$d photos developed · %2$s · %3$s</item>
+    </plurals>
+    <plurals name="stopped_of">
+        <item quantity="one">%1$d of %2$d photos written</item>
+        <item quantity="other">%1$d of %2$d photos written</item>
+    </plurals>
+    <string name="export_kind_size">%1$s · %2$s</string>
+    <string name="export_folder">%1$s › exports</string>
+    <string name="in_folder">In %1$s</string>
+    <string name="details">Details</string>
+    <string name="export_stages">Decoding %1$s\u202Fs · developing %2$s\u202Fs · compressing %3$s\u202Fs · writing %4$s\u202Fs</string>
+    <string name="export_failed">The export stopped on an error. The photos written are kept.</string>
+    <string name="mark_written">written</string>
+    <string name="mark_writing">being written</string>
+    <string name="mark_waiting">waiting</string>
 </resources>

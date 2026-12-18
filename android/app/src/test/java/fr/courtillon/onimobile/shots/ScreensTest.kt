@@ -216,24 +216,57 @@ class ScreensTest {
         paparazzi.snapshot("editor_base") { Screen { EditorScreen(m) } }
     }
 
+    /** The roll chosen, in TIFF, as this roll was last exported: the sheet floats above the strip, the key says what it does. */
     @Test
     fun exportIdle() {
+        exports(m, "roll;tiff")
         paparazzi.snapshot("export_1_idle") { Screen { EditorScreen(m, export = true) } }
     }
 
+    /** Photos still awaiting their film base: told before the export, with the way to them. */
     @Test
-    fun exportRunning() {
-        m.exporting = true
-        m.exportNames = frames.dropLast(1)
-        m.progress = exportingProgress()
-        m.elapsed = 47
-        paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
+    fun exportPreflight() {
+        exports(m, "roll;jpeg").awaiting = listOf(2, 5, 6)
+        paparazzi.snapshot("export_1b_preflight") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test
+    fun exportSingle() {
+        exports(m, "photo;jpeg")
+        paparazzi.snapshot("export_1c_single") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The roll being written: four tiles checked, the fifth traced, the hold-to-stop key quiet. */
+    @Test
+    fun exportRunning() {
+        exportRunning(m)
+        paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The whole roll written: "Rouleau développé", its count, the folder, its details. */
+    @Test
     fun exportDone() {
-        m.exported = exportedRoll()
+        exportDoneRoll(m)
         paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportDoneSingle() {
+        exportDoneSingle(m)
+        paparazzi.snapshot("export_3b_done_single") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportStopped() {
+        exportStopped(m)
+        paparazzi.snapshot("export_3c_stopped") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** Back to the choices after the roll: the key offers to do it again. */
+    @Test
+    fun exportAgain() {
+        exportDoneRoll(m).reconsider()
+        paparazzi.snapshot("export_4_again") { Screen { EditorScreen(m, export = true) } }
     }
 
     /** The design system's colours: the stack nested, its inks on each, every ramp pair, the export key at rest and sunk. */
@@ -373,7 +406,7 @@ class ScreensEnglishTest {
     @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
-        m.exported = exportedRoll()
+        exportDoneRoll(m)
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
 }
@@ -463,7 +496,22 @@ class ScreensLandscapeTest {
     @Test
     fun export() {
         val m = model(paparazzi.context)
+        exports(m, "roll;tiff")
         paparazzi.snapshot("export_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportRunning() {
+        val m = model(paparazzi.context)
+        exportRunning(m)
+        paparazzi.snapshot("export_2_running_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportDone() {
+        val m = model(paparazzi.context)
+        exportDoneRoll(m)
+        paparazzi.snapshot("export_3_done_landscape") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test

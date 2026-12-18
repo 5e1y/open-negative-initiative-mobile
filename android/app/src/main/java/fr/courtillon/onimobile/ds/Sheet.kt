@@ -1,5 +1,38 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
@@ -52,7 +85,8 @@ enum class SheetKind { RISEN, SIDE, FLOATING }
 
 /**
  * A sheet: its title beside the close keycap (if `closed`, held while not `closable`), its `actions` under it, then its
- * body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it.
+ * body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it. With `handle`, a
+ * floating card's title is one line cut in its middle, under a handle that drags it down to close.
  */
 @Composable
 fun Sheet(
@@ -63,10 +97,11 @@ fun Sheet(
     closable: Boolean = true,
     actions: (@Composable RowScope.() -> Unit)? = null,
     foot: (@Composable () -> Unit)? = null,
+    handle: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
-    Frame(title, modifier, kind, closed, closable, actions, foot, scroll) { body ->
+    Frame(title, modifier, kind, closed, closable, actions, foot, scroll, handle) { body ->
         Stack(body.verticalScroll(scroll).gutters().padding(top = DS.SheetStyle.headFade).then(end(kind, foot != null))) { content() }
     }
 }
@@ -126,6 +161,7 @@ private fun Frame(
     actions: (@Composable RowScope.() -> Unit)?,
     foot: (@Composable () -> Unit)?,
     scrolled: ScrollableState,
+    handle: Boolean = false,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
@@ -134,17 +170,20 @@ private fun Frame(
     }
     // Docked down the end, a sheet lies away from a cutout at the start: only the one on its own side is kept.
     val away = if (kind == SheetKind.SIDE) Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Start)) else Modifier
+    val drag = remember { Animatable(0f) }
+    val held = if (handle) Modifier.offset { IntOffset(0, drag.value.roundToInt()) } else Modifier
     // Nothing under a sheet takes a touch that lands on it.
-    Column(modifier.then(surface).then(away).pointerInput(Unit) { detectTapGestures { } }) {
+    Column(modifier.then(held).then(surface).then(away).pointerInput(Unit) { detectTapGestures { } }) {
+        if (handle) Handle(drag, if (closable) closed else null)
         // Its wells round alike whether it rises or docks: at a sheet's corner less the narrowest gutter.
         CompositionLocalProvider(LocalGround provides Ground.RAISED) {
             Nested(DS.Corner.sheet, DS.SheetStyle.nest) {
                 Row(
-                    Modifier.fillMaxWidth().gutters().padding(top = DS.SheetStyle.top),
+                    Modifier.fillMaxWidth().gutters().padding(top = if (handle) DS.Corner.none else DS.SheetStyle.top),
                     horizontalArrangement = Arranged.inline,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Label(title, Modifier.weight(1f), role = TextRole.HEADING, wrap = true)
+                    if (handle) MiddleLine(title, Modifier.weight(1f)) else Label(title, Modifier.weight(1f), role = TextRole.HEADING, wrap = true)
                     if (closed != null) Button(
                         "",
                         help = stringResource(R.string.close),
@@ -198,4 +237,105 @@ private fun Modifier.fades(state: ScrollableState): Modifier {
             blendMode = BlendMode.DstIn,
         )
     }
+}
+
+/**
+ * A floating card's handle in its drag band: dragged down past `closeDistance`, or flung, it closes the card; up, it
+ * gives a little and springs back. Held (no `closed`), it neither drags nor closes. A tap on it closes too.
+ */
+@Composable
+private fun Handle(drag: Animatable<Float, AnimationVector1D>, closed: (() -> Unit)?) {
+    val s = DS.SheetStyle
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    var raw by remember { mutableFloatStateOf(0f) }
+    val shut by rememberUpdatedState(closed)
+    val state = rememberDraggableState { d ->
+        raw += d
+        val most = with(density) { s.rubberMost.toPx() }
+        val to = if (raw >= 0f) raw else maxOf(-most, raw * s.rubber)
+        scope.launch { drag.snapTo(to) }
+    }
+    val name = stringResource(R.string.close)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(s.handleTouch)
+            .draggable(
+                state,
+                Orientation.Vertical,
+                enabled = closed != null,
+                onDragStopped = { velocity ->
+                    val far = raw > with(density) { s.closeDistance.toPx() } || velocity > with(density) { s.closeVelocity.toPx() }
+                    raw = 0f
+                    if (far) shut?.invoke()
+                    drag.animateTo(0f, spring(s.sizeDamping, s.sizeStiffness))
+                },
+            )
+            .semantics {
+                role = Role.Button
+                contentDescription = name
+                if (closed == null) disabled()
+            }
+            .pointerInput(closed) { detectTapGestures { closed?.invoke() } },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(s.handle, s.handleHeight).background(s.handleInk, DS.Corner.full))
+    }
+}
+
+/** A title on one line, its middle given up for an ellipsis when it is too long, so its start and its end both read. */
+@Composable
+private fun MiddleLine(text: String, modifier: Modifier = Modifier) = CutLine(text, textStyle(TextRole.HEADING), modifier)
+
+/**
+ * `text` on one line in `style`, given up for an ellipsis where it is too long: in its middle, or at its start where
+ * `start`, so what ends it (a folder's last name) always reads.
+ */
+@Composable
+fun CutLine(text: String, style: TextStyle, modifier: Modifier = Modifier, start: Boolean = false) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        val shown = remember(text, room, style, start) {
+            val fits = { t: String -> measurer.measure(t, style, maxLines = 1, softWrap = false).size.width <= room }
+            if (fits(text)) text else {
+                // The most characters kept that still fit with the ellipsis.
+                var (lo, hi) = 0 to text.length
+                while (lo < hi) {
+                    val mid = (lo + hi + 1) / 2
+                    if (fits(cut(text, mid, start))) lo = mid else hi = mid - 1
+                }
+                cut(text, lo, start)
+            }
+        }
+        BasicText(shown, style = style, maxLines = 1, softWrap = false)
+    }
+}
+
+/** `text` kept to `n` characters, an ellipsis for the rest: half from each end, or its end alone where `start`. */
+internal fun cut(text: String, n: Int, start: Boolean = false): String {
+    if (n >= text.length) return text
+    if (start) return "\u2026" + text.takeLast(n)
+    val head = (n + 1) / 2
+    return text.take(head) + "\u2026" + text.takeLast(n - head)
+}
+
+/**
+ * A body that changes with `phase`: the old fades out, then the new fades in, the sheet's height following on a soft
+ * spring; `key` says which phases are one, so a phase that only moves on (a count) is not faded.
+ */
+@Composable
+fun <P> Phased(phase: P, key: (P) -> Any?, modifier: Modifier = Modifier, content: @Composable (P) -> Unit) {
+    val s = DS.SheetStyle
+    AnimatedContent(
+        phase,
+        modifier,
+        transitionSpec = {
+            (fadeIn(tween(s.phaseInMs, delayMillis = s.phaseOutMs)) togetherWith fadeOut(tween(s.phaseOutMs)))
+                .using(SizeTransform(clip = false) { _, _ -> spring(s.sizeDamping, s.sizeStiffness, IntSize.VisibilityThreshold) })
+        },
+        contentKey = key,
+        label = "phase",
+    ) { content(it) }
 }

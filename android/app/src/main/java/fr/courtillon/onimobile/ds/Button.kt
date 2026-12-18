@@ -86,7 +86,8 @@ private fun Color.compositeOver(under: Color): Color {
 
 /**
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
- * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds.
+ * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds;
+ * `face` draws the words in their ink where they move (a number rolling), `text` still naming the key.
  */
 @Composable
 fun Button(
@@ -102,6 +103,7 @@ fun Button(
     iconAfter: Boolean = false,
     sunk: Boolean = false,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    face: (@Composable (Tone) -> Unit)? = null,
     clicked: () -> Unit,
 ) {
     val small = size != ButtonSize.REGULAR
@@ -142,7 +144,8 @@ fun Button(
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
             if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
-            if (text.isNotEmpty()) {
+            if (face != null) face(tone)
+            else if (text.isNotEmpty()) {
                 Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
             }
             if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
@@ -197,7 +200,7 @@ internal fun Quiet(text: String, icon: ImageVector?, modifier: Modifier = Modifi
 }
 
 /** A keycap of `face` in its socket, the ring widening and the cap sinking as `depth` goes from rest to pressed. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float) {
     val radius = DS.ButtonStyle.radius.toPx()
     drawRoundRect(DS.Colour.hollow, cornerRadius = CornerRadius(radius))
     val ring = DS.ButtonStyle.ring.toPx()

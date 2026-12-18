@@ -312,6 +312,17 @@ private fun ProgressShelf() {
     }
 }
 
+/** A key held to act: at rest, then half held, its darker face swept halfway inside its one shape. */
+@Composable
+private fun HoldShelf() {
+    Shelf(R.string.specimen_hold_key, DS.Material.KEYCAP) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+            HoldKey(stringResource(R.string.stop), stringResource(R.string.hold_to_stop), Modifier.weight(1f)) {}
+            HoldKey(stringResource(R.string.stop), stringResource(R.string.hold_to_stop), Modifier.weight(1f), shown = 0.5f) {}
+        }
+    }
+}
+
 /** A block's head folded and open, then sections on air: a single control bare, rows in a group. */
 @Composable
 private fun Blocks() {
@@ -342,8 +353,22 @@ private fun Sheets() {
                 closed = {},
                 foot = { Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) {} },
             ) {
-                Note(stringResource(R.string.export_note), Modifier.part(Part.CONTROL))
+                Note(stringResource(R.string.export_footer), Modifier.part(Part.CONTROL))
                 Section(stringResource(R.string.format)) { Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), 0) {} }
+            }
+        }
+        // A floating card held by its handle, its title cut in its middle, a line cut from its start.
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 4)) {
+            Sheet(
+                stringResource(R.string.specimen_long_roll),
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+                kind = SheetKind.FLOATING,
+                closed = {},
+                handle = true,
+            ) {
+                Note(stringResource(R.string.export_footer), Modifier.part(Part.CONTROL))
+                // A path cut from its start, so its end, the folder itself, stays.
+                CutLine(stringResource(R.string.specimen_long_roll), textStyle(TextRole.VALUE), Modifier.part(Part.CONTROL), start = true)
             }
         }
         Box(Modifier.fillMaxWidth().height(DS.Touch.target * 5)) {
@@ -399,7 +424,7 @@ private fun HapticsShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { FilmShelf() }, { Blocks() }, { Marks() },
+    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { HoldShelf() }, { FilmShelf() }, { Blocks() }, { Marks() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

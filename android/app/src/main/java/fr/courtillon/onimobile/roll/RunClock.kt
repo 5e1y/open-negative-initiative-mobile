@@ -1,5 +1,9 @@
 package fr.courtillon.onimobile.roll
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -113,6 +117,23 @@ class RunClock {
         const val COARSE_FROM = 20 * MINUTE
         const val COARSE = 5 * MINUTE
         const val SECONDS_STEP = 5
+    }
+}
+
+/**
+ * `out` kept to what each run of `runs` says, steadied by one `RunClock`: read again on each landing, then as
+ * `RunClock.wait` says, until the run is over. Prepare and an export both tell their finish by it.
+ */
+suspend fun follow(runs: StateFlow<FrameRun?>, out: MutableStateFlow<Estimate>, now: () -> Long) {
+    val clock = RunClock()
+    runs.collectLatest { r ->
+        while (true) {
+            val t = now()
+            val said = r?.let { clock.next(it, t) } ?: Estimate.Idle
+            out.value = said
+            if (r == null || r.over) break
+            delay(clock.wait(r, said, t))
+        }
     }
 }
 

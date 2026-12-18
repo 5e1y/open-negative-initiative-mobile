@@ -35,7 +35,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -50,7 +49,6 @@ import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
-import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
@@ -184,12 +182,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var picture by mutableStateOf<ImageBitmap?>(null)
     var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
-    var exporting by mutableStateOf(false)
-    /** The photos the export under way writes, in order, and its last end: what it wrote and where. */
-    var exportNames by mutableStateOf(listOf<String>())
-    var exported by mutableStateOf<Exported?>(null)
-    /** Seconds since the export began: a long frame shows the app alive between two stages. */
-    var elapsed by mutableStateOf(0)
+    /** The open roll's exports: its choices, the one under way, how the last ended, each photo's mark. */
+    var export by mutableStateOf(session())
+        internal set
+    val exporting: Boolean get() = export.running
 
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
@@ -199,18 +195,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         lastEnded(app)?.let { said = it }
         Engines.core?.let { listen(it) }
         // The finish read again on each landing, then every 30 s, each second in the last minute.
-        viewModelScope.launch {
-            val clock = RunClock()
-            runs.collectLatest { r ->
-                while (true) {
-                    val now = SystemClock.elapsedRealtime()
-                    val said = r?.let { clock.next(it, now) } ?: Estimate.Idle
-                    readies.value = said
-                    if (r == null || r.over) break
-                    delay(clock.wait(r, said, now))
-                }
-            }
-        }
+        viewModelScope.launch { follow(runs, readies, SystemClock::elapsedRealtime) }
         viewModelScope.launch {
             for (id in aims) {
                 call { it.press(id) }
@@ -494,8 +479,6 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         tiles.clear()
         generation++
-        exported = null
-        exportNames = emptyList()
         picture = null
         before = null
         frame = null
@@ -503,6 +486,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         roll = r
         photo = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
+        export.close()
+        export = session()
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         if (ready == null) startPrepare() else open(ready)
@@ -676,6 +661,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
         before = null
         blocks = call { f(it); it.panel() } ?: return@launch
+        // A file written for this photo no longer says it.
+        photo?.index?.toInt()?.let { export.edited(it) }
         photo = call { it.photo() } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
@@ -744,34 +731,26 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
     fun readyExport() = viewModelScope.launch(Dispatchers.IO) { engine?.readyExport() }
 
-    fun export(all: Boolean, jpeg: Boolean) = viewModelScope.launch {
-        val r = roll ?: return@launch
-        val open = photo?.index ?: return@launch
-        val which = if (all) r.photos.indices.filter { it != flat }.map { it.toUInt() } else listOf(open)
-        exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
-        exported = null
-        exporting = true
-        stopWanted = false
-        begun = false
-        val began = SystemClock.elapsedRealtime()
-        val watch = launch {
-            while (isActive) {
-                // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
-                val p = withContext(Dispatchers.Default) { engine?.progress() }
-                if (seen(p)) progress = p
-                elapsed = ((SystemClock.elapsedRealtime() - began) / 1000).toInt()
-                delay(250)
-            }
-        }
-        val written = call { it.export(which, jpeg) }
-        watch.cancel()
-        progress = null
-        exporting = false
-        written?.let {
-            // A failure is said as before; the files written ahead of it are kept and scanned.
-            it.failure?.let { f -> said = f.reason } ?: run { exported = it }
-            scan(it.files)
-        }
+    /** The session of the roll open, its choices remembered in `prefs` under the roll's folder. */
+    private fun session(): ExportSession = ExportSession(
+        path = folder.orEmpty(),
+        photos = roll?.photos?.size ?: 0,
+        flat = flat,
+        engine = { engine?.let(::CoreExporter) },
+        memory = object : Memory {
+            override fun read(key: String) = prefs.getString(key, null)
+            override fun write(key: String, value: String) = prefs.edit().putString(key, value).apply()
+        },
+        scope = viewModelScope,
+        work = work,
+        log = { appendLog(getApplication(), it) },
+        wrote = ::scan,
+    )
+
+    /** Photo `i` opened for its film base to be picked, as the export's note sends the hand there. */
+    fun pickBase(i: Int) = viewModelScope.launch {
+        open(i).join()
+        if (photo?.index?.toInt() == i && photo?.awaitingBase == true) picking = true
     }
 
     /**

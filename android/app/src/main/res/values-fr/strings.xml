@@ -64,22 +64,9 @@
     <string name="got_it">Compris</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
     <string name="jpeg">JPEG</string>
-    <string name="export_note">Écrit en sRGB à pleine définition, dans le dossier exports du rouleau.</string>
-    <string name="exporting_photo">Export · %1$d sur %2$d</string>
-    <string name="stage_waiting">En file</string>
-    <string name="stage_decoding">Lecture du fichier RAW…</string>
-    <string name="stage_rendering">Développement en pleine définition…</string>
-    <string name="stage_encoding">Compression du fichier…</string>
-    <string name="stage_writing">Écriture du fichier…</string>
     <string name="dur_s">%1$d\u202Fs</string>
     <string name="dur_min">%1$d\u202Fmin</string>
     <string name="dur_min_s">%1$d\u202Fmin %2$d\u202Fs</string>
-    <plurals name="files_written">
-        <item quantity="one">%d fichier écrit</item>
-        <item quantity="other">%d fichiers écrits</item>
-    </plurals>
-    <string name="export_stopped">Arrêté · %1$s</string>
-    <string name="export_times">%1$s au total · décodage %2$s\u202Fs · développement %3$s\u202Fs · compression %4$s\u202Fs · écriture %5$s\u202Fs</string>
     <string name="last_run_ended">Le téléphone a fermé ONI la dernière fois. Vos retouches sont gardées.</string>
     <string name="working">Travail sur le rouleau…</string>
     <string name="settings">Réglages</string>
@@ -137,4 +124,39 @@
     <string name="prep_stop_none">Rien n’est encore mesuré.</string>
     <string name="prep_stop_saving">Toutes les photos sont mesurées, le rouleau s’enregistre.</string>
     <string name="prep_leave">Vous pouvez quitter l’app, la préparation continue.</string>
+    <!-- Export: the key that says what it does, the run, the roll developed, the strip's marks. -->
+    <plurals name="export_n">
+        <item quantity="one">Exporter %d photo</item>
+        <item quantity="other">Exporter %d photos</item>
+    </plurals>
+    <string name="export_one">Exporter cette photo</string>
+    <string name="export_again">Exporter à nouveau</string>
+    <string name="export_differently">Exporter autrement</string>
+    <plurals name="export_awaiting">
+        <item quantity="one">%d photo attend encore sa base film</item>
+        <item quantity="other">%d photos attendent encore leur base film</item>
+    </plurals>
+    <string name="export_footer">sRGB · pleine définition · dossier exports du rouleau</string>
+    <string name="export_summary">%1$s · %2$s</string>
+    <string name="of_count">%1$d sur %2$d</string>
+    <string name="hold_to_stop">Maintenir pour arrêter</string>
+    <string name="roll_developed">Rouleau développé</string>
+    <string name="photo_developed">Photo développée</string>
+    <plurals name="developed_line">
+        <item quantity="one">%1$d photo développée · %2$s · %3$s</item>
+        <item quantity="other">%1$d photos développées · %2$s · %3$s</item>
+    </plurals>
+    <plurals name="stopped_of">
+        <item quantity="one">%1$d photo sur %2$d écrite</item>
+        <item quantity="other">%1$d sur %2$d photos écrites</item>
+    </plurals>
+    <string name="export_kind_size">%1$s · %2$s</string>
+    <string name="export_folder">%1$s › exports</string>
+    <string name="in_folder">Dans %1$s</string>
+    <string name="details">Détails</string>
+    <string name="export_stages">Décodage %1$s\u202Fs · développement %2$s\u202Fs · compression %3$s\u202Fs · écriture %4$s\u202Fs</string>
+    <string name="export_failed">L’export s’est arrêté sur une erreur. Les photos écrites sont gardées.</string>
+    <string name="mark_written">écrite</string>
+    <string name="mark_writing">en cours</string>
+    <string name="mark_waiting">en attente</string>
 </resources>

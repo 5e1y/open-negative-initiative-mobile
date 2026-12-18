@@ -5,6 +5,11 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import fr.courtillon.onimobile.ui.LocalWall
+import fr.courtillon.onimobile.roll.ExportSession
+import fr.courtillon.onimobile.roll.Memory
+import fr.courtillon.onimobile.roll.Estimate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -337,6 +342,57 @@ fun exportedRoll() = Exported(
     seconds = listOf(38.2, 61.7, 12.4, 3.1),
     total = 74.9,
 )
+
+/** A map standing in for the app's preferences. */
+class Kept(vararg pairs: Pair<String, String>) : Memory {
+    private val map = mutableMapOf(*pairs)
+    override fun read(key: String) = map[key]
+    override fun write(key: String, value: String) {
+        map[key] = value
+    }
+}
+
+/** The open roll's exports with no engine behind them, its choices as `kept` remembers them for the roll. */
+fun exports(m: RollModel, kept: String? = null): ExportSession = ExportSession(
+    path = m.folder.orEmpty(),
+    photos = m.roll?.photos?.size ?: 0,
+    flat = m.flat,
+    engine = { null },
+    memory = Kept(*listOfNotNull(kept?.let { "export:${m.folder}" to it }).toTypedArray()),
+    // A scope already over: no clock runs behind a still, which shows the finish it is given.
+    scope = CoroutineScope(Job().apply { cancel() }),
+    work = Dispatchers.Unconfined,
+).also { m.export = it }
+
+/** The roll being written: four photos landed, the fifth rendering, four minutes left. */
+fun exportRunning(m: RollModel) = exports(m, "roll;jpeg").apply {
+    begin(exportable())
+    for (i in 0 until 4) landed(i)
+    progressed(exportingProgress())
+    val now = android.os.SystemClock.elapsedRealtime()
+    readies.value = Estimate.Ready(now + 4 * 60_000L, 4 * 60_000L)
+}
+
+/** The whole roll written. */
+fun exportDoneRoll(m: RollModel) = exports(m, "roll;jpeg").apply {
+    begin(exportable())
+    exportable().forEach(::landed)
+    finish(exportedRoll(), 186_000_000L)
+}
+
+/** One photo written. */
+fun exportDoneSingle(m: RollModel) = exports(m, "photo;jpeg").apply {
+    begin(listOf(3))
+    landed(3)
+    finish(exportedRoll().let { e -> e.copy(files = e.files.subList(3, 4), photos = listOf(3u), seconds = listOf(1.6, 2.4, 0.5, 0.1), total = 4.6) }, 4_200_000L)
+}
+
+/** The roll stopped by the hand after seven photos. */
+fun exportStopped(m: RollModel) = exports(m, "roll;jpeg").apply {
+    begin(exportable())
+    for (i in 0 until 7) landed(i)
+    finish(exportedRoll().let { e -> e.copy(files = e.files.take(7), photos = e.photos.take(7), stopped = true) }, 54_000_000L)
+}
 
 /** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget and kept from rules. */
 fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(

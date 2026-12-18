@@ -53,6 +53,25 @@ object Icons {
             "C19.5784 21.75 20.25 21.0784 20.25 20.25V12.75C20.25 11.9216 19.5784 11.25 18.75 11.25H15.75M12 15.75V2.25" +
             "M12 2.25L7.5 6.75M12 2.25L16.5 6.75",
     )
+    /** An export's key: down into the tray, where Share goes up out of it. */
+    val exportTo = trinil(
+        24f, 1.5f,
+        // The tray open above and the arrow free of it: no stroke closes off a piece of the key it sits on.
+        "M3.75 15V19.5C3.75 20.3284 4.42157 21 5.25 21H18.75C19.5784 21 20.25 20.3284 20.25 19.5V15" +
+            "M12 3V15M12 15L7.5 10.5M12 15L16.5 10.5",
+    )
+    /** A folder, the exports' chip. */
+    val folder = trinil(
+        24f, 1.5f,
+        "M2.25 6V18C2.25 18.8284 2.92157 19.5 3.75 19.5H20.25C21.0784 19.5 21.75 18.8284 21.75 18V9C21.75 8.17157 21.0784 7.5 20.25 7.5" +
+            "H12L9.75 4.5H3.75C2.92157 4.5 2.25 5.17157 2.25 6Z",
+    )
+    /** A note's information. */
+    val info = trinil(
+        24f, 1.5f,
+        "M12 21.75C17.3848 21.75 21.75 17.3848 21.75 12C21.75 6.61522 17.3848 2.25 12 2.25C6.61522 2.25 2.25 6.61522 2.25 12" +
+            "C2.25 17.3848 6.61522 21.75 12 21.75ZM12 11.25V16.5M12 7.5V7.51",
+    )
     /** A slider's `−` and `+`, and a done step's check. */
     val plus = trinil(24f, 1.5f, "M12 3V12M12 12H3M12 12H21M12 12V21")
     val minus = trinil(24f, 1.5f, "M3 12H21")

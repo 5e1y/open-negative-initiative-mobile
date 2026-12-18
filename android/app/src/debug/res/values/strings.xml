@@ -86,4 +86,6 @@
     <string name="specimen_quiet">quiet</string>
     <string name="specimen_film">Film</string>
     <string name="specimen_film_note">landed, left out, flat-field, pending</string>
+    <string name="specimen_hold_key">Hold key</string>
+    <string name="specimen_long_roll">Roll 2024-11 Portra 400 Lisbon and the Alentejo coast in November</string>
 </resources>

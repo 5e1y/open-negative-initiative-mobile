@@ -502,6 +502,85 @@ object DS {
         val headFade = Space.sm
         val footFade = Space.l
         val nest = Rhythm.gutterWide
+        /** A floating card's handle: its bar, the band a finger drags it by, and its ink. */
+        val handle = 36.dp
+        val handleHeight = Space.xs
+        val handleTouch = Space.xl
+        val handleInk = Ink.full.copy(alpha = 0.24f)
+        /** A drag down past `closeDistance`, or flung faster than `closeVelocity` a second, closes it; up, it gives `rubber` of the drag, `rubberMost` at most. */
+        val closeDistance = 96.dp
+        val closeVelocity = 1200.dp
+        const val rubber = 0.3f
+        val rubberMost = Space.l
+        /** A floating card's air from the screen's sides and from the strip under it. */
+        val float = Space.s
+        /** A sheet's body changing phase: the old fades out, then the new in, its height following on a soft spring. */
+        const val phaseOutMs = 120
+        const val phaseInMs = 120
+        const val sizeDamping = 0.88f
+        const val sizeStiffness = 380f
+    }
+
+    /** The export sheet and the strip's marks while it writes. */
+    object ExportStyle {
+        /** The folder chip, its glyph and its sides, a tile's check, a single photo's thumbnail and the View key beside Share. */
+        val chip = 32.dp
+        val chipIcon = 16.dp
+        val chipPadding = Space.sm
+        val check = 14.dp
+        val checkStroke = 1.75.dp
+        val checkInset = Space.xs
+        val checkDisc = Color.Black.copy(alpha = 0.6f)
+        val thumb = 72.dp
+        const val thumbPx = 216
+        val thumbRadius = Corner.tile
+        val view = 112.dp
+        /** The stroke tracing round the tile being written, its spring, and its close and fade once the file lands. */
+        val stroke = Stroke.emphasis
+        const val strokeDamping = 1f
+        const val strokeStiffness = 200f
+        const val closeMs = 120
+        const val fadeMs = 160
+        /** A tile waiting, and the flat-field set aside. */
+        const val waitingAlpha = 0.4f
+        const val asideAlpha = 0.25f
+        /** A written tile's landing: it swells to `pop` and settles; its check pops in. */
+        const val pop = 1.04f
+        const val popInMs = 80
+        const val landDamping = 0.5f
+        const val landStiffness = 600f
+        const val checkDamping = 0.6f
+        const val checkStiffness = 500f
+        /** A tile changed since its file was written: a hollow ring this wide in white at this share. */
+        val changed = 6.dp
+        const val changedInk = 0.7f
+        /** The strip follows the photo written, unless a hand moved it this recently. */
+        const val followAfterMs = 4_000L
+        /** The idle card's air between its two choices, the note under it, and the key above the foot. */
+        val choices = Rhythm.foot
+        val note = Space.sm
+        val above = Space.sm
+        /** The count arriving at its end, a single photo's groove filled over at least this long. */
+        const val countMs = 500
+        const val singleMs = 650
+        /** The key's number rolling as the choice changes. */
+        val roll = Space.s
+        /** The groove and its fill's spring. */
+        val groove = 6.dp
+        const val fillDamping = 1f
+        const val fillStiffness = 200f
+    }
+
+    /** A key held to act (`HoldKey`): how long, its sweep's shade of the face, its drain, its hint's time. */
+    object HoldStyle {
+        val height = ButtonStyle.compact
+        const val holdMs = 600
+        const val sweep = 0.72f
+        const val drainDamping = 1f
+        const val drainStiffness = 400f
+        const val hintMs = 1_500L
+        /** A press shorter than this is a tap: the hint says to hold. */
+        const val tapMs = 200L
     }
 
     /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it. */
@@ -556,7 +635,7 @@ object DS {
         val frameWidth = 108.dp
         val frameHeight = 72.dp
         val frameGap = 6.dp
-        val frameRadius = Radius.track
+        val frameRadius = Corner.tile
         /** The band each side the perforations run in, a hole's size and the pitch between two: eight a frame, as 35 mm. */
         val rail = 14.dp
         val holeWidth = 7.dp
