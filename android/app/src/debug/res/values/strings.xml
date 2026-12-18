@@ -120,4 +120,14 @@
     <string name="specimen_film_note">landed, left out, flat-field, pending</string>
     <string name="specimen_hold_key">Hold key</string>
     <string name="specimen_long_roll">Roll 2024-11 Portra 400 Lisbon and the Alentejo coast in November</string>
+    <string name="specimen_prints">Print</string>
+    <string name="specimen_printed">raised by light alone</string>
+    <string name="specimen_single">Alone</string>
+    <string name="specimen_contact">Contact print</string>
+    <string name="specimen_bare">Bare film</string>
+    <string name="specimen_dock">Dock</string>
+    <string name="specimen_working">working</string>
+    <string name="specimen_slips">Slips and states</string>
+    <string name="specimen_folder">Invoices</string>
+    <string name="specimen_access">Access</string>
 </resources>

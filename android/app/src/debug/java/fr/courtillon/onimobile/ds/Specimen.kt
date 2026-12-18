@@ -51,8 +51,11 @@ import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.flow.MutableStateFlow
 import fr.courtillon.onimobile.ui.decimal
 
-/** The accents the specimen shows: the accent key idle, pressed and on, the accent keycap, the bar's Export. */
-const val SPECIMEN_ACCENTS = 5
+/**
+ * The accents the specimen shows: the accent key idle, pressed and on, the accent keycap with its words, the bar's
+ * Export, the docked key, and each band's text key.
+ */
+const val SPECIMEN_ACCENTS = 8
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
 class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : MutableInteractionSource {
@@ -63,10 +66,10 @@ class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : Mut
 
 /** A state's name, small and quiet, over or beside what shows it. */
 @Composable
-private fun Name(text: Int, modifier: Modifier = Modifier) = Name(stringResource(text), modifier)
+internal fun Name(text: Int, modifier: Modifier = Modifier) = Name(stringResource(text), modifier)
 
 @Composable
-private fun Name(text: String, modifier: Modifier = Modifier) {
+internal fun Name(text: String, modifier: Modifier = Modifier) {
     Label(text, modifier, role = TextRole.CAPTION, tone = Tone.TERTIARY)
 }
 
@@ -80,7 +83,7 @@ private fun meaning(material: DS.Material?): Int = when (material) {
 
 /** A shelf of the specimen: its name and its material's meaning, if it has one shown, then what it shows. */
 @Composable
-private fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+internal fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(stringResource(title), role = TextRole.HEADING)
@@ -724,6 +727,7 @@ private val shelves: List<@Composable () -> Unit> = listOf(
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },
+    { DockShelf() }, { Prints() }, { Slips() }, { AccessShelf() },
 )
 
 /** The motion shelf alone, as the specimen lays it, for a close look at its curves. */

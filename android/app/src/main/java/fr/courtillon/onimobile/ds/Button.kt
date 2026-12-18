@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +42,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -55,9 +60,10 @@ val LocalAccentHeld = staticCompositionLocalOf { false }
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED, QUIET }
 /**
  * REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's, its close key and its actions; BAR is the
- * editor bar's Export, a round face in the box its bar gives it, a pill as tall when it shows its words.
+ * editor bar's Export, a round face in the box its bar gives it, a pill as tall when it shows its words; DOCK the one
+ * key docked at a screen's foot.
  */
-enum class ButtonSize { REGULAR, SMALL, COMPACT, BAR }
+enum class ButtonSize { REGULAR, SMALL, COMPACT, BAR, DOCK }
 
 /** A flat key's face: lit while `on`, the hand's veil laid over it while pressed. */
 fun buttonFill(kind: ButtonKind, on: Boolean, pressed: Boolean): Color = when {
@@ -96,7 +102,8 @@ private fun Color.compositeOver(under: Color): Color {
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
  * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds,
  * and `state`, if given, is what TalkBack says it holds; `face` draws the words in their ink where they move (a number
- * rolling), `text` still naming the key.
+ * rolling), `text` still naming the key. A key `working` keeps its face, never greyed: a spinner in its glyph's place,
+ * `working`'s words in its own, no press.
  */
 @Composable
 fun Button(
@@ -112,6 +119,7 @@ fun Button(
     iconAfter: Boolean = false,
     sunk: Boolean = false,
     state: String? = null,
+    working: String? = null,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     face: (@Composable (Tone) -> Unit)? = null,
     clicked: () -> Unit,
@@ -120,6 +128,7 @@ fun Button(
     val drawn = if (kind == ButtonKind.ACCENT && LocalAccentHeld.current) ButtonKind.KEYCAP else kind
     val small = size != ButtonSize.REGULAR
     val bar = size == ButtonSize.BAR
+    val docked = size == ButtonSize.DOCK
     val pressed by interaction.collectIsPressedAsState()
     // A tap however short keeps the cap down `holdMs`, so the press is seen; a keycap is felt as it goes down.
     val haptics = LocalHaptics.current
@@ -136,36 +145,61 @@ fun Button(
         ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
         ButtonSize.COMPACT -> DS.ButtonStyle.compact
         ButtonSize.BAR -> DS.BarStyle.key
+        ButtonSize.DOCK -> DS.DockStyle.key
     }
-    val pad = if (bar) DS.BarStyle.wordPad else if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
-    val glyph = if (bar && text.isNotEmpty()) DS.BarStyle.wordGlyph else DS.ButtonStyle.icon
+    val pad = when {
+        bar -> DS.BarStyle.wordPad
+        docked -> DS.DockStyle.keyPad
+        small -> DS.ButtonStyle.smallPadding
+        else -> DS.ButtonStyle.padding
+    }
+    val glyph = when {
+        bar && text.isNotEmpty() -> DS.BarStyle.wordGlyph
+        docked -> DS.DockStyle.icon
+        else -> DS.ButtonStyle.icon
+    }
     // A sunk key's words keep the bar's ink, never the white over a fill.
     val tone = if (sunk) Tone.SELECTED else buttonInk(drawn, on && !capped(drawn))
     val shape = RoundedCornerShape(height / 2)
-    // A bar's key takes the box its bar gives it, its face laid inside.
-    val base = (if (bar) modifier.defaultMinSize(height, height) else modifier.height(height).defaultMinSize(minWidth = height))
+    // A bar's key takes the box its bar gives it, its face laid inside; the docked key grows with its words.
+    val sized = when {
+        bar -> modifier.defaultMinSize(height, height)
+        docked -> modifier.settleSize().heightIn(min = height).defaultMinSize(minWidth = DS.DockStyle.keyMin)
+        else -> modifier.height(height).defaultMinSize(minWidth = height)
+    }
+    val base = sized
         // A commit is felt as it is let go, once it has been done; a flat key says nothing.
         .clickable(interaction, null, enabled = enabled, role = Role.Button) {
+            if (working != null) return@clickable
             if (drawn == ButtonKind.ACCENT) haptics.commit()
             clicked()
         }
         .semantics {
-            contentDescription = help
+            contentDescription = working ?: help
             if (state != null) stateDescription = state
         }
+    // The glyph hands over to the wait's ring, both laid while they cross.
+    val work by animateHandover(if (working != null) 1f else 0f)
+    val mark: @Composable () -> Unit = {
+        Box(Modifier.size(glyph), contentAlignment = Alignment.Center) {
+            if (icon != null && work < 1f) Icon(icon, Modifier.matchParentSize().alpha(1f - work), ink(tone))
+            if (work > 0f) Spinner(Modifier.matchParentSize().alpha(work), ink(tone))
+        }
+    }
+    val said = working ?: text
     val words: @Composable () -> Unit = {
         Row(
-            Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad),
-            horizontalArrangement = Arrangement.spacedBy(if (bar) DS.BarStyle.wordGap else DS.ButtonStyle.iconGap),
+            Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad, vertical = if (docked) DS.DockStyle.keyPadV else 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (bar) DS.BarStyle.wordGap else if (docked) DS.DockStyle.iconGap else DS.ButtonStyle.iconGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
-            if (icon != null && !iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
+            if ((icon != null || work > 0f) && !iconAfter) mark()
             if (face != null) face(tone)
-            else if (text.isNotEmpty()) {
-                Label(text, role = TextRole.KEY, tone = tone)
-            }
-            if (icon != null && iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
+            // The docked key's old words rise and fade as the new ones come up from under them.
+            else if (said.isNotEmpty() && docked) Handover(said, rise = { _, _ -> DS.FilmStyle.countRise }) { Label(it, role = TextRole.KEY, tone = tone) }
+            else if (said.isNotEmpty()) Label(said, role = TextRole.KEY, tone = tone)
+            if ((icon != null || work > 0f) && iconAfter) mark()
         }
     }
     if (kind == ButtonKind.QUIET) {
@@ -271,6 +305,7 @@ fun IconButton(
         ButtonSize.SMALL -> DS.ButtonStyle.smallHeight
         ButtonSize.COMPACT -> DS.ButtonStyle.compact
         ButtonSize.BAR -> DS.BarStyle.key
+        ButtonSize.DOCK -> DS.DockStyle.key
     }
     val pressed by interaction.collectIsPressedAsState()
     val veil by fade(enabled && pressed)

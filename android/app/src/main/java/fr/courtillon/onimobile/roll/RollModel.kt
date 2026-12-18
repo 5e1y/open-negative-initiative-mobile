@@ -2,16 +2,13 @@ package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.ds.DS
 import androidx.compose.ui.graphics.asAndroidBitmap
-import android.app.ActivityManager
 import android.app.Application
-import android.app.ApplicationExitInfo
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
-import android.os.Build
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.nio.ByteBuffer
@@ -29,7 +27,10 @@ import java.util.concurrent.Executors
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -125,6 +126,27 @@ fun Picture.bitmap(): ImageBitmap {
 private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
 
 /** A frame Prepare has measured: its photo, its negative as read, and whether it voted for the roll's reference. */
+/** How long after the last edit of a burst the edits are written. */
+const val KEEP_AFTER_MS = 700L
+
+/** Where an open was asked: the key's folder picker, the hero or a card on the home screen, or the launch itself. */
+enum class From { KEY, HERO, CARD, LAUNCH }
+
+/** An open that found no roll where the person pointed, told on Home under what started it until they act. */
+sealed interface Slip {
+    val path: String
+    val from: From
+
+    /** A folder of `count` rolls: the picker opens inside it. */
+    data class Rolls(override val path: String, override val from: From, val count: Int) : Slip
+
+    /** Nothing readable: what the look found instead, if it could read the folder. */
+    data class Nothing(override val path: String, override val from: From, val look: Look) : Slip
+}
+
+/** A roll opening at the person's ask: its folder, where it was asked, and when, on the clock that never jumps. */
+data class Opening(val path: String, val from: From, val since: Long)
+
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
 
 /** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
@@ -137,13 +159,21 @@ private object Engines {
  * photo itself the engine draws straight on the screen's surface, on its own thread. Every value the screens show is
  * read back from the engine.
  */
-class RollModel(app: Application) : AndroidViewModel(app) {
+class RollModel @JvmOverloads constructor(app: Application, private val saved: SavedStateHandle = SavedStateHandle()) : AndroidViewModel(app) {
     private val work = engineThread("oni-work")
     private val strip = engineThread("oni-strip")
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
     private val engine: Core? get() = Engines.core
 
-    var step by mutableStateOf(Step.HOME)
+    private var stepNow by mutableStateOf(Step.HOME)
+    /** The screen shown; a slip told on Home goes as the screen leaves it. */
+    var step: Step
+        get() = stepNow
+        set(value) {
+            if (value != Step.HOME) slip = null
+            stepNow = value
+            keepRecord()
+        }
     var roll by mutableStateOf<Roll?>(null)
     var folder by mutableStateOf(prefs.getString("folder", null))
     /** Every roll opened on this phone, the last first. */
@@ -160,7 +190,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var live by mutableStateOf(true)
     /** Bumped as an open is abandoned: what the engine answers it after is dropped. */
     private var ticket = 0
-    private var opening: Job? = null
+    private var restoring: Job? = null
     /** The screen's surface, laid before a photo was open: attached once the engine holds one. */
     private var parked: Triple<Surface, Int, Int>? = null
     /** The fault said whole, one card at a time, and the passing fact said a moment; the screens pick their words. */
@@ -188,8 +218,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A passing fact said on the screen shown, `on`, or on any if none. */
-    fun notify(kind: NoticeKind, action: NoticeAction? = null, on: Step? = step) {
-        notice = Notice(kind, action, ++noticed, on)
+    fun notify(kind: NoticeKind, action: NoticeAction? = null, on: Step? = step, words: String? = null) {
+        notice = Notice(kind, action, ++noticed, on, words)
     }
 
     /** Notice `n` gone, by its life or the hand; a newer one stays. */
@@ -208,8 +238,35 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { appendLog(app, "app: $text") }
     }
     var busy by mutableStateOf(false)
+    /** The roll the person asked to open, until it opens, fails or is stopped; none for the launch's own. */
+    var opening by mutableStateOf<Opening?>(null)
+    private var openJob: Job? = null
+    /** The engine's read of a roll's folder, on the engine's thread; a test lays its own. */
+    internal var reader: (String) -> Roll = { core().openRoll(it) }
     var progress by mutableStateOf<Progress?>(null)
-    /** Counts of the rolls made ready and the folders refused this run, each felt as it moves (`Moments`). */
+    private var accessNow by mutableStateOf(accessOf(saved))
+    /**
+     * All-files access as Home shows it, kept with the activity's state: a process the system took while the person
+     * was in its page keeps what was asked.
+     */
+    var access: AccessState
+        get() = accessNow
+        set(value) {
+            accessNow = value
+            keepAccess(saved, value)
+        }
+    /** What the last run's end costs the person, until the screen that owns the moment tells it (`claim`). */
+    var ended by mutableStateOf<Ended?>(null)
+    /** The last open's slip, if it found no roll; it goes on a new open, a tap on its band, or as Home is left. */
+    var slip by mutableStateOf<Slip?>(null)
+    /** The fix the last open made on its own, for the notice capsule to say. */
+    var fixed by mutableStateOf<Fix?>(null)
+    /** The open roll's folder's refusal to be written, the system's words, while the roll cannot keep its edits. */
+    var readOnly by mutableStateOf<String?>(null)
+    /**
+     * Counts of the rolls made ready and the folders refused this run: a ready roll felt as it moves (`Moments`), a
+     * refused one shaking what started its open.
+     */
     var readied by mutableIntStateOf(0)
         private set
     var refused by mutableIntStateOf(0)
@@ -281,7 +338,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private val aims = Channel<String>(Channel.CONFLATED)
 
     init {
-        lastEnded(app)?.let { (kind, what) -> notify(kind, if (kind == NoticeKind.CLOSED_CRASH) NoticeAction.Details(what) else null, on = null) }
+        ended = readEnded(app, prefs)
         Engines.core?.let { listen(it) }
         // The finish read again on each landing, then every 30 s, each second in the last minute.
         viewModelScope.launch { follow(runs, readies, SystemClock::elapsedRealtime) }
@@ -311,32 +368,40 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /**
-     * What ended the last run when neither the person nor an update did: the system taking its memory back, or a
-     * crash, with the system's word for it; its signal, memory and status go to the log alone.
-     */
-    private fun lastEnded(app: Application): Pair<NoticeKind, String>? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val manager = app.getSystemService(ActivityManager::class.java) ?: return null
-        val last = manager.getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull() ?: return null
-        if (last.timestamp <= prefs.getLong("ended", 0L)) return null
-        prefs.edit().putLong("ended", last.timestamp).apply()
-        // A run the person was using, or one the system killed for memory: a cached app let go of otherwise is no news.
-        if (last.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE && last.reason != ApplicationExitInfo.REASON_LOW_MEMORY) return null
-        val (kind, what) = when (last.reason) {
-            ApplicationExitInfo.REASON_LOW_MEMORY -> NoticeKind.CLOSED_MEMORY to "low memory"
-            // REASON_MEMORY_LIMITER, which API 35 names.
-            MEMORY_LIMITER -> NoticeKind.CLOSED_MEMORY to "memory limit"
-            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> NoticeKind.CLOSED_MEMORY to "too many resources"
-            ApplicationExitInfo.REASON_CRASH -> NoticeKind.CLOSED_CRASH to "crash"
-            ApplicationExitInfo.REASON_CRASH_NATIVE -> NoticeKind.CLOSED_CRASH to "native crash"
-            ApplicationExitInfo.REASON_SIGNALED -> NoticeKind.CLOSED_CRASH to "signal"
-            ApplicationExitInfo.REASON_ANR -> NoticeKind.CLOSED_CRASH to "not responding"
-            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> NoticeKind.CLOSED_CRASH to "start failed"
-            else -> return null
+    /** `told`, handed to the screen that tells it if `mine`, and gone from here: no turn of the phone tells it twice. */
+    fun claim(mine: (Ended) -> Boolean): Ended? {
+        val t = ended?.takeIf(mine) ?: return null
+        ended = null
+        return t
+    }
+
+    /** What the app does now, on which roll, written at once: a kill a moment later is read against it at the next launch. */
+    private fun keepRecord() {
+        val doing = when {
+            exporting -> Doing.EXPORTING
+            step == Step.PREPARING -> Doing.PREPARING
+            step == Step.HOME -> Doing.HOME
+            else -> Doing.EDITOR
         }
-        appendLog(app, "last run ended: $what, ${last.description ?: ""}, status ${last.status}, ${last.rss / 1024} MB")
-        return kind to listOfNotNull(what, last.description?.takeIf { it.isNotBlank() }).joinToString(": ")
+        prefs.edit().putString("session", record(doing, folder)).commit()
+    }
+
+    /** The engine's write of the open photo's edits; a test lays its own. */
+    internal var flusher: () -> String? = { core().flush() }
+    private var keeping: Job? = null
+
+    /**
+     * An edit made: written `KEEP_AFTER_MS` after the last of a burst, so a kill costs at most that. Unwritten edits are
+     * marked at once, kept on disk before the next line runs.
+     */
+    internal fun keepSoon(): Job {
+        if (!prefs.getBoolean("dirty", false)) prefs.edit().putBoolean("dirty", true).commit()
+        keeping?.cancel()
+        return viewModelScope.launch {
+            delay(KEEP_AFTER_MS)
+            keep(false)
+            keepMeta()
+        }.also { keeping = it }
     }
 
     /** The files written, made known to the Gallery and the Files app, which list a file only once it is scanned. */
@@ -568,21 +633,27 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The open photo's edits written; a refusal is said with the way to try again, `again` when the person asked. */
     private suspend fun keep(again: Boolean) {
-        val tried = attempt { it.flush() }
+        val tried = withContext(work) { runCatching { flusher() } }
         kept(tried.getOrElse { reasonOf(it) }, again)
     }
 
     /** Whether the last flush was refused: the next one that holds says the writing is back. */
     private var unsaved = false
+    /** The last write's refusal, said once until a write goes through. */
+    private var refusedWrite: String? = null
 
-    /** A flush's `refusal`, none if it held, said on its card with the way to try again; one that holds after a refusal is told. */
+    /** A flush's `refusal`, none if it held, said once on its card with the way to try again; one that holds after a refusal is told. */
     private fun kept(refusal: String?, again: Boolean) {
         if (refusal == null) {
+            refusedWrite = null
+            prefs.edit().putBoolean("dirty", false).commit()
             if (unsaved) notify(NoticeKind.RESTORED)
             unsaved = false
             return
         }
         unsaved = true
+        if (refusal == refusedWrite && !again) return
+        refusedWrite = refusal
         raise(Trouble(KEEP, refusal, fault = true, recover = { viewModelScope.launch { keep(true) } }), again)
     }
 
@@ -761,43 +832,122 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private var opened = 0
 
     /**
-     * Roll `asked` opened; with `keep`, over the snapshot restored on the screen: its tiles stay when the folder holds
-     * the same photos, and a roll whose open photo is gone is dropped for the home screen.
+     * Roll `path` opened, on its photo left or into Prepare, its wait shown `from` where it was asked (none at launch); a
+     * later open or a stop drops its result, the engine's thread running on uninterrupted and the next open behind it.
+     * With `keep`, it opens over the snapshot restored on the screen: its tiles stay when the folder holds the same photos.
      */
-    fun openRoll(asked: String, keep: Boolean = false) = launchBusy {
+    fun openRoll(path: String, from: From = From.LAUNCH, keep: Boolean = false): Job {
+        openJob?.cancel()
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val left = folder to rolls
+            try {
+                opened(path, from, keep)
+            } catch (e: CancellationException) {
+                // The engine has read this roll all the same: what was shown of the last one is no longer its.
+                if (!keep) {
+                    roll = null
+                    photo = null
+                    readOnly = null
+                }
+                if (folder != left.first) {
+                    folder = left.first
+                    rolls = left.second
+                    prefs.edit().putString("folder", folder).putString("rolls", rolls.joinToString("\n")).apply()
+                }
+                throw e
+            } finally {
+                if (openJob === coroutineContext[Job]) {
+                    openJob = null
+                    opening = null
+                    busy = false
+                }
+            }
+        }
+        openJob = job
+        opening = Opening(path, from, SystemClock.uptimeMillis()).takeIf { from != From.LAUNCH }
+        busy = true
+        job.start()
+        return job
+    }
+
+    /** The open under way stopped at once; its result, still to come from the engine, is dropped. */
+    fun cancelOpen() {
+        val job = openJob ?: return
+        openJob = null
+        opening = null
+        busy = false
+        job.cancel()
+    }
+
+    /** The open roll's folder written to again, by the sidecars' own writer, as the app comes back to it. */
+    fun probe() {
+        if (roll == null || folder == null) return
+        viewModelScope.launch {
+            val words = withContext(work) { runCatching { core().refusal() } }.getOrNull()
+            if (roll != null) readOnly = words
+        }
+    }
+
+    /** Where `path` leads, a roll opened or a slip told; `from` is what started it, shaken by a slip but at launch. */
+    private suspend fun opened(path: String, from: From, keep: Boolean) {
         opened++
         val t = ticket
         val shown = roll.takeIf { keep }
         val at = waiting.takeIf { keep && step == Step.EDITOR }
+        slip = null
+        fixed = null
+        fallbackSaid = false
+        // An open the person asked: what the last run cost is no longer news. The launch's own leaves it to tell.
+        if (from != From.LAUNCH) ended = null
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         if (!keep) waiting = null
-        fallbackSaid = false
-        // A roll's own exports folder, chosen, opens the roll it belongs to: its photos are the roll's, already edited.
-        val exports = File(asked).takeIf { it.name == EXPORTS }?.parentFile?.takeIf { it.isDirectory }
-        val path = exports?.path ?: asked
         // Another folder chosen from inside this one, if the picker can be opened.
         val again = chooseAgain?.let { choose -> { choose(path) } }
-        val r = call(OPEN_ROLL, recover = again) { it.openRoll(path) }
-        if (t != ticket) return@launchBusy
-        if (r == null) {
-            if (keep) drop(path)
-            return@launchBusy
-        }
-        val met = meet(shown, at, r)
-        if (met == Meeting.Gone) {
-            if (r.photos.isEmpty()) {
-                refused++
-                // No photo here: the picker again, inside this folder, so a roll lying deeper is a tap away.
-                val none = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo)
-                raise(Trouble(OPEN_ROLL, none, fault = false, recover = again))
+        val way = route(path, ::look, { p ->
+            withContext(work) { runCatching { reader(p) } }.getOrElse { e ->
+                raise(Trouble(OPEN_ROLL, reasonOf(e), fault = true, recover = again))
+                null
             }
-            if (keep) drop(path)
-            return@launchBusy
+        }) { it.photos.size }
+        if (openJob !== coroutineContext[Job] || t != ticket) throw CancellationException()
+        when (way) {
+            is Route.Open -> {
+                fixed = way.fix
+                when (val fix = way.fix) {
+                    Fix.Exports -> notify(NoticeKind.EXPORTS_SKIPPED, on = null)
+                    is Fix.Inner -> notify(NoticeKind.FIXED_INNER, on = null, words = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.fixed_inner, fix.name))
+                    null -> {}
+                }
+                val met = meet(shown, at, way.roll)
+                if (met == Meeting.Gone) {
+                    if (keep) drop(path)
+                    return
+                }
+                laid(way.path, way.roll, met == Meeting.Same, (met as? Meeting.Moved)?.index)
+            }
+            is Route.Rolls -> {
+                if (keep) drop(path)
+                slipped(Slip.Rolls(path, from, way.count))
+            }
+            is Route.Empty -> {
+                if (keep) drop(path)
+                slipped(Slip.Nothing(path, from, way.look))
+            }
+            Route.Refused -> if (keep) drop(path)
         }
-        val same = met == Meeting.Same
-        val moved = (met as? Meeting.Moved)?.index
-        if (exports != null) notify(NoticeKind.EXPORTS_SKIPPED, on = null)
-        // The system's own words go to the log; the person is told once, on the roll's first open, what it means.
+    }
+
+    /** A slip told on Home; it shakes what started the open, unless the app's own launch did. */
+    private fun slipped(s: Slip) {
+        slip = s
+        if (s.from != From.LAUNCH) refused++
+    }
+
+    /** Roll `r`, read from `path`, made the open one, on its photo left or into Prepare. */
+    private suspend fun laid(path: String, r: Roll, same: Boolean, moved: Int?) {
+        // A folder that refuses writes opens all the same, its chip the state; the system's words go to the log, and
+        // the person is told once, on the roll's first open, what it means.
+        readOnly = r.refusal
         val refusal = r.refusal
         if (refusal == null) prefs.edit().remove("readOnly:$path").apply() else {
             appendLog(getApplication(), "roll unwritable: $refusal")
@@ -825,8 +975,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         export = session()
         val last = (moved ?: prefs.getInt("photo:$path", -1)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
-        // The last roll's photo stays laid under Home until this one's replaces it: its editor is never torn down.
-        if (ready == null) startPrepare(anew = true) else open(ready, anew = true)
+        // The wait lasts until the next screen is there: the photo open, or Prepare's first step. The last roll's photo
+        // stays laid under Home until this one's replaces it: its editor is never torn down.
+        if (ready == null) toFilm(anew = true) else shown(ready, anew = true)
     }
 
     /**
@@ -847,14 +998,22 @@ class RollModel(app: Application) : AndroidViewModel(app) {
      * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. A
      * roll opened `anew` lets the last roll's photo go only as the step changes, so Home never shows on its own between.
      */
-    fun startPrepare(anew: Boolean = false) = launchBusy {
+    fun startPrepare(anew: Boolean = false) = launchBusy { toFilm(anew) }
+
+    /** Roll `path`, whose Prepare was cut short, opened and prepared again from its first step. */
+    fun prepareAgain(path: String) = viewModelScope.launch {
+        openRoll(path, From.HERO).join()
+        if (folder == path && step == Step.EDITOR) startPrepare()
+    }
+
+    private suspend fun toFilm(anew: Boolean = false) {
         val t = ticket
         framing?.cancel()
         // A roll prepared before starts again from its own film and stock.
         roll?.film?.let { film = it }
         brands = call(OTHER) { it.stocks(film) } ?: listOf()
         stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call(OTHER) { it.defaultStock(film) }
-        if (t != ticket) return@launchBusy
+        if (t != ticket) return
         if (anew) photo = null
         step = Step.FILM
         live = true
@@ -977,7 +1136,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun open(index: Int, anew: Boolean = false) = open(index, anew, false)
 
     /** The same; `again` when the person asked for it after it refused. */
-    private fun open(index: Int, anew: Boolean, again: Boolean) = viewModelScope.launch {
+    private fun open(index: Int, anew: Boolean, again: Boolean) = viewModelScope.launch { shown(index, anew, again) }
+
+    private suspend fun shown(index: Int, anew: Boolean = false, again: Boolean = false) {
         val t = ticket
         val left = if (anew) null else photo?.index?.toInt()
         if (left != index) editsOn = 0
@@ -992,7 +1153,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             refusedPhoto(index, reasonOf(e), again)
             null
         }
-        if (t != ticket) return@launch
+        if (t != ticket) return
         if (p == null) {
             waiting = null
             // The last roll's photo is not this roll's to edit.
@@ -1001,7 +1162,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             if (!live) folder?.let { drop(it) }
             // A refused open leaves no photo behind it: the progress screen is not the place to stay.
             if (step == Step.PREPARING) step = if (photo != null) Step.EDITOR else Step.HOME
-            return@launch
+            return
         }
         refusals.remove(index)
         photo = p
@@ -1060,6 +1221,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
         redraw()
+        keepSoon()
     }
 
     fun slide(id: String, at: Float) {
@@ -1252,7 +1414,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 stale += i
             }
         }
-        opening = openRoll(path, keep = true)
+        restoring = openRoll(path, keep = true)
         return true
     }
 
@@ -1262,7 +1424,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Back from a restored roll before the engine stands behind it: the open stopped, the home screen at once. */
     fun abandon() {
         ticket++
-        opening?.cancel()
+        restoring?.cancel()
         dropped()
     }
 
@@ -1308,4 +1470,16 @@ fun decoded(file: File, least: Int): ImageBitmap? {
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (2 * sample) >= least) sample *= 2
     return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+/** The access kept in `saved`, or none asked yet. */
+private fun accessOf(saved: SavedStateHandle): AccessState {
+    val phase = saved.get<String>("access.phase")?.let { runCatching { Phase.valueOf(it) }.getOrNull() } ?: return AccessState()
+    return AccessState(phase, saved["access.pending"], saved["access.listed"] ?: false, saved["access.lost"], saved["access.just"] ?: false)
+}
+
+private fun keepAccess(saved: SavedStateHandle, s: AccessState) {
+    saved["access.phase"] = s.phase.name
+    saved["access.pending"] = s.pending
+    saved["access.listed"] = s.listed
+    saved["access.lost"] = s.lost
+    saved["access.just"] = s.justGranted
 }

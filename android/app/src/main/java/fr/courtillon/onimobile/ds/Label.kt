@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
@@ -11,10 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,7 +31,7 @@ import androidx.compose.ui.unit.TextUnit
 enum class TextRole { MICRO, PRINT, CAPTION, BODY, KEY, HEADING, Z_TITLE, Z_SCREEN, Z_FIGURE, MARK }
 
 /** Its ink. */
-enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE }
+enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE, ACCENT }
 
 fun ink(tone: Tone): Color = when (tone) {
     Tone.PRIMARY -> DS.Ink.primary
@@ -39,6 +43,7 @@ fun ink(tone: Tone): Color = when (tone) {
     Tone.SELECTED -> DS.Ink.selected
     Tone.WARNING -> DS.Signal.warning
     Tone.DESTRUCTIVE -> DS.Signal.destructive
+    Tone.ACCENT -> DS.Signal.accent
 }
 
 /** The role's token; a screen's title a step less tall on a phone on its side. */
@@ -126,14 +131,17 @@ fun Note(text: String, modifier: Modifier = Modifier, warning: Boolean = false) 
     Label(text, modifier, role = TextRole.BODY, tone = if (warning) Tone.WARNING else Tone.SECONDARY, wrap = true)
 }
 
-/** A screen's head at the gutters under its top: what the screen is part of, quiet, over its title. */
+/** A screen's head at the gutters under its top: what the screen is part of, quiet, over its title; a state `beside` it. */
 @Composable
-fun Head(over: String, title: String, modifier: Modifier = Modifier) {
+fun Head(over: String, title: String, modifier: Modifier = Modifier, beside: @Composable () -> Unit = {}) {
     Column(
         modifier.fillMaxWidth().gutters().padding(vertical = DS.Rhythm.head),
         verticalArrangement = Arrangement.spacedBy(DS.Space.xxs),
     ) {
-        Label(over, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Label(over, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            beside()
+        }
         Label(title, role = TextRole.Z_SCREEN, wrap = true)
     }
 }
@@ -149,16 +157,28 @@ fun Masthead(tagline: String, modifier: Modifier = Modifier, compact: Boolean = 
     Column(modifier) {
         BasicText(MARK, style = mark.copy(color = DS.Ink.primary), maxLines = 1)
         Box(room) {
-            BasicText(
-                tagline,
-                Modifier.graphicsLayer { alpha = seen },
-                style = textStyle(TextRole.CAPTION, Tone.TERTIARY).copy(letterSpacing = DS.Type.taglineTrack),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Tagline(tagline, Modifier.graphicsLayer { alpha = seen })
         }
     }
 }
 
 /** The mark's word, a name in every language. */
 private const val MARK = "ONI"
+
+/** The tagline in sentence case, a breath of air between its letters. */
+@Composable
+fun Tagline(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        modifier,
+        style = textStyle(TextRole.CAPTION, Tone.TERTIARY).copy(letterSpacing = DS.Type.taglineTrack),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** ONI's mark in the title face at `size`, `track` between its letters: Home's, sized to its place. */
+@Composable
+fun Mark(size: TextUnit, track: TextUnit, modifier: Modifier = Modifier) {
+    BasicText(MARK, modifier, style = DS.Type.mark.copy(fontSize = size, lineHeight = size, letterSpacing = track, color = DS.Ink.primary), maxLines = 1)
+}

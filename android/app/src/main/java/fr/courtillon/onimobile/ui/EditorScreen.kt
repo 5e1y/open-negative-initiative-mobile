@@ -520,7 +520,7 @@ private class ZoomFelt(private val haptics: Grammar) {
 }
 
 /**
- * Back on the left; history, then the photo's turns, then the panel and Export on the right, laid by `chrome`: Back's
+ * Back on the left, a read-only roll's chip beside it; history, then the photo's turns, then the panel and Export on the right, laid by `chrome`: Back's
  * arrow and Export's face as far from either side, the groups' air given up first, Export's word next, never a key.
  */
 @Composable
@@ -549,7 +549,11 @@ private fun Rail(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit, expo
 
 /** The bar's keys by group: Back; Undo and Redo; Rotate and Mirror; Settings. */
 private fun barKeys(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit): List<List<@Composable () -> Unit>> = listOf(
-    listOf({ IconButton(Icons.arrowLeft, stringResource(R.string.back)) { m.home() } }),
+    // A read-only roll's chip, its glyph alone, beside Back.
+    listOfNotNull<@Composable () -> Unit>(
+        { IconButton(Icons.arrowLeft, stringResource(R.string.back)) { m.home() } },
+        m.readOnly?.let { reason -> { ReadOnlyChip(reason, bare = true) } },
+    ),
     listOf(
         { IconButton(Icons.undo, stringResource(R.string.undo), enabled = m.photo?.canUndo == true) { m.undo() } },
         { IconButton(Icons.redo, stringResource(R.string.redo), enabled = m.photo?.canRedo == true) { m.redo() } },

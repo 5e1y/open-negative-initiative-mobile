@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -13,6 +15,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import android.graphics.Bitmap
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -95,6 +98,109 @@ fun DrawScope.keycap(albedo: Color, at: Offset, size: Size, radius: Float, wall:
 }
 
 /**
+ * The walls of a lit shape: the light its top wall throws inside its edge and the shade its foot wall throws, each a
+ * Gaussian `sigma` wide of the shape's outside moved `shift` inward, as the keycap's; no face, no line.
+ */
+object Walls {
+    /** A round rect's signed distance at (`px`, `py`) from its centre, its half sides `bx` and `by`, its corners `r`. */
+    fun sdf(px: Float, py: Float, bx: Float, by: Float, r: Float): Float {
+        val qx = abs(px) - (bx - r)
+        val qy = abs(py) - (by - r)
+        return hypot(max(qx, 0f), max(qy, 0f)) + min(max(qx, qy), 0f) - r
+    }
+
+    /** The normal law's cumulative share at `x` (Abramowitz and Stegun 7.1.26). */
+    fun phi(x: Float): Float {
+        val z = abs(x) / sqrt(2f)
+        val t = 1f / (1f + 0.3275911f * z)
+        val erf = 1f - (((((1.0614054f * t - 1.4531521f) * t) + 1.4214138f) * t - 0.28449672f) * t + 0.2548296f) * t * exp(-z * z)
+        return 0.5f * (1f + if (x < 0f) -erf else erf)
+    }
+
+    /** `tint` laid over `rgb` as much as the shape's outside, moved (`dx`, `dy`) and blurred, reaches the pixel. */
+    fun blend(rgb: FloatArray, px: Float, py: Float, dx: Float, dy: Float, bx: Float, by: Float, r: Float, sigma: Float, tint: Color) {
+        val a = phi(sdf(px - dx, py - dy, bx, by, r) / sigma) * tint.alpha
+        rgb[0] += (tint.red - rgb[0]) * a
+        rgb[1] += (tint.green - rgb[1]) * a
+        rgb[2] += (tint.blue - rgb[2]) * a
+    }
+
+    /** The top wall's `lit` then the foot wall's `shade` laid over `rgb` at the pixel (`px`, `py`). */
+    fun light(rgb: FloatArray, px: Float, py: Float, bx: Float, by: Float, r: Float, shift: Float, sigma: Float, lit: Color, shade: Color) {
+        blend(rgb, px, py, 0f, shift, bx, by, r, sigma, lit)
+        blend(rgb, px, py, 0f, -shift, bx, by, r, sigma, shade)
+    }
+
+    /** How far inside the edge a wall still shows, in pixels, at `blur`. */
+    fun reach(blur: Float): Int = ceil(blur * (DS.CapStyle.reach + 4f * DS.CapStyle.sigma)).toInt()
+
+    // An overlay a shape, made once for its tints, corners and blur: a print's is drawn every frame it scrolls.
+    private val made = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>) = size > DS.CapStyle.kept
+    }
+
+    /** The walls alone, `w` by `h` pixels with corners `r`, over nothing: transparent where neither reaches. */
+    fun image(w: Int, h: Int, r: Float, blur: Float, lit: Color, shade: Color): ImageBitmap =
+        synchronized(made) { made.getOrPut("$w $h $r $blur ${lit.toArgb()} ${shade.toArgb()}") { paint(w, h, r, blur, lit, shade) } }
+
+    private fun paint(w: Int, h: Int, r: Float, blur: Float, lit: Color, shade: Color): ImageBitmap {
+        val shift = blur * DS.CapStyle.reach
+        val sigma = blur * DS.CapStyle.sigma
+        val (bx, by) = w / 2f to h / 2f
+        val pixels = IntArray(w * h)
+        val rgb = FloatArray(3)
+        val dark = FloatArray(3)
+        for (j in 0 until h) for (i in 0 until w) {
+            val px = i + 0.5f - bx
+            val py = j + 0.5f - by
+            val cover = (0.5f - sdf(px, py, bx, by, r)).coerceIn(0f, 1f)
+            if (cover <= 0f) continue
+            // Laid over black and over white, the two give the overlay's own colour and opacity back.
+            rgb.fill(1f)
+            dark.fill(0f)
+            light(rgb, px, py, bx, by, r, shift, sigma, lit, shade)
+            light(dark, px, py, bx, by, r, shift, sigma, lit, shade)
+            val alpha = (1f - (rgb[1] - dark[1])).coerceIn(0f, 1f)
+            if (alpha <= 0f) continue
+            val ink = { k: Int -> ((dark[k] / alpha).coerceIn(0f, 1f) * 255).roundToInt() }
+            pixels[j * w + i] = ((alpha * cover * 255).roundToInt() shl 24) or (ink(0) shl 16) or (ink(1) shl 8) or ink(2)
+        }
+        return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+    }
+}
+
+/**
+ * The walls of `shape`, a round rect at whole pixels, laid over what is drawn: its corners and edges from one small
+ * overlay, its edges stretched along their length, where a wall's light does not change, and nothing over its middle.
+ */
+fun DrawScope.walls(shape: RoundRect, lit: Color, shade: Color, blur: Float = DS.CapStyle.blur.toPx()) {
+    val (w, h) = shape.width.roundToInt() to shape.height.roundToInt()
+    if (w <= 0 || h <= 0) return
+    val r = min(shape.topLeftCornerRadius.x, min(w, h) / 2f)
+    val k = ceil(r).toInt() + Walls.reach(blur) + 1
+    val at = IntOffset(shape.left.roundToInt(), shape.top.roundToInt())
+    if (w <= 2 * k + 1 || h <= 2 * k + 1) {
+        drawImage(Walls.image(w, h, r, blur, lit, shade), dstOffset = at, dstSize = IntSize(w, h), filterQuality = FilterQuality.None)
+        return
+    }
+    val side = 2 * k + 1
+    val image = Walls.image(side, side, r, blur, lit, shade)
+    // Three bands each way: a corner's k pixels, the one pixel in the middle stretched, the far corner's k.
+    val src = intArrayOf(0, k, k + 1, side)
+    val dst = intArrayOf(0, k, w - k, w)
+    val dstY = intArrayOf(0, k, h - k, h)
+    for (row in 0..2) for (col in 0..2) {
+        if (row == 1 && col == 1) continue
+        drawImage(
+            image,
+            srcOffset = IntOffset(src[col], src[row]), srcSize = IntSize(src[col + 1] - src[col], src[row + 1] - src[row]),
+            dstOffset = IntOffset(at.x + dst[col], at.y + dstY[row]), dstSize = IntSize(dst[col + 1] - dst[col], dstY[row + 1] - dstY[row]),
+            filterQuality = FilterQuality.None,
+        )
+    }
+}
+
+/**
  * A keycap of one shape: its round rect filled with the dished face, the walls only the light and shade each throws
  * inside the edge, a Gaussian of `CapStyle.blur` in its wall's own tint, so no line parts the face from a wall.
  */
@@ -105,55 +211,42 @@ object Caps {
     }
 
     fun image(face: Color, w: Int, h: Int, r: Float, blur: Float, points: Float): ImageBitmap =
-        synchronized(made) { made.getOrPut("${face.toArgb()} $w $h $r $blur $points") { paint(face, w, h, r, blur, points) } }
+        synchronized(made) {
+            made.getOrPut("${face.toArgb()} $w $h $r $blur $points") {
+                Bitmap.createBitmap(pixels(face, w, h, r, blur, points), w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+            }
+        }
 
-    private fun sdf(px: Float, py: Float, bx: Float, by: Float, r: Float): Float {
-        val qx = abs(px) - (bx - r)
-        val qy = abs(py) - (by - r)
-        return hypot(max(qx, 0f), max(qy, 0f)) + min(max(qx, qy), 0f) - r
-    }
-
-    /** The normal law's cumulative share at `x` (Abramowitz and Stegun 7.1.26). */
-    private fun phi(x: Float): Float {
-        val z = abs(x) / sqrt(2f)
-        val t = 1f / (1f + 0.3275911f * z)
-        val erf = 1f - (((((1.0614054f * t - 1.4531521f) * t) + 1.4214138f) * t - 0.28449672f) * t + 0.2548296f) * t * exp(-z * z)
-        return 0.5f * (1f + if (x < 0f) -erf else erf)
-    }
-
-    private fun paint(face: Color, w: Int, h: Int, r: Float, blur: Float, points: Float): ImageBitmap {
+    /** The cap's pixels, `w` by `h`, as ARGB: the dished face, its side walls, then its top and foot as `Walls` light them. */
+    fun pixels(face: Color, w: Int, h: Int, r: Float, blur: Float, points: Float): IntArray {
         val (top, sole, left, right) = Relief.shades(false).let { listOf(it[0], it[1], it[2], it[3]) }
         val dishTop = Relief.lit(face, Relief.dish(0f, points))
         val dishFoot = Relief.lit(face, Relief.dish(1f, points))
         val shift = blur * DS.CapStyle.reach
         val sigma = blur * DS.CapStyle.sigma
-        // Each wall's shade: the cap's outside moved inward by `shift` toward that wall and blurred.
-        val walls = listOf(
-            Triple(shift, 0f, Relief.lit(face, left)), Triple(-shift, 0f, Relief.lit(face, right)),
-            Triple(0f, shift, Relief.lit(face, top)), Triple(0f, -shift, Relief.lit(face, sole)),
-        )
+        val (lit, shade) = Relief.lit(face, top) to Relief.lit(face, sole)
+        val (west, east) = Relief.lit(face, left) to Relief.lit(face, right)
         val bx = w / 2f
         val by = h / 2f
         val pixels = IntArray(w * h)
+        val rgb = FloatArray(3)
         for (j in 0 until h) for (i in 0 until w) {
             val px = i + 0.5f - bx
             val py = j + 0.5f - by
-            val cover = (0.5f - sdf(px, py, bx, by, r)).coerceIn(0f, 1f)
+            val cover = (0.5f - Walls.sdf(px, py, bx, by, r)).coerceIn(0f, 1f)
             if (cover <= 0f) continue
             val ty = (j + 0.5f) / h
-            var cr = dishTop.red + (dishFoot.red - dishTop.red) * ty
-            var cg = dishTop.green + (dishFoot.green - dishTop.green) * ty
-            var cb = dishTop.blue + (dishFoot.blue - dishTop.blue) * ty
-            for ((dx, dy, tint) in walls) {
-                val a = phi(sdf(px - dx, py - dy, bx, by, r) / sigma)
-                cr += (tint.red - cr) * a
-                cg += (tint.green - cg) * a
-                cb += (tint.blue - cb) * a
-            }
-            pixels[j * w + i] = ((cover * 255).toInt() shl 24) or ((cr.coerceIn(0f, 1f) * 255).toInt() shl 16) or
-                ((cg.coerceIn(0f, 1f) * 255).toInt() shl 8) or (cb.coerceIn(0f, 1f) * 255).toInt()
+            rgb[0] = dishTop.red + (dishFoot.red - dishTop.red) * ty
+            rgb[1] = dishTop.green + (dishFoot.green - dishTop.green) * ty
+            rgb[2] = dishTop.blue + (dishFoot.blue - dishTop.blue) * ty
+            // Each wall's shade: the cap's outside moved inward by `shift` toward that wall and blurred.
+            Walls.blend(rgb, px, py, shift, 0f, bx, by, r, sigma, west)
+            Walls.blend(rgb, px, py, -shift, 0f, bx, by, r, sigma, east)
+            Walls.light(rgb, px, py, bx, by, r, shift, sigma, lit, shade)
+            pixels[j * w + i] = ((cover * 255).toInt() shl 24) or ((rgb[0].coerceIn(0f, 1f) * 255).toInt() shl 16) or
+                ((rgb[1].coerceIn(0f, 1f) * 255).toInt() shl 8) or (rgb[2].coerceIn(0f, 1f) * 255).toInt()
         }
-        return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+        return pixels
     }
 }
 

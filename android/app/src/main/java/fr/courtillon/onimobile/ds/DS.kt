@@ -314,6 +314,21 @@ object DS {
         const val waitHeldMs = 400L
         /** The longest a cold launch holds its first frame for the restored photo, the system's splash on the ground. */
         const val coldHoldMs = 350L
+        /** A key's wait held at least this long once shown; an open's wait offers a Stop, then says what it reads. */
+        const val holdMs = 400L
+        const val stopAfterMs = 1000L
+        const val wordsAfterMs = 1500L
+        /** A step's number drawn over as a check, then held so the check is seen before what it allowed runs. */
+        const val checkMs = 240
+        const val grantHoldMs = 300L
+    }
+
+    /** A wait on a key: an ink arc turning in its glyph's box. */
+    object SpinnerStyle {
+        val size = 16.dp
+        val stroke = Stroke.emphasis
+        const val sweep = 270f
+        const val turnMs = 900
     }
 
     /**
@@ -836,6 +851,8 @@ object DS {
         val fade = Space.m
         /** A drag lets the film be read: its following waits this long after the hand leaves. */
         const val followAfterMs = 4_000L
+        /** A hole's corners as a share of its height: a soft square, trimmed by hand. */
+        const val holeRound = 0.35f
         /** A frame left out of the roll's measure is shown at this share. */
         const val unvoted = 0.80f
         /** A new figure rises from this share of its height as the last leaves upward. */
@@ -1015,27 +1032,254 @@ object DS {
         val rail = 64.dp
         val railTop = Rhythm.gutterWide
         val railFoot = Rhythm.keyFoot
+        /** A roll's state chip beside Back. */
+        val chip = Space.xs
     }
 
-    /** The home screen: ONI's mark, the roll left last as a wide cover, the others in a grid of covers. */
+    /** The home screen: ONI's mark, the roll left last as a wide print, the others in a grid of prints. */
     object HomeStyle {
+        /** A first roll's steps: a step's number in its round, each row's least height. */
+        val badge = 28.dp
+        val badgeGlyph = 14.dp
+        /** The badge swelling in from this share as its check comes. */
+        const val badgeFrom = 0.85f
+        val stepMin = 64.dp
+        /**
+         * The leader on an empty home, still: its band, the tongue cut from its start (its depth, its flat run, the
+         * slope up to the full band) rounded so, its edge print every `edgePrintPitch` at a share of its ink.
+         */
+        val leaderHeight = 112.dp
+        val leaderTongue = 48.dp
+        val leaderRun = 80.dp
+        val leaderSlope = 44.dp
+        val leaderRound = 10.dp
+        val edgePrintPitch = 160.dp
+        const val edgePrintAlpha = 0.35f
+        /** The access card among rolls, at most this wide, and how far it swells as the key points at it. */
+        val accessCardMax = 480.dp
+        const val beat = 1.02f
+        /** The card coming in from this far under its place, and its air to the rolls under it. */
+        val accessRise = 12.dp
+        val accessBelow = Rhythm.group
+        /** The leader's air to the title under it. */
+        val leaderBelow = Rhythm.title
+        /** The side column's end, a Stop's air over the key on its side and beside it upright, a band's under the key. */
+        val sideEnd = Rhythm.gutter
+        val stopGap = Rhythm.keys
+        val bandAbove = Rhythm.keys
+        /** A card's Stop in from its print's end; a card's lines under its print. */
+        val stopEnd = Space.s
+        val cardLines = Space.xxs
+        /** The line saying how the last run ended: under the mark, at most this wide, its glyph. */
+        val toldAbove = Space.m
+        val toldMax = 480.dp
+        val toldGlyph = 16.dp
+        /** The line upright: the mark's own foot taken from its air, and its air to what follows. */
+        val toldUnderMark = toldAbove - Space.s
+        val toldBelow = Space.s
+        /** The glyph set on the words' first line; the link under the words, its touch reaching past them. */
+        val toldGlyphTop = Space.xxs
+        val toldLinkInset = toldGlyph + Rhythm.inline
+        val toldLinkReach = Space.s
+        /** The hero breathing once as the line shows, this long after it. */
+        const val breathAfterMs = 400L
+        const val breathMs = 300
+        /** The mark alone on an empty home, as a signature over rolls, and in the column of a phone on its side. */
+        val mark = 72.sp
+        val markLine = 72.sp
+        val markTrack = (-2).sp
         val top = Rhythm.head
         /** The last cover's air above the screen's foot, the mark's and the rolls' heading's to what follows them. */
         val foot = Rhythm.keyFoot
         val under = Rhythm.label
         val gap = Space.m
+        val compactMark = 40.sp
+        val compactMarkTrack = (-1.5).sp
+        val wideMark = 56.sp
+        val wideMarkTrack = (-1.5).sp
+        /** The mark's air under the status bar, alone and as a signature; the signature's row. */
+        val markTop = Space.xl + Space.s
+        val compactTop = Space.m
+        val compactRow = 56.dp
+        /** The tagline beside the signature, and under the mark; under this width the signature stands alone. */
+        val taglineGap = 12.dp
+        val taglineUnder = Space.s
+        val taglineTrack = 0.4.sp
+        val compactFrom = 380.dp
+        /** The masthead's two forms crossing. */
+        const val mastheadMs = 240
+        /** The bar pinned once the masthead scrolls away: its height under the status bar, its ground, its fade. */
+        val pinned = 48.dp
+        const val pinnedOver = 0.92f
+        val pinnedFade = Space.m
+        val pinnedMark = 24.sp
+        const val pinnedMs = 160
+        /** How far the grid scrolls before the bar is pinned. */
+        val pinnedAfter = 56.dp
+        val heroRadius = Corner.sheet
         val cardRadius = Corner.card
         const val coverRatio = 1.5f
         const val heroRatio = 1.25f
-        /** On a phone on its side: the hero a wide band, the mark's column a third of the width. */
-        const val heroWideRatio = 2.4f
-        const val sideShare = 0.34f
+        /** On a phone on its side: the hero a wide band, the mark's column under a third of the width. */
+        const val heroWideRatio = 2.2f
+        const val sideShare = 0.30f
+        val sideGap = 32.dp
+        val sideKey = 320.dp
+        /** The hero's roll name in the title face, upright and on its side, and its words' inset. */
+        val heroName = 28.sp
+        val heroNameLine = 32.sp
+        val heroWideName = 26.sp
+        val heroWideNameLine = 30.sp
+        val heroPad = 20.dp
+        val heroLines = Space.xs
+        /** A card's roll name and the air between its print and its words. */
+        val cardName = 15.sp
+        val cardNameLine = 20.sp
+        val cardGap = Space.s
+        val track = 0.4.sp
+        /** The grid's gaps: cards need air for their two lines of words. */
+        val columnGap = Space.m
+        val rowGap = Space.l
+        /** The section's title, the air over it and under it. */
+        val section = 20.sp
+        val sectionLine = 26.sp
+        val sectionAbove = Space.l
+        val sectionBelow = 12.dp
+        val countGap = Space.s
+        /** A print shrinks this much under the finger, and stays so while its roll opens. */
         const val pressed = 0.97f
+        /** While a roll opens, what was not pressed fades to this and takes no tap. */
+        const val dimmed = 0.45f
+        /**
+         * The opening print's track along its foot, in the band a film's lower perforations run in: sprocket dashes
+         * running on it at the film's pitch, right to left.
+         */
+        val trackHeight = 3.dp
+        val trackInset = Space.m
+        val trackFoot = (FilmStyle.rail - trackHeight) / 2
+        val trackFill = Color(0x1FFFFFFF)
+        val dash = Color(0xB3FFFFFF)
+        val dashWidth = FilmStyle.holeWidth
+        /** A hole of the film shrunk to the track: its length the hole's, its corners the hole's at the track's scale. */
+        val dashRadius = FilmStyle.holeRadius * (trackHeight / FilmStyle.holeHeight)
+        val dashPitch = FilmStyle.holePitch
+        /** The dashes' run, in dp a second. */
+        const val dashSpeed = 24f
+        /** The Stop scaling in from this share of its size, under the film's top rail. */
+        const val stopFrom = 0.8f
+        val stopTop = FilmStyle.rail + Space.s
         const val columns = 2
         const val wideColumns = 3
-        /** The hero's lower part shaded so its words read over any photo. */
-        val shade = Color(0xE6000000)
-        const val shadeFrom = 0.45f
+        /** A twin's parent named by this many of its last folders. */
+        const val twinDepth = 2
+    }
+
+    /** A roll's cover as a print on the table: lit as the keycap is, its tiles a contact print, never a line round it. */
+    object PrintStyle {
+        /** The top wall's light and the foot wall's shade, the keycap's Gaussians in the print's own tints. */
+        val lit = Color(0x12FFFFFF)
+        val shade = Color(0x38000000)
+        /** A contact print's tiles: their inner corners and the ground showing between them. */
+        val tileRadius = Corner.tile
+        val gap = Space.xs
+        /** The contact print's photo left open, its share of the width. */
+        const val lead = 2f / 3f
+        /** The hero's words read over its lower part, shaded in four eased stops so no band shows. */
+        const val scrimFrom = 0.62f
+        val scrim = listOf(0f to Color(0x00000000), 0.35f to Color(0x2E000000), 0.7f to Color(0x7A000000), 1f to Color(0xB3000000))
+    }
+
+    /** The key docked at a screen's foot, over a fade of the ground, its height reported to what scrolls under it. */
+    object DockStyle {
+        /** The ground's fade: its least height past the system's bar, the air it keeps over the key, where it is whole. */
+        val fade = 96.dp
+        val headroom = Space.l
+        const val solid = 0.55f
+        /** The key's least air over the screen's foot, and over the system's bar. */
+        val foot = Space.l
+        val overBar = Space.m
+        /** The air kept between the last thing scrolled and the key. */
+        val gap = 32.dp
+        val side = Space.l
+        /** The docked key: its height, its words' inset and their air, its glyph, its least width. */
+        val key = 56.dp
+        val keyPad = 28.dp
+        val keyPadV = Space.m
+        val icon = 20.dp
+        val iconGap = 10.dp
+        val keyMin = 200.dp
+        /** Its words changing: how far they slide and for how long. */
+        val slide = Space.s
+        const val slideMs = 180
+    }
+
+    /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
+    object AccessStyle {
+        val picture = 52.dp
+        val pictureRadius = Corner.well
+        val pictureInset = 14.dp
+        /** A step's air above and under it, parting it from the next; the picture's over it, the sheet's keys' over them. */
+        val stepPad = Rhythm.row
+        val pictureAbove = Rhythm.row
+        val keysAbove = Rhythm.foot
+        /** The sheet access lost rises in: at most this wide, its margins to the screen. */
+        val sheetMax = 420.dp
+        val sheetMargin = Space.m
+    }
+
+    /**
+     * A passing notice, standing in for the notice capsule: a raised capsule at a screen's top, its words in up to two
+     * lines, one neutral text key, gone after its life.
+     */
+    object NoticeStyle {
+        val minHeight = 40.dp
+        val radius = 20.dp
+        val padX = Space.m
+        val padY = Space.s
+        /** Under a screen's bar, from the top of what is safe to draw. */
+        val top = Touch.target + Space.s
+        /** Its key's touch reaching past its words. */
+        val actionReach = Space.s
+        const val lifeMs = 3200L
+        const val actionLifeMs = 4000L
+    }
+
+    /** An impossible act refused: the object it started from shaken through these offsets over `ms`. */
+    object Shake {
+        val amps = listOf(0.dp, (-6).dp, 6.dp, (-4).dp, 4.dp, 0.dp)
+        const val ms = 320
+    }
+
+    /**
+     * A band, an inline slip under what it is about: one raised shape lit at its top, a warning dot on its first line,
+     * its words, one text key; it never times out.
+     */
+    object BandStyle {
+        val radius = Corner.band
+        val minHeight = 52.dp
+        val padX = Space.m
+        val padY = Space.sm
+        val dot = 8.dp
+        val gap = Space.s
+        val actionGap = Space.xs
+        /** How far its text key's touch reaches past its words, each way. */
+        val reach = Space.m
+        val fill = Colour.raised
+        /** The light on its top, and a chip's: the ink at 6 %. */
+        val light = Color(0x0FFFFFFF)
+    }
+
+    /** A chip: a state said in grey beside what it is about, no colour, no line; `round` its glyph alone. */
+    object ChipStyle {
+        val height = 28.dp
+        val padding = 10.dp
+        val glyph = 12.dp
+        val gap = 6.dp
+        val fill = Colour.raised
+        val ink = Ink.secondary
+        val weight = FontWeight.Medium
+        val round = 32.dp
+        val roundGlyph = 14.dp
     }
 
     /** The photo's lessons and whispers: one capsule in the notice's veil, over the photo's foot or under the bar. */
@@ -1168,3 +1412,4 @@ object DS {
         val tagInset = Space.sm
     }
 }
+

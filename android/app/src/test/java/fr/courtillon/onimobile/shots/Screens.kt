@@ -56,9 +56,17 @@ import fr.courtillon.onimobile.ds.LocalDialogInPlace
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.roll.AccessState
+import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Whisper
+import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.Waits
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -209,6 +217,16 @@ val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 
 fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "portra400", "Portra 400")
 
+/** The system's words for a card the phone cannot write to. */
+const val READ_ONLY = "Read-only file system (os error 30)"
+
+/** A folder of three rolls picked from the key. */
+fun slipRolls() = Slip.Rolls("/storage/emulated/0/DCIM/Scans 2024", From.KEY, 3)
+
+/** A folder of documents picked from the key, `found` in it and nothing to develop. */
+fun slipNothing(found: Map<String, Int> = mapOf("PDF" to 12, "XMP" to 3)) =
+    Slip.Nothing("/storage/emulated/0/Documents/Factures", From.KEY, Look(exportsParent = false, inner = emptyList(), found = found))
+
 /** Three rolls opened before, as folders that exist: the home screen lists only folders still there. */
 fun rollFolders(): List<String> {
     // One folder under the build, the same each run: nothing is left behind in the system's temporary folder.
@@ -326,9 +344,12 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, le
     val app = FakeApp(context)
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
     val kept = app.getSharedPreferences("oni", 0).edit()
-    rollFolders().zip(listOf("24;24", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    // The last roll was left on its fourteenth photo.
+    rollFolders().zip(listOf("24;24;25;13;14", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
     return RollModel(app).apply {
         this.step = step
+        // Access given long ago: its own shots lay what it was before.
+        access = AccessState(Phase.GRANTED)
         rolls = rollFolders()
         folder = rolls.first()
         roll = roll()
@@ -394,6 +415,41 @@ fun alone(body: () -> Unit) {
     } finally {
         own.dispose()
     }
+}
+
+/** Rolls in every state a cover can promise, twins among them, each folder made so the home screen lists it. */
+fun statesModel(context: Context, french: Boolean = true): RollModel {
+    val root = File("build/shots-rolls")
+    val kept = listOf(
+        "2024-11 Portra 400" to ("24;24" to 14), "2024-08 Gold 200" to ("36;12" to 5), "2024-09 Ektar 100" to ("12;0" to 0),
+        "2024-10 HP5 Plus" to ("36;36" to 0), "Lab A/Scans/2024-07 Tri-X 400" to ("24;24" to 3), "Lab B/Scans/2024-07 Tri-X 400" to ("36;36" to 36),
+        "2024-06 Superia 400" to (null to 0), "2024-05 Portra 160" to ("24;24" to 2), "2024-04 HP5 Plus" to ("36;36" to 30),
+        "2024-03 Ektar 100" to ("36;36" to 0), "2024-02 Gold 200" to ("24;6" to 1),
+    )
+    return model(context, french, Step.HOME).apply {
+        val prefs = getApplication<Application>().getSharedPreferences("oni", 0).edit()
+        rolls = kept.map { (name, meta) ->
+            File(root, name).apply { mkdirs() }.absolutePath.also { path ->
+                // Where it was left as the five fields keep it, or the two counts an older version kept.
+                val (counts, pos) = meta
+                counts?.let { prefs.putString("meta:$path", if (pos > 0) "$it;${it.substringBefore(';').toInt() + 1};${pos - 1};$pos" else it) }
+            }
+        }
+    }
+}
+
+/** A roll's cover tiles as its last visit kept them: photos of their own greys, none for a roll never prepared. */
+private fun tilesOf(path: String): List<ImageBitmap> {
+    val name = File(path).name
+    if (name.startsWith("2024-09") || name.startsWith("2024-06")) return emptyList()
+    val seed = name.hashCode().and(0x3F)
+    return listOf(placeholder(900, 600, grey = 0x70 + seed % 0x30), placeholder(300, 200, grey = 0x60 + seed % 0x20), placeholder(300, 200, grey = 0x90 - seed % 0x20))
+}
+
+/** The home screen as the shots lay it: the rolls' covers drawn at once, the grid scrolled to `scrolled`. */
+@Composable
+fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }) {
+    HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
 }
 
 /** The export sheet's states. */

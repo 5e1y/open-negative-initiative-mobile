@@ -56,6 +56,8 @@ private fun words(kind: NoticeKind): Pair<Int, ImageVector> = when (kind) {
     NoticeKind.RESTORED -> R.string.notice_restored to Icons.check
     NoticeKind.CLOSED_MEMORY -> R.string.notice_closed_memory to Icons.info
     NoticeKind.CLOSED_CRASH -> R.string.notice_closed_crash to Icons.info
+    NoticeKind.CLOSED_PREPARE -> R.string.told_prepare to Icons.info
+    NoticeKind.FIXED_INNER -> R.string.notice_fallback to Icons.info
     NoticeKind.WHISPER_BEFORE -> R.string.whisper_before to Icons.info
     NoticeKind.WHISPER_FULL -> R.string.whisper_full to Icons.info
     NoticeKind.RESET -> R.string.notice_reset to Icons.restore
@@ -70,14 +72,16 @@ private fun NoticeShown(m: RollModel) {
         val action = when (n.action) {
             is NoticeAction.Undo -> stringResource(R.string.undo)
             is NoticeAction.Details -> stringResource(R.string.details_action)
+            is NoticeAction.Act -> stringResource(n.action.label)
             null -> null
         }
-        NoticeCapsule(stringResource(said), glyph, action, onAction = {
+        NoticeCapsule(n.words ?: stringResource(said), glyph, action, onAction = {
             m.noticeGone(n)
             when (val a = n.action) {
                 is NoticeAction.Undo -> a.run()
                 // The words behind the fact, said whole with the log to share.
                 is NoticeAction.Details -> m.raise(Trouble(Trouble.Kind.OTHER, a.reason, fault = true), again = true)
+                is NoticeAction.Act -> a.run()
                 null -> {}
             }
         }, onGone = { m.noticeGone(n) })

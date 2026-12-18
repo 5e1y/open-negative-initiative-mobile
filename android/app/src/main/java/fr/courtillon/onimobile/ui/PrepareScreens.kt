@@ -87,7 +87,7 @@ import kotlin.math.min
 fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     val roll = m.roll ?: return
     Column(Modifier.fillMaxSize().safeVertical()) {
-        StepTitle(stringResource(R.string.prepare_title), 1)
+        StepTitle(stringResource(R.string.prepare_title), 1) { ReadOnlyChip(m.readOnly) }
         // The three choices on air, at the gutters, the keys under them at the screen's foot.
         Stack(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).gutters()) {
             Section(stringResource(R.string.film_type)) {
@@ -105,17 +105,20 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
             }
         }
         KeyPlate(Modifier.fillMaxWidth().gutters().footKeys(under = true)) {
-            Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.leaveFilm() }
-            Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
+            // A roll that cannot keep its edits is prepared knowingly: the longer words take the room Back leaves.
+            val anyway = m.readOnly != null
+            Button(stringResource(R.string.back), if (anyway) Modifier else Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.leaveFilm() }
+            val next = if (anyway) R.string.prepare_anyway else R.string.next
+            Button(stringResource(next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
     }
 }
 
 /** A step's title and where it stands among Prepare's two, the step's notices just under it. */
 @Composable
-private fun StepTitle(title: String, step: Int) {
+private fun StepTitle(title: String, step: Int, beside: @Composable () -> Unit = {}) {
     Column {
-        Head(stringResource(R.string.step_of, step, 2), title)
+        Head(stringResource(R.string.step_of, step, 2), title, beside = beside)
         Box(Modifier.fillMaxWidth().noticeRoom())
     }
 }

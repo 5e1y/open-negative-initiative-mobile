@@ -77,15 +77,11 @@ object Icons {
         "M2.25 6V18C2.25 18.8284 2.92157 19.5 3.75 19.5H20.25C21.0784 19.5 21.75 18.8284 21.75 18V9C21.75 8.17157 21.0784 7.5 20.25 7.5" +
             "H12L9.75 4.5H3.75C2.92157 4.5 2.25 5.17157 2.25 6Z",
     )
-    /** A note's information. */
-    val info = trinil(
-        24f, 1.5f,
-        "M12 21.75C17.3848 21.75 21.75 17.3848 21.75 12C21.75 6.61522 17.3848 2.25 12 2.25C6.61522 2.25 2.25 6.61522 2.25 12" +
-            "C2.25 17.3848 6.61522 21.75 12 21.75ZM12 11.25V16.5M12 7.5V7.51",
-    )
     /** A slider's `−` and `+`, and a done step's check. */
     val plus = trinil(24f, 1.5f, "M12 3V12M12 12H3M12 12H21M12 12V21")
     val minus = trinil(24f, 1.5f, "M3 12H21")
+    /** The docked key's plus, drawn at its 20 dp with a 2 dp stroke to stand beside semibold words. */
+    val plusBold = trinil(20f, 2f, "M10 2.5V17.5M2.5 10H17.5")
     val sliders = trinil(
         24f,
         1.5f,
@@ -103,6 +99,12 @@ object Icons {
     /** The two ways a finger slides on the photo: along the carousel, and across a value. */
     val slideVertical = trinil(24f, 1.5f, "M12 2.25V21.75M12 2.25L7.5 6.75M12 2.25L16.5 6.75M12 21.75L7.5 17.25M12 21.75L16.5 17.25")
     val slideHorizontal = trinil(24f, 1.5f, "M2.25 12H21.75M2.25 12L6.75 7.5M2.25 12L6.75 16.5M21.75 12L17.25 7.5M21.75 12L17.25 16.5")
+    /** `lock-locked`: a roll whose folder cannot be written. */
+    val lock = trinil(
+        24f, 1.5f,
+        "M7.5 9.75H6a1.5 1.5 0 0 0-1.5 1.5v9a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-9a1.5 1.5 0 0 0-1.5-1.5h-1.5" +
+            "m-9 0v-3a4.5 4.5 0 0 1 9 0v3m-9 0h9",
+    )
 
     private fun trinil(side: Float, stroke: Float, path: String, mirrors: Boolean = false): ImageVector =
         ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side, autoMirror = mirrors)

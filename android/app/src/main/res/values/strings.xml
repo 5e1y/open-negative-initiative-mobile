@@ -20,9 +20,24 @@
     <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="work_signal">Working</string>
     <string name="step_of">Step %1$d of %2$d</string>
-    <string name="access_title">Access to the photos</string>
-    <string name="access_note">ONI reads the roll’s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
     <string name="allow">Allow</string>
+    <string name="allow_and_open">Allow and open a roll</string>
+    <string name="step_allow">Allow ONI to read your scans</string>
+    <string name="step_allow_note">Read where they are, never copied. ONI writes a small file beside each, as the desktop app does.</string>
+    <string name="step_pick">Choose the roll’s folder</string>
+    <string name="open_roll_note">A folder of one roll’s scans: RAW, TIFF or JPEG, its flat-field among them.</string>
+    <string name="step_read">ONI reads the film</string>
+    <string name="step_read_note">Then every photo is yours.</string>
+    <string name="access_refused">Without this access, ONI can’t read the scans. You can grant it whenever you like.</string>
+    <string name="access_refused_title">ONI can’t reach your scans yet</string>
+    <string name="access_switch">Allow access to manage all files</string>
+    <string name="access_switch_hint">Turn on this switch on the page that opens.</string>
+    <string name="access_switch_list">Pick ONI in the list, then turn on this switch.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="access_lost_title">ONI can no longer reach your scans</string>
+    <string name="access_reads">What ONI reads: your scans, where they are</string>
+    <string name="access_writes">What ONI writes: a small file beside each, shared with the desktop app</string>
+    <string name="not_now">Not now</string>
     <string name="prepare_title">Prepare the roll</string>
     <string name="film_type">Film type</string>
     <string name="colour_negative">Colour negative</string>
@@ -59,7 +74,6 @@
     <string name="format">Format</string>
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
-    <string name="no_photo">This folder holds no photo ONI can read.</string>
     <string name="close">Close</string>
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
@@ -73,7 +87,6 @@
     </plurals>
     <string name="export_stopped">Stopped · %1$s</string>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
-    <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
     <string name="panel_open">Panel open</string>
@@ -89,11 +102,27 @@
     <string name="whisper_full">Double-tap for 100%</string>
     <string name="gestures_all">Two fingers: zoom · hold: before · double tap: 100%</string>
     <string name="tagline">Open Negative Initiative</string>
-    <string name="carry_on">Continue</string>
+    <string name="roll_open">Continue</string>
+    <string name="roll_prepare">To prepare</string>
+    <string name="roll_at">Photo %1$d of %2$d</string>
+    <string name="roll_at_short">Photo %1$d/%2$d</string>
+    <string name="roll_ready">%1$d of %2$d ready</string>
+    <string name="roll_ready_short">%1$d/%2$d ready</string>
+    <plurals name="roll_scans">
+        <item quantity="one">%d scan</item>
+        <item quantity="other">%d scans</item>
+    </plurals>
+    <string name="roll_said">%1$s · %2$s</string>
+    <string name="roll_told">%1$s, %2$s, %3$s</string>
+    <string name="roll_twin">in %1$s</string>
+    <string name="rolls_count">· %1$d</string>
+    <plurals name="opening_scans">
+        <item quantity="one">Reading %1$d scan…</item>
+        <item quantity="other">Reading %1$d scans…</item>
+    </plurals>
+    <string name="opening_named">Opening %1$s</string>
     <string name="rolls">Rolls</string>
-    <string name="roll_unprepared">To prepare</string>
     <string name="empty_title">Your first roll</string>
-    <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>
     <string name="share">Share</string>
     <string name="view">View</string>
     <string name="percent">%1$d%%</string>
@@ -103,6 +132,14 @@
     <string name="not_measured">This photo hasn’t been measured yet.</string>
     <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
+    <string name="told_memory">The phone closed ONI to free memory. Your edits are kept.</string>
+    <string name="told_memory_recent">The phone closed ONI to free memory. The last few seconds of edits may be lost.</string>
+    <string name="told_crash">ONI closed unexpectedly. Your edits are kept.</string>
+    <string name="told_prepare">The phone closed ONI while it prepared the roll. Your choices are kept.</string>
+    <string name="told_prepare_kept">The phone closed ONI while it prepared the roll again. The roll prepared before is kept.</string>
+    <string name="told_resume_window">Resume from the window</string>
+    <string name="told_details">Details</string>
+    <string name="told_resume">Resume</string>
     <string name="stop_title">Stop preparing?</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
@@ -227,4 +264,24 @@
     <string name="mark_written">written</string>
     <string name="mark_writing">being written</string>
     <string name="mark_waiting">waiting</string>
+    <plurals name="slip_rolls">
+        <item quantity="one">This folder holds %d roll. Open it.</item>
+        <item quantity="other">This folder holds %d rolls. Open one of them.</item>
+    </plurals>
+    <string name="slip_rolls_action">Choose inside this folder</string>
+    <string name="slip_nothing">Nothing to develop in “%1$s”</string>
+    <plurals name="slip_found_first">
+        <item quantity="one">%1$d %2$s file</item>
+        <item quantity="other">%1$d %2$s files</item>
+    </plurals>
+    <string name="slip_found_more">%1$d %2$s</string>
+    <string name="slip_found">%1$s · no RAW, TIFF or JPEG.</string>
+    <string name="slip_empty">This folder is empty.</string>
+    <string name="slip_nothing_action">Choose another folder</string>
+    <string name="fixed_exports">Opened the roll, not its exports</string>
+    <string name="fixed_inner">Opened “%1$s”</string>
+    <string name="read_only">Read-only</string>
+    <string name="read_only_title">This roll opens read-only</string>
+    <string name="read_only_note">The phone can’t write in its folder: your edits won’t be kept.</string>
+    <string name="prepare_anyway">Prepare anyway</string>
 </resources>

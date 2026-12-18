@@ -16,8 +16,11 @@ import fr.courtillon.onimobile.ui.Over
 import fr.courtillon.onimobile.roll.Whisper
 import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.roll.Told
-import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ds.Rest
+import fr.courtillon.onimobile.roll.AccessState
+import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.ui.AccessCard
+import fr.courtillon.onimobile.ui.AccessForm
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.Framing
 import fr.courtillon.onimobile.ui.FilmStep
@@ -52,48 +55,15 @@ class ScreensTest {
     fun after() = done()
 
     @Test
-    fun home() {
-        m.step = Step.HOME
-        paparazzi.snapshot("home") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    /** Home over the open roll's editor, laid under it all along: the same pixels as Home alone. */
-    @Test
     fun homeOverRoll() {
         m.step = Step.HOME
-        paparazzi.snapshot("home_over_roll") { Screen { RollScene(m) { HomeScreen(m, {}, {}) } } }
+        paparazzi.snapshot("home_over_roll") { Screen { RollScene(m) { Home(m) } } }
     }
 
     /** Home half faded off the photo already in place under it, its strip and bar where they were. */
     @Test
     fun homeOverRollLeaving() {
         paparazzi.snapshot("home_over_roll_leaving") { Leaving(m) }
-    }
-
-    @Test
-    fun homeEmpty() {
-        m.step = Step.HOME
-        m.rolls = emptyList()
-        paparazzi.snapshot("home_empty") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    @Test
-    fun homeBusy() {
-        m.step = Step.HOME
-        m.busy = true
-        paparazzi.snapshot("home_busy") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    /** All-files access asked for, on the trouble card's chrome at the foot: Autoriser is the one blue. */
-    @Test
-    fun homeAccess() {
-        m.step = Step.HOME
-        paparazzi.snapshot("home_access") {
-            Screen {
-                HomeScreen(m, {}, {}, asking = true)
-                AccessDialog({}) {}
-            }
-        }
     }
 
     @Test
@@ -662,19 +632,19 @@ class AccentTwinsTest {
     @After
     fun after() = done()
 
-    /** The open key left blue under the access dialog: two blues, which the guard refuses. */
+    /** The access card's blue laid over a home whose key kept its own: two blues, which the guard refuses. */
     @Test
-    fun homeAccessWithTheKeyStillBlue() {
+    fun homeRefusedWithTheKeyStillBlue() {
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_access") {
+        paparazzi.snapshot("home_refused_rolls") {
             Screen {
-                HomeScreen(m, {}, {})
-                AccessDialog({}) {}
+                Home(m)
+                AccessCard(AccessState(Phase.REFUSED), AccessForm.COMPACT, {})
             }
         }
         val density = phone("fr").density.dpiValue / 160f
         assertEquals(2, AccentGuard.regions(capture.image!!, density).size)
-        assertNotNull(AccentGuard.overBudget("home_access", capture.image!!, density))
+        assertNotNull(AccentGuard.overBudget("home_refused_rolls", capture.image!!, density))
     }
 }
 
@@ -778,13 +748,6 @@ class ScreensEnglishTest {
     }
 
     @Test
-    fun home() {
-        val m = model(paparazzi.context, french = false, step = Step.HOME)
-        paparazzi.snapshot("home_en") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    /** Temperature in the lens as the engine writes it in English: its lean and a point for the decimal mark. */
-    @Test
     fun carouselColour() {
         val m = model(paparazzi.context, french = false)
         val hand = Hand(m, recording()).apply {
@@ -887,12 +850,6 @@ class ScreensLandscapeTest {
     }
 
     @Test
-    fun home() {
-        val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, {}) } }
-    }
-
-    @Test
     fun editorRestored() {
         val m = restored(model(paparazzi.context))
         paparazzi.snapshot("editor_restored_landscape") { Screen { EditorScreen(m) } }
@@ -907,7 +864,7 @@ class ScreensLandscapeTest {
     @Test
     fun homeOverRoll() {
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_over_roll_landscape") { Screen { RollScene(m) { HomeScreen(m, {}, {}) } } }
+        paparazzi.snapshot("home_over_roll_landscape") { Screen { RollScene(m) { Home(m) } } }
     }
 
     @Test
@@ -965,17 +922,6 @@ class ScreensLandscapeTest {
     fun preparingScrolled() {
         val m = underWay(model(paparazzi.context))
         paparazzi.snapshot("prepare_3_preparing_scrolled_landscape") { Screen { PreparingStep(m, scroll = handled()) } }
-    }
-
-    @Test
-    fun homeAccess() {
-        val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_access_landscape") {
-            Screen {
-                HomeScreen(m, {}, {}, asking = true)
-                AccessDialog({}) {}
-            }
-        }
     }
 
     /** Work under way on its side: the work signal down the rail's right edge. */

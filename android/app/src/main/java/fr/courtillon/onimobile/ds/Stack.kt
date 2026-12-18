@@ -62,6 +62,15 @@ object Arranged {
     val lines = Arrangement.spacedBy(DS.Rhythm.caption)
     val tiles = Arrangement.spacedBy(DS.StripStyle.gap)
     val covers = Arrangement.spacedBy(DS.HomeStyle.gap)
+    /** A first roll's steps: a badge, its words and its key side by side; the access card's parts, one under the other. */
+    val steps = Arrangement.spacedBy(DS.AccessStyle.stepPad)
+    /** Home's grid columns, the hero's lines, a card's lines under its print, the rolls' count beside their title. */
+    val columns = Arrangement.spacedBy(DS.HomeStyle.columnGap)
+    val heroLines = Arrangement.spacedBy(DS.HomeStyle.heroLines)
+    val cardLines = Arrangement.spacedBy(DS.HomeStyle.cardLines)
+    val count = Arrangement.spacedBy(DS.HomeStyle.countGap)
+    /** A title to what it names, one under the other. */
+    val titled = Arrangement.spacedBy(DS.Rhythm.title)
     /** The thin seams between a contact print's tiles. */
     val seams = Arrangement.spacedBy(DS.Stroke.emphasis)
 }

@@ -25,6 +25,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -34,6 +35,8 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,16 +46,20 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,7 +78,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.composed
 
 /** A spring from the desktop's pair: `response` the seconds of one swing, so its stiffness is (2π / response)². */
 private class Physics(val damping: Float, val stiffness: Float) {
@@ -727,4 +733,52 @@ suspend fun Share.runTo(target: Float, ms: Int, linear: Boolean = false) {
 /** A scroll moved by `px` on SETTLE; a hand taking it cancels the glide. */
 suspend fun ScrollableState.settleBy(px: Float) {
     animateScrollBy(px, SETTLE.spec(FLOAT))
+}
+
+/** A turn, 0 to 360 degrees each `ms`, looping: a wait on a key; at 0 when animations are off. */
+@Composable
+fun turn(ms: Int): State<Float> {
+    val angle = rememberInfiniteTransition(label = "turn").animateFloat(0f, 360f, infiniteRepeatable(tween(ms, easing = LinearEasing), RepeatMode.Restart), label = "turn")
+    return if (LocalMotion.current.reduced) still else angle
+}
+
+private val still: State<Float> = mutableStateOf(0f)
+
+/**
+ * Shaken sideways through `DS.Shake`'s offsets, the refusal felt, each time `trigger` rises: an impossible act refused
+ * on the object it started from. A trigger that falls (to 0 while not this object's) shakes nothing.
+ */
+fun Modifier.shake(trigger: Int): Modifier = composed {
+    val haptics = LocalHaptics.current
+    val x = remember { Animatable(0f) }
+    var seen by remember { mutableIntStateOf(trigger) }
+    LaunchedEffect(trigger) {
+        val rose = trigger > seen
+        seen = trigger
+        if (!rose) return@LaunchedEffect
+        haptics.refuse()
+        val amps = DS.Shake.amps
+        val step = DS.Shake.ms / (amps.size - 1)
+        x.snapTo(0f)
+        x.animateTo(
+            0f,
+            keyframes {
+                durationMillis = DS.Shake.ms
+                amps.forEachIndexed { i, a -> a.value at step * i }
+            },
+        )
+    }
+    graphicsLayer { translationX = x.value * density }
+}
+
+/** A stroke drawn to `target` over `ms`, easing out: a check written in. */
+@Composable
+fun animateStroke(target: Float, ms: Int): State<Float> = Run(ms, EaseOutCubic).let { runTo(target, it, it) }
+
+/** A grid item moved to its new place on POP as the grid around it changes. */
+fun LazyGridItemScope.placed(): Modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = POP.spec(IntOffset.VisibilityThreshold), fadeOutSpec = null)
+
+/** A grid brought to `index` on its own scroll. */
+suspend fun LazyGridState.settleTo(index: Int) {
+    animateScrollToItem(index)
 }

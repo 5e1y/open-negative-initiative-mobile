@@ -120,4 +120,14 @@
     <string name="specimen_film_note">mesurée, hors du vote, flat-field, en attente</string>
     <string name="specimen_hold_key">Touche à maintenir</string>
     <string name="specimen_long_roll">Rouleau 2024-11 Portra 400 Lisbonne et la côte de l’Alentejo en novembre</string>
+    <string name="specimen_prints">Tirage</string>
+    <string name="specimen_printed">en relief par la lumière seule</string>
+    <string name="specimen_single">Seul</string>
+    <string name="specimen_contact">Planche contact</string>
+    <string name="specimen_bare">Film nu</string>
+    <string name="specimen_dock">Dock</string>
+    <string name="specimen_working">en cours</string>
+    <string name="specimen_slips">Écarts et états</string>
+    <string name="specimen_folder">Factures</string>
+    <string name="specimen_access">Accès</string>
 </resources>

@@ -19,14 +19,16 @@ data class Trouble(
 }
 
 /** A passing fact, said a moment on the chrome's edge; `on` is the screen it belongs to, any screen if none. */
-data class Notice(val kind: NoticeKind, val action: NoticeAction? = null, val id: Int = 0, val on: Step? = null)
+data class Notice(val kind: NoticeKind, val action: NoticeAction? = null, val id: Int = 0, val on: Step? = null, val words: String? = null)
 
-enum class NoticeKind { FALLBACK, UNLENT, BASE_SET, EXPORTS_SKIPPED, RESTORED, CLOSED_MEMORY, CLOSED_CRASH, WHISPER_BEFORE, WHISPER_FULL, RESET }
+enum class NoticeKind { FALLBACK, UNLENT, BASE_SET, EXPORTS_SKIPPED, RESTORED, CLOSED_MEMORY, CLOSED_CRASH, CLOSED_PREPARE, FIXED_INNER, WHISPER_BEFORE, WHISPER_FULL, RESET }
 
 /** The one thing a notice offers: taking back what was just done, or the words behind it. */
 sealed class NoticeAction {
     class Undo(val run: () -> Unit) : NoticeAction()
     class Details(val reason: String) : NoticeAction()
+    /** A way on of its own, `label` its key's words. */
+    class Act(val label: Int, val run: () -> Unit) : NoticeAction()
 }
 
 /**
