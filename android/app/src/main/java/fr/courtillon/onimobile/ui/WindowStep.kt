@@ -194,7 +194,7 @@ internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolea
     remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.MEASURE, m.prepWhy, fault = true), again = true) }
     Column(Modifier.fillMaxSize().safeVertical()) {
         WindowHead(hand, wide = false)
-        WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())
+        WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth(), top = true)
         StepFoot { WindowCommit(m) }
     }
 }
@@ -245,31 +245,22 @@ private fun FrameCounter(hand: WindowHand) {
 
 /** The window step's frame, its window and its counter, in the room given. */
 @Composable
-internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier = Modifier) {
-    FilmStage(hand, look, 1f, true, modifier) { FrameCounter(hand) }
+internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier = Modifier, top: Boolean = false) {
+    FilmStage(hand, look, 1f, true, modifier, top = top) { FrameCounter(hand) }
 }
 
 /**
- * Prepare's film on a phone on its side, alive across both steps: the frame stays where it is, the window fading onto
- * it on the second step, the roll's name and count under it on the first giving way to the counter.
+ * Prepare's film, alive across both steps on a phone on its side: the frame stays where it is, the window fading onto
+ * it on the second step, its counter under it. `bare`, the first step upright: the frame alone, laid at the top.
  */
 @Composable
-internal fun PrepareFilm(hand: WindowHand, look: WindowLook? = null, modifier: Modifier = Modifier) {
+internal fun PrepareFilm(hand: WindowHand, look: WindowLook? = null, modifier: Modifier = Modifier, bare: Boolean = false) {
     val m = hand.m
     val onWindow = m.step != Step.FILM
     val shown by fade(onWindow)
-    FilmStage(hand, look, shown, onWindow, modifier.fillMaxSize()) {
-        Handover(onWindow, align = Alignment.Center) { window ->
-            if (window) FrameCounter(hand) else RollLine(m)
-        }
+    FilmStage(hand, look, shown, onWindow, modifier.fillMaxSize(), bare) {
+        Handover(onWindow, align = Alignment.Center) { window -> if (window) FrameCounter(hand) }
     }
-}
-
-/** The roll under its film on the first step: its folder's name; the count is the column's. */
-@Composable
-private fun RollLine(m: RollModel) {
-    val roll = m.roll ?: return
-    Label(roll.name, Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.INK2)
 }
 
 /**
@@ -277,23 +268,36 @@ private fun RollLine(m: RollModel) {
  * window over it at `window`'s opacity, taken anywhere in the room while `live`, so a handle on the edge is reached.
  */
 @Composable
-private fun FilmStage(hand: WindowHand, look: WindowLook?, window: Float, live: Boolean, modifier: Modifier, band: @Composable () -> Unit) {
+private fun FilmStage(
+    hand: WindowHand,
+    look: WindowLook?,
+    window: Float,
+    live: Boolean,
+    modifier: Modifier,
+    bare: Boolean = false,
+    top: Boolean = false,
+    band: @Composable () -> Unit,
+) {
     val m = hand.m
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val edge = with(density) { DS.Touch.edge.toPx() }
-        val below = with(density) { (DS.Touch.edge + counterHeight()).toPx() }
+        val below = if (bare) -2 * edge else with(density) { (DS.Touch.edge + counterHeight()).toPx() }
         val pane = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val fit = filmRect(pane, m.frameAspect, 1f, edge, below).size
         val size by animateReveal(fit)
-        // On whole pixels, so the frame, its veil and the window's border meet exactly.
-        val picture = centred(pane, size, below)
+        // On whole pixels, so the frame, its veil and the window's border meet exactly; bare or `top`, from the top.
+        val picture = when {
+            bare -> centred(pane, size, pane.height - size.height)
+            top -> centred(pane, size, pane.height - size.height - 2 * edge)
+            else -> centred(pane, size, below)
+        }
         val bw = pane.width
         // The glimpse of the frame shown, never the last one's: it has Prepare's geometry, so the window lies true on it.
         FrameStage(m.frame, m.glimpse?.takeIf { it.first == m.shown }?.second, m.film == Film.MONOCHROME, Modifier.placed(picture))
         val loupe = rememberLoupeState()
         if (window > 0f) WindowLayer(m, hand.grips, look, picture, hand::reset, window, live, loupe)
-        Box(Modifier.placed(Rect(0f, picture.bottom + edge, bw, picture.bottom + below)), contentAlignment = Alignment.Center) { band() }
+        if (!bare) Box(Modifier.placed(Rect(0f, picture.bottom + edge, bw, picture.bottom + below)), contentAlignment = Alignment.Center) { band() }
         // The loupe is laid last, over the frame's band.
         Loupe(loupe, m.frame)
     }

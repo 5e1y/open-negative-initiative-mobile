@@ -796,7 +796,9 @@ object DS {
         /** The air under a row's reason. */
         val reason = Rhythm.label
         /** The film choice's air under the head and over the foot, upright and on its side; then over the value rows. */
-        val choiceTop = Rhythm.section
+        val choiceTop = Rhythm.content
+        /** The narrowest a frame is taken to be when sizing it, so a strip never grows past the screen. */
+        const val leastAspect = 0.5f
         val choiceTopWide = Rhythm.keys
         val choiceFoot = Rhythm.content
         val rowsTop = Rhythm.content

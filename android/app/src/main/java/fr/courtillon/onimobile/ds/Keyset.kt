@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,12 +24,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 
-/** The most choices laid as segments; past it, or when a name would be cut, they wrap as chips. */
-private const val SEGMENTS = 4
-
 /**
- * Choices as `Tabs` while they are four at most and every name fits its segment; else as chips wrapping on 8 dp gaps,
- * the one taken in the segments' chosen `cap()`, the others in a hollow. A radio group to TalkBack either way.
+ * Choices as `Tabs` in one row while every name fits its segment at this width and type size; else as balanced rows
+ * of tabs (five as three over two, never one alone while avoidable), the taken one's `cap()` in its row. Only when even
+ * one a row cuts a name, chips wrapping on 8 dp gaps. A radio group to TalkBack either way.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -38,11 +37,19 @@ fun Keyset(names: List<String>, selected: Int, modifier: Modifier = Modifier, en
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val room = constraints.maxWidth
-        val fits = names.size <= SEGMENTS && remember(names, room, style, density) {
-            val cell = with(density) { (room - 2 * DS.TabsStyle.inset.roundToPx()) / maxOf(1, names.size) - 2 * DS.Space.xs.roundToPx() }
-            names.all { measurer.measure(it, style, maxLines = 1).size.width <= cell }
+        val rows = remember(names, room, style, density) {
+            val widths = names.map { measurer.measure(it, style, maxLines = 1).size.width }
+            fun fits(row: List<Int>) = with(density) {
+                val cell = (room - 2 * DS.TabsStyle.inset.roundToPx()) / maxOf(1, row.size) - 2 * DS.Space.xs.roundToPx()
+                row.all { widths[it] <= cell }
+            }
+            (1..maxOf(1, names.size)).asSequence().map { balanced(names.size, it) }.firstOrNull { lines -> lines.all(::fits) }
         }
-        if (fits) return@BoxWithConstraints Tabs(names, selected, enabled = enabled, picked = picked)
+        if (rows != null) return@BoxWithConstraints Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            rows.forEach { row ->
+                Tabs(row.map { names[it] }, row.indexOf(selected), enabled = enabled) { picked(row[it]) }
+            }
+        }
         val haptics = LocalHaptics.current
         FlowRow(
             Modifier.fillMaxWidth().selectableGroup(),
@@ -69,4 +76,12 @@ fun Keyset(names: List<String>, selected: Int, modifier: Modifier = Modifier, en
             }
         }
     }
+}
+
+/** `n` indices in `lines` rows as even as can be, the longer rows first: five in two as three over two. */
+private fun balanced(n: Int, lines: Int): List<List<Int>> {
+    val base = n / lines
+    val extra = n % lines
+    var at = 0
+    return List(lines) { line -> List(base + if (line < extra) 1 else 0) { at++ } }.filter { it.isNotEmpty() }
 }
