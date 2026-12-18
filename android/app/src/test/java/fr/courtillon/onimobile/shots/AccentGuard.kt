@@ -54,6 +54,8 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
             name.startsWith("prepare_3_preparing_finale") -> 1
             // A frame mid-way from one screen to the next, each with its own blue.
             name.startsWith("home_over_roll_leaving") -> 2
+            // A back swipe held: Home over the editor still seen under it, the one time both show.
+            name.startsWith("back_peek") -> 2
             name.startsWith("prepare_3_preparing") -> 0
             else -> 1
         }

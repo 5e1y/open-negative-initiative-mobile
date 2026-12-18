@@ -471,17 +471,30 @@ private fun <T> Exchange(
 /** A layer's opacity and size while it lies over the screen under it. */
 class Layered internal constructor(val alpha: State<Float>, val scale: State<Float>)
 
-/** A layer over a screen kept under it: in on FADE_IN, out on FADE_OUT; its scale stays whole. */
+/**
+ * A layer over a screen kept under it: in on FADE_IN after `delayInMs` (a fade-through: held at 0 while the screen
+ * under it fades out), out on FADE_OUT; its scale stays whole. Reduced, a crossfade with no wait.
+ */
 @Composable
-fun layered(shown: Boolean): Layered {
+fun layered(shown: Boolean, delayInMs: Int = 0): Layered {
     val reduced = LocalMotion.current.reduced
     val alpha = remember { Animatable(if (shown) 1f else 0f) }
     val scale = remember { Animatable(1f) }
     LaunchedEffect(shown) {
         if (!shown) return@LaunchedEffect alpha.fadeTo(0f, FADE_OUT, reduced)
+        if (delayInMs > 0 && !reduced) delay(delayInMs.toLong())
         alpha.fadeTo(1f, FADE_IN, reduced)
     }
     return remember { Layered(alpha.asState(), scale.asState()) }
+}
+
+/** A screen let go under the next: out on FADE_OUT once `gone`, whole again at once when back. */
+@Composable
+fun leaving(gone: Boolean): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val alpha = remember { Animatable(if (gone) 0f else 1f) }
+    LaunchedEffect(gone) { if (gone) alpha.fadeTo(0f, FADE_OUT, reduced) else alpha.snapTo(1f) }
+    return alpha.asState()
 }
 
 /** A cue's opacity: in on FADE_IN once `on`, held `cueHoldMs`, out on FADE_OUT; whole and still if `held`, as a shot takes it. */
