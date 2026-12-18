@@ -143,7 +143,7 @@ private fun Rolls(
     val card = with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp.dp / columns).roundToPx() }
     LazyVerticalGrid(
         GridCells.Fixed(columns),
-        modifier,
+        modifier.halo(m, rolls.firstOrNull(), state, padding),
         state = state,
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
@@ -233,18 +233,21 @@ private fun Modifier.pressable(enabled: Boolean, pressed: () -> Unit): Modifier 
     }.clickable(touch, null, enabled = enabled, onClick = pressed)
 }
 
-/** The tiles laid as a contact print: the photo left open wide, two more stacked beside it; a bare film when none. */
+/**
+ * The tiles laid as a contact print: the photo left open wide, two more stacked beside it; a bare film when none,
+ * and under each tile `develop` still brings up from its negative.
+ */
 @Composable
-private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(DS.FilmStyle.base)) {
+private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier, develop: Developing = Developing.Printed) {
+    Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(DS.FilmStyle.base).drawBehind { if (tiles.isNotEmpty() && develop.wet) perforations() }) {
         when {
             tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations() })
-            tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = develop.alpha(0), colorFilter = develop.filter(0))
             else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
-                Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight(), contentScale = ContentScale.Crop)
+                Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight(), contentScale = ContentScale.Crop, alpha = develop.alpha(0), colorFilter = develop.filter(0))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
-                    Image(tiles[1], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
-                    Image(tiles[2], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
+                    Image(tiles[1], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop, alpha = develop.alpha(1), colorFilter = develop.filter(1))
+                    Image(tiles[2], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop, alpha = develop.alpha(2), colorFilter = develop.filter(2))
                 }
             }
         }
@@ -278,7 +281,7 @@ private fun said(m: RollModel, path: String): String {
 @Composable
 private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled: Boolean, open: () -> Unit) {
     Box(Modifier.fillMaxWidth().aspectRatio(ratio).pressable(enabled, open)) {
-        Mosaic(cover(m, path), Modifier.fillMaxSize())
+        Developed(m, path, cover(m, path), Modifier.fillMaxSize()) { tiles, laid, develop -> Mosaic(tiles, laid, develop) }
         Box(
             Modifier.fillMaxSize().clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(
                 Brush.verticalGradient(DS.HomeStyle.shadeFrom to Color.Transparent, 1f to DS.HomeStyle.shade),
@@ -296,7 +299,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
 @Composable
 private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, open: () -> Unit) {
     Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
+        Developed(m, path, cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio)) { tiles, laid, develop -> Mosaic(tiles, laid, develop) }
         Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
         Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
     }
