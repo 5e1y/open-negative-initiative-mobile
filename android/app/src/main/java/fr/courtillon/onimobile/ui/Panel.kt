@@ -218,17 +218,21 @@ private const val SEGMENTS = 4
 /** A choice laid as a value row and its radio rows. */
 private fun Control.listed(): Boolean = this is Control.Choice && options.size > SEGMENTS
 
-/** A choice: up to four options as segments under its name, more as a value row opening inline on its options. */
+/**
+ * A choice: up to four options as segments under its name, more as a value row opening inline on its options. An
+ * option whose values were moved by hand since says so on its name's line, so no value reads against the option.
+ */
 @Composable
 private fun Choice(m: RollModel, c: Control.Choice) {
     val chosen = c.options.indexOfFirst { it.key == c.chosen }
+    val label = if (c.retouched) stringResource(R.string.choice_retouched, c.label) else c.label
     if (c.options.size <= SEGMENTS) return Column(verticalArrangement = Arranged.lines) {
-        Label(c.label, tone = if (c.idle) Tone.OFF else Tone.INK2)
+        Label(label, tone = if (c.idle) Tone.OFF else Tone.INK2, wrap = true)
         Tabs(c.options.map { it.name }, chosen, enabled = !c.idle) { m.choose(c.id, c.options[it].key) }
     }
     var opened by rememberSaveable(c.id) { mutableStateOf(false) }
     Column {
-        ValueRow(c.label, c.options.getOrNull(chosen)?.name ?: "", enabled = !c.idle) { opened = !opened }
+        ValueRow(label, c.options.getOrNull(chosen)?.name ?: "", enabled = !c.idle) { opened = !opened }
         if (opened) c.options.forEachIndexed { i, o ->
             RadioRow(o.name, i == chosen, enabled = !c.idle) {
                 m.choose(c.id, o.key)

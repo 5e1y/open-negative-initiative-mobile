@@ -356,12 +356,9 @@ private fun Modifier.told(opening: Opening): Modifier {
     }
 }
 
-/** What an opening roll is doing, in words: its scans read, or the roll read when its count is not known. */
+/** What an opening roll is doing, in words: a wait with no count. */
 @Composable
-private fun reading(m: RollModel, path: String): String {
-    val count = m.meta(path)?.count ?: return stringResource(R.string.prep_reading)
-    return pluralStringResource(R.plurals.opening_scans, count, count)
-}
+private fun reading(): String = stringResource(R.string.prep_reading)
 
 /**
  * The grid: `told` and the access card first, then the current roll's tile over two columns (every column upright),
@@ -410,16 +407,14 @@ private fun twin(path: String, rolls: List<String>): String? {
         .toList().reversed().joinToString(File.separator)
 }
 
-/** What a tap on a roll promises, in a line: where it opens, what is ready, or that it waits to be prepared. */
+/** What a tap on a roll promises, in one form on tile and cover alike: where it opens, what is ready, or that it waits. */
 @Composable
-private fun said(meta: Meta?, short: Boolean): String {
+private fun said(meta: Meta?): String {
     meta ?: return ""
     return when (promise(meta)) {
-        Promise.AT -> stringResource(if (short) R.string.roll_at_short else R.string.roll_at, meta.pos ?: 0, meta.count)
-        Promise.PARTIAL -> stringResource(if (short) R.string.roll_ready_short else R.string.roll_ready, meta.ready, meta.count)
-        Promise.PREPARE -> pluralStringResource(R.plurals.roll_scans, meta.count, meta.count).let {
-            if (short) it else stringResource(R.string.roll_said, stringResource(R.string.roll_prepare), it)
-        }
+        Promise.AT -> stringResource(R.string.roll_at, meta.pos ?: 0, meta.count)
+        Promise.PARTIAL -> stringResource(R.string.roll_ready, meta.ready, meta.count)
+        Promise.PREPARE -> stringResource(R.string.roll_prepare)
         Promise.COUNT -> pluralStringResource(R.plurals.photos, meta.count, meta.count)
         Promise.OPEN -> ""
     }
@@ -450,7 +445,7 @@ private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Pa
     val meta = m.meta(path)
     val mine = p.wait?.holds(path) == true
     val name = File(path).name
-    val promised = said(meta, short = false)
+    val promised = said(meta)
     val export = exported(m, path).firstOrNull()
     val line = when {
         gone != null -> stringResource(R.string.roll_said, goneWords(gone), stringResource(R.string.roll_ghost_hint))
@@ -460,7 +455,7 @@ private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Pa
             if (m.locked(path)) stringResource(R.string.roll_meta_readonly, joined) else joined
         }
     }
-    val opening = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading(m, path) else null
+    val opening = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading() else null
     BoxWithConstraints(Modifier.fillMaxWidth().height(s.current)) {
         val glow = glowOf(tiles.firstOrNull(), maxWidth, s.current, s.currentRadius)
         Box(
@@ -539,7 +534,7 @@ private fun Cell(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts
     val meta = m.meta(path)
     val mine = p.wait?.holds(path) == true
     val name = File(path).name
-    val pill = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading(m, path) else said(meta, short = true).takeIf { it.isNotEmpty() }
+    val pill = if (mine && p.wait!!.phase >= WaitPhase.WORDS) reading() else said(meta).takeIf { it.isNotEmpty() }
     val frost = glowOf(tiles.firstOrNull(), DS.HomeStyle.currentObject, DS.HomeStyle.currentObject, DS.RollObjectStyle.radius)?.frost
     Column(
         Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = DS.HomeStyle.objectMost).pressable(m, p, path, gone, tiles, false).then(if (mine && p.wait!!.shown) Modifier.told(p.wait.opening) else Modifier),

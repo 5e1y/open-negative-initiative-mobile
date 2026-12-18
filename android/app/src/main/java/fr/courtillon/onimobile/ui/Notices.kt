@@ -25,6 +25,7 @@ import fr.courtillon.onimobile.roll.Notice
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.causeOf
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
 import uniffi.oni_mobile_ffi.Film
@@ -94,7 +95,10 @@ private fun NoticeShown(m: RollModel) {
             when (val a = n.action) {
                 is NoticeAction.Undo -> a.run()
                 // The words behind the fact, said whole with the log to share.
-                is NoticeAction.Details -> m.raise(Trouble(Trouble.Kind.OTHER, a.reason, fault = true), again = true)
+                is NoticeAction.Details -> {
+                    val kind = if (n.kind == NoticeKind.PREP_FAILED) Trouble.Kind.MEASURE else Trouble.Kind.OTHER
+                    m.raise(Trouble(kind, a.reason, fault = true), again = true)
+                }
                 is NoticeAction.Act -> a.run()
                 is NoticeAction.View -> lend(scope, context, m, listOf(a.path), gone, unlent, all = false)
                 null -> {}
@@ -103,8 +107,11 @@ private fun NoticeShown(m: RollModel) {
     }
 }
 
-/** The card's words for `t` by where it came from: its title, what is kept, its way on, and the reason shown under Details. */
-private data class Words(val title: String, val kept: String, val key: String?, val reason: String)
+/**
+ * The card's words for `t` by where it came from: its title, what is kept, its way on, the reason shown under Details;
+ * `go` the act of a way that fits a known cause, `second` the way on it leaves neutral beside it.
+ */
+private data class Words(val title: String, val kept: String, val key: String?, val reason: String, val go: (() -> Unit)? = null, val second: String? = null)
 
 @Composable
 private fun words(t: Trouble): Words {
@@ -127,11 +134,16 @@ private fun words(t: Trouble): Words {
         )
         Trouble.Kind.EXPORT -> {
             val (at, of) = decimal((t.n + 1).toDouble(), 0) to decimal(t.total.toDouble(), 0)
+            // The cause is the headline when the engine's words say it; its own way on then takes the blue.
+            val cause = causeWords(causeOf(t.reason))
+            val resume = if (way) stringResource(R.string.trouble_export_key, at, of) else null
             Words(
-                stringResource(R.string.trouble_export_title, at, of),
+                cause?.head ?: stringResource(R.string.trouble_export_title, at, of),
                 if (t.n == 0) stringResource(R.string.trouble_export_kept_none) else res.getQuantityString(R.plurals.trouble_export_kept, t.n, decimal(t.n.toDouble(), 0)),
-                if (way) stringResource(R.string.trouble_export_key, at, of) else null,
+                cause?.way ?: resume,
                 t.reason,
+                go = cause?.go,
+                second = resume.takeIf { cause?.way != null },
             )
         }
         Trouble.Kind.KEEP -> Words(
@@ -140,6 +152,7 @@ private fun words(t: Trouble): Words {
             if (way) stringResource(R.string.trouble_keep_key) else null,
             t.reason,
         )
+        Trouble.Kind.MEASURE -> Words(stringResource(R.string.trouble_measure_title), stringResource(R.string.trouble_measure_kept), null, t.reason)
         Trouble.Kind.OTHER -> Words(stringResource(R.string.trouble_other_title), stringResource(R.string.trouble_other_kept), null, t.reason)
     }
 }
@@ -166,6 +179,11 @@ private fun TroubleShown(m: RollModel, t: Trouble, details: Boolean) {
         w.reason,
         w.key,
         onKey = {
+            m.closeTrouble()
+            (w.go ?: t.recover)?.invoke()
+        },
+        second = w.second,
+        onSecond = {
             m.closeTrouble()
             t.recover?.invoke()
         },

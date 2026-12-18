@@ -70,7 +70,7 @@ internal fun choiceScroll(start: Int, wide: Int, room: Int, total: Int, air: Int
 
 /**
  * One choice among names of any length: the tabs' hollow, each name in its own cell, the keycap pill sliding to the
- * one taken; names that do not fit scroll. `departed`, what the chosen name laid has moved since: it reads with a plus.
+ * one taken; names that do not fit scroll. `departed`, what the chosen name laid has moved since: said, not drawn.
  */
 @Composable
 fun ChoiceRow(
@@ -84,8 +84,6 @@ fun ChoiceRow(
     val haptics = LocalHaptics.current
     val still = reducedMotion()
     val moved = stringResource(R.string.modified)
-    val plus = stringResource(R.string.choice_departed, names.getOrElse(chosen) { "" })
-    val shown = if (departed && chosen in names.indices) names.mapIndexed { i, name -> if (i == chosen) plus else name } else names
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.BODY, Tone.INK, centred = true)
     val density = LocalDensity.current
@@ -98,9 +96,9 @@ fun ChoiceRow(
             .padding(DS.TabsStyle.inset),
     ) {
         val room = constraints.maxWidth
-        val cells = remember(shown, room, density) {
+        val cells = remember(names, room, density) {
             val pad = with(density) { ChoiceStyle.cellPad.roundToPx() }
-            choiceCells(shown.map { measurer.measure(it, style, maxLines = 1).size.width + 2 * pad }, room)
+            choiceCells(names.map { measurer.measure(it, style, maxLines = 1).size.width + 2 * pad }, room)
         }
         val starts = remember(cells) { cells.runningFold(0) { at, wide -> at + wide } }
         val total = starts.last()
@@ -144,7 +142,7 @@ fun ChoiceRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     // The chosen name in `ink`, the others in `ink2`, as the tabs'.
-                    Label(shown[i], tone = if (i == chosen) Tone.INK else Tone.INK2, centred = true, emphasis = i == chosen)
+                    Label(names[i], tone = if (i == chosen) Tone.INK else Tone.INK2, centred = true, emphasis = i == chosen)
                 }
             }
         }

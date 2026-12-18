@@ -203,6 +203,9 @@ object DS {
         /** "ONI" on Home only. */
         val mark = role(markFamily, FontWeight.Black, 32, 32, (-1).sp)
 
+        /** The engine's raw words under Details: data, so set in a monospaced caption. */
+        val log = role(FontFamily.Monospace, FontWeight.Normal, 12, 16)
+
         /** Every role in the one family, smallest first. */
         val scale = listOf(caption, captionMedium, body, bodyMedium, title, headline)
 
@@ -535,12 +538,6 @@ object DS {
         val padding = Rhythm.rowInset
     }
 
-    /** A value that opens a picker, in a control's well. */
-    /** A readout's lean, a word's space from its value. */
-    object FigureStyle {
-        val lean = Space.xs
-    }
-
     /** A value row (direction §4.5): 56 tall, its fill inset 8, its text 12 inside, the value 8 before a 20 dp chevron. */
     object ValueRowStyle {
         val height = Touch.row
@@ -678,8 +675,8 @@ object DS {
         val chevron = Touch.chevron
         /** The fade at the foot of the engine's words while more lies under it. */
         val reasonFade = Space.sm
-        const val reasonLines = 6
-        const val shortReasonLines = 3
+        const val reasonLines = 8
+        const val shortReasonLines = 4
         /** A window less tall than this folds the reason shorter and the privacy line into Details. */
         val shortWindow = 360.dp
         val foot = Touch.target
@@ -876,9 +873,8 @@ object DS {
         val heroRoom = 700.dp
         /** How many of the roll's photos the roll object fans out. */
         const val prints = 3
-        /** The folder's glyph, the Details key's chevron. */
+        /** The folder's glyph. */
         val chipIcon = Touch.chevron
-        val chevron = Touch.chevron
         /** A tile's check: its disc, its stroke, its inset from the tile's corner. */
         val check = 14.dp
         val checkStroke = 1.75.dp

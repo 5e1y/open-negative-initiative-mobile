@@ -34,13 +34,17 @@ import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.veil
+import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.RollModel
+import kotlin.math.min
 
 /**
  * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of four glyph keys, Avant
@@ -144,20 +148,27 @@ private fun AvantKey(m: RollModel, enabled: Boolean) {
 
 /**
  * Export: the screen's one blue, worded "Exporter" where the bar has room, a disc with its glyph otherwise; neutral
- * while its sheet is up or an export runs on behind it, then worded "Export…".
+ * while its sheet is up or an export runs on behind it, a roll's run then counted on it ("5 sur 23"), never cut.
  */
 @Composable
 private fun ExportPill(m: RollModel, worded: Boolean, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
-    val running = m.export.running
-    val kind = if (exporting || running) ButtonKind.NEUTRAL else ButtonKind.ACCENT
-    val word = stringResource(if (running) R.string.export_running_short else R.string.export)
+    val run = m.export.phase as? ExportPhase.Running
+    val kind = if (exporting || run != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
+    val word = stringResource(R.string.export)
+    val n = run?.which?.size ?: 0
+    val at = min(run?.done?.plus(1) ?: 0, n)
+    // The count sits in a box as wide as its last value, so the pill keeps its width as it counts.
+    val count: (@Composable (Tone) -> Unit)? = if (worded && n > 1) { tone ->
+        Figure(stringResource(R.string.notif_count, at, n), stringResource(R.string.notif_count, n, n), tone = tone)
+    } else null
     Button(
         if (worded) word else "",
         icon = if (worded) null else Icons.export,
-        help = word,
+        help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
         kind = kind,
         size = ButtonSize.BAR,
         enabled = enabled,
+        face = count,
         clicked = export,
     )
 }

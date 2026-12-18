@@ -12,8 +12,8 @@ import uniffi.oni_mobile_ffi.Readout
 
 /** A folded block's line: what the engine says is off its rest, in its order, as each control reads. */
 class TeaserTest {
-    private val fr = TeaserWords("Activé", "Désactivé") { "$it\u00A0+" }
-    private val en = TeaserWords("On", "Off") { "$it\u00A0+" }
+    private val fr = TeaserWords("Activé", "Désactivé")
+    private val en = TeaserWords("On", "Off")
 
     private fun slider(value: String, atRest: Boolean, lean: String? = null): Control {
         val readout = Readout(lean, value, "", false, value, atRest)
@@ -39,13 +39,13 @@ class TeaserTest {
     }
 
     @Test
-    fun aSlidersLeanIsReadWithItsValue() {
-        assertEquals("Froid −0,48", teaser(block(slider("−0,48", false, lean = "Froid")), fr, "au repos"))
+    fun aSlidersLeanIsNeverRead() {
+        assertEquals("−0,48", teaser(block(slider("−0,48", false, lean = "Froid")), fr, "au repos"))
     }
 
     @Test
-    fun aChoiceDepartedFromReadsWithItsPlusAndOneAtRestIsLeftOut() {
-        assertEquals("Neutre\u00A0+", teaser(block(choice("neutral", false, retouched = true)), fr, "au repos"))
+    fun aChoiceReadsByItsNameAndOneAtRestIsLeftOut() {
+        assertEquals("Neutre", teaser(block(choice("neutral", false, retouched = true)), fr, "au repos"))
         assertEquals("au repos", teaser(block(choice("neutral", true)), fr, "au repos"))
         // An option with no key is an option all the same.
         assertEquals("Aucun", teaser(block(choice(null, false)), fr, "au repos"))

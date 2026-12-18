@@ -5,7 +5,7 @@
      keys that name the action. A fault says what failed, what is kept and what to do.
   2. Vous in French, present tense, never blame the person, at most 2 sentences, never "Erreur" as a title.
   3. "photo" for any frame the person sees, never image or vue; "rouleau" the roll; "pellicule" the stock;
-     flat-field is the one trade word. No other English word in French.
+     the flat-field is "Photo de la lumière seule". No English word in French.
   4. Sentence case on every key and title, no title case in English, no caps transform in Kotlin.
   5. Typography: ’ only, never a straight quote; U+202F before : ; ? ! and % in French, and between a figure and
      its unit in both (the direction's Figures outrank R11's U+00A0); figures through ui/Voice.kt, in the locale.
@@ -55,12 +55,12 @@
         <item quantity="other">Prêt · %1$d photos mesurées sur %2$d</item>
     </plurals>
     <plurals name="prep_took_minutes">
-        <item quantity="one">%1$d photo en %2$d\u202Fmin</item>
-        <item quantity="other">%1$d photos en %2$d\u202Fmin</item>
+        <item quantity="one">%1$d photo préparée en %2$d\u202Fmin</item>
+        <item quantity="other">%1$d photos préparées en %2$d\u202Fmin</item>
     </plurals>
     <plurals name="prep_took_seconds">
-        <item quantity="one">%1$d photo en %2$d\u202Fs</item>
-        <item quantity="other">%1$d photos en %2$d\u202Fs</item>
+        <item quantity="one">%1$d photo préparée en %2$d\u202Fs</item>
+        <item quantity="other">%1$d photos préparées en %2$d\u202Fs</item>
     </plurals>
     <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
@@ -76,6 +76,7 @@
     <string name="mirror">Miroir</string>
     <string name="export">Exporter</string>
     <string name="format">Format</string>
+    <string name="export_which">Photos</string>
     <string name="export_photo">Cette photo</string>
     <string name="export_roll">Tout le rouleau</string>
     <string name="close">Fermer</string>
@@ -101,19 +102,9 @@
     <string name="roll_open">Reprendre</string>
     <string name="roll_prepare">À préparer</string>
     <string name="roll_at">Photo %1$d sur %2$d</string>
-    <string name="roll_at_short">Photo %1$d/%2$d</string>
     <string name="roll_ready">%1$d sur %2$d prêtes</string>
-    <string name="roll_ready_short">%1$d/%2$d prêtes</string>
-    <plurals name="roll_scans">
-        <item quantity="one">%d scan</item>
-        <item quantity="other">%d scans</item>
-    </plurals>
     <string name="roll_said">%1$s · %2$s</string>
     <string name="roll_twin">dans %1$s</string>
-    <plurals name="opening_scans">
-        <item quantity="one">Lecture de %1$d scan…</item>
-        <item quantity="other">Lecture de %1$d scans…</item>
-    </plurals>
     <string name="opening_named">Ouverture de %1$s</string>
     <string name="home_empty_title">Ouvrez un rouleau</string>
     <string name="home_empty_line">Choisissez le dossier de scans d’un rouleau. ONI les lit là où ils sont.</string>
@@ -138,7 +129,7 @@
     <string name="told_details">Détails</string>
     <string name="told_resume">Reprendre</string>
     <string name="stop_title">Arrêter la préparation\u202F?</string>
-    <string name="keep_going">Continuer la préparation</string>
+    <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
     <plurals name="export_changed">
         <item quantity="one">Exporter la photo modifiée</item>
@@ -169,14 +160,15 @@
         <item quantity="one">Préparer avec cette photo</item>
         <item quantity="other">Préparer avec ces %d photos</item>
     </plurals>
-    <string name="stop_discard">Abandonner et revenir à la fenêtre</string>
     <string name="ending_roll">Rouleau développé</string>
     <string name="ending_finished">Export terminé</string>
     <string name="ending_stopped">Export arrêté</string>
     <string name="ending_failed_photo">La photo %1$d n’a pas pu être écrite</string>
     <string name="ending_failed_this">Cette photo n’a pas pu être écrite</string>
-    <string name="ending_failed_folder">Le dossier refuse l’écriture</string>
+    <string name="ending_failed_folder">Le téléphone refuse l’écriture dans ce dossier</string>
     <string name="ending_read_only">Le dossier du rouleau est en lecture seule</string>
+    <string name="cause_room">Plus de place sur le téléphone</string>
+    <string name="free_space">Libérer de l’espace</string>
     <plurals name="skipped">
         <item quantity="one">%d passée</item>
         <item quantity="other">%d passées</item>
@@ -208,8 +200,8 @@
         <item quantity="one">%1$s, replié, %2$d réglage modifié</item>
         <item quantity="other">%1$s, replié, %2$d réglages modifiés</item>
     </plurals>
-    <string name="choice_departed">%s\u00A0+</string>
     <string name="modified">modifié</string>
+    <string name="choice_retouched">%1$s · avec vos retouches</string>
 
 
     <plurals name="orient_offer">
@@ -246,7 +238,7 @@
     <string name="roll_gone_title">Ce rouleau n’est plus là</string>
     <string name="roll_gone_card">Sa carte a été retirée. Remettez-la\u202F: le rouleau revient tout seul.</string>
     <string name="roll_gone_moved">Son dossier a été déplacé ou renommé.</string>
-    <string name="find_it">Le retrouver</string>
+    <string name="find_it">Choisir son nouveau dossier</string>
     <string name="remove_home">Retirer de l’accueil</string>
     <string name="removed_home">Retiré de l’accueil</string>
     <string name="show_in_files">Afficher dans Fichiers</string>
@@ -263,7 +255,7 @@
     <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
     <string name="readonly">Lecture seule</string>
     <string name="roll_meta_readonly">%1$s · lecture seule</string>
-    <string name="export_readonly">Écrit dans Images/ONI/%1$s\u202F: le dossier du rouleau est en lecture seule.</string>
+    <string name="export_readonly">Écrit dans Pictures/ONI/%1$s\u202F: le dossier du rouleau est en lecture seule.</string>
     <string name="writing_restored">Écriture rétablie · retouches enregistrées</string>
 
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
@@ -293,6 +285,8 @@
     <string name="trouble_keep_key">Réessayer d’enregistrer</string>
     <string name="trouble_other_title">Quelque chose s’est mal passé</string>
     <string name="trouble_other_kept">Vos réglages sont gardés.</string>
+    <string name="trouble_measure_title">La mesure a échoué</string>
+    <string name="trouble_measure_kept">Vos choix sont gardés. Ajustez la fenêtre, puis relancez.</string>
     <string name="share_the_log">Partager le journal</string>
     <string name="log_step_home">Accueil</string>
     <string name="log_step_prepare">Préparation</string>
@@ -312,7 +306,7 @@
     <string name="sheet_expand">Agrandir</string>
     <string name="sheet_collapse">Réduire</string>
     <string name="settings_meta">Photo %1$d\u00A0sur\u00A0%2$d · %3$s</string>
-    <string name="prepare_again_note">Film, pellicule, flat-field et fenêtre de mesure</string>
+    <string name="prepare_again_note">Film, pellicule, photo de la lumière seule et fenêtre de mesure</string>
     <string name="reset_all">Tout réinitialiser</string>
     <string name="reset_note">Revenir à la photo telle que préparée</string>
     <string name="reset_none">Déjà telle que préparée</string>
@@ -387,7 +381,7 @@
     <string name="flat_none_found">Aucune trouvée. Touchez la photo de la lumière seule, ou continuez sans.</string>
     <string name="flat_without">Sans elle, les bords des photos peuvent rester plus sombres.</string>
     <string name="flat_unread">La photo de la lumière seule n’a pas pu être lue. Choisissez-en une autre, ou continuez sans.</string>
-    <string name="flat_none_tile">Sans photo de la lumière</string>
+    <string name="flat_none_tile">Aucune</string>
     <string name="photo_n">photo %1$d</string>
     <string name="photo_named">Photo %1$d, %2$s</string>
     <string name="no_stock_for_type">Aucune pellicule pour ce type.</string>
@@ -433,10 +427,8 @@
     <string name="no">Non</string>
     <string name="orient_roll">Orientation pour tout le rouleau</string>
     <string name="reset_photo">Réinitialiser cette photo</string>
-    <string name="export_running_short">Export…</string>
-    <string name="before_hold">Avant, maintenir pour voir l’original</string>
-    <string name="export_title">Exporter</string>
-    <string name="export_running_title">Export</string>
+    <string name="before_hold">Avant, maintenir pour voir la photo sans vos retouches</string>
+    <string name="export_title">Export</string>
     <string name="exporting_one">Export de la photo</string>
     <string name="export_busy">Un autre rouleau s’exporte\u202F: %1$s · %2$d sur %3$d</string>
     <string name="photo_exported">Photo exportée</string>

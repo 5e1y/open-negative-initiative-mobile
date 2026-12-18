@@ -15,7 +15,7 @@ data class Trouble(
     /** The way on moves to the next photo rather than trying this one again. */
     val onward: Boolean = false,
 ) {
-    enum class Kind { OPEN_ROLL, READ_ONLY, OPEN_PHOTO, EXPORT, KEEP, OTHER }
+    enum class Kind { OPEN_ROLL, READ_ONLY, OPEN_PHOTO, EXPORT, KEEP, MEASURE, OTHER }
 }
 
 /** A passing fact, said a moment on the chrome's edge; `on` is the screen it belongs to, any screen if none. */
