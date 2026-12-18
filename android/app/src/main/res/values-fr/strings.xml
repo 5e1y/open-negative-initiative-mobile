@@ -60,7 +60,6 @@
     <string name="export_photo">Cette photo</string>
     <string name="export_roll">Tout le rouleau</string>
     <string name="no_photo">Ce dossier ne contient aucune photo que ONI sache lire.</string>
-    <string name="unwritable">Le téléphone ne peut pas écrire dans le dossier de ce rouleau\u202F: les retouches faites ici ne sont pas gardées. Déplacez le rouleau dans un dossier où le téléphone peut écrire.</string>
     <string name="close">Fermer</string>
     <string name="got_it">Compris</string>
     <string name="tiff">TIFF 16\u202Fbits</string>

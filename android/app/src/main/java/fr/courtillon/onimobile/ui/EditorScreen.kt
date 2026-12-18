@@ -141,6 +141,7 @@ import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.IconButton
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.LockPillStyle
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Section
@@ -199,6 +200,8 @@ internal fun EditorScreen(
     val key = flightKey(m.folder)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
+        // A bar too narrow for a read-only roll's pill leaves it to the stage's head.
+        val narrow = !barHoldsPill(maxWidth - 2 * DS.Space.s)
         // The sheet is this tall, its lift's whole way up; on its side no sheet rises and the lift lands at once.
         val span = (constraints.maxHeight * DS.DialStyle.sheetShare).roundToInt().toFloat()
         SideEffect { lift.span(if (wide) null else span) }
@@ -249,12 +252,12 @@ internal fun EditorScreen(
                 }
                 Box(faded) { Rail(m, exporting, settings) { exporting = true } }
                 // A tap on the photo puts the island away, unless it is the base's pick.
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, place.aside)
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside)
                 Box(faded.under(place, mode != null)) { Strip(m, hand, vertical = true) }
             }
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Box(faded) { Bar(m, exporting, { list(Rest.OPEN) }) { exporting = true } }
-            Stage(m, hand, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null)
+            Stage(m, hand, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null, narrow)
             // Measured before the stage, which takes what is left: the photo is fitted above the sheet in one pass.
             Column(faded.onSizeChanged { under = it.height }) {
                 Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) }
@@ -271,6 +274,7 @@ internal fun EditorScreen(
 /**
  * The photo with what lies over it: the carousel, the dial's readout, the zoom, the hint; the hand takes every finger
  * on it. A tap closes the sheet, `close`, when one is open; all keeps clear of what the island covers, `aside`.
+ * With `pill`, a read-only roll's lock lies at its head under Back, the bar too narrow to hold it.
  */
 @Composable
 private fun Stage(
@@ -281,6 +285,7 @@ private fun Stage(
     covered: () -> Float,
     settled: () -> Boolean,
     close: (() -> Unit)?,
+    pill: Boolean,
     aside: Aside? = null,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -304,6 +309,8 @@ private fun Stage(
         Viewer(m, loupe, staged, close, aside)
         Box(Modifier.fillMaxSize().clear(aside)) {
             Tags(m) { if (model.pictures) Offset.Zero else staged.origin }
+            if (pill) ReadOnlyPill(m, Modifier.align(Alignment.TopStart).padding(start = DS.Space.s), bare = true)
+            Notice(m, Modifier.align(Alignment.TopCenter))
             if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
             // The column comes at once under the finger and fades once it has lingered.
             AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
@@ -329,11 +336,24 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs)) {
         val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
         val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
+        // A read-only roll's pill beside Back keeps its word while the keys leave it room, else is its glyph alone;
+        // a bar too narrow for that leaves it to the stage.
+        val said = with(density) { measurer.measure(stringResource(R.string.readonly), textStyle(TextRole.CAPTION).copy(fontWeight = LockPillStyle.weight)).size.width.toDp() }
+        val pill = DS.Space.s + 2 * LockPillStyle.padding + LockPillStyle.glyph + LockPillStyle.gap + said
+        val labelled = 7 * DS.Touch.target + pill <= maxWidth
+        val held = barHoldsPill(maxWidth)
+        val room = when {
+            m.readOnly == null || !held -> maxWidth
+            labelled -> maxWidth - pill
+            else -> maxWidth - DS.Touch.target
+        }
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
-        val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
-        val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
+        val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= room
+        val worded = spaced || 6 * DS.Touch.target + export <= room
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
+            // The round's own target keeps it a step from Back; the worded slip is set that step apart.
+            if (held) ReadOnlyPill(m, if (labelled) Modifier.padding(start = DS.Space.s) else Modifier, bare = !labelled)
             Box(Modifier.weight(1f))
             IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
             IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
@@ -360,13 +380,16 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
+        // A read-only roll's lock under Back takes the room of the gaps between the pairs: the rail keeps its height.
+        ReadOnlyPill(m, bare = true)
+        val apart = m.readOnly == null
         Box(Modifier.weight(1f))
         IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
         IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
-        Box(Modifier.height(DS.DialStyle.railGap))
+        if (apart) Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL, enabled = live) { m.rotate(1) }
         IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL, enabled = live) { m.mirror() }
-        Box(Modifier.height(DS.DialStyle.railGap))
+        if (apart) Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
         Box(Modifier.weight(1f))
         val word = stringResource(R.string.export)
@@ -794,7 +817,8 @@ internal fun ExportBody(m: RollModel, choice: ExportChoice, titled: Boolean = tr
         val head = if (titled) Modifier.padding(DS.SectionStyle.inset) else Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.inset)
         Column(head, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             if (titled) Label(stringResource(R.string.export), role = TextRole.HEADING)
-            Note(stringResource(R.string.export_note))
+            // A read-only roll's exports leave its folder: where they go is said under the choices.
+            if (m.readOnly == null) Note(stringResource(R.string.export_note))
         }
         Section(stringResource(R.string.export_as)) {
             // While a file is written the choice stays legible and holds: a press then changes nothing.
@@ -804,6 +828,7 @@ internal fun ExportBody(m: RollModel, choice: ExportChoice, titled: Boolean = tr
             Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (choice.jpeg) 0 else 1) { if (!m.exporting) choice.jpeg = it == 0 }
             WeightLine(m, choice.roll, choice.jpeg)
         }
+        ExportsNote(m)
         if (m.exporting) Section("") {
             val p = m.progress?.takeIf { it.running && it.total > 0u }
             val total = m.exportNames.size

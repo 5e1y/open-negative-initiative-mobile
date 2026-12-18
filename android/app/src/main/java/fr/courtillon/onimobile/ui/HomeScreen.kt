@@ -354,7 +354,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
         Column(Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = worded }.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
             Label(stringResource(if (gone != null) R.string.roll_ghost_hint else R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.HEADING, wrap = true)
-            GhostMeta(gone, said(m, path), TextRole.VALUE, Tone.SECONDARY)
+            GhostMeta(gone, said(m, path), TextRole.VALUE, Tone.SECONDARY, m.locked(path))
         }
     }
 }
@@ -377,7 +377,7 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
             GhostDisc(gone, Modifier.align(Alignment.TopEnd))
         }
         Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.LABEL, weight = DS.Type.strong)
-        GhostMeta(gone, said(m, path), TextRole.CAPTION, Tone.TERTIARY)
+        GhostMeta(gone, said(m, path), TextRole.CAPTION, Tone.TERTIARY, m.locked(path))
     }
 }
 

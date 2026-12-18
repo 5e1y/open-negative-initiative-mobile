@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
+<resources>
+    <string name="readonly">Read-only</string>
+    <string name="readonly_title">This roll opens read-only</string>
+    <string name="readonly_kept">The phone can’t write in its folder: your edits won’t be kept. Exports will go to Pictures/ONI.</string>
+    <string name="readonly_details">Details: %1$s</string>
+    <string name="roll_meta_readonly">%1$s · read-only</string>
+    <string name="export_readonly">Written to Pictures/ONI/%1$s, since the roll’s folder is read-only.</string>
+    <string name="writing_restored">Writing restored · edits saved</string>
+</resources>
