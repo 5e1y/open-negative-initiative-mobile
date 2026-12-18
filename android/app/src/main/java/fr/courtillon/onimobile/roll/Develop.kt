@@ -6,26 +6,28 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import uniffi.oni_mobile_ffi.Displayed
 
-/** What stands over the stage while a photo's first frame is awaited; `covers` those that hide the surface under them. */
+/**
+ * What stands over the stage while a photo's first frame is awaited; `covers` those that hide the surface under them:
+ * the photo left held, the bare canvas, the photo's own preview, then that preview dissolving over the frame landed.
+ */
 enum class DevelopPhase(val covers: Boolean) {
-    IDLE(false), HOLD(false), PLATE(true), STAND_IN(true), PLACEHOLDER(true), SURFACING(false)
+    IDLE(false), HOLD(false), PLATE(true), PREVIEW(true), SURFACING(false)
 }
 
 /** The stage's phase for `photo`; while it surfaces, `left` is what the landed frame comes up through. */
 data class Develop(val phase: DevelopPhase = DevelopPhase.IDLE, val photo: Int? = null, val left: DevelopPhase = DevelopPhase.IDLE)
 
-/** A photo whose first frame is awaited: whether its `tile` can be laid, and whether a frame is `held` on the stage. */
-data class Awaited(val photo: Int, val tile: Boolean, val held: Boolean)
+/** A photo whose first frame is awaited: whether its `preview` can be laid, and whether a frame is `held` on the stage. */
+data class Awaited(val photo: Int, val preview: Boolean, val held: Boolean)
 
 /** Where the engine says `photo` will lie, read as it opens, before its first frame; none where it cannot say. */
 data class Laid(val photo: Int, val at: Displayed?)
 
-/** The phase of a wait `since` milliseconds old, the photo left held for `hold` of them. */
-fun awaiting(since: Long, hold: Long, tile: Boolean): DevelopPhase = when {
+/** The phase of a wait `since` milliseconds old: the preview at once, else the photo left held for `hold` of them. */
+fun awaiting(since: Long, hold: Long, preview: Boolean): DevelopPhase = when {
+    preview -> DevelopPhase.PREVIEW
     since < hold -> DevelopPhase.HOLD
-    tile -> DevelopPhase.STAND_IN
-    since < DevelopStyle.voidMs -> DevelopPhase.PLATE
-    else -> DevelopPhase.PLACEHOLDER
+    else -> DevelopPhase.PLATE
 }
 
 /** Tells each phase as it begins, following `awaited`, none once the frame has landed, on the clock `now`. */
@@ -60,8 +62,8 @@ suspend fun develop(awaited: Flow<Awaited?>, now: () -> Long, tell: (Develop) ->
         var slept = 0L
         while (true) {
             val since = maxOf(now() - opened, slept)
-            say(Develop(awaiting(since, hold, wait.tile), wait.photo))
-            val next = listOf(hold, DevelopStyle.voidMs).filter { it > since }.minOrNull() ?: break
+            say(Develop(awaiting(since, hold, wait.preview), wait.photo))
+            val next = hold.takeIf { it > since && !wait.preview } ?: break
             delay(next - since)
             slept = next
         }

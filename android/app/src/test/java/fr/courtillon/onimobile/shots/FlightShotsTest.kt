@@ -39,16 +39,20 @@ private fun Paparazzi.homeFlightMid(name: String) {
     }
 }
 
-/** The editor with a cover half way in from `tile`, where the home screen laid it: its bar and strip not yet come. */
+/** The editor with a cover half way in from `tile`, turned into the photo's preview: its bar and strip not yet come. */
 private fun Paparazzi.editorFlightMid(name: String, tile: Rect) {
     val m = model(context)
     val cover = placeholder(900, 600)
     val path = m.folder!!
     m.picture = null
-    m.coverStandIn = 3 to cover
     val flight = Flight { false }
     flight.lies(flightKey(path), flight, tile, coverCorners(3), null)
     flight.arm(path, prepared = true, index = 3, bitmap = cover, corners = coverCorners(3))
+    // The photo's own preview read: the cover has turned into it by half way, and lands where it will lie.
+    val preview = negative(900, 600, 3)
+    m.waiting = 3
+    m.previews[3] = preview
+    flight.develop(flightKey(path), 3, preview)
     flight.frozen = MID
     snapshot(name) {
         Screen {
@@ -58,14 +62,6 @@ private fun Paparazzi.editorFlightMid(name: String, tile: Rect) {
             }
         }
     }
-}
-
-/** The editor on the cover it was opened from, before the photo itself: fitted to the pixel, no ring of ground round it. */
-private fun Paparazzi.editorStandInFitted(name: String) {
-    val m = model(context)
-    m.picture = null
-    m.coverStandIn = 3 to placeholder(900, 600)
-    snapshot(name) { Screen { EditorScreen(m) } }
 }
 
 /** The cover's flight held still, upright. */
@@ -82,8 +78,6 @@ class FlightShotsTest {
     @Test
     fun editorFlightMid() = paparazzi.editorFlightMid("editor_flight_mid", Rect(48f, 760f, 716f, 1586f))
 
-    @Test
-    fun editorStandInFitted() = paparazzi.editorStandInFitted("editor_standin_fitted")
 }
 
 /** The cover's flight held still on a phone on its side. */
@@ -100,6 +94,4 @@ class FlightShotsLandscapeTest {
     @Test
     fun editorFlightMid() = paparazzi.editorFlightMid("editor_flight_mid_landscape", Rect(864f, 96f, 1880f, 706f))
 
-    @Test
-    fun editorStandInFitted() = paparazzi.editorStandInFitted("editor_standin_fitted_landscape")
 }

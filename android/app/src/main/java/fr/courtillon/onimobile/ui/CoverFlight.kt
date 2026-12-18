@@ -14,8 +14,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -24,12 +22,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Constraints
@@ -68,13 +64,13 @@ fun ProvideFlight(m: RollModel, content: @Composable () -> Unit) {
             m.step == Step.EDITOR && flight.due(m.folder, m.photo?.index?.toInt()) -> if (flight.out { m.touchdown() }) m.takeOff()
             // The roll is still opening.
             m.step == Step.HOME && m.busy -> Unit
-            else -> {
-                flight.disarm()
-                // A roll that did not open leaves no photo for its cover to stand in for.
-                if (m.step != Step.EDITOR) m.coverStandIn = null
-            }
+            else -> flight.disarm()
         }
     }
+    // The photo's own preview, once read, is what the cover turns into as it flies to the photo's place.
+    val awaited = m.waiting
+    val preview = awaited?.let(m::preview)
+    LaunchedEffect(preview) { if (awaited != null && preview != null) flight.develop(flightKey(m.folder), awaited, preview) }
     // A phone turned lays every screen anew: the picture is set down at once.
     val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(wide) { flight.cut() }
@@ -98,19 +94,16 @@ internal fun Modifier.coverSource(path: String?, tiles: Int, shade: Brush?): Mod
     if (path == null) this else flightSource(flightKey(path), coverCorners(tiles), shade)
 
 /**
- * Arms the flight of roll `path`'s cover, `tiles` as shown under `shade`, to the photo it was left on, and hands the
- * editor that picture to stand in; a cover not shown `whole` is read whole while the roll opens.
+ * Arms the flight of roll `path`'s cover, `tiles` as shown under `shade`, to the photo it was left on; a cover not
+ * shown `whole` is read whole while the roll opens.
  */
 internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: List<ImageBitmap>, whole: Boolean, shade: Brush?) {
     val index = m.leftOn(path)
     val shown = tiles.firstOrNull()
     val prepared = (m.meta(path)?.ready ?: 0) > 0
-    if (!arm(path, prepared, index, shown, coverCorners(tiles.size), shade) || index == null || shown == null) return
-    m.coverStandIn = index to shown
-    if (whole) return
+    if (!arm(path, prepared, index, shown, coverCorners(tiles.size), shade) || shown == null || whole) return
     m.viewModelScope.launch {
         val full = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(coverOf(context, path), "0.jpg").path)?.asImageBitmap() } ?: return@launch
-        if (m.coverStandIn?.second === shown) m.coverStandIn = index to full
         sharpen(path, shown, full)
     }
 }
@@ -159,17 +152,6 @@ private fun Modifier.laid(at: Rect?, aspect: Float) = layout { measurable, const
     val (left, top) = r.left.roundToInt() to r.top.roundToInt()
     val placed = measurable.measure(Constraints.fixed((r.right.roundToInt() - left).coerceAtLeast(0), (r.bottom.roundToInt() - top).coerceAtLeast(0)))
     layout(constraints.maxWidth, constraints.maxHeight) { placed.place(left, top) }
-}
-
-/**
- * `bitmap` on the rect the engine lays the photo on, `at` in this box's pixels once told, over the ground it clears
- * the rest to: its first frame lands on it pixel for pixel, and a surface with none yet is never seen black.
- */
-@Composable
-internal fun PhotoStandIn(bitmap: ImageBitmap, at: Rect?, modifier: Modifier = Modifier) {
-    Box(Modifier.fillMaxSize().background(DS.Colour.ground).clipToBounds()) {
-        Image(bitmap, null, Modifier.laid(at, bitmap.width.toFloat() / bitmap.height).then(modifier), contentScale = ContentScale.Crop)
-    }
 }
 
 /** The photo's place in this box, told to the flight under `key` whether or not a picture lies on it; none unknown. */

@@ -565,7 +565,7 @@ class ScreensTest {
         paparazzi.snapshot("editor_busy") { Screen { EditorScreen(m) } }
     }
 
-    /** The photo on the engine's surface, its tile standing in where the engine will lay it, the zoom readout over it. */
+    /** The photo on the engine's surface awaited, the canvas until its own preview is read, the zoom readout over it. */
     @Test
     fun editorStandIn() {
         m.pictures = false

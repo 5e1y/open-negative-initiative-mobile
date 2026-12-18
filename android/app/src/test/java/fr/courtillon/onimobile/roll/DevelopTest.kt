@@ -17,7 +17,6 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DevelopTest {
     private val hold = DevelopStyle.holdMs
-    private val void = DevelopStyle.voidMs
     private val surface = DevelopStyle.surfaceMs.toLong()
 
     private val wait = MutableStateFlow<Awaited?>(null)
@@ -30,8 +29,8 @@ class DevelopTest {
         return told
     }
 
-    private fun TestScope.open(photo: Int, tile: Boolean, held: Boolean = true) {
-        wait.value = Awaited(photo, tile, held)
+    private fun TestScope.open(photo: Int, preview: Boolean, held: Boolean = true) {
+        wait.value = Awaited(photo, preview, held)
         runCurrent()
     }
 
@@ -49,110 +48,96 @@ class DevelopTest {
     @Test
     fun aFrameLandingWhileTheLastIsHeldMovesNothing() = runTest {
         val told = told()
-        open(4, tile = true)
+        open(4, preview = false)
         pass(hold - 1)
         land()
-        pass(void + surface)
+        pass(hold + surface)
         assertEquals(listOf(Develop(DevelopPhase.HOLD, 4), Develop()), told)
         assertTrue(told.none { it.phase.covers || it.phase == DevelopPhase.SURFACING })
-        // Twin: the same open landing one millisecond later has laid its stand-in, and surfaces.
-        open(5, tile = true)
-        pass(hold)
-        land()
-        assertEquals(Develop(DevelopPhase.SURFACING, 5, DevelopPhase.STAND_IN), told.last())
-    }
-
-    @Test
-    fun aTileStandsInOnceTheHoldIsOver() = runTest {
-        val told = told()
-        open(4, tile = true)
-        pass(hold - 1)
-        assertEquals(Develop(DevelopPhase.HOLD, 4), told.last())
-        pass(1)
-        assertEquals(Develop(DevelopPhase.STAND_IN, 4), told.last())
-        // Nothing else comes by time alone: a tile never gives way to the empty shape.
-        pass(void * 4)
-        assertEquals(listOf(Develop(DevelopPhase.HOLD, 4), Develop(DevelopPhase.STAND_IN, 4)), told)
-    }
-
-    @Test
-    fun withNoTileTheCanvasThenThePhotosEmptyShape() = runTest {
-        val told = told()
-        open(4, tile = false)
-        pass(hold)
-        assertEquals(Develop(DevelopPhase.PLATE, 4), told.last())
-        pass(void - hold - 1)
-        assertEquals(Develop(DevelopPhase.PLATE, 4), told.last())
-        pass(1)
-        assertEquals(Develop(DevelopPhase.PLACEHOLDER, 4), told.last())
-        assertEquals(listOf(DevelopPhase.HOLD, DevelopPhase.PLATE, DevelopPhase.PLACEHOLDER), told.map { it.phase })
-    }
-
-    @Test
-    fun aLandingSurfacesThroughWhatStoodThereThenRests() = runTest {
-        val told = told()
-        open(4, tile = true)
-        pass(hold)
-        land()
-        assertEquals(Develop(DevelopPhase.SURFACING, 4, DevelopPhase.STAND_IN), told.last())
-        pass(surface - 1)
-        assertEquals(DevelopPhase.SURFACING, told.last().phase)
-        pass(1)
-        assertEquals(Develop(), told.last())
-        // Twin: a landing on the canvas alone surfaces through the plate.
-        open(5, tile = false)
+        // Twin: the same open landing once the hold is over has laid the canvas, and surfaces through it.
+        open(5, preview = false)
         pass(hold)
         land()
         assertEquals(Develop(DevelopPhase.SURFACING, 5, DevelopPhase.PLATE), told.last())
     }
 
     @Test
-    fun aTileArrivingOverTheEmptyShapeTakesItsPlace() = runTest {
+    fun thePhotosOwnPreviewIsLaidAtOnceAndStays() = runTest {
         val told = told()
-        open(4, tile = false)
-        pass(void)
-        assertEquals(Develop(DevelopPhase.PLACEHOLDER, 4), told.last())
-        open(4, tile = true)
-        assertEquals(Develop(DevelopPhase.STAND_IN, 4), told.last())
-        // The wait's clock ran on: the tile did not open the photo again, so nothing is held anew.
-        assertEquals(listOf(DevelopPhase.HOLD, DevelopPhase.PLATE, DevelopPhase.PLACEHOLDER, DevelopPhase.STAND_IN), told.map { it.phase })
+        open(4, preview = true)
+        assertEquals(listOf(Develop(DevelopPhase.PREVIEW, 4)), told)
+        // Nothing else comes by time alone: no hold shows the photo left over the one picked.
+        pass(hold * 10)
+        assertEquals(listOf(Develop(DevelopPhase.PREVIEW, 4)), told)
+    }
+
+    @Test
+    fun withNoPreviewYetTheCanvasOnceTheHoldIsOver() = runTest {
+        val told = told()
+        open(4, preview = false)
+        pass(hold - 1)
+        assertEquals(Develop(DevelopPhase.HOLD, 4), told.last())
+        pass(1)
+        assertEquals(Develop(DevelopPhase.PLATE, 4), told.last())
+        // No grey shape ever comes by time alone: the canvas waits for the preview or the frame.
+        pass(hold * 10)
+        assertEquals(listOf(DevelopPhase.HOLD, DevelopPhase.PLATE), told.map { it.phase })
+    }
+
+    @Test
+    fun aPreviewReadOverTheCanvasTakesItsPlace() = runTest {
+        val told = told()
+        open(4, preview = false)
+        pass(hold)
+        open(4, preview = true)
+        assertEquals(Develop(DevelopPhase.PREVIEW, 4), told.last())
+        assertEquals(listOf(DevelopPhase.HOLD, DevelopPhase.PLATE, DevelopPhase.PREVIEW), told.map { it.phase })
+    }
+
+    @Test
+    fun aLandingDissolvesThePreviewThenRests() = runTest {
+        val told = told()
+        open(4, preview = true)
+        land()
+        assertEquals(Develop(DevelopPhase.SURFACING, 4, DevelopPhase.PREVIEW), told.last())
+        pass(surface - 1)
+        assertEquals(DevelopPhase.SURFACING, told.last().phase)
+        pass(1)
+        assertEquals(Develop(), told.last())
     }
 
     @Test
     fun aStageWithNoFrameOnItHoldsNothing() = runTest {
         val told = told()
-        open(4, tile = true, held = false)
-        assertEquals(listOf(Develop(DevelopPhase.STAND_IN, 4)), told)
+        open(4, preview = false, held = false)
+        assertEquals(listOf(Develop(DevelopPhase.PLATE, 4)), told)
+        // Twin: a frame on the stage is held a moment first.
         land()
         pass(surface)
-        // Twin: with no tile either, the canvas at once, its grace still counted from the open.
-        open(5, tile = false, held = false)
-        assertEquals(Develop(DevelopPhase.PLATE, 5), told.last())
-        pass(void)
-        assertEquals(Develop(DevelopPhase.PLACEHOLDER, 5), told.last())
+        open(5, preview = false)
+        assertEquals(Develop(DevelopPhase.HOLD, 5), told.last())
     }
 
     @Test
     fun anotherPhotoOpenedOverACoveredStageTakesItOverAtOnce() = runTest {
         val told = told()
-        open(4, tile = true)
-        pass(hold)
-        open(5, tile = true)
-        // The photo left never landed: holding it would show the one before it again.
-        assertEquals(listOf(Develop(DevelopPhase.HOLD, 4), Develop(DevelopPhase.STAND_IN, 4), Develop(DevelopPhase.STAND_IN, 5)), told)
+        open(4, preview = true)
+        open(5, preview = false)
+        // The photo left never landed: holding it would show the one before it again, never 4's preview for 5.
+        assertEquals(listOf(Develop(DevelopPhase.PREVIEW, 4), Develop(DevelopPhase.PLATE, 5)), told)
+        open(5, preview = true)
+        assertEquals(Develop(DevelopPhase.PREVIEW, 5), told.last())
         // Twin: opened while the last one surfaces, a landed frame lies there and is held.
         land()
-        open(6, tile = true)
+        open(6, preview = false)
         assertEquals(Develop(DevelopPhase.HOLD, 6), told.last())
     }
 
     @Test
     fun thePhasesByTheClockAlone() {
-        assertEquals(DevelopPhase.HOLD, awaiting(hold - 1, hold, tile = true))
-        assertEquals(DevelopPhase.STAND_IN, awaiting(hold, hold, tile = true))
-        assertEquals(DevelopPhase.PLATE, awaiting(void - 1, hold, tile = false))
-        assertEquals(DevelopPhase.PLACEHOLDER, awaiting(void, hold, tile = false))
-        assertEquals(DevelopPhase.PLATE, awaiting(0, 0, tile = false))
-        assertTrue(hold < void)
+        assertEquals(DevelopPhase.PREVIEW, awaiting(0, hold, preview = true))
+        assertEquals(DevelopPhase.HOLD, awaiting(hold - 1, hold, preview = false))
+        assertEquals(DevelopPhase.PLATE, awaiting(hold, hold, preview = false))
+        assertEquals(DevelopPhase.PLATE, awaiting(0, 0, preview = false))
     }
 }

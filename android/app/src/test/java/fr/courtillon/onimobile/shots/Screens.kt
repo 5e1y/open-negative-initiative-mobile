@@ -502,8 +502,8 @@ fun restored(m: RollModel) = m.apply {
     blocks = emptyList()
     pictures = false
     live = false
-    // The cover kept as the roll was left stands in for photo 12, the same picture the editor shot shows; the strip's
-    // tiles round it were kept beside it.
+    // The strip's tiles were kept with the snapshot; photo 12 waits on the canvas for its own preview, laid once the
+    // engine says where.
     tiles[11] = placeholder(900, 600)
     for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
     waiting = 11

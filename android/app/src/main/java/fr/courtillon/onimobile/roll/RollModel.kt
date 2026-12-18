@@ -117,6 +117,9 @@ enum class PrepEnd { STOPPED, FAILED }
 internal const val TILE = 256
 /** The side the finale develops the editor's first photo at: the Preparing screen shows it large, then the editor's wait. */
 private const val HERO_SIDE = 1024
+/** A preview's long side, in quarters of the screen's: the stage shows the photo no larger. */
+private const val PREVIEW_SHARE = 3
+
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
 
@@ -274,6 +277,8 @@ internal object Engines {
 class RollModel @JvmOverloads constructor(app: Application, private val saved: SavedStateHandle = SavedStateHandle()) : AndroidViewModel(app) {
     private val work = engineThread("oni-work")
     private val strip = engineThread("oni-strip")
+    /** The previews' own thread: a photo's own picture is read while its open runs on `work`. */
+    private val reading = engineThread("oni-preview")
     /** The estimates' own thread: weighing an export renders a sample, which no edit waits behind. */
     private val scales = engineThread("oni-weigh")
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
@@ -483,7 +488,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Whether Reset would change nothing on the open photo, as the engine tells it. */
     var rested by mutableStateOf(true)
 
-    /** The photo whose first frame the screen still waits for, its tile standing in for it. */
+    /** The photo whose first frame the screen still waits for, its preview standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     /** The photo's still held over a surface made again, and the size of the surface on show once its first frame is. */
     var handoff by mutableStateOf<Handoff?>(null)
@@ -494,21 +499,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var laid by mutableStateOf<Laid?>(null)
     /** The surface as it stands has shown no frame yet: nothing lies there to hold while one is awaited. */
     private var bare by mutableStateOf(true)
-    /** A photo's index and what the phone already held of it as it opened: its tile, else the cover its roll was left on. */
-    var standIn by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
-    /** The photo the roll just opened was left on, which its cover shows; none once a photo has opened. */
-    private var arriving: Int? = null
-
-    /** The cover a roll was opened from, by the photo it shows: it stands in for that photo until its first frame. */
-    var coverStandIn by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
+    /** The open photo's and its neighbours' own pictures, by photo, as their files hold them, read for `previewed`. */
+    val previews = mutableStateMapOf<Int, ImageBitmap>()
+    private var previewed = generation
+    /** The photo whose first frame has landed since it opened: a surface made again under it is no photo loading. */
+    private var landedOn by mutableStateOf<Int?>(null)
     /** The open photo as the screen showed it when the editor was left, and the cover count it was taken at. */
     var lastCover by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
     var coveredAt = 0
     private val landing = Landing()
 
-    /** What stands in for photo `i` until its first frame: the cover it was flown from, else what the phone held of it. */
-    fun standIn(i: Int): ImageBitmap? =
-        coverStandIn?.takeIf { it.first == i }?.second ?: standIn?.takeIf { it.first == i }?.second ?: tiles[i]
+    /** What stands for photo `i` until its first frame: its own preview, a RAW's embedded JPEG, none until read. */
+    fun preview(i: Int): ImageBitmap? = previews[i].takeIf { previewed == generation }
 
     /** The photo roll `path` was left on, as kept when it was opened. */
     fun leftOn(path: String): Int? = prefs.getInt("photo:$path", -1).takeIf { it >= 0 }
@@ -522,10 +524,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         landing.touchdown()?.let { if (waiting == it) arrived(it) }
     }
 
-    /** Photo `i`'s first frame is on the screen: nothing stands in for it any more. */
+    /** Photo `i`'s first frame is on the screen: its preview gives way to it. */
     private fun arrived(i: Int) {
         waiting = null
-        if (coverStandIn?.first == i) coverStandIn = null
+        landedOn = i
     }
     /** The photo on show that its roll never measured, its tile on the stage; the engine keeps the photo left, its donor. */
     var unmeasured by mutableStateOf<Int?>(null)
@@ -642,7 +644,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         viewModelScope.launch { snapshotFlow { Exports.job }.collect { j -> if (j != null && !j.running && j.began == ran) landed(j) } }
         viewModelScope.launch {
             val awaited = snapshotFlow {
-                waiting?.let { Awaited(it, standIn(it) != null && laid?.photo == it, if (pictures) picture != null else !bare) }
+                waiting?.let { Awaited(it, preview(it) != null && laid?.photo == it && landedOn != it, if (pictures) picture != null else !bare) }
             }
             develop(awaited, android.os.SystemClock::uptimeMillis) { develop = it }
         }
@@ -791,6 +793,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (waiting != open) return
         standing?.cancel()
         waiting = null
+        landedOn = open
     }
 
     /** The screen's surface drawn on from now, `width` by `height` pixels. */
@@ -1568,7 +1571,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         export = session()
         val last = (moved ?: prefs.getInt("photo:$path", -1)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
-        arriving = last
         readMarks()
         // The wait lasts until the next screen is there: the photo open, or Prepare's first step. The last roll's photo
         // stays laid under Home until this one's replaces it: its editor is never torn down.
@@ -1997,16 +1999,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         laid = null
         displayed = null
         lastCover = null
-        if (coverStandIn?.first != index) coverStandIn = null
-        val kept = arriving
-        arriving = null
-        val path = folder
-        standIn = null
-        // Found beside the open, never ahead of it; one found for a photo no longer awaited is dropped.
-        viewModelScope.launch {
-            val found = standInOf(index, tiles[index], kept) { path?.let { coverPicture(File(coverOf(getApplication(), it), "0.jpg"), longSide(getApplication())) } }
-            if (found != null && waiting == index) standIn = index to found
-        }
+        // The photo left may have been turned: its preview is read again once the open has written it.
+        if (left != null && left != index) previews.remove(left)
+        landedOn = null
+        readPreview(index)
         blend = 0f
         engine?.compare(0.0)
         zoom = null
@@ -2045,7 +2041,43 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         redraw()
         readMarks()
         if (left != null && left != index) tile(left, true)
+        ahead(index)
     }
+
+    /**
+     * Photo `index`'s place and preview read beside its open, on `reading`: where the engine will lay it, then its own
+     * picture, so the preview lands where its first frame will; what lands for an open since abandoned is dropped.
+     */
+    private fun readPreview(index: Int) {
+        if (previewed != generation) {
+            previews.clear()
+            previewed = generation
+        }
+        val g = generation
+        viewModelScope.launch {
+            val at = attempt(reading) { it.placed(index.toUInt()) }.getOrNull()
+            if (laid == null && waiting == index) laid = Laid(index, at)
+            if (previews[index] != null) return@launch
+            attempt(reading) { it.photoPreview(index.toUInt(), previewSide().toUInt()) }.getOrNull()?.image()?.let { if (g == generation) previews[index] = it }
+        }
+    }
+
+    /** The open photo's neighbours read ahead once its open has written the photo left, the next first; the rest let go. */
+    private fun ahead(index: Int) {
+        val near = listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat }
+        previews.keys.filter { it != index && it !in near }.forEach { previews.remove(it) }
+        val g = generation
+        viewModelScope.launch {
+            for (i in near) {
+                if (photo?.index?.toInt() != index || g != generation) return@launch
+                if (previews[i] != null) continue
+                attempt(reading) { it.photoPreview(i.toUInt(), previewSide().toUInt()) }.getOrNull()?.image()?.let { if (g == generation) previews[i] = it }
+            }
+        }
+    }
+
+    /** The side a preview is read at: three quarters of the screen's long side, as sharp as the stage shows it. */
+    private fun previewSide(): Int = longSide(getApplication()) * PREVIEW_SHARE / 4
 
     /** Photo `index` opened in the engine, the screen left as it is; false where it was refused. */
     private suspend fun openInEngine(index: Int): Boolean {
@@ -2755,8 +2787,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         settled()
         step = Step.HOME
         exportShown = false
-        standIn = null
-        coverStandIn = null
         // A photo open stays on its surface under Home, its first frame still awaited; with none, tiles wait for no frame.
         if (photo == null) waiting = null
         val path = folder ?: return

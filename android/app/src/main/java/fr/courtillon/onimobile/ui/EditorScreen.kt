@@ -356,10 +356,11 @@ internal fun EditorScreen(
                 val line = stillness { m.displayed?.photo }
                 Box(Modifier.fillMaxSize().drawBehind { m.displayed?.let { hairline(it, line.value) } })
                 // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it.
-                Sharp(m) { DevelopIn(m.develop, m::standIn, m.laid, Modifier.flightHidden(flight, key)) }
-                // Where a cover's picture lands and the photo leaves from: the engine's rect, else the stage clear.
-                val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
-                val at = m.displayed?.photo?.rect() ?: aspect?.let { a -> staged.free.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
+                DevelopIn(m.develop, m::preview, m.laid, Modifier.flightHidden(flight, key), staged.free)
+                // Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage clear.
+                val aspect = m.waiting?.let(m::preview)?.let { it.width.toFloat() / it.height }
+                val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
+                val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.free.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
                 PhotoPlace(at, aspect, key)
                 // Over the photo and what stands in for it, in the surface's own pixels, under the bar and the strip.
                 TurnOverlay(turning)
@@ -707,13 +708,6 @@ private fun turned(wide: Boolean): () -> Float {
     return { if (faced == wide) shown.value else 0f }
 }
 
-/** What stands in for the photo kept sharp where it is the cover just flown in, so it does not blur as it lands. */
-@Composable
-private fun Sharp(m: RollModel, content: @Composable () -> Unit) {
-    val flown = m.coverStandIn?.first.let { it != null && it == m.waiting }
-    CompositionLocalProvider(LocalSoftFocus provides (LocalSoftFocus.current && !flown), content = content)
-}
-
 /** A picture of `w` by `h` whole in `box`, centred: where it stands until the engine tells where the photo lies. */
 private fun wholeIn(box: Size, w: Int, h: Int): Rect {
     val fit = min(box.width / w, box.height / h)
@@ -735,11 +729,11 @@ private fun Pictures(m: RollModel, hand: Hand, turning: Turning, compare: Compar
         val flight = LocalFlight.current
         val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
-        Sharp(m) { DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key)) }
-        val awaited = m.waiting?.let(m::standIn)
+        DevelopIn(m.develop, m::preview, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
+        val awaited = m.waiting?.let(m::preview)
         if (shown == null) {
-            // The cover the roll was opened from stands for its picture until the engine has rendered it.
-            if (awaited != null) PhotoPlace(m.displayed?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
+            // The photo's own preview stands for its picture until the engine has rendered it, where it will lie.
+            if (awaited != null) PhotoPlace(m.displayed?.photo?.rect() ?: m.laid?.takeIf { it.photo == m.waiting }?.at?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
             return@Box
         }
         // Only a picture shown whole has a place a flight can leave from.

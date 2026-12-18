@@ -2,7 +2,6 @@ package fr.courtillon.onimobile.shots
 
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
 import org.junit.Rule
@@ -38,17 +37,6 @@ class GlimpseShotsTest {
         m.frame = null
         m.glimpse = null
         paparazzi.snapshot("prepare_2_window_skeleton") { Screen { WindowStep(m) } }
-    }
-
-    /** A photo awaited on the surface: the cover its roll was left on stands in for it, no tile yet drawn. */
-    @Test
-    fun editorStandIn() {
-        m.pictures = false
-        m.picture = null
-        m.tiles.remove(3)
-        m.waiting = 3
-        m.standIn = 3 to placeholder(900, 600)
-        paparazzi.snapshot("editor_stand_in") { Screen { EditorScreen(m) } }
     }
 }
 

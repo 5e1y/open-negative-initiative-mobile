@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.view.SurfaceView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationEndReason
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.VectorConverter
@@ -103,13 +104,16 @@ private fun LayoutCoordinates.wholeInRoot() = findRootCoordinates().localBoundin
 class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsEnabled() }) {
     enum class Phase { IDLE, OUT, BACK }
 
-    /** A cover's picture waiting for roll `path` to open on photo `index`, with the corners and shade it wears there. */
-    data class Armed(val path: String, val index: Int, val bitmap: ImageBitmap, val corners: Corners, val shade: Brush?)
+    /**
+     * A cover's picture waiting for roll `path` to open on photo `index`, with the corners and shade it wears there,
+     * and the photo's own preview it turns into as it leaves, once read.
+     */
+    data class Armed(val path: String, val index: Int, val bitmap: ImageBitmap, val corners: Corners, val shade: Brush?, val preview: ImageBitmap? = null)
 
     /** What a cover lays on its picture; none while flying back, when the cover it lands on is asked as it stands. */
     private class Look(val corners: Corners, val shade: Brush?)
 
-    private class Flown(val key: String, val bitmap: ImageBitmap, val look: Look?, val out: Boolean)
+    private class Flown(val key: String, val bitmap: ImageBitmap, val look: Look?, val out: Boolean, val preview: ImageBitmap? = null)
 
     var armed by mutableStateOf<Armed?>(null)
         private set
@@ -128,6 +132,8 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
     val share = Animatable(0f)
     private val chrome = Animatable(1f)
     private val veil = Animatable(1f)
+    /** How far the cover has turned into the photo's preview, 0 to 1. */
+    private val turn = Animatable(0f)
 
     /** A still of the armed flight this far along, for a picture of it; none on a phone. */
     var frozen by mutableStateOf<Float?>(null)
@@ -160,7 +166,24 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
     /** `full` in place of `rough`, the same picture read whole, wherever roll `path`'s flight still holds the rough one. */
     fun sharpen(path: String, rough: ImageBitmap, full: ImageBitmap) {
         armed?.takeIf { it.path == path && it.bitmap === rough }?.let { armed = it.copy(bitmap = full) }
-        flown?.takeIf { it.bitmap === rough }?.let { flown = Flown(it.key, full, it.look, it.out) }
+        flown?.takeIf { it.bitmap === rough }?.let { flown = Flown(it.key, full, it.look, it.out, it.preview) }
+    }
+
+    /**
+     * Photo `index`'s own preview, read: the cover armed for it or flying to it turns into it, as the desktop's tile
+     * does, so the picture landing is the one the stage shows until the photo's render.
+     */
+    fun develop(key: String, index: Int, preview: ImageBitmap) {
+        armed?.takeIf { flightKey(it.path) == key && it.index == index && it.preview == null }?.let { armed = it.copy(preview = preview) }
+        val flying = flown?.takeIf { it.key == key && it.out && it.preview == null } ?: return
+        flown = Flown(flying.key, flying.bitmap, flying.look, true, preview)
+        scope?.launch { turnInto() }
+    }
+
+    /** The cover turned into the preview on CROSS_FADE. */
+    private suspend fun turnInto() {
+        turn.snapTo(0f)
+        turn.animateTo(1f, tween(FlightStyle.crossFadeMs, easing = LinearEasing))
     }
 
     /** Whether the armed flight leaves now that roll `folder` shows photo `index`: the one armed, its cover still laid. */
@@ -216,9 +239,11 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
             share.snapTo(0f)
             veil.snapTo(1f)
             chrome.snapTo(0f)
-            flown = Flown(key, a.bitmap, Look(a.corners, a.shade), out = true)
+            flown = Flown(key, a.bitmap, Look(a.corners, a.shade), out = true, a.preview)
             armed = null
             phase = Phase.OUT
+            turn.snapTo(0f)
+            if (a.preview != null) launch { turnInto() }
             fade?.cancel()
             fade = scope.launch {
                 delay(FlightStyle.chromeDelayMs)
@@ -305,6 +330,8 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
         val waiting = armed
         val flying = flown
         val bitmap: ImageBitmap
+        val preview: ImageBitmap?
+        val turned: Float
         val at: Rect
         val t: Float
         val look: Look?
@@ -313,12 +340,16 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
             val key = flightKey(waiting.path)
             at = lerp(sources[key] ?: return, target(key) ?: return, still)
             bitmap = waiting.bitmap
+            preview = waiting.preview
+            turned = (still * FlightStyle.crossFadeShare).coerceIn(0f, 1f)
             t = still
             look = Look(waiting.corners, waiting.shade)
             out = true
         } else if (flying != null) {
             at = rect.value
             bitmap = flying.bitmap
+            preview = flying.preview
+            turned = turn.value
             t = share.value.coerceIn(0f, 1f)
             look = flying.look ?: looks[flying.key]
             out = flying.out
@@ -333,12 +364,17 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
                 RoundRect(box, CornerRadius(c.topLeft.toPx()), CornerRadius(c.topRight.toPx()), CornerRadius(c.bottomRight.toPx()), CornerRadius(c.bottomLeft.toPx())),
             )
         }
-        // The picture fills its box and is cut to it, as a cover's tile is: whole once the box has the photo's shape.
-        val fill = max(box.width / bitmap.width, box.height / bitmap.height)
-        clipPath(outline) {
-            translate(box.center.x - bitmap.width * fill / 2, box.center.y - bitmap.height * fill / 2) {
-                scale(fill, fill, Offset.Zero) { drawImage(bitmap, alpha = veil.value) }
+        // Each picture fills its box and is cut to it, as a cover's tile is: whole once the box has the photo's shape.
+        fun filled(picture: ImageBitmap, alpha: Float) {
+            val fill = max(box.width / picture.width, box.height / picture.height)
+            translate(box.center.x - picture.width * fill / 2, box.center.y - picture.height * fill / 2) {
+                scale(fill, fill, Offset.Zero) { drawImage(picture, alpha = alpha) }
             }
+        }
+        clipPath(outline) {
+            // The preview laid over the cover as it turns, never both half seen over the ground.
+            if (turned < 1f || preview == null) filled(bitmap, veil.value)
+            if (preview != null && turned > 0f) filled(preview, veil.value * turned)
             look?.shade?.let { shade -> translate(box.left, box.top) { drawRect(shade, size = box.size, alpha = worn * veil.value) } }
         }
     }
