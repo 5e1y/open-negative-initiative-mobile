@@ -1,11 +1,6 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.positionChange
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.letGo
@@ -178,49 +173,5 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
         fading?.cancel()
         wipe = null
         if (m.comparing) m.compare(false)
-    }
-}
-
-/**
- * The interim recogniser of a held Compare: a finger held still past the long press, alone, while `ready`, then
- * followed until it lifts or a second one comes, its points moved by `shift` into the photo's own. A drag another
- * detector took first is never held.
- */
-internal suspend fun PointerInputScope.held(compare: Compare, shift: () -> Offset = { Offset.Zero }, ready: () -> Boolean) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        if (!ready()) return@awaitEachGesture
-        compare.slop = viewConfiguration.touchSlop
-        compare.room = DS.CompareStyle.labelRoom.toPx()
-        // Null once the long press is reached; read after every other detector, so a drag one took ends the wait.
-        val left = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-            var travel = Offset.Zero
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Final)
-                val c = event.changes.firstOrNull { it.id == down.id }
-                if (c == null || !c.pressed || c.isConsumed || event.changes.count { it.pressed } > 1) break
-                travel += c.positionChange()
-                if (travel.getDistance() > viewConfiguration.touchSlop) break
-            }
-            true
-        }
-        if (left != null || !ready()) return@awaitEachGesture
-        val at = currentEvent.changes.firstOrNull { it.id == down.id }?.position ?: down.position
-        val d = shift()
-        compare.onHeld(at.x + d.x, at.y + d.y)
-        var ended = false
-        try {
-            while (true) {
-                val event = awaitPointerEvent()
-                val c = event.changes.firstOrNull { it.id == down.id }
-                if (c == null || !c.pressed || event.changes.count { it.pressed } > 1) break
-                compare.onHeldMove(c.position.x + d.x, c.position.y + d.y)
-                if (compare.splitting) c.consume()
-            }
-            ended = true
-            compare.onHeldEnd()
-        } finally {
-            if (!ended) compare.cut()
-        }
     }
 }

@@ -2419,6 +2419,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         scrubWant.value = i
     }
 
+    /** Photo `i`'s preview as a scrub read and kept it, none if not read. */
+    fun readShot(i: Int): ImageBitmap? = scrubbed[i]
+
     /** Frame `w`'s preview read if not kept, shown while it is still the one scrubbed, then its neighbours, those ahead first. */
     private suspend fun readScrub(w: Int) {
         val g = generation

@@ -1064,6 +1064,9 @@ object DS {
         const val pageEndAt = 0.08f
         /** At most this long the neighbour holds the stage while its open lays its own picture. */
         const val pageHandMs = 1500L
+        /** A drag pages once its run along is this share of its run down; a view this near fit counts as fitted. */
+        const val pageLean = 0.6f
+        const val pageFitSlack = 0.01
         /** Between two controls of an open block: clearly more than from a label to its track. */
         val rowGap = Rhythm.content
         /** A slider row: its label line, then its 48 band. */

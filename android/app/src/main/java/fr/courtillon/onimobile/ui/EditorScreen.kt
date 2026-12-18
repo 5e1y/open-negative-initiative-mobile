@@ -11,7 +11,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -407,21 +406,27 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
     val haptics = LocalHaptics.current
     val compare = remember(m, haptics) { Compare(m, haptics) { model.displayed?.span() } }
     compare.scope = rememberCoroutineScope()
-    // An unmeasured photo on show takes no frame; nor does a restored photo before the engine holds it.
-    val framing = if (m.unmeasured != null || !m.live) Modifier else Modifier.pointerInput(loupe) {
-        framing({ model.zoom?.fitted == false }, { zoom, at, pan ->
-            // Under a turn's snapshot the photo is not framed: it cannot be seen.
-            if (!model.veiled) loupe.pinch(zoom, surfaced(at), pan)
-        }) { loupe.release(it) }
-    }
     val origin = { if (model.pictures) Offset.Zero else staged.origin }
-    // At fit one finger across pages the roll; zoomed it pans, as `framing` has it.
-    val paging = Modifier.pointerInput(pager) {
-        paging(pager) { model.zoom?.fitted != false && !model.picking && !model.comparing && !model.veiled && model.roll != null }
+    // One recogniser owns the stage (pinch and pan, double tap, hold, swipe), so none steals another's events.
+    val framable = m.unmeasured == null && m.live
+    val hand = Modifier.pointerInput(pager, compare, loupe, framable) {
+        val fitted = { atFit(model.zoom?.fitted, model.magnified()) }
+        stageHand(
+            pager,
+            compare,
+            zoomed = { framable && !fitted() },
+            pageable = { fitted() && !model.picking && !model.comparing && !model.veiled && model.roll != null },
+            holdable = { !model.picking && !model.veiled },
+            // Under a turn's snapshot the photo is not framed: it cannot be seen.
+            pinch = { zoom, at, pan -> if (framable && !model.veiled) loupe.pinch(zoom, surfaced(at), pan) },
+            released = { if (framable) loupe.release(it) },
+            doubleTap = { at -> if (!model.picking && !model.veiled) { loupe.toggle(surfaced(at)); haptics.tick() } },
+            shift = { if (model.pictures) Offset.Zero else staged.origin },
+        )
     }
     Box(modifier) {
         Box(
-            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it) }.then(paging).then(framing),
+            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it) }.then(hand),
             contentAlignment = Alignment.Center,
         ) {
             Viewer(m, turning, compare, loupe, staged)
@@ -454,44 +459,6 @@ private fun Opening(m: RollModel) {
             Label(stringResource(R.string.photo_opening), tone = Tone.INK2, centred = true)
             Spacer(Modifier.height(DS.ProgressStyle.lineGap))
             Progress(null)
-        }
-    }
-}
-
-/**
- * The photo's view framed by the hand: two fingers pinch and pan it, one pans it once zoomed; fitted, one finger leaves
- * the photo be. `released` takes the pan's speed as the last finger lifts.
- */
-private suspend fun PointerInputScope.framing(zoomed: () -> Boolean, pinch: (Float, Offset, Offset) -> Unit, released: (Offset) -> Unit) {
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false)
-        var framed = false
-        var travel = Offset.Zero
-        var panned = Offset.Zero
-        val speed = VelocityTracker()
-        try {
-            while (true) {
-                val event = awaitPointerEvent()
-                if (event.changes.none { it.pressed }) break
-                val pan = event.calculatePan()
-                if (!framed) {
-                    travel += pan
-                    val two = event.changes.count { it.pressed } > 1
-                    if (!two && !(zoomed() && travel.getDistance() > viewConfiguration.touchSlop)) continue
-                    framed = true
-                }
-                val zoom = event.calculateZoom()
-                if (zoom != 1f || pan != Offset.Zero) pinch(zoom, event.calculateCentroid(), pan)
-                panned += pan
-                event.changes.firstOrNull()?.let { speed.addPosition(it.uptimeMillis, panned) }
-                // Taken, so a hold under a framing hand never shows Before.
-                event.changes.forEach { it.consume() }
-            }
-            if (framed) released(speed.calculateVelocity().let { Offset(it.x, it.y) })
-            framed = false
-        } finally {
-            // A gesture cut off (the phone turned, the editor left) still lets the view come to rest.
-            if (framed) released(Offset.Zero)
         }
     }
 }
@@ -534,12 +501,9 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                             haptics.tick()
                         }
                     }
+                    // Taps, holds and swipes are the stage's one recogniser's (`stageHand`).
                     if (model.picking) pressToPick(haptics, { model.loupeAt(it.x + staged.origin.x, it.y + staged.origin.y, it) }, model::loupeLift, zoom)
-                    // A hold is Compare's (`held`), never a tap as well.
-                    // No long press here: it would take the held finger's jitter and starve Compare's hold on a phone.
-                    else detectTapGestures(onDoubleTap = { if (!compare.lately(viewConfiguration.doubleTapTimeoutMillis)) zoom(it) })
-                }
-                .pointerInput(compare) { held(compare, { staged.origin }) { !model.picking && !model.veiled } },
+                },
         )
         BaseLoupe(m) { model.displayed?.photo?.rect()?.translate(-staged.origin) }
     }
@@ -659,11 +623,9 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
                             haptics.tick()
                         }
                     }
+                    // Taps, holds and swipes are the stage's one recogniser's (`stageHand`).
                     if (model.picking) pressToPick(haptics, { model.loupeAt(it.x, it.y) }, model::loupeLift, zoom)
-                    // No long press here: it would take the held finger's jitter and starve Compare's hold on a phone.
-                    else detectTapGestures(onDoubleTap = { if (!compare.lately(viewConfiguration.doubleTapTimeoutMillis)) zoom(it) })
                 }
-                .pointerInput(compare) { held(compare) { !model.picking && !model.veiled } }
                 .graphicsLayer { laid(model, shown) },
             contentScale = ContentScale.FillBounds,
         )
