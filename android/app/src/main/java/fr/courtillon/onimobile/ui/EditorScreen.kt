@@ -183,6 +183,7 @@ internal fun EditorScreen(
     LaunchedEffect(exporting) { if (exporting) m.export.open(m.photo?.index?.toInt()) }
     val flight = LocalFlight.current
     val key = flightKey(m.folder)
+    val gridFlight = LocalGridFlight.current
     val others = { menuing = false; exporting = false; choosing = null; baseWhy = false; blockMenu = null }
     val exportTapped = { val was = exporting; others(); exporting = !was }
     val asks = ToolsAsks(
@@ -220,7 +221,7 @@ internal fun EditorScreen(
         // Under a sheet, what lies behind it is hidden from TalkBack, so a swipe never leaves the sheet.
         val sheeted = exporting || menuing || choosing != null || baseWhy || blockMenu != null
         val behind = if (sheeted) Modifier.clearAndSetSemantics {} else Modifier
-        val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
+        val faded = Modifier.flightChrome(flight).gridChrome(gridFlight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
         val sunk = exporting || choosing != null
@@ -298,7 +299,7 @@ internal fun EditorScreen(
                 // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
                 // Each tier ruled off from the one above, edge to edge, in air (owner, 2026-12-18).
                 Column((if (shown) Modifier.noticeFloor() else Modifier).windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom))) {
-                    Box(Modifier.fillMaxWidth().height(e.tierAir * 2).tierRule(side = false, middle = true))
+                    Box(Modifier.fillMaxWidth().height(e.tierAir * 2).gridChrome(gridFlight).tierRule(side = false, middle = true))
                     parameters(size)
                 }
             }

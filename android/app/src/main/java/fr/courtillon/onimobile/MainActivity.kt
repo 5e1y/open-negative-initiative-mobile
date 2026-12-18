@@ -106,6 +106,10 @@ import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.GridScreen
+import fr.courtillon.onimobile.ui.GridBack
+import fr.courtillon.onimobile.ui.GridLayers
+import fr.courtillon.onimobile.ui.LocalGridFlight
+import fr.courtillon.onimobile.ui.rememberGridFlight
 import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.Over
 
@@ -168,26 +172,31 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
     // The editor fades out under Home, never both half seen; its photo is the flight's meanwhile.
     val editor = leaving(m.step == Step.HOME)
     val flight = LocalFlight.current
-    // The roll's grid over its editor, by fade-through: a tile tapped opens its photo under it as it goes.
+    // The roll's grid over its editor, one progress between them: a tile tapped grows into the photo, Back shrinks it home.
     val grid = layered(m.step == Step.EDITOR && m.grid)
     val gridThere by remember { derivedStateOf { grid.alpha.value > 0f } }
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
-        if (gridThere) Surface(Modifier.fillMaxSize().graphicsLayer { this.alpha = grid.alpha.value }.ownTouches(), ground = Ground.GROUND) {
-            GridScreen(m, back = { m.home() }) { i ->
-                if (i != m.photo?.index?.toInt() || m.unmeasured != null) m.open(i)
-                m.grid = false
+    val gf = rememberGridFlight(m)
+    GridBack(m, gf, flight)
+    CompositionLocalProvider(LocalGridFlight provides gf) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
+            if (gridThere || gf.flying) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
+                GridScreen(m, back = { m.home() }) { i ->
+                    gf.open(i, m.tiles[i])
+                    if (i != m.photo?.index?.toInt() || m.unmeasured != null) m.open(i)
+                    m.grid = false
+                }
             }
+            // Opaque, and every touch its own: nothing of the editor under it shows or answers.
+            if (there) Surface(
+                Modifier.fillMaxSize().graphicsLayer {
+                    this.alpha = alpha()
+                    scaleX = scale()
+                    scaleY = scale()
+                }.ownTouches(),
+                ground = Ground.GROUND,
+            ) { home() }
         }
-        // Opaque, and every touch its own: nothing of the editor under it shows or answers.
-        if (there) Surface(
-            Modifier.fillMaxSize().graphicsLayer {
-                this.alpha = alpha()
-                scaleX = scale()
-                scaleY = scale()
-            }.ownTouches(),
-            ground = Ground.GROUND,
-        ) { home() }
     }
 }
 

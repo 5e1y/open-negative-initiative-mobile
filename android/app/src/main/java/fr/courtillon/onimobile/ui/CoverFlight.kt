@@ -98,7 +98,7 @@ internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: Lis
 }
 
 /** The open photo as it leaves the stage: its key, its fitted rect, its index, and its preview when zoomed. */
-private class Leaving(val key: String, val from: Rect, val open: Int, val zoomed: ImageBitmap?)
+internal class Leaving(val key: String, val from: Rect, val open: Int, val zoomed: ImageBitmap?)
 
 /** The photo that may fly home now: prepared, motion on; a zoomed one leaves from its fitted rect as its preview. */
 private fun Flight.leaving(m: RollModel): Leaving? {
@@ -112,6 +112,10 @@ private fun Flight.leaving(m: RollModel): Leaving? {
     }
     return Leaving(key, target(key) ?: return null, open, null)
 }
+
+/** The open photo as it leaves for the grid, and what of it flies: the same as for Home. */
+internal fun Flight.leavingPhoto(m: RollModel): Leaving? = leaving(m)
+internal fun Flight.pictureOf(m: RollModel, l: Leaving, done: (ImageBitmap?) -> Unit) = picture(m, l, done)
 
 /** What flies for `l`: its preview when zoomed, else the stage's own picture or a copy of the screen. */
 private fun Flight.picture(m: RollModel, l: Leaving, done: (ImageBitmap?) -> Unit) = when {
