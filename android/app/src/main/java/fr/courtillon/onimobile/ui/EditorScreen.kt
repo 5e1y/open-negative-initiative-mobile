@@ -112,6 +112,7 @@ import fr.courtillon.onimobile.ds.IconButton
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
+import fr.courtillon.onimobile.ds.NoticeStyle
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Slider
@@ -166,13 +167,21 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
+                // The roll's orientation is said at the photo's top, clear of the rail and the panel.
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Stage(m, hand, Modifier.fillMaxSize(), 0f, null)
+                    OrientNotice(m, Modifier.align(Alignment.TopCenter).padding(top = DS.NoticeStyle.below, start = DS.Touch.edge, end = DS.Touch.edge))
+                }
                 if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
+            // The roll's orientation is said just under the bar, over the photo's ground.
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                Stage(m, hand, foot.fillMaxSize(), covered, if (listing) ({ listing = false }) else null)
+                OrientNotice(m, Modifier.align(Alignment.TopCenter).padding(top = DS.NoticeStyle.below, start = DS.Touch.edge, end = DS.Touch.edge))
+            }
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
@@ -508,7 +517,7 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
                 .alpha(if (ready) 1f else DS.State.disabled)
                 .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
         ) {
-            if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            if (tile != null) Turning(m, i, tile, { list.firstVisibleItemIndex })
             else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
         }
     }
