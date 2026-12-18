@@ -154,6 +154,12 @@ fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBit
     return b.asImageBitmap()
 }
 
+/** Every tile of the roll drawn, as Prepare's strip shows them: the flat-field last, light and even. */
+fun RollModel.allTiles(): RollModel = apply {
+    for (i in 0 until frames.lastIndex) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50)
+    tiles[frames.lastIndex] = placeholder(96, 64, grey = 0xC8, sky = false)
+}
+
 /** A colour negative as the measure reads it: the scene inverted under the orange mask, a little different per frame. */
 fun negative(w: Int, h: Int, seed: Int): ImageBitmap {
     val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
@@ -290,6 +296,8 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
     val kept = app.getSharedPreferences("oni", 0).edit()
     rollFolders().zip(listOf("24;24", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    // The ring round the flat-field was drawn on before: the shots show it whole, not drawing.
+    kept.putBoolean("flatShown:", true)
     return RollModel(app).apply {
         this.step = step
         rolls = rollFolders()

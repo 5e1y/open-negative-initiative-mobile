@@ -83,4 +83,7 @@
     <string name="specimen_row">row</string>
     <string name="specimen_tile">tile</string>
     <string name="specimen_sheets">Sheets</string>
+    <string name="specimen_sheet_shelf">Sheet</string>
+    <string name="specimen_working">at work</string>
+    <string name="specimen_step_header">Step header</string>
 </resources>

@@ -17,8 +17,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 
-/** What a word is: its face and size. SECTION is a block's title, TITLE a screen's, HEADING a mode's in the display face. */
-enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NOTE }
+/**
+ * What a word is: its face and size. SECTION is a block's title, TITLE a screen's, HEADING a mode's in the display face;
+ * SCREEN and SHEET a screen's and a sheet's title in that face, MICRO a tag, BODY a row or a note.
+ */
+enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NOTE, MICRO, BODY, SCREEN, SCREEN_WIDE, SHEET }
 
 /** Its ink. */
 enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE }
@@ -37,10 +40,11 @@ fun ink(tone: Tone): Color = when (tone) {
 
 fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = false): TextStyle = TextStyle(
     color = ink(tone),
-    fontFamily = if (role == TextRole.HEADING) DS.Type.brandFamily else DS.Type.family,
+    fontFamily = if (display(role)) DS.Type.brandFamily else DS.Type.family,
     fontWeight = when (role) {
-        TextRole.HEADING -> FontWeight.Black
+        TextRole.HEADING, TextRole.SCREEN, TextRole.SCREEN_WIDE, TextRole.SHEET -> FontWeight.Black
         TextRole.BUTTON, TextRole.SECTION, TextRole.TITLE -> DS.Type.strong
+        TextRole.MICRO -> FontWeight.Medium
         else -> DS.Type.regular
     },
     fontSize = when (role) {
@@ -49,16 +53,28 @@ fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = fals
         TextRole.SECTION -> DS.Type.section
         TextRole.HEADING -> DS.Type.heading
         TextRole.LABEL, TextRole.BUTTON, TextRole.NOTE -> DS.Type.label
+        TextRole.MICRO -> DS.Type.micro
+        TextRole.BODY -> DS.Type.body
+        TextRole.SCREEN -> DS.Type.screen
+        TextRole.SCREEN_WIDE -> DS.Type.screenWide
+        TextRole.SHEET -> DS.Type.sheetTitle
     },
     lineHeight = when (role) {
         TextRole.VALUE, TextRole.CAPTION -> DS.Type.captionLine
         TextRole.SECTION -> DS.Type.sectionLine
         TextRole.HEADING -> DS.Type.headingLine
         TextRole.NOTE -> DS.Type.noteLine
+        TextRole.MICRO -> DS.Type.microLine
+        TextRole.BODY -> DS.Type.bodyLine
+        TextRole.SCREEN -> DS.Type.screenLine
+        TextRole.SCREEN_WIDE -> DS.Type.screenWideLine
+        TextRole.SHEET -> DS.Type.sheetTitleLine
         else -> TextUnit.Unspecified
     },
     textAlign = if (centred) TextAlign.Center else TextAlign.Start,
 )
+
+private fun display(role: TextRole) = role == TextRole.HEADING || role == TextRole.SCREEN || role == TextRole.SCREEN_WIDE || role == TextRole.SHEET
 
 /** The studio's words: every word on screen, its role setting the face and size, its tone the ink. */
 @Composable

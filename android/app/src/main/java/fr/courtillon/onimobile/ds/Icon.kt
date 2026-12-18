@@ -63,6 +63,12 @@ object Icons {
     )
     val cross = trinil(24f, 1.5f, "M21 3L12 12M12 12L3 21M12 12L3 3M12 12L21 21")
     val check = trinil(24f, 1.5f, "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25")
+    /** A slashed circle: no photo taken, the flat-field left out. */
+    val none = trinil(
+        24f, 1.5f,
+        "M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" +
+            "M5.63604 5.63604L18.364 18.364",
+    )
 
     private fun trinil(side: Float, stroke: Float, path: String): ImageVector =
         ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side)

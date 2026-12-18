@@ -67,23 +67,52 @@ class ScreensTest {
         }
     }
 
+    /** The flat-field found by its name, alone at its size with its words: the strip folded. */
     @Test
-    fun prepareFilm() {
+    fun prepareFound() {
         m.step = Step.FILM
-        paparazzi.snapshot("prepare_1_film") { Screen { FilmStep(m) } }
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_found") { Screen { FilmStep(m) } }
+    }
+
+    /** Halfway through the unfold: the found photo shrinking in place, its neighbours growing in from nothing. */
+    @Test
+    fun prepareUnfoldHalf() {
+        m.step = Step.FILM
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_unfold_half") { Screen { FilmStep(m, unfolded = 0.5f) } }
     }
 
     @Test
-    fun prepareFilmStocksOpen() {
+    fun prepareStrip() {
         m.step = Step.FILM
-        paparazzi.snapshot("prepare_1_film_stocks_open") { Screen { FilmStep(m, stocksOpen = true) } }
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_strip") { Screen { FilmStep(m, unfolded = 1f) } }
     }
 
+    /** No file named as a flat-field: the strip open on Sans, said under it. */
     @Test
-    fun prepareFilmNoFlat() {
+    fun prepareNone() {
         m.step = Step.FILM
+        m.allTiles()
         m.flat = null
-        paparazzi.snapshot("prepare_1_film_no_flat") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_none") { Screen { FilmStep(m) } }
+    }
+
+    @Test
+    fun prepareSheet() {
+        m.step = Step.FILM
+        m.allTiles()
+        paparazzi.snapshot("prepare_1_sheet") { Screen { FilmStep(m, stocksOpen = true) } }
+    }
+
+    /** The film type has no stock: Continue becomes the way to choose one. */
+    @Test
+    fun prepareNoStock() {
+        m.step = Step.FILM
+        m.allTiles()
+        m.stock = null
+        paparazzi.snapshot("prepare_1_no_stock") { Screen { FilmStep(m) } }
     }
 
     @Test
@@ -335,9 +364,39 @@ class ScreensLandscapeTest {
     }
 
     @Test
-    fun film() {
-        val m = model(paparazzi.context, step = Step.FILM)
-        paparazzi.snapshot("prepare_1_film_landscape") { Screen { Cutout { FilmStep(m) } } }
+    fun found() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_found_landscape") { Screen { Cutout { FilmStep(m) } } }
+    }
+
+    @Test
+    fun unfoldHalf() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_unfold_half_landscape") { Screen { Cutout { FilmStep(m, unfolded = 0.5f) } } }
+    }
+
+    @Test
+    fun strip() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_strip_landscape") { Screen { Cutout { FilmStep(m, unfolded = 1f) } } }
+    }
+
+    @Test
+    fun none() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { flat = null }
+        paparazzi.snapshot("prepare_1_none_landscape") { Screen { Cutout { FilmStep(m) } } }
+    }
+
+    @Test
+    fun stocks() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_sheet_landscape") { Screen { Cutout { FilmStep(m, stocksOpen = true) } } }
+    }
+
+    @Test
+    fun noStock() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { stock = null }
+        paparazzi.snapshot("prepare_1_no_stock_landscape") { Screen { Cutout { FilmStep(m) } } }
     }
 
     @Test

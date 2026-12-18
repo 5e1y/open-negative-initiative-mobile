@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,7 +32,7 @@ import fr.courtillon.onimobile.R
 
 /**
  * A value that opens its picker: the value in a control's hollow, a chevron at its right; under the finger the floor
- * lifts a step and a detent ticks. `title` names what the value is, for the screen reader.
+ * lifts a step and a detent ticks, and a new value crossfades in. `title` names what the value is, for the screen reader.
  */
 @Composable
 fun ValueRow(
@@ -70,7 +72,10 @@ fun ValueRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {
-        Label(value, Modifier.weight(1f).clearAndSetSemantics {}, weight = FontWeight.Medium)
+        // A new value hands over to the last where it stands, so the row never moves.
+        Crossfade(value, Modifier.weight(1f), tween(DS.Motion.handoverMs, easing = LinearOutSlowInEasing), label = "value") {
+            Label(it, Modifier.clearAndSetSemantics {}, weight = FontWeight.Medium)
+        }
         Icon(Icons.chevronRight, Modifier.size(DS.ValueRowStyle.chevron), DS.Ink.secondary)
     }
 }

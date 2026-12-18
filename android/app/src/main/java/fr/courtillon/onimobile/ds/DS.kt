@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -10,6 +12,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
+import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /**
@@ -189,6 +192,20 @@ object DS {
         val heading = sized(Studio.Text.headingSize)
         val headingLine = sized(Studio.Text.headingLine)
         val headline = sized(Studio.Text.headlineSize)
+        /** The air between capitals, which set tight read cramped. */
+        val capsTrack = 1.sp
+        /** §1.6's roles the phone's steps read: Micro for tags and numbers under tiles, Body for notes and rows. */
+        val micro = 11.sp
+        val microLine = 14.sp
+        val body = 15.sp
+        val bodyLine = 22.sp
+        /** The display face's sheet title and screen title, the latter a step smaller on a phone on its side. */
+        val sheetTitle = 20.sp
+        val sheetTitleLine = 24.sp
+        val screen = 28.sp
+        val screenLine = 32.sp
+        val screenWide = 26.sp
+        val screenWideLine = 30.sp
 
         /** Every role scaled alike, so the desktop's steps between them hold and a readout stays under its label. */
         private fun sized(points: Float): TextUnit = (points * PHONE).roundToInt().sp
@@ -220,6 +237,28 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** A label or a value giving way to the next, and a skeleton giving way to its picture. */
+        const val handoverMs = 160
+        /** The one loop, while real work runs: a turn of the working key's ring. */
+        const val sweepLoopMs = 1200
+
+        /** A named spring of §1.9: its damping and its stiffness, (2π / response)² of the desktop's response. */
+        class Named(val damping: Float, val stiffness: Float) {
+            fun <T> spec(visibility: T? = null): SpringSpec<T> = spring(damping, stiffness, visibility)
+        }
+
+        private fun named(damping: Float, response: Float) = Named(damping, (2f * PI.toFloat() / response).let { it * it })
+
+        /** The view and a choice's ring, critically damped. */
+        val REVEAL = named(Tokens.Motion.revealDamping, Tokens.Motion.revealResponse)
+        /** Chrome's content: folds, bands, a strip unfolding. */
+        val SETTLE = named(Tokens.Motion.settleDamping, Tokens.Motion.settleResponse)
+        /** A held thing growing: a long press's lift. */
+        val GRAB = named(Tokens.Motion.grabDamping, Tokens.Motion.grabResponse)
+        /** A release, a check landing. */
+        val POP = named(Tokens.Motion.liftDamping, Tokens.Motion.liftResponse)
+        /** The phone's own: sheets, a breath of overshoot. */
+        val SHEET = Named(0.88f, 380f)
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -255,6 +294,11 @@ object DS {
         val sunk = 40.dp
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
         const val holdMs = 140L
+        /** A key at work shows it after this, its ring for at least `workingLeastMs`, its stroke and side. */
+        const val workingDelayMs = 300L
+        const val workingLeastMs = 400L
+        val working = 16.dp
+        val workingStroke = Stroke.emphasis
         /** A flat key that is on: its face lifted toward white, never the white of a selection. */
         val on = Studio.Palette.onFace
     }
@@ -498,6 +542,101 @@ object DS {
         val headFade = Space.sm
         val footFade = Space.l
         val nest = Rhythm.gutterWide
+        /** The handle a thumb finds, its place from the top, and the band round it a drag takes. */
+        /** A maker's name over its stocks: air above it, less under it. */
+        val brandTop = Space.m
+        val brandBottom = Space.s
+        /** A row's lifted ground, held in from the sheet's sides. */
+        val rowInset = Space.s
+        val handleWidth = 36.dp
+        val handleHeight = 4.dp
+        val handleTop = Space.s
+        val handleInk = Color(0x3DFFFFFF)
+        val grip = 28.dp
+        /** A picked row's check, popping in from this share of its size. */
+        val check = 20.dp
+        const val popFrom = 0.6f
+        /** A floating sheet: its margins to the screen's sides and foot, its corners all round, its widest. */
+        val margin = Space.s
+        val floatRadius = Corner.sheet
+        val width = 560.dp
+        /** Its title's row and the gutter its words keep. */
+        val head = 56.dp
+        val gutter = Rhythm.gutter
+        /** A list's row. */
+        val row = 52.dp
+        /** Its tallest, as the window's share: upright, and on its side. */
+        const val maxShare = 0.85f
+        const val maxShareWide = 0.9f
+        /** A fling past this, in dp a second, sends it away whatever its height. */
+        const val fling = 1200f
+        /** Dragged this share of its height down, it goes. */
+        const val away = 0.25f
+        /** The ground under it dimmed this much while it is open. */
+        val scrim = Color(0x80000000)
+        /** A pick's check seen landing before the sheet goes. */
+        const val pickedMs = 180L
+    }
+
+    /** Prepare's first step on one page: its fixed parts, and how it gives room back before it scrolls. */
+    object PrepareStyle {
+        /** The flat-field ONI found, large, then smaller on a short screen. */
+        val foundTile = 112.dp
+        val foundTileSmall = 96.dp
+        /** A column's widest on a phone on its side, the gutter between two, and the commit key's widest there. */
+        val column = 480.dp
+        val columnGap = 32.dp
+        val pillMax = 360.dp
+        /** The fade over words scrolling under the foot. */
+        val fade = 32.dp
+        /** The air between sections, then the step it gives back to on a short screen. */
+        val air = Rhythm.group
+        val airTight = Space.l
+        /** Label to its control; the header's line under the top. */
+        val label = Space.s
+        val top = Space.s
+        /** The commit key's line above the screen's foot. */
+        val foot = Space.m
+        /** Under this font scale or above this window height the page never scrolls. */
+        const val scrollScale = 1.3f
+        val scrollHeight = 360.dp
+    }
+
+    /** The flat-field strip: square tiles of photos, the None tile dashed, one ring round the one chosen. */
+    object FlatStyle {
+        val tile = 88.dp
+        val gap = Space.s
+        val radius = Corner.tile
+        val well = Color(0xFF141414)
+        val ring = Stroke.emphasis
+        val ringGap = 3.dp
+        val ringInk = Color(0xEBFFFFFF)
+        /** A tile's number under it, and the line it takes. */
+        val numberGap = Space.xs
+        val numberLine = 14.sp
+        /** The None tile: its dashes and gaps, their stroke and ink, its glyph. */
+        val dash = 6.dp
+        val dashGap = 4.dp
+        val dashStroke = 1.5.dp
+        val dashInk = Color(0x3DFFFFFF)
+        val noneGlyph = 20.dp
+        /** The found photo's words beside it, and the key under them a thumb takes. */
+        val beside = Space.m
+        val key = 44.dp
+        /** The trade name's tag beside the caption: its outline and ink, its height and padding. */
+        val tagEdge = Color(0x24FFFFFF)
+        val tagHeight = 18.dp
+        val tagPad = 6.dp
+        /** The ring drawn round once a roll, then the wait before it starts. */
+        const val drawMs = 420
+        const val drawDelayMs = 250L
+        /** A held tile's peek: the window's share it grows to, its tallest, its corners, the ground under it. */
+        const val peekWidth = 0.88f
+        const val peekHeight = 0.7f
+        val peekRadius = Corner.band
+        val peekScrim = Color(0xB3000000)
+        /** A tile under the finger. */
+        const val pressed = 0.96f
     }
 
     /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it. */

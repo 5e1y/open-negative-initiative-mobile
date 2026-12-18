@@ -17,7 +17,6 @@
     <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
     <string name="fitted">Fit</string>
-    <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="access_title">Access to the photos</string>
     <string name="access_note">ONI reads the roll’s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
@@ -27,9 +26,8 @@
     <string name="colour_negative">Colour negative</string>
     <string name="bw_negative">B&amp;W negative</string>
     <string name="stock">Stock</string>
-    <string name="flat_field">Flat-field</string>
-    <string name="no_flat">None</string>
     <string name="next">Next</string>
+    <string name="no_flat">None</string>
     <string name="previous_frame">Previous</string>
     <string name="next_frame">Next</string>
     <string name="back">Back</string>
@@ -111,4 +109,21 @@
     <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
+    <string name="continue_step">Continue</string>
+    <string name="choose_stock">Choose a stock</string>
+    <string name="flat_caption">Light source photo</string>
+    <string name="flat_tag">flat-field</string>
+    <string name="flat_found_name">Found in the roll</string>
+    <string name="flat_found_kept">Kept from last time</string>
+    <string name="flat_found_user">Your pick</string>
+    <string name="flat_change">Change</string>
+    <string name="flat_none_found">None found. Tap the photo of the bare light, or carry on without.</string>
+    <string name="flat_without">Without one, the edges of your photos may stay darker.</string>
+    <string name="flat_unread">The light source photo couldn’t be read. Pick another, or carry on without.</string>
+    <string name="flat_none_tile">No light source photo</string>
+    <string name="photo_n">photo %1$d</string>
+    <string name="photo_named">Photo %1$d, %2$s</string>
+    <string name="same_as_last">Same as your last roll</string>
+    <string name="to_prepare_with">To prepare · %1$s</string>
+    <string name="no_stock_for_type">No stock for this film type.</string>
 </resources>

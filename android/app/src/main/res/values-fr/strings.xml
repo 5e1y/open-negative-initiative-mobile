@@ -16,7 +16,6 @@
     <string name="open_roll">Ouvrir un rouleau</string>
     <string name="before">Avant</string>
     <string name="fitted">Ajusté</string>
-    <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="access_title">Accès aux photos</string>
     <string name="access_note">ONI lit les fichiers du rouleau là où ils sont et écrit ses réglages à côté, comme l’app de bureau. Autorisez l’accès à tous les fichiers pour continuer.</string>
@@ -26,9 +25,8 @@
     <string name="colour_negative">Négatif couleur</string>
     <string name="bw_negative">Négatif N&amp;B</string>
     <string name="stock">Pellicule</string>
-    <string name="flat_field">Flat-field</string>
-    <string name="no_flat">Aucun</string>
     <string name="next">Suivant</string>
+    <string name="no_flat">Sans</string>
     <string name="previous_frame">Précédente</string>
     <string name="next_frame">Suivante</string>
     <string name="back">Retour</string>
@@ -110,4 +108,21 @@
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+    <string name="continue_step">Continuer</string>
+    <string name="choose_stock">Choisir une pellicule</string>
+    <string name="flat_caption">Photo de la lumière seule</string>
+    <string name="flat_tag">flat-field</string>
+    <string name="flat_found_name">Trouvée dans le rouleau</string>
+    <string name="flat_found_kept">Gardée de la dernière fois</string>
+    <string name="flat_found_user">Votre choix</string>
+    <string name="flat_change">Changer</string>
+    <string name="flat_none_found">Aucune trouvée. Touchez la photo de la lumière seule, ou continuez sans.</string>
+    <string name="flat_without">Sans elle, les bords des photos peuvent rester plus sombres.</string>
+    <string name="flat_unread">La photo de la lumière seule n’a pas pu être lue. Choisissez-en une autre, ou continuez sans.</string>
+    <string name="flat_none_tile">Sans photo de la lumière</string>
+    <string name="photo_n">photo %1$d</string>
+    <string name="photo_named">Photo %1$d, %2$s</string>
+    <string name="same_as_last">Comme le dernier rouleau</string>
+    <string name="to_prepare_with">À préparer · %1$s</string>
+    <string name="no_stock_for_type">Aucune pellicule pour ce type.</string>
 </resources>

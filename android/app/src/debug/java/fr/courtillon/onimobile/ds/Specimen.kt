@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The accents the specimen shows: the accent key idle, pressed and on, and the accent keycap with its words. */
-const val SPECIMEN_ACCENTS = 4
+/** The accents the specimen shows: the accent key idle, pressed and on, the accent keycap with its words, and at work. */
+const val SPECIMEN_ACCENTS = 5
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
 class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : MutableInteractionSource {
@@ -116,6 +116,8 @@ private fun Keys() {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) {}
             Button(stringResource(R.string.export), Modifier.weight(1f), kind = ButtonKind.ACCENT) {}
         }
+        Name(R.string.specimen_working)
+        Button(stringResource(R.string.continue_step), Modifier.fillMaxWidth(), icon = Icons.chevronRight, iconAfter = true, kind = ButtonKind.ACCENT, working = true) {}
     }
 }
 
@@ -219,6 +221,29 @@ private fun Veils() {
                         Label(stringResource(R.string.specimen_exposure), role = TextRole.VALUE)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** A step's head: Back as a chevron at the start, the step's place in the flow on its line. */
+@Composable
+private fun StepHeaders() {
+    Shelf(R.string.specimen_step_header, null, shown = false) {
+        StepHeader(1, 2, {})
+    }
+}
+
+/** The one sheet, risen and laid in place: its handle, its title and ×, a few rows of what it holds. */
+@Composable
+private fun SheetShelf() {
+    Shelf(R.string.specimen_sheet_shelf, DS.Material.VEIL) {
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 6)) {
+            Sheet(true, stringResource(R.string.stock), {}) {
+                for (row in listOf(R.string.specimen_first, R.string.specimen_last)) Box(
+                    Modifier.fillMaxWidth().height(DS.SheetStyle.row).padding(horizontal = DS.SheetStyle.gutter),
+                    contentAlignment = Alignment.CenterStart,
+                ) { Label(stringResource(row), role = TextRole.BODY) }
             }
         }
     }
@@ -368,7 +393,7 @@ private fun HapticsShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { SheetShelf() }, { DialogShelf() }, { StepHeaders() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

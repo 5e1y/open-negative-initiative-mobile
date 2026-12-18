@@ -42,6 +42,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import android.os.SystemClock
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.max
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
@@ -84,6 +94,7 @@ private fun Color.compositeOver(under: Color): Color {
 /**
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
  * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds.
+ * A key `working` takes no press and, past a moment, turns a ring where its trailing glyph was, its face unchanged.
  */
 @Composable
 fun Button(
@@ -98,10 +109,12 @@ fun Button(
     lamp: Boolean? = null,
     iconAfter: Boolean = false,
     sunk: Boolean = false,
+    working: Boolean = false,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
     val small = size != ButtonSize.REGULAR
+    val spinning = working(working)
     val pressed by interaction.collectIsPressedAsState()
     // A tap however short keeps the cap down `holdMs`, so the press is seen; a keycap is felt as it goes down.
     val haptics = LocalHaptics.current
@@ -125,8 +138,9 @@ fun Button(
     val base = modifier
         .height(height)
         .defaultMinSize(minWidth = height)
-        // A commit is felt as it is let go, once it has been done; a flat key says nothing.
+        // A commit is felt as it is let go, once it has been done; a key at work swallows the press, its face kept.
         .clickable(interaction, null, enabled = enabled, role = Role.Button) {
+            if (working) return@clickable
             if (kind == ButtonKind.ACCENT) haptics.commit()
             clicked()
         }
@@ -142,7 +156,8 @@ fun Button(
             if (text.isNotEmpty()) {
                 Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
             }
-            if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            if (spinning) Working(ink(tone))
+            else if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
         }
     }
     if (capped(kind)) {
@@ -167,6 +182,38 @@ fun Button(
     Box(base.alpha(if (enabled) 1f else DS.State.disabled).clip(shape).background(fill), contentAlignment = Alignment.Center) {
         words()
         if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
+    }
+}
+
+/** Whether a key `working` shows it: only past `workingDelayMs`, then for `workingLeastMs` at least, so it never blinks. */
+@Composable
+private fun working(working: Boolean): Boolean {
+    var shown by remember { mutableStateOf(false) }
+    var since by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(working) {
+        if (working) {
+            delay(DS.ButtonStyle.workingDelayMs)
+            since = SystemClock.uptimeMillis()
+            shown = true
+        } else if (shown) {
+            delay(max(0L, DS.ButtonStyle.workingLeastMs - (SystemClock.uptimeMillis() - since)))
+            shown = false
+        }
+    }
+    return shown
+}
+
+/** A key's work under way: a quarter-open ring of its words' ink, turning once a sweep while real work runs. */
+@Composable
+private fun Working(ink: Color) {
+    val turn by rememberInfiniteTransition(label = "working").animateFloat(
+        0f, 360f, infiniteRepeatable(tween(DS.Motion.sweepLoopMs, easing = LinearEasing)), label = "turn",
+    )
+    Canvas(Modifier.size(DS.ButtonStyle.icon)) {
+        val side = DS.ButtonStyle.working.toPx()
+        val stroke = DS.ButtonStyle.workingStroke.toPx()
+        val at = Offset((size.width - side) / 2 + stroke / 2, (size.height - side) / 2 + stroke / 2)
+        drawArc(ink, turn, 270f, false, at, Size(side - stroke, side - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
     }
 }
 

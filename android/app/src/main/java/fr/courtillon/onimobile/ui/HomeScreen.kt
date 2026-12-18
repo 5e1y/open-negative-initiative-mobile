@@ -275,11 +275,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations() {
     }
 }
 
-/** What a roll holds, as it was left: its photos, or that it waits to be prepared. */
+/** What a roll holds, as it was left: its photos, or that it waits to be prepared, on the stock chosen if one was. */
 @Composable
 private fun said(m: RollModel, path: String): String {
     val (count, ready) = m.meta(path) ?: return ""
-    return if (ready == 0) stringResource(R.string.roll_unprepared) else pluralStringResource(R.plurals.photos, count, count)
+    if (ready > 0) return pluralStringResource(R.plurals.photos, count, count)
+    return m.waitingOn(path)?.let { stringResource(R.string.to_prepare_with, it) } ?: stringResource(R.string.roll_unprepared)
 }
 
 /** The roll left last, wide, its name over its cover: the way back in. */

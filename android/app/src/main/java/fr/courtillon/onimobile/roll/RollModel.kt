@@ -145,17 +145,36 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var refused by mutableIntStateOf(0)
         private set
 
-    var film by mutableStateOf(Film.COLOUR)
+    /** Each film type's stock last set while the app runs: a type switched back to finds it. */
+    private val lastStock = mutableMapOf<Film, String>()
+    /** The open roll's Prepare choices; the properties below read them, set by hand only for a picture of a state. */
+    var prep by mutableStateOf(Prepare(prefs, "", viewModelScope, lastStock))
+        private set
+    var film: Film
+        get() = prep.choice.film
+        set(value) = prep.lay(prep.choice.copy(film = value))
     var brands by mutableStateOf(listOf<Brand>())
-    var stock by mutableStateOf<String?>(null)
-    var flat by mutableStateOf<Int?>(null)
+    var stock: String?
+        get() = prep.choice.stock
+        set(value) = prep.lay(prep.choice.copy(stock = value))
+    var flat: Int?
+        get() = prep.choice.flat
+        set(value) = prep.lay(prep.choice.copy(flat = value))
+    /** The film type the tabs show while its stocks are asked. */
+    var asked by mutableStateOf<Film?>(null)
+    /** The flat-field the engine could not read: the step stays, says so, and Continue stays live. */
+    var flatUnread by mutableStateOf(false)
+    /** Whether the engine was given this visit's flat-field, which a Back to the photo then gives back. */
+    private var flatSent = false
     var shown by mutableStateOf(0)
     var frame by mutableStateOf<ImageBitmap?>(null)
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
     /** When the running Prepare began, on the clock that never jumps. */
     var prepareBegan by mutableStateOf(0L)
-    var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
+    var window: Window
+        get() = prep.window
+        set(value) = prep.lay(w = value)
 
     var photo by mutableStateOf<Photo?>(null)
     var blocks by mutableStateOf(listOf<Block>())
@@ -446,9 +465,30 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Work under way: busy while any runs, so a job cancelled for a later one never clears the later's wait. */
+    private var running = 0
+
     private fun launchBusy(f: suspend () -> Unit) = viewModelScope.launch {
+        running++
         busy = true
-        try { f() } finally { busy = false }
+        try { f() } finally {
+            running--
+            busy = running > 0
+        }
+    }
+
+    /** The last job of one kind: a later one cancels it, so only the latest ask lands. */
+    private var latest: Job? = null
+
+    private fun launchLatest(f: suspend () -> Unit): Job {
+        latest?.cancel()
+        return launchBusy(f).also { latest = it }
+    }
+
+    /** Whether photo `i` of the open roll is still on the disk. */
+    private fun exists(i: Int): Boolean {
+        val path = folder ?: return false
+        return roll?.photos?.getOrNull(i)?.let { File(path, it).isFile } == true
     }
 
     fun openRoll(path: String) = launchBusy {
@@ -466,7 +506,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable)
         }
         folder = path
-        rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
+        val all = listOf(path) + rolls.filter { it != path }
+        // A roll pushed off the home screen leaves its choices behind with it.
+        all.drop(ROLLS_KEPT).forEach { Prepare.forget(prefs, it) }
+        rolls = all.take(ROLLS_KEPT)
         prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         tiles.clear()
@@ -479,7 +522,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         measured.clear()
         roll = r
         photo = null
-        flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
+        prep = Prepare(prefs, path, viewModelScope, lastStock).apply { open(r, ::exists) }
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         if (ready == null) startPrepare() else open(ready)
@@ -487,39 +530,84 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
-    /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
+    /**
+     * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. It
+     * opens on the record's choices; a record left on the window's step opens that step again over this one.
+     */
     fun startPrepare() = launchBusy {
         framing?.cancel()
-        // A roll prepared before starts again from its own film and stock.
-        roll?.film?.let { film = it }
-        brands = call { it.stocks(film) } ?: listOf()
-        stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
+        latest?.cancel()
+        val r = roll ?: return@launchBusy
+        val path = folder ?: return@launchBusy
+        val p = Prepare(prefs, path, viewModelScope, lastStock)
+        val f = p.film(r)
+        val listed = call { it.stocks(f) } ?: listOf()
+        val default = call { it.defaultStock(f) }
+        brands = listed
+        p.start(r, listed, default, again = photo != null, exists = ::exists)
+        prep = p
+        asked = null
+        flatUnread = false
+        flatSent = false
         step = Step.FILM
+        if (p.resume) toWindow()
     }
 
     /** Back from the window to the film's step, the stock chosen there kept. */
     fun backToFilm() {
         framing?.cancel()
+        prep.backToFilm()
         step = Step.FILM
     }
 
-    /** Back from the film's step: to the photo still open, else home. */
+    /**
+     * Back from the film's step: a roll never prepared goes home, its choices kept; one prepared before returns to its
+     * photo with the choices it came with, the engine's flat-field given back if this visit changed it.
+     */
     fun leaveFilm() {
-        if (photo != null) step = Step.EDITOR else home()
+        latest?.cancel()
+        asked = null
+        if (prep.leave() == Step.HOME) return home()
+        if (flatSent) launchBusy { call { it.setFlat(flat?.toUInt()) } }
+        step = Step.EDITOR
     }
 
-    fun chooseFilm(f: Film) = launchBusy {
-        film = f
-        brands = call { it.stocks(f) } ?: listOf()
-        stock = call { it.defaultStock(f) }
+    /** Another film type, its stocks asked of the engine; a later switch cancels this one. */
+    fun chooseFilm(f: Film) {
+        asked = f
+        launchLatest {
+            val listed = call { it.stocks(f) } ?: listOf()
+            val default = call { it.defaultStock(f) }
+            brands = listed
+            prep.film(f, listed, default)
+            asked = null
+        }
     }
+
+    fun chooseStock(key: String) = prep.stock(key)
+
+    fun chooseFlat(i: Int?) {
+        flatUnread = false
+        prep.flat(i)
+    }
+
+    /** The window laid by the hand, written once it rests. */
+    fun moveWindow(w: Window) = prep.moved(w)
 
     fun toWindow() = launchBusy {
-        call { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
+        // A flat-field the engine refuses keeps the step, said on it, never in a dialog.
+        val read = withContext(work) { runCatching { core().setFlat(flat?.toUInt()) } }.isSuccess
+        flatUnread = !read
+        if (!read) return@launchBusy
+        flatSent = true
+        prep.toWindow()
         shown = firstPhoto()
         step = Step.WINDOW
         loadFrame()
     }
+
+    /** The stock roll `path` waits to be prepared on, as its last visit left it. */
+    fun waitingOn(path: String): String? = Prepare.waitingOn(prefs, path)
 
     fun showFrame(by: Int) {
         val count = roll?.photos?.size ?: return
