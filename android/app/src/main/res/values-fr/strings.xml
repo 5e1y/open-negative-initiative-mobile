@@ -97,6 +97,7 @@
     <string name="lesson_walk_said">Glissez vers le haut ou le bas pour choisir un\u00A0réglage</string>
     <string name="whisper_before">Maintenez la photo pour la comparer sans vos retouches</string>
     <string name="whisper_full">Touchez deux fois pour 100\u202F%</string>
+    <string name="whisper_marks">!\u202F: illisible · ◎\u202F: à mesurer</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Reprendre</string>
     <string name="roll_at">Photo %1$d sur %2$d</string>

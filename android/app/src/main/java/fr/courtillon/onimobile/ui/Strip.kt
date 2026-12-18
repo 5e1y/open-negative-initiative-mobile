@@ -107,6 +107,7 @@ import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.ds.HoldCaption
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.work
+import fr.courtillon.onimobile.roll.Whisper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -338,6 +339,11 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
             }
         }
     }
+    // The first roll that shows a warning names its marks once, as Before is whispered.
+    val warns by remember(roll) {
+        derivedStateOf { m.failed.isNotEmpty() || roll.prepared.indices.any { !roll.prepared[it] && it != m.flat && it != opened } }
+    }
+    LaunchedEffect(warns) { if (warns) m.whisper(Whisper.MARKS) }
     val path = remember { Path() }
     val count = frameCount(roll.photos.size, m.flat)
     val opens = stringResource(R.string.strip_open)
@@ -500,8 +506,8 @@ private fun mark(todo: Boolean, failed: Boolean, written: Boolean, work: Work): 
 }
 
 /**
- * A tile's mark in its top-right corner, inside the gate (direction §4.10): an `ink` disc ringed in ground, its glyph in
- * ground (a dot once retouched, a check once written); a warning only the ground disc with an `ink2` target or '!'.
+ * A tile's mark in its top-right corner, inside the gate (direction §4.10): an `ink` disc in a 1 ground rim, so it holds on
+ * a dark frame and a light one; its glyph in ground: a dot retouched, a check written, a target to measure, '!' unread.
  */
 private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark.NONE) this else drawWithContent {
     drawContent()
@@ -509,20 +515,19 @@ private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark
     val inset = s.markInset.toPx()
     val r = s.markDisc.toPx() / 2
     val c = Offset(size.width - inset - r, inset + r)
-    drawCircle(DS.Colour.ground, r + s.dotRing.toPx(), c)
-    if (!mark.warns) drawCircle(s.markFace, r, c)
+    drawCircle(s.markGlyph, r + s.markRim.toPx(), c)
+    drawCircle(s.markFace, r, c)
     val line = Stroke(s.checkStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     when (mark) {
-        TileMark.EDITED -> drawCircle(DS.Colour.ground, s.dot.toPx() / 2, c)
-        TileMark.EXPORTED -> drawPath(checkIn(c, r), DS.Colour.ground, style = line)
+        TileMark.EDITED -> drawCircle(s.markGlyph, s.dot.toPx() / 2, c)
+        TileMark.EXPORTED -> drawPath(checkIn(c, r), s.markGlyph, style = line)
         TileMark.WARNING -> {
-            // Still to measure: a small target in ink2, quieter than '!'.
-            drawCircle(s.markQuiet, r * s.targetRing, c, style = Stroke(line.width * 0.6f))
-            drawCircle(s.markQuiet, r * s.targetDot, c)
+            drawCircle(s.markGlyph, r * s.targetRing, c, style = Stroke(line.width * 0.6f))
+            drawCircle(s.markGlyph, r * s.targetDot, c)
         }
         else -> {
-            drawLine(s.markQuiet, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
-            drawCircle(s.markQuiet, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
+            drawLine(s.markGlyph, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
+            drawCircle(s.markGlyph, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
         }
     }
 }
@@ -561,14 +566,13 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
                 clip = true
             }
             .drawBehind {
-                // A frame not yet drawn: its outline over a faint film base, as an empty frame on the strip.
+                // A frame not yet drawn: a quiet tone, its lit edge, a small frame mark at its middle.
                 if (develop.value < 1f) {
                     drawRect(s.skeleton)
                     val w = s.skeletonEdgeWidth.toPx()
-                    val e = minOf(size.width, size.height) * s.rebate
-                    drawRect(s.window, Offset(e, e), Size(size.width - 2 * e, size.height - 2 * e))
-                    drawRect(s.skeletonEdge, Offset(e, e), Size(size.width - 2 * e, size.height - 2 * e), style = Stroke(w))
                     drawRect(s.skeletonEdge, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), style = Stroke(w))
+                    val mark = Size(s.skeletonMarkWide.toPx(), s.skeletonMarkWide.toPx() * 2 / 3)
+                    drawRect(s.skeletonMark, Offset((size.width - mark.width) / 2, (size.height - mark.height) / 2), mark, style = Stroke(w))
                 }
             },
         contentAlignment = Alignment.Center,

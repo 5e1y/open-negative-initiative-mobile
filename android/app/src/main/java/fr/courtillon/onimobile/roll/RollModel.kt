@@ -106,10 +106,11 @@ import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_ROLL
 import fr.courtillon.onimobile.roll.Trouble.Kind.OTHER
 import fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY
 
-/** A gesture told once over the photo, each under its own preference: Before by holding it, 100 % by a double tap. */
+/** A gesture told once over the photo, each under its own preference: Before by holding it, 100 % by a double tap; the strip's marks. */
 enum class Whisper(val key: String, val kind: NoticeKind) {
     BEFORE("whisper.before", NoticeKind.WHISPER_BEFORE),
     FULL("whisper.full", NoticeKind.WHISPER_FULL),
+    MARKS("whisper.marks", NoticeKind.WHISPER_MARKS),
 }
 
 /** The screens of the one roll the phone holds, in the order a roll walks them. */

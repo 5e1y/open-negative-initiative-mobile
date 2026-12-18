@@ -961,20 +961,19 @@ object DS {
         const val aspectUnknown = 1.5f
         /** Square-cornered like film frames. */
         val radius = 2.dp
-        /** A tile's mark, 6 inside its top-right corner, clear of the gate: a 14 `ink` disc ringed 1.5 in ground. */
+        /** A tile's mark, 6 inside its top-right corner, clear of the gate: a 14 `ink` disc, its glyph and 1 rim in ground. */
         val markInset = 6.dp
         val markDisc = 14.dp
         val markFace = Colour.ink
-        /** A warning in `ink2` on a ground disc: '!' when unreadable, a small target while still to measure. */
-        val markQuiet = Colour.ink2
+        val markGlyph = Colour.ground
+        val markRim = Stroke.hairline
         val targetRing = 0.45f
         val targetDot = 0.14f
         val dot = 5.dp
-        val dotRing = 1.5.dp
         val check = Space.m
         val checkStroke = Stroke.emphasis
-        /** How far the tiles dissolve into the ground at an end with more to scroll. */
-        val fade = Space.l
+        /** How far the tiles dissolve into the ground at an end with more to scroll: the row's reach, a cut tile all but gone. */
+        val fade = Space.xxl
         /** A release slower than this, a second, is no flick: the nearest frame takes the gate. */
         val flick = 400.dp
         /** How long the roll rests on a frame before it opens. */
@@ -985,12 +984,12 @@ object DS {
         const val developMs = Motion.fadeInMs
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A tile still to draw: a frame on bare film, a dark window inside a film-base rebate, still, never swept (§5.2). */
-        val skeleton = Colour.filmBase
-        val skeletonEdge = Colour.hairline
+        /** A tile still to draw: a quiet `control` frame, a small 3:2 frame mark at its middle in `ink2`, still, never swept. */
+        val skeleton = Colour.control
+        val skeletonEdge = Colour.lit
         val skeletonEdgeWidth = Stroke.hairline
-        const val rebate = 0.14f
-        val window = Colour.ground.copy(alpha = 0.6f)
+        val skeletonMark = Colour.ink2
+        val skeletonMarkWide = Space.m
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
         val pickTile = 104.dp
         val pickHeight = pickTile * 2 / 3
