@@ -14,8 +14,6 @@
 -->
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
-    <string name="before">Avant</string>
-    <string name="fitted">Ajusté</string>
     <string name="flat_note">Une photo de votre source de lumière, sans film. Elle égalise la lumière sur tout le rouleau.</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="access_title">Accès aux photos</string>

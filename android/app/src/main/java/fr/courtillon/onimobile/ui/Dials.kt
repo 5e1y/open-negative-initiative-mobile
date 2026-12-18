@@ -612,9 +612,10 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
 
 /**
  * One finger edits and two frame: a vertical drag walks the carousel, a sideways one turns the dial, a second finger
- * ends the edit and pinches or pans the view through `pinch`, `pinched` once it lifts. Taps are the view's own.
+ * ends the edit and pinches or pans the view through `pinch`, `pinched` once it lifts, at the speed the pan left it,
+ * in pixels a second. Taps are the view's own.
  */
-internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, Offset) -> Unit, pinched: () -> Unit) {
+internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, Offset) -> Unit, pinched: (Offset) -> Unit) {
     awaitEachGesture {
         hand.width = size.width.toFloat()
         hand.density = density
@@ -628,6 +629,9 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
         // The travel when the drag was taken, so the slop is not counted into the walk or the detents.
         var origin = Offset.Zero
         var last = down.uptimeMillis
+        // The pan's own travel, which no finger lifting makes jump as their centroid does, and its speed.
+        var panned = Offset.Zero
+        val framing = VelocityTracker()
         try {
             do {
                 val event = awaitPointerEvent()
@@ -643,6 +647,8 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                     val zoom = event.calculateZoom()
                     val pan = event.calculatePan()
                     if (zoom != 1f || pan != Offset.Zero) pinch(zoom, event.calculateCentroid(), pan)
+                    panned += pan
+                    event.changes.firstOrNull()?.let { framing.addPosition(it.uptimeMillis, panned) }
                     // Taken from the first event, so the photo's long press never fires under two fingers held still.
                     event.changes.forEach { it.consume() }
                     continue
@@ -676,7 +682,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                 0 -> if (stopped) hand.close()
                 1 -> hand.chosen(tracker.calculateVelocity().y)
                 2 -> hand.lift()
-                3 -> pinched()
+                3 -> pinched(framing.calculateVelocity().let { Offset(it.x, it.y) })
             }
             mode = -1
         } finally {
@@ -684,7 +690,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
             when (mode) {
                 0, 1 -> hand.close()
                 2 -> hand.lift()
-                3 -> pinched()
+                3 -> pinched(Offset.Zero)
             }
         }
     }

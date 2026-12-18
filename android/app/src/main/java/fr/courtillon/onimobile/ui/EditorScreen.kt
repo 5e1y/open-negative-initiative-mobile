@@ -68,6 +68,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.input.pointer.pointerInput
@@ -139,9 +143,6 @@ import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
 import kotlin.math.roundToInt
-
-/** How long the zoom's readout stays after the hand's last change. */
-private const val ZOOM_SAID_MS = 1200L
 
 /**
  * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
@@ -228,49 +229,20 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, staged: Staged, 
         staged.rising = inset != covered
     }
     val model by rememberUpdatedState(m)
-    val framing = remember { Framing() }
-    val haptics = LocalHaptics.current
-    val felt = remember(haptics) { ZoomFelt(haptics) }
-    val hands = Modifier.pointerInput(Unit) {
-        hands(hand, { zoom, at, pan ->
-            if (model.pictures) {
-                val was = framing.zoom
-                framing.pinch(zoom, pan)
-                felt.pinched(was.toDouble(), zoom, framing.zoom.toDouble())
-            } else {
-                val was = model.zoom?.scale
-                // The engine's points are the surface's: the stage's own, moved by its corner.
-                val on = at + staged.origin
-                model.gesture(zoom, on.x, on.y, pan.x, pan.y)
-                val now = model.zoom?.scale
-                if (zoom != 1f && was != null && now != null) felt.pinched(was, zoom, now)
-            }
-        }) { if (!model.pictures) model.settle() }
+    val loupe = rememberLoupe(m)
+    // The engine's points are the surface's: the stage's own, moved by its corner; the pictures' box is the stage's.
+    val surfaced = { at: Offset -> if (model.pictures) at else at + staged.origin }
+    val hands = Modifier.pointerInput(loupe) {
+        hands(hand, { zoom, at, pan -> loupe.pinch(zoom, surfaced(at), pan) }) { loupe.release(it) }
     }
     // A clear region over the surface: its place there is the bands the engine is told.
     Box(modifier.onGloballyPositioned { staged.stage(it) }.then(hands), contentAlignment = Alignment.Center) {
-        Viewer(m, framing, staged, inset, close)
-        if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
+        Viewer(m, loupe, staged, inset, close)
+        Tags(m) { if (model.pictures) Offset.Zero else staged.origin }
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
         Readout(hand, m, Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-/**
- * A pinch as the hand feels it: the edge where the engine holds the scale short of what was asked, at either end, and
- * a tick as the scale passes 100 %.
- */
-private class ZoomFelt(private val haptics: Grammar) {
-    private val bound = Bound(haptics)
-    private var limit = 0.0
-
-    fun pinched(was: Double, by: Float, now: Double) {
-        if (by == 1f || now <= 0.0) return
-        if (abs(now - was * by) > now * DS.HapticStyle.held) limit = now
-        if ((was - 1.0) * (now - 1.0) < 0.0) haptics.tick()
-        if (limit > 0.0) bound.at((now / limit).toFloat(), 1f)
     }
 }
 
@@ -337,11 +309,11 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel, framing: Framing, staged: Staged, inset: Float, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, loupe: Loupe, staged: Staged, inset: Float, close: (() -> Unit)?) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
-    if (m.pictures) return Box(above) { Pictures(m, framing, close) }
+    if (m.pictures) return Box(above) { Pictures(m, loupe, close) }
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val waiting = m.waiting
@@ -351,11 +323,11 @@ private fun Viewer(m: RollModel, framing: Framing, staged: Staged, inset: Float,
         Box(
             Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(loupe) {
                     detectTapGestures(
                         onDoubleTap = { at ->
                             // Fitted or at 100 %: either is a detent the view lands in.
-                            model.toggleZoom(at.x + staged.origin.x, at.y + staged.origin.y)
+                            loupe.toggle(at + staged.origin)
                             haptics.tick()
                         },
                         onLongPress = {
@@ -375,7 +347,6 @@ private fun Viewer(m: RollModel, framing: Framing, staged: Staged, inset: Float,
                     )
                 },
         )
-        ZoomReadout(m, Modifier.align(Alignment.TopEnd))
         if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
     }
 }
@@ -441,82 +412,37 @@ private fun turned(wide: Boolean): () -> Float {
     return { if (faced == wide) shown.value else 0f }
 }
 
-/** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
-@Composable
-private fun Badge(text: String, modifier: Modifier = Modifier) {
-    Tag(text, modifier.padding(DS.Space.s))
-}
-
-/** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
-@Composable
-private fun ZoomReadout(m: RollModel, modifier: Modifier) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(m.zoomTold) {
-        if (m.zoomTold == 0) return@LaunchedEffect
-        shown = true
-        delay(ZOOM_SAID_MS)
-        shown = false
-    }
-    val z = m.zoom ?: return
-    AnimatedVisibility(shown, modifier, enter = fadeIn(), exit = fadeOut()) {
-        Badge(if (z.fitted) stringResource(R.string.fitted) else stringResource(R.string.percent, (z.scale * 100).roundToInt()))
-    }
+/** A picture of `w` by `h` whole in `box`, centred: where it stands until the engine tells where the photo lies. */
+private fun wholeIn(box: Size, w: Int, h: Int): Rect {
+    val fit = min(box.width / w, box.height / h)
+    return Rect(Offset((box.width - w * fit) / 2, (box.height - h * fit) / 2), Size(w * fit, h * fit))
 }
 
 /**
- * The pictures' own zoom and pan, when the engine cannot draw on the surface, and the picture as fitted in its box:
- * read when the hand moves, so the pan and a pick follow the picture's shape as it stands now.
+ * The photo as pictures the engine renders, when the surface cannot be drawn on: laid where the engine's view says the
+ * photo lies on this box, so a pinch, a pan and a pick are the surface's own.
  */
-@Stable
-private class Framing {
-    var zoom by mutableFloatStateOf(1f)
-    var pan by mutableStateOf(Offset.Zero)
-    var fitted = Size.Zero
-    var box = Size.Zero
-
-    fun pinch(scale: Float, by: Offset) {
-        zoom = (zoom * scale).coerceIn(1f, 8f)
-        val limitX = max(0f, (fitted.width * zoom - box.width) / 2)
-        val limitY = max(0f, (fitted.height * zoom - box.height) / 2)
-        pan = Offset((pan.x + by.x).coerceIn(-limitX, limitX), (pan.y + by.y).coerceIn(-limitY, limitY))
-    }
-
-    fun reset() {
-        zoom = 1f
-        pan = Offset.Zero
-    }
-}
-
-/** The photo as pictures the engine renders, zoomed and panned by the view, when the surface cannot be drawn on. */
 @Composable
-private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
-    val photo = m.photo?.index
-    LaunchedEffect(photo) { framing.reset() }
+private fun Pictures(m: RollModel, loupe: Loupe, close: (() -> Unit)?) {
     val shown = if (m.comparing) m.before ?: m.picture else m.picture
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val haptics = LocalHaptics.current
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
+    Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { model.stage(it.width, it.height) }, contentAlignment = Alignment.Center) {
         if (shown == null) {
             Progress(null, Modifier.fillMaxWidth(0.4f))
-            return@BoxWithConstraints
-        }
-        val fit = min(bw / shown.width, bh / shown.height)
-        SideEffect {
-            framing.fitted = Size(shown.width * fit, shown.height * fit)
-            framing.box = Size(bw, bh)
+            return@Box
         }
         Image(
             shown,
             null,
             Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(loupe) {
                     detectTapGestures(
-                        onDoubleTap = {
-                            if (framing.zoom != 1f) haptics.tick()
-                            framing.reset()
+                        onDoubleTap = { at ->
+                            loupe.toggle(at)
+                            haptics.tick()
                         },
                         onLongPress = {
                             if (!model.picking) {
@@ -530,25 +456,20 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
                         },
                         onTap = { at ->
                             val sheet = closing
-                            if (sheet != null) sheet()
-                            else if (model.picking) {
-                                val (box, fitted) = framing.box to framing.fitted
-                                val cx = (at.x - box.width / 2 - framing.pan.x) / framing.zoom + box.width / 2
-                                val cy = (at.y - box.height / 2 - framing.pan.y) / framing.zoom + box.height / 2
-                                val fx = (cx - (box.width - fitted.width) / 2) / fitted.width
-                                val fy = (cy - (box.height - fitted.height) / 2) / fitted.height
-                                if (fx in 0f..1f && fy in 0f..1f) model.pickAt(fx.toDouble(), fy.toDouble())
-                            }
+                            if (sheet != null) sheet() else model.tapped(at.x, at.y)
                         },
                     )
                 }
                 .graphicsLayer {
-                    scaleX = framing.zoom
-                    scaleY = framing.zoom
-                    translationX = framing.pan.x
-                    translationY = framing.pan.y
+                    // Stretched over the box, the picture is brought to the photo's rect; whole in the box until one is told.
+                    val at = model.displayed?.photo?.rect() ?: wholeIn(size, shown.width, shown.height)
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = at.width / size.width
+                    scaleY = at.height / size.height
+                    translationX = at.left
+                    translationY = at.top
                 },
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.FillBounds,
         )
         if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     }
