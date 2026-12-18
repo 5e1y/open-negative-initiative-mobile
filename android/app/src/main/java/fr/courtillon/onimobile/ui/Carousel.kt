@@ -1,6 +1,14 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -223,6 +232,9 @@ internal fun Carousel(
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
+    val gatePath = remember { Path() }
+    // Locked while the row rests, loose while it moves, as the strip's gate.
+    val lock = fade(!list.isScrollInProgress)
     EdgeFelt(list)
     BoxWithConstraints(modifier.fillMaxWidth().height(size.carousel)) {
         // Half the row less half its own item at each end: the first effect and the last reach the ring too.
@@ -241,11 +253,11 @@ internal fun Carousel(
                         CustomAccessibilityAction(previous) { stepped(-1); true },
                     )
                 }
+                .retargets(list, vertical = false) { effects.getOrNull(it)?.let(tapped) }
                 .drawWithContent {
-                    // The ring, fixed at the middle under the items.
-                    val stroke = ToolsStyle.ringStroke.toPx()
+                    // The strip's gate, fixed at the middle round the open item's glyph box.
                     val r = ringSide.toPx() / 2
-                    drawCircle(DS.Colour.ink, r - stroke / 2, Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r), style = Stroke(stroke))
+                    gate(Rect(Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r), r), lock.value, gatePath)
                     // No effects yet (a restored roll): quiet glyph and label blanks at the items' places, as the zone's.
                     if (effects.isEmpty()) blanks(ringSide, size.compact)
                     drawContent()
@@ -261,9 +273,7 @@ internal fun Carousel(
                     e.category == section -> Lit.SECTION
                     else -> Lit.DIM
                 }
-                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, shown = { list.shownAt(i, gaps) }) {
-                    if (i != centred) tapped(e)
-                }
+                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, shown = { list.shownAt(i, gaps) }) { tapped(e) }
             }
         }
     }
@@ -281,6 +291,34 @@ internal fun LazyListState.shownAt(i: Int, gaps: List<Int>, head: Float = 0f): F
     val item = info.visibleItemsInfo.firstOrNull { it.index == i } ?: return 1f
     val start = (item.offset - info.viewportStartOffset + gaps.getOrElse(i) { 0 }).toFloat()
     return shownIn(start, (item.offset - info.viewportStartOffset + item.size).toFloat(), head, info.along().toFloat())
+}
+
+/** The item laid across `at` px along the list's axis (from its viewport's start), its gap's air included. */
+internal fun LazyListLayoutInfo.indexAt(at: Float): Int? =
+    visibleItemsInfo.firstOrNull { at >= it.offset - viewportStartOffset && at < it.offset - viewportStartOffset + it.size }?.index
+
+/**
+ * A tap on the list while it moves (a glide, a fling) goes to the item under it at once: the list's own scrolling would
+ * take that touch to stop itself and the item's click would never come.
+ */
+internal fun Modifier.retargets(list: LazyListState, vertical: Boolean, tapped: (Int) -> Unit): Modifier = composed {
+    val tap by rememberUpdatedState(tapped)
+    pointerInput(list, vertical) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!list.isScrollInProgress) return@awaitEachGesture
+            val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                    if (!change.pressed) return@withTimeoutOrNull change
+                }
+                null
+            } ?: return@awaitEachGesture
+            up.consume()
+            list.layoutInfo.indexAt(if (vertical) up.position.y else up.position.x)?.let(tap)
+        }
+    }
 }
 
 /**
@@ -312,6 +350,9 @@ private fun StandingCarousel(
     val headSolidPx = with(density) { ToolsStyle.headSolid.toPx() }
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.CAPTION, emphasis = true)
+    val gatePath = remember { Path() }
+    // Locked while the row rests, loose while it moves, as the strip's gate.
+    val lock = fade(!list.isScrollInProgress)
     EdgeFelt(list)
     // The head's laid height: its ground stays solid under every line it takes (two at most).
     var headTall by remember { mutableIntStateOf(0) }
@@ -346,12 +387,12 @@ private fun StandingCarousel(
                         CustomAccessibilityAction(previous) { stepped(-1); true },
                     )
                 }
+                .retargets(list, vertical = true) { effects.getOrNull(it)?.let(tapped) }
                 .drawWithContent {
-                    // The ring, fixed at the column's middle under the items.
-                    val stroke = ToolsStyle.ringStroke.toPx()
+                    // The strip's gate, fixed at the column's middle round the open item's glyph box.
                     val r = ringSide.toPx() / 2
                     val middle = Offset(this.size.width / 2, (this.size.height.toInt() / 2).toFloat())
-                    drawCircle(DS.Colour.ink, r - stroke / 2, middle, style = Stroke(stroke))
+                    gate(Rect(middle, r), lock.value, gatePath)
                     if (effects.isEmpty()) standingBlanks(ringSide, size.compact, middle.y)
                     drawContent()
                     // The head's ground over the items, solid: an item passing under fades whole before it reaches it.
@@ -370,7 +411,7 @@ private fun StandingCarousel(
                 }
                 EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines, shown = {
                     list.shownAt(i, gaps, if (head != null) headAt + maxOf(headSolidPx, headTall.toFloat()) else 0f)
-                }) { if (i != centred) tapped(e) }
+                }) { tapped(e) }
             }
         }
         if (head != null) Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxWidth().offset { IntOffset(0, headAt) }.onSizeChanged { headTall = it.height }) { head() } }
@@ -510,7 +551,10 @@ private fun EffectItem(
                 .drawWithContent {
                     val r = ringSide.toPx() / 2
                     val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
-                    if (press.veil > 0f) drawCircle(BarKeyStyle.pressVeil.copy(alpha = BarKeyStyle.pressVeil.alpha * press.veil), r * press.grown, c)
+                    if (press.veil > 0f) {
+                        val v = r * press.grown
+                        drawRoundRect(BarKeyStyle.pressVeil.copy(alpha = BarKeyStyle.pressVeil.alpha * press.veil), Offset(c.x - v, c.y - v), Size(2 * v, 2 * v), CornerRadius(DS.StripStyle.radius.toPx()))
+                    }
                     // The lock on the ring's circle, up and right, on a ground disc; the dot at the glyph box's top-end corner.
                     val a = Math.toRadians(ToolsStyle.markAngle.toDouble())
                     val at = Offset(c.x + r * cos(a).toFloat(), c.y - r * sin(a).toFloat())
