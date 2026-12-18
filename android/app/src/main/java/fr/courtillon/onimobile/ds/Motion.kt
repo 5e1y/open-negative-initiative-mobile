@@ -491,7 +491,7 @@ private fun <T> Exchange(
                         if (slide != null && !reduced) {
                             h.reach = newest.reach
                             launch { h.shift.animateTo(-1f, travel.spec(FLOAT)) }
-                        } else launch { h.shift.snapTo(0f) }
+                        } else launch { h.shift.animateTo(0f, travel.spec(FLOAT)) }
                     }
                 }
                 if (leaving) held.remove(h)

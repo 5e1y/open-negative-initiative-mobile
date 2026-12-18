@@ -84,7 +84,7 @@ object Exports {
 
     private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     /** The export's own engine thread, which the copies made for a share also take, off the editor's. */
-    internal val thread by lazy { engineThread("oni-export") }
+    internal val thread by lazy { engineThread("oni-export", batch = true) }
     private var exporter: Exporter? = null
     /** A stop asked, and whether the engine has begun the export, which alone then hears it. */
     @Volatile private var stopAsked = false

@@ -122,7 +122,8 @@ fun ChoiceRow(
                 .fillMaxSize()
                 .then(if (runs) Modifier.clip(CircleShape).fadingEdges(scroll).horizontalScroll(scroll, enabled = enabled) else Modifier)
                 .drawBehind {
-                    if (chosen in cells.indices) cap(DS.TabsStyle.pill, Offset(at.value, 0f), Size(wide.value, size.height), size.height / 2)
+                    // Its width changes every frame of the slide: one cap made, its middle stretched.
+                    if (chosen in cells.indices) capSpan(DS.TabsStyle.pill, Offset(at.value, 0f), Size(wide.value, size.height), size.height / 2, vertical = false)
                 },
         ) {
             cells.forEachIndexed { i, cell ->

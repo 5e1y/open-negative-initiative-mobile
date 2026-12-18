@@ -75,4 +75,19 @@ class KeepDebounceTest {
         settle(m.keepSoon())
         assertEquals(null, m.trouble)
     }
+
+    @Test
+    fun theWriteNeverRunsOnTheScreensThread() = alone {
+        val m = model(paparazzi.context)
+        Dispatchers.setMain(main)
+        val on = java.util.concurrent.atomic.AtomicReference<Thread>()
+        m.flusher = {
+            on.set(Thread.currentThread())
+            null
+        }
+        val screen = Thread.currentThread()
+        settle(m.keepSoon())
+        assertEquals("oni-work", on.get().name)
+        assertFalse(on.get() === screen)
+    }
 }

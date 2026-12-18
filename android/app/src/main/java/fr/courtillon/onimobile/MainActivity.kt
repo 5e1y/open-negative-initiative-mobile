@@ -6,8 +6,10 @@ import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
+import android.os.StrictMode
 import android.os.Environment
 import android.os.SystemClock
 import android.view.View
@@ -231,6 +233,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) watchMainThread()
         super.onCreate(savedInstanceState)
         // The notification reads the run the screen reads, so the two never disagree.
         WorkingService.source = WorkingService.Source(roll.run, roll.readyBy) { roll.roll?.name.orEmpty() }
@@ -438,4 +441,10 @@ class MainActivity : ComponentActivity() {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+}
+
+/** A debug build says in Logcat each disk access and slow call the main thread makes, and each closable left open. */
+private fun watchMainThread() {
+    StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectCustomSlowCalls().detectNetwork().penaltyLog().build())
+    StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectActivityLeaks().penaltyLog().build())
 }
