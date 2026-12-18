@@ -1,8 +1,6 @@
 package fr.courtillon.onimobile.ui
 
 import android.graphics.Rect as AndroidRect
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +28,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.catchOn
+import fr.courtillon.onimobile.ds.letGo
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.ds.unless
@@ -122,7 +122,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         moving = sc.launch {
             val gap = room + gapPx
             val end = if (!goes) 0f else if (raw < 0f) -gap else gap
-            animate(shift, end, speed, Motion.settle<Float>().unless(reduced)) { v, _ -> shift = v }
+            if (reduced) shift = end else catchOn(shift, end, speed) { shift = it }
             if (!goes || next == null) return@launch reset()
             m.scrub(null)
             m.open(next)
@@ -130,7 +130,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
             withTimeoutOrNull(DS.EditorStyle.pageHandMs) {
                 snapshotFlow { (m.develop.photo == next && m.develop.phase.covers) || (m.photo?.index?.toInt() == next && m.pictured()) }.first { it }
             }
-            animate(1f, 0f, animationSpec = if (reduced) snap() else Motion.fadeOut()) { v, _ -> alpha = v }
+            if (reduced) alpha = 0f else letGo(DS.Motion.fadeOutMs) { alpha = it }
             if (from == at) reset()
         }
     }

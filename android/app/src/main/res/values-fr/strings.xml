@@ -504,8 +504,6 @@
 
     <!-- The editor's tools: the open effect, its tiles and its categories. -->
     <string name="effect_reset">Revenir à la valeur préparée</string>
-    <string name="effect_at_rest">Déjà à la valeur préparée</string>
-    <string name="effect_reset_said">Valeur préparée\u202F: %1$s %2$s</string>
     <string name="effect_modified">réglage modifié</string>
     <string name="effect_idle">indisponible</string>
     <string name="effect_position">%1$d sur %2$d</string>

@@ -75,6 +75,8 @@ object Arranged {
     val count = Arrangement.spacedBy(DS.HomeStyle.countGap)
     /** A title to what it names, one under the other. */
     val titled = Arrangement.spacedBy(DS.Rhythm.sectionBelow)
+    /** A roll's grid of photos, its tiles a hair apart. */
+    val grid = Arrangement.spacedBy(DS.GridStyle.gap)
     /** The thin seams between a contact print's tiles. */
     val seams = Arrangement.spacedBy(DS.Stroke.emphasis)
     /** The menu's two half keys side by side. */

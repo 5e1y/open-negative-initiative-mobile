@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.BackKey
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.TextRole
@@ -86,8 +87,8 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
                 Modifier.fillMaxSize(),
                 state = state,
                 contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-                horizontalArrangement = Arrangement.spacedBy(s.gap),
-                verticalArrangement = Arrangement.spacedBy(s.gap),
+                horizontalArrangement = Arranged.grid,
+                verticalArrangement = Arranged.grid,
             ) {
                 items(frames, key = { it }) { i -> GridTile(m, i, open) }
             }
