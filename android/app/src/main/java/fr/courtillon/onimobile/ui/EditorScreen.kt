@@ -122,6 +122,8 @@ import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Slider
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.ds.WorkEdge
+import fr.courtillon.onimobile.ds.workEdge
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
@@ -250,7 +252,8 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.lift)) {
+    // The work signal runs along the bar's foot, never over the photo.
+    BoxWithConstraints(Modifier.fillMaxWidth().workEdge(m.signalling, WorkEdge.BOTTOM).padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.lift)) {
         val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
         val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.ButtonStyle.iconGap + legend
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
@@ -278,7 +281,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
     Column(
-        Modifier.fillMaxHeight().padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.ends),
+        Modifier.fillMaxHeight().workEdge(m.signalling, WorkEdge.END).padding(horizontal = DS.BarStyle.inset, vertical = DS.BarStyle.ends),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
@@ -336,8 +339,8 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
         )
         val waiting = m.waiting
         val standIn = waiting?.let { m.tiles[it] }
+        // With no tile to stand in, the canvas alone waits: the work is said on the chrome's edge.
         if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
-        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
         Box(
             Modifier
                 .fillMaxSize()
@@ -366,7 +369,6 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                 },
         )
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.TagStyle.margin))
     }
 }
 
@@ -427,10 +429,7 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
     val haptics = LocalHaptics.current
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
-        if (shown == null) {
-            Progress(null, Modifier.fillMaxWidth(0.4f))
-            return@BoxWithConstraints
-        }
+        if (shown == null) return@BoxWithConstraints
         val fit = min(bw / shown.width, bh / shown.height)
         SideEffect {
             framing.fitted = Size(shown.width * fit, shown.height * fit)
@@ -479,7 +478,6 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
                 },
             contentScale = ContentScale.Fit,
         )
-        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     }
 }
 

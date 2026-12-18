@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
@@ -120,4 +121,22 @@ fun Colours() {
             keys()
         }
     }
+}
+
+/** Whether `argb`, a pixel of a shot, is the ground's grey. */
+fun isGround(argb: Int) = argb and 0xFFFFFF == DS.Colour.ground.toArgb() and 0xFFFFFF
+
+/** The longest run of rows off the ground down column `x` of `image`: a picture laid on the stage. */
+fun pictureRows(image: java.awt.image.BufferedImage, x: Int): IntRange {
+    var best = IntRange.EMPTY
+    var start = -1
+    for (y in 0..image.height) {
+        val off = y < image.height && !isGround(image.getRGB(x, y))
+        if (off && start < 0) start = y
+        if (!off && start >= 0) {
+            if (y - start > best.count()) best = start until y
+            start = -1
+        }
+    }
+    return best
 }

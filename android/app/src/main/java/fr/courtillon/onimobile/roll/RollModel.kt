@@ -162,6 +162,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     var comparing by mutableStateOf(false)
+    /** The work signal on the chrome's edge: real work held past a grace, hidden while Before is held. */
+    var signalling by mutableStateOf(false)
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     var zoomTold by mutableStateOf(0)
@@ -188,6 +190,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     init {
         lastEnded(app)?.let { said = it }
         Engines.core?.let { listen(it) }
+        viewModelScope.launch {
+            val asked = snapshotFlow {
+                when {
+                    comparing -> Work.HIDDEN
+                    waiting != null || busy -> Work.UNDER_WAY
+                    else -> Work.NONE
+                }
+            }
+            signal(asked, SystemClock::uptimeMillis) { signalling = it }
+        }
         viewModelScope.launch {
             for (id in aims) {
                 call { it.press(id) }

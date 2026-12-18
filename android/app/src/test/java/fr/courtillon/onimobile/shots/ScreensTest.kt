@@ -14,6 +14,9 @@ import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
@@ -179,12 +182,19 @@ class ScreensTest {
         paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m, sheet = true) } }
     }
 
-    /** The photo on the engine's surface, its tile standing in: the Before badge and the zoom readout over it. */
+    /** Work under way: the photo left clean, the work signal along the bar's foot. */
+    @Test
+    fun editorBusy() {
+        m.busy = true
+        m.signalling = true
+        paparazzi.snapshot("editor_busy") { Screen { EditorScreen(m) } }
+    }
+
+    /** The photo on the engine's surface, its first frame landed: the Before badge and the zoom readout over it. */
     @Test
     fun editorBefore() {
         m.pictures = false
-        m.waiting = 3
-        m.tiles[3] = placeholder(900, 600)
+        m.waiting = null
         m.comparing = true
         m.zoom = Zoom(fitted = false, scale = 0.5)
         m.zoomTold = 1
@@ -286,6 +296,46 @@ internal class Capture : SnapshotHandler {
     override fun close() {}
 }
 
+/** The pictures' stage keeps the canvas round a picture narrower than it, After and Before alike. */
+class StageGroundTest {
+    private val capture = Capture()
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = phone("fr"),
+        theme = "android:Theme.Material.NoActionBar",
+        snapshotHandler = capture,
+        useDeviceResolution = true,
+    )
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun theGroundRoundThePictureIsTheCanvasInAfterAndBefore() {
+        val m = model(paparazzi.context)
+        m.before = placeholder(900, 600, grey = 0x50)
+        val centres = mutableListOf<Int>()
+        for (comparing in listOf(false, true)) {
+            m.comparing = comparing
+            paparazzi.snapshot(if (comparing) "stage_before" else "stage_after") { Screen { EditorScreen(m) } }
+            val image = capture.image!!
+            val rows = pictureRows(image, image.width / 4)
+            // The run found is the picture, not a key or a tile, letterboxed with the stage's ground round it.
+            assertTrue(rows.count() > image.height / 5 && rows.first > image.height / 10)
+            val (left, right) = 2 to image.width - 3
+            val reach = image.height / 40
+            for ((x, y) in listOf(left to rows.first - reach, right to rows.first - reach, left to rows.last + reach, right to rows.last + reach)) {
+                assertTrue("${if (comparing) "Before" else "After"} at $x,$y: #%06x".format(image.getRGB(x, y) and 0xFFFFFF), isGround(image.getRGB(x, y)))
+            }
+            centres += image.getRGB(image.width / 2, (rows.first + rows.last) / 2)
+        }
+        // Twin: Before is a picture of its own, so the corners held while it was shown.
+        assertNotEquals(centres[0], centres[1])
+        assertFalse(isGround(centres[0]))
+    }
+}
+
 /** The screens whose words carry the most, in English, to judge its sentence case and its figures. */
 class ScreensEnglishTest {
     @get:Rule
@@ -382,6 +432,15 @@ class ScreensLandscapeTest {
                 AccessDialog({}) {}
             }
         }
+    }
+
+    /** Work under way on its side: the work signal down the rail's right edge. */
+    @Test
+    fun editorBusy() {
+        val m = model(paparazzi.context)
+        m.busy = true
+        m.signalling = true
+        paparazzi.snapshot("editor_busy_landscape") { Screen { EditorScreen(m) } }
     }
 
     @Test

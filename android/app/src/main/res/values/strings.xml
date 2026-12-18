@@ -18,6 +18,7 @@
     <string name="before">Before</string>
     <string name="fitted">Fit</string>
     <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
+    <string name="work_signal">Working</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="access_title">Access to the photos</string>
     <string name="access_note">ONI reads the roll’s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>

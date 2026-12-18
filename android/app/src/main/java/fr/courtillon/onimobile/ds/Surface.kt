@@ -1,6 +1,18 @@
 package fr.courtillon.onimobile.ds
 
 import android.graphics.BlurMaskFilter
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.composed
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import fr.courtillon.onimobile.R
 import android.graphics.Paint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -278,6 +290,99 @@ fun Modifier.hollow(
         } else {
             well.over(this)
             drawContent()
+        }
+    }
+}
+
+/** Which edge of its container the work signal runs along: a bar's foot, left to right, or a rail's right, downwards. */
+enum class WorkEdge { BOTTOM, END }
+
+/**
+ * The work signal along the container's `edge` while `shown`, drawn in its bounds (nothing laid, its sweep read at draw
+ * alone), and said to accessibility as an indeterminate progress in a polite live region.
+ */
+fun Modifier.workEdge(shown: Boolean, edge: WorkEdge): Modifier = composed {
+    val alpha = fade(shown)
+    // The sweep runs only while the line can be seen, its fade read here as a yes or no alone.
+    val seen by remember { derivedStateOf { alpha.value > 0f } }
+    val phase = if (shown || seen) sweep() else null
+    val said = stringResource(R.string.work_signal)
+    val told = if (shown) Modifier.semantics {
+        progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+        contentDescription = said
+        liveRegion = LiveRegionMode.Polite
+    } else Modifier
+    told.drawWithCache {
+        val line = WorkLine(this, size, edge)
+        onDrawWithContent {
+            drawContent()
+            val shade = alpha.value
+            if (shade > 0f && phase != null) line.draw(this, phase.value, shade)
+        }
+    }
+}
+
+/**
+ * The work signal's line along `edge` of `box`, made once a size: the segment's gradient slid with the canvas, the
+ * span's ends faded by a mask over it, so a frame draws without allocating.
+ */
+private class WorkLine(density: Density, box: Size, private val edge: WorkEdge) {
+    private val along = if (edge == WorkEdge.BOTTOM) box.width else box.height
+    private val inset = with(density) { DS.WorkEdge.inset.toPx() }
+    private val span = along - 2 * inset
+    private val length = DS.WorkEdge.segment * span
+    private val bounds: android.graphics.RectF
+    /** The line's bounds in the segment's own coordinates, moved each frame. */
+    private val local = android.graphics.RectF()
+    private val segment: android.graphics.LinearGradient?
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val mask = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    init {
+        val thick = with(density) { DS.WorkEdge.thickness.toPx() }
+        val fade = with(density) { DS.WorkEdge.fade.toPx() }
+        bounds = if (edge == WorkEdge.BOTTOM) android.graphics.RectF(inset, box.height - thick, box.width - inset, box.height)
+        else android.graphics.RectF(box.width - thick, inset, box.width, box.height - inset)
+        val clear = DS.WorkEdge.ink.copy(alpha = 0f).toArgb()
+        val full = DS.WorkEdge.ink.toArgb()
+        val opaque = android.graphics.Color.BLACK
+        val gone = android.graphics.Color.TRANSPARENT
+        fun gradient(to: Float, colours: IntArray, stops: FloatArray) = if (edge == WorkEdge.BOTTOM) {
+            android.graphics.LinearGradient(0f, 0f, to, 0f, colours, stops, android.graphics.Shader.TileMode.CLAMP)
+        } else android.graphics.LinearGradient(0f, 0f, 0f, to, colours, stops, android.graphics.Shader.TileMode.CLAMP)
+        segment = if (span > 0f && length > 0f) {
+            val f = (fade / length).coerceAtMost(0.5f)
+            gradient(length, intArrayOf(clear, full, full, clear), floatArrayOf(0f, f, 1f - f, 1f))
+        } else null
+        ink.shader = segment
+        if (span > 0f) {
+            val f = (fade / span).coerceAtMost(0.5f)
+            mask.shader = gradient(span, intArrayOf(gone, opaque, opaque, gone), floatArrayOf(0f, f, 1f - f, 1f)).apply {
+                setLocalMatrix(android.graphics.Matrix().apply { if (edge == WorkEdge.BOTTOM) setTranslate(inset, 0f) else setTranslate(0f, inset) })
+            }
+            mask.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+        }
+    }
+
+    /** The segment at `phase` of its sweep, at `shade` of its ink: wholly before the span at 0, wholly past it at 1. */
+    fun draw(scope: DrawScope, phase: Float, shade: Float) {
+        if (segment == null) return
+        val at = inset - length + phase * (span + length)
+        val dx = if (edge == WorkEdge.BOTTOM) at else 0f
+        val dy = if (edge == WorkEdge.BOTTOM) 0f else at
+        local.set(bounds)
+        local.offset(-dx, -dy)
+        ink.alpha = (shade * 255).roundToInt().coerceIn(0, 255)
+        scope.drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            native.saveLayer(bounds, null)
+            // The gradient lies from the canvas's origin: moving the canvas slides it, its shader left untouched.
+            native.save()
+            native.translate(dx, dy)
+            native.drawRect(local, ink)
+            native.restore()
+            native.drawRect(bounds, mask)
+            native.restore()
         }
     }
 }

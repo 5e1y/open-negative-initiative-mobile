@@ -220,6 +220,21 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
+        const val waitMs = 300L
+        const val waitHeldMs = 400L
+    }
+
+    /**
+     * The work signal on the chrome's edge, never on the photo: a segment, a quarter of the edge within its insets,
+     * white at 40 %, fading over `fade` at its ends.
+     */
+    object WorkEdge {
+        val thickness = Stroke.emphasis
+        val inset = Space.m
+        val fade = Space.l
+        const val segment = 0.25f
+        val ink = Colour.white.copy(alpha = 0.40f)
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
