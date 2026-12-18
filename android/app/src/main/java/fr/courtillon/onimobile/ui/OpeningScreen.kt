@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import fr.courtillon.onimobile.R
@@ -56,10 +55,7 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
             Spacer(Modifier.height(s.stillGap))
             Column(Modifier.widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arranged.lines) {
                 Label(name, role = TextRole.TITLE, centred = true, wrap = true)
-                Label(
-                    if (count > 0) pluralStringResource(R.plurals.opening_scans, count, count) else stringResource(R.string.prep_reading),
-                    role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true,
-                )
+                Label(stringResource(R.string.prep_reading), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
             }
             Spacer(Modifier.height(s.stillGap))
             Progress(null, Modifier.width(side))

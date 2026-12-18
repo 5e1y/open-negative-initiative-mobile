@@ -127,8 +127,10 @@ private fun exportParts(m: RollModel, side: Boolean): ExportParts {
     // An end is told by its ending, the model's once read, else the session's; a lone photo's by a notice alone.
     val told = m.ending?.takeIf { shown.ended || (shown is ExportPhase.Idle && !session.again) }
     val ending = (told ?: shown.ending(session))?.takeIf { !it.lone }
+    // One title in every phase: the sheet is the export, whatever it says under it.
+    val title = stringResource(R.string.export_title)
     if (ending != null) return ExportParts(
-        m.roll?.name.orEmpty(),
+        title,
         body = { EndingBlock(m, ending, side) },
         foot = { EndingKeys(m, ending) { session.reconsider() } },
     )
@@ -136,7 +138,7 @@ private fun exportParts(m: RollModel, side: Boolean): ExportParts {
     val phase = if (shown.ended) ExportPhase.Idle else shown
     val running = phase as? ExportPhase.Running
     return ExportParts(
-        stringResource(if (running != null) R.string.export_running_title else R.string.export_title),
+        title,
         body = { if (running != null) Running(session, running) else Choices(m, session) },
         foot = { if (running != null) StopKey(session) else Foot(m, session) },
     )
@@ -185,13 +187,15 @@ private fun Choices(m: RollModel, session: ExportSession) {
     val waiting = session.awaiting.filter { it in asked }
     val haptics = LocalHaptics.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Rhythm.keys)) {
-        if (exportable.size > 1) {
+        if (exportable.size > 1) Labelled(stringResource(R.string.export_which)) {
             Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (session.roll) 1 else 0) {
                 session.roll = it == 1
             }
         }
-        Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (session.jpeg) 0 else 1) {
-            session.jpeg = it == 0
+        Labelled(stringResource(R.string.format)) {
+            Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (session.jpeg) 0 else 1) {
+                session.jpeg = it == 0
+            }
         }
         WhatLine(m, session, asked.size)
         // Only the photos changed are offered once the roll holds its files: the whole roll again is the quiet choice.
@@ -216,6 +220,15 @@ private fun Choices(m: RollModel, session: ExportSession) {
                 }
             }
         }
+    }
+}
+
+/** A choice under its short name, as the panel lays one: the name in `ink2`, the control 8 dp under it. */
+@Composable
+private fun Labelled(name: String, control: @Composable () -> Unit) {
+    Column(verticalArrangement = Arranged.lines) {
+        Label(name, tone = Tone.INK2)
+        control()
     }
 }
 

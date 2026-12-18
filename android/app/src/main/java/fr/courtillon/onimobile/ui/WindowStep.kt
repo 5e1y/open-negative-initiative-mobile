@@ -191,7 +191,7 @@ fun WindowStep(m: RollModel, look: WindowLook? = null, detailed: Boolean = false
 @Composable
 internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolean = false) {
     val hand = rememberWindowHand(m)
-    remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.OTHER, m.prepWhy, fault = true), again = true) }
+    remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.MEASURE, m.prepWhy, fault = true), again = true) }
     Column(Modifier.fillMaxSize().safeVertical()) {
         WindowHead(hand, wide = false)
         WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())

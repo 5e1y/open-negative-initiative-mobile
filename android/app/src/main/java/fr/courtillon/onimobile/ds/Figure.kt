@@ -1,8 +1,6 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -35,8 +33,9 @@ fun figureStyle(role: FigureRole): TextStyle = when (role) {
 const val UNIT_SPACE = "\u202F"
 
 /**
- * The engine's readout: its lean in secondary ink, then its value, tertiary at rest and primary off it, and its unit in
- * secondary. Value and unit sit right in a box as wide as `widest` reads, so neither edge moves as it turns.
+ * The engine's readout as its signed figure and unit, never its lean: the track's ramp says the direction, and a
+ * lean word would repeat a preset's name. The value is `ink2` at rest, `ink` off it; it sits right in a box as wide
+ * as `widest` reads, so neither edge moves as it turns.
  */
 @Composable
 fun Figure(readout: Readout, modifier: Modifier = Modifier, role: FigureRole = FigureRole.BODY) {
@@ -45,19 +44,16 @@ fun Figure(readout: Readout, modifier: Modifier = Modifier, role: FigureRole = F
     val style = figureStyle(role)
     val joiner = if (readout.spaced) UNIT_SPACE else ""
     val unit = ink(Tone.INK2)
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(DS.FigureStyle.lean), verticalAlignment = Alignment.CenterVertically) {
-        readout.lean?.let { BasicText(it, style = style.copy(color = unit), maxLines = 1, softWrap = false) }
-        Boxed(readout.widest + joiner + readout.unit, style) {
-            BasicText(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(color = number)) { append(readout.value) }
-                    withStyle(SpanStyle(color = unit)) { append(joiner + readout.unit) }
-                },
-                style = style.copy(textAlign = TextAlign.End),
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
+    Boxed(readout.widest + joiner + readout.unit, style, modifier) {
+        BasicText(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = number)) { append(readout.value) }
+                withStyle(SpanStyle(color = unit)) { append(joiner + readout.unit) }
+            },
+            style = style.copy(textAlign = TextAlign.End),
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

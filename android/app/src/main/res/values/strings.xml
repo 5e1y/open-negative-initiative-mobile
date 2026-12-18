@@ -5,7 +5,7 @@
      keys that name the action. A fault says what failed, what is kept and what to do.
   2. Vous in French, present tense, never blame the person, at most 2 sentences, never "Erreur" as a title.
   3. "photo" for any frame the person sees, never image or vue; "rouleau" the roll; "pellicule" the stock;
-     flat-field is the one trade word. No other English word in French.
+     the flat-field is "Light source photo". No English word in French.
   4. Sentence case on every key and title, no title case in English, no caps transform in Kotlin.
   5. Typography: ’ only, never a straight quote; U+202F before : ; ? ! and % in French, and between a figure and
      its unit in both (the direction's Figures outrank R11's U+00A0); figures through ui/Voice.kt, in the locale.
@@ -56,12 +56,12 @@
         <item quantity="other">Ready · %1$d of %2$d photos measured</item>
     </plurals>
     <plurals name="prep_took_minutes">
-        <item quantity="one">%1$d photo in %2$d\u202Fmin</item>
-        <item quantity="other">%1$d photos in %2$d\u202Fmin</item>
+        <item quantity="one">%1$d photo prepared in %2$d\u202Fmin</item>
+        <item quantity="other">%1$d photos prepared in %2$d\u202Fmin</item>
     </plurals>
     <plurals name="prep_took_seconds">
-        <item quantity="one">%1$d photo in %2$d\u202Fs</item>
-        <item quantity="other">%1$d photos in %2$d\u202Fs</item>
+        <item quantity="one">%1$d photo prepared in %2$d\u202Fs</item>
+        <item quantity="other">%1$d photos prepared in %2$d\u202Fs</item>
     </plurals>
     <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
@@ -77,6 +77,7 @@
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
     <string name="format">Format</string>
+    <string name="export_which">Photos</string>
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
     <string name="close">Close</string>
@@ -102,19 +103,9 @@
     <string name="roll_open">Continue</string>
     <string name="roll_prepare">To prepare</string>
     <string name="roll_at">Photo %1$d of %2$d</string>
-    <string name="roll_at_short">Photo %1$d/%2$d</string>
     <string name="roll_ready">%1$d of %2$d ready</string>
-    <string name="roll_ready_short">%1$d/%2$d ready</string>
-    <plurals name="roll_scans">
-        <item quantity="one">%d scan</item>
-        <item quantity="other">%d scans</item>
-    </plurals>
     <string name="roll_said">%1$s · %2$s</string>
     <string name="roll_twin">in %1$s</string>
-    <plurals name="opening_scans">
-        <item quantity="one">Reading %1$d scan…</item>
-        <item quantity="other">Reading %1$d scans…</item>
-    </plurals>
     <string name="opening_named">Opening %1$s</string>
     <string name="home_empty_title">Open a roll</string>
     <string name="home_empty_line">Choose the folder of a roll’s scans. ONI reads them where they are.</string>
@@ -139,7 +130,7 @@
     <string name="told_details">Details</string>
     <string name="told_resume">Resume</string>
     <string name="stop_title">Stop preparing?</string>
-    <string name="keep_going">Keep preparing</string>
+    <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
     <plurals name="export_changed">
         <item quantity="one">Export the changed photo</item>
@@ -170,14 +161,15 @@
         <item quantity="one">Prepare with this one</item>
         <item quantity="other">Prepare with these %d</item>
     </plurals>
-    <string name="stop_discard">Discard and go back to the window</string>
     <string name="ending_roll">Roll developed</string>
     <string name="ending_finished">Export finished</string>
     <string name="ending_stopped">Export stopped</string>
     <string name="ending_failed_photo">Photo %1$d couldn’t be written</string>
     <string name="ending_failed_this">This photo couldn’t be written</string>
-    <string name="ending_failed_folder">The folder won’t take the files</string>
+    <string name="ending_failed_folder">The phone won’t let ONI write in this folder</string>
     <string name="ending_read_only">The roll’s folder is read-only</string>
+    <string name="cause_room">The phone is out of space</string>
+    <string name="free_space">Free up space</string>
     <plurals name="skipped">
         <item quantity="one">%d skipped</item>
         <item quantity="other">%d skipped</item>
@@ -209,8 +201,8 @@
         <item quantity="one">%1$s, folded, %2$d setting changed</item>
         <item quantity="other">%1$s, folded, %2$d settings changed</item>
     </plurals>
-    <string name="choice_departed">%s\u00A0+</string>
     <string name="modified">modified</string>
+    <string name="choice_retouched">%1$s · with your edits</string>
 
 
     <plurals name="orient_offer">
@@ -247,7 +239,7 @@
     <string name="roll_gone_title">This roll isn’t here anymore</string>
     <string name="roll_gone_card">Its card was removed. Put it back and the roll comes back by itself.</string>
     <string name="roll_gone_moved">Its folder was moved or renamed.</string>
-    <string name="find_it">Find it</string>
+    <string name="find_it">Choose its new folder</string>
     <string name="remove_home">Remove from home</string>
     <string name="removed_home">Removed from home</string>
     <string name="show_in_files">Show in Files</string>
@@ -294,6 +286,8 @@
     <string name="trouble_keep_key">Try saving again</string>
     <string name="trouble_other_title">Something went wrong</string>
     <string name="trouble_other_kept">Your settings are kept.</string>
+    <string name="trouble_measure_title">Measuring failed</string>
+    <string name="trouble_measure_kept">Your choices are kept. Adjust the window, then try again.</string>
     <string name="share_the_log">Share the log</string>
     <string name="log_step_home">Home</string>
     <string name="log_step_prepare">Preparing</string>
@@ -313,7 +307,7 @@
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>
     <string name="settings_meta">Photo %1$d of %2$d · %3$s</string>
-    <string name="prepare_again_note">Film, stock, flat-field and measuring window</string>
+    <string name="prepare_again_note">Film, stock, light source photo and measuring window</string>
     <string name="reset_all">Reset all</string>
     <string name="reset_note">Back to the photo as prepared</string>
     <string name="reset_none">Already as prepared</string>
@@ -388,7 +382,7 @@
     <string name="flat_none_found">None found. Tap the photo of the bare light, or carry on without.</string>
     <string name="flat_without">Without one, the edges of your photos may stay darker.</string>
     <string name="flat_unread">The light source photo couldn’t be read. Pick another, or carry on without.</string>
-    <string name="flat_none_tile">No light source photo</string>
+    <string name="flat_none_tile">None</string>
     <string name="photo_n">photo %1$d</string>
     <string name="photo_named">Photo %1$d, %2$s</string>
     <string name="no_stock_for_type">No stock for this film type.</string>
@@ -434,10 +428,8 @@
     <string name="no">No</string>
     <string name="orient_roll">Orientation for the whole roll</string>
     <string name="reset_photo">Reset this photo</string>
-    <string name="export_running_short">Exporting…</string>
-    <string name="before_hold">Before, hold to see the original</string>
+    <string name="before_hold">Before, hold to see the photo without your edits</string>
     <string name="export_title">Export</string>
-    <string name="export_running_title">Exporting</string>
     <string name="exporting_one">Exporting the photo</string>
     <string name="export_busy">Another roll is exporting: %1$s · %2$d of %3$d</string>
     <string name="photo_exported">Photo exported</string>

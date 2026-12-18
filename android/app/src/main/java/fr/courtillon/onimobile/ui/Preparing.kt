@@ -295,7 +295,7 @@ private fun Counted(words: String, fraction: Float?, time: String?, said: String
 
 /**
  * Once frames are measured, a stop can keep them: the roll written from those read, the rest taking their reference,
- * once enough of them voted; going on stays the blue, a discard back to the window the plainest key.
+ * once enough of them voted; going on stays the blue, Stop (back to the window) the plainest key, as in the plain stop.
  */
 @Composable
 private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
@@ -306,7 +306,7 @@ private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
     Dialog(stringResource(R.string.stop_title), note, close) {
         Key(stringResource(R.string.keep_going), ButtonKind.ACCENT, close)
         if (enough) Key(pluralStringResource(R.plurals.stop_commit, read, read)) { m.commit() }
-        Key(stringResource(R.string.stop_discard)) { m.stop() }
+        Key(stringResource(R.string.stop)) { m.stop() }
     }
 }
 
@@ -495,7 +495,7 @@ private fun Frame(shown: Shown?, modifier: Modifier = Modifier, positive: ImageB
 val LocalWall = staticCompositionLocalOf<() -> Long> { System::currentTimeMillis }
 
 /**
- * Whether to go on or stop, the safe choice the card's one blue: Continue full width over a neutral Stop, the note
+ * Whether to go on or stop, the safe choice the card's one blue: Continue and a neutral Stop side by side, the note
  * saying from the run what a stop loses and when it would have been ready.
  */
 @Composable

@@ -168,8 +168,8 @@ internal fun CardWords(words: String, modifier: Modifier = Modifier) {
 
 /**
  * What went wrong, said whole: its `title`, what is `kept`, then the engine's `reason` folded under Details (open if
- * `details`), the way on as the card's one blue key (`keyLabel`, a neutral Got it when there is none), Close, and the
- * log's share for a fault (`onShare`) with what it sends.
+ * `details`), the way on as the card's one blue key (`keyLabel`, a neutral Got it when there is none), a `second` way
+ * neutral under it, Close, and the log's share for a fault (`onShare`) with what it sends.
  */
 @Composable
 fun TroubleCard(
@@ -181,6 +181,8 @@ fun TroubleCard(
     onClose: () -> Unit,
     onShare: (() -> Unit)?,
     details: Boolean = false,
+    second: String? = null,
+    onSecond: () -> Unit = {},
 ) {
     val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.shortWindow
     CardWindow(onClose) { leave ->
@@ -194,6 +196,7 @@ fun TroubleCard(
         Spacer(Modifier.height(DS.TroubleStyle.keyGap))
         if (keyLabel != null) Button(keyLabel, key, kind = ButtonKind.ACCENT) { leave(onKey) }
         else Button(stringResource(R.string.got_it), key, kind = ButtonKind.NEUTRAL) { leave(onClose) }
+        if (second != null) Button(second, key.padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { leave(onSecond) }
         if (keyLabel != null || onShare != null) Row(
             Modifier.fillMaxWidth().height(DS.TroubleStyle.foot),
             verticalAlignment = Alignment.CenterVertically,
@@ -207,8 +210,8 @@ fun TroubleCard(
 }
 
 /**
- * The engine's own words folded under a "Détails" disclosure row, its chevron turning as it opens (`open` at first),
- * the words unrolled under it with what `under` adds, a window under 360 dp tall giving them fewer lines.
+ * The one Details of every sheet and card: a disclosure row, its chevron turning as it opens (`open` at first), the
+ * engine's own words (if any) unrolled under it with what `under` adds, a window under 360 dp tall giving them fewer lines.
  */
 @Composable
 fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, under: @Composable () -> Unit = {}) {
@@ -231,17 +234,17 @@ fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false
         }
         Fold(opened) {
             Column {
-                Reason(reason, if (short) DS.TroubleStyle.shortReasonLines else DS.TroubleStyle.reasonLines)
+                if (reason.isNotEmpty()) Reason(reason, if (short) DS.TroubleStyle.shortReasonLines else DS.TroubleStyle.reasonLines)
                 under()
             }
         }
     }
 }
 
-/** The engine's words, selectable, `lines` whole lines high at most and scrolling past them, their foot faded while more lies under. */
+/** The engine's words in a monospaced caption, selectable, `lines` lines high at most and scrolling past them, faded while more lies under. */
 @Composable
 private fun Reason(reason: String, lines: Int) {
-    val style = textStyle(TextRole.BODY, Tone.INK2)
+    val style = DS.Type.log.copy(color = DS.Colour.ink2)
     val tall = with(LocalDensity.current) { (style.lineHeight * lines).toDp() }
     val scroll = rememberScrollState()
     Box(

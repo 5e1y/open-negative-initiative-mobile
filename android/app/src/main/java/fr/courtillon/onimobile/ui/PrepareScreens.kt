@@ -123,7 +123,7 @@ internal fun PrepareSide(
     whyOpen: Boolean = false,
 ) {
     val hand = rememberWindowHand(m)
-    remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.OTHER, m.prepWhy, fault = true), again = true) }
+    remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.MEASURE, m.prepWhy, fault = true), again = true) }
     val sheets = rememberFilmSheets(stocksOpen, flatOpen, whyOpen)
     Box(Modifier.fillMaxSize().safeVertical()) {
         TwoPane(

@@ -19,14 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -34,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
@@ -42,7 +38,6 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Details
 import fr.courtillon.onimobile.ds.EqualKeys
-import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
@@ -50,10 +45,10 @@ import fr.courtillon.onimobile.ds.RollObject
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.roll.Ending
 import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.causeOf
 import fr.courtillon.onimobile.roll.currentIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +114,7 @@ private fun head(e: Ending, m: RollModel): String {
     return when (e.how) {
         How.DONE -> stringResource(if (e.whole) R.string.ending_roll else R.string.ending_finished)
         How.STOPPED -> stringResource(R.string.ending_stopped)
-        How.FAILED -> when {
+        How.FAILED -> causeWords(causeOf(e.reason))?.head ?: when {
             at == null -> stringResource(if (m.readOnly != null) R.string.ending_read_only else R.string.ending_failed_folder)
             e.asked.size == 1 -> stringResource(R.string.ending_failed_this)
             else -> stringResource(R.string.ending_failed_photo, e.position(at))
@@ -175,17 +170,15 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
     val files = e.asked.mapNotNull { e.written[it] }
     val view = { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
     if (e.how == How.DONE) {
-        var open by remember(e) { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             EqualKeys {
                 ShareKey(m, files, ButtonKind.ACCENT)
                 Button(stringResource(R.string.view), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { view() }
             }
-            DetailsKey(open, Modifier.padding(top = DS.Space.s)) { open = !open }
-            Fold(open) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Details("", Modifier.padding(top = DS.Space.s)) {
+                Column(Modifier.fillMaxWidth()) {
                     FolderRow(m, e.folder)
-                    times(e)?.let { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true) }
+                    times(e)?.let { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true) }
                     TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs)) { again() }
                 }
             }
@@ -197,14 +190,18 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
         val at = e.failedAt
         // A read-only roll with nothing written has no next step until such exports go elsewhere: the choices alone.
         val commits = left > 0 && !(m.readOnly != null && n == 0)
+        // A cause with a way of its own (room to free, access to give) takes the blue; resuming waits beside it.
+        val cause = causeWords(causeOf(e.reason))?.takeIf { it.way != null }
         EqualKeys {
+            if (cause != null) Button(cause.way!!, Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { cause.go?.invoke() }
             if (commits) {
                 val words = when {
                     e.offersSkip && at != null -> stringResource(R.string.skip_photo, e.position(at))
                     n == 0 -> stringResource(R.string.try_again)
                     else -> pluralStringResource(R.plurals.export_resume, left, left)
                 }
-                Button(words, Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = ButtonKind.ACCENT) { if (e.offersSkip) m.skip() else m.resume() }
+                val kind = if (cause != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
+                Button(words, Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = kind) { if (e.offersSkip) m.skip() else m.resume() }
             }
         }
         if (n > 0) EqualKeys(Modifier.padding(top = if (commits) DS.Rhythm.keys else DS.Space.none)) {
@@ -212,26 +209,6 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
             Button(stringResource(R.string.view), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { view() }
         }
         TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs)) { again() }
-    }
-}
-
-/** Details, a text key whose chevron turns as what it holds unfolds under it. */
-@Composable
-private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
-    val turn by animateChrome(if (open) 180f else 0f)
-    val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
-    Row(
-        modifier
-            .heightIn(min = DS.Touch.target)
-            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = toggled)
-            .semantics { stateDescription = state }
-            .padding(horizontal = DS.Rhythm.rowText),
-        horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Label(stringResource(R.string.details), tone = Tone.INK2, emphasis = true)
-        // The set's chevron points right: turned down, then up as the details open.
-        Icon(Icons.chevronRight, Modifier.size(DS.ExportStyle.chevron).rotate(90f + turn))
     }
 }
 
@@ -250,8 +227,7 @@ private fun FolderRow(m: RollModel, folder: String) {
                     m.tell(copied)
                 }
             }
-            .semantics { contentDescription = said }
-            .padding(horizontal = DS.Rhythm.rowText),
+            .semantics { contentDescription = said },
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {

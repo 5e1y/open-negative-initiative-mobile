@@ -23,17 +23,17 @@ import fr.courtillon.onimobile.ds.Motion
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 
-/** The words a teaser borrows: a switch on and off, and a choice's name whose own values have been moved since. */
-internal class TeaserWords(val on: String, val off: String, val departed: (String) -> String)
+/** The words a teaser borrows: a switch on and off. */
+internal class TeaserWords(val on: String, val off: String)
 
 /**
  * What a block holds off its rest, in the engine's order and as each control reads: a slider's readout, a choice's
- * name (departed, with its plus), a switch's state, the key pressed. The engine alone says what is at rest.
+ * name, a switch's state, the key pressed. The engine alone says what is at rest.
  */
 internal fun teaserParts(block: Block, words: TeaserWords): List<String> = block.controls.mapNotNull { c ->
     when (c) {
         is Control.Slider -> c.readout.text().takeUnless { c.atRest }
-        is Control.Choice -> c.options.firstOrNull { it.key == c.chosen }?.takeUnless { c.atRest }?.let { if (c.retouched) words.departed(it.name) else it.name }
+        is Control.Choice -> c.options.firstOrNull { it.key == c.chosen }?.takeUnless { c.atRest }?.name
         is Control.Switch -> (if (c.on) words.on else words.off).takeUnless { c.atRest }
         is Control.Keys -> c.keys.firstOrNull { it.pressed }?.label?.takeUnless { c.atRest }
     }
@@ -51,8 +51,7 @@ internal class Teased(val line: String?, val moved: Int, val said: String)
 
 @Composable
 internal fun teased(block: Block): Teased {
-    val departed = stringResource(R.string.choice_departed)
-    val words = TeaserWords(stringResource(R.string.switch_on), stringResource(R.string.switch_off)) { departed.format(it) }
+    val words = TeaserWords(stringResource(R.string.switch_on), stringResource(R.string.switch_off))
     val moved = teaserParts(block, words).size
     val said = if (moved == 0) stringResource(R.string.block_folded_rest, block.name)
     else pluralStringResource(R.plurals.block_folded_changed, moved, block.name, moved)

@@ -157,7 +157,7 @@ fun Slider(
             if (rolling) {
                 val tone = if (peeked) Tone.INK2 else if (held || turned) Tone.INK else Tone.INK2
                 val joiner = if (readout.spaced) UNIT_SPACE else ""
-                Odometer((readout.lean ?: "") + readout.value + joiner + readout.unit, figureStyle(FigureRole.BODY).copy(color = ink(tone)), struck)
+                Odometer(readout.value + joiner + readout.unit, figureStyle(FigureRole.BODY).copy(color = ink(tone)), struck)
             } else Figure(readout, struck)
         }
     }
