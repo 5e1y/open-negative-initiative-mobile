@@ -26,8 +26,8 @@ class HapticsTest {
     }
 
     @Test
-    fun theGrammarHasFourWords() {
-        assertEquals(listOf(Word.TICK, Word.REST, Word.EDGE, Word.COMMIT), Word.entries.toList())
+    fun theGrammarHasFiveWords() {
+        assertEquals(listOf(Word.TICK, Word.REST, Word.EDGE, Word.COMMIT, Word.REFUSE), Word.entries.toList())
     }
 
     @Test

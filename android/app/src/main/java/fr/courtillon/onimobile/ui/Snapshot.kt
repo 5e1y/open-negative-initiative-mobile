@@ -52,7 +52,8 @@ internal suspend fun snapshot(view: SurfaceView, rect: Rect, side: Int): Bitmap?
  */
 @Composable
 internal fun Retile(m: RollModel, glass: Glass) {
-    LaunchedEffect(m, glass) {
+    val shutter = LocalShutter.current
+    LaunchedEffect(m, glass, shutter) {
         var was: Any? = null
         snapshotFlow { m.photo?.index to m.blocks }.collectLatest { (at, _) ->
             // A photo just opened keeps the tile it came with: only its own edits are copied.
@@ -71,7 +72,12 @@ internal fun Retile(m: RollModel, glass: Glass) {
                 val at = m.displayed?.takeIf { it.fitted }?.photo ?: return@collectLatest
                 val rect = Rect(at.left.roundToInt(), at.top.roundToInt(), at.right.roundToInt(), at.bottom.roundToInt())
                 if (!rect.intersect(0, 0, view.width, view.height)) return@collectLatest
-                snapshot(view, rect, TILE)
+                // One copy at stage scale: kept for the turn's still, brought down to the tile.
+                val blocks = m.blocks
+                val still = snapshot(view, rect, maxOf(TILE, stageSide(view, rect.width(), rect.height()))) ?: return@collectLatest
+                shutter?.keep(i, blocks, still.asImageBitmap())
+                val (w, h) = scaledTo(still.width, still.height, TILE)
+                withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(still, w, h, true) }
             }
             if (tile != null) m.retile(i, tile.asImageBitmap())
         }

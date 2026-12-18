@@ -104,6 +104,14 @@ private val copier by lazy { HandlerThread("oni-shutter").apply { start() } }
 internal class Shutter {
     private var view: SurfaceView? = null
     private var model: RollModel? = null
+    private var kept: Kept? = null
+
+    /** The fitted photo `photo` as edited to `blocks`, copied at stage scale after its last edit: the turn's still, ready. */
+    private class Kept(val photo: Int, val blocks: Any, val still: androidx.compose.ui.graphics.ImageBitmap)
+
+    fun keep(photo: Int, blocks: Any, still: androidx.compose.ui.graphics.ImageBitmap) {
+        kept = Kept(photo, blocks, still)
+    }
 
     fun lend(view: SurfaceView, m: RollModel) {
         this.view = view
@@ -114,6 +122,7 @@ internal class Shutter {
         if (this.view !== view) return
         this.view = null
         model = null
+        kept = null
     }
 
     /** The photo as the screen shows it now, kept as the model's hand-off: called before the surface changes size. */
@@ -126,7 +135,9 @@ internal class Shutter {
         if (m.pictures || (m.waiting != null && d == null)) return
         // What of the photo the stage shows; a surface still covered has no frame of its own to copy.
         val seen = d?.takeIf { m.handoff == null && m.presented != null }?.let { it.photo.rect().intersect(it.stage.rect()) }?.let(::whole)
-        val still = seen?.let { copy(v, it) }
+        // The fitted photo kept since its last edit goes at once; else a copy at stage scale, a frame waited at most.
+        val ready = kept?.takeIf { it.photo == open && it.blocks === m.blocks && d?.fitted == true && !m.comparing }
+        val still = seen?.let { ready?.still ?: copy(v, it) }
         val lay = if (seen != null && d != null) Taken(seen, d.stage.rect(), Size(v.width.toFloat(), v.height.toFloat()), !d.fitted) else null
         val now = SystemClock.uptimeMillis()
         m.handoff = when {
@@ -140,11 +151,12 @@ internal class Shutter {
     private fun whole(r: Rect): Rect? =
         Rect(r.left.roundToInt().toFloat(), r.top.roundToInt().toFloat(), r.right.roundToInt().toFloat(), r.bottom.roundToInt().toFloat()).takeIf { it.width >= 1f && it.height >= 1f }
 
-    /** The surface's pixels in `src`, waited for `captureMs` at most: the turn is never held for a still. */
+    /** The surface's pixels in `src` at stage scale, waited for `captureMs` at most: the turn is never held for a still. */
     private fun copy(v: SurfaceView, src: Rect): androidx.compose.ui.graphics.ImageBitmap? {
         if (!v.holder.surface.isValid) return null
         val from = android.graphics.Rect(src.left.toInt(), src.top.toInt(), src.right.toInt(), src.bottom.toInt())
-        val into = Bitmap.createBitmap(from.width(), from.height(), Bitmap.Config.ARGB_8888)
+        val (w, h) = scaledTo(from.width(), from.height(), stageSide(v, from.width(), from.height()))
+        val into = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val done = CountDownLatch(1)
         val result = AtomicInteger(PixelCopy.ERROR_UNKNOWN)
         // Answered on a thread of its own: this one waits for it.
@@ -155,6 +167,10 @@ internal class Shutter {
         return into.asImageBitmap()
     }
 }
+
+/** A `w` by `h` copy's long side at the stage's scale once turned: the view's short side over its long one, at most whole. */
+internal fun stageSide(v: SurfaceView, w: Int, h: Int): Int =
+    (maxOf(w, h) * minOf(v.width, v.height).toFloat() / maxOf(1, v.width, v.height)).roundToInt().coerceAtLeast(1)
 
 /** The activity's shutter, which the editor's viewer lends its view to. */
 internal val LocalShutter = staticCompositionLocalOf<Shutter?> { null }
