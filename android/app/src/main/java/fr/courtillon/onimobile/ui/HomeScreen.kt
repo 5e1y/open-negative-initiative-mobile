@@ -175,7 +175,7 @@ typealias Covers = @Composable (path: String, least: Int) -> List<ImageBitmap>
 
 /**
  * Home (direction §3.3, home.md): the Mark, every roll as an equal pile of its prints under its film's canister, the
- * last opened first, the open pill at the foot; on its side a rail holds the Mark and the pill, the piles the rest.
+ * last opened first, the open pill at the foot; on its side the same, past the cutout.
  * Access missing rises as a sheet, refused as a card.
  */
 @Composable
@@ -233,28 +233,15 @@ fun HomeScreen(
     val side = gutter()
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = sideBySide(maxWidth, maxHeight)
-        if (wide) Row(Modifier.fillMaxSize()) {
+        // Upright or on its side one start edge: the Mark over the grid at the gutter, the open pill centred at the foot.
+        Box(Modifier.fillMaxSize()) {
             val dir = LocalLayoutDirection.current
             val cut = cutout().asPaddingValues()
             val (start, end) = cut.calculateStartPadding(dir) to cut.calculateEndPadding(dir)
-            // The rail widens with large type, never past its share of the window.
-            val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-            Box(Modifier.width((s.rail * scale).coerceAtMost(this@BoxWithConstraints.maxWidth * s.sideWidest) + start).fillMaxHeight()) {
-                Head(Modifier.padding(start = side + start, top = top))
-                Rail(m, key, neutral, wait, stop, Modifier.align(Alignment.BottomStart).padding(start = side + start, bottom = bottom + DS.Rhythm.keyFoot))
-            }
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                val pad = PaddingValues(end = side + end, top = top + DS.Space.s, bottom = bottom + DS.Rhythm.keyFoot)
-                if (rolls.isEmpty()) Empty(parts, pad) else Rolls(rolls, parts, grid, pad, toldLine, faded = true)
-                // On its side what happened is said over the piles, where its words have room.
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = max(bottom, DS.Rhythm.keyFoot))) { Notices(m, browse) }
-            }
-        } else Box(Modifier.fillMaxSize()) {
             val dock = rememberDockState()
-            val pad = PaddingValues(start = side, end = side, top = top + s.head + DS.Space.s, bottom = dock.reserve)
-            if (rolls.isEmpty()) Empty(parts, PaddingValues(start = side, end = side, top = top + s.head, bottom = dock.reserve)) else Rolls(rolls, parts, grid, pad, toldLine)
-            HeadBar(top, if (rolls.isEmpty()) null else grid)
+            val pad = PaddingValues(start = side + start, end = side + end, top = top + s.head + DS.Space.s, bottom = dock.reserve)
+            if (rolls.isEmpty()) Empty(parts, PaddingValues(start = side + start, end = side + end, top = top + s.head, bottom = dock.reserve)) else Rolls(rolls, parts, grid, pad, toldLine)
+            HeadBar(top, start, if (rolls.isEmpty()) null else grid)
             Dock(dock) { Foot(m, key, neutral, wait, stop, browse) }
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
@@ -303,7 +290,7 @@ private fun Head(modifier: Modifier = Modifier) {
 
 /** The Mark's row over the grid upright: bare at rest, on the ground with a fade under it once the grid has scrolled. */
 @Composable
-private fun HeadBar(top: Dp, grid: LazyGridState?) {
+private fun HeadBar(top: Dp, start: Dp, grid: LazyGridState?) {
     val scrolled by remember(grid) { derivedStateOf { grid != null && (grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 0) } }
     val ground by fade(scrolled)
     val s = DS.HomeStyle
@@ -314,7 +301,7 @@ private fun HeadBar(top: Dp, grid: LazyGridState?) {
             drawRect(DS.Colour.ground, size = Size(size.width, solid), alpha = ground)
             val fall = Brush.verticalGradient(listOf(DS.Colour.ground, DS.Colour.ground.copy(alpha = 0f)), startY = solid, endY = solid + s.headFade.toPx())
             drawRect(fall, Offset(0f, solid), Size(size.width, s.headFade.toPx()), alpha = ground)
-        }.padding(start = gutter(), top = top),
+        }.padding(start = gutter() + start, top = top),
     ) { Head() }
 }
 
@@ -328,18 +315,6 @@ private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wa
     Row(Modifier.settleSize(), horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap), verticalAlignment = Alignment.CenterVertically) {
         OpenKey(m, key, neutral)
         StopKey(wait?.stoppable == true, stop)
-    }
-}
-
-/** The rail's foot on its side: the Cancel of an open above the key, both start-aligned; the pair may run past the rail. */
-@Composable
-private fun Rail(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, modifier: Modifier) {
-    Column(
-        modifier.wrapContentWidth(Alignment.Start, unbounded = true).settleSize(),
-        verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap),
-    ) {
-        StopKey(wait?.stoppable == true, stop)
-        OpenKey(m, key, neutral)
     }
 }
 
