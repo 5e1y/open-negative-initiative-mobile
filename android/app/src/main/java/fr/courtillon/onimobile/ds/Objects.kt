@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +53,8 @@ fun ProgressLine(words: String, fraction: Float?, modifier: Modifier = Modifier,
         Layout({
             Label(words, emphasis = true, wrap = true, figures = true)
             if (time != null) Label(time, tone = Tone.INK2, wrap = true, figures = true)
-        }, Modifier.fillMaxWidth()) { parts, c ->
+            // The words told politely as they change; the bar's fill is never read out.
+        }, Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) { parts, c ->
             val gap = DS.Space.s.roundToPx()
             val loose = c.copy(minWidth = 0, minHeight = 0)
             val said = parts.getOrNull(1)

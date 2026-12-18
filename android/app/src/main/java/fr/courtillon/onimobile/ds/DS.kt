@@ -816,8 +816,10 @@ object DS {
         val titleBeside = (Touch.target - Space.l - Space.xs) / 2
         /** Back's disc, the editor's own. */
         val disc = Touch.bar
+        /** On its side, the air between Back's whole target and the title. */
+        val titleGap = Space.s
         /** On its side, how far in from the gutter the column's words and controls stand: beside Back, on the title's edge. */
-        val besideBack = keyEdge + Touch.target - Rhythm.gutter
+        val besideBack = keyEdge + Touch.target + titleGap - Rhythm.gutter
     }
 
     /**

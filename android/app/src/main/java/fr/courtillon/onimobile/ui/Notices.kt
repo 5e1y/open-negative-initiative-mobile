@@ -106,7 +106,7 @@ private fun NoticeShown(m: RollModel) {
                 is NoticeAction.View -> lend(scope, context, m, listOf(a.path), gone, unlent, all = false)
                 null -> {}
             }
-        }, onGone = { m.noticeGone(n) })
+        }, onGone = { m.noticeGone(n) }, failed = n.kind == NoticeKind.PREP_FAILED || n.kind == NoticeKind.UNLENT)
     }
 }
 

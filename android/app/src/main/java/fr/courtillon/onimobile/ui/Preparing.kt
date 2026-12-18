@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -173,7 +170,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val time = remember(readyBy, context) { readyText(context, readyBy, wall()) }
     // A run that ends while the question is up, ready or refused, takes it away.
     LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
-    BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else context.activity()?.moveTaskToBack(true) }
+    // Until ready, Back is the system's own: it backgrounds the task with its predictive preview, the Prepare running on.
+    BackHandler(m.step == Step.PREPARING && m.finale != null) { m.handOver() }
     val type = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
     val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name
     val rollName = m.roll?.name?.takeIf { it.isNotBlank() } ?: m.folder?.substringAfterLast('/').orEmpty()
@@ -275,13 +273,6 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     if (stopping && finale == null) {
         if (m.measured.isEmpty()) StopQuestion(m, done, total, time, readyBy) { stopping = false } else CommitDialog(m, total) { stopping = false }
     }
-}
-
-/** The activity under `this`, for leaving it. */
-private fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.activity()
-    else -> null
 }
 
 /**

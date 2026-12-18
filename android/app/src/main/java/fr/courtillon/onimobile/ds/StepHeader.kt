@@ -41,7 +41,7 @@ fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifie
     if (wide || back == null) {
         Row(modifier.fillMaxWidth().clearsCutout().padding(top = if (wide) DS.PaneStyle.headTop else DS.Rhythm.content).padding(start = if (back == null) DS.Rhythm.gutter else s.keyEdge, end = s.keyEdge)) {
             if (back != null) BackKey(back)
-            words(Modifier.weight(1f).padding(top = if (back == null) DS.Space.none else s.titleBeside))
+            words(Modifier.weight(1f).padding(start = if (back == null) DS.Space.none else s.titleGap, top = if (back == null) DS.Space.none else s.titleBeside))
             end()
         }
         return

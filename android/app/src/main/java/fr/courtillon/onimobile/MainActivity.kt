@@ -389,9 +389,9 @@ class MainActivity : ComponentActivity() {
             }
             // The bars follow the screen as well as the turn: only the editor on its side hides them.
             LaunchedEffect(roll.step) { bars() }
-            // Preparing asks before it stops; a restored roll's Back stops its open. Prepare's steps shrink with the
-            // swipe; the editor's photo is the engine's surface, so it goes Home by its cover's flight once let go.
-            val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW)
+            // Preparing leaves Back to the system; a restored roll's Back stops its open. Prepare's steps and the editor
+            // shrink with the swipe; once let go, the editor goes Home by its cover's flight.
+            val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW || roll.step == Step.EDITOR)
             BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack)) {
                 if (!roll.live) roll.abandon() else flight.back(roll)
             }
@@ -399,7 +399,11 @@ class MainActivity : ComponentActivity() {
             PredictiveBackHandler(stepBack) { progress ->
                 try {
                     progress.collect { swiping.floatValue = it.progress }
-                    if (roll.step == Step.FILM) roll.leaveFilm() else roll.backToFilm()
+                    when (roll.step) {
+                        Step.FILM -> roll.leaveFilm()
+                        Step.WINDOW -> roll.backToFilm()
+                        else -> flight.back(roll)
+                    }
                 } finally {
                     swiping.floatValue = 0f
                 }
