@@ -733,4 +733,27 @@ object DS {
         val valueWeight = FontWeight.Bold
         val labelWeight = FontWeight.Medium
     }
+
+    /**
+     * The print on its stage: the mat it is fitted in at Fit, melting as it is zoomed, its height to spare split by
+     * `bias` above; upright its sides on the bar's and the strip's line, on its side even gutters to rail and strip.
+     */
+    object PrintStyle {
+        val side = Touch.edge
+        val top = Space.m
+        val foot = Space.m
+        val wideSide = Space.l
+        val wideEnds = Space.m
+        /** The least mat a side keeps whatever the chrome's ink beside it. */
+        val least = Space.xs
+        /** The zoom over Fit by which the mat is gone, the share of the height above, the widest frame biased. */
+        const val release = 1.3f
+        const val bias = 0.46f
+        const val panorama = 3f
+        /** A line a physical pixel wide just outside the print, so a dark frame keeps its edge; gone by `hairlineGone` × Fit. */
+        val hairline = Color(0x14FFFFFF)
+        const val hairlineGone = 1.15f
+        /** How long the print holds still before its line comes back. */
+        const val stillMs = 160L
+    }
 }
