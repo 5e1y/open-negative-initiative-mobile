@@ -42,31 +42,39 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.R
 
-/** RISEN from the screen's foot, its top corners round; SIDE, docked down a screen's end, square; FLOATING, a dialog's card. */
-enum class SheetKind { RISEN, SIDE, FLOATING }
+/**
+ * RESTING over the strip, a card a hand drags between its rests (see `Resting`); SIDE, docked down a screen's end,
+ * square; FLOATING, a dialog's card.
+ */
+enum class SheetKind { RESTING, SIDE, FLOATING }
 
 /**
  * A sheet: its title beside the close keycap (if `closed`, held while not `closable`), its `actions` under it, then its
- * body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it.
+ * body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it (at its own foot if
+ * `pinned`). A `resting` one is dragged by its head, its handle shown if `handle`.
  */
 @Composable
 fun Sheet(
     title: String,
     modifier: Modifier = Modifier,
-    kind: SheetKind = SheetKind.RISEN,
+    kind: SheetKind = SheetKind.RESTING,
     closed: (() -> Unit)? = null,
     closable: Boolean = true,
     actions: (@Composable RowScope.() -> Unit)? = null,
     foot: (@Composable () -> Unit)? = null,
+    resting: Resting? = null,
+    handle: Boolean = false,
+    pinned: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
-    Frame(title, modifier, kind, closed, closable, actions, foot, scroll) { body ->
+    Frame(title, modifier, kind, closed, closable, actions, foot, scroll, resting, handle, pinned) { body ->
         Stack(body.verticalScroll(scroll).gutters().padding(top = DS.SheetStyle.headFade).then(end(kind, foot != null))) { content() }
     }
 }
@@ -76,14 +84,16 @@ fun Sheet(
 fun LazySheet(
     title: String,
     modifier: Modifier = Modifier,
-    kind: SheetKind = SheetKind.RISEN,
+    kind: SheetKind = SheetKind.RESTING,
     closed: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
+    resting: Resting? = null,
+    handle: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val side = gutter()
-    Frame(title, modifier, kind, closed, true, actions, null, state) { body ->
+    Frame(title, modifier, kind, closed, true, actions, null, state, resting, handle, false) { body ->
         LazyColumn(body.clearsCutout(), state, PaddingValues(start = side, end = side, top = DS.SheetStyle.headFade)) {
             content()
             item { Spacer(Modifier.fillMaxWidth().then(end(kind, false))) }
@@ -112,9 +122,12 @@ fun <T> LazyListScope.stacked(
 @Composable
 private fun end(kind: SheetKind, footed: Boolean): Modifier = when {
     footed -> Modifier
-    kind == SheetKind.FLOATING -> Modifier.padding(bottom = DS.Rhythm.foot)
+    kind.floats -> Modifier.padding(bottom = DS.Rhythm.foot)
     else -> Modifier.safeBottom().padding(bottom = DS.Rhythm.keyFoot)
 }
+
+/** A card standing clear of the screen's edges, rounded whole: the strip, not the system's bar, lies under it. */
+private val SheetKind.floats: Boolean get() = this != SheetKind.SIDE
 
 @Composable
 private fun Frame(
@@ -126,11 +139,16 @@ private fun Frame(
     actions: (@Composable RowScope.() -> Unit)?,
     foot: (@Composable () -> Unit)?,
     scrolled: ScrollableState,
+    resting: Resting?,
+    handle: Boolean,
+    pinned: Boolean,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
-    val surface = if (kind == SheetKind.FLOATING) Modifier.veil(radius) else {
-        Modifier.veil(radius, docked = true).clip(RoundedCornerShape(topStart = radius, topEnd = radius))
+    val surface = when (kind) {
+        SheetKind.RESTING -> Modifier.veil(radius).clip(RoundedCornerShape(radius))
+        SheetKind.FLOATING -> Modifier.veil(radius)
+        SheetKind.SIDE -> Modifier.veil(radius, docked = true)
     }
     // Docked down the end, a sheet lies away from a cutout at the start: only the one on its own side is kept.
     val away = if (kind == SheetKind.SIDE) Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Start)) else Modifier
@@ -139,32 +157,39 @@ private fun Frame(
         // Its wells round alike whether it rises or docks: at a sheet's corner less the narrowest gutter.
         CompositionLocalProvider(LocalGround provides Ground.RAISED) {
             Nested(DS.Corner.sheet, DS.SheetStyle.nest) {
-                Row(
-                    Modifier.fillMaxWidth().gutters().padding(top = DS.SheetStyle.top),
-                    horizontalArrangement = Arranged.inline,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Label(title, Modifier.weight(1f), role = TextRole.HEADING, wrap = true)
-                    if (closed != null) Button(
-                        "",
-                        help = stringResource(R.string.close),
-                        icon = Icons.cross,
-                        kind = ButtonKind.KEYCAP,
-                        size = ButtonSize.COMPACT,
-                        enabled = closable,
-                        clicked = closed,
-                    )
+                // Its head, and the band over it its handle lies in, drag a resting sheet.
+                Box(Modifier.fillMaxWidth().then(resting?.let { Modifier.grip(it) } ?: Modifier)) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().gutters().padding(top = DS.SheetStyle.top),
+                            horizontalArrangement = Arranged.inline,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Label(title, Modifier.weight(1f), role = TextRole.HEADING, wrap = true)
+                            if (closed != null) Button(
+                                "",
+                                help = stringResource(R.string.close),
+                                icon = Icons.cross,
+                                kind = ButtonKind.KEYCAP,
+                                size = ButtonSize.COMPACT,
+                                enabled = closable,
+                                clicked = closed,
+                            )
+                        }
+                        if (actions != null) {
+                            Row(Modifier.gutters().padding(top = DS.SheetStyle.actions), horizontalArrangement = Arranged.keys, content = actions)
+                        }
+                    }
+                    if (resting != null && handle) Handle(resting, Modifier.align(Alignment.TopCenter))
                 }
-                if (actions != null) {
-                    Row(Modifier.gutters().padding(top = DS.SheetStyle.actions), horizontalArrangement = Arranged.keys, content = actions)
-                }
-                body(Modifier.weight(1f, fill = false).fillMaxWidth().fades(scrolled))
+                val scrolls = resting?.takeIf { it.vertical }?.let { Modifier.nestedScroll(it.scrolls) } ?: Modifier
+                body(Modifier.weight(1f, fill = pinned).fillMaxWidth().then(scrolls).fades(scrolled))
                 if (foot != null) Box(
                     Modifier
                         .fillMaxWidth()
                         .gutters()
                         .padding(top = DS.Rhythm.foot)
-                        .then(if (kind == SheetKind.FLOATING) Modifier.padding(bottom = DS.Rhythm.foot) else Modifier.safeBottom().padding(bottom = DS.Rhythm.keyFoot)),
+                        .then(if (kind.floats) Modifier.padding(bottom = DS.Rhythm.foot) else Modifier.safeBottom().padding(bottom = DS.Rhythm.keyFoot)),
                 ) { foot() }
             }
         }

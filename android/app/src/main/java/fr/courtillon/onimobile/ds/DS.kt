@@ -45,6 +45,8 @@ object DS {
         val scrim = Studio.Palette.sheetScrim
         val white = Studio.Sliders.white
         val black = Studio.Sliders.black
+        /** A resting sheet's handle, a grip a thumb finds without a word. */
+        val handle = Color(0x3DFFFFFF)
     }
 
     /** The words' and glyphs' inks, from the most read down; `full` is the measure's white. */
@@ -498,6 +500,28 @@ object DS {
         val headFade = Space.sm
         val footFade = Space.l
         val nest = Rhythm.gutterWide
+        /** A resting sheet floats this far in from the sides and above the strip, which stays in view under it. */
+        val float = Space.s
+        /** Its rests, shares of the room between the bar's foot and the strip's top; the photo keeps `photoLeast`. */
+        const val peek = 0.40f
+        const val half = 0.60f
+        val photoLeast = 120.dp
+        /** The canvas left between the photo and a sheet's edge. */
+        val photoAir = Space.m
+        /** Under this much room the photo gives way and the sheet takes it whole. */
+        val photoGone = 80.dp
+        /** Let go past this share of the way to its next rest, or flung faster than `flingClose` a second, it goes on. */
+        const val closeShare = 0.25f
+        val flingClose = 1200.dp
+        /** The handle, wider while held, `handleTop` under the sheet's top, centred in the `grip` band a thumb drags. */
+        val handle = 36.dp
+        val handleThick = Space.xs
+        val handleHeld = 44.dp
+        val handleTop = Space.s
+        val grip = Space.xl
+        /** On a phone on its side: the export card's width and its inset from the top, the foot and the strip. */
+        val side = 320.dp
+        val sideInset = Space.sm
     }
 
     /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it. */
@@ -614,8 +638,7 @@ object DS {
         const val lingerMs = 450L
         const val fadeMs = 220
         val readoutWidth = 420.dp
-        /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
-        const val sheetShare = 0.62f
+        /** The full panel docked beside a photo on its side. */
         val sheetSide = 380.dp
         /** The bar as a rail down the photo's left on a phone on its side. */
         val railGap = Space.m

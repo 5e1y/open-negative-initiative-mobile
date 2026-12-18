@@ -57,6 +57,9 @@ class Grammar(private val actuator: Actuator, private val clock: () -> Long, pri
     /** A settling: the carousel's lens catching its row. */
     fun land() = play(Word.LAND)
 
+    /** A sheet a hand let go come to rest: a settling as light as a tick. */
+    fun settled() = play(Word.LAND, DS.HapticStyle.tick)
+
     /** A file written: one tick for every file a burst writes within `mergeMs`. */
     fun written() {
         val t = clock()

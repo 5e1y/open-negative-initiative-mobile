@@ -110,4 +110,7 @@
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+    <string name="sheet_handle">Poignée du panneau</string>
+    <string name="sheet_expand">Agrandir</string>
+    <string name="sheet_collapse">Réduire</string>
 </resources>
