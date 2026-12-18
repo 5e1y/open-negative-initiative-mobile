@@ -40,7 +40,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import uniffi.oni_mobile_ffi.Watcher
-import uniffi.oni_mobile_ffi.Edge
+import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
@@ -421,7 +421,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun settle() {
-        engine?.settle()
+        val e = engine ?: return
+        // The view a hand left loose comes back at once to the lawful one it rests at.
+        e.rest().let { e.setView(it.scale, it.cx, it.cy, false) }
+        e.settle()
     }
 
     fun toggleZoom(x: Float, y: Float) {
@@ -670,7 +673,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The interface covers the photo's foot by `bottom` pixels: the photo is laid above it, sharp once `settled`. */
     fun inset(bottom: Float, settled: Boolean) {
-        engine?.inset(Edge.BOTTOM, bottom.toDouble(), settled)
+        engine?.inset(Bands(0.0, 0.0, 0.0, bottom.toDouble()), settled)
     }
 
     fun rest(id: String) = edited { it.restSlider(id) }
@@ -726,7 +729,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 delay(250)
             }
         }
-        val written = call { it.export(which, jpeg) }
+        val written = call { it.export(which, jpeg, null) }
         watch.cancel()
         progress = null
         exporting = false

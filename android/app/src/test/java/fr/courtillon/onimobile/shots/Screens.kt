@@ -184,7 +184,7 @@ fun brands() = listOf(
 )
 
 private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false) =
-    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, null, keys, lits[id] ?: Lit.Level, null, position != 0.5f)
+    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, readout, idle, null, keys, lits[id] ?: Lit.Level, null, position == 0.5f, position != 0.5f)
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */
 private val lits = mapOf(
@@ -231,6 +231,7 @@ fun blocks(french: Boolean): List<Block> {
                     null,
                     true,
                     false,
+                    false,
                 ),
             ),
         ),
@@ -249,6 +250,7 @@ fun blocks(french: Boolean): List<Block> {
                         Key("warm", t("Chaud", "Warm"), false, false),
                         Key("cool", t("Froid", "Cool"), false, false),
                     ),
+                    true,
                     false,
                 ),
                 slider("temperature", t("Température", "Temperature"), 0.38f, r("−0.48", lean = t("Froid", "Cool"))),
@@ -290,7 +292,7 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
         film = Film.COLOUR
         brands = brands()
         stock = "portra400"
-        photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false)
+        photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
         blocks = blocks(french)
         // The gestures' hint shows only until they are used: its own shot lays it.
         taught = true
