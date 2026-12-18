@@ -400,10 +400,13 @@ fun <T> Handover(
 fun <T : Any> Arrive(target: T?, modifier: Modifier = Modifier, align: Alignment = Alignment.TopCenter, from: Float, content: @Composable (T?) -> Unit) =
     Exchange(target, modifier, align, FADE_IN, CHROME, { _, to -> if (to == null) from else -from }, null, content, clip = false)
 
-/** The screens: a fade-through, each coming in on FADE_IN over the last fading out; nothing scales. */
+/**
+ * The screens: a fade-through, each rising on FADE_IN once the last has faded out; nothing scales. `still` (a cover
+ * flying over them), the newcomer lies whole at once and the last goes at once.
+ */
 @Composable
 fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
-    Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, null, null, content)
+    Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, null, null, content, lagMs = DS.Motion.fadeOutMs, still = still)
 
 /**
  * One effect's control passing to the next (the editor's zone): the last fades out sliding the other way as the
@@ -440,6 +443,7 @@ private fun <T> Exchange(
     clip: Boolean = true,
     horizontal: Boolean = false,
     lagMs: Int = 0,
+    still: Boolean = false,
 ) {
     val reduced = LocalMotion.current.reduced
     // The contents held, the newest last; one leaves the list once it has faded.
@@ -448,7 +452,7 @@ private fun <T> Exchange(
     // leaving comes back from where it is, and a new one lies in its place at once under reduced motion.
     val newest = remember(target) {
         held.firstOrNull { it.value == target }
-            ?: Given(target, 0f, if (!reduced && (grow != null || slide != null)) 1f else 0f, slide?.invoke(held.last().value, target) ?: 0f)
+            ?: Given(target, if (still) 1f else 0f, if (!reduced && (grow != null || slide != null)) 1f else 0f, slide?.invoke(held.last().value, target) ?: 0f)
     }
     SideEffect {
         if (held.lastOrNull() !== newest) {
@@ -464,6 +468,7 @@ private fun <T> Exchange(
             val leaving = h !== newest
             LaunchedEffect(leaving) {
                 coroutineScope {
+                    if (still) h.alpha.snapTo(if (leaving) 0f else 1f)
                     if (!leaving) {
                         launch {
                             if (lagMs > 0 && !reduced && h.alpha.value == 0f) delay(lagMs.toLong())
@@ -566,6 +571,16 @@ suspend fun refuse(reduced: Boolean, felt: Grammar? = null, each: (offset: Float
         animate(0f, 1f, animationSpec = run) { v, _ -> each(shakeAt(v), 1f) }
     }
     each(0f, 1f)
+}
+
+/** A share opened from 0 to 1 over `ms`, quick then settling (decelerating): a compare's split coming in. */
+suspend fun opening(ms: Int, each: (Float) -> Unit) {
+    animate(0f, 1f, animationSpec = tween(ms, easing = LinearOutSlowInEasing)) { value, _ -> each(value) }
+}
+
+/** A share let go from 1 to 0 over `ms`, slow then quick (accelerating), as a layer leaves: a compare's split fading. */
+suspend fun letGo(ms: Int, each: (Float) -> Unit) {
+    animate(1f, 0f, animationSpec = tween(ms, easing = FastOutLinearInEasing)) { value, _ -> each(value) }
 }
 
 /** An opacity crossfaded from `from` to `to`, linear on CROSSFADE, at its own pace even when animations are off. */

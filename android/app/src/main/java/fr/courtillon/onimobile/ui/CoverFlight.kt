@@ -7,13 +7,6 @@ import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -76,12 +69,10 @@ fun ProvideFlight(m: RollModel, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalFlight provides flight, content = content)
 }
 
-/** The screens' change under a picture in the air: a fade-through, the new screen held at 0 while the old fades out. */
-internal fun Flight.exchange(m: RollModel): ContentTransform? {
+/** Whether a picture is in the air (or about to leave the editor): the screens under it then change at once. */
+internal fun Flight.stills(m: RollModel): Boolean {
     val leaving = m.step == Step.EDITOR && due(m.folder, m.photo?.index?.toInt())
-    if (phase == Flight.Phase.IDLE && !leaving) return null
-    return fadeIn(tween(DS.Motion.fadeInMs, delayMillis = DS.Motion.fadeOutMs, easing = LinearOutSlowInEasing)) togetherWith
-        fadeOut(tween(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing))
+    return phase != Flight.Phase.IDLE || leaving
 }
 
 /** The corners a print's picture wears inside its border, where its roll's photo flies from and back. */
