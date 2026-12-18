@@ -30,8 +30,15 @@ object ToolsStyle {
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
     const val stageFloor = 0.25f
     val fade = DS.Space.l
+    /** The ground fades at the row's two ends, over the items, so an item there dissolves rather than being cut. */
+    val edgeFade = DS.Space.xl
+    /** The share of an end's fade that is whole ground, at the very edge. */
+    const val edgeSolid = 0.25f
+    /** Under a drag, items crossed faster than this (ms) apart leave the open control until the row rests or holds. */
+    const val crossSlow = 120L
     // Effect items
-    val item = DS.Touch.target + DS.Space.xl
+    /** An item's least width: about four and a half show at 411, a target each, 8 of air between two labels. */
+    val item = DS.Touch.target + DS.Space.m
     val itemMost = 128.dp
     val itemStep = DS.Space.s
     val itemLeastCompact = DS.Space.xxl + DS.Space.m
@@ -50,13 +57,15 @@ object ToolsStyle {
     /** A film stock's canister leading its row in the list sheet. */
     val canisterRow = 40.dp
     /** A label's air either side inside its item. */
-    val labelPad = DS.Space.s
+    val labelPad = DS.Space.xs
     /** Between two sections: the air holding their divider, 1 by 28 at 14 % white. */
     val groupGap = 28.dp
     val divider = 28.dp
     val dividerInk = Color(0x24FFFFFF)
-    /** The items of the sections not open, and their dots. */
-    val dim = Color(0xFF555555)
+    /** The glyphs of the sections not open, and their dots: 3.4:1 on the ground. */
+    val dim = Color(0xFF666666)
+    /** The labels of the sections not open: 4.5:1 on the ground, a clear step under the open section's ink2. */
+    val dimLabel = Color(0xFF7A7A7A)
     val mark = 6.dp
     val markKeyline = 1.5.dp
     val lock = DS.Space.sm

@@ -638,7 +638,7 @@ fun idleBlocks(french: Boolean): List<Block> {
 
 /** The glyph names the engine's `glyph()` gives the fixture's controls (no engine runs in the shots). */
 val fixtureGlyphs = mapOf(
-    "temperature" to "TEMPERATURE", "tint" to "TINT", "filtration.red" to "FILTER", "filtration.green" to "FILTER",
+    "balance" to "BALANCE", "temperature" to "TEMPERATURE", "tint" to "TINT", "filtration.red" to "FILTER", "filtration.green" to "FILTER",
     "filtration.blue" to "FILTER", "saturation" to "SATURATION", "exposure" to "EXPOSURE", "contrast" to "CONTRAST",
     "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "camera_matrix" to "MATRIX", "grain" to "GRAIN",
 )

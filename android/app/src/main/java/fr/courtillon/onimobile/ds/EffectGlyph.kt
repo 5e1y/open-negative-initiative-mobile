@@ -10,7 +10,7 @@ private const val THERMOMETER = "M8.25 15V4.5a2.25 2.25 0 0 1 4.5 0V15a3.75 3.75
 
 /** The Trinil path of each engine `Glyph` constant (r11/tiles.md §7.1). */
 private val EFFECT_PATHS = mapOf(
-    "BALANCE" to TrinilPaths.DROPPER,
+    "BALANCE" to TrinilPaths.REFRESH_AUTO,
     "TEMPERATURE" to THERMOMETER,
     "TINT" to TrinilPaths.WATER_DROP,
     "FILTER" to TrinilPaths.INTERSECT,
