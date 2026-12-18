@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -256,7 +257,19 @@ internal fun EditorScreen(
                 }
             }
             // The sheets dock in the side pane, from the stage's end at most; their scrim leaves the stage uncovered.
-            val pane = sidePaneOf(maxWidth, maxHeight, ends.calculateEndPadding(direction) + across + DS.StripStyle.column)
+            // From the fitted photo's end: the pane may cover the stage's black, never the photo but its last edge.
+            val stageRoom = ends.calculateEndPadding(direction) + across + DS.StripStyle.column
+            val density = LocalDensity.current
+            val pane by remember(maxWidth, maxHeight, stageRoom, density) {
+                derivedStateOf {
+                    // The engine's fitted photo, else its picture fitted in the stage as the stage lays it.
+                    val shown = m.photo?.index?.toInt()?.let(m::preview) ?: m.picture
+                    val inset = with(density) { DS.EditorStyle.stageInset.toPx() }
+                    val photo = m.displayed?.takeIf { it.fitted }?.photo?.rect()
+                        ?: shown?.let { b -> stageAt?.takeUnless { it.isEmpty }?.let { fitted(it.deflate(inset), b.width.toFloat() / b.height) } }
+                    with(density) { sidePaneOf(maxWidth, maxHeight, photo?.let { maxWidth - it.right.toDp() } ?: stageRoom, photo?.width?.toDp()) }
+                }
+            }
             Box(Modifier.fillMaxSize().safeVertical()) { sheets(DS.Space.none, DS.Space.none, pane) { stageAt } }
         } else {
             val tall = maxHeight - verticalInsets()
@@ -373,10 +386,8 @@ private fun Sheets(
     Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, pane = pane, clear = clear) {
         typed.value?.let { Entry(m, it, entered, stacked = pane != null) }
     }
-    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live, pane = pane, clear = clear) {
-        // In the side pane, the menu stands its margin from the pane's sides and foot.
-        Box(if (pane != null) Modifier.padding(DS.EditorStyle.menuMargin) else Modifier, propagateMinConstraints = true) { EditorMenu(m, turning, menued) }
-    }
+    // In the side pane the menu is the pane's one surface, never a card inside it.
+    Overlay(menuing, stringResource(R.string.menu_title), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, turning, menued) }
 }
 
 /** A slider's figure typed (direction §4.9 c): − and + one shown step each, Appliquer sets what was typed. */

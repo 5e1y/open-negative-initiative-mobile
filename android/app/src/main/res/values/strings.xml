@@ -123,7 +123,7 @@
     <string name="fold_shown">Expanded</string>
     <string name="fold_hidden">Collapsed</string>
     <string name="share">Share</string>
-    <string name="view">View</string>
+    <string name="view">Open image</string>
     <string name="percent">%1$d%%</string>
     <string name="cannot_lend">No app here can open this file.</string>
     <string name="not_measured">This photo hasn’t been measured yet.</string>
@@ -231,7 +231,7 @@
         <item quantity="one">%d photo turned</item>
         <item quantity="other">%d photos turned</item>
     </plurals>
-    <string name="orient_undone">Undone · %1$s</string>
+    <string name="orient_undone">Undone: %1$s</string>
     <string name="orient_apply">Apply</string>
 
     <!-- An export in the background: its notifications, its ring on the key, what a waiting Prepare is told. -->
@@ -313,7 +313,7 @@
     <string name="log_step_prepare">Preparing</string>
     <string name="log_step_edit">Editing</string>
     <string name="log_step_export">Export</string>
-    <string name="notice_fallback">Lighter preview on this phone</string>
+    <string name="notice_fallback">Lighter preview on this phone · exports stay full quality</string>
     <string name="notice_unlent">No app here can open this file</string>
     <string name="notice_base_set">Film base set</string>
     <string name="notice_exports_skipped">Opened the roll, not its exports</string>
@@ -500,7 +500,7 @@
     <string name="ending_technical">Technical text</string>
     <string name="copy_log">Copy</string>
     <string name="log_copied">Log copied</string>
-    <string name="ending_more">More</string>
+    <string name="ending_more">More options</string>
 
     <!-- The editor's tools: the open effect, its tiles and its categories. -->
     <string name="effect_reset">Back to the prepared value</string>
@@ -519,4 +519,6 @@
     <string name="choice_all">All options</string>
     <string name="base_tile">Bare film</string>
     <string name="base_note_short">Touch bare film, between two photos or at the edge, for true blacks.</string>
+    <string name="menu_title">Photo and roll</string>
+    <string name="export_show_photo">Show photo</string>
 </resources>

@@ -58,15 +58,20 @@ fun ProgressLine(words: String, fraction: Float?, modifier: Modifier = Modifier,
  */
 @Composable
 fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: () -> Unit, modifier: Modifier = Modifier, applied: () -> Unit = {}, lean: String? = null, stacked: Boolean = false) {
-    // In a narrow pane the lean and the figure take the whole width, − and + under them at its ends.
-    if (stacked) return Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-        lean?.let { Label(it, tone = Tone.INK2) }
+    // The figure centred in its field, the lean it reads in (Froid) under it inside; − and + at equal gaps.
+    val field = @Composable { m: Modifier ->
         TextField(
-            value, "", Modifier.fillMaxWidth(),
+            value, "", m,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onDone = { applied() }),
+            centred = true,
+            caption = lean,
             edited = edited,
         )
+    }
+    // In a narrow pane the field takes the whole width, − and + under it at its ends.
+    if (stacked) return Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        field(Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Button("", icon = Icons.minus, help = stringResource(R.string.entry_less), size = ButtonSize.SMALL, clicked = less)
             Button("", icon = Icons.plus, help = stringResource(R.string.entry_more), size = ButtonSize.SMALL, clicked = more)
@@ -78,15 +83,7 @@ fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: ()
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Button("", icon = Icons.minus, help = stringResource(R.string.entry_less), size = ButtonSize.SMALL, clicked = less)
-        // The lean the figure reads in (Froid −0,48), as the panel says it.
-        lean?.let { Label(it, tone = Tone.INK2) }
-        // Figures only, and the keyboard's Done applies the value as the foot key does.
-        TextField(
-            value, "", Modifier.weight(1f),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done, autoCorrectEnabled = false),
-            keyboardActions = KeyboardActions(onDone = { applied() }),
-            edited = edited,
-        )
+        field(Modifier.weight(1f))
         Button("", icon = Icons.plus, help = stringResource(R.string.entry_more), size = ButtonSize.SMALL, clicked = more)
     }
 }
