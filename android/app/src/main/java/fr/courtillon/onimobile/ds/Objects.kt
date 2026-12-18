@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
@@ -69,12 +70,12 @@ fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: ()
             edited = edited,
         )
     }
-    // In a narrow pane the field takes the whole width, − and + under it at its ends.
+    // In a narrow sheet the field takes the whole width, − and + under it as one pair of keys sharing it.
     if (stacked) return Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         field(Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Button("", icon = Icons.minus, help = stringResource(R.string.entry_less), size = ButtonSize.SMALL, clicked = less)
-            Button("", icon = Icons.plus, help = stringResource(R.string.entry_more), size = ButtonSize.SMALL, clicked = more)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.groupGap)) {
+            Button("", Modifier.weight(1f), icon = Icons.minus, help = stringResource(R.string.entry_less), size = ButtonSize.SMALL, clicked = less)
+            Button("", Modifier.weight(1f), icon = Icons.plus, help = stringResource(R.string.entry_more), size = ButtonSize.SMALL, clicked = more)
         }
     }
     Row(
@@ -87,6 +88,9 @@ fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: ()
         Button("", icon = Icons.plus, help = stringResource(R.string.entry_more), size = ButtonSize.SMALL, clicked = more)
     }
 }
+
+/** Whether the entry's line stacks in a sheet `wide` across: the field under `FieldStyle.entryMin` beside − and +. */
+fun entryStacks(wide: Dp): Boolean = wide - DS.SheetStyle.padding * 2 - (DS.Touch.target + DS.Space.s) * 2 < DS.FieldStyle.entryMin
 
 /** The entry sheet: `name` as its title, the `EntryRow`, "Appliquer" pinned at its foot. */
 @Composable

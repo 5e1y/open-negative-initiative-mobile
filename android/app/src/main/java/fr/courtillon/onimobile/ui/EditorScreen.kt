@@ -32,7 +32,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -97,6 +99,7 @@ import androidx.compose.ui.zIndex
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.EntrySheet
+import fr.courtillon.onimobile.ds.entryStacks
 import fr.courtillon.onimobile.ds.HandoffStyle
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
@@ -235,8 +238,22 @@ internal fun EditorScreen(
             val ends = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
             val direction = LocalLayoutDirection.current
             val left = maxWidth - ends.calculateStartPadding(direction) - ends.calculateEndPadding(direction) - e.rail - across - DS.StripStyle.column
-            val logic = rememberToolsLogic(m, tools, min(left - DS.Rhythm.gutterWide * 2, ToolsStyle.sideRowMost), side = true)
             var stageAt by remember { mutableStateOf<Rect?>(null) }
+            var rowAt by remember { mutableStateOf<Rect?>(null) }
+            val density = LocalDensity.current
+            // The photo in the window: the engine's fitted photo, else its picture fitted in the stage as the stage lays it.
+            val photoAt by remember(density) {
+                derivedStateOf {
+                    val picture = m.photo?.index?.toInt()?.let(m::preview) ?: m.picture
+                    val inset = with(density) { DS.EditorStyle.stageInset.toPx() }
+                    m.displayed?.takeIf { it.fitted }?.photo?.rect()
+                        ?: picture?.let { b -> stageAt?.takeUnless { it.isEmpty }?.let { fitted(it.deflate(inset), b.width.toFloat() / b.height) } }
+                }
+            }
+            // The control's band spans the photo, centred under it, so the side sheet beside the photo never covers it.
+            val band = photoAt?.let { p -> rowAt?.let { r -> with(density) { max((p.left - r.left).toDp(), DS.Space.none) to max((r.right - p.right).toDp(), DS.Space.none) } } }
+            val bandWide = photoAt?.let { with(density) { it.width.toDp() } - ToolsStyle.sideRowGutter * 2 } ?: (left - DS.Rhythm.gutterWide * 2)
+            val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
             // Left to right: the rail, the photo over its open control, the effects standing, the strip at the far right.
             // TalkBack reads the rail, the photo and its control, the effects, then the strip.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
@@ -250,7 +267,9 @@ internal fun EditorScreen(
                             Modifier.fillMaxSize().zIndex(2f).graphicsLayer { alpha = chrome() }.flightChrome(flight).padding(DS.EditorStyle.stageInset),
                         ) { if (m.pictures) Offset.Zero else staged.origin }
                     }
-                    SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier))
+                    SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
+                        .background(DS.Colour.ground).onGloballyPositioned { rowAt = it.boundsInWindow() }
+                        .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none))
                 }
                 SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.width(across).fillMaxHeight().laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
                 Box(faded.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("strip").semantics { isTraversalGroup = true; traversalIndex = 3f }) {
@@ -260,14 +279,9 @@ internal fun EditorScreen(
             // The sheets slide in from the end as one full-height side sheet; their scrim leaves the stage uncovered.
             // From the fitted photo's end: the pane may cover the stage's black, never the photo but its last edge.
             val stageRoom = ends.calculateEndPadding(direction) + across + DS.StripStyle.column
-            val density = LocalDensity.current
             val pane by remember(maxWidth, maxHeight, stageRoom, density) {
                 derivedStateOf {
-                    // The engine's fitted photo, else its picture fitted in the stage as the stage lays it.
-                    val shown = m.photo?.index?.toInt()?.let(m::preview) ?: m.picture
-                    val inset = with(density) { DS.EditorStyle.stageInset.toPx() }
-                    val photo = m.displayed?.takeIf { it.fitted }?.photo?.rect()
-                        ?: shown?.let { b -> stageAt?.takeUnless { it.isEmpty }?.let { fitted(it.deflate(inset), b.width.toFloat() / b.height) } }
+                    val photo = photoAt
                     with(density) { sidePaneOf(maxWidth, maxHeight, photo?.let { maxWidth - it.right.toDp() } ?: stageRoom, photo?.width?.toDp()) }
                 }
             }
@@ -386,7 +400,7 @@ private fun Sheets(
         ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
     Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, pane = pane, clear = clear) {
-        typed.value?.let { Entry(m, it, entered, stacked = pane != null) }
+        typed.value?.let { Entry(m, it, entered, stacked = pane?.let(::entryStacks) == true) }
     }
     // In the side pane the menu is the pane's one surface, never a card inside it.
     Overlay(menuing, stringResource(R.string.menu_title), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, turning, menued) }
