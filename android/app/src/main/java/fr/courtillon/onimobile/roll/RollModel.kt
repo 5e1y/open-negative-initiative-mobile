@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.max
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.glyph
+import uniffi.oni_mobile_ffi.blockGlyph
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Change
 import uniffi.oni_mobile_ffi.CopiedSettings
@@ -538,13 +539,20 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Each effect's glyph name as the engine gives it (`Glyph`), by control id; empty without the engine (shots). */
     val glyphs = mutableStateMapOf<String, String>()
 
+    /** Each category's glyph name as the engine gives it (`BlockGlyph`), by category key; empty without the engine (shots). */
+    val blockGlyphs = mutableStateMapOf<String, String>()
+
     private fun nameGlyphs(blocks: List<Block>) {
         if (engine == null) return
         val unknown = blocks.flatMap { b -> b.controls.map { it.id() } }.filter { it !in glyphs }.distinct()
-        if (unknown.isEmpty()) return
+        val unknownBlocks = blocks.filter { categoryKey(it) !in blockGlyphs && it.controls.isNotEmpty() }
+        if (unknown.isEmpty() && unknownBlocks.isEmpty()) return
         viewModelScope.launch(Dispatchers.Default) {
             val named = unknown.mapNotNull { id -> runCatching { glyph(id).name }.getOrNull()?.let { id to it } }
-            withContext(Dispatchers.Main) { glyphs.putAll(named) }
+            val blockNamed = unknownBlocks.mapNotNull { b ->
+                runCatching { blockGlyph(b.controls.first().id()).name }.getOrNull()?.let { categoryKey(b) to it }
+            }
+            withContext(Dispatchers.Main) { glyphs.putAll(named); blockGlyphs.putAll(blockNamed) }
         }
     }
     /** Whether Reset would change nothing on the open photo, as the engine tells it. */

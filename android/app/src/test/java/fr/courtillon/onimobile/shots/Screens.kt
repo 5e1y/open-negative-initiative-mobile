@@ -642,6 +642,16 @@ val fixtureGlyphs = mapOf(
     "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "camera_matrix" to "MATRIX", "grain" to "GRAIN",
 )
 
+/** The block glyph names the engine's `blockGlyph()` gives the fixture's categories, by `categoryKey`, in both languages. */
+val fixtureBlockGlyphs = mapOf(
+    "PelliculeFiltration" to "FILTRATION", "RollFiltration" to "FILTRATION",
+    "PelliculeConversion" to "CAMERA_MATRIX", "RollConversion" to "CAMERA_MATRIX",
+    "CouleurCouleur" to "COLOUR", "ColourColour" to "COLOUR", "CouleurLumière" to "LIGHTING", "ColourLighting" to "LIGHTING",
+    "PelliculeFilm" to "FILM", "RollFilm" to "FILM",
+    "PelliculePhoto de la lumière seule" to "FLAT_FIELD", "RollFlat-Field" to "FLAT_FIELD",
+    "PelliculeCorrection" to "LENS", "RollCorrection" to "LENS", "PelliculeDétails" to "EFFECTS", "RollDetails" to "EFFECTS",
+)
+
 /**
  * A model whose state is laid by hand. Its coroutines go to a main dispatcher no one runs, and the engine, built
  * lazily on the first call, is never asked for: nothing loads the native library.
@@ -674,6 +684,7 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
         blocks = blocks(french)
         glyphs.putAll(fixtureGlyphs)
+        blockGlyphs.putAll(fixtureBlockGlyphs)
         // The gestures' lessons show only until they are learnt, `learnt` of the two: their own shots lay them.
         if (learnt > 0) walked()
         if (learnt > 1) turned()

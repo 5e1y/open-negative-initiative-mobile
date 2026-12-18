@@ -678,6 +678,8 @@ internal object IntegrityCheckingUniffiLib {
     }
     external fun uniffi_oni_mobile_ffi_checksum_func_canister(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_func_block_glyph(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_func_glyph(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_commit(
@@ -1031,6 +1033,8 @@ external fun uniffi_oni_mobile_ffi_fn_init_callback_vtable_watcher(`vtable`: Uni
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_func_canister(`stock`: RustBuffer.ByValue,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_func_block_glyph(`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_func_glyph(`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun ffi_oni_mobile_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1153,6 +1157,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_func_canister() != 60542) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_block_glyph() != 900) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_func_glyph() != 52466) {
@@ -5414,6 +5421,55 @@ public object FfiConverterTypeZoom: FfiConverterRustBuffer<Zoom> {
 
 
 
+/**
+ * One pictogram per block the phone lays as a category; `None` for a block not drawn yet, which the phone draws as
+ * a set of sliders.
+ */
+
+enum class BlockGlyph {
+    
+    NONE,
+    FILM,
+    COLOUR,
+    LIGHTING,
+    TONE,
+    PROOF,
+    EFFECTS,
+    FLAT_FIELD,
+    LENS,
+    FILTRATION,
+    HIGHLIGHT_DETAIL,
+    CAMERA_MATRIX,
+    SCAN_PROFILE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBlockGlyph: FfiConverterRustBuffer<BlockGlyph> {
+    override fun read(buf: ByteBuffer) = try {
+        BlockGlyph.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: BlockGlyph) = 4UL
+
+    override fun write(value: BlockGlyph, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 sealed class Control {
     
     /**
@@ -7316,6 +7372,19 @@ public object FfiConverterSequenceOptionalTypeExtent: FfiConverterRustBuffer<Lis
     UniffiLib.uniffi_oni_mobile_ffi_fn_func_canister(
     
         FfiConverterOptionalString.lower(`stock`),FfiConverterOptionalTypeFilm.lower(`film`),FfiConverterUInt.lower(`side`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The pictogram of the category parameter `id` is laid in: the phone asks by a control's id, never by a block's name.
+         */ fun `blockGlyph`(`id`: kotlin.String): BlockGlyph {
+            return FfiConverterTypeBlockGlyph.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_func_block_glyph(
+    
+        FfiConverterString.lower(`id`),_status)
 }
     )
     }
