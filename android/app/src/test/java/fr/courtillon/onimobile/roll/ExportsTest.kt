@@ -78,6 +78,37 @@ class ExportsTest {
     }
 
     @Test
+    fun theExportNeverRunsOnTheScreensThread() {
+        val screen = java.util.concurrent.atomic.AtomicReference<Thread>()
+        main.submit { screen.set(Thread.currentThread()) }.get()
+        val threads = java.util.Collections.synchronizedSet(mutableSetOf<Thread>())
+        val exporter = object : Exporter {
+            val inner = FakeExporter()
+            override fun export(indices: List<UInt>, jpeg: Boolean, to: String?): Exported {
+                threads += Thread.currentThread()
+                return inner.export(indices, jpeg, to)
+            }
+            override fun progress(): Progress {
+                threads += Thread.currentThread()
+                return inner.progress()
+            }
+            override fun stop() = inner.stop()
+        }
+        // The process's own export thread and the count's pool, as the app hands them.
+        assertTrue(
+            Exports.start(
+                around, exporter, scope, Exports.thread, kotlinx.coroutines.Dispatchers.Default,
+                "/roll", listOf(0u, 1u), listOf("0.CR3", "1.CR3"), jpeg = true, whole = true,
+            ),
+        )
+        Thread.sleep(400)
+        exporter.inner.release.countDown()
+        ended()
+        assertTrue(threads.any { it.name == "oni-export" })
+        assertFalse(threads.contains(screen.get()))
+    }
+
+    @Test
     fun oneJobAtATime() {
         val first = FakeExporter()
         assertTrue(start(first))

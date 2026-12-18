@@ -191,8 +191,28 @@ private data class Aim(val press: Int, val fx: Double, val fy: Double, val shown
 /** An export just ended: the photos it wrote, whose marks pop in the strip, told apart by `serial`. */
 data class Reward(val photos: List<Int>, val serial: Int)
 
-/** One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. */
-internal fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
+/**
+ * One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. A
+ * `batch` thread, and the threads the engine spawns from it, yield the cores to the screen while the hand works.
+ */
+internal fun engineThread(name: String, batch: Boolean = false) = Executors.newSingleThreadExecutor { job ->
+    Thread(null, { if (batch) yielding(); job.run() }, name, 16L shl 20)
+}.asCoroutineDispatcher()
+
+/** Just short of Android's background priority, which would also shut the thread on the little cores. */
+private const val BATCH_PRIORITY = android.os.Process.THREAD_PRIORITY_BACKGROUND + android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE
+
+// A JVM test has no scheduler to ask: there the thread keeps its priority.
+private fun yielding() {
+    runCatching { android.os.Process.setThreadPriority(BATCH_PRIORITY) }
+}
+
+/** `f` run at the default priority: the threads the engine spawns meanwhile (its screen's among them) keep it for good. */
+private fun <T> atDefaultPriority(f: () -> T): T {
+    val was = runCatching { android.os.Process.getThreadPriority(android.os.Process.myTid()) }.getOrNull()
+    if (was != null) runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT) }
+    try { return f() } finally { if (was != null) runCatching { android.os.Process.setThreadPriority(was) } }
+}
 
 fun Picture.bitmap(): ImageBitmap {
     val b = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
@@ -273,9 +293,11 @@ internal object Engines {
  */
 class RollModel @JvmOverloads constructor(app: Application, private val saved: SavedStateHandle = SavedStateHandle()) : AndroidViewModel(app) {
     private val work = engineThread("oni-work")
-    private val strip = engineThread("oni-strip")
+    private val strip = engineThread("oni-strip", batch = true)
     /** The estimates' own thread: weighing an export renders a sample, which no edit waits behind. */
-    private val scales = engineThread("oni-weigh")
+    private val scales = engineThread("oni-weigh", batch = true)
+    /** Prepare's own thread, which its minutes of reading take under the screen's animations. */
+    private val preparing = engineThread("oni-prepare", batch = true)
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
     private val engine: Core? get() = Engines.core
 
@@ -360,7 +382,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** A line of the app's own in the engine's log, which the log share hands on, written off the main thread. */
     private fun log(text: String) {
         val app = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) { appendLog(app, "app: $text") }
+        appendLog(app, "app: $text")
     }
     /** The app come on the screen or left it; a finale left while it plays waits for the person's return. */
     fun inView(on: Boolean) {
@@ -683,7 +705,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return t
     }
 
-    /** What the app does now, on which roll, written at once: a kill a moment later is read against it at the next launch. */
+    /** What the app does now, on which roll, held at once and written off the main thread: the next launch reads a kill against it. */
     private fun keepRecord() {
         val doing = when {
             exporting -> Doing.EXPORTING
@@ -691,7 +713,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             step == Step.HOME -> Doing.HOME
             else -> Doing.EDITOR
         }
-        prefs.edit().putString("session", record(doing, folder)).commit()
+        prefs.edit().putString("session", record(doing, folder)).apply()
     }
 
     /** The engine's write of the open photo's edits; a test lays its own. */
@@ -700,10 +722,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /**
      * An edit made: written `KEEP_AFTER_MS` after the last of a burst, so a kill costs at most that. Unwritten edits are
-     * marked at once, kept on disk before the next line runs.
+     * marked at once, the mark on disk a moment later, never on the frame that edits.
      */
     internal fun keepSoon(): Job {
-        if (!prefs.getBoolean("dirty", false)) prefs.edit().putBoolean("dirty", true).commit()
+        if (!prefs.getBoolean("dirty", false)) prefs.edit().putBoolean("dirty", true).apply()
         keeping?.cancel()
         return viewModelScope.launch {
             delay(KEEP_AFTER_MS)
@@ -719,7 +741,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             // The language the app's own words resolved to, so the engine's readouts set its decimal mark alike.
             val language = app.resources.configuration.locales[0].language
             spoken = language
-            Core(supportDir(app).path, File(app.cacheDir, "caches").path, language).also {
+            atDefaultPriority { Core(supportDir(app).path, File(app.cacheDir, "caches").path, language) }.also {
                 Engines.core = it
                 listen(it)
                 trimWith(app, it)
@@ -1035,7 +1057,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun kept(refusal: String?, again: Boolean) {
         if (refusal == null) {
             refusedWrite = null
-            prefs.edit().putBoolean("dirty", false).commit()
+            prefs.edit().putBoolean("dirty", false).apply()
             if (unsaved) notify(NoticeKind.RESTORED)
             unsaved = false
             return
@@ -1843,8 +1865,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 delay(150)
             }
         }
+        // What the engine's thread was asked before (the flat-field chosen) lands first.
+        withContext(work) {}
         // Prepare's end is its own to tell on the window step: a stop or a failure is a notice there, never a card.
-        val tried = attempt { it.prepare(film, chosen, window) }
+        val tried = attempt(preparing) { it.prepare(film, chosen, window) }
         watch.cancel()
         progress = null
         val path = folder
@@ -2853,6 +2877,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         work.close()
         strip.close()
         scales.close()
+        preparing.close()
         super.onCleared()
     }
 }
