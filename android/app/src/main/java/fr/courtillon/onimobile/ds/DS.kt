@@ -1411,6 +1411,9 @@ object DS {
         val rowGap = Space.l
         /** The current roll's tile: its height, corner and padding, its roll object and the air beside it (no cover). */
         val current = 220.dp
+        /** With one roll or two upright, the current tile takes this share of the pane's height. */
+        const val oneShare = 0.7f
+        const val twoShare = 0.5f
         val currentRadius = Corner.sheet
         val currentPad = Rhythm.gutter
         val currentObject = 120.dp
@@ -1426,8 +1429,8 @@ object DS {
         /** The grey line on a cover. */
         val onCover = Colour.white.copy(alpha = 0.75f)
         /** A sleeve's frost: its cover read at one pixel to this many dp, box-blurred this many pixels, twice. */
-        val blurStep = Space.s
-        const val blurPasses = 2
+        val blurStep = Space.xs
+        const val blurPasses = 1
         const val blurRadius = 2
         /** A tile pressed, as a print pressed on the table. */
         const val pressed = 0.97f
@@ -1663,7 +1666,14 @@ object DS {
         const val front = 0.36f
         /** How far the outer prints stand from the middle one, as a share of the side. */
         const val spread = 0.12f
-        val frontFill = Colour.white.copy(alpha = 0.08f)
+        val frontFill = Colour.white.copy(alpha = 0.16f)
+        /** A roll not prepared holds a negative strip: its orange mask, a frame denser, its holes and edge print. */
+        val mask = Color(0xFFB8672E)
+        val maskFrame = Color(0xFF8C461F)
+        val maskHole = FilmStyle.hole
+        val maskInk = Color(0xFFF4C88E)
+        /** How much of the mask the glassine front lets through. */
+        const val maskThrough = 0.32f
         /** The lead print blurred across the front, as glassine shows what it holds. */
         const val frostAlpha = 0.85f
         val gap = Space.s

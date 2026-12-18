@@ -141,8 +141,8 @@
     </plurals>
     <string name="exported_on">Exporté · %1$s</string>
     <plurals name="exported_changed_since">
-        <item quantity="one">Exporté · %d modifiée depuis</item>
-        <item quantity="other">Exporté · %d modifiées depuis</item>
+        <item quantity="one">Exporté · %d à réexporter</item>
+        <item quantity="other">Exporté · %d à réexporter</item>
     </plurals>
     <string name="tile_edited">%1$s, retouchée</string>
     <string name="tile_exported">%1$s, exportée</string>
@@ -419,7 +419,7 @@
     <string name="prep_unwritten">Le rouleau n’a pas pu être enregistré. Vos choix sont gardés.</string>
     <string name="prep_unwritten_hint">Réessayez.</string>
     <string name="prep_reading">Lecture du rouleau…</string>
-    <string name="stop_reading">Arrêter la lecture</string>
+    <string name="stop_reading">Annuler l’ouverture</string>
     <string name="reading_count">Lecture · %1$d sur %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Prêt · %d photo</item>

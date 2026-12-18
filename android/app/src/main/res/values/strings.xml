@@ -142,8 +142,8 @@
     </plurals>
     <string name="exported_on">Exported · %1$s</string>
     <plurals name="exported_changed_since">
-        <item quantity="one">Exported · %d changed since</item>
-        <item quantity="other">Exported · %d changed since</item>
+        <item quantity="one">Exported · %d to re-export</item>
+        <item quantity="other">Exported · %d to re-export</item>
     </plurals>
     <string name="tile_edited">%1$s, edited</string>
     <string name="tile_exported">%1$s, exported</string>
@@ -420,7 +420,7 @@
     <string name="prep_unwritten">The roll couldn’t be saved. Your choices are kept.</string>
     <string name="prep_unwritten_hint">Try again.</string>
     <string name="prep_reading">Reading the roll…</string>
-    <string name="stop_reading">Stop reading</string>
+    <string name="stop_reading">Cancel opening</string>
     <string name="reading_count">Reading · %1$d of %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Ready · %d photo</item>
