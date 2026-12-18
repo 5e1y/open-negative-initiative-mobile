@@ -1253,9 +1253,8 @@ object DS {
         const val fadeMs = 250f
         /** The positives' one crossfade over the negatives. */
         const val crossMs = 250f
-        /** The editor opens this long after the start; sooner with animations off. */
+        /** The editor opens this long after the start; with animations off, right after the crossfade. */
         const val totalMs = 750f
-        const val reducedOpenMs = 500f
         /** A finale reached while away: the stop key giving way to the open key. */
         const val heldMs = 200f
     }

@@ -22,7 +22,8 @@ fun Moments(m: RollModel) {
     val haptics = LocalHaptics.current
     // Each flow skips the value it starts on, so an activity made again never replays what was already felt.
     LaunchedEffect(m, haptics) {
-        launch { snapshotFlow { m.readied }.drop(1).collect { haptics.done() } }
+        // A roll ready is one commit, felt only on screen: a Prepare finishing while away says nothing.
+        launch { snapshotFlow { m.readied }.drop(1).collect { if (m.foreground) haptics.commit() } }
         launch { snapshotFlow { m.basePicked }.drop(1).collect { haptics.commit() } }
         // The process's export, whichever roll is open: its end is felt once, however often its roll is opened again;
         // a stop has its word at the press, and an error is not punished (R1).

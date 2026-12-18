@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -73,7 +74,7 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.crossfade
 import fr.courtillon.onimobile.ds.PaneColumn
 import fr.courtillon.onimobile.ds.PreparingStyle
 import fr.courtillon.onimobile.ds.ProgressLine
@@ -89,7 +90,9 @@ import fr.courtillon.onimobile.ds.holeX
 import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.safeVertical
+import fr.courtillon.onimobile.roll.Band
 import fr.courtillon.onimobile.roll.Estimate
+import fr.courtillon.onimobile.roll.RunClock
 import fr.courtillon.onimobile.roll.Finale
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Said
@@ -120,26 +123,22 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val total = finale?.total ?: p?.total?.toInt()?.takeIf { it > 0 } ?: (photos - if (m.flat != null) 1 else 0)
     val done = finale?.measured ?: max(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(max(total, 0))
     val latest = m.measured.lastOrNull()
-    val haptics = LocalHaptics.current
-    // A light tick as each frame lands, so the hand feels the roll go by; frames landing close together are one tick.
-    val ticked = remember { longArrayOf(Long.MIN_VALUE / 2) }
-    LaunchedEffect(m.measured.size) {
-        val now = haptics.now()
-        if (m.measured.isNotEmpty() && now - ticked[0] >= PreparingStyle.tickGapMs) {
-            ticked[0] = now
-            haptics.tick()
-        }
-    }
     // The finale's one clock: the marks fade, the positives come in, then the editor takes over.
     val reduced = reducedMotion()
     val clock = remember(finale) { Animatable(0f) }
-    val t: () -> Float = { at ?: clock.value }
+    // With animations off the clock runs on the one crossfade instead.
+    val quick = remember(finale) { mutableFloatStateOf(0f) }
+    val t: () -> Float = { at ?: if (reduced) quick.floatValue else clock.value }
     LaunchedEffect(finale, m.foreground) {
         if (finale == null || at != null || !m.foreground) return@LaunchedEffect
         clock.snapTo(0f)
         val end = Timeline.openAt(reduced)
-        // Real time whatever the system's animator scale, which would end it at once: the hand-over waits on it.
-        withContext(RealTime) {
+        if (reduced) {
+            // Animations off: the positives come in on the one crossfade, and the editor takes over right after.
+            crossfade(0f, end) { quick.floatValue = it }
+            m.ready()
+        } else withContext(RealTime) {
+            // Real time whatever the system's animator scale, which would end it at once: the hand-over waits on it.
             launch {
                 snapshotFlow { clock.value >= Timeline.readyAt() }.first { it }
                 m.ready()
@@ -151,6 +150,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     // A tap once ready skips the rest: the clock laid at its end, the roll handed over at once.
     val scope = rememberCoroutineScope()
     val skipToEnd = {
+        quick.floatValue = Timeline.openAt(reduced)
         scope.launch { clock.snapTo(Timeline.openAt(reduced)) }
         m.handOver()
     }
@@ -167,7 +167,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val readyBy by m.readyBy.collectAsState()
     val context = LocalContext.current
     val wall = LocalWall.current
-    val time = remember(readyBy, context) { readyText(context, readyBy, wall()) }
+    val time = remember(readyBy, context, m.measured.size) { prepTime(context, readyBy, m.measured.size, wall()) }
     // A run that ends while the question is up, ready or refused, takes it away.
     LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
     // Until ready, Back is the system's own: it backgrounds the task with its predictive preview, the Prepare running on.
@@ -291,7 +291,7 @@ private fun Counted(words: String, fraction: Float?, time: String?, said: String
 
 /**
  * Once frames are measured, a stop can keep them: the roll written from those read, the rest taking their reference,
- * once enough of them voted; going on stays the blue, Stop (back to the window) the plainest key, as in the plain stop.
+ * once enough of them voted; going on stays the blue, Stop and discard (back to the window) a red text key at the foot.
  */
 @Composable
 private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
@@ -302,8 +302,23 @@ private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
     Dialog(stringResource(R.string.stop_title), note, close) {
         Key(stringResource(R.string.keep_going), ButtonKind.ACCENT, close)
         if (enough) Key(pluralStringResource(R.plurals.stop_commit, read, read)) { m.commit() }
-        Key(stringResource(R.string.stop)) { m.stop() }
+        Discard(stringResource(R.string.stop_discard)) { m.stop() }
     }
+}
+
+/**
+ * The Prepare's finish as a run of minutes says it: nothing sure before `etaAfter` frames are measured, then about so
+ * many minutes, or the time of day for a long wait, never a count of seconds that a slow frame would belie.
+ */
+private fun prepTime(context: android.content.Context, e: Estimate, measured: Int, wall: Long): Said? {
+    val read = e.readAt(android.os.SystemClock.elapsedRealtime())
+    if (read !is Estimate.Ready) return readyText(context, e, wall)
+    if (measured < PreparingStyle.etaAfter) return readyText(context, Estimate.Estimating(), wall)
+    if (Band.of(read.left, wall) is Band.Clock) return readyText(context, e, wall)
+    val value = context.getString(R.string.dur_min, ((read.left + RunClock.MINUTE - 1) / RunClock.MINUTE).coerceAtLeast(1).toInt())
+    val text = context.getString(R.string.prep_eta, value)
+    val at = text.indexOf(value)
+    return Said(text, if (at < 0) IntRange.EMPTY else at until at + value.length)
 }
 
 /** The finale's clock in real time: a system animator scale of 0 would end it at its first frame. */
@@ -480,7 +495,7 @@ private fun Frame(shown: Shown?, modifier: Modifier = Modifier, positive: ImageB
 val LocalWall = staticCompositionLocalOf<() -> Long> { System::currentTimeMillis }
 
 /**
- * Whether to go on or stop, the safe choice the card's one blue: Continue and a neutral Stop side by side, the note
+ * Whether to go on or stop, the safe choice the card's one blue: Continue, then Stop and discard in red text, the note
  * saying from the run what a stop loses and when it would have been ready.
  */
 @Composable
@@ -496,7 +511,7 @@ private fun StopQuestion(m: RollModel, done: Int, total: Int, time: Said?, ready
     // Going on is the safe choice, so it is the card's blue; a stop discards the Prepare.
     Dialog(stringResource(R.string.stop_title), note, kept) {
         Key(stringResource(R.string.keep_going), ButtonKind.ACCENT, kept)
-        Key(stringResource(R.string.stop)) {
+        Discard(stringResource(R.string.stop_discard)) {
             kept()
             m.stop()
         }

@@ -127,6 +127,8 @@
     <string name="told_resume_window">Reprendre depuis la fenêtre</string>
     <string name="told_details">Détails</string>
     <string name="told_resume">Reprendre</string>
+    <string name="stop_discard">Arrêter et effacer</string>
+    <string name="prep_eta">Environ %1$s</string>
     <string name="stop_title">Arrêter la préparation\u202F?</string>
     <string name="keep_going">Poursuivre la mesure</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>

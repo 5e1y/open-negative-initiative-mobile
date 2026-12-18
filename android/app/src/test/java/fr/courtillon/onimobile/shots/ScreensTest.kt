@@ -763,9 +763,9 @@ private fun before(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
 
 /**
  * Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote,
- * a frame every forty seconds, the finish `left` ms away.
+ * a frame every forty seconds, the finish `left` ms away: fourteen frames to go, about ten minutes.
  */
-fun underWay(m: RollModel, measured: Int = 9, left: Long = 70 * 60_000L) = m.apply {
+fun underWay(m: RollModel, measured: Int = 9, left: Long = 14 * 40_000L) = m.apply {
     step = Step.PREPARING
     val now = android.os.SystemClock.elapsedRealtime()
     prepareBegan = now - 7_000
@@ -781,7 +781,7 @@ private fun nearlyDone(m: RollModel) = m.apply {
     val now = android.os.SystemClock.elapsedRealtime()
     for (i in 0 until 23) measured.add(Shown(i, negative(480, 320, i), i != 6))
     progress = Progress(23u, 23u, true, true, Stage.WAITING, null)
-    runs.value = FrameRun(23, 23, List(23) { now - (23 - it) * 1_700L }, begunAt = now - 41_000L)
+    runs.value = FrameRun(23, 23, List(23) { now - (23 - it) * 40_000L }, begunAt = now - 960_000L)
 }
 
 /** Prepare asked, the engine not yet begun: the frame the window was laid on, nothing measured. */
@@ -810,7 +810,7 @@ private fun ready(m: fr.courtillon.onimobile.roll.RollModel, held: Boolean = fal
     tiles.clear()
     tiles[0] = placeholder(900, 600)
     for (i in frames) tiles[i] = placeholder(96, 64, grey = 0x70 + (i * 13) % 0x40)
-    finale = fr.courtillon.onimobile.roll.Finale(0, 23, 23, 52 * 60 + 10, partial = false, held = held, cascade = true, frames = frames)
+    finale = fr.courtillon.onimobile.roll.Finale(0, 23, 23, 16 * 60 + 10, partial = false, held = held, cascade = true, frames = frames)
 }
 
 /** Prepare stopped by the person, the frame shown kept. */

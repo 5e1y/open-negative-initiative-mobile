@@ -128,6 +128,8 @@
     <string name="told_resume_window">Resume from the window</string>
     <string name="told_details">Details</string>
     <string name="told_resume">Resume</string>
+    <string name="stop_discard">Stop and discard</string>
+    <string name="prep_eta">About %1$s</string>
     <string name="stop_title">Stop preparing?</string>
     <string name="keep_going">Keep measuring</string>
     <string name="value_change">%1$s: %2$s, change</string>

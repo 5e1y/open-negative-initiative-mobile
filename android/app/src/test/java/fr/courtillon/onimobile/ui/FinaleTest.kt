@@ -17,7 +17,7 @@ class FinaleTest {
         assertEquals(1f, Timeline.fade(f.crossMs), e)
         assertEquals(Timeline.hero(f.crossMs / 3), Timeline.fade(f.crossMs / 3), e)
         assertEquals(f.crossMs, Timeline.readyAt(), e)
-        assertTrue(Timeline.readyAt() < Timeline.openAt(reduced = true))
+        assertTrue(Timeline.readyAt() <= Timeline.openAt(reduced = true))
         assertTrue(Timeline.openAt(reduced = true) < Timeline.openAt(reduced = false))
     }
 

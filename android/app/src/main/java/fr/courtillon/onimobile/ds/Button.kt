@@ -95,7 +95,7 @@ private fun capFace(kind: ButtonKind, enabled: Boolean): Color = when {
  * A key: a `cap()` sinking under the finger (`interaction`'s press), held down while `on`, given way to a hollow
  * holding its words while `sunk`. A `lamp` says it holds, `state` is what TalkBack says it holds; `face` draws the words,
  * `glyph` the mark in `icon`'s place, `tint` its cap's face read as it is drawn. A key `working` keeps its face and words, never greyed: a Progress runs along its
- * foot. Disabled, the cap stays and its words turn `inkOff`. A `wide` key's cap fills its width, at a screen's foot.
+ * foot. Disabled, the cap stays and its words turn `inkOff`; `words` sets their ink otherwise (a discard's red text key). A `wide` key's cap fills its width, at a screen's foot.
  */
 @Composable
 fun Button(
@@ -117,6 +117,7 @@ fun Button(
     glyph: (@Composable (Color) -> Unit)? = null,
     face: (@Composable (Tone) -> Unit)? = null,
     tint: (() -> Color)? = null,
+    words: Tone? = null,
     clicked: () -> Unit,
 ) {
     // While a card or a question holds the screen's one blue, this screen's own accent stands neutral.
@@ -142,7 +143,7 @@ fun Button(
         ButtonSize.REGULAR, ButtonSize.DOCK -> DS.ButtonStyle.padding
         else -> DS.ButtonStyle.smallPadding
     }
-    val tone = if (sunk) Tone.INK else buttonInk(drawn, on, enabled)
+    val tone = if (sunk) Tone.INK else if (enabled && words != null) words else buttonInk(drawn, on, enabled)
     val commit = size == ButtonSize.REGULAR || docked
     // The whole 48 dp target takes the finger; the face is drawn `height` tall at its middle.
     val target = modifier

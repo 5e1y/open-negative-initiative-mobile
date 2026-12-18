@@ -8,9 +8,11 @@ import androidx.compose.ui.unit.sp
 
 /** Preparing's film and its pace: the tokens `DS.FilmStyle` does not hold. */
 object PreparingStyle {
-    /** The least time between two ticks of photos landing, and between two readings of the progress aloud. */
-    const val tickGapMs = 250L
+    /** The least time between two readings of the progress aloud. */
     const val countSayMs = 10_000L
+    /** The frames measured before the finish is said, and the progress poll's pace on screen. */
+    const val etaAfter = 3
+    const val pollMs = 150L
     /** Under the frame: the progress, the film under it, the caption on leaving under that. */
     val progressTop = DS.Rhythm.content
     val stripTop = DS.Rhythm.keyFoot
