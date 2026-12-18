@@ -23,6 +23,8 @@ class CanonTest {
         "Appear", "Dissolve", "Fold", "GiveWay", "Rise",
         // The notices' host, laid once at the root over the screens: what it lays is the capsule.
         "NoticeHost",
+        // The export, entry and more cards' host over a screen: the shots show it, the specimen has no screen under it.
+        "Overlay",
     )
 
     /** A public composable named as a component: a capital after `@Composable fun`, a receiver allowed, no visibility. */

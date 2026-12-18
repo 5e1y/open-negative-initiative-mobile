@@ -790,6 +790,12 @@ object DS {
         val thumb = Touch.compact
         /** The air under a row's reason. */
         val reason = Rhythm.label
+        /** The film choice's air under the head and over the foot, upright and on its side; then over the value rows. */
+        val choiceTop = Rhythm.section
+        val choiceTopWide = Rhythm.keys
+        val choiceFoot = Rhythm.content
+        val rowsTop = Rhythm.content
+        val rowsTopWide = Rhythm.keys
         const val commitAtLeast = 3
     }
 

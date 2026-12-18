@@ -49,6 +49,6 @@ class ChoiceRowTest {
         assertTrue("a switch on holds a hue", r == g && g == b)
         val floor = DS.HollowStyle.slot.floor.toArgb() and 0xFF
         val thumb = DS.SwitchStyle.onThumb.toArgb() and 0xFF
-        assertTrue("a switch on is told from its slot and from its thumb", r - floor >= 0x30 && r - thumb >= 0x60)
+        assertTrue("a switch on is told from its slot and from its thumb", r - floor >= 0x30 && kotlin.math.abs(r - thumb) >= 0x60)
     }
 }

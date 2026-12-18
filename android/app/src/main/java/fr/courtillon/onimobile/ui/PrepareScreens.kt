@@ -42,6 +42,7 @@ import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
@@ -179,9 +180,9 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean) {
             m::leaveFilm,
             wide = wide,
         ) { ReadOnlyChip(m.readOnly, bare = true) }
-        Column(beside.fillMaxWidth().padding(top = if (wide) DS.Rhythm.keys else DS.Rhythm.section, bottom = if (wide) DS.Space.none else DS.Rhythm.content)) {
+        Column(beside.fillMaxWidth().padding(top = if (wide) DS.PrepareStyle.choiceTopWide else DS.PrepareStyle.choiceTop, bottom = if (wide) DS.Space.none else DS.PrepareStyle.choiceFoot)) {
             FilmChoice(m, named = !wide)
-            Column(Modifier.clearsCutout().padding(top = if (wide) DS.Rhythm.keys else DS.Rhythm.content)) {
+            Column(Modifier.clearsCutout().padding(top = if (wide) DS.PrepareStyle.rowsTopWide else DS.PrepareStyle.rowsTop)) {
                 StockValue(m) { sheets.stocks.value = true }
                 FlatRow(m) { sheets.flat.value = true }
             }
@@ -198,7 +199,7 @@ private fun FilmChoice(m: RollModel, named: Boolean) {
     val films = listOf(Film.COLOUR, Film.MONOCHROME)
     // A second switch while the first one's stocks are asked takes over: the choice never waits.
     val picked = m.asked ?: m.film
-    Column(Modifier.gutters(), verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
+    Column(Modifier.gutters(), verticalArrangement = Arranged.headed) {
         Label(stringResource(R.string.film_type), emphasis = true)
         Tabs(listOf(stringResource(R.string.film_colour), stringResource(R.string.film_bw)), films.indexOf(picked)) { m.chooseFilm(films[it]) }
         if (named) Label(

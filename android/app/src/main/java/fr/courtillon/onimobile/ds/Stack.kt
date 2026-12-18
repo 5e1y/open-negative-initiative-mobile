@@ -80,6 +80,8 @@ object Arranged {
     val seams = Arrangement.spacedBy(DS.Stroke.emphasis)
     /** The menu's two half keys side by side. */
     val halves = Arrangement.spacedBy(DS.EditorStyle.menuInset)
+    /** A section head over its control and the caption under it. */
+    val headed = Arrangement.spacedBy(DS.Rhythm.label)
 }
 
 private data class Played(val part: Part, val fill: Boolean) : ModifierNodeElement<PlayedNode>() {
