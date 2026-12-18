@@ -161,6 +161,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var blocks by mutableStateOf(listOf<Block>())
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
+    /** What stands over the stage while that frame is awaited, and where the engine says the photo will lie. */
+    var develop by mutableStateOf(Develop())
+    var laid by mutableStateOf<Laid?>(null)
+    /** The surface as it stands has shown no frame yet: nothing lies there to hold while one is awaited. */
+    private var bare by mutableStateOf(true)
     var comparing by mutableStateOf(false)
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
@@ -188,6 +193,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     init {
         lastEnded(app)?.let { said = it }
         Engines.core?.let { listen(it) }
+        viewModelScope.launch {
+            val awaited = snapshotFlow {
+                waiting?.let { Awaited(it, tiles[it] != null && laid?.photo == it, if (pictures) picture != null else !bare) }
+            }
+            develop(awaited, android.os.SystemClock::uptimeMillis) { develop = it }
+        }
         viewModelScope.launch {
             for (id in aims) {
                 call { it.press(id) }
@@ -256,7 +267,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
         }
 
-        override fun presented(width: UInt, height: UInt) = Unit
+        override fun presented(width: UInt, height: UInt) {
+            viewModelScope.launch(Dispatchers.Main) { bare = false }
+        }
 
         override fun displayed(at: Displayed) {
             viewModelScope.launch(Dispatchers.Main) { this@RollModel.displayed = at }
@@ -301,6 +314,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             waiting = null
             redraw()
         }
+        // A new surface shows nothing yet, and lays the photo anew: what stands in for it lies there at once.
+        bare = true
+        if (!pictures) photo?.let { laid = Laid(it.index.toInt(), e.displayed()) }
     }
 
     /** The photo drawn on the surface, or as pictures where a phone's surface misbehaves. */
@@ -316,8 +332,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The open photo rendered again as a picture, when pictures stand in for the surface. */
     private fun redraw() {
         if (!pictures) return
+        // The picture is the frame awaited here: the wait lifts as it lands, and as it fails.
+        val index = photo?.index?.toInt()
+        waiting = index
         viewModelScope.launch {
-            call { it.render(SHARP.toUInt(), false) }?.let { picture = it.image() }
+            picture = call { it.render(SHARP.toUInt(), false) }?.image()
+            if (waiting == index) waiting = null
         }
     }
 
@@ -383,6 +403,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The surface let go before it is destroyed. */
     fun detach() {
+        bare = true
         engine?.detach()
     }
 
@@ -604,8 +625,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         picking = false
         comparing = false
         zoom = null
-        // The pictures stand in for the surface, which lands no first frame to lift the wait.
-        waiting = if (pictures) null else index
+        // Its first frame is awaited, a picture's as the surface's; where it will lie is not known until it opens.
+        waiting = index
+        laid = null
         val p = call { it.openPhoto(index.toUInt()) }
         if (p == null) {
             waiting = null
@@ -614,11 +636,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             return@launch
         }
         photo = p
+        laid = Laid(index, engine?.displayed())
         prefs.edit().putInt("photo:$folder", index).apply()
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
         blocks = call { it.panel() } ?: listOf()
-        picture = null
         before = null
         redraw()
         if (left != null && left != index) tile(left, true)

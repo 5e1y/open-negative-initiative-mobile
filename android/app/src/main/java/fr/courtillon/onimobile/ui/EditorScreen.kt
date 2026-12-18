@@ -65,6 +65,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -328,9 +329,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
             modifier = Modifier.fillMaxSize(),
         )
         val waiting = m.waiting
-        val standIn = waiting?.let { m.tiles[it] }
-        if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
-        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
+        DevelopIn(m.develop, m.tiles, m.laid, foot = inset)
         Box(
             Modifier
                 .fillMaxSize()
@@ -420,10 +419,9 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
     val haptics = LocalHaptics.current
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
-        if (shown == null) {
-            Progress(null, Modifier.fillMaxWidth(0.4f))
-            return@BoxWithConstraints
-        }
+        // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
+        DevelopIn(m.develop, m.tiles, m.laid, Modifier.zIndex(1f))
+        if (shown == null) return@BoxWithConstraints
         val fit = min(bw / shown.width, bh / shown.height)
         SideEffect {
             framing.fitted = Size(shown.width * fit, shown.height * fit)
