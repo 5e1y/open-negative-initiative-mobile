@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,7 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
 /** A bottom sheet docked at the foot, its place's width, under a scrim from `top`, risen in, a pane named `title`; a tap
- *  outside or Back, its swipe followed, says `dismissed`. Its content clears the system's bar itself. */
+ *  outside or Back, its swipe followed, says `dismissed`. `whole`, it takes all the height under `top`, replacing what lies there. */
 @Composable
 fun Overlay(
     shown: Boolean,
@@ -41,6 +42,7 @@ fun Overlay(
     modifier: Modifier = Modifier,
     top: Dp = DS.Space.none,
     back: Boolean = true,
+    whole: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val s = DS.SheetStyle
@@ -66,7 +68,7 @@ fun Overlay(
             Spacer(Modifier.height(top))
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
                 val lift = with(LocalDensity.current) { s.rise.roundToPx() }
-                Rise(shown, from = lift, to = lift) {
+                Rise(shown, if (whole) Modifier.fillMaxHeight() else Modifier, from = lift, to = lift) {
                     Box(
                         Modifier
                             .graphicsLayer {

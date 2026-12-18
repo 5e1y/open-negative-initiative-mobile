@@ -267,13 +267,13 @@ private fun Sheets(
     // The last one typed, so the sheet still shows it as it leaves.
     val typed = remember { mutableStateOf<Control.Slider?>(null) }
     if (slider != null) typed.value = slider
-    Overlay(exporting, stringResource(R.string.export_title), exported, top = top, back = live) {
+    Overlay(exporting, stringResource(R.string.export_title), exported, top = top, back = live, whole = side) {
         ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
-    Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live) {
+    Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, whole = side) {
         typed.value?.let { Entry(m, it, entered) }
     }
-    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live) { EditorMenu(m, turning, menued) }
+    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live, whole = side) { EditorMenu(m, turning, menued) }
 }
 
 /** A slider's figure typed (direction §4.9 c): − and + one shown step each, Appliquer sets what was typed. */
