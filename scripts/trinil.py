@@ -14,7 +14,7 @@ SHA256 = "986d509581d6d11c7fe372dd3b84d16b4fbed603d122bc6a27929eb5beda90e9"
 # The Trinil names the app draws (r11/tiles.md §7): effects, categories, kinds, base, lock, canister fallback.
 USED = [
     # effects
-    "Dropper", "WaterDrop", "Intersect", "Union", "Sun", "Contrast", "LightPoint", "ShadowSoft", "AlignTop",
+    "RefreshAuto", "WaterDrop", "Intersect", "Union", "Sun", "Contrast", "LightPoint", "ShadowSoft", "AlignTop",
     "AlignBottom", "Curve", "Textile", "ArrowMinimize", "ArrowCollapse", "Viewport", "Metalic", "CameraRangefinder",
     "Denoise", "ForceField", "Hdri", "Lamp1", "Sphere", "Grid", "FileScan", "ArrowBarDown",
     # categories

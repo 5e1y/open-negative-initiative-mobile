@@ -2,6 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,7 +18,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -26,6 +29,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -59,6 +63,8 @@ import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.valueOf
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Glyph as EngineGlyph
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -87,6 +93,39 @@ internal fun LazyListState.toCentre(key: String, gap: (Int) -> Float): Float? {
     val info = layoutInfo
     val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return null
     return pastMiddle(item.offset - info.viewportStartOffset, item.size, gap(item.index), info.viewportSize.width)
+}
+
+/** How much of a ground fade `wide` px at an end to draw when the row's content reaches `reach` px into it (0 to 1). */
+internal fun fadeOf(reach: Float, wide: Float): Float = if (wide <= 0f) 0f else (reach / wide).coerceIn(0f, 1f)
+
+/**
+ * Whether the open control follows the centred item at once: the row at rest, or a finger dragging slowly (the last
+ * item crossed `crossed` ms ago or more). A fling, or a fast drag, waits for the row to rest on one.
+ */
+internal fun followsNow(moving: Boolean, finger: Boolean, crossed: Long): Boolean =
+    !moving || (finger && crossed >= ToolsStyle.crossSlow)
+
+/**
+ * The row's settled item, the one whose control shows: it follows `centred` as [followsNow] says, and after a fast drag
+ * once the finger holds an item [ToolsStyle.crossSlow] ms. The overline and labels follow `centred` itself.
+ */
+@Composable
+internal fun rememberSettled(list: LazyListState, centred: () -> Int?): State<Int?> {
+    val settled = remember(list) { mutableStateOf(centred()) }
+    val dragged = list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(list) {
+        var crossedAt = 0L
+        var was: Int? = settled.value
+        snapshotFlow { Triple(centred(), list.isScrollInProgress, dragged.value) }.collectLatest { (c, moving, finger) ->
+            val now = System.nanoTime() / 1_000_000
+            val crossed = if (c != was) now - crossedAt else Long.MAX_VALUE
+            if (c != was) { crossedAt = now; was = c }
+            if (c == null) return@collectLatest
+            if (followsNow(moving, finger, crossed)) settled.value = c
+            else if (finger) { delay(ToolsStyle.crossSlow); settled.value = c }
+        }
+    }
+    return settled
 }
 
 /** Each effect's item width in the row (§4.1, §4.2), measured in Caption Medium so opening never widens one. */
@@ -173,6 +212,30 @@ internal fun Carousel(
                     val r = ringSide.toPx() / 2
                     drawCircle(DS.Colour.ink, r - stroke / 2, Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r), style = Stroke(stroke))
                     drawContent()
+                    // Ground fades at both ends, over the items, each only as far as content reaches into it: the start rests crisp.
+                    val wide = ToolsStyle.edgeFade.toPx()
+                    val info = list.layoutInfo
+                    val items = info.visibleItemsInfo
+                    val first = items.firstOrNull()?.takeIf { it.index == 0 }
+                    val last = items.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
+                    val startX = first?.let { (it.offset - info.viewportStartOffset).toFloat() } ?: -wide
+                    val endX = last?.let { (it.offset - info.viewportStartOffset + it.size).toFloat() } ?: (this.size.width + wide)
+                    val ground = DS.Colour.ground
+                    val left = fadeOf(wide - startX, wide)
+                    val right = fadeOf(endX - (this.size.width - wide), wide)
+                    val solid = ToolsStyle.edgeSolid
+                    if (left > 0f) drawRect(
+                        Brush.horizontalGradient(0f to ground.copy(alpha = left), solid to ground.copy(alpha = left), 1f to ground.copy(alpha = 0f), startX = 0f, endX = wide),
+                        size = Size(wide, this.size.height),
+                    )
+                    if (right > 0f) drawRect(
+                        Brush.horizontalGradient(
+                            0f to ground.copy(alpha = 0f), 1f - solid to ground.copy(alpha = right), 1f to ground.copy(alpha = right),
+                            startX = this.size.width - wide, endX = this.size.width,
+                        ),
+                        Offset(this.size.width - wide, 0f),
+                        Size(wide, this.size.height),
+                    )
                 },
             state = list,
             contentPadding = PaddingValues(start = lead, end = trail),
@@ -246,9 +309,8 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
     val open by fade(lit == Lit.OPEN)
     val near by fade(lit != Lit.DIM)
     val dot by fade(changed)
-    val rest = lerp(ToolsStyle.dim, DS.Colour.ink2, near)
-    val labelInk = lerp(rest, DS.Colour.ink, open)
-    val glyphInk = if (idle) lerp(ToolsStyle.dim, DS.Colour.inkOff, near) else labelInk
+    val labelInk = lerp(lerp(ToolsStyle.dimLabel, DS.Colour.ink2, near), DS.Colour.ink, open)
+    val glyphInk = if (idle) lerp(ToolsStyle.dim, DS.Colour.inkOff, near) else lerp(lerp(ToolsStyle.dim, DS.Colour.ink2, near), DS.Colour.ink, open)
     val markInk = lerp(ToolsStyle.dim, DS.Colour.ink, near)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
