@@ -97,11 +97,12 @@ internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, details: () -> 
 @Composable
 private fun Developed(m: RollModel, e: Ending, side: Boolean) {
     val st = DS.ExportStyle
-    val short = LocalConfiguration.current.screenHeightDp.dp < st.heroRoom
+    // On a short screen upright the pile gives way, never the words.
+    val short = LocalConfiguration.current.screenHeightDp.dp < st.heroRoom && !side
     // The prints its Home object shows, else the strip's tiles of the photos written.
     val covered = m.folder?.let { cover(m, it) }.orEmpty()
     val prints = covered.ifEmpty { e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] } }.take(4)
-    val width = if (side) st.heroSide else if (short) st.heroSmall else st.hero
+    val width = if (side) st.heroSide else st.hero
     val pile = @Composable {
         val shown = prints.map { PilePrint.Photo(it, false) }.ifEmpty { listOf(PilePrint.Drawn) }
         RollPile(shown, m.folder.hashCode(), m.stock, m.film, developed = true, Modifier.width(width).clearAndSetSemantics {}) { laid ->
@@ -127,8 +128,10 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
         pile()
         Column(Modifier.weight(1f)) { words(false) }
     } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        pile()
-        Spacer(Modifier.height(DS.Rhythm.content))
+        if (!short) {
+            pile()
+            Spacer(Modifier.height(DS.Rhythm.content))
+        }
         words(true)
     }
 }
@@ -256,9 +259,9 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
     if (e.how == How.DONE) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             ShareKey(m, files, ButtonKind.ACCENT, Modifier.fillMaxWidth())
-            // Each key whole width: the change's words would be cut in a half.
             Button(stringResource(R.string.view), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { view() }
-            Button(stringResource(R.string.export_change), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { again() }
+            // Starting over is the quiet way, a text key under the two.
+            TextKey(stringResource(R.string.export_change), Modifier.padding(top = DS.Space.s)) { again() }
             Details("", Modifier.padding(top = DS.Space.s)) {
                 Column(Modifier.fillMaxWidth()) {
                     FolderRow(m, e.folder)

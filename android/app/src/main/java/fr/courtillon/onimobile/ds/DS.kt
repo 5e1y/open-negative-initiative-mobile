@@ -893,9 +893,8 @@ object DS {
 
     /** The export sheet and the strip's marks while it writes. */
     object ExportStyle {
-        /** The done sheet's roll object: 160, 120 on a phone on its side or a window under `heroRoom` tall. */
+        /** The done sheet's roll object: 160, gone upright in a window under `heroRoom` tall. */
         val hero = 160.dp
-        val heroSmall = 120.dp
         val heroRoom = 700.dp
         /** On its side the object stands beside the words, this wide. */
         val heroSide = 88.dp

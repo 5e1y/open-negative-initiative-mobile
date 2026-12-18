@@ -217,7 +217,7 @@ fun Sheet(
 }
 
 /** No taller than the window's share a sheet may take: upright, and more of it on its side. */
-private fun Modifier.tallest(): Modifier = layout { measurable, constraints ->
+internal fun Modifier.tallest(): Modifier = layout { measurable, constraints ->
     val wide = constraints.maxWidth > constraints.maxHeight
     val tall = constraints.maxHeight.takeIf { it != Constraints.Infinity }
         ?.let { (it * if (wide) DS.SheetStyle.maxShareWide else DS.SheetStyle.maxShare).roundToInt() } ?: constraints.maxHeight

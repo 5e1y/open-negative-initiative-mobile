@@ -215,7 +215,7 @@ internal fun EditorScreen(
         }
         // What lies over the parameters: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp ->
-            Sheets(m, top, side, shown, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
+            Sheets(m, top, e.bar, side, shown, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
             ToolSheets(m, top, side, shown, choosing, baseWhy, blockMenu, { choosing = null }, { baseWhy = false }, { blockMenu = null })
         }
         if (side) Row(Modifier.fillMaxSize().safeVertical()) {
@@ -316,11 +316,12 @@ private fun ToolSheets(
 }
 
 /** Export's sheet, the figure's entry and the menu under a scrim from `top`, the photo in view; a tap outside or Back
- *  closes each while the editor is `live`. On its `side` the ending's words stand without the roll. */
+ *  closes each while the editor is `live`. Export's may `rise` to the bar, as tall as what it says. */
 @Composable
 private fun Sheets(
     m: RollModel,
     top: Dp,
+    rise: Dp,
     side: Boolean,
     live: Boolean,
     exporting: Boolean,
@@ -335,7 +336,7 @@ private fun Sheets(
     // The last one typed, so the sheet still shows it as it leaves.
     val typed = remember { mutableStateOf<Control.Slider?>(null) }
     if (slider != null) typed.value = slider
-    Overlay(exporting, stringResource(R.string.export_title), exported, top = top, back = live, whole = side) {
+    Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, whole = side) {
         ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
     Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, whole = side) {

@@ -688,19 +688,19 @@ private fun starting(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
 }
 
 /** The roll's export stopped after its first 12 photos, in JPEG. */
-private fun stoppedEnding(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+internal fun stoppedEnding(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     marks = exportedMarks(unwritten = (12 until frames.lastIndex).toSet())
     ending = stoppedRoll(12)
 }
 
 /** The roll's export failed on its 13th photo, the 12 before it kept. */
-private fun failedEnding(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+internal fun failedEnding(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     marks = exportedMarks(unwritten = (12 until frames.lastIndex).toSet())
     ending = failedRoll(12)
 }
 
 /** A read-only roll whose export was refused before any photo. */
-private fun readOnly(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+internal fun readOnly(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     roll = roll?.copy(refusal = "Read-only file system")
     readOnly = "Read-only file system"
     marks = exportedMarks(unwritten = frames.indices.toSet())

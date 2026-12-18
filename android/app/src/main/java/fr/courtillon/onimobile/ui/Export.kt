@@ -58,6 +58,7 @@ import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.runTo
 import fr.courtillon.onimobile.ds.settleOn
+import fr.courtillon.onimobile.ds.tallest
 import fr.courtillon.onimobile.roll.Cause
 import fr.courtillon.onimobile.roll.Ending
 import fr.courtillon.onimobile.roll.Estimate
@@ -95,9 +96,10 @@ internal fun ExportSheet(
     val inline = side && kind == SheetKind.DOCKED
     // The details sheet, when asked, covers the export from above; the export stays docked at the foot.
     Box(contentAlignment = Alignment.BottomCenter) {
+        // Upright it stands as tall as what it says, up to its most; past it the body scrolls under a fade.
         Sheet(
             parts.title,
-            modifier,
+            if (kind == SheetKind.DOCKED && !side) modifier.tallest() else modifier,
             kind = kind,
             closed = closed,
             resting = resting,
