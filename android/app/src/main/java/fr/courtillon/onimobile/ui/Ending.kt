@@ -201,7 +201,7 @@ private const val SEPARATOR = " · "
  * Voir · Partager · Exporter autrement where they apply; Details under them.
  */
 @Composable
-internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
+internal fun EndingKeys(m: RollModel, e: Ending, side: Boolean = false, again: () -> Unit) {
     val n = e.written.size
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -212,7 +212,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
     if (e.how == How.DONE) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             ShareKey(m, files, ButtonKind.ACCENT, Modifier.fillMaxWidth())
-            FootKeys(Modifier.padding(top = DS.Space.xs)) {
+            FootKeys(Modifier.padding(top = DS.Space.xs), side) {
                 TextKey(stringResource(R.string.view)) { view() }
                 TextKey(stringResource(R.string.export_differently)) { again() }
             }
@@ -245,7 +245,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
             }
         }
         // The text keys in one row, in the order every sheet keeps: View, Share, Export differently.
-        FootKeys(Modifier.padding(top = DS.Space.xs)) {
+        FootKeys(Modifier.padding(top = DS.Space.xs), side) {
             if (n > 0) TextKey(stringResource(R.string.view)) { view() }
             if (n > 0) ShareKey(m, files, ButtonKind.NEUTRAL, text = true)
             TextKey(stringResource(R.string.export_differently)) { again() }
@@ -253,11 +253,12 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
     }
 }
 
-/** A sheet's text keys side by side, centred, wrapping onto a second line where the window is narrow. */
+/** A sheet's text keys side by side, centred, wrapping where the window is narrow; on its `side`, one row always. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FootKeys(modifier: Modifier = Modifier, keys: @Composable () -> Unit) {
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) { keys() }
+private fun FootKeys(modifier: Modifier = Modifier, side: Boolean = false, keys: @Composable () -> Unit) {
+    if (side) Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { keys() }
+    else FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) { keys() }
 }
 
 /** Where the files lie, by their last two folders; a tap opens it in Files, else its path is copied. */

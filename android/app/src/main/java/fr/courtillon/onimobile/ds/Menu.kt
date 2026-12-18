@@ -78,14 +78,17 @@ fun BoxScope.Menu(dismissed: () -> Unit, rows: @Composable ColumnScope.() -> Uni
 /** The menu's card alone, for a place that lays it itself: its rows on the floating `surface`; `docked`, full width. */
 @Composable
 fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(MenuStyle.radius)
+    val r = MenuStyle.radius
+    // Docked, a bottom sheet: its top corners alone round, its foot clearing the system's bar.
+    val shape = if (docked) RoundedCornerShape(topStart = r, topEnd = r) else RoundedCornerShape(r)
     // The float shadow needs room round the card; docked, its place is the caller's.
     Box(if (docked) Modifier else Modifier.padding(DS.VeilStyle.floatBlur)) {
         Column(
             modifier
                 .then(if (docked) Modifier.fillMaxWidth() else Modifier.widthIn(MenuStyle.narrowest, MenuStyle.widest).width(IntrinsicSize.Max))
-                .veil(MenuStyle.radius)
+                .veil(r, docked = docked)
                 .clip(shape)
+                .then(if (docked) Modifier.safeBottom() else Modifier)
                 .padding(vertical = DS.Rhythm.rowInset),
             content = content,
         )

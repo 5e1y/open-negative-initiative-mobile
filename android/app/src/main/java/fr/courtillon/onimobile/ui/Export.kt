@@ -85,20 +85,26 @@ internal fun ExportSheet(
     resting: Resting?,
     pinned: Boolean,
     side: Boolean = resting?.vertical == true,
+    kind: SheetKind = SheetKind.RESTING,
     closed: () -> Unit,
 ) {
     val parts = exportParts(m, side)
+    // On its side the room is short: the words come first and the keys scroll under them, never over them.
+    val inline = side && kind == SheetKind.DOCKED
     Sheet(
         parts.title,
         modifier,
-        kind = SheetKind.RESTING,
+        kind = kind,
         closed = closed,
         resting = resting,
         handle = resting?.vertical == true,
         pinned = pinned,
         cut = true,
-        foot = parts.foot,
-    ) { parts.body() }
+        foot = if (inline) null else parts.foot,
+    ) {
+        parts.body()
+        if (inline) parts.foot()
+    }
 }
 
 /**
@@ -134,7 +140,7 @@ private fun exportParts(m: RollModel, side: Boolean): ExportParts {
     if (ending != null) return ExportParts(
         title,
         body = { EndingBlock(m, ending, side) },
-        foot = { EndingKeys(m, ending) { session.reconsider() } },
+        foot = { EndingKeys(m, ending, side) { session.reconsider() } },
     )
     // A lone photo just written stays full until the notice takes over from the sheet.
     val phase = if (shown.ended) ExportPhase.Idle else shown

@@ -98,11 +98,12 @@ fun EntrySheet(
     applied: () -> Unit,
     closed: () -> Unit,
     modifier: Modifier = Modifier,
+    kind: SheetKind = SheetKind.FLOATING,
 ) {
     Sheet(
         name,
         modifier,
-        kind = SheetKind.FLOATING,
+        kind = kind,
         closed = closed,
         pinned = true,
         foot = { Button(stringResource(R.string.entry_apply), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, clicked = applied) },

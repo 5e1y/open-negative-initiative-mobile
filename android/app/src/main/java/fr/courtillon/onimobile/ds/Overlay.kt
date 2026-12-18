@@ -22,8 +22,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -33,8 +31,8 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
-/** A sheet or menu card docked at the foot under a scrim from `top` (direction §4.8), risen in, a pane named `title`;
- *  a tap outside or Back, its swipe followed, says `dismissed`. `back` false leaves Back to another screen. */
+/** A bottom sheet docked at the foot, its place's width, under a scrim from `top`, risen in, a pane named `title`; a tap
+ *  outside or Back, its swipe followed, says `dismissed`. Its content clears the system's bar itself. */
 @Composable
 fun Overlay(
     shown: Boolean,
@@ -62,19 +60,11 @@ fun Overlay(
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(shown) { if (shown) runCatching { focus.requestFocus() } }
-    val gutter = s.float
     Box(modifier.fillMaxSize().then(if (shown) Modifier.pointerInput(Unit) { detectTapGestures { close() } } else Modifier)) {
-        // The scrim, and the ground under the card's foot gutter so no row of what lies behind shows there.
-        if (veil > 0f) Box(
-            Modifier.fillMaxSize().padding(top = top).graphicsLayer { alpha = veil }.drawBehind {
-                val g = gutter.toPx()
-                drawRect(DS.Colour.ground, Offset(0f, size.height - g), Size(size.width, g))
-                drawRect(s.scrim)
-            },
-        )
+        if (veil > 0f) Box(Modifier.fillMaxSize().padding(top = top).graphicsLayer { alpha = veil }.drawBehind { drawRect(s.scrim) })
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(top))
-            Box(Modifier.fillMaxWidth().weight(1f).safeBottom().padding(gutter), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
                 val lift = with(LocalDensity.current) { s.rise.roundToPx() }
                 Rise(shown, from = lift, to = lift) {
                     Box(

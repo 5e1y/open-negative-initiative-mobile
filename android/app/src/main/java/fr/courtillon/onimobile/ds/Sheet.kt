@@ -81,9 +81,9 @@ import kotlin.math.roundToInt
 
 /**
  * RESTING over the strip, a card a hand drags between its rests (see `Resting`); SIDE, docked down a screen's end,
- * square; FLOATING, a dialog's card.
+ * square; FLOATING, a dialog's card; DOCKED, a bottom sheet the width of its place, its top corners alone rounded.
  */
-enum class SheetKind { RESTING, SIDE, FLOATING }
+enum class SheetKind { RESTING, SIDE, FLOATING, DOCKED }
 
 /**
  * A sheet: its title beside the close keycap (if `closed`, held while not `closable`), its `actions` under it, then its
@@ -277,7 +277,7 @@ private fun end(kind: SheetKind, footed: Boolean): Modifier = when {
 }
 
 /** A card standing clear of the screen's edges, rounded whole: the strip, not the system's bar, lies under it. */
-private val SheetKind.floats: Boolean get() = this != SheetKind.SIDE
+private val SheetKind.floats: Boolean get() = this != SheetKind.SIDE && this != SheetKind.DOCKED
 
 @Composable
 private fun Frame(
@@ -302,12 +302,13 @@ private fun Frame(
         SheetKind.RESTING -> Modifier.veil(radius).clip(RoundedCornerShape(radius))
         SheetKind.FLOATING -> Modifier.veil(radius)
         SheetKind.SIDE -> Modifier.veil(radius, docked = true)
+        SheetKind.DOCKED -> Modifier.veil(radius, docked = true).clip(RoundedCornerShape(topStart = radius, topEnd = radius))
     }
     // Docked down the end, a sheet lies away from a cutout at the start; a floating card stands clear of both, so its
     // head and rows keep one edge.
     val away = when (kind) {
         SheetKind.SIDE -> Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Start))
-        SheetKind.FLOATING -> Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Horizontal))
+        SheetKind.FLOATING, SheetKind.DOCKED -> Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Horizontal))
         SheetKind.RESTING -> Modifier
     }
     // Nothing under a sheet takes a touch that lands on it.

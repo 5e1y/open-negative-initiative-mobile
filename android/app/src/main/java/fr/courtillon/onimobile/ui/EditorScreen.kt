@@ -71,6 +71,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import fr.courtillon.onimobile.ds.Overlay
+import fr.courtillon.onimobile.ds.SheetKind
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.viewinterop.AndroidView
@@ -206,7 +207,8 @@ internal fun EditorScreen(
                 Box(faded) { Strip(m, vertical = false) }
                 parameters(Modifier.weight(1f))
             }
-            Box(Modifier.fillMaxSize().safeVertical()) { sheets(e.bar + stage) }
+            // Down to the screen's foot: the sheet's fill runs under the system's bar.
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage) }
         }
     }
 }
@@ -253,7 +255,7 @@ private fun Sheets(
     val typed = remember { mutableStateOf<Control.Slider?>(null) }
     if (slider != null) typed.value = slider
     Overlay(exporting, stringResource(R.string.export_title), exported, top = top, back = live) {
-        ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, closed = exported)
+        ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
     Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live) {
         typed.value?.let { Entry(m, it, entered) }
@@ -282,6 +284,7 @@ private fun Entry(m: RollModel, c: Control.Slider, closed: () -> Unit) {
         closed,
         // Its own height: a pinned sheet would take the whole room above the foot.
         Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        SheetKind.DOCKED,
     )
 }
 
