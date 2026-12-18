@@ -251,7 +251,14 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
     val turned = { if (finale == null) 0f else Timeline.eyebrow(t()) }
     val developed = { if (finale == null) 0f else Timeline.hero(t(), plain) }
     val head = @Composable { wide: Boolean ->
-        Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+        // The roll's name leads, what is done to it in grey under it; on its side the head gives its foot's air to the key.
+        Column(
+            Modifier.padding(start = DS.Touch.edge, end = DS.Touch.edge, top = if (wide) DS.Space.m else DS.Space.l, bottom = if (wide) DS.Space.none else DS.Space.l),
+            verticalArrangement = Arrangement.spacedBy(DS.Space.xs),
+        ) {
+            // On its side a long name keeps to its lines, so the count under it never leaves the screen.
+            if (wide) BasicText(m.roll?.name ?: "", style = textStyle(TextRole.HEADING), maxLines = OnItsSide.nameLines, overflow = TextOverflow.Ellipsis)
+            else Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
             Box {
                 Label(
                     stringResource(R.string.prep_head, headFacts(type, stock, rollName), pluralStringResource(R.plurals.photos, total, total)),
@@ -261,9 +268,6 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
                 )
                 if (finale != null) Label(ready(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.CAPTION, tone = Tone.SECONDARY)
             }
-            // On its side a long name keeps to its lines, so the count under it never leaves the screen.
-            if (wide) BasicText(m.roll?.name ?: "", style = textStyle(TextRole.HEADING), maxLines = OnItsSide.nameLines, overflow = TextOverflow.Ellipsis)
-            else Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
             // Its notices just under it.
             Box(Modifier.fillMaxWidth().noticeRoom())
         }
@@ -321,7 +325,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
             tone = Tone.SECONDARY,
             wrap = true,
         )
-        Box(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = DS.Touch.edge, end = DS.Touch.edge).footKeys()) {
+        Box(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = if (wide) DS.Space.s else DS.Touch.edge, end = DS.Touch.edge).footKeys()) {
             val width = if (wide) Modifier.widthIn(min = OnItsSide.stopMin) else Modifier.fillMaxWidth()
             val held = finale?.held == true
             // Nothing is left to stop once ready: the key fades, and a tap on it opens the roll as anywhere else.

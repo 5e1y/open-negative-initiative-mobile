@@ -43,7 +43,7 @@ fun leaderMarks(width: Float, full: Float, clear: Float, hole: Float, pitch: Flo
 @Composable
 fun Leader(bleed: Dp, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
-    val style = textStyle(TextRole.CAPTION).copy(color = DS.FilmStyle.edgeInk.copy(alpha = DS.HomeStyle.edgePrintAlpha))
+    val style = textStyle(TextRole.CAPTION).copy(color = DS.HomeStyle.blankPrint.copy(alpha = DS.HomeStyle.edgePrintAlpha))
     Canvas(
         modifier
             .layout { measurable, constraints ->
@@ -74,7 +74,7 @@ fun Leader(bleed: Dp, modifier: Modifier = Modifier) {
             quadraticTo(0f, h, 0f, h - r)
             close()
         }
-        drawPath(band, DS.FilmStyle.base)
+        drawPath(band, DS.HomeStyle.blank)
         val text = measurer.measure(EDGE_PRINT, style)
         val hole = Size(DS.FilmStyle.holeWidth.toPx(), DS.FilmStyle.holeHeight.toPx())
         val rail = DS.FilmStyle.rail.toPx()
