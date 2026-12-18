@@ -61,6 +61,11 @@ import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
+import fr.courtillon.onimobile.ui.ProvideFlight
+import fr.courtillon.onimobile.ui.back
+import fr.courtillon.onimobile.ui.exchange
+import fr.courtillon.onimobile.ds.FlightLayer
+import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.PreparingStep
@@ -115,7 +120,8 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { ProvideHaptics {
+        setContent { ProvideHaptics { ProvideFlight(roll) {
+            val flight = LocalFlight.current
             Moments(roll)
             var asking by remember { mutableStateOf(false) }
             // What the person asked while access was missing, done once they come back with it.
@@ -173,7 +179,7 @@ class MainActivity : ComponentActivity() {
                 when (roll.step) {
                     Step.FILM -> roll.leaveFilm()
                     Step.WINDOW -> roll.backToFilm()
-                    else -> roll.home()
+                    else -> flight.back(roll)
                 }
             }
             Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
@@ -183,6 +189,8 @@ class MainActivity : ComponentActivity() {
                     roll.step,
                     Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                     transitionSpec = {
+                        // Under a picture in the air the screens only fade: one that grew would move the photo's place.
+                        flight.exchange(roll) ?:
                         (fadeIn(tween(DS.Motion.screenMs)) + scaleIn(tween(DS.Motion.screenMs), DS.Motion.screenFrom)) togetherWith
                             fadeOut(tween(DS.Motion.screenOutMs))
                     },
@@ -198,6 +206,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                FlightLayer()
                 if (asking) AccessDialog({
                     asking = false
                     pending = null
@@ -218,6 +227,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        } }
+        } } }
     }
 }

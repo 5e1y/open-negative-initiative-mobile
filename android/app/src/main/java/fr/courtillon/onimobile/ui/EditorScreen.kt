@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -59,6 +60,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import android.view.View
+import java.lang.ref.WeakReference
+import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ds.FlightMotion
+import fr.courtillon.onimobile.ds.LocalFlight
+import fr.courtillon.onimobile.ds.flightChrome
+import fr.courtillon.onimobile.ds.flightHidden
+import fr.courtillon.onimobile.ds.flightKey
+import fr.courtillon.onimobile.ds.flightStage
 import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -154,6 +166,8 @@ internal fun EditorScreen(
     BackHandler(exporting) { if (!m.exporting) exporting = false }
     BackHandler(listing) { listing = false }
     BackHandler(m.picking) { m.picking = false }
+    // The bar and the strip come just after a cover's picture has left for the photo's place.
+    val chrome = Modifier.flightChrome(LocalFlight.current)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         // Where the photo's stage ends and the sheet begins, in the screen's pixels: what of the stage the sheet covers.
@@ -165,16 +179,16 @@ internal fun EditorScreen(
         // between them its whole height, still in the hand.
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, exporting, { listing = !listing }) { exporting = true }
+                Box(chrome) { Rail(m, exporting, { listing = !listing }) { exporting = true } }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
-                if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
+                if (listing) Docked(m) { listing = false } else Box(chrome) { Strip(m, hand, vertical = true) }
             }
-            if (m.photo?.awaitingBase == true) BaseBand(m)
+            if (m.photo?.awaitingBase == true) Box(chrome) { BaseBand(m) }
         } else Column(Modifier.fillMaxSize().safeVertical()) {
-            Bar(m, exporting, { listing = true }) { exporting = true }
+            Box(chrome) { Bar(m, exporting, { listing = true }) { exporting = true } }
             Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
-            Strip(m, hand, vertical = false)
-            if (m.photo?.awaitingBase == true) BaseBand(m)
+            Box(chrome) { Strip(m, hand, vertical = false) }
+            if (m.photo?.awaitingBase == true) Box(chrome) { BaseBand(m) }
         }
         if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
         if (exporting) ExportSheet(m) { exporting = false }
@@ -240,6 +254,7 @@ private class ZoomFelt(private val haptics: Grammar) {
 @Composable
 private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    val flight = LocalFlight.current
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -250,7 +265,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
         val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
         val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
             Box(Modifier.weight(1f))
             IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
             IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
@@ -270,11 +285,12 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
 @Composable
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    val flight = LocalFlight.current
     Column(
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { flight.back(m) }
         Box(Modifier.weight(1f))
         IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
         IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
@@ -300,6 +316,8 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
+    val flight = LocalFlight.current
+    val key = flightKey(m.folder)
     if (m.pictures) return Box(above) { Pictures(m, framing, close) }
     // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
     var told by remember { mutableFloatStateOf(0f) }
@@ -313,6 +331,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
         AndroidView(
             factory = { context ->
                 SurfaceView(context).apply {
+                    flight.surface = WeakReference(this)
                     // The compositor takes every frame the engine presents, whether or not the interface draws.
                     holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {}
@@ -325,12 +344,24 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                     })
                 }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().flightStage(flight),
+            // A surface is a hole no fade reaches: it goes with the step, never seen through the editor as it leaves.
+            update = { it.visibility = if (model.step == Step.EDITOR) View.VISIBLE else View.INVISIBLE },
         )
         val waiting = m.waiting
-        val standIn = waiting?.let { m.tiles[it] }
-        if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
-        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
+        val standIn = waiting?.let { m.standIn(it) }
+        // Where the engine laid the photo on this surface, once it has told: the stand-in lies there to the pixel.
+        val at = m.displayed?.photo?.let { Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
+        // The last stand-in, drawn on as it fades over the engine's own frame.
+        val kept = remember { arrayOfNulls<ImageBitmap>(1) }
+        standIn?.let { kept[0] = it }
+        AnimatedVisibility(
+            standIn != null,
+            above.fillMaxSize(),
+            enter = EnterTransition.None,
+            exit = fadeOut(tween(FlightMotion.handoverMs, easing = LinearOutSlowInEasing)),
+        ) { kept[0]?.let { PhotoStandIn(it, at, Modifier.flightHidden(flight, key)) } }
+        PhotoPlace(at, standIn?.let { it.width.toFloat() / it.height }, key, above)
         Box(
             Modifier
                 .fillMaxSize()
@@ -359,7 +390,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                 },
         )
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
+        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).flightChrome(flight).fillMaxWidth().padding(DS.Space.s))
     }
 }
 
@@ -418,12 +449,21 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val haptics = LocalHaptics.current
+    val flight = LocalFlight.current
+    val key = flightKey(m.folder)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
         if (shown == null) {
-            Progress(null, Modifier.fillMaxWidth(0.4f))
+            // The cover the roll was opened from stands for its picture until the engine has rendered it.
+            val cover = m.coverStandIn?.takeIf { it.first == photo?.toInt() }?.second
+            if (cover == null) Progress(null, Modifier.fillMaxWidth(0.4f)) else {
+                PhotoStandIn(cover, null, Modifier.flightHidden(flight, key))
+                PhotoPlace(null, cover.width.toFloat() / cover.height, key)
+            }
             return@BoxWithConstraints
         }
+        // Only a picture shown whole has a place a flight can leave from.
+        if (framing.zoom == 1f) PhotoPlace(null, shown.width.toFloat() / shown.height, key)
         val fit = min(bw / shown.width, bh / shown.height)
         SideEffect {
             framing.fitted = Size(shown.width * fit, shown.height * fit)
