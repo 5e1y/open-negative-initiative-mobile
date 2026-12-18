@@ -98,7 +98,6 @@
     </plurals>
     <string name="export_stopped">Stopped · %1$s</string>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
-    <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
     <string name="switch_on">On</string>
@@ -136,6 +135,14 @@
     <string name="not_measured">This photo hasn’t been measured yet.</string>
     <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
+    <string name="told_memory">The phone closed ONI to free memory. Your edits are kept.</string>
+    <string name="told_memory_recent">The phone closed ONI to free memory. The last few seconds of edits may be lost.</string>
+    <string name="told_crash">ONI closed unexpectedly. Your edits are kept.</string>
+    <string name="told_prepare">The phone closed ONI while it prepared the roll. Your choices are kept.</string>
+    <string name="told_prepare_kept">The phone closed ONI while it prepared the roll again. The roll prepared before is kept.</string>
+    <string name="told_resume_window">Resume from the window</string>
+    <string name="told_details">Details</string>
+    <string name="told_resume">Resume</string>
     <string name="stop_title">Stop preparing?</string>
     <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>

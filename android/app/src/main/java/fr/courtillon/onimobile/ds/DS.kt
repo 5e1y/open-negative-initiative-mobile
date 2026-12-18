@@ -682,6 +682,13 @@ object DS {
         const val beat = 1.02f
         /** The card coming in from this far under its place. */
         val accessRise = 12.dp
+        /** The line saying how the last run ended: under the mark, at most this wide, its glyph. */
+        val toldAbove = Space.m
+        val toldMax = 480.dp
+        val toldGlyph = 16.dp
+        /** The hero breathing once as the line shows, this long after it. */
+        const val breathAfterMs = 400L
+        const val breathMs = 300
         /** The mark alone on an empty home, as a signature over rolls, and in the column of a phone on its side. */
         val mark = 72.sp
         val markLine = 72.sp
@@ -826,6 +833,21 @@ object DS {
         /** The sheet access lost rises in: at most this wide, its margins to the screen. */
         val sheetMax = 420.dp
         val sheetMargin = Space.m
+    }
+
+    /**
+     * A passing notice, standing in for the notice capsule: a raised capsule at a screen's top, its words in up to two
+     * lines, one neutral text key, gone after its life.
+     */
+    object NoticeStyle {
+        val minHeight = 40.dp
+        val radius = 20.dp
+        val padX = Space.m
+        val padY = Space.s
+        /** Under a screen's bar, from the top of what is safe to draw. */
+        val top = Touch.target + Space.s
+        const val lifeMs = 3200L
+        const val actionLifeMs = 4000L
     }
 
     /** An impossible act refused: the object it started from shaken through these offsets over `ms`. */

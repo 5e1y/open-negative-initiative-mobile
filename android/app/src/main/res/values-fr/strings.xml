@@ -97,7 +97,6 @@
     </plurals>
     <string name="export_stopped">Arrêté · %1$s</string>
     <string name="export_times">%1$s au total · décodage %2$s\u202Fs · développement %3$s\u202Fs · compression %4$s\u202Fs · écriture %5$s\u202Fs</string>
-    <string name="last_run_ended">Le téléphone a fermé ONI la dernière fois. Vos retouches sont gardées.</string>
     <string name="working">Travail sur le rouleau…</string>
     <string name="settings">Réglages</string>
     <string name="switch_on">Activé</string>
@@ -135,6 +134,14 @@
     <string name="not_measured">Cette photo n’a pas encore été mesurée.</string>
     <string name="not_measured_note">Préparez à nouveau le rouleau pour la retoucher.</string>
     <string name="prepare_again">Préparer à nouveau</string>
+    <string name="told_memory">Le téléphone a fermé ONI pour libérer de la mémoire. Vos retouches sont gardées.</string>
+    <string name="told_memory_recent">Le téléphone a fermé ONI pour libérer de la mémoire. Les retouches des dernières secondes ont pu se perdre.</string>
+    <string name="told_crash">ONI s’est fermé de façon inattendue. Vos retouches sont gardées.</string>
+    <string name="told_prepare">Le téléphone a fermé ONI pendant la préparation. Vos choix sont gardés.</string>
+    <string name="told_prepare_kept">Le téléphone a fermé ONI pendant une nouvelle préparation. Le rouleau préparé avant est gardé.</string>
+    <string name="told_resume_window">Reprendre depuis la fenêtre</string>
+    <string name="told_details">Détails</string>
+    <string name="told_resume">Reprendre</string>
     <string name="stop_title">Arrêter la préparation\u202F?</string>
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>

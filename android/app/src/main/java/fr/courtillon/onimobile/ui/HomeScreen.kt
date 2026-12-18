@@ -59,6 +59,8 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -130,9 +132,11 @@ import fr.courtillon.onimobile.roll.Meta
 import fr.courtillon.onimobile.roll.Opening
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Slip
+import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.roll.coverOf
 import fr.courtillon.onimobile.roll.promise
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -147,7 +151,8 @@ typealias Covers = @Composable (path: String, least: Int) -> List<ImageBitmap>
  * pressed, the rest dimmed and still, a Stop offered there. An open that found no roll leaves its slip in a band under
  * the key, whose own key `browse`s at a folder. Access missing is said by its card (`allow` asks for it, then runs what
  * is given); while that card or a band holds the blue, the key is a plain keycap. `covers` reads a roll's tiles, `grid`
- * holds the scroll across a turn of the phone, `waits` an open's clock.
+ * holds the scroll across a turn of the phone, `waits` an open's clock. While Home is the first screen, a line under the
+ * mark says how the last run ended, its link to Prepare again or the log's `details`.
  */
 @Composable
 fun HomeScreen(
@@ -159,6 +164,7 @@ fun HomeScreen(
     waits: Waits = remember { Waits() },
     browse: (String) -> Unit = {},
     allow: (String?) -> Unit = {},
+    details: () -> Unit = {},
 ) {
     val wait = waits.of(m.opening)
     val haptics = LocalHaptics.current
@@ -181,6 +187,17 @@ fun HomeScreen(
     // the card lies first after the head, so the grid's top shows it.
     val carded = access.phase == Phase.REFUSED && rolls.isNotEmpty()
     var beats by remember { mutableIntStateOf(0) }
+    // Home tells the last run's end only as the first screen: none while the launch's own open is under way.
+    val told = m.told?.takeIf { m.roll == null && !m.busy }
+    val line: @Composable (Modifier) -> Unit = { at ->
+        val seen = remember { MutableTransitionState(false) }.apply { targetState = told != null }
+        val last = remember { arrayOfNulls<Told>(1) }
+        if (told != null) last[0] = told
+        AnimatedVisibility(seen, at, enter = fadeIn(tween(DS.Motion.fadeInMs)), exit = fadeOut(tween(DS.Motion.fadeOutMs))) {
+            last[0]?.let { t -> ToldLine(t, { (t as? Told.Prepare)?.let { m.prepareAgain(it.path) } }, details) }
+        }
+    }
+    val breath = breath(told != null)
     // Carded from the start, the card is simply there; carded while seen, it rises in.
     val cardIn = remember { MutableTransitionState(carded) }.apply { targetState = carded }
     val scope = rememberCoroutineScope()
@@ -202,6 +219,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Masthead(compact = false, narrow = false, Modifier.alpha(dim), wide = true)
+                line(Modifier.padding(top = DS.HomeStyle.toldAbove))
                 Spacer(Modifier.height(DS.HomeStyle.sideGap))
                 // Side by side the Stop would cut the key's words: it rises above the key instead.
                 // The column follows the band's size itself, so the mark and the key make room as it comes.
@@ -212,16 +230,19 @@ fun HomeScreen(
                 }
             }
             val pad = PaddingValues(end = side, top = top + DS.HomeStyle.compactTop, bottom = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar))
-            Rolls(m, rolls, true, covers, resume, wait, stop, grid, pad, Modifier.weight(1f), Cards(beats, cardIn, side, allow)) {}
+            Rolls(m, rolls, true, covers, resume, wait, stop, grid, pad, Modifier.weight(1f), Cards(beats, cardIn, side, allow, breath)) {}
         } else Box(Modifier.fillMaxSize()) {
             val dock = rememberDockState()
             val compact = rolls.isNotEmpty()
             val pad = PaddingValues(start = side, end = side, top = top, bottom = dock.reserve)
-            Rolls(m, rolls, false, covers, resume, wait, stop, grid, pad, Modifier.fillMaxSize(), Cards(beats, cardIn, side, allow)) {
+            Rolls(m, rolls, false, covers, resume, wait, stop, grid, pad, Modifier.fillMaxSize(), Cards(beats, cardIn, side, allow, breath)) {
                 item(key = "mast", span = whole) {
                     Moving {
-                        Crossfade(compact, Modifier.alpha(dim), animationSpec = tween(DS.HomeStyle.mastheadMs), label = "masthead") { signature ->
-                            Masthead(signature, narrow, Modifier.padding(top = if (signature) DS.HomeStyle.compactTop else DS.HomeStyle.markTop, bottom = DS.Space.s))
+                        Column {
+                            Crossfade(compact, Modifier.alpha(dim), animationSpec = tween(DS.HomeStyle.mastheadMs), label = "masthead") { signature ->
+                                Masthead(signature, narrow, Modifier.padding(top = if (signature) DS.HomeStyle.compactTop else DS.HomeStyle.markTop, bottom = DS.Space.s))
+                            }
+                            line(Modifier.padding(top = DS.HomeStyle.toldAbove - DS.Space.s, bottom = DS.Space.s))
                         }
                     }
                 }
@@ -237,9 +258,12 @@ fun HomeScreen(
     }
 }
 
-/** What the access card on Home holds: how often the key pointed at it, whether it shows among rolls, the gutter, its ask. */
+/**
+ * What Home lays among its rolls beside them: how often the key pointed at the access card, whether that card shows,
+ * the gutter, access's ask, and the hero's scale as it breathes.
+ */
 @Stable
-private class Cards(val beats: Int, val shown: MutableTransitionState<Boolean>, val bleed: Dp, val allow: (String?) -> Unit) {
+private class Cards(val beats: Int, val shown: MutableTransitionState<Boolean>, val bleed: Dp, val allow: (String?) -> Unit, val breath: () -> Float) {
     val carded: Boolean get() = shown.targetState
 }
 
@@ -268,6 +292,25 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
     }
 }
 
+/**
+ * The hero's scale, breathing once a moment after the line on the last run shows, so the eye finds the roll it names;
+ * once a visit, and never where motion is reduced.
+ */
+@Composable
+private fun breath(shown: Boolean): () -> Float {
+    val scale = remember { Animatable(1f) }
+    var breathed by rememberSaveable { mutableStateOf(false) }
+    val still = reducedMotion()
+    LaunchedEffect(shown) {
+        if (!shown || breathed || still) return@LaunchedEffect
+        delay(DS.HomeStyle.breathAfterMs)
+        breathed = true
+        scale.animateTo(DS.HomeStyle.beat, tween(DS.HomeStyle.breathMs))
+        scale.animateTo(1f, tween(DS.HomeStyle.breathMs))
+    }
+    return { scale.value }
+}
+
 /** An item of the grid, moved to its new place on the release spring as the grid around it changes. */
 @Composable
 private fun LazyGridItemScope.Moving(content: @Composable () -> Unit) {
@@ -284,7 +327,9 @@ private val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(max
 @Composable
 private fun OpenKey(m: RollModel, pick: () -> Unit, carded: Boolean, wait: Wait?, modifier: Modifier = Modifier) {
     // The access card's key, or the band's, is then the screen's one blue; the accent's commit is felt as it is let go.
-    val kind = if (carded || m.access.lost != null || m.slip != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
+    // So does the link to Prepare again under the mark.
+    val linked = m.told is Told.Prepare && m.roll == null && !m.busy
+    val kind = if (carded || linked || m.access.lost != null || m.slip != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
     val words = stringResource(if (m.access.phase == Phase.GRANTED) R.string.open_roll else R.string.allow_and_open)
     val working = if (wait?.keyed == true) stringResource(R.string.prep_reading) else null
     val told = if (wait?.keyed == true) Modifier.told(wait.opening) else Modifier
@@ -509,7 +554,13 @@ private fun Rolls(
         }
         val first = rolls.first()
         item(span = whole, key = "hero:$first") {
-            Moving { Hero(m, first, covers(first, Int.MAX_VALUE), twin(first, rolls), wide, wait, stop) { resume(first, From.HERO) } }
+            Moving {
+                val breath = cards.breath
+                Box(Modifier.graphicsLayer {
+                    scaleX = breath()
+                    scaleY = breath()
+                }) { Hero(m, first, covers(first, Int.MAX_VALUE), twin(first, rolls), wide, wait, stop) { resume(first, From.HERO) } }
+            }
         }
         if (rolls.size > 1) item(key = "rolls", span = whole) { Moving { Heading(rolls.size - 1, Modifier.alpha(dimmed(wait?.shown == true))) } }
         items(rolls.drop(1), key = { it }) { path ->

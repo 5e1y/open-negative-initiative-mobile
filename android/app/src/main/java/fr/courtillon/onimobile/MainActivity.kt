@@ -38,6 +38,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +63,7 @@ import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.PICK
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.ui.ToldSlot
 import fr.courtillon.onimobile.roll.asked
 import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.resumed
@@ -222,12 +226,15 @@ class MainActivity : ComponentActivity() {
                 ) { step ->
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume, browse = browseAt, allow = allow)
+                            Step.HOME -> HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = { shareLog(this@MainActivity) })
                             Step.FILM -> FilmStep(roll)
                             Step.WINDOW -> WindowStep(roll)
                             Step.PREPARING -> PreparingStep(roll)
                             Step.EDITOR -> EditorScreen(roll)
                         }
+                        // How the last run ended, told by the screen the launch landed on, under its bar.
+                        val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+                        ToldSlot(roll, step, { shareLog(this@MainActivity) }, Modifier.align(Alignment.TopCenter).padding(top = top + DS.NoticeStyle.top))
                     }
                 }
                 roll.said?.let { said ->

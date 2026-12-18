@@ -2,15 +2,12 @@ package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.ui.id
 import androidx.compose.ui.graphics.asAndroidBitmap
-import android.app.ActivityManager
 import android.app.Application
-import android.app.ApplicationExitInfo
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.MediaScannerConnection
-import android.os.Build
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -96,6 +93,9 @@ fun Picture.bitmap(): ImageBitmap {
 private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
 
 /** A frame Prepare has measured: its photo, its negative as read, and whether it voted for the roll's reference. */
+/** How long after the last edit of a burst the edits are written. */
+const val KEEP_AFTER_MS = 700L
+
 /** Where an open was asked: the key's folder picker, the hero or a card on the home screen, or the launch itself. */
 enum class From { KEY, HERO, CARD, LAUNCH }
 
@@ -139,6 +139,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         set(value) {
             if (value != Step.HOME) slip = null
             stepNow = value
+            keepRecord()
         }
     var roll by mutableStateOf<Roll?>(null)
     var folder by mutableStateOf(prefs.getString("folder", null))
@@ -183,6 +184,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             accessNow = value
             keepAccess(saved, value)
         }
+    /** What the last run's end costs the person, until the screen that owns the moment tells it (`claim`). */
+    var told by mutableStateOf<Told?>(null)
     /** The last open's slip, if it found no roll; it goes on a new open, a tap on its band, or as Home is left. */
     var slip by mutableStateOf<Slip?>(null)
     /** The fix the last open made on its own, for the notice capsule to say. */
@@ -239,7 +242,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val aims = Channel<String>(Channel.CONFLATED)
 
     init {
-        lastEnded(app)?.let { said = it }
+        told = readEnded(app, prefs)
         Engines.core?.let { listen(it) }
         viewModelScope.launch {
             for (id in aims) {
@@ -257,30 +260,54 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** What the system says ended the last run when neither the person nor an update did: a kill for memory, a crash. */
-    private fun lastEnded(app: Application): String? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val manager = app.getSystemService(ActivityManager::class.java) ?: return null
-        val last = manager.getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull() ?: return null
-        if (last.timestamp <= prefs.getLong("ended", 0L)) return null
-        prefs.edit().putLong("ended", last.timestamp).apply()
-        // A run the person was using, or one the system killed for memory: a cached app let go of otherwise is no news.
-        if (last.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE && last.reason != ApplicationExitInfo.REASON_LOW_MEMORY) return null
-        val what = when (last.reason) {
-            ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
-            ApplicationExitInfo.REASON_CRASH -> "crash"
-            ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"
-            ApplicationExitInfo.REASON_SIGNALED -> "signal"
-            ApplicationExitInfo.REASON_ANR -> "not responding"
-            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "too many resources"
-            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "start failed"
-            // REASON_MEMORY_LIMITER, which API 35 names.
-            17 -> "memory limit"
-            else -> return null
+    /** `told`, handed to the screen that tells it if `mine`, and gone from here: no turn of the phone tells it twice. */
+    fun claim(mine: (Told) -> Boolean): Told? {
+        val t = told?.takeIf(mine) ?: return null
+        told = null
+        return t
+    }
+
+    /** What the app does now, on which roll, written at once: a kill a moment later is read against it at the next launch. */
+    private fun keepRecord() {
+        val doing = when {
+            exporting -> Doing.EXPORTING
+            step == Step.PREPARING -> Doing.PREPARING
+            step == Step.HOME -> Doing.HOME
+            else -> Doing.EDITOR
         }
-        // The system's own words go to the shared log, where a fault is read; the person is told only what is kept.
-        appendLog(app, "last run ended: $what, ${last.description ?: ""}, status ${last.status}, ${last.rss / 1024} MB")
-        return app.getString(fr.courtillon.onimobile.R.string.last_run_ended)
+        prefs.edit().putString("session", record(doing, folder)).commit()
+    }
+
+    /** The engine's write of the open photo's edits; a test lays its own. */
+    internal var flusher: () -> String? = { core().flush() }
+    private var keeping: Job? = null
+    /** The last write's refusal, said once until a write goes through. */
+    private var refusedWrite: String? = null
+
+    /**
+     * An edit made: written `KEEP_AFTER_MS` after the last of a burst, so a kill costs at most that. Unwritten edits are
+     * marked at once, kept on disk before the next line runs.
+     */
+    internal fun keepSoon(): Job {
+        if (!prefs.getBoolean("dirty", false)) prefs.edit().putBoolean("dirty", true).commit()
+        keeping?.cancel()
+        return viewModelScope.launch {
+            delay(KEEP_AFTER_MS)
+            kept(withContext(work) { runCatching { flusher() } })
+            keepMeta()
+        }.also { keeping = it }
+    }
+
+    /** A write's outcome: clean once it went through; its refusal said once, not at every edit. */
+    private fun kept(written: Result<String?>) {
+        val refusal = written.getOrElse { written.orSaid(); return }
+        if (refusal == null) {
+            refusedWrite = null
+            prefs.edit().putBoolean("dirty", false).commit()
+        } else if (refusal != refusedWrite) {
+            refusedWrite = refusal
+            said = refusal
+        }
     }
 
     /** The files written, made known to the Gallery and the Files app, which list a file only once it is scanned. */
@@ -436,7 +463,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             if (path != null) launch { keepTiles(path, kept) }
         }
         // No engine, nothing to write: a launch left at once builds none.
-        if (engine != null) call { it.flush() }?.let { said = it }
+        if (engine != null) kept(withContext(work) { runCatching { flusher() } })
     }
 
     /** The surface let go before it is destroyed. */
@@ -568,6 +595,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private suspend fun opened(path: String, from: From) {
         slip = null
         fixed = null
+        // An open the person asked: what the last run cost is no longer news. The launch's own leaves it to tell.
+        if (from != From.LAUNCH) told = null
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         waiting = null
         val way = route(path, ::look, { p -> withContext(work) { runCatching { reader(p) } }.orSaid() }) { it.photos.size }
@@ -619,6 +648,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
     fun startPrepare() = launchBusy { toFilm() }
+
+    /** Roll `path`, whose Prepare was cut short, opened and prepared again from its first step. */
+    fun prepareAgain(path: String) = viewModelScope.launch {
+        openRoll(path, From.HERO).join()
+        if (folder == path && step == Step.EDITOR) startPrepare()
+    }
 
     private suspend fun toFilm() {
         framing?.cancel()
@@ -777,6 +812,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
         redraw()
+        keepSoon()
     }
 
     fun slide(id: String, at: Float) {
@@ -848,6 +884,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
         exported = null
         exporting = true
+        keepRecord()
         stopAsked = false
         begun = false
         val began = SystemClock.elapsedRealtime()
@@ -864,6 +901,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         watch.cancel()
         progress = null
         exporting = false
+        keepRecord()
         written?.let {
             // A failure is said as before; the files written ahead of it are kept and scanned.
             it.failure?.let { f -> said = f.reason } ?: run { exported = it }
