@@ -123,6 +123,7 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.ds.safeVertical
+import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
@@ -147,11 +148,13 @@ internal fun EditorScreen(
     sheet: Boolean = false,
     export: Boolean = false,
 ) {
-    var exporting by remember { mutableStateOf(export) }
+    // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
+    remember(m) { if (export) m.exportShown = true }
+    var exporting by m::exportShown
     var listing by remember { mutableStateOf(sheet) }
     hand.scope = rememberCoroutineScope()
-    // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
-    BackHandler(exporting) { if (!m.exporting) exporting = false }
+    // Back closes a sheet, or the armed pick, before it leaves the photo; an export runs on behind its closed sheet.
+    BackHandler(exporting) { exporting = false }
     BackHandler(listing) { listing = false }
     BackHandler(m.picking) { m.picking = false }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -261,7 +264,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
             IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
             // Sunk while its sheet is open: the sheet's own Export is the one blue.
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+            ExportKey(m, if (worded) word else "", exporting) { export() }
         }
     }
 }
@@ -284,8 +287,7 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
         Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
         Box(Modifier.weight(1f))
-        val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+        ExportKey(m, "", exporting) { export() }
     }
 }
 
@@ -578,7 +580,7 @@ private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
         Row(Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.Space.s), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             // The photo back on its imported state, in one step the bar's Undo takes back.
             Button(stringResource(R.string.reset), size = ButtonSize.SMALL, enabled = !m.busy) { m.reset() }
-            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !m.exporting) { m.startPrepare() }
+            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !Exports.running) { m.startPrepare() }
         }
         Panel(m, Modifier.weight(1f))
     }
@@ -713,15 +715,6 @@ private fun Keys(m: RollModel, keys: List<Key>) {
     Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, enabled = !m.busy) { m.press(keys[it].id) }
 }
 
-/** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */
-private fun share(stage: Stage?): Float = when (stage) {
-    Stage.DECODING -> 0.1f
-    Stage.RENDERING -> 0.4f
-    Stage.ENCODING -> 0.8f
-    Stage.WRITING -> 0.95f
-    else -> 0f
-}
-
 private fun stageText(stage: Stage?): Int = when (stage) {
     Stage.DECODING -> R.string.stage_decoding
     Stage.RENDERING -> R.string.stage_rendering
@@ -755,12 +748,13 @@ private fun Written(m: RollModel, e: Exported) {
 
 /**
  * Export as the desktop's column lays it, a sheet under the photo, which stays in view: its head, the format and what
- * is written, then Close and EXPORT at its foot, Stop in their place while it runs.
+ * is written, then Close and EXPORT at its foot; while the roll's export runs, how far it stands and Stop.
  */
 @Composable
 internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
     var jpeg by remember { mutableStateOf(true) }
     var roll by remember { mutableStateOf(false) }
+    val ask = notifyAsk()
     // The open photo's whole decode starts as the sheet opens, while the format is chosen.
     LaunchedEffect(Unit) { m.readyExport() }
     val sheet = @Composable {
@@ -770,37 +764,46 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                 Label(stringResource(R.string.export), role = TextRole.HEADING)
                 Note(stringResource(R.string.export_note))
             }
-            Section(stringResource(R.string.export_as)) {
-                // While a file is written the choice stays legible and holds: a press then changes nothing.
-                Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0) { if (!m.exporting) roll = it == 1 }
+            // While the roll's export runs, how far it stands takes the choices' place: they were taken as it began.
+            if (!m.exporting) Section(stringResource(R.string.export_as)) {
+                Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0) { roll = it == 1 }
             }
-            Section(stringResource(R.string.format)) {
-                Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
+            if (!m.exporting) Section(stringResource(R.string.format)) {
+                Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { jpeg = it == 0 }
             }
-            if (m.exporting) Section("") {
-                val p = m.progress?.takeIf { it.running && it.total > 0u }
-                val total = m.exportNames.size
+            val job = m.exportJob
+            if (job != null && job.running) Section("") {
+                val p = job.progress?.takeIf { it.running && it.total > 0u }
+                val total = job.total
                 val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
                 Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
-                    Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                    Label(duration(elapsed(job.began).toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
                 }
-                Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
-            } else m.exported?.let { e -> Section("") { Written(m, e) } }
+                Progress(p?.let { fraction(it, total) }, Modifier.fillMaxWidth())
+            } else if (job != null) Section("") {
+                job.ended?.let { Written(m, it) }
+                // What a photo or the folder refused, under what was written before it.
+                job.failed?.let { Note(it) }
+                Seen(job)
+            }
             Divider()
             Row(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                 if (m.exporting) {
-                    Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+                    Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stopExport() }
                 } else {
                     Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
-                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
+                    // One export at a time, of any roll: the key waits for the one under way.
+                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT, enabled = !Exports.running) {
+                        if (roll) ask { m.export(true, jpeg) } else m.export(false, jpeg)
+                    }
                 }
             }
         }
     }
-    // Over the photo, a tap closes the sheet unless a file is being written; nothing under it takes the touch.
-    val away = Modifier.pointerInput(Unit) { detectTapGestures { if (!m.exporting) closed() } }
+    // Over the photo, a tap closes the sheet, an export running on behind it; nothing under it takes the touch.
+    val away = Modifier.pointerInput(Unit) { detectTapGestures { closed() } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // On its side the sheet stands down the right edge, the photo in view beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {

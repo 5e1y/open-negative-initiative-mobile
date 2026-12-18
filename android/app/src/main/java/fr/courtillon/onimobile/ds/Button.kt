@@ -83,6 +83,7 @@ private fun Color.compositeOver(under: Color): Color {
 /**
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
  * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds.
+ * `glyph` draws the key's mark in `icon`'s place.
  */
 @Composable
 fun Button(
@@ -98,6 +99,7 @@ fun Button(
     iconAfter: Boolean = false,
     sunk: Boolean = false,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    glyph: (@Composable (Color) -> Unit)? = null,
     clicked: () -> Unit,
 ) {
     val small = size == ButtonSize.SMALL
@@ -133,7 +135,9 @@ fun Button(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
-            if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            // A glyph that changes as its key's work goes is its owner's to draw, in the key's ink.
+            if (glyph != null) glyph(ink(tone))
+            else if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
             if (text.isNotEmpty()) {
                 Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
             }
