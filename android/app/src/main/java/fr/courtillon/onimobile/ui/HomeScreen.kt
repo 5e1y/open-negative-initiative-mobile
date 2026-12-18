@@ -356,7 +356,7 @@ private fun SlipSlot(m: RollModel, wide: Boolean, browse: (String) -> Unit) {
         enter = if (wide) fadeIn(DS.Spring.settle()) else expandVertically(room) + fadeIn(DS.Spring.settle()),
         exit = fadeOut(tween(DS.Motion.fadeOutMs)) + if (wide) ExitTransition.None else shrinkVertically(room),
     ) {
-        told[0]?.let { SlipBand(it, Modifier.padding(top = DS.Rhythm.keys), { m.slip = null }, browse) }
+        told[0]?.let { SlipBand(it, Modifier.padding(top = DS.HomeStyle.bandAbove), { m.slip = null }, browse) }
     }
 }
 

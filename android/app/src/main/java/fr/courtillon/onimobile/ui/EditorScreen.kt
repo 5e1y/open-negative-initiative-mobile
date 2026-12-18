@@ -267,7 +267,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
         val worded = spaced || 6 * DS.Touch.target + export <= room
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
-            ReadOnlyChip(m.readOnly, Modifier.padding(start = DS.Space.xs), bare = !labelled)
+            ReadOnlyChip(m.readOnly, Modifier.padding(start = DS.BarStyle.chip), bare = !labelled)
             Box(Modifier.weight(1f))
             IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
             IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }

@@ -656,6 +656,8 @@ object DS {
         val lift = Space.xs
         val pairs = Space.m
         val ends = Space.l
+        /** A roll's state chip beside Back. */
+        val chip = Space.xs
     }
 
     /** The home screen: ONI's mark, the roll left last as a wide print, the others in a grid of prints. */

@@ -45,6 +45,16 @@ class OpeningTest {
         return m
     }
 
+    /** Main's queue run until the engine's read begins: the folder is first looked at off the main thread. */
+    private fun began(asked: CountDownLatch) {
+        val until = System.currentTimeMillis() + 5_000
+        while (asked.count > 0 && System.currentTimeMillis() < until) {
+            main.scheduler.advanceUntilIdle()
+            asked.await(5, TimeUnit.MILLISECONDS)
+        }
+        assertEquals(0L, asked.count)
+    }
+
     /** Main's queue run until `job` ends, the engine's thread answering meanwhile. */
     private fun settle(job: Job) {
         val until = System.currentTimeMillis() + 5_000
@@ -62,8 +72,7 @@ class OpeningTest {
         val left = m.folder
         val job = m.openRoll(rollFolders()[1], From.HERO)
         assertEquals(From.HERO, m.opening?.from)
-        main.scheduler.advanceUntilIdle()
-        assertTrue(asked.await(5, TimeUnit.SECONDS))
+        began(asked)
         m.cancelOpen()
         assertNull(m.opening)
         assertFalse(m.busy)
@@ -84,8 +93,7 @@ class OpeningTest {
         val (gate, asked) = CountDownLatch(1) to CountDownLatch(1)
         val m = opening(gate, asked) { roll().copy(photos = emptyList(), prepared = emptyList()) }
         val job = m.openRoll(rollFolders()[1], From.HERO)
-        main.scheduler.advanceUntilIdle()
-        assertTrue(asked.await(5, TimeUnit.SECONDS))
+        began(asked)
         gate.countDown()
         settle(job)
         assertFalse(job.isCancelled)
