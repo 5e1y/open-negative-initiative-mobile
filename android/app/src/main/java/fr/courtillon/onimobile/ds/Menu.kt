@@ -19,6 +19,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -45,13 +53,13 @@ private class Above(private val gap: Int, private val edge: Int) : PopupPosition
 }
 
 /**
- * A menu risen above the box it is called in, a key's: a few `MenuRow`s on the lifted grey, as wide as the widest;
- * a tap away or Back sends it off. The shots, which draw one window, lay it in place.
+ * `ds::menu_card` (direction §4.13) risen above the box it is called in, a key's: its `MenuRow`s on a `surface` card,
+ * corner 20, the lit hairline and the float shadow, 240 to 280 wide; a tap away or Back sends it off. The shots, which
+ * draw one window, lay it in place.
  */
 @Composable
 fun BoxScope.Menu(dismissed: () -> Unit, rows: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(MenuStyle.radius)
-    val card = @Composable { Column(Modifier.width(IntrinsicSize.Max).clip(shape).background(DS.Colour.lifted), content = rows) }
+    val card = @Composable { MenuCard(content = rows) }
     val gap = with(LocalDensity.current) { MenuStyle.gap.roundToPx() }
     val edge = with(LocalDensity.current) { DS.Touch.edge.roundToPx() }
     if (LocalDialogInPlace.current) {
@@ -67,22 +75,56 @@ fun BoxScope.Menu(dismissed: () -> Unit, rows: @Composable ColumnScope.() -> Uni
     Popup(remember(gap, edge) { Above(gap, edge) }, dismissed, PopupProperties(focusable = true)) { card() }
 }
 
-/** A menu's row: its words in the ink, the hand's veil under the finger, felt as it is taken. */
+/** The menu's card alone, for a place that lays it itself: its rows on the floating `surface`. */
 @Composable
-fun MenuRow(text: String, clicked: () -> Unit) {
+fun MenuCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(MenuStyle.radius)
+    // The float shadow needs room round the card.
+    Box(Modifier.padding(DS.VeilStyle.floatBlur)) {
+        Column(
+            modifier
+                .widthIn(MenuStyle.narrowest, MenuStyle.widest)
+                .width(IntrinsicSize.Max)
+                .veil(MenuStyle.radius)
+                .clip(shape)
+                .padding(vertical = DS.Rhythm.rowInset),
+            content = content,
+        )
+    }
+}
+
+/**
+ * A menu's row: a 20 dp `glyph` in `ink2`, its words Body Medium `ink`, `trailing` state in `ink2`, a check in `ink`
+ * on the `current` one; the row fill under the finger, a tick as it is taken.
+ */
+@Composable
+fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val lit by fade(interaction.collectIsPressedAsState().value)
     val haptics = LocalHaptics.current
-    Box(
+    Row(
         Modifier
             .fillMaxWidth()
-            .height(MenuStyle.row)
-            .background(if (pressed) DS.Colour.pressed else Color.Transparent)
+            .heightIn(min = MenuStyle.row)
+            .rowFill({ lit }, DS.Colour.control)
             .clickable(interaction, null, role = Role.Button) {
                 haptics.tick()
                 clicked()
             }
+            .semantics { if (current) selected = true }
             .padding(horizontal = MenuStyle.inset),
-        contentAlignment = Alignment.CenterStart,
-    ) { Label(text) }
+        horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.rowText),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (glyph != null) Icon(glyph, Modifier.size(MenuStyle.glyph), DS.Colour.ink2)
+        Label(text, Modifier.weight(1f), emphasis = true)
+        if (trailing != null) Label(trailing, tone = Tone.INK2)
+        if (current) Icon(Icons.check, Modifier.size(MenuStyle.glyph), DS.Colour.ink)
+    }
+}
+
+/** One inset hairline between a menu's groups. */
+@Composable
+fun MenuRule() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = MenuStyle.inset, vertical = DS.Space.xs).height(DS.Stroke.hairline).background(DS.Colour.hairline))
 }

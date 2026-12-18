@@ -64,7 +64,7 @@ internal fun idleNotes(controls: List<Control>): IdleNotes {
 @Composable
 internal fun IdleNote(m: RollModel, idle: Idle, back: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-        Label(idle.said, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+        Label(idle.said, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
         idle.prepare?.let { step -> PrepareKey(enabled = !m.busy && !m.exporting) { m.startPrepare(at = step, back = back) } }
     }
 }
@@ -74,13 +74,13 @@ internal fun IdleNote(m: RollModel, idle: Idle, back: String, modifier: Modifier
 private fun PrepareKey(enabled: Boolean, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
+    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.control else Color.Transparent, tween(DS.Motion.fadeInMs.toInt()), label = "veil")
     Row(
         Modifier
             // Laid as one caption line beside the reason's first, its touch the key's whole height round it.
             .layout { content, c ->
                 val p = content.measure(c)
-                val line = DS.Type.captionLine.toPx().roundToInt()
+                val line = DS.Type.caption.lineHeight.toPx().roundToInt()
                 layout(p.width, line) { p.place(0, (line - p.height) / 2) }
             }
             .height(DS.PanelStyle.reasonKey)
@@ -89,9 +89,9 @@ private fun PrepareKey(enabled: Boolean, clicked: () -> Unit) {
             .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
             .padding(horizontal = DS.Space.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DS.Space.xxs),
+        horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
     ) {
-        Label(stringResource(R.string.prepare_again), role = TextRole.CAPTION, tone = if (enabled) Tone.PRIMARY else Tone.TERTIARY, emphasis = true)
-        Icon(Icons.chevronRight, Modifier.size(DS.PanelStyle.reasonChevron), ink = if (enabled) DS.Ink.primary else DS.Ink.tertiary)
+        Label(stringResource(R.string.prepare_again), role = TextRole.CAPTION, tone = if (enabled) Tone.INK else Tone.INK2, emphasis = true)
+        Icon(Icons.chevronRight, Modifier.size(DS.PanelStyle.reasonChevron), ink = if (enabled) DS.Colour.ink else DS.Colour.ink2)
     }
 }

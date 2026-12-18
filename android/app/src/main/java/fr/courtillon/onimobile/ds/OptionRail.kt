@@ -149,7 +149,7 @@ fun OptionRail(
         label = "well",
     )
     // A name aside keeps the tertiary ink's share of the primary's.
-    val dim = DS.Ink.tertiary.alpha / DS.Ink.primary.alpha
+    val dim = DS.Colour.ink2.alpha / DS.Colour.ink.alpha
     Box(
         modifier
             .fillMaxWidth()
@@ -224,6 +224,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.dots(count: Int, at
     val y = size.height - RailStyle.dotLift.toPx()
     for (i in 0 until count) {
         val place = if (rtl) count - 1 - i else i
-        drawCircle(if (i == at) DS.Ink.primary else RailStyle.dotInk, dot / 2, Offset(first + place * pitch, y))
+        drawCircle(if (i == at) DS.Colour.ink else RailStyle.dotInk, dot / 2, Offset(first + place * pitch, y))
     }
 }

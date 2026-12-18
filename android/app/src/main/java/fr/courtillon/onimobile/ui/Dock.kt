@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -210,19 +211,22 @@ internal fun DockIsland(m: RollModel, hand: Hand, place: DockPlace, mode: Dock?,
                 // Nothing under the island takes a touch through it.
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
-            RollRow(m, hand)
-            Crossfade(shown, Modifier.weight(1f), tween(DockStyle.modeFadeMs), label = "dock") { at ->
-                Column(Modifier.fillMaxSize()) {
-                    TitleRow(m, place, at, live = at == mode, close)
-                    when (at) {
-                        Dock.SETTINGS -> {
-                            // The base's request leads the list while it stands, so the panel never hides it.
-                            val base: (@Composable () -> Unit)? = if (m.photo?.awaitingBase == true) ({ BaseCard(m) }) else null
-                            PanelBody(m, panel, Modifier.weight(1f), base)
+            // The island is a raised surface: what it holds lies a step above it, as in a sheet.
+            CompositionLocalProvider(LocalGround provides Ground.RAISED) {
+                RollRow(m, hand)
+                Crossfade(shown, Modifier.weight(1f), tween(DockStyle.modeFadeMs), label = "dock") { at ->
+                    Column(Modifier.fillMaxSize()) {
+                        TitleRow(m, place, at, live = at == mode, close)
+                        when (at) {
+                            Dock.SETTINGS -> {
+                                // The base's request leads the list while it stands, so the panel never hides it.
+                                val base: (@Composable () -> Unit)? = if (m.photo?.awaitingBase == true) ({ BaseCard(m) }) else null
+                                PanelBody(m, panel, Modifier.weight(1f), base)
+                            }
+                            // Its keys pinned under the body that scrolls: the blue one is never below the fold.
+                            Dock.EXPORT -> ExportPane(m, Modifier.weight(1f)) { close?.invoke() }
+                            Dock.BASE -> BaseCard(m, Modifier.padding(horizontal = DS.SectionStyle.inset))
                         }
-                        // Its keys pinned under the body that scrolls: the blue one is never below the fold.
-                        Dock.EXPORT -> ExportPane(m, Modifier.weight(1f)) { close?.invoke() }
-                        Dock.BASE -> BaseCard(m, Modifier.padding(horizontal = DS.SectionStyle.inset))
                     }
                 }
             }
@@ -266,7 +270,7 @@ private fun TitleRow(m: RollModel, place: DockPlace, mode: Dock, live: Boolean, 
             Dock.EXPORT -> R.string.export
             Dock.BASE -> R.string.base_title
         }
-        Label(stringResource(title), Modifier.weight(1f), role = TextRole.HEADING)
+        Label(stringResource(title), Modifier.weight(1f), role = TextRole.TITLE)
         if (mode != Dock.BASE) {
             IconButton(Icons.cross, stringResource(R.string.close), Modifier.size(DockStyle.close), size = ButtonSize.SMALL, enabled = live && close != null) { close?.invoke() }
         }
@@ -279,7 +283,7 @@ internal fun BaseCard(m: RollModel, modifier: Modifier = Modifier) {
     Group(Ground.RAISED, modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
-            Button(stringResource(R.string.pick_base), Modifier.fillMaxWidth(), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
+            Button(stringResource(R.string.pick_base), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL, on = m.picking) { m.picking = !m.picking }
             Button(stringResource(R.string.skip), Modifier.align(Alignment.CenterHorizontally), size = ButtonSize.SMALL) { m.skipBase() }
         }
     }
@@ -303,7 +307,7 @@ internal fun glided(position: Float, frame: Int?): Float {
             glide.frame = frame
             glide.running = true
             try {
-                glide.at.animateTo(position, DS.Spring.reveal)
+                glide.at.animateTo(position, DS.Spring.chrome)
             } finally {
                 glide.running = false
             }

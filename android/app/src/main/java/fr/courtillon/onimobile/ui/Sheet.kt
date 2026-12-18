@@ -67,7 +67,7 @@ internal class Lift(initial: Rest, fling: () -> Float, private var start: Float?
         initialValue = initial,
         positionalThreshold = { way -> way * share },
         velocityThreshold = fling,
-        snapAnimationSpec = DS.Spring.sheet,
+        snapAnimationSpec = DS.Spring.release,
         decayAnimationSpec = exponentialDecay(),
     )
 
@@ -138,7 +138,6 @@ internal class PullFelt(private val haptics: Grammar) {
     fun at(pulled: Boolean, share: Float, rest: Rest?) {
         if (pulled) {
             val now = share >= PullStyle.share
-            if (past == false && now) haptics.hold()
             past = now
             drawn = true
         } else {
@@ -194,7 +193,7 @@ internal fun Pull(lift: Lift, enabled: Boolean, back: Boolean, open: () -> Unit,
 @Composable
 private fun Grip(lift: Lift, back: Boolean, modifier: Modifier, open: () -> Unit) {
     val word = stringResource(R.string.settings_pull)
-    val width by animateDpAsState(if (lift.pulled) PullStyle.handleHeld else PullStyle.handle, spring(DS.Spring.grab.dampingRatio, DS.Spring.grab.stiffness), label = "grip")
+    val width by animateDpAsState(if (lift.pulled) PullStyle.handleHeld else PullStyle.handle, spring(DS.Spring.press.dampingRatio, DS.Spring.press.stiffness), label = "grip")
     val ink by animateFloatAsState(
         if (back) DS.StripStyle.back else 1f,
         tween(if (back) DS.Motion.fadeOutMs else DS.Motion.fadeInMs),

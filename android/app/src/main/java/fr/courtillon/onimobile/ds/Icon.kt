@@ -28,7 +28,7 @@ const val CHECK = "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8
 
 /** A glyph tinted by an ink, square at the size it is given; its words are its owner's. */
 @Composable
-fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Ink.secondary) {
+fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Colour.ink2) {
     Image(rememberVectorPainter(glyph), null, modifier, colorFilter = ColorFilter.tint(ink))
 }
 
@@ -44,7 +44,7 @@ internal fun Glyph(glyph: ImageVector, modifier: Modifier = Modifier, ink: () ->
  * own centre, its notched corner telling a quarter from three.
  */
 @Composable
-internal fun RotateGlyph(turn: () -> Float, modifier: Modifier = Modifier, ink: () -> Color = { DS.Ink.secondary }) {
+internal fun RotateGlyph(turn: () -> Float, modifier: Modifier = Modifier, ink: () -> Color = { DS.Colour.ink2 }) {
     Canvas(modifier.size(IconStyle.side)) {
         val stroke = Stroke(IconStyle.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
         scale(size.minDimension / IconStyle.view, Offset.Zero) {

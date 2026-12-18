@@ -295,7 +295,7 @@ internal fun Modifier.grip(r: Resting): Modifier =
 @Composable
 internal fun Handle(r: Resting, modifier: Modifier) {
     val held by r.dragged.collectIsDraggedAsState()
-    val grow by animateGrab(held)
+    val grow by animatePress(held)
     val name = stringResource(R.string.sheet_handle)
     val turn = stringResource(if (r.state.targetValue == Rest.HALF) R.string.sheet_collapse else R.string.sheet_expand)
     val toggles = r.state.anchors.hasAnchorFor(Rest.HALF)
@@ -311,7 +311,7 @@ internal fun Handle(r: Resting, modifier: Modifier) {
                 val w = lerp(DS.SheetStyle.handle.toPx(), DS.SheetStyle.handleHeld.toPx(), grow)
                 val h = DS.SheetStyle.handleThick.toPx()
                 drawRoundRect(
-                    DS.Colour.handle,
+                    DS.Colour.chosen,
                     topLeft = androidx.compose.ui.geometry.Offset((size.width - w) / 2, DS.SheetStyle.handleTop.toPx()),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(h / 2),

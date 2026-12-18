@@ -17,6 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -27,22 +29,24 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
 /**
- * `ds::segmented`: every choice among a few, a hollow sunk to the canvas with a keycap pill under the tab taken,
- * popping to the next; a tab not taken fades its words, so a choice never moves a word.
+ * `ds::segmented` (direction §4.3): two to four equal choices in the owner's hollow, 48 tall, a `cap()` of `chosen`
+ * under the one taken, moving on CHROME; its words Body Medium `ink`, the others Body `ink2`. A radio group to TalkBack.
  */
 @Composable
 fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enabled: Boolean = true, picked: (Int) -> Unit) {
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
+            .heightIn(min = DS.TabsStyle.height)
             .height(DS.TabsStyle.height)
+            .selectableGroup()
             .alpha(if (enabled) 1f else DS.State.disabled)
             .hollow(DS.TabsStyle.radius)
             .padding(DS.TabsStyle.inset),
     ) {
         val haptics = LocalHaptics.current
         val pitch = maxWidth / maxOf(1, names.size)
-        val at by animatePop(pitch * selected.coerceAtLeast(0))
+        val at by animateChrome(pitch * selected.coerceAtLeast(0))
         if (selected >= 0) Box(Modifier.offset(x = at).width(pitch).fillMaxHeight().pill())
         Row(Modifier.fillMaxSize()) {
             names.forEachIndexed { i, name ->
@@ -50,7 +54,7 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .semantics { role = Role.Tab; this.selected = i == selected }
+                        .semantics { role = Role.RadioButton; this.selected = i == selected }
                         .clickable(remember { MutableInteractionSource() }, null, enabled = enabled) {
                             // Another tab taken is a step of the option; the one taken already says nothing.
                             if (i != selected) haptics.tick()
@@ -58,9 +62,8 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    // The chosen tab's words in the selection's white, the others faded to the unchosen ink, both ways alike.
-                    val ink by animateHandover(if (i == selected) 1f else DS.TabsStyle.unchosen.alpha / DS.Ink.selected.alpha)
-                    Label(name, Modifier.padding(horizontal = DS.Space.xs).graphicsLayer { alpha = ink }, tone = Tone.SELECTED, centred = true)
+                    val chosen = i == selected
+                    Label(name, Modifier.padding(horizontal = DS.Space.xs), tone = if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen)
                 }
             }
         }

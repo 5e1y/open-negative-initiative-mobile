@@ -143,9 +143,8 @@ import fr.courtillon.onimobile.ds.RollingDigits
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.WindowPaths
-import fr.courtillon.onimobile.ds.animateHandover
-import fr.courtillon.onimobile.ds.animatePop
-import fr.courtillon.onimobile.ds.beam
+import fr.courtillon.onimobile.ds.animateArrival
+import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.clearsCutout
 import fr.courtillon.onimobile.ds.decidedWindow
 import fr.courtillon.onimobile.ds.digitsOf
@@ -260,16 +259,16 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
             verticalArrangement = Arrangement.spacedBy(DS.Space.xs),
         ) {
             // On its side a long name keeps to its lines, so the count under it never leaves the screen.
-            if (wide) BasicText(m.roll?.name ?: "", style = textStyle(TextRole.HEADING), maxLines = OnItsSide.nameLines, overflow = TextOverflow.Ellipsis)
-            else Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
+            if (wide) BasicText(m.roll?.name ?: "", style = textStyle(TextRole.TITLE), maxLines = OnItsSide.nameLines, overflow = TextOverflow.Ellipsis)
+            else Label(m.roll?.name ?: "", role = TextRole.TITLE, wrap = true)
             Box {
                 Label(
                     stringResource(R.string.prep_head, headFacts(type, stock, rollName), pluralStringResource(R.plurals.photos, total, total)),
                     Modifier.graphicsLayer { alpha = 1f - turned() },
                     role = TextRole.CAPTION,
-                    tone = Tone.SECONDARY,
+                    tone = Tone.INK2,
                 )
-                if (finale != null) Label(ready(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                if (finale != null) Label(ready(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.CAPTION, tone = Tone.INK2)
             }
             // Its notices just under it.
             Box(Modifier.fillMaxWidth().noticeRoom())
@@ -295,8 +294,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
         // The big frame's name, the editor's first photo once it develops there.
         val name = { i: Int? -> i?.let { m.roll?.photos?.getOrNull(it) }?.substringAfterLast('/') ?: "" }
         Box(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
-            Label(name(latest?.photo), Modifier.graphicsLayer { alpha = 1f - developed() }, role = TextRole.CAPTION, tone = Tone.SECONDARY)
-            if (finale != null) Label(name(finale.first), Modifier.graphicsLayer { alpha = developed() }, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(name(latest?.photo), Modifier.graphicsLayer { alpha = 1f - developed() }, role = TextRole.CAPTION, tone = Tone.INK2)
+            if (finale != null) Label(name(finale.first), Modifier.graphicsLayer { alpha = developed() }, role = TextRole.CAPTION, tone = Tone.INK2)
         }
         // The total and the time left stand on the big count's baseline; once ready, a check and the time it took.
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
@@ -311,7 +310,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
             // What is left takes the rest of the line, a gap from the total, so a long reading never meets it.
             Box(Modifier.weight(1f).padding(start = DS.Space.s).alignBy(LastBaseline), contentAlignment = Alignment.BottomEnd) {
                 Column(Modifier.graphicsLayer { alpha = 1f - turned() }, horizontalAlignment = Alignment.End) {
-                    Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.HEADING)
+                    Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.TITLE)
                     Time(time)
                 }
                 if (finale != null) Label(took(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.CAPTION)
@@ -325,7 +324,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
             stringResource(R.string.prep_leave),
             Modifier.padding(start = DS.Touch.edge, end = DS.Touch.edge, top = DS.Space.s).graphicsLayer { alpha = hint.value },
             role = TextRole.CAPTION,
-            tone = Tone.SECONDARY,
+            tone = Tone.INK2,
             wrap = true,
         )
         Box(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = if (wide) DS.Space.s else DS.Touch.edge, end = DS.Touch.edge).footKeys()) {
@@ -341,7 +340,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
                         else -> Timeline.fadeOut(t())
                     }
                 },
-                kind = ButtonKind.KEYCAP,
+                kind = ButtonKind.NEUTRAL,
             ) { if (m.finale != null) m.handOver() else stopping = true }
             // Ready while the person was away: the roll waits on its one blue.
             if (held) Button(stringResource(R.string.finale_open), Modifier.graphicsLayer { alpha = Timeline.held(t()) }, kind = ButtonKind.ACCENT) { m.handOver() }
@@ -420,7 +419,7 @@ private fun Total(total: Int, ready: Boolean, out: () -> Float, check: () -> Flo
             BasicText(
                 "/ $total",
                 Modifier.clearAndSetSemantics {}.graphicsLayer { alpha = 1f - out() }.drawWithContent { translate(top = out() * s.slide.toPx()) { this@drawWithContent.drawContent() } },
-                style = textStyle(TextRole.HEADING, Tone.SECONDARY).copy(fontSize = PreparingStyle.total, lineHeight = PreparingStyle.total, fontFeatureSettings = "tnum"),
+                style = textStyle(TextRole.TITLE, Tone.INK2).copy(fontSize = PreparingStyle.total, lineHeight = PreparingStyle.total, fontFeatureSettings = "tnum"),
             )
             if (ready) Box(
                 Modifier.graphicsLayer {
@@ -448,7 +447,7 @@ private fun Total(total: Int, ready: Boolean, out: () -> Float, check: () -> Flo
 /** The count in the title face, turning over a figure at a time; read aloud as "9 of 24", no more often than `countSayMs`. */
 @Composable
 private fun Count(done: Int, total: Int, modifier: Modifier = Modifier) {
-    val style = textStyle(TextRole.HEADING).copy(fontSize = DS.FilmStyle.count, lineHeight = DS.FilmStyle.countLine)
+    val style = textStyle(TextRole.TITLE).copy(fontSize = DS.FilmStyle.count, lineHeight = DS.FilmStyle.countLine)
     val latest by rememberUpdatedState(done)
     var told by remember { mutableIntStateOf(done) }
     LaunchedEffect(Unit) {
@@ -571,7 +570,7 @@ private fun Hero(
                             Offset(window.left, at - reach / 2),
                             Size(window.width, reach),
                         )
-                        drawRect(DS.Ink.primary, Offset(window.left, at - line / 2), Size(window.width, line), alpha = on)
+                        drawRect(DS.Colour.ink, Offset(window.left, at - line / 2), Size(window.width, line), alpha = on)
                     }
                 }
                 if (positive != null) Image(positive, null, Modifier.fillMaxSize().graphicsLayer { alpha = developed() }, contentScale = ContentScale.Fit)
@@ -720,7 +719,7 @@ private fun Frame(shown: Shown?, modifier: Modifier = Modifier, positive: ImageB
         modifier.size(s.frameWidth, s.frameHeight).clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(DS.Colour.ground) }
             .drawWithContent {
                 drawContent()
-                if (flash > 0f) drawRect(DS.Ink.full.copy(alpha = flash), style = Stroke(DS.FilmStyle.beamLine.toPx() * 2))
+                if (flash > 0f) drawRect(DS.Colour.ink.copy(alpha = flash), style = Stroke(DS.FilmStyle.beamLine.toPx() * 2))
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -800,7 +799,7 @@ private fun leaveHint(m: RollModel, begunAt: Long?): State<Float> {
 @Composable
 private fun Time(said: Said?) {
     Handover(said, align = Alignment.BottomEnd, rise = { _, _ -> DS.FilmStyle.countRise }) { shown ->
-        BasicText(shown?.let(::lit) ?: AnnotatedString(""), style = textStyle(TextRole.CAPTION, Tone.SECONDARY), maxLines = 1)
+        BasicText(shown?.let(::lit) ?: AnnotatedString(""), style = textStyle(TextRole.CAPTION, Tone.INK2), maxLines = 1)
     }
 }
 
@@ -809,6 +808,6 @@ private fun lit(said: Said): AnnotatedString = buildAnnotatedString {
     val v = said.value
     if (v.isEmpty()) return@buildAnnotatedString append(said.text)
     append(said.text.substring(0, v.first))
-    withStyle(SpanStyle(color = ink(Tone.PRIMARY))) { append(said.text.substring(v.first, v.last + 1)) }
+    withStyle(SpanStyle(color = ink(Tone.INK))) { append(said.text.substring(v.first, v.last + 1)) }
     append(said.text.substring(v.last + 1))
 }

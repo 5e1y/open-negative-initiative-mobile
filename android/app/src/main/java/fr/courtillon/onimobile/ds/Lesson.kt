@@ -56,19 +56,19 @@ fun Lesson(text: String, said: String, glyph: ImageVector?, modifier: Modifier =
             val came = remember { checked }
             Box(Modifier.size(DS.NoticeStyle.glyph)) {
                 if (checked) Traced(Modifier.size(DS.NoticeStyle.glyph), whole = came)
-                else if (glyph != null) Icon(glyph, Modifier.size(DS.NoticeStyle.glyph), DS.Ink.secondary)
+                else if (glyph != null) Icon(glyph, Modifier.size(DS.NoticeStyle.glyph), DS.Colour.ink2)
             }
             Spacer(Modifier.width(DS.LessonStyle.gap))
         }
         Handover(text) { words ->
-            BasicText(words, style = textStyle(TextRole.BODY, Tone.PRIMARY), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            BasicText(words, style = textStyle(TextRole.BODY, Tone.INK), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 /** The check traced along its stroke on POP, held at its end, to the shape `Icons.check` draws; whole if `whole` or motion is off. */
 @Composable
-private fun Traced(modifier: Modifier, whole: Boolean, ink: Color = DS.Ink.secondary) {
+private fun Traced(modifier: Modifier, whole: Boolean, ink: Color = DS.Colour.ink2) {
     val traced by trace(whole)
     val path = remember { PathParser().parsePathString(CHECK).toPath() }
     val measure = remember { PathMeasure().apply { setPath(path, false) } }

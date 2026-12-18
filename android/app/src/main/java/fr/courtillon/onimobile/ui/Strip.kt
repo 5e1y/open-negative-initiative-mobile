@@ -73,6 +73,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
@@ -102,7 +103,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.runtime.SideEffect
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Print
-import fr.courtillon.onimobile.ds.capSpan
 import fr.courtillon.onimobile.ds.fadeEnds
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.Job
@@ -218,7 +218,7 @@ private class Shapes(aspects: List<Float>) {
                 val from = shown[i]
                 if (from == null || !glided(i)) shown[i] = goal
                 else glides[i] = launch {
-                    animate(from, goal, animationSpec = DS.Spring.reveal) { v, _ ->
+                    animate(from, goal, animationSpec = DS.Spring.chrome) { v, _ ->
                         shown[i] = v
                         held()
                     }
@@ -283,25 +283,10 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
             if (at != null && gated == at && !list.isScrollInProgress) list.requestScrollToItem(at, centred(at))
         }
     }
-    // The pad swells once as a frame opens, the roll at rest; it thins while the roll moves under it.
-    val swell = remember { Animatable(1f) }
-    LaunchedEffect(roll, list) {
-        snapshotFlow { opened }.drop(1).collectLatest {
-            if (it == null || !ValueAnimator.areAnimatorsEnabled()) return@collectLatest
-            withFrameNanos { }
-            snapshotFlow { list.isScrollInProgress }.first { moving -> !moving }
-            swell.animateTo(s.breath, DS.Spring.grab)
-            swell.animateTo(1f, DS.Spring.grab)
-        }
-    }
+    // The pad thins while the roll moves under it.
     val moving = list.isScrollInProgress
     val pad by animateFloatAsState(if (moving) s.padMoving else 1f, tween(if (moving) DS.Motion.fadeOutMs else DS.Motion.fadeInMs), label = "pad")
-    val rested = animateFloatAsState(if (moving) 0f else 1f, tween(if (moving) DS.Motion.fadeOutMs else DS.Motion.quickMs.toInt()), label = "rested")
-    // One breath for every tile still to draw, and none once the roll is whole.
-    val loading = roll.photos.indices.any { !m.tiles.containsKey(it) && it !in m.failed }
-    val breath = if (!loading) null else rememberInfiniteTransition(label = "breath").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(s.breathMs, easing = EaseInOut), RepeatMode.Reverse), label = "breath",
-    )
+    val rested = animateFloatAsState(if (moving) 0f else 1f, tween(if (moving) DS.Motion.fadeOutMs else DS.Motion.fadeInMs.toInt()), label = "rested")
     // Stepped back while a dial turns or Before shows; it comes back a moment after a turn, at once after Before.
     val back = hand.turning || m.comparing
     var stepped by remember { mutableStateOf(back) }
@@ -316,7 +301,7 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
         if (stepped) tween(s.backOutMs, easing = FastOutLinearInEasing) else tween(s.backInMs, easing = FastOutSlowInEasing),
         label = "dim",
     )
-    val shift by animateFloatAsState(if (stepped) 1f else 0f, DS.Spring.reveal, label = "shift")
+    val shift by animateFloatAsState(if (stepped) 1f else 0f, DS.Spring.chrome, label = "shift")
     val count = frameCount(roll.photos.size, m.flat)
     val adjusting = stringResource(R.string.strip_adjusting)
     val opens = stringResource(R.string.strip_open)
@@ -333,7 +318,7 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
         val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else null
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Tile(
-                m, i, breath,
+                m, i,
                 rest = if (vertical) across to rest else rest to across,
                 dim = { (if (i != m.flat) 1f else DS.State.disabled) * (if (abs(i - gated) > 1) s.beyond else 1f) },
                 todo,
@@ -393,9 +378,7 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
         val side = (if (vertical) ((size.width - lay.across) / 2f).roundToInt() else top.roundToPx()) - rim.toFloat()
         val at = if (vertical) Offset(side, lead) else Offset(lead, side)
         val box = if (vertical) Size(wide, along) else Size(along, wide)
-        scale(swell.value, Offset(at.x + box.width / 2f, at.y + box.height / 2f)) {
-            capSpan(s.padFace, at, box, s.padRadius.toPx(), vertical, pad)
-        }
+        drawRoundRect(s.padFace, at, box, CornerRadius(s.padRadius.toPx()), alpha = pad)
     }
     BoxWithConstraints(band.then(away).then(gate)) {
         val viewport = if (vertical) constraints.maxHeight else constraints.maxWidth
@@ -486,7 +469,7 @@ private fun EdgeNumber(whole: String, gated: Boolean, rested: State<Float>) {
  * until the new one lands, and the roll's turn turns it in a wave from the `first` tile in view.
  */
 @Composable
-private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>, dim: () -> Float, todo: Boolean, first: () -> Int, modifier: Modifier) {
+private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, dim: () -> Float, todo: Boolean, first: () -> Int, modifier: Modifier) {
     val s = DS.StripStyle
     val picture = m.tiles[i]
     // A photo still to measure is grey and faded, and so is its picture once measured, until its own tile lands over it.
@@ -508,7 +491,7 @@ private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>
                 shape = corners
                 clip = true
             }
-            .drawBehind { if (develop.value < 1f) drawRect(lerp(s.skeleton, s.skeletonLit, breath?.value ?: 0f)) },
+            .drawBehind { if (develop.value < 1f) drawRect(s.skeleton) },
         contentAlignment = Alignment.Center,
     ) {
         if (picture != null) Turning(m, i, picture, first) {
@@ -525,7 +508,7 @@ private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>
                 // The picture leaving keeps the turn it had; the one landing is its photo as it stands.
                 val turns = remember(shown) { IntArray(1) }
                 if (shown === picture) turns[0] = lag
-                val turn by animateFloatAsState(90f * turns[0], DS.Spring.reveal, label = "turn")
+                val turn by animateFloatAsState(90f * turns[0], DS.Spring.chrome, label = "turn")
                 // A quarter turn off, it is laid in the box it was drawn for, which the turn brings onto the tile's.
                 val laid = if (turns[0] % 2 != 0) Modifier.requiredSize(rest.second, rest.first) else Modifier.fillMaxSize()
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -596,7 +579,7 @@ private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, lay
             return@LaunchedEffect
         }
         val delta = gateDelta(lay.start(item, layout), lay.tile(item), lay.viewport(layout))
-        if (delta != 0f) list.animateScrollBy(delta, DS.Spring.reveal)
+        if (delta != 0f) list.animateScrollBy(delta, DS.Spring.chrome)
     }
 }
 

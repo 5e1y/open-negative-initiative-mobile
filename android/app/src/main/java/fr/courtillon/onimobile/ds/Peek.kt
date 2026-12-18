@@ -21,7 +21,7 @@ import androidx.compose.ui.input.pointer.pointerInput
  */
 internal suspend fun AwaitPointerEventScope.peekHeld(id: PointerId, haptics: Grammar, peek: (Boolean) -> Unit) {
     val from = currentEvent.changes.firstOrNull { it.id == id }?.position ?: return
-    haptics.hold()
+    haptics.tick()
     peek(true)
     var on = true
     try {
@@ -72,5 +72,5 @@ fun Modifier.struck(along: () -> Float): Modifier = drawWithContent {
     val t = along().coerceIn(0f, 1f)
     if (t <= 0f) return@drawWithContent
     val line = DS.Stroke.hairline.toPx()
-    drawRect(DS.Ink.tertiary, Offset(0f, (size.height - line) / 2), Size(size.width * t, line))
+    drawRect(DS.Colour.ink2, Offset(0f, (size.height - line) / 2), Size(size.width * t, line))
 }

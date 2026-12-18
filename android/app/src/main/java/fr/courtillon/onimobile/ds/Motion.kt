@@ -99,28 +99,17 @@ private class Run(val ms: Int, val easing: Easing) {
     fun <T> spec(): TweenSpec<T> = tween(ms, easing = easing)
 }
 
-// A key down, a knob grabbed; a release, a chosen pill, a chevron, a landing; a held handle growing.
-private val PRESS = Physics.of(Tokens.Motion.riseResponse, Tokens.Motion.riseDamping)
-private val POP = Physics.of(Tokens.Motion.liftResponse, Tokens.Motion.liftDamping)
-private val GRAB = Physics.of(Tokens.Motion.grabResponse, Tokens.Motion.grabDamping)
-// The view and what is caught on a place, critically; chrome's content and folds; sheets; a screen coming in.
-private val REVEAL = Physics.of(Tokens.Motion.revealResponse, Tokens.Motion.revealDamping)
-private val SETTLE = Physics.of(Tokens.Motion.settleResponse, Tokens.Motion.settleDamping)
-private val SHEET = Physics(DS.Motion.sheetDamping, DS.Motion.sheetStiffness)
-private val TRAVEL = Physics.of(Tokens.Motion.travelResponse, Tokens.Motion.travelDamping)
+// Direction v3 §5: the three springs and the fades; nothing else moves in ONI.
+private val PRESS = Physics(DS.Motion.pressDamping, DS.Motion.pressStiffness)
+private val CHROME = Physics(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)
+private val RELEASE = Physics(DS.Motion.releaseDamping, DS.Motion.releaseStiffness)
 
 private val FADE_IN = Run(DS.Motion.fadeInMs, LinearOutSlowInEasing)
 private val FADE_OUT = Run(DS.Motion.fadeOutMs, FastOutLinearInEasing)
-private val DISSOLVE = Run(DS.Motion.dissolveMs, FastOutSlowInEasing)
-private val HANDOVER = Run(DS.Motion.handoverMs, LinearOutSlowInEasing)
-private val SURFACE = Run(DS.Motion.surfaceMs, FastOutSlowInEasing)
-private val DEVELOP = Run(DS.Motion.developMs, EaseOutCubic)
-private val ROLL = Run(DS.Motion.rollMs, FastOutSlowInEasing)
-private val SWEEP = Run(DS.Motion.sweepMs, LinearEasing)
-private val BREATH = Run(DS.Motion.breathMs, EaseInOut)
-// Every opacity's run while the system's animations are off; the measuring window's beam.
+private val ARRIVAL = Run(DS.Motion.arrivalMs, LinearOutSlowInEasing)
+// The fade while the system's animations are off; the indeterminate progress's pass, the only loop.
 private val CROSSFADE = Run(DS.Motion.crossfadeMs, LinearEasing)
-private val BEAM = Run(DS.FilmStyle.beamMs, LinearEasing)
+private val SWEEP = Run(DS.Motion.sweepMs, LinearEasing)
 
 /** Where a spring of a share may stop. */
 private const val FLOAT = 0.001f
@@ -166,15 +155,15 @@ object Motion {
 
     /** The named springs and runs as specs, for what moves on them outside a verb. */
     fun <T> press(threshold: T? = null): SpringSpec<T> = PRESS.spec(threshold)
-    fun <T> pop(threshold: T? = null): SpringSpec<T> = POP.spec(threshold)
-    fun <T> settle(threshold: T? = null): SpringSpec<T> = SETTLE.spec(threshold)
-    fun <T> reveal(threshold: T? = null): SpringSpec<T> = REVEAL.spec(threshold)
-    fun <T> sheet(threshold: T? = null): SpringSpec<T> = SHEET.spec(threshold)
+    fun <T> pop(threshold: T? = null): SpringSpec<T> = CHROME.spec(threshold)
+    fun <T> settle(threshold: T? = null): SpringSpec<T> = CHROME.spec(threshold)
+    fun <T> reveal(threshold: T? = null): SpringSpec<T> = CHROME.spec(threshold)
+    fun <T> sheet(threshold: T? = null): SpringSpec<T> = CHROME.spec(threshold)
     fun <T> fadeIn(): TweenSpec<T> = FADE_IN.spec()
     fun <T> fadeOut(): TweenSpec<T> = FADE_OUT.spec()
 
     val springs: List<Named> = listOf(
-        "PRESS" to PRESS, "POP" to POP, "GRAB" to GRAB, "REVEAL" to REVEAL, "SETTLE" to SETTLE, "SHEET" to SHEET, "TRAVEL" to TRAVEL,
+        "PRESS" to PRESS, "CHROME" to CHROME, "RELEASE" to RELEASE,
     ).map { (name, p) ->
         val spec = p.spec(FLOAT)
         val settles = spec.vectorize(Float.VectorConverter).getDurationNanos(ZERO, ONE, ZERO)
@@ -182,8 +171,7 @@ object Motion {
     }
 
     val runs: List<Named> = listOf(
-        "FADE_IN" to FADE_IN, "FADE_OUT" to FADE_OUT, "DISSOLVE" to DISSOLVE, "HANDOVER" to HANDOVER, "SURFACE" to SURFACE,
-        "DEVELOP" to DEVELOP, "ROLL" to ROLL, "SWEEP" to SWEEP, "BREATH" to BREATH,
+        "FADE_IN" to FADE_IN, "FADE_OUT" to FADE_OUT, "ARRIVAL" to ARRIVAL, "SWEEP" to SWEEP,
     ).map { (name, r) -> Named(name, 0f, 0f, r.ms, r.spec()) }
 
 }
@@ -204,34 +192,23 @@ private fun runTo(target: Float, rise: Run, fall: Run): State<Float> {
 }
 
 /**
- * A press's depth, 0 at rest to 1 down: down on PRESS, back on POP; POP's swing past rest draws as rest, so the keycap
+ * A press's depth, 0 at rest to 1 down: down on PRESS, back on CHROME; CHROME's swing past rest draws as rest, so the keycap
  * never rises above its socket.
  */
 @Composable
 fun pressDepth(down: Boolean): State<Float> {
-    val depth = animateFloatAsState(if (down) 1f else 0f, if (down) PRESS.spec(FLOAT) else POP.spec(FLOAT), label = "press")
+    val depth = animateFloatAsState(if (down) 1f else 0f, if (down) PRESS.spec(FLOAT) else CHROME.spec(FLOAT), label = "press")
     return remember(depth) { derivedStateOf { depth.value.coerceIn(0f, 1f) } }
 }
 
-/** A place a choice moves to, on POP: the tabs' pill, a switch's knob, a chevron, a frame landing. */
+/** Anything chrome moves to, on CHROME: the tabs' pill, a switch's thumb, a chevron, a sheet, a fold. */
 @Composable
-fun animatePop(target: Float): State<Float> = animateFloatAsState(target, POP.spec(FLOAT), label = "pop")
+fun animateChrome(target: Float): State<Float> = animateFloatAsState(target, CHROME.spec(FLOAT), label = "chrome")
 
 @Composable
-fun animatePop(target: Dp): State<Dp> = animateDpAsState(target, POP.spec(Dp.VisibilityThreshold), label = "pop")
+fun animateChrome(target: Dp): State<Dp> = animateDpAsState(target, CHROME.spec(Dp.VisibilityThreshold), label = "chrome")
 
-/** A sheet and what it moves, on SHEET: the photo rising above the panel. */
-@Composable
-fun animateSheet(target: Float): State<Float> = animateFloatAsState(target, SHEET.spec(FLOAT), label = "sheet")
-
-/** Chrome's content coming to rest, on SETTLE: a progress filling, a fold. */
-@Composable
-fun animateSettle(target: Float): State<Float> = animateFloatAsState(target, SETTLE.spec(FLOAT), label = "settle")
-
-@Composable
-fun animateSettle(target: Dp): State<Dp> = animateDpAsState(target, SETTLE.spec(Dp.VisibilityThreshold), label = "settle")
-
-/** Something the finger drags along one axis and lets go: it follows the finger at once, then settles on SETTLE. */
+/** Something the finger drags along one axis and lets go: it follows the finger at once, then settles on CHROME. */
 @Stable
 class Pull internal constructor() {
     private val at = Animatable(0f)
@@ -242,9 +219,9 @@ class Pull internal constructor() {
     /** Moved to `to` at once, under the finger. */
     suspend fun follow(to: Float) = at.snapTo(to)
 
-    /** Let go at `velocity` pixels a second: back to its place, or on to `to`, on SETTLE. */
+    /** Let go at `velocity` pixels a second: back to its place, or on to `to`, on CHROME. */
     suspend fun release(to: Float, velocity: Float) {
-        at.animateTo(to, SETTLE.spec(FLOAT), velocity)
+        at.animateTo(to, RELEASE.spec(FLOAT), velocity)
     }
 }
 
@@ -252,12 +229,12 @@ class Pull internal constructor() {
 fun rememberPull(): Pull = remember { Pull() }
 
 /**
- * `content` folded open while `open`, its height unrolled and its opacity raised on SETTLE, rolled up again on the
+ * `content` folded open while `open`, its height unrolled and its opacity raised on CHROME, rolled up again on the
  * same; laid only while some of it shows.
  */
 @Composable
 fun Fold(open: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val share by animateSettle(if (open) 1f else 0f)
+    val share by animateChrome(if (open) 1f else 0f)
     val seen by fade(open)
     if (!open && share <= 0f) return
     Box(
@@ -272,7 +249,7 @@ fun Fold(open: Boolean, modifier: Modifier = Modifier, content: @Composable () -
     ) { content() }
 }
 
-/** A list brought to `index`, `offset` past its start, on REVEAL at the system's pace; cut at once when animations are off. */
+/** A list brought to `index`, `offset` past its start, on CHROME at the system's pace; cut at once when animations are off. */
 suspend fun LazyListState.settleTo(index: Int, offset: Int = 0) {
     val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
     if (item == null) {
@@ -281,38 +258,25 @@ suspend fun LazyListState.settleTo(index: Int, offset: Int = 0) {
         scrollToItem(near.coerceAtLeast(0))
     }
     val at = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return scrollToItem(index, offset)
-    animateScrollBy((at.offset - offset).toFloat(), REVEAL.spec(FLOAT))
+    animateScrollBy((at.offset - offset).toFloat(), CHROME.spec(FLOAT))
 }
 
 /** An opacity shown or not: FADE_IN as it comes, FADE_OUT as it goes. */
 @Composable
 fun fade(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, FADE_OUT)
 
-/** An opacity handed over to `target`, a word's: HANDOVER either way. */
+/** An opacity handed over to `target`, a word's: ARRIVAL either way. */
 @Composable
-fun animateHandover(target: Float): State<Float> = runTo(target, HANDOVER, HANDOVER)
+fun animateArrival(target: Float): State<Float> = runTo(target, ARRIVAL, ARRIVAL)
 
 private val level: State<Float> = mutableStateOf(1f)
 
-/** The lens's landing: `from` each time `key` changes, back to 1 on POP; a flourish, left out when animations are off. */
-@Composable
-fun animateLanding(key: Any?, from: Float): State<Float> {
-    val reduced = LocalMotion.current.reduced
-    val scale = remember { Animatable(1f) }
-    LaunchedEffect(key, reduced) {
-        if (reduced) return@LaunchedEffect scale.snapTo(1f)
-        scale.snapTo(from)
-        scale.animateTo(1f, POP.spec(FLOAT))
-    }
-    return if (reduced) level else scale.asState()
-}
-
-/** A value taken back, 0 to 1 each time `key` changes: the knob gliding home on SETTLE; at once when animations are off. */
+/** A value taken back, 0 to 1 each time `key` changes: the knob gliding home on CHROME; at once when animations are off. */
 @Composable
 fun restoring(key: Any?): State<Float> {
     val reduced = LocalMotion.current.reduced
     val share = remember(key) { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(key) { if (!reduced) share.animateTo(1f, SETTLE.spec(FLOAT)) }
+    LaunchedEffect(key) { if (!reduced) share.animateTo(1f, CHROME.spec(FLOAT)) }
     return share.asState()
 }
 
@@ -332,7 +296,7 @@ suspend fun glide(from: Float, velocity: Float, friction: Float, each: (Float) -
     if (stopped) 0f else state.velocity
 }
 
-/** Caught on `to` from `from` at `velocity` a second, critically, on REVEAL: the dial's snap after a flick. */
+/** Caught on `to` from `from` at `velocity` a second, critically, on CHROME: the dial's snap after a flick. */
 /**
  * A flick's travel from nothing at `speed` a second, slowed by `friction`, until it is under `rest` or `each` says no;
  * the speed it was stopped at, none once it rests.
@@ -350,7 +314,7 @@ suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> B
 }
 
 suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) {
-    animate(from, to, velocity, REVEAL.spec(FLOAT)) { value, _ -> each(value) }
+    animate(from, to, velocity, RELEASE.spec(FLOAT)) { value, _ -> each(value) }
 }
 
 /** The one loop while real work runs, 0 to 1 on SWEEP and again, one way: kept when animations are off, the work's only sign. */
@@ -368,32 +332,20 @@ fun sweep(): State<Float> {
     return phase.asState()
 }
 
-/** A skeleton's breath, 0 to 1 and back on BREATH; a flourish, held at 1 when animations are off. */
-@Composable
-fun breath(): State<Float> {
-    val phase = rememberInfiniteTransition(label = "breath").animateFloat(0f, 1f, infiniteRepeatable(BREATH.spec(), RepeatMode.Reverse), label = "breath")
-    return if (LocalMotion.current.reduced) level else phase
-}
-
-/** The measuring window's beam, 0 to 1 and back, tied to the frames being read. */
-@Composable
-fun beam(): State<Float> =
-    rememberInfiniteTransition(label = "beam").animateFloat(0f, 1f, infiniteRepeatable(BEAM.spec(), RepeatMode.Reverse), label = "beam")
-
 /** `content` while `shown`, FADE_IN as it comes and FADE_OUT as it leaves, held until it has gone. */
 @Composable
 fun Appear(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
     Present(shown, modifier, FADE_IN, FADE_OUT, content)
 
-/** `content` at once while `shown`, handed over to what lies under it on HANDOVER once it is not: a stand-in going. */
+/** `content` at once while `shown`, handed over to what lies under it on ARRIVAL once it is not: a stand-in going. */
 @Composable
 fun GiveWay(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    Present(shown, modifier, null, HANDOVER, content)
+    Present(shown, modifier, null, ARRIVAL, content)
 
 /** `content` at once while `shown`, dissolving once it is not. */
 @Composable
 fun Dissolve(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    Present(shown, modifier, null, DISSOLVE, content)
+    Present(shown, modifier, null, FADE_OUT, content)
 
 @Composable
 private fun Present(shown: Boolean, modifier: Modifier, rise: Run?, fall: Run, content: @Composable () -> Unit) {
@@ -420,8 +372,8 @@ private class Given<T>(val value: T, alpha: Float, shift: Float, var reach: Floa
 }
 
 /**
- * One content handed to the next: the newcomer in on HANDOVER over the last leaving on FADE_OUT; with `rise`, the
- * newcomer comes from that share of its height below (above if negative) on REVEAL as the last leaves the other way.
+ * One content handed to the next: the newcomer in on ARRIVAL over the last leaving on FADE_OUT; with `rise`, the
+ * newcomer comes from that share of its height below (above if negative) on CHROME as the last leaves the other way.
  */
 @Composable
 fun <T> Handover(
@@ -430,23 +382,20 @@ fun <T> Handover(
     align: Alignment = Alignment.TopStart,
     rise: ((from: T, to: T) -> Float)? = null,
     content: @Composable (T) -> Unit,
-) = Exchange(target, modifier, align, HANDOVER, REVEAL, rise, null, content)
+) = Exchange(target, modifier, align, ARRIVAL, CHROME, rise, null, content)
 
 /**
- * A passing fact handed to the next: the newcomer comes down from `from` of its height above its place on SETTLE as it
+ * A passing fact handed to the next: the newcomer comes down from `from` of its height above its place on CHROME as it
  * fades in, pressing the last down as it fades; once none follows (`null`), the last goes up the way it came.
  */
 @Composable
 fun <T : Any> Arrive(target: T?, modifier: Modifier = Modifier, align: Alignment = Alignment.TopCenter, from: Float, content: @Composable (T?) -> Unit) =
-    Exchange(target, modifier, align, FADE_IN, SETTLE, { _, to -> if (to == null) from else -from }, null, content, clip = false)
+    Exchange(target, modifier, align, FADE_IN, CHROME, { _, to -> if (to == null) from else -from }, null, content, clip = false)
 
-/**
- * The screens: each comes in over the last on FADE_IN, from `screenFrom` of its size on TRAVEL, the last fading out;
- * held `still` under a picture in the air, they only fade.
- */
+/** The screens: a fade-through, each coming in on FADE_IN over the last fading out; nothing scales. */
 @Composable
 fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
-    Exchange(target, modifier, Alignment.TopStart, FADE_IN, TRAVEL, null, if (still) null else DS.Motion.screenFrom, content)
+    Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, null, null, content)
 
 @Composable
 private fun <T> Exchange(
@@ -515,7 +464,7 @@ private fun <T> Exchange(
 /** A layer's opacity and size while it lies over the screen under it. */
 class Layered internal constructor(val alpha: State<Float>, val scale: State<Float>)
 
-/** A layer over a screen kept under it: in as a screen comes, FADE_IN from `screenFrom` of its size on TRAVEL; out on FADE_OUT. */
+/** A layer over a screen kept under it: in on FADE_IN, out on FADE_OUT; its scale stays whole. */
 @Composable
 fun layered(shown: Boolean): Layered {
     val reduced = LocalMotion.current.reduced
@@ -523,16 +472,12 @@ fun layered(shown: Boolean): Layered {
     val scale = remember { Animatable(1f) }
     LaunchedEffect(shown) {
         if (!shown) return@LaunchedEffect alpha.fadeTo(0f, FADE_OUT, reduced)
-        if (!reduced && alpha.value == 0f) scale.snapTo(DS.Motion.screenFrom)
-        coroutineScope {
-            launch { alpha.fadeTo(1f, FADE_IN, reduced) }
-            launch { scale.animateTo(1f, TRAVEL.spec(FLOAT)) }
-        }
+        alpha.fadeTo(1f, FADE_IN, reduced)
     }
     return remember { Layered(alpha.asState(), scale.asState()) }
 }
 
-/** A cue's opacity: in on FADE_IN once `on`, held `cueHoldMs`, out on DISSOLVE; whole and still if `held`, as a shot takes it. */
+/** A cue's opacity: in on FADE_IN once `on`, held `cueHoldMs`, out on FADE_OUT; whole and still if `held`, as a shot takes it. */
 @Composable
 fun cueing(on: Boolean, held: Boolean): State<Float> {
     val reduced = LocalMotion.current.reduced
@@ -541,18 +486,18 @@ fun cueing(on: Boolean, held: Boolean): State<Float> {
         if (!on || held) return@LaunchedEffect
         share.fadeTo(1f, FADE_IN, reduced)
         delay(DS.PanelStyle.cueHoldMs)
-        share.fadeTo(0f, DISSOLVE, reduced)
+        share.fadeTo(0f, FADE_OUT, reduced)
     }
     return share.asState()
 }
 
-/** A list moved `px` along, critically on REVEAL: the strip gliding its open frame into the gate; at once if `reduced`. */
+/** A list moved `px` along, critically on CHROME: the strip gliding its open frame into the gate; at once if `reduced`. */
 suspend fun LazyListState.glideTo(px: Float, reduced: Boolean) {
     if (reduced) {
         scrollBy(px)
         return
     }
-    withContext(Motion.Driven) { animateScrollBy(px, REVEAL.spec(FLOAT)) }
+    withContext(Motion.Driven) { animateScrollBy(px, CHROME.spec(FLOAT)) }
 }
 
 /** A toggle's motion: how deep its well is pressed, and how far its glyph's parts have traded places, both 0 to 1. */
@@ -560,13 +505,13 @@ class Toggled internal constructor(val depth: State<Float>, val swap: State<Floa
 
 /**
  * A toggle `on`, one transition: its well presses in on FADE_IN and lifts on FADE_OUT (a depth is shading), its glyph
- * trades on POP. It starts at its target, so a toggle composed on (after a turn) is lit with nothing replayed.
+ * trades on CHROME. It starts at its target, so a toggle composed on (after a turn) is lit with nothing replayed.
  */
 @Composable
 fun toggled(on: Boolean): Toggled {
     val lit = updateTransition(on, label = "toggle")
     val depth = lit.animateFloat({ if (targetState) FADE_IN.spec() else FADE_OUT.spec() }, label = "depth") { if (it) 1f else 0f }
-    val swap = lit.animateFloat({ POP.spec(FLOAT) }, label = "swap") { if (it) 1f else 0f }
+    val swap = lit.animateFloat({ CHROME.spec(FLOAT) }, label = "swap") { if (it) 1f else 0f }
     return remember(depth, swap) { Toggled(depth, swap) }
 }
 
@@ -577,7 +522,7 @@ suspend fun crossfade(from: Float, to: Float, each: (Float) -> Unit) = withConte
 
 /**
  * A resting sheet's state, made again for each `key` from `initial`: let go past `closeShare` of the way to its next
- * rest, or flung past `flingClose`, it goes on there, settling on SHEET; `confirm` may hold it where it is.
+ * rest, or flung past `flingClose`, it goes on there, settling on RELEASE; `confirm` may hold it where it is.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -590,25 +535,16 @@ fun rememberSheetState(initial: Rest, key: Any?, confirm: (Rest) -> Boolean = { 
             initialValue = initial,
             positionalThreshold = { it * DS.SheetStyle.closeShare },
             velocityThreshold = { with(density) { DS.SheetStyle.flingClose.toPx() } },
-            snapAnimationSpec = SHEET.spec(FLOAT),
+            snapAnimationSpec = RELEASE.spec(FLOAT),
             decayAnimationSpec = decay,
             confirmValueChange = { confirmed(it) },
         )
     }
 }
 
-/** The chrome's opacity, stepping back to `receded` on HANDOVER while `on`, back whole on DISSOLVE. */
+/** 0 at rest to 1 held, on PRESS: a handle widening under the thumb. */
 @Composable
-fun animateRecede(on: Boolean): State<Float> {
-    val reduced = LocalMotion.current.reduced
-    val alpha = remember { Animatable(if (on) DS.State.receded else 1f) }
-    LaunchedEffect(on) { if (on) alpha.fadeTo(DS.State.receded, HANDOVER, reduced) else alpha.fadeTo(1f, DISSOLVE, reduced) }
-    return alpha.asState()
-}
-
-/** 0 at rest to 1 held, on GRAB: a handle widening under the thumb. */
-@Composable
-fun animateGrab(held: Boolean): State<Float> = animateFloatAsState(if (held) 1f else 0f, GRAB.spec(FLOAT), label = "grab")
+fun animatePress(held: Boolean): State<Float> = animateFloatAsState(if (held) 1f else 0f, PRESS.spec(FLOAT), label = "grab")
 
 /**
  * 1 while what `moves` reads holds still, 0 the moment it changes, back on FADE_IN once it has held `stillMs`: a line
@@ -629,31 +565,31 @@ fun stillness(moves: () -> Any?): State<Float> {
     return alpha.asState()
 }
 
-/** 0 to 1 once, from the first frame it is composed: on FADE_IN, or on HANDOVER for what `follows` it in. */
+/** 0 to 1 once, from the first frame it is composed: on FADE_IN, or on ARRIVAL for what `follows` it in. */
 @Composable
 fun arrive(follows: Boolean = false): State<Float> {
     val reduced = LocalMotion.current.reduced
     val share = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { share.fadeTo(1f, if (follows) HANDOVER else FADE_IN, reduced) }
+    LaunchedEffect(Unit) { share.fadeTo(1f, if (follows) ARRIVAL else FADE_IN, reduced) }
     return share.asState()
 }
 
-/** A band behind what comes at once and lingers: in on FADE_IN, out on DISSOLVE. */
+/** A band behind what comes at once and lingers: in on FADE_IN, out on FADE_OUT. */
 @Composable
-fun band(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, DISSOLVE)
+fun band(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, FADE_OUT)
 
-/** A stroke drawn in from 0 to 1 on POP from the first frame it is composed; whole at once if `whole` or motion is off. */
+/** A stroke drawn in from 0 to 1 on CHROME from the first frame it is composed; whole at once if `whole` or motion is off. */
 @Composable
 fun trace(whole: Boolean): State<Float> {
     val still = whole || LocalMotion.current.reduced
     val share = remember { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(Unit) { share.animateTo(1f, POP.spec(FLOAT)) }
+    LaunchedEffect(Unit) { share.animateTo(1f, CHROME.spec(FLOAT)) }
     return share.asState()
 }
 
 /**
- * `content` floating in while `shown`: on FADE_IN, risen `from` pixels (negative from above) on SETTLE; gone on
- * DISSOLVE, sunk `to` pixels on SETTLE. Opacity alone when animations are off.
+ * `content` floating in while `shown`: on FADE_IN, risen `from` pixels (negative from above) on CHROME; gone on
+ * FADE_OUT, sunk `to` pixels on CHROME. Opacity alone when animations are off.
  */
 @Composable
 fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, content: @Composable () -> Unit) {
@@ -665,10 +601,10 @@ fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, 
             if (shown) {
                 if (alpha.value == 0f && !reduced) shift.snapTo(from.toFloat())
                 launch { alpha.fadeTo(1f, FADE_IN, reduced) }
-                launch { shift.animateTo(0f, SETTLE.spec(FLOAT)) }
+                launch { shift.animateTo(0f, CHROME.spec(FLOAT)) }
             } else {
-                launch { alpha.fadeTo(0f, DISSOLVE, reduced) }
-                if (!reduced) launch { shift.animateTo(to.toFloat(), SETTLE.spec(FLOAT)) }
+                launch { alpha.fadeTo(0f, FADE_OUT, reduced) }
+                if (!reduced) launch { shift.animateTo(to.toFloat(), CHROME.spec(FLOAT)) }
             }
         }
     }
@@ -683,41 +619,8 @@ fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, 
     ) { content() }
 }
 
-/** Its size following its content's on SETTLE: a capsule growing with its words. */
-fun Modifier.settleSize(): Modifier = composed { animateContentSize(SETTLE.spec(IntSize.VisibilityThreshold)) }
-
-/** A lens's scale across and down: a breath swelled on POP as a row is stepped to, squashed once as one lands. */
-class Catch internal constructor(val x: State<Float>, val y: State<Float>)
-
-/**
- * The lens's catch: each new `steps` swells it to `swell` and lets it go on POP, each new `lands` squashes it to `landX`
- * by `landY` over `landMs` and lets it go on POP. Counts reached before it is composed are not caught; still when
- * animations are off.
- */
-@Composable
-fun animateCatch(steps: Int, lands: Int, swell: Float, landX: Float, landY: Float, landMs: Int): Catch {
-    val still = LocalMotion.current.reduced
-    val x = remember { Animatable(1f) }
-    val y = remember { Animatable(1f) }
-    val stepped = remember { steps }
-    val landed = remember { lands }
-    suspend fun to(ax: Float, ay: Float, spec: androidx.compose.animation.core.AnimationSpec<Float>) = coroutineScope {
-        launch { x.animateTo(ax, spec) }
-        launch { y.animateTo(ay, spec) }
-    }
-    LaunchedEffect(steps) {
-        if (still || steps == stepped) return@LaunchedEffect
-        x.snapTo(swell)
-        y.snapTo(swell)
-        to(1f, 1f, POP.spec(FLOAT))
-    }
-    LaunchedEffect(lands) {
-        if (still || lands == landed) return@LaunchedEffect
-        to(landX, landY, Run(landMs, FastOutSlowInEasing).spec())
-        to(1f, 1f, POP.spec(FLOAT))
-    }
-    return remember(x, y) { Catch(x.asState(), y.asState()) }
-}
+/** Its size following its content's on CHROME: a capsule growing with its words. */
+fun Modifier.settleSize(): Modifier = composed { animateContentSize(CHROME.spec(IntSize.VisibilityThreshold)) }
 
 /** A ghost fingertip showing a gesture: where it lies off its start, and its opacity. */
 class Ghost internal constructor() {
@@ -748,12 +651,12 @@ fun motionShare(initial: Float): Share = Animatable(initial)
 
 /** On SETTLE to `target`: a gauge, a stroke, a sweep draining. */
 suspend fun Share.settleOn(target: Float) {
-    animateTo(target, SETTLE.spec(FLOAT))
+    animateTo(target, CHROME.spec(FLOAT))
 }
 
 /** On POP to `target`: a landing let go, a check popping in. */
 suspend fun Share.popTo(target: Float) {
-    animateTo(target, POP.spec(FLOAT))
+    animateTo(target, CHROME.spec(FLOAT))
 }
 
 /** To `target` over `ms`, eased out, or at an even pace where `linear` (a hold's sweep, a count arriving). */
@@ -761,9 +664,9 @@ suspend fun Share.runTo(target: Float, ms: Int, linear: Boolean = false) {
     animateTo(target, Run(ms, if (linear) LinearEasing else LinearOutSlowInEasing).spec())
 }
 
-/** A scroll moved by `px` on SETTLE; a hand taking it cancels the glide. */
+/** A scroll moved by `px` on CHROME; a hand taking it cancels the glide. */
 suspend fun ScrollableState.settleBy(px: Float) {
-    animateScrollBy(px, SETTLE.spec(FLOAT))
+    animateScrollBy(px, CHROME.spec(FLOAT))
 }
 
 /** A turn, 0 to 360 degrees each `ms`, looping: a wait on a key; at 0 when animations are off. */
@@ -787,7 +690,6 @@ fun Modifier.shake(trigger: Int): Modifier = composed {
         val rose = trigger > seen
         seen = trigger
         if (!rose) return@LaunchedEffect
-        haptics.refuse()
         val amps = DS.Shake.amps
         val step = DS.Shake.ms / (amps.size - 1)
         x.snapTo(0f)
@@ -806,22 +708,22 @@ fun Modifier.shake(trigger: Int): Modifier = composed {
 @Composable
 fun animateStroke(target: Float, ms: Int): State<Float> = Run(ms, EaseOutCubic).let { runTo(target, it, it) }
 
-/** A grid item moved to its new place on POP as the grid around it changes. */
-fun LazyGridItemScope.placed(): Modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = POP.spec(IntOffset.VisibilityThreshold), fadeOutSpec = null)
+/** A grid item moved to its new place on CHROME as the grid around it changes. */
+fun LazyGridItemScope.placed(): Modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = null)
 
 /** A grid brought to `index` on its own scroll. */
 suspend fun LazyGridState.settleTo(index: Int) {
     animateScrollToItem(index)
 }
 
-/** A lifted sheet's settle on SHEET, and the fling that carries it, for an anchored drag built where the sheet is. */
-fun sheetSpec(): FiniteAnimationSpec<Float> = SHEET.spec(FLOAT)
+/** A lifted sheet's settle on CHROME, and the fling that carries it, for an anchored drag built where the sheet is. */
+fun sheetSpec(): FiniteAnimationSpec<Float> = RELEASE.spec(FLOAT)
 
 fun sheetDecay(): androidx.compose.animation.core.DecayAnimationSpec<Float> = exponentialDecay()
 
-/** A share grown on GRAB: a held thing's look coming in. */
+/** A share grown on PRESS: a held thing's look coming in. */
 suspend fun Share.grabTo(target: Float) {
-    animateTo(target, GRAB.spec(FLOAT))
+    animateTo(target, PRESS.spec(FLOAT))
 }
 
 /** A share's opacity run to `target`: FADE_IN as it rises, FADE_OUT as it falls. */
@@ -829,14 +731,14 @@ suspend fun Share.fadeOn(target: Float) {
     animateTo(target, (if (target >= value) FADE_IN else FADE_OUT).spec())
 }
 
-/** A share caught on REVEAL: a ring gliding to a pick, a tile sinking under the finger. */
+/** A share caught on CHROME: a ring gliding to a pick, a tile sinking under the finger. */
 suspend fun Share.revealTo(target: Float) {
-    animateTo(target, REVEAL.spec(FLOAT))
+    animateTo(target, CHROME.spec(FLOAT))
 }
 
-/** A scroll by `px` on REVEAL. */
+/** A scroll by `px` on CHROME. */
 suspend fun ScrollableState.revealBy(px: Float) {
-    animateScrollBy(px, REVEAL.spec(FLOAT))
+    animateScrollBy(px, CHROME.spec(FLOAT))
 }
 
 /**
@@ -862,19 +764,19 @@ fun <T> StepSlide(target: T, modifier: Modifier, shift: Int, forward: (from: T, 
     ) { content(it) }
 }
 
-/** A glide from 0 to 1 on REVEAL, `each` share handed on as it runs: a window carried to its place. */
+/** A glide from 0 to 1 on CHROME, `each` share handed on as it runs: a window carried to its place. */
 suspend fun reveal(each: (Float) -> Unit) {
-    Animatable(0f).animateTo(1f, REVEAL.spec(FLOAT)) { each(value) }
+    Animatable(0f).animateTo(1f, CHROME.spec(FLOAT)) { each(value) }
 }
 
-/** A size caught on REVEAL: a frame refitted to its room. */
+/** A size caught on CHROME: a frame refitted to its room. */
 @Composable
 fun animateReveal(target: androidx.compose.ui.geometry.Size): State<androidx.compose.ui.geometry.Size> =
-    androidx.compose.animation.core.animateSizeAsState(target, REVEAL.spec(androidx.compose.ui.geometry.Size.VisibilityThreshold), label = "reveal")
+    androidx.compose.animation.core.animateSizeAsState(target, CHROME.spec(androidx.compose.ui.geometry.Size.VisibilityThreshold), label = "reveal")
 
-/** A share handed over on HANDOVER: the next picture fading in over the last. */
+/** A share handed over on ARRIVAL: the next picture fading in over the last. */
 suspend fun Share.handTo(target: Float) {
-    animateTo(target, HANDOVER.spec())
+    animateTo(target, ARRIVAL.spec())
 }
 
 /** Whether the system's animations are off where this is composed: motion gives way to plain fades. */

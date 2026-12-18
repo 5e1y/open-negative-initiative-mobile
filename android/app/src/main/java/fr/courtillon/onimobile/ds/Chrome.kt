@@ -78,7 +78,7 @@ fun ChromeKeys(
     val vertical = orientation == Orientation.Vertical
     val measurer = rememberTextMeasurer()
     // Measured as the pill draws it, in the key's own role.
-    val legend = textStyle(TextRole.KEY)
+    val legend = textStyle(TextRole.LABEL)
     val keys = groups.flatten()
     SubcomposeLayout(modifier) { constraints ->
         val length = (if (vertical) constraints.maxHeight else constraints.maxWidth).toDp()

@@ -69,7 +69,7 @@ internal suspend fun PointerInputScope.pressToPick(haptics: Grammar, at: (Offset
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         var on = at(down.position)
-        if (on) haptics.hold()
+        if (on) haptics.tick()
         try {
             var upAt = -1L
             while (true) {

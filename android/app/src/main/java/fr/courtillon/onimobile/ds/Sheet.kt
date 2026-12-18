@@ -53,6 +53,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -157,8 +158,6 @@ fun Sheet(
         onDragStopped = { velocity ->
             scope.launch {
                 state.settle(velocity)
-                // Caught back on its rest by the hand: a light landing. A sheet opened or closed by a key is silent.
-                if (state.currentValue == Lift.UP) haptics.land()
             }
         },
     )
@@ -253,7 +252,7 @@ fun <T> LazyListScope.stacked(
 @Composable
 private fun end(kind: SheetKind, footed: Boolean): Modifier = when {
     footed -> Modifier
-    kind.floats -> Modifier.padding(bottom = DS.Rhythm.foot)
+    kind.floats -> Modifier.padding(bottom = DS.Rhythm.content)
     else -> Modifier.safeBottom().padding(bottom = DS.Rhythm.keyFoot)
 }
 
@@ -295,26 +294,18 @@ private fun Frame(
                 Box(Modifier.fillMaxWidth().then(resting?.let { Modifier.grip(it) } ?: Modifier)) {
                     Column(Modifier.fillMaxWidth()) {
                         Row(
-                            Modifier.fillMaxWidth().gutters().padding(top = DS.SheetStyle.top),
+                            Modifier.fillMaxWidth().heightIn(min = DS.SheetStyle.head).clearsCutout().padding(start = DS.SheetStyle.padding, end = DS.SheetStyle.padding - (DS.Touch.target - DS.Touch.compact) / 2),
                             horizontalArrangement = Arranged.inline,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             // A sheet names itself in the display face, what it is about under it; a dialog asks in words.
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-                                val role = if (kind == SheetKind.FLOATING) TextRole.HEADING else TextRole.Z_TITLE
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+                                val role = TextRole.TITLE
                                 if (cut) CutLine(title, textStyle(role)) else Label(title, role = role, wrap = true)
-                                if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                                if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.INK2)
                             }
                             if (trailing != null) trailing()
-                            if (closed != null) Button(
-                                "",
-                                help = stringResource(R.string.close),
-                                icon = Icons.cross,
-                                kind = ButtonKind.KEYCAP,
-                                size = ButtonSize.COMPACT,
-                                enabled = closable,
-                                clicked = closed,
-                            )
+                            if (closed != null) CloseDisc(enabled = closable, closed = closed)
                         }
                         if (actions != null) {
                             Row(Modifier.gutters().padding(top = DS.SheetStyle.actions), horizontalArrangement = Arranged.keys, content = actions)
@@ -328,8 +319,8 @@ private fun Frame(
                     Modifier
                         .fillMaxWidth()
                         .gutters()
-                        .padding(top = DS.Rhythm.foot)
-                        .then(if (kind.floats) Modifier.padding(bottom = DS.Rhythm.foot) else Modifier.safeBottom().padding(bottom = DS.Rhythm.keyFoot)),
+                        .padding(top = DS.Rhythm.content)
+                        .then(if (kind.floats) Modifier.padding(bottom = DS.Rhythm.content) else Modifier.safeBottom().padding(bottom = DS.Rhythm.keyFoot)),
                 ) { foot() }
             }
         }

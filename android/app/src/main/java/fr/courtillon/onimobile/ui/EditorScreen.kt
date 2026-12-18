@@ -42,7 +42,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Dissolve
-import fr.courtillon.onimobile.ds.animateSheet
+import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.band
 import fr.courtillon.onimobile.ds.GiveWay
 import fr.courtillon.onimobile.ds.cueing
@@ -202,10 +202,8 @@ import kotlin.math.abs
 import fr.courtillon.onimobile.ds.ChromeKeys
 import fr.courtillon.onimobile.ds.ToggleGlyph
 import fr.courtillon.onimobile.ds.ToggleKey
-import fr.courtillon.onimobile.ds.WorkEdge
-import fr.courtillon.onimobile.ds.workEdge
 import fr.courtillon.onimobile.ds.noticeRoom
-import fr.courtillon.onimobile.ds.recede
+import fr.courtillon.onimobile.ds.still
 import fr.courtillon.onimobile.ds.rememberResting
 import fr.courtillon.onimobile.ds.restingBeside
 import fr.courtillon.onimobile.ds.restingIn
@@ -367,10 +365,10 @@ internal fun EditorScreen(
         val chrome = turned(wide)
         // The bar and the strip come just after a cover's picture has left for the photo's place, and after a turn.
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }
-            // It steps back while the photo is judged, and takes no touch while Before is held or a restored roll waits.
-            .recede(hand.turning || m.comparing || !m.live, m.comparing || !m.live)
+            // It takes no touch while Before is held or a restored roll waits.
+            .still(m.comparing || !m.live)
         // The parameters stay while a value turns: they show it.
-        val tuned = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.recede(m.comparing || !m.live, m.comparing || !m.live)
+        val tuned = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live)
         // On its side the bar is a rail down the photo's left, the strip down its right; Settings, Export and the film
         // base's request share one island over the stage's end, the row under it never laid again.
         if (wide) Box(Modifier.fillMaxSize().safeVertical()) {
@@ -511,8 +509,7 @@ private fun Stage(
  */
 @Composable
 private fun Bar(m: RollModel, turning: Turning, exporting: Boolean, listing: Boolean, list: () -> Unit, export: () -> Unit) {
-    // The work signal runs along the bar's foot, never over the photo.
-    Box(Modifier.fillMaxWidth().workEdge(m.signalling, WorkEdge.BOTTOM).padding(vertical = DS.BarStyle.lift)) {
+    Box(Modifier.fillMaxWidth().padding(vertical = DS.BarStyle.lift)) {
         ChromeKeys(
             Orientation.Horizontal, barKeys(m, turning, listing, list), exportKey(m, exporting, export), stringResource(R.string.export),
             DS.Touch.edge, DS.Touch.edge, Modifier.fillMaxWidth(),
@@ -531,9 +528,9 @@ private fun backSaid(m: RollModel): String {
 /** The bar down the photo's left on a phone on its side, in the bar's order: Back at its top, Export at its foot. */
 @Composable
 private fun Rail(m: RollModel, turning: Turning, exporting: Boolean, listing: Boolean, list: () -> Unit, export: () -> Unit) {
-    // Its foot clear of the system's gestures; the work signal runs down its inner edge.
+    // Its foot clear of the system's gestures.
     val gestures = with(LocalDensity.current) { WindowInsets.mandatorySystemGestures.getBottom(this).toDp() }
-    Box(Modifier.width(DS.BarStyle.rail).fillMaxHeight().workEdge(m.signalling, WorkEdge.END)) {
+    Box(Modifier.width(DS.BarStyle.rail).fillMaxHeight()) {
         ChromeKeys(
             Orientation.Vertical, barKeys(m, turning, listing, list), exportKey(m, exporting, export), stringResource(R.string.export),
             DS.BarStyle.railTop, max(DS.BarStyle.railFoot, gestures), Modifier.fillMaxSize(),
@@ -852,8 +849,8 @@ private fun BaseBand(m: RollModel) {
     Column(Modifier.fillMaxWidth().padding(start = DS.SectionStyle.inset, top = DS.SectionStyle.inset, end = DS.SectionStyle.inset).footKeys(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
-            Button(stringResource(R.string.skip), kind = ButtonKind.KEYCAP) { m.skipBase() }
+            Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.NEUTRAL, on = m.picking) { m.picking = !m.picking }
+            Button(stringResource(R.string.skip), kind = ButtonKind.NEUTRAL) { m.skipBase() }
         }
     }
 }
@@ -893,7 +890,7 @@ private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, restin
                     // Folded, the head says what the block holds; open, a block idle whole for one reason says it once.
                     val told = teased(item.block)
                     Column {
-                        BlockHead(item.block.name, open, Modifier, told.line, told.faint, told.said) { m.fold(item.block.name) }
+                        BlockHead(item.block.name, open, Modifier, told.moved, told.said) { m.fold(item.block.name) }
                         val notes = idleNotes(item.block.controls)
                         if (open) notes.block?.let { IdleNote(m, it, item.block.controls.first().id()) }
                     }
@@ -916,7 +913,7 @@ private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, restin
                 stringResource(R.string.gestures_all),
                 Modifier.fillMaxWidth().padding(top = between(Part.GROUP, Part.FOOT)),
                 role = TextRole.CAPTION,
-                tone = Tone.SECONDARY,
+                tone = Tone.INK2,
                 centred = true,
                 wrap = true,
             )
@@ -1071,9 +1068,9 @@ private fun ControlLine(m: RollModel, c: Control) {
             if (c.keys.isNotEmpty()) Keys(m, c.keys) { m.pick(c.id + KEYED) }
         }
         is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            val without by animateFloatAsState(if (peeked) 1f else 0f, tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs), label = "without")
+            val without by animateFloatAsState(if (peeked) 1f else 0f, tween(if (peeked) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "without")
             Box(Modifier.fillMaxWidth().peekable(peek = peek)) {
-                Label(c.label, Modifier.struck { without }, tone = if (peeked) Tone.TERTIARY else Tone.SECONDARY)
+                Label(c.label, Modifier.struck { without }, tone = if (peeked) Tone.INK2 else Tone.INK2)
             }
             // The option chosen dimmed while the photo shows without it.
             Box(Modifier.alpha(1f - (1f - DS.State.disabled) * without)) {
@@ -1085,7 +1082,7 @@ private fun ControlLine(m: RollModel, c: Control) {
         // Its reason is said under it by the panel (`IdleNote`), not by the switch itself.
         is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle, peek = peek, peeked = peeked) { m.switch(c.id, it) }
         is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(c.label, tone = Tone.SECONDARY)
+            Label(c.label, tone = Tone.INK2)
             Keys(m, c.keys)
         }
     }
@@ -1151,7 +1148,7 @@ internal fun PanelBody(m: RollModel, list: LazyListState, modifier: Modifier, le
                 Column(gliding().fillMaxWidth()) {
                     // Folded, the head says what the block holds, so a hand need not open it to know.
                     val told = teased(block)
-                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset), told.line, told.faint, told.said) { m.fold(block.name) }
+                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset), told.moved, told.said) { m.fold(block.name) }
                     Fold(open) {
                         Column(
                             Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),

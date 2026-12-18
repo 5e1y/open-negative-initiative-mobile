@@ -47,7 +47,7 @@ internal fun teaser(block: Block, words: TeaserWords, onRest: String): String? =
 internal const val TEASER_BETWEEN = " · "
 
 /** A folded block's head: its teaser, whether that is the faint word for nothing moved, and what it says aloud. */
-internal class Teased(val line: String?, val faint: Boolean, val said: String)
+internal class Teased(val line: String?, val moved: Int, val said: String)
 
 @Composable
 internal fun teased(block: Block): Teased {
@@ -56,7 +56,7 @@ internal fun teased(block: Block): Teased {
     val moved = teaserParts(block, words).size
     val said = if (moved == 0) stringResource(R.string.block_folded_rest, block.name)
     else pluralStringResource(R.plurals.block_folded_changed, moved, block.name, moved)
-    return Teased(teaser(block, words, stringResource(R.string.block_at_rest)), moved == 0, said)
+    return Teased(teaser(block, words, stringResource(R.string.block_at_rest)), moved, said)
 }
 
 /**

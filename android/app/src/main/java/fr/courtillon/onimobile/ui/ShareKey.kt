@@ -45,7 +45,7 @@ internal fun ShareKey(m: RollModel, files: List<File>, modifier: Modifier = Modi
     var asked by remember { mutableStateOf(opening.asked) }
     val copying = m.copying
     Box(modifier) {
-        Button(stringResource(R.string.share), Modifier.fillMaxWidth(), icon = Icons.share, kind = ButtonKind.KEYCAP, enabled = copying == null) {
+        Button(stringResource(R.string.share), Modifier.fillMaxWidth(), icon = Icons.share, kind = ButtonKind.NEUTRAL, enabled = copying == null) {
             if (files.any(::tiff)) asked = true else hand(files)
         }
         if (copying != null) {

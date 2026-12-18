@@ -42,8 +42,8 @@ object UnmeasuredStyle {
     const val spinnerTurnMs = 900
 
     /** The direction's SETTLE and POP springs, a damping ratio and a stiffness each. */
-    const val settleDamping = DS.Motion.settleDamping
-    val settleStiffness = DS.Motion.settleStiffness
+    const val settleDamping = DS.Motion.chromeDamping
+    val settleStiffness = DS.Motion.chromeStiffness
     const val popDamping = Tokens.Motion.liftDamping
     val popStiffness = ZoomStyle.stiffness(Tokens.Motion.liftResponse)
 }

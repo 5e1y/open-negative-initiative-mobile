@@ -50,7 +50,7 @@ fun HoldKey(text: String, hint: String, modifier: Modifier = Modifier, shown: Fl
             hinting = false
         }
     }
-    val face = DS.Colour.lifted
+    val face = DS.Colour.control
     Box(
         modifier
             .height(s.height)
@@ -71,7 +71,6 @@ fun HoldKey(text: String, hint: String, modifier: Modifier = Modifier, shown: Fl
                     haptics.tick()
                     val filling = scope.launch {
                         sweep.runTo(1f, (s.holdMs * (1f - sweep.value)).toInt(), linear = true)
-                        haptics.refuse()
                         act()
                     }
                     waitForUpOrCancellation()
@@ -93,7 +92,7 @@ fun HoldKey(text: String, hint: String, modifier: Modifier = Modifier, shown: Fl
         contentAlignment = Alignment.Center,
     ) {
         Handover(hinting, align = Alignment.Center) { asking ->
-            Quietly(if (asking) hint else text, Tone.PRIMARY)
+            Quietly(if (asking) hint else text, Tone.INK)
         }
         // The same words dark, shown only where the lit face lies under them.
         Box(
@@ -102,12 +101,12 @@ fun HoldKey(text: String, hint: String, modifier: Modifier = Modifier, shown: Fl
                 if (f > 0f) clipRect(right = size.width * f) { this@drawWithContent.drawContent() }
             },
             contentAlignment = Alignment.Center,
-        ) { Quietly(text, Tone.ON_LIGHT) }
+        ) { Quietly(text, Tone.ON_INK) }
     }
 }
 
 /** A key's words as a keycap carries them, in `tone`. */
 @Composable
 private fun Quietly(text: String, tone: Tone) {
-    Label(text, Modifier.padding(horizontal = DS.ButtonStyle.smallPadding), role = TextRole.KEY, tone = tone)
+    Label(text, Modifier.padding(horizontal = DS.ButtonStyle.smallPadding), role = TextRole.LABEL, tone = tone)
 }

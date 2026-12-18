@@ -92,9 +92,8 @@ internal fun BoxScope.Unmeasured(m: RollModel, close: (() -> Unit)?) {
     val nudge = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     if (at != null) StandIn(m, at, close) {
-        haptics.refuse()
         scope.launch {
-            nudge.animateTo(-1f, tween(DS.Motion.riseMs.toInt()))
+            nudge.animateTo(-1f, tween(DS.Motion.fadeInMs.toInt()))
             nudge.animateTo(0f, spring(UnmeasuredStyle.popDamping, UnmeasuredStyle.popStiffness))
         }
     }
@@ -213,7 +212,7 @@ private fun Spinner(modifier: Modifier) {
     Canvas(modifier.size(UnmeasuredStyle.spinner)) {
         val line = UnmeasuredStyle.spinnerStroke.toPx()
         drawArc(
-            DS.Ink.onFill, turn, UnmeasuredStyle.spinnerSweep, useCenter = false,
+            DS.Colour.onAccent, turn, UnmeasuredStyle.spinnerSweep, useCenter = false,
             topLeft = Offset(line / 2, line / 2),
             size = androidx.compose.ui.geometry.Size(size.width - line, size.height - line),
             style = Stroke(line, cap = StrokeCap.Round),

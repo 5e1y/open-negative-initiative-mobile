@@ -87,7 +87,7 @@ fun ChoiceRow(
     val plus = stringResource(R.string.choice_departed, names.getOrElse(chosen) { "" })
     val shown = if (departed && chosen in names.indices) names.mapIndexed { i, name -> if (i == chosen) plus else name } else names
     val measurer = rememberTextMeasurer()
-    val style = textStyle(TextRole.BODY, Tone.SELECTED, centred = true)
+    val style = textStyle(TextRole.BODY, Tone.INK, centred = true)
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier
@@ -143,13 +143,8 @@ fun ChoiceRow(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    // The chosen name in the selection's white, the others faded to the unchosen ink, as the tabs'.
-                    val ink by animateFloatAsState(
-                        if (i == chosen) 1f else DS.TabsStyle.unchosen.alpha / DS.Ink.selected.alpha,
-                        tween(DS.Motion.fadeInMs),
-                        label = "ink",
-                    )
-                    Label(shown[i], Modifier.graphicsLayer { alpha = ink }, tone = Tone.SELECTED, centred = true)
+                    // The chosen name in `ink`, the others in `ink2`, as the tabs'.
+                    Label(shown[i], tone = if (i == chosen) Tone.INK else Tone.INK2, centred = true, emphasis = i == chosen)
                 }
             }
         }

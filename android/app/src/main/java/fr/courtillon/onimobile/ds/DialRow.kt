@@ -51,10 +51,10 @@ class DialFaces(val label: TextStyle, val value: TextStyle, val litLabel: TextSt
  */
 @Composable
 fun dialFaces(idle: Boolean, departed: Boolean): DialFaces {
-    val value = TextStyle(color = ink(if (departed) Tone.PRIMARY else Tone.TERTIARY))
-    val label = textStyle(TextRole.BODY, if (idle) Tone.TERTIARY else Tone.SECONDARY)
-    val litLabel = textStyle(TextRole.HEADING, if (idle) Tone.TERTIARY else Tone.PRIMARY)
-    return DialFaces(label, figureStyle(FigureRole.BODY).merge(value), litLabel, figureStyle(FigureRole.LIT).merge(value), xHeight(litLabel))
+    val value = TextStyle(color = ink(if (departed) Tone.INK else Tone.INK2))
+    val label = textStyle(TextRole.BODY, if (idle) Tone.INK2 else Tone.INK2)
+    val litLabel = textStyle(TextRole.TITLE, if (idle) Tone.INK2 else Tone.INK)
+    return DialFaces(label, figureStyle(FigureRole.BODY).merge(value), litLabel, figureStyle(FigureRole.BODY).merge(value), xHeight(litLabel))
 }
 
 /** The x-height of `style`'s face at its size, in pixels, measured once a density and face. */
@@ -111,7 +111,7 @@ fun DialRow(label: String, value: String, faces: DialFaces, lit: Boolean, depart
                 .drawBehind {
                     if (departed) {
                         val x = if (rtl) size.width + gap + dot / 2 else -gap - dot / 2
-                        drawCircle(DS.Ink.primary, dot / 2, Offset(x, rowHeight / 2 - lift))
+                        drawCircle(DS.Colour.ink, dot / 2, Offset(x, rowHeight / 2 - lift))
                     }
                 }
                 .then(seat),

@@ -31,16 +31,18 @@ enum class Part { SECTION, TITLE, CONTROL, ROW, GROUP, FOOT, HEAD }
  * block heads stand apart, rows and controls keep a row's gap, and a control leaves a foot's air before the next title.
  */
 fun between(above: Part, below: Part): Dp {
-    val titled = above == Part.TITLE || above == Part.SECTION
     return when {
-        above == Part.HEAD && below == Part.HEAD -> DS.Rhythm.heads
-        above == Part.HEAD && below == Part.TITLE -> DS.Rhythm.lead
-        below == Part.HEAD -> DS.Rhythm.group
-        titled && below == Part.GROUP -> DS.Rhythm.title
-        below == Part.SECTION || above == Part.GROUP || below == Part.GROUP -> DS.Rhythm.group
-        titled -> DS.Rhythm.label
-        below == Part.TITLE || below == Part.FOOT -> DS.Rhythm.foot
-        else -> DS.Rhythm.row
+        // A section stands 32 under whatever precedes it and holds 12 to what it heads.
+        below == Part.SECTION -> DS.Rhythm.section
+        above == Part.SECTION -> DS.Rhythm.sectionBelow
+        // Closed heads and rows stack with no gap; an open block keeps 8 above and below it.
+        above == Part.HEAD && below == Part.HEAD -> DS.Space.none
+        above == Part.ROW && below == Part.ROW -> DS.Space.none
+        above == Part.HEAD || below == Part.HEAD -> DS.Space.s
+        above == Part.GROUP || below == Part.GROUP -> DS.Rhythm.section
+        above == Part.TITLE -> DS.Rhythm.label
+        below == Part.TITLE || below == Part.FOOT -> DS.Rhythm.content
+        else -> DS.Rhythm.keys
     }
 }
 
@@ -60,9 +62,9 @@ fun Stack(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 object Arranged {
     val keys = Arrangement.spacedBy(DS.Rhythm.keys)
     val inline = Arrangement.spacedBy(DS.Rhythm.inline)
-    val lines = Arrangement.spacedBy(DS.Rhythm.caption)
+    val lines = Arrangement.spacedBy(DS.Rhythm.under)
     /** Lines held together in the middle of their room. */
-    val linesCentred = Arrangement.spacedBy(DS.Rhythm.caption, Alignment.CenterVertically)
+    val linesCentred = Arrangement.spacedBy(DS.Rhythm.under, Alignment.CenterVertically)
     val tiles = Arrangement.spacedBy(DS.StripStyle.gap)
     val covers = Arrangement.spacedBy(DS.HomeStyle.gap)
     /** A first roll's steps: a badge, its words and its key side by side; the access card's parts, one under the other. */
@@ -73,7 +75,7 @@ object Arranged {
     val cardLines = Arrangement.spacedBy(DS.HomeStyle.cardLines)
     val count = Arrangement.spacedBy(DS.HomeStyle.countGap)
     /** A title to what it names, one under the other. */
-    val titled = Arrangement.spacedBy(DS.Rhythm.title)
+    val titled = Arrangement.spacedBy(DS.Rhythm.sectionBelow)
     /** The thin seams between a contact print's tiles. */
     val seams = Arrangement.spacedBy(DS.Stroke.emphasis)
     /** The tuner's rail over its capsule. */

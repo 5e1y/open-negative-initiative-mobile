@@ -83,9 +83,9 @@ class Hold(private val scope: CoroutineScope, private val raised: () -> Unit = {
     }
 }
 
-/** A done tap's word on a key: `felt` where it acts, a refusal where it cannot; whether it acts. */
+/** A done tap's word on a key: `felt` where it acts, nothing where it cannot (no haptic on errors); whether it acts. */
 fun Grammar.tap(enabled: Boolean, felt: Word?): Boolean {
-    if (!enabled) refuse() else if (felt != null) play(felt)
+    if (enabled && felt != null) play(felt)
     return enabled
 }
 
@@ -168,9 +168,9 @@ fun IconButton(
     val held by animateFloatAsState(if (on) BarKeyStyle.glyphHeld else 1f, if (on) Motion.press() else Motion.pop(), label = "held")
     val ink by animateColorAsState(
         when {
-            lit && enabled -> DS.Ink.full
-            on -> DS.Ink.primary
-            else -> DS.Ink.secondary
+            lit && enabled -> DS.Colour.ink
+            on -> DS.Colour.ink
+            else -> DS.Colour.ink2
         },
         KeyMotion.INK.spec(),
         label = "ink",

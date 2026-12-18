@@ -115,7 +115,7 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
         fading?.cancel()
         wipe = null
         from = Offset(x, y)
-        haptics.hold()
+        haptics.tick()
         m.compare(true)
     }
 

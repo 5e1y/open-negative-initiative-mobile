@@ -343,7 +343,7 @@ class MainActivity : ComponentActivity() {
             // Access just given: its check is drawn and held, then what was asked runs on its own.
             LaunchedEffect(roll.access.justGranted) {
                 if (!roll.access.justGranted) return@LaunchedEffect
-                delay(DS.Motion.checkMs + DS.Motion.grantHoldMs)
+                delay(DS.Motion.fadeInMs + DS.Motion.grantHoldMs)
                 val target = run
                 run = null
                 roll.access = settled(roll.access)

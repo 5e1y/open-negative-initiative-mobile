@@ -21,7 +21,7 @@ object LoupeStyle {
     val clear = 24.dp
     /** Its rim, the outermost of the disc. */
     val ring = DS.Stroke.emphasis
-    val ringInk = DS.Colour.raised
+    val ringInk = DS.Colour.surface
     /** What lies past the picture's edge. */
     val ground = DS.Colour.ground
     val shadow = DS.VeilStyle.floatShadow
@@ -35,6 +35,6 @@ object LoupeStyle {
     /** GRAB opens and closes it, REVEAL has it follow, each a damping ratio and a stiffness. */
     const val grabDamping = Tokens.Motion.grabDamping
     val grabStiffness = ZoomStyle.stiffness(Tokens.Motion.grabResponse)
-    const val revealDamping = Tokens.Motion.revealDamping
+    const val revealDamping = DS.Motion.chromeDamping
     val revealStiffness = ZoomStyle.stiffness(Tokens.Motion.revealResponse)
 }

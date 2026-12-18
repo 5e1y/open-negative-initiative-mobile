@@ -79,7 +79,7 @@ fun AccessCard(state: AccessState, form: AccessForm, allow: () -> Unit, modifier
                         Note(stringResource(if (told) R.string.access_refused else R.string.step_allow_note))
                     }
                     // Under its words, which keep the whole line; grey: the docked key, which allows and opens, stays the blue.
-                    if (!granted) Button(stringResource(R.string.allow), Modifier.padding(top = DS.AccessStyle.keyAbove), kind = ButtonKind.KEYCAP, size = ButtonSize.SMALL) { allow() }
+                    if (!granted) Button(stringResource(R.string.allow), Modifier.padding(top = DS.AccessStyle.keyAbove), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { allow() }
                 }
                 Appear(refused) {
                     Picture(state.listed, allow, Modifier.padding(top = DS.AccessStyle.pictureAbove))
@@ -88,11 +88,11 @@ fun AccessCard(state: AccessState, form: AccessForm, allow: () -> Unit, modifier
                 StepRow({ Badge(3, false) }, stringResource(R.string.step_read)) { Note(stringResource(R.string.step_read_note)) }
             }
             AccessForm.COMPACT -> Column(verticalArrangement = Arranged.steps) {
-                Label(stringResource(R.string.access_refused_title), role = TextRole.HEADING, wrap = true)
+                Label(stringResource(R.string.access_refused_title), role = TextRole.TITLE, wrap = true)
                 Note(stringResource(R.string.step_allow_note))
                 Picture(state.listed, allow)
                 // Under the sheet risen for a roll, the sheet's own key is the blue.
-                val kind = if (state.lost != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
+                val kind = if (state.lost != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
                 Button(stringResource(R.string.open_settings), Modifier.fillMaxWidth(), kind = kind) { allow() }
             }
             AccessForm.SHEET -> Column {
@@ -131,14 +131,14 @@ private fun StepRow(badge: (@Composable () -> Unit)?, title: String, caption: @C
  */
 @Composable
 private fun Badge(number: Int, checked: Boolean) {
-    val drawn by animateStroke(if (checked) 1f else 0f, DS.Motion.checkMs)
+    val drawn by animateStroke(if (checked) 1f else 0f, DS.Motion.fadeInMs)
     val swell = remember { motionShare(1f) }
     val haptics = LocalHaptics.current
     // Only a check that comes while seen is felt and swells: one already drawn is simply there.
     val first = remember { booleanArrayOf(checked) }
     LaunchedEffect(checked) {
         if (!checked || first[0]) return@LaunchedEffect
-        haptics.signature()
+        haptics.done()
         swell.snapTo(DS.HomeStyle.badgeFrom)
         swell.popTo(1f)
     }
@@ -146,7 +146,7 @@ private fun Badge(number: Int, checked: Boolean) {
         Modifier.size(DS.HomeStyle.badge).graphicsLayer {
             scaleX = swell.value
             scaleY = swell.value
-        }.background(DS.Colour.lifted, CircleShape),
+        }.background(DS.Colour.control, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (drawn < 1f) Label("$number", Modifier.alpha(1f - drawn), role = TextRole.BODY, emphasis = true)
@@ -160,7 +160,7 @@ private fun Badge(number: Int, checked: Boolean) {
             }
             val measure = PathMeasure().apply { setPath(whole, false) }
             val part = Path().also { measure.getSegment(0f, measure.length * drawn, it, true) }
-            drawPath(part, DS.Ink.primary, style = Stroke(DS.Stroke.emphasis.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(part, DS.Colour.ink, style = Stroke(DS.Stroke.emphasis.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
@@ -192,6 +192,6 @@ private fun Picture(listed: Boolean, allow: () -> Unit, modifier: Modifier = Mod
                     .semantics { contentDescription = help },
             )
         }
-        Label(stringResource(if (listed) R.string.access_switch_list else R.string.access_switch_hint), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+        Label(stringResource(if (listed) R.string.access_switch_list else R.string.access_switch_hint), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
     }
 }

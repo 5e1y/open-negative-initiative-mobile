@@ -28,16 +28,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
 /**
- * One raised shape, its corners `radius` (half its height when null): `fill`, lit at its top alone by `light`, never a
- * line round it. A band and a chip are drawn so.
+ * One raised shape, its corners `radius` (half its height when null): `fill`, never a line round it; the lit hairline
+ * is a floating surface's alone. A band and a chip are drawn so.
  */
-fun Modifier.raisedFace(fill: Color, radius: Dp? = null, light: Color = DS.BandStyle.light): Modifier = drawWithCache {
+fun Modifier.raisedFace(fill: Color, radius: Dp? = null): Modifier = drawWithCache {
     val r = radius?.toPx() ?: (size.height / 2)
-    val top = TopLight(rounded(size, r), this, light)
-    onDrawBehind {
-        drawRoundRect(fill, cornerRadius = CornerRadius(r))
-        top.draw(this)
-    }
+    onDrawBehind { drawRoundRect(fill, cornerRadius = CornerRadius(r)) }
 }
 
 /**
@@ -46,7 +42,7 @@ fun Modifier.raisedFace(fill: Color, radius: Dp? = null, light: Color = DS.BandS
  */
 @Composable
 fun Band(text: String, action: String, onAction: () -> Unit, onBody: () -> Unit, modifier: Modifier = Modifier, detail: String? = null) {
-    val style = textStyle(TextRole.BODY, Tone.SECONDARY)
+    val style = textStyle(TextRole.BODY, Tone.INK2)
     // The dot centred on the first line, whatever the reader's text size.
     val line = with(LocalDensity.current) { style.lineHeight.toDp() }
     Row(
@@ -62,11 +58,11 @@ fun Band(text: String, action: String, onAction: () -> Unit, onBody: () -> Unit,
             Modifier
                 .padding(top = ((line - DS.BandStyle.dot) / 2).coerceAtLeast(0.dp))
                 .size(DS.BandStyle.dot)
-                .background(DS.Signal.warning, CircleShape),
+                .background(DS.Colour.warning, CircleShape),
         )
         Column(verticalArrangement = Arrangement.spacedBy(DS.BandStyle.actionGap)) {
             BasicText(text, style = style, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (detail != null) BasicText(detail, style = textStyle(TextRole.CAPTION, Tone.TERTIARY), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (detail != null) BasicText(detail, style = textStyle(TextRole.CAPTION, Tone.INK2), maxLines = 3, overflow = TextOverflow.Ellipsis)
             TextKey(action, onAction)
         }
     }
@@ -89,6 +85,6 @@ private fun TextKey(text: String, clicked: () -> Unit, modifier: Modifier = Modi
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = clicked)
             .padding(vertical = DS.BandStyle.reach),
     ) {
-        Label(text, role = TextRole.KEY, tone = Tone.ACCENT)
+        Label(text, role = TextRole.LABEL, tone = Tone.INK)
     }
 }

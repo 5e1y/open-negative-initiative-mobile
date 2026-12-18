@@ -50,8 +50,8 @@ fun ActionRow(
     ) {
         Column(Modifier.weight(1f).wrapContentHeight(), verticalArrangement = Arranged.lines) {
             Label(title)
-            Label(note, role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+            Label(note, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
         }
-        Icon(glyph, Modifier.size(st.glyph), DS.Ink.tertiary)
+        Icon(glyph, Modifier.size(st.glyph), DS.Colour.ink2)
     }
 }

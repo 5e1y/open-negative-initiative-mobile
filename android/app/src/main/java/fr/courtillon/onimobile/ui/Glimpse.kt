@@ -33,18 +33,12 @@ internal fun held(bw: Float, bh: Float, margin: Float, own: Float, last: Float):
 }
 
 /**
- * A frame's glimpse laid over the frame's own rect, breathing dim on BREATH until the frame is read. With the
- * system's animations off Compose rests the loop on its high end: no breath.
+ * A frame's glimpse laid over the frame's own rect, held still at its own dimness until the frame is read: a wait
+ * never breathes.
  */
 @Composable
 internal fun Glimpse(picture: ImageBitmap, modifier: Modifier) {
-    val breath = rememberInfiniteTransition(label = "glimpse").animateFloat(
-        GlimpseStyle.low,
-        GlimpseStyle.high,
-        infiniteRepeatable(tween(GlimpseStyle.breathMs, easing = EaseInOut), RepeatMode.Reverse),
-        label = "breath",
-    )
-    Image(picture, null, modifier.graphicsLayer { alpha = breath.value }, contentScale = ContentScale.FillBounds)
+    Image(picture, null, modifier.graphicsLayer { alpha = GlimpseStyle.high }, contentScale = ContentScale.FillBounds)
 }
 
 /**

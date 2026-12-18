@@ -22,20 +22,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import uniffi.oni_mobile_ffi.Readout
 
-/** What a figure is, a figure row of `DS.Type`: a tag's share, a value among words, the carousel's lit value, a big count. */
-enum class FigureRole { MICRO, BODY, LIT, Z_FIGURE }
+/** A figure's size: a tag's or a pill's Caption, or a value's Body. No display figure exists. */
+enum class FigureRole { CAPTION, BODY }
 
-/** The role's token at the screen's font scale, clamped as its role is. */
-@Composable
-@ReadOnlyComposable
-fun figureStyle(role: FigureRole): TextStyle = DS.Type.clamped(
-    when (role) {
-        FigureRole.MICRO -> DS.Type.microFigure
-        FigureRole.BODY -> DS.Type.figure
-        FigureRole.LIT -> DS.Type.headingLit
-        FigureRole.Z_FIGURE -> DS.Type.zFigure
-    },
-)
+/** The role's token. */
+fun figureStyle(role: FigureRole): TextStyle = when (role) {
+    FigureRole.CAPTION -> DS.Type.captionMedium
+    FigureRole.BODY -> DS.Type.bodyMedium
+}
 
 /** The space the engine sets between a figure and its unit. */
 const val UNIT_SPACE = "\u202F"
@@ -46,11 +40,11 @@ const val UNIT_SPACE = "\u202F"
  */
 @Composable
 fun Figure(readout: Readout, modifier: Modifier = Modifier, role: FigureRole = FigureRole.BODY) {
-    val lit by animateHandover(if (readout.atRest) 0f else 1f)
-    val number = lerp(ink(Tone.TERTIARY), ink(Tone.PRIMARY), lit)
+    val lit by animateArrival(if (readout.atRest) 0f else 1f)
+    val number = lerp(ink(Tone.INK2), ink(Tone.INK), lit)
     val style = figureStyle(role)
     val joiner = if (readout.spaced) UNIT_SPACE else ""
-    val unit = ink(Tone.SECONDARY)
+    val unit = ink(Tone.INK2)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(DS.FigureStyle.lean), verticalAlignment = Alignment.CenterVertically) {
         readout.lean?.let { BasicText(it, style = style.copy(color = unit), maxLines = 1, softWrap = false) }
         Boxed(readout.widest + joiner + readout.unit, style) {
@@ -72,7 +66,7 @@ fun Figure(readout: Readout, modifier: Modifier = Modifier, role: FigureRole = F
  * the same format at its most, reads.
  */
 @Composable
-fun Figure(text: String, widest: String, modifier: Modifier = Modifier, role: FigureRole = FigureRole.BODY, tone: Tone = Tone.PRIMARY) {
+fun Figure(text: String, widest: String, modifier: Modifier = Modifier, role: FigureRole = FigureRole.BODY, tone: Tone = Tone.INK) {
     val style = figureStyle(role)
     Boxed(widest, style, modifier) {
         BasicText(text, style = style.copy(color = ink(tone), textAlign = TextAlign.End), maxLines = 1, softWrap = false)

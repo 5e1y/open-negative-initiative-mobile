@@ -41,7 +41,7 @@ fun TextField(
         enabled = enabled,
         singleLine = true,
         textStyle = textStyle(TextRole.BODY),
-        cursorBrush = SolidColor(DS.Ink.primary),
+        cursorBrush = SolidColor(DS.Colour.ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         interactionSource = interaction,
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DS.State.disabled),
@@ -52,13 +52,13 @@ fun TextField(
                     .background(DS.Colour.ground, shape)
                     .border(
                         DS.Stroke.hairline,
-                        if (focused) DS.Ink.primary else DS.Colour.separator,
+                        if (focused) DS.Colour.ink else DS.Colour.hairline,
                         shape,
                     )
                     .padding(horizontal = DS.FieldStyle.padding),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (value.isEmpty() && !focused) Label(placeholder, tone = Tone.TERTIARY)
+                if (value.isEmpty() && !focused) Label(placeholder, tone = Tone.INK2)
                 field()
             }
         },

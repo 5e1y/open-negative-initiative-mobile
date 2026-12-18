@@ -1,35 +1,67 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
 
 /**
- * A value that opens its picker: the value in a control's hollow, a chevron at its right; under the finger the floor
- * lifts a step and a detent ticks, and a new value crossfades in. `title` names what the value is, for the screen reader;
- * `trailing` shows beside the chevron, a picture of the value.
+ * A row's fill (direction §2.4): inset `rowInset` from its parent's edges, its corners the parent's less that inset,
+ * `fill` at `lit`, the press and the open state alike.
+ */
+internal fun Modifier.rowFill(lit: () -> Float, fill: Color, parent: Dp = DS.Corner.card): Modifier = drawBehind {
+    val shown = lit()
+    if (shown <= 0f) return@drawBehind
+    val inset = DS.Rhythm.rowInset.toPx()
+    drawRoundRect(
+        fill,
+        Offset(inset, 0f),
+        Size(size.width - 2 * inset, size.height),
+        CornerRadius(DS.Corner.inner(parent, DS.Rhythm.rowInset).toPx()),
+        alpha = shown,
+    )
+}
+
+/**
+ * `ds::value_row` (direction §4.4): 56 tall, the whole row the target; `title` Body `ink2` at the left, `value` Body
+ * Medium `ink` at the right, 8 before a 20 dp chevron. Under the finger the row fill, `surface` on the ground, `control`
+ * on a surface (`raised`). `labelled` false where words over it already name it; `trailing`, a picture of the value.
  */
 @Composable
 fun ValueRow(
@@ -37,40 +69,81 @@ fun ValueRow(
     value: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    labelled: Boolean = true,
+    raised: Boolean = false,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     trailing: (@Composable () -> Unit)? = null,
     opened: () -> Unit,
 ) {
-    val touched by interaction.collectIsPressedAsState()
-    val pressed = enabled && touched
-    val under by fade(pressed)
-    val floor = lerp(DS.HollowStyle.control.floor, DS.HollowStyle.pressedFloor, under)
-    // The detent, felt as the floor lifts.
-    val haptics = LocalHaptics.current
-    LaunchedEffect(touched) { if (touched && enabled) haptics.tick() }
+    val s = DS.ValueRowStyle
+    val lit by fade(enabled && interaction.collectIsPressedAsState().value)
     val help = stringResource(R.string.value_change, title, value)
     Row(
         modifier
             .fillMaxWidth()
-            .height(DS.ValueRowStyle.height)
-            .alpha(if (enabled) 1f else DS.State.disabled)
-            .drawWithCache {
-                val well = hollow(Offset.Zero, size, size.height / 2, DS.HollowStyle.control)
-                onDrawBehind {
-                    well.under(this, floor)
-                    well.over(this)
-                }
-            }
+            .heightIn(min = s.height)
+            .rowFill({ lit }, if (raised) DS.Colour.control else DS.Colour.surface)
             .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = opened)
-            .semantics { contentDescription = help }
-            .padding(horizontal = DS.ValueRowStyle.padding),
+            .semantics(mergeDescendants = true) { contentDescription = help }
+            .padding(horizontal = s.inset + s.padding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
+        horizontalArrangement = Arrangement.spacedBy(s.gap),
     ) {
-        // A name, a stock's or a format's: its digits stay proportional, as words. A new value hands over to the last
-        // where it stands, so the row never moves.
-        Handover(value, Modifier.weight(1f)) { Label(it, Modifier.clearAndSetSemantics {}, emphasis = true) }
+        val off = if (enabled) null else Tone.OFF
+        if (labelled) Label(title, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK2)
+        Box(Modifier.weight(1f), contentAlignment = if (labelled) Alignment.CenterEnd else Alignment.CenterStart) {
+            Label(value, Modifier.clearAndSetSemantics {}, tone = off ?: Tone.INK, emphasis = true)
+        }
         trailing?.invoke()
-        Icon(Icons.chevronRight, Modifier.size(DS.ValueRowStyle.chevron), DS.Ink.secondary)
+        Icon(Icons.chevronRight, Modifier.size(s.chevron), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
     }
+}
+
+/**
+ * An inline radio row (direction §4.4): the value row's anatomy with a 20 dp check in `ink` at the right of the one
+ * chosen; `picture` before the words, a photo's tile. One of a radio group.
+ */
+@Composable
+fun RadioRow(
+    text: String,
+    chosen: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    raised: Boolean = false,
+    picture: (@Composable () -> Unit)? = null,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    picked: () -> Unit,
+) {
+    val s = DS.ValueRowStyle
+    val haptics = LocalHaptics.current
+    val lit by fade(enabled && interaction.collectIsPressedAsState().value)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = s.height)
+            .rowFill({ lit }, if (raised) DS.Colour.control else DS.Colour.surface)
+            .selectable(chosen, interaction, null, enabled = enabled, role = Role.RadioButton) {
+                if (!chosen) haptics.tick()
+                picked()
+            }
+            .padding(horizontal = s.inset + s.padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.rowText),
+    ) {
+        picture?.invoke()
+        Label(text, Modifier.weight(1f), tone = if (enabled) Tone.INK else Tone.OFF, emphasis = chosen)
+        Box(Modifier.size(s.chevron)) { if (chosen) Icon(Icons.check, Modifier.size(s.chevron), DS.Colour.ink) }
+    }
+}
+
+/** A count pill (direction §4.6, §4.11): Caption Medium `ink2` on `control`, 24 tall, full radius. */
+@Composable
+fun CountPill(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .heightIn(min = DS.PanelStyle.count)
+            .background(DS.PanelStyle.countFill, CircleShape)
+            .padding(horizontal = DS.PanelStyle.countPad),
+        contentAlignment = Alignment.Center,
+    ) { Label(text, role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true) }
 }

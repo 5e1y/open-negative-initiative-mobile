@@ -30,8 +30,8 @@ import kotlin.math.min
 import androidx.compose.foundation.layout.Box
 
 /**
- * `marks::tag`: a word pinned on the print, a capsule of the raised grey seen through, lit along its top: words written
- * in capitals by their source and spaced as capitals, or a `figure` such as a zoom's share.
+ * `marks::tag` (direction §4.12): "Avant", "100 %" on the photo, Caption Medium `ink` on the ground at 72 %, 24 tall,
+ * full radius, not interactive; a `figure` such as a zoom's share in tabular figures.
  */
 @Composable
 fun Tag(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
@@ -42,8 +42,8 @@ fun Tag(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
             .padding(horizontal = DS.TagStyle.padding),
         contentAlignment = Alignment.Center,
     ) {
-        if (figure) Figure(text, text, role = FigureRole.MICRO, tone = Tone.SELECTED)
-        else Label(text, role = TextRole.MICRO, tone = Tone.SELECTED, caps = true)
+        if (figure) Figure(text, text, role = FigureRole.CAPTION, tone = Tone.INK)
+        else Label(text, role = TextRole.CAPTION, tone = Tone.INK, emphasis = true)
     }
 }
 

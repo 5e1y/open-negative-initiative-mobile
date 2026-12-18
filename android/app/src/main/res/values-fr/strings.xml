@@ -19,7 +19,6 @@
     <string name="flat_note">Une photo de votre source de lumière, sans film. Elle égalise la lumière sur tout le rouleau.</string>
     <string name="tag_before">AVANT</string>
     <string name="tag_fit">AJUSTÉ</string>
-    <string name="work_signal">Calcul en cours</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="step_short">%1$d/%2$d</string>
     <string name="allow">Autoriser</string>
@@ -496,4 +495,11 @@
     <string name="prep_reading">Lecture du rouleau…</string>
     <string name="exporting_photo">Export · %1$d sur %2$d</string>
     <string name="share_log">Partager le journal</string>
+    <plurals name="block_moved">
+        <item quantity="one">%d réglage modifié</item>
+        <item quantity="other">%d réglages modifiés</item>
+    </plurals>
+    <string name="entry_apply">Appliquer</string>
+    <string name="entry_less">Moins</string>
+    <string name="entry_more">Plus</string>
 </resources>

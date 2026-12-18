@@ -66,12 +66,12 @@ internal fun WeightLine(m: RollModel, roll: Boolean, jpeg: Boolean) {
     val purpose = stringResource(if (jpeg) R.string.export_purpose_jpeg else R.string.export_purpose_tiff)
     val weight = bytes?.let { weightText(it, format) }
     // Words keep their own spaces: the odometer sets its figures tabular itself, tnum would widen every space here.
-    val style = textStyle(TextRole.BODY, Tone.SECONDARY)
+    val style = textStyle(TextRole.BODY, Tone.INK2)
     val handover = tween<Float>(WeightStyle.handoverMs, easing = LinearOutSlowInEasing)
     AnimatedContent(lacksRoom(bytes, free), transitionSpec = { fadeIn(handover) togetherWith fadeOut(handover) }, label = "room") { none ->
         if (none && bytes != null && free != null) {
             val words = stringResource(R.string.export_no_room, sizeText(significant(bytes), format), sizeText(free, format))
-            return@AnimatedContent BasicText(words, style = style.copy(color = DS.Ink.primary))
+            return@AnimatedContent BasicText(words, style = style.copy(color = DS.Colour.ink))
         }
         Row(Modifier.clearAndSetSemantics { contentDescription = weightLine(purpose, weight) }, verticalAlignment = Alignment.CenterVertically) {
             AnimatedContent(purpose, transitionSpec = { fadeIn(handover) togetherWith fadeOut(handover) }, label = "purpose") {

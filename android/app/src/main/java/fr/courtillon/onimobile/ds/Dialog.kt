@@ -17,7 +17,7 @@ val LocalDialogInPlace = staticCompositionLocalOf { false }
 class DialogKeys internal constructor(column: ColumnScope, private val leave: (() -> Unit) -> Unit) : ColumnScope by column {
     /** A key of `text`: the safe way is the one ACCENT, laid first; the other a neutral KEYCAP under it. */
     @Composable
-    fun Key(text: String, kind: ButtonKind = ButtonKind.KEYCAP, clicked: () -> Unit) {
+    fun Key(text: String, kind: ButtonKind = ButtonKind.NEUTRAL, clicked: () -> Unit) {
         Button(text, Modifier.fillMaxWidth().height(DS.TroubleStyle.key), kind = kind) { leave(clicked) }
     }
 }

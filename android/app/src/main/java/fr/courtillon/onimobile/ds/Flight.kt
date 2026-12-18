@@ -311,7 +311,7 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
 
     /** Flies to wherever `place` says, each time it says another, and returns once down on the last. */
     private suspend fun travel(place: () -> Rect?) = coroutineScope {
-        launch { share.animateTo(1f, spring(DS.Motion.sheetDamping, DS.Motion.sheetStiffness)) }
+        launch { share.animateTo(1f, spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) }
         val landed = CompletableDeferred<Unit>()
         launch {
             snapshotFlow(place).filterNotNull().distinctUntilChanged().collect { to ->
@@ -381,7 +381,7 @@ class Flight(private val reduced: () -> Boolean = { !ValueAnimator.areAnimatorsE
 
     private companion object {
         val EDGE = Rect(FlightStyle.settled, FlightStyle.settled, FlightStyle.settled, FlightStyle.settled)
-        val SHEET = spring(DS.Motion.sheetDamping, DS.Motion.sheetStiffness, EDGE)
+        val SHEET = spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness, EDGE)
     }
 }
 

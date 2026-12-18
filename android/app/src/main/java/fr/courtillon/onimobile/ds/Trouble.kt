@@ -120,7 +120,7 @@ private fun CardLayer(
     leave: (() -> Unit) -> Unit,
     content: @Composable ColumnScope.(leave: (() -> Unit) -> Unit) -> Unit,
 ) {
-    val low by animateSheet(if (shown) 0f else 1f)
+    val low by animateChrome(if (shown) 0f else 1f)
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
@@ -155,7 +155,7 @@ private fun CardLayer(
 internal fun CardTitle(title: String) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Label(title, Modifier.semantics { heading() }.focusRequester(focus).focusable(), role = TextRole.HEADING, wrap = true)
+    Label(title, Modifier.semantics { heading() }.focusRequester(focus).focusable(), role = TextRole.TITLE, wrap = true)
 }
 
 /** A card's words under its title, their lines balanced and the last word never left alone on its line. */
@@ -163,7 +163,7 @@ internal fun CardTitle(title: String) {
 internal fun CardWords(words: String, modifier: Modifier = Modifier) {
     val i = words.trimEnd().lastIndexOf(' ')
     val held = if (i > 0) words.substring(0, i) + '\u00A0' + words.substring(i + 1) else words
-    BasicText(held, modifier, style = textStyle(TextRole.BODY, Tone.SECONDARY).copy(lineBreak = LineBreak.Heading))
+    BasicText(held, modifier, style = textStyle(TextRole.BODY, Tone.INK2).copy(lineBreak = LineBreak.Heading))
 }
 
 /**
@@ -193,39 +193,41 @@ fun TroubleCard(
         val key = Modifier.fillMaxWidth().height(DS.TroubleStyle.key)
         Spacer(Modifier.height(DS.TroubleStyle.keyGap))
         if (keyLabel != null) Button(keyLabel, key, kind = ButtonKind.ACCENT) { leave(onKey) }
-        else Button(stringResource(R.string.got_it), key, kind = ButtonKind.KEYCAP) { leave(onClose) }
+        else Button(stringResource(R.string.got_it), key, kind = ButtonKind.NEUTRAL) { leave(onClose) }
         if (keyLabel != null || onShare != null) Row(
             Modifier.fillMaxWidth().height(DS.TroubleStyle.foot),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (keyLabel != null) TextKey(stringResource(R.string.close), tone = Tone.PRIMARY) { leave(onClose) }
+            if (keyLabel != null) TextKey(stringResource(R.string.close)) { leave(onClose) }
             Spacer(Modifier.weight(1f))
-            if (onShare != null) TextKey(stringResource(R.string.share_the_log), Icons.share) { onShare() }
+            if (onShare != null) TextKey(stringResource(R.string.share_the_log), icon = Icons.share) { onShare() }
         }
         if (onShare != null && !short) Privacy()
     }
 }
 
 /**
- * The engine's own words folded under Details: its word and a chevron turning down to up as it opens (`open` at first),
+ * The engine's own words folded under a "Détails" disclosure row, its chevron turning as it opens (`open` at first),
  * the words unrolled under it with what `under` adds, a window under 360 dp tall giving them fewer lines.
  */
 @Composable
 fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, under: @Composable () -> Unit = {}) {
     var opened by rememberSaveable { mutableStateOf(open) }
-    val turn by animatePop(if (opened) 180f else 0f)
+    val turn by animateChrome(if (opened) 180f else 0f)
     val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.shortWindow
     Column(modifier) {
+        // The disclosure row's anatomy (direction §4.6), at the card's own text edge.
         Row(
             Modifier
-                .height(DS.TroubleStyle.detailsRow)
+                .fillMaxWidth()
+                .heightIn(min = DS.TroubleStyle.detailsRow)
                 .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { opened = !opened },
-            horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
+            horizontalArrangement = Arrangement.spacedBy(DS.ValueRowStyle.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Label(stringResource(R.string.details), tone = Tone.SECONDARY)
+            Label(stringResource(R.string.details), Modifier.weight(1f), emphasis = true)
             // The right chevron turned a quarter points down, then up once open.
-            Icon(Icons.chevronRight, Modifier.size(DS.TroubleStyle.chevron).rotate(90f + turn), DS.Ink.secondary)
+            Icon(Icons.chevronRight, Modifier.size(DS.TroubleStyle.chevron).rotate(90f + turn), DS.Colour.ink2)
         }
         Fold(opened) {
             Column {
@@ -239,7 +241,7 @@ fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false
 /** The engine's words, selectable, `lines` whole lines high at most and scrolling past them, their foot faded while more lies under. */
 @Composable
 private fun Reason(reason: String, lines: Int) {
-    val style = textStyle(TextRole.BODY, Tone.SECONDARY)
+    val style = textStyle(TextRole.BODY, Tone.INK2)
     val tall = with(LocalDensity.current) { (style.lineHeight * lines).toDp() }
     val scroll = rememberScrollState()
     Box(
@@ -256,21 +258,5 @@ private fun Reason(reason: String, lines: Int) {
 /** What the log's share sends, and what it never does. */
 @Composable
 private fun Privacy(modifier: Modifier = Modifier) {
-    Label(stringResource(R.string.log_privacy), modifier, role = TextRole.MICRO, tone = Tone.TERTIARY, wrap = true)
-}
-
-/** A key that is its words alone, a glyph before them if any, the foot's whole height under the finger. */
-@Composable
-private fun TextKey(text: String, glyph: ImageVector? = null, tone: Tone = Tone.SECONDARY, clicked: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxHeight()
-            .widthIn(min = DS.Touch.target)
-            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = clicked),
-        horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (glyph != null) Icon(glyph, Modifier.size(DS.TroubleStyle.shareGlyph), ink(tone))
-        BasicText(text, style = textStyle(TextRole.BODY, tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+    Label(stringResource(R.string.log_privacy), modifier, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
 }

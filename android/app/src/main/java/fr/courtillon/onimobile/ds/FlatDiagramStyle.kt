@@ -22,7 +22,7 @@ object FlatDiagramStyle {
 
     /** Uneven light: this grey at the tile's centre falling to the lifted grey in its corners; `even` is the light evened. */
     val centre = Color(0xFF6E6E6E)
-    val corner = DS.Colour.lifted
+    val corner = DS.Colour.control
     val even = Color(0xFF5E5E5E)
 
     /** The arrow, an icon's stroke; `arrowOff` when no photo of the light is chosen and nothing is evened. */

@@ -56,7 +56,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.LocalMotion
-import fr.courtillon.onimobile.ds.animateHandover
+import fr.courtillon.onimobile.ds.animateArrival
 import fr.courtillon.onimobile.ds.animateReveal
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.handTo
@@ -222,7 +222,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
             Label(
                 stringResource(R.string.window_title),
                 Modifier.gutters().semantics { heading() },
-                role = TextRole.Z_SCREEN,
+                role = TextRole.HEADLINE,
                 wrap = true,
             )
         }
@@ -230,7 +230,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
             stringResource(R.string.window_note),
             Modifier.gutters().padding(top = DS.WindowStyle.noteTop),
             role = TextRole.BODY,
-            tone = Tone.SECONDARY,
+            tone = Tone.INK2,
             lines = if (wide) 2 else 1,
         )
         SourceLine(hand.line, hand.undo != null, hand::reset, hand::undone)
@@ -303,8 +303,8 @@ private fun RollLine(m: RollModel) {
     val roll = m.roll ?: return
     val count = roll.photos.indices.count { it != m.flat }
     Row(Modifier.gutters(), verticalAlignment = Alignment.CenterVertically) {
-        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.SECONDARY)
-        Label(stringResource(R.string.dot_between) + pluralStringResource(R.plurals.photos, count, count), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2)
+        Label(stringResource(R.string.dot_between) + pluralStringResource(R.plurals.photos, count, count), role = TextRole.CAPTION, tone = Tone.INK2)
     }
 }
 
@@ -378,7 +378,7 @@ private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, pic
 private fun FrameStage(frame: ImageBitmap?, glimpse: ImageBitmap?, grey: Boolean, modifier: Modifier) {
     val reduced = LocalMotion.current.reduced
     // A black-and-white film is felt at once: the frame loses its colour, and finds it again, the same in both steps.
-    val saturation by animateHandover(if (grey) 0f else 1f)
+    val saturation by animateArrival(if (grey) 0f else 1f)
     val tint = if (saturation >= 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
     var shown by remember { mutableStateOf(frame) }
     var leaving by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -398,7 +398,7 @@ private fun FrameStage(frame: ImageBitmap?, glimpse: ImageBitmap?, grey: Boolean
     Box(modifier) {
         val now = shown
         if (now == null) {
-            if (glimpse != null) Glimpse(glimpse, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().background(DS.Colour.raised))
+            if (glimpse != null) Glimpse(glimpse, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().background(DS.Colour.surface))
         } else {
             leaving?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, colorFilter = tint) }
             Image(now, null, Modifier.fillMaxSize().graphicsLayer { alpha = arriving.value }, contentScale = ContentScale.Fit, colorFilter = tint)
@@ -418,9 +418,9 @@ private fun SourceLine(line: Line, undoing: Boolean, reset: () -> Unit, undo: ()
                 Line.PREVIOUS -> R.string.window_from_previous
                 else -> R.string.window_adjusted
             }
-            Label(stringResource(words), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+            Label(stringResource(words), role = TextRole.CAPTION, tone = Tone.INK2)
             if (said != Line.ADJUSTED) {
-                Label(stringResource(R.string.dot_between), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+                Label(stringResource(R.string.dot_between), role = TextRole.CAPTION, tone = Tone.INK2)
                 ResetKey(undoing, reset, undo)
             }
         }
@@ -452,7 +452,7 @@ internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
     val ready = m.frame != null
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val long = pluralStringResource(R.plurals.prepare_photos, count, count)
-        val fitted = fittingLabel(long, stringResource(R.string.prepare_short), textStyle(TextRole.KEY), maxWidth - DS.ButtonStyle.padding * 2)
+        val fitted = fittingLabel(long, stringResource(R.string.prepare_short), textStyle(TextRole.LABEL), maxWidth - DS.ButtonStyle.padding * 2)
         val label = if (m.retrying) stringResource(R.string.try_again) else fitted
         Button(
             label,

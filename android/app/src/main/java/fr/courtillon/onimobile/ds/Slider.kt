@@ -137,7 +137,7 @@ fun Slider(
 ) {
     val without by animateFloatAsState(
         if (peeked && rest != null) 1f else 0f,
-        tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs),
+        tween(if (peeked) DS.Motion.fadeInMs else DS.Motion.fadeOutMs),
         label = "without",
     )
     Rail(
@@ -149,7 +149,7 @@ fun Slider(
             lead()
             val struck = Modifier.struck { without }
             if (rolling) {
-                val tone = if (peeked) Tone.TERTIARY else if (held || turned) Tone.PRIMARY else Tone.SECONDARY
+                val tone = if (peeked) Tone.INK2 else if (held || turned) Tone.INK else Tone.INK2
                 val joiner = if (readout.spaced) UNIT_SPACE else ""
                 Odometer((readout.lean ?: "") + readout.value + joiner + readout.unit, figureStyle(FigureRole.BODY).copy(color = ink(tone)), struck)
             } else Figure(readout, struck)
@@ -189,7 +189,7 @@ internal fun Rail(
     val peeking by rememberUpdatedState(peek)
     val without = animateFloatAsState(
         if (peeked && rest != null) 1f else 0f,
-        tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs),
+        tween(if (peeked) DS.Motion.fadeInMs else DS.Motion.fadeOutMs),
         label = "without",
     )
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -241,7 +241,7 @@ internal fun Rail(
                 glow.animateTo(1f, tween(RestStyle.glowMs))
                 glow.animateTo(0f, tween(RestStyle.glowMs))
             }
-            sink.animateTo(1f, tween(DS.Motion.riseMs.toInt()))
+            sink.animateTo(1f, tween(DS.Motion.fadeInMs.toInt()))
             sink.animateTo(0f, pop)
         } else {
             pull.animateTo(1f, tween(RestStyle.pullMs))
@@ -365,7 +365,7 @@ internal fun Rail(
 }
 
 /** The relief's share `deep` of the way from rest to under the finger. */
-private fun relief(deep: Float) = DS.State.relief + (1f - DS.State.relief) * deep
+private fun relief(deep: Float) = Studio.Sliders.reliefAtRest + (1f - Studio.Sliders.reliefAtRest) * deep
 
 /**
  * The rail's gradients that hang on its size alone, made once for it rather than at every frame drawn; a hue's twins
@@ -425,13 +425,15 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, notc
     val well = Offset(0f, inks.top)
     // Two greys' gradient is the floor itself; a hue's ends lie over the rail's neutral.
     val plain = fill is SliderFill.Bipolar && !hued(fill.low) && !hued(fill.high)
-    val base = if (plain) Color.Transparent else DS.HollowStyle.rail.floor
-    inks.well.under(this, base)
-    // The lit stretch runs from the rail's left end to the knob's centre.
+    if (!plain) drawRoundRect(DS.SliderStyle.trackFill, well, Size(size.width, thick), round)
+    // The lit stretch runs from the rail's left end to the knob's centre; a level's, from its rest to the knob.
     val reachTo = knob / 2 + (size.width - knob) * at
     val stretch = Size(reachTo, thick)
     when (fill) {
-        SliderFill.Level -> drawRoundRect(DS.Colour.railLit, well, stretch, round)
+        SliderFill.Level -> {
+            val from = knob / 2 + (size.width - knob) * (inks.rest ?: 0f)
+            drawRoundRect(DS.Colour.ink, Offset(minOf(from, reachTo), inks.top), Size(abs(reachTo - from), thick), round)
+        }
         SliderFill.Metal -> drawRoundRect(inks.metal, well, stretch, round)
         else -> if (inks.half == 0f) drawHues(fill, inks, inks.muted, deep, reachTo, plain) else {
             // Muted outside a window round the knob; inside it, the muted and the whole hues crossed by the mask, added.
@@ -450,7 +452,6 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, notc
             canvas.restore()
         }
     }
-    inks.well.over(this, relief(deep))
     val tick = { x: Float, tall: Float, ink: Color ->
         val cx = knob / 2 + (size.width - knob) * x
         drawRect(ink, Offset(cx - 0.5.dp.toPx(), (size.height - tall) / 2), Size(1.dp.toPx(), tall))
@@ -525,8 +526,8 @@ private fun DrawScope.drawHues(fill: SliderFill, inks: RailInks, muted: Boolean,
 }
 
 /**
- * The rail's handle: a keycap of `albedo` growing under the finger, its two grips. Caught by its rest it sinks by `sink`,
- * pressed and a little smaller; `pull` stretches it the way of its sign. Seen through at `alpha`, it is a ghost.
+ * The rail's knob: a `cap()` of `albedo` growing under the finger, sunk by `sink` as its rest catches it; never squeezed
+ * or stretched (`pull` is kept for the caller). Seen through at `alpha`, it is a ghost.
  */
 private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Float, sink: Float, pull: Float, alpha: Float = 1f) {
     if (alpha < 1f) {
@@ -537,21 +538,12 @@ private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Flo
         return
     }
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
-    val squeeze = 1f - (1f - RestStyle.catchScale) * sink
-    val unstretched = (width + 2 * grow) * squeeze
-    val w = unstretched * (1f + (RestStyle.pullScale - 1f) * abs(pull))
-    val h = (DS.SliderStyle.knobHeight.toPx() + 2 * grow) * squeeze
-    val cx = width / 2 + (size.width - width) * at + sign(pull) * (w - unstretched) / 2
+    val w = width + 2 * grow
+    val h = DS.SliderStyle.knobHeight.toPx() + 2 * grow
+    val cx = width / 2 + (size.width - width) * at
     val origin = Offset(cx - w / 2, (size.height - h) / 2)
     val rest = Size(width, DS.SliderStyle.knobHeight.toPx())
     cap(albedo, origin, Size(w, h), minOf(w, h) / 2, sink.coerceIn(0f, 1f), rest)
-    val grip = if (lightness(albedo) > Studio.Sliders.gripTurn) Studio.Sliders.gripInk.second else Studio.Sliders.gripInk.first
-    val tall = DS.SliderStyle.grip.toPx()
-    val gap = DS.SliderStyle.gripGap.toPx()
-    val line = 1.dp.toPx()
-    for (side in -1..1 step 2) {
-        drawRect(grip, Offset(cx + side * gap / 2 - line / 2, origin.y + (h - tall) / 2), Size(line, tall))
-    }
 }
 
 /** Whether an ink is a hue rather than a grey: its HSV saturation past `HUED`. */

@@ -75,7 +75,7 @@ fun RowScope.Key(
             .padding(horizontal = DS.ScannerStyle.keyPadding),
         contentAlignment = Alignment.Center,
     ) {
-        val ink = ink(if (isLight(fill)) Tone.ON_LIGHT else Tone.ON_FILL)
+        val ink = ink(if (isLight(fill)) Tone.ON_INK else Tone.ON_ACCENT)
         BasicText(
             legend,
             style = textStyle(TextRole.CAPTION, centred = true, emphasis = true).copy(color = ink),
@@ -147,7 +147,7 @@ fun LabScreen(frame: String, machine: String, remeasure: Boolean, cells: List<La
         Box(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             for (cell in cells) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
                     Lcd(cell.title)
                     Lcd(cell.value, large = true)
                 }
@@ -164,7 +164,7 @@ fun LabScreen(frame: String, machine: String, remeasure: Boolean, cells: List<La
 private fun Lcd(text: String, large: Boolean = false) {
     BasicText(
         text,
-        style = textStyle(if (large) TextRole.HEADING else TextRole.BODY, emphasis = true).copy(color = DS.ScannerStyle.lcdInk),
+        style = textStyle(if (large) TextRole.TITLE else TextRole.BODY, emphasis = true).copy(color = DS.ScannerStyle.lcdInk),
         maxLines = 1,
         softWrap = false,
     )

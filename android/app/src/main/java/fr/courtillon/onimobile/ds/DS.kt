@@ -22,78 +22,67 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /**
- * The studio's design system (`crates/oni-studio/src/ds`) group for group, bound to the generated `Studio` tokens so a
- * change of look on the desktop is one regeneration here; screens read `DS` through the components beside this file.
+ * ONI's design system, direction v3 (`ds/README.md` names every token and component). Screens read `DS` through the
+ * components beside this file; a number written in a screen fails `TokensTest`.
  */
 object DS {
-    /** A desktop length read at a phone's distance: a quarter larger, as iOS's body is to the Mac's. */
+    /** A desktop length read at a phone's distance: a quarter larger. Kept for the studio's keycap and slider geometry. */
     const val PHONE = 1.25f
 
     /** A desktop length in points, at a phone's scale, rounded to a whole dp. */
     fun phone(points: Float): Dp = (points * PHONE).roundToInt().dp
 
     /**
-     * `Colour`: the neutral stack, hollow < ground < raised < lifted, a surface one step from its parent, then its veils;
-     * every one a grey (R = G = B), so the photo holds the only colour and no ambient light reaches a screen.
+     * Every colour, by role (direction §2.2–2.3). Surfaces and inks are opaque greys, R = G = B; the accent is the one
+     * blue, a screen state's next step and nothing else. Ratios are WCAG's, checked in `DesignSystemTest`.
      */
     object Colour {
+        /** The screen, the canvas under every photo, the panel. */
+        val ground = Color(0xFF0D0D0D)
+        /** Sheets, cards, menus, the bar's disc and capsule, a pressed row on the ground, the ON switch's thumb. */
+        val surface = Color(0xFF232323)
+        /** A neutral key's face, the close disc, a pressed row on a surface, count pills, the sleeve's body. */
+        val control = Color(0xFF383838)
+        /** The chosen segment's face, the strip's pad, the OFF switch's thumb, every slider and progress track. */
+        val chosen = Color(0xFF666666)
+        /** The ON switch's track only. */
+        val switchOn = Color(0xFF9E9E9E)
+        /** The owner's hollow: the segmented control's well and the switch's slot only. */
         val hollow = Studio.Keys.socket
-        val ground = Studio.Palette.canvas
-        val raised = Studio.Palette.panel
-        val lifted = Studio.Palette.keycap
-        val hand = Studio.Palette.hand
-        val pressed = Studio.Palette.pressed
-        /** A latch's lit lamp: the scanner's phosphor, not a green. */
-        val latch = Studio.Palette.latch
-        val screen = Studio.Palette.screen
-        val separator = Studio.Palette.separator
-        val track = Studio.Palette.track
-        val rail = Studio.Sliders.rail
-        val railLit = Studio.Sliders.railLit
-        val skeleton = Studio.Palette.hand
-        val scrim = Studio.Palette.sheetScrim
-        val white = Studio.Sliders.white
-        val black = Studio.Sliders.black
-        /** A resting sheet's handle, a grip a thumb finds without a word. */
-        val handle = Color(0x3DFFFFFF)
-        /**
-         * The carousel's lens: direction 1.1's one documented exception to the stack, a grey darker than the keycap's
-         * so the lens is never the brightest thing over the dimmed photo.
-         */
-        val lens = Color(0xFF1C1C1C)
+
+        /** Titles, values, labels of rows and keys, fills on tracks. */
+        val ink = Color(0xFFEDEDED)
+        /** Grey lines, control labels, idle glyphs, values at rest, frame numbers. Never on `chosen`. */
+        val ink2 = Color(0xFFADADAD)
+        /** Disabled glyphs and labels only, always with a reason line in `ink2`. */
+        val inkOff = Color(0xFF666666)
+
+        /** The one blue; white on it. */
+        val accent = Color(0xFF0071E3)
+        val onAccent = Color(0xFFFFFFFF)
+        /** Warning orange, never on a screen with a photo; red, a destructive confirm only. */
+        val warning = Color(0xFFFF9F0A)
+        val destructive = Color(0xFFFF6961)
+
+        /** A raised surface's lit top edge; the one inset hairline between groups. */
+        val lit = Color(0x1AFFFFFF)
+        val hairline = Color(0x14FFFFFF)
+        /** A floating surface's shadow, and the scrim under a sheet. */
+        val shadow = Color(0x99000000)
+        val scrim = Color(0x66000000)
+        /** A print's paper border on the roll object. */
+        val print = Color(0xFFE6E6E6)
+        /** The measuring window's and a print's border white, the photo's black: marks drawn on pictures, not chrome. */
+        val white = Color(0xFFFFFFFF)
+        val black = Color(0xFF000000)
+        /** The Preparing film strip only: its base and its edge print. */
+        val filmBase = Color(0xFF24160C)
+        val filmInk = Color(0xFFE3A257)
     }
 
-    /** The words' and glyphs' inks, from the most read down; `full` is the measure's white. */
-    object Ink {
-        val primary = Studio.Palette.text
-        val secondary = Studio.Palette.textSecondary
-        // The phone's own: the studio's 0x87 cannot be told from secondary's 0x8C at a phone's distance.
-        val tertiary = Color(0x5CFFFFFF)
-        val full = Color(0xFFF2F2F2)
-        /** A chosen thing's words, a bar's glyphs. */
-        val selected = Studio.Palette.selected
-        val onFill = Studio.Sliders.white
-        val onLight = Studio.Sliders.gripInk.second
-        val onWarning = Studio.Palette.onAwaited
-
-        /** `of` as a disabled control shows it. */
-        fun disabled(of: Color): Color = of.copy(alpha = of.alpha * State.disabled)
-    }
-
-    /** The hues that mean something: the accent marks the next step, once a screen. */
-    object Signal {
-        val accent = Studio.Palette.accent
-        val warning = Studio.Palette.warning
-        val awaited = Studio.Palette.awaited
-        val destructive = Studio.Palette.destructive
-    }
-
-    /**
-     * The hues a track is lit in, physical and muted, each pair one family of lightness (L* 65 to 80): blue and yellow
-     * the blackbody's ends at 9000 K and 2500 K, so no ramp sits on the accent's hue.
-     */
+    /** The ramps a parameter's track is drawn in: cold to warm, green to magenta; never on the accent's hue. */
     object Ramp {
-        val blue = Color(0xFF9DBBFF)
+        val blue = Color(0xFFA9B4FF)
         val yellow = Color(0xFFFFB46B)
         val green = Color(0xFF8DB894)
         val magenta = Color(0xFFC48DBE)
@@ -101,201 +90,142 @@ object DS {
         val cyan = Color(0xFF8CCFD6)
     }
 
-    /** The 4 dp scale, the studio's steps and the phone's own between them. */
+    /** The spacing scale: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48. */
     object Space {
         val none = 0.dp
-        val xxs = Studio.Layout.spaceXxs.dp
-        val xs = Studio.Layout.spaceXs.dp
-        val s = Studio.Layout.spaceSm.dp
-        val sm = s + xs
-        val m = Studio.Layout.spaceMd.dp
-        val ml = m + xs
-        val l = Studio.Layout.spaceLg.dp
-        val xl = m * 2
-        val xxl = l * 2
+        val xs = 4.dp
+        val s = 8.dp
+        val sm = 12.dp
+        val m = 16.dp
+        val ml = 20.dp
+        val l = 24.dp
+        val xl = 32.dp
+        val xxl = 48.dp
     }
 
     /**
-     * The air between things by the roles they play, never by a number at a call site: `Stack` lays its children by
-     * the pair they make, `gutters` keeps a screen's sides.
+     * The spacing equation (direction §2.5), by role. Text sits 20 from the screen edge on the ground and 20 inside a
+     * floating surface: the surface 8 off the edge, a row's fill 8 inside it, the row's text 12 inside the fill.
      */
     object Rhythm {
-        /** A title to the control it names. */
-        val label = Space.s
-        /** Rows of a group, controls of one block, one under the other. */
-        val row = Space.sm
-        /** A title to the group it heads. */
-        val title = Space.sm
-        /** A group to whatever comes next, or comes before it. */
-        val group = Space.xl
-        /** A control's foot to the next title, and the last content to the keys at a foot. */
-        val foot = Space.ml
-        /** A block's head to its first control's label, and one folded head to the next: the head's row is its air. */
-        val lead = Space.xs
-        val heads = 0.dp
-        /** The least a key sits above the screen's foot, the system's gestures' inset if more. */
-        val keyFoot = Space.l
-        /** A screen's title under its top. */
-        val head = Space.l
-        /** Keys side by side. */
-        val keys = Space.sm
-        /** A glyph or a value beside words, on one line. */
-        val inline = Space.s
-        /** The lines of one text, a cover's words under it. */
-        val caption = Space.xs
-        /** A screen's sides upright, and on its side, past the cutout there. */
+        /** Text from the screen's side on the ground; on its side, 16 plus the cutout. */
         val gutter = Space.ml
         val gutterWide = Space.m
+        /** A floating surface from the screen's edge and above the bottom inset. */
+        val float = Space.s
+        /** A row's fill inside its container, and its text inside the fill. */
+        val rowInset = Space.s
+        val rowText = Space.sm
+        /** A title to its grey line; the grey line to the content. */
+        val under = Space.xs
+        val content = Space.l
+        /** A label to its control. */
+        val label = Space.s
+        /** Above a section's title, and under it. */
+        val section = Space.xl
+        val sectionBelow = Space.sm
+        /** Keys and pills standing at a screen's foot, above the bottom inset. */
+        val keyFoot = Space.m
+        /** Between two targets, and a glyph or value beside words. */
+        val keys = Space.s
+        val inline = Space.s
     }
 
-    /** The phone's own measures: the desktop's are a pointer's, these a thumb's. */
+    /** The hand's sizes (direction §2.5): every target 48, rows 56, a commit 52, bar objects 44, compact keys 40, glyphs 24. */
     object Touch {
-        /** Android's least touch target. */
         val target = 48.dp
+        val row = 56.dp
+        val commit = 52.dp
+        val bar = 44.dp
+        val compact = 40.dp
+        val glyph = 24.dp
+        val chevron = 20.dp
         /** The margin a screen keeps from the phone's sides. */
         val edge = Rhythm.gutter
         /** How far from a corner a finger still takes it. */
         val reach = target
     }
 
-    /**
-     * The corners, a scale of their own: a scan judged is square, a photo's tile all but, then wells, bands, cards and
-     * sheets. A shape inside another takes `inner`, its parent's corner less the padding between them.
-     */
+    /** The radii: 0 the judged photo, 6 tiles, 10 the strip's pad, 12, 16, 20 cards and menus, 28 sheets, full keys. */
     object Corner {
         val none = 0.dp
         val tile = 6.dp
+        val pad = 10.dp
         val well = 12.dp
         val band = 16.dp
-        val card = 22.dp
+        val card = 20.dp
         val sheet = 28.dp
-        /** A capsule, a pill or a chip: rounded by half its short side whatever its size. */
+        /** A capsule, a pill or a disc: rounded by half its short side whatever its size. */
         val full = RoundedCornerShape(percent = 50)
 
         /** The corner concentric inside `outer` laid `pad` in: the outer's less the pad, never tighter than a tile's. */
         fun inner(outer: Dp, pad: Dp): Dp = maxOf(outer - pad, tile)
     }
 
-    /** The keycap's corner, decided apart from the scale (see `Caps`). */
+    /** A question over the screen: the scrim under it, its margin past the gutter, its widest. */
     object DialogStyle {
-        const val dim = 0.6f
-        val veil = Color.Black.copy(alpha = dim)
-        /** The card's side margin, past a screen's gutter, and its widest on a phone on its side. */
+        val veil = Colour.scrim
         val margin = Space.l
         val width = 560.dp
     }
 
-    object Radius {
-        val control = phone(Studio.Keys.keyRadius)
-    }
-
     object Stroke {
-        val line = Studio.Layout.rule.dp
         val hairline = 1.dp
         val emphasis = 2.dp
     }
 
     /**
-     * The type roles, closed: ONI Sans for every word read, ONI Sans Expanded Black for names and big figures. Each is
-     * a whole style, its line box the token itself; a figure role alone carries tabular figures.
+     * The type scale (direction §2.4): one family, ONI Sans, on five roles, every figure tabular; the Mark alone in
+     * the display face. No role is clamped but the Mark; text wraps, it never clips.
      */
     object Type {
-        private fun sized(points: Float): TextUnit = (points * PHONE).roundToInt().sp
-        val regular = FontWeight.Normal
-        val strong = FontWeight.SemiBold
-        val label = sized(Studio.Text.labelSize)
-        val labelLine = sized(Studio.Text.labelLine)
-        val value = sized(Studio.Text.captionSize)
-        val chip = sized(Studio.Text.captionSize)
-        val captionLine = sized(Studio.Text.captionLine)
-        val noteLine = sized(Studio.Text.noteLine)
-        val title = sized(Studio.Text.headingSize)
-        val section = sized(Studio.Text.titleSize)
-        val sectionLine = sized(Studio.Text.titleLine)
-        val headingLine = sized(Studio.Text.headingLine)
-        val headline = sized(Studio.Text.headlineSize)
         val family = FontFamily(
             Font(R.font.oni_sans_regular, FontWeight.Normal),
             Font(R.font.oni_sans_medium, FontWeight.Medium),
-            Font(R.font.oni_sans_semibold, FontWeight.SemiBold),
-            Font(R.font.oni_sans_bold, FontWeight.Bold),
         )
-        val brandFamily = FontFamily(Font(R.font.oni_sans_expanded_black, FontWeight.Black))
-        // Tabular figures: the phone's fonts lay plain digits in one advance under tnum, the space left a word's.
+        val markFamily = FontFamily(Font(R.font.oni_sans_expanded_black, FontWeight.Black))
         const val figures = "tnum"
-        /** Capitals' figures and punctuation set to their height. */
-        const val caps = "case"
-
-        val micro = role(family, FontWeight.Medium, 11, 14)
-        val print = role(family, FontWeight.Medium, 11, 14, 0.04.em)
-        /** The Preparing rail's edge print, decorative, the film's own size. */
-        val railPrint = role(family, FontWeight.Medium, 8, 10, 0.04.em)
-        val caption = role(family, FontWeight.Normal, 13, 18)
-        val body = role(family, FontWeight.Normal, 15, 22)
-        val key = role(family, FontWeight.SemiBold, 16, 20)
-        val heading = role(family, FontWeight.SemiBold, 20, 26)
-        val zTitle = role(brandFamily, FontWeight.Black, 20, 24)
-        val zScreen = role(brandFamily, FontWeight.Black, 28, 32)
-        /** A screen's title on a phone on its side, a step less tall. */
-        val zScreenWide = role(brandFamily, FontWeight.Black, 26, 30)
-        val zFigure = role(brandFamily, FontWeight.Black, 56, 56, (-0.02).em, figures)
-        /** "ONI" alone, and its compact form. */
-        val mark = role(brandFamily, FontWeight.Black, 72, 72, (-2).sp)
-        val markCompact = role(brandFamily, FontWeight.Black, 40, 40, (-1.5).sp)
-
-        /** Figures among words: a value beside its label, a share on a tag, the carousel's lit value a size up. */
-        val figure = role(family, FontWeight.Medium, 15, 22, features = figures)
-        val microFigure = role(family, FontWeight.Medium, 11, 14, features = figures)
-        val headingLit = role(family, FontWeight.SemiBold, 21, 26, features = figures)
-
-        val words = listOf(micro, print, railPrint, caption, body, key, heading, zTitle, zScreen, zScreenWide, mark, markCompact)
-        val numbers = listOf(figure, microFigure, headingLit, zFigure)
-        val all = words + numbers
-
-        /** The air between capitals, which set tight read cramped; the tagline's, a breath. */
-        val capsTrack = 2.sp
-        val taglineTrack = 0.4.sp
-        /** A word's weight when it stands out from its role's regular. */
+        /** A role's weight when it stands out: Regular's Medium. */
         val emphasis = FontWeight.Medium
 
-        /** The system's font scale a role follows up to: words to 1.3; a big figure, the mark and the rail print not at all. */
-        const val maxScale = 1.3f
-        const val figureMaxScale = 1f
+        /** Grey lines, meta, hints, frame numbers; Medium in pills, tags and the open frame's number. */
+        val caption = role(family, FontWeight.Normal, 12, 16)
+        val captionMedium = role(family, FontWeight.Medium, 12, 16)
+        /** Text, control labels, values at rest; Medium for row labels, values off rest, key labels, block heads. */
+        val body = role(family, FontWeight.Normal, 15, 22)
+        val bodyMedium = role(family, FontWeight.Medium, 15, 22)
+        /** Sheet titles, the current roll's name on Home. */
+        val title = role(family, FontWeight.Medium, 19, 24)
+        /** Screen titles. */
+        val headline = role(family, FontWeight.Medium, 23, 28)
+        /** "ONI" on Home only. */
+        val mark = role(markFamily, FontWeight.Black, 32, 32, (-1).sp)
 
-        /** The scale `style` stops growing at. */
-        fun maxScaleOf(style: TextStyle): Float =
-            if (style == zFigure || style == mark || style == markCompact || style == railPrint) figureMaxScale else maxScale
+        /** Every role in the one family, smallest first. */
+        val scale = listOf(caption, captionMedium, body, bodyMedium, title, headline)
 
-        /** `style` at `fontScale`, its sizes divided back so it grows no further than `max` times. */
-        fun clamp(style: TextStyle, fontScale: Float, max: Float = maxScaleOf(style)): TextStyle {
-            if (fontScale <= max) return style
-            val by = fontScale / max
-            return style.copy(
-                fontSize = style.fontSize / by,
-                lineHeight = style.lineHeight / by,
-                letterSpacing = if (style.letterSpacing.isSp) style.letterSpacing / by else style.letterSpacing,
-            )
+        /** The Mark stops growing at this font scale; nothing else does. */
+        const val markMaxScale = 1.3f
+
+        /** The Mark at `fontScale`, its sizes divided back so it grows no further than `markMaxScale` times. */
+        fun clampMark(fontScale: Float): TextStyle {
+            if (fontScale <= markMaxScale) return mark
+            val by = fontScale / markMaxScale
+            return mark.copy(fontSize = mark.fontSize / by, lineHeight = mark.lineHeight / by, letterSpacing = mark.letterSpacing / by)
         }
 
-        /** `style` at the screen's font scale, no more than its role lets it grow. */
+        /** The Mark at the screen's font scale. */
         @Composable
         @ReadOnlyComposable
-        fun clamped(style: TextStyle, max: Float = maxScaleOf(style)): TextStyle = clamp(style, LocalDensity.current.fontScale, max)
+        fun markStyle(): TextStyle = clampMark(LocalDensity.current.fontScale)
 
-        private fun role(
-            face: FontFamily,
-            weight: FontWeight,
-            size: Int,
-            line: Int,
-            tracking: TextUnit = TextUnit.Unspecified,
-            features: String? = null,
-        ) = TextStyle(
+        private fun role(face: FontFamily, weight: FontWeight, size: Int, line: Int, tracking: TextUnit = TextUnit.Unspecified) = TextStyle(
             fontFamily = face,
             fontWeight = weight,
             fontSize = size.sp,
             lineHeight = line.sp,
             letterSpacing = tracking,
-            fontFeatureSettings = features,
+            fontFeatureSettings = figures,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         )
@@ -303,68 +233,47 @@ object DS {
 
     /** Opacities of a state, never of a colour. */
     object State {
-        // The phone's own, a touch above the studio's 0.36 so a disabled word still reads in daylight.
-        const val disabled = 0.38f
-        val idle = Studio.Palette.idle.first
-        const val locked = Studio.Palette.locked
-        /** A well's shade and a knob's edge at rest, a share of their strength under the hand. */
-        const val relief = Studio.Sliders.reliefAtRest
-        /** The chrome stepping back while the photo is judged: a dial turned, Before held. */
-        const val receded = 0.3f
+        /** A whole control idle: `ink` at this opacity on the ground reads as `inkOff`. */
+        const val disabled = 0.40f
     }
 
-    /** The runs `Motion` eases, in milliseconds; its springs come from `Tokens.Motion`, the sheet's from here. */
+    /**
+     * Motion (direction §5): three springs, three fades, the one loop. PRESS a key down and up; CHROME sheets, menus,
+     * folds, chevrons, the chosen segment, a progress fill; RELEASE what a gesture lets go, at its velocity.
+     */
     object Motion {
-        const val quickMs = 140f
-        const val slideMs = 200f
-        const val riseMs = 120f
-        const val grabMs = 220f
-        const val screenMs = 320
-        const val screenOutMs = 180
-        const val lively = 0.62f
-        /** Opacity: anything appearing, anything leaving, the carousel dissolving at rest, a stand-in giving way. */
-        const val fadeInMs = 120
-        const val fadeOutMs = 90
-        /** One control's Before: the photo without it in, back out, and the strike drawn through its value. */
-        const val peekInMs = 80
-        const val peekOutMs = 120
-        const val strikeMs = 160
-        /**
-         * SETTLE (chrome: folds, bands, a print turning) and REVEAL (the view fitting), as damping and stiffness; w1-06's
-         * `DS.Spring.SETTLE` and `REVEAL` once it lands.
-         */
-        const val settleDamping = Tokens.Motion.settleDamping
-        val settleStiffness = stiffness(Tokens.Motion.settleResponse)
-        const val revealDamping = Tokens.Motion.revealDamping
-        val revealStiffness = stiffness(Tokens.Motion.revealResponse)
-        /** Every opacity's run while the system's animations are off, whatever it would be otherwise. */
+        const val pressDamping = 0.8f
+        const val pressStiffness = 1500f
+        const val chromeDamping = 1.0f
+        const val chromeStiffness = 400f
+        const val releaseDamping = 0.85f
+        const val releaseStiffness = 300f
+        /** Appearing, LinearOutSlowIn; leaving, FastOutLinearIn; a photo's render over its preview, opacity only. */
+        const val fadeInMs = 150
+        const val fadeOutMs = 100
+        const val arrivalMs = 160
+        /** Every fade while the system's animations are off. */
         const val crossfadeMs = 90
-        const val dissolveMs = 220
-        const val handoverMs = 160
-        /** The next frame surfacing, a negative developing, a digit rolling. */
-        const val surfaceMs = 220
-        const val developMs = 600
-        const val rollMs = 160
-        /** The loops: the work's sweep there and back, a skeleton's breath. */
-        val sweepMs = Tokens.Motion.sweepDurationMs.toInt()
-        const val breathMs = 1600
-        /** Sheets and the photo refitted under them, the phone's own spring: 0.3 % overshoot. */
-        const val sheetDamping = 0.88f
-        const val sheetStiffness = 380f
-        /** A screen coming in grows from this share of its size. */
-        const val screenFrom = 0.98f
+        /** The indeterminate progress's one pass, linear: the only loop. */
+        const val sweepMs = 1200
         /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
         const val waitMs = 300L
         const val waitHeldMs = 400L
-        /** The longest a cold launch holds its first frame for the restored photo, the system's splash on the ground. */
+        /** The longest a cold launch holds its first frame for the restored photo. */
         const val coldHoldMs = 350L
         /** A key's wait held at least this long once shown; an open's wait offers a Stop, then says what it reads. */
         const val holdMs = 400L
         const val stopAfterMs = 1000L
         const val wordsAfterMs = 1500L
-        /** A step's number drawn over as a check, then held so the check is seen before what it allowed runs. */
-        const val checkMs = 240
+        /** A granted permission's check held so it is seen before what it allowed runs. */
         const val grantHoldMs = 300L
+    }
+
+    /** The three springs as specs, for what moves outside a `Motion.kt` verb. */
+    object Spring {
+        val press = spring<Float>(Motion.pressDamping, Motion.pressStiffness)
+        val chrome = spring<Float>(Motion.chromeDamping, Motion.chromeStiffness)
+        val release = spring<Float>(Motion.releaseDamping, Motion.releaseStiffness)
     }
 
     /** A wait on a key: an ink arc turning in its glyph's box. */
@@ -377,54 +286,32 @@ object DS {
         const val turnMs = 900
     }
 
-    /**
-     * The work signal on the chrome's edge, never on the photo: a segment, a quarter of the edge within its insets,
-     * white at 40 %, fading over `fade` at its ends.
-     */
-    object WorkEdge {
-        val thickness = Stroke.emphasis
-        val inset = Space.m
-        val fade = Space.l
-        const val segment = 0.25f
-        val ink = Colour.white.copy(alpha = 0.70f)
-    }
-
-    /**
-     * Springs by what they do, from the studio's responses and dampings: `reveal` brings a thing to its place and never
-     * overshoots, `grab` swells a thing held, `pop` lets one go.
-     */
-    object Spring {
-        val reveal = spring<Float>(Tokens.Motion.revealDamping, stiffness(Tokens.Motion.revealResponse))
-        val grab = spring<Float>(Tokens.Motion.grabDamping, stiffness(Tokens.Motion.grabResponse))
-        val pop = spring<Float>(Tokens.Motion.liftDamping, stiffness(Tokens.Motion.liftResponse))
-        /** A sheet, the island and the photo refitted beside them, under a key and after a release alike. */
-        val sheet = spring<Float>(dampingRatio = 0.88f, stiffness = 380f)
-
-        /** A spring's stiffness for a response in seconds, its mass one: (2π / response)². */
-        private fun stiffness(response: Float): Float = (2 * PI.toFloat() / response).let { it * it }
-    }
-
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
     object ButtonStyle {
-        val label = Type.label
-        val legend = Type.chip
-        val weight = Type.strong
-        val height = Touch.target
-        val smallHeight = Touch.target
-        /** A key in a sheet's head: its close key and its actions. */
-        val compact = Touch.target - Space.s
-        val radius = phone(Studio.Keys.keyRadius)
-        val smallRadius = phone(Studio.Keys.keyRadius)
-        val padding = phone(Studio.Keys.capPad)
+        /** The close disc's ×, and how long a glyph key's name stays after a long press. */
+        val closeGlyph = 18.dp
+        const val tipMs = 1500L
+        /** A commit key: 52 tall, a full pill, its label Body Medium 20 in from its ends, an optional 20 dp glyph 8 before it. */
+        val label = DS.Type.bodyMedium
+        val height = Touch.commit
+        /** A bar's key and pill, 44 drawn; a compact key and the close disc, 40 drawn; both in a 48 target. */
+        val smallHeight = Touch.bar
+        val compact = Touch.compact
+        val radius = Touch.commit / 2
+        val smallRadius = Touch.bar / 2
+        val padding = Space.ml
         val smallPadding = Space.m
-        val groupGap = Space.xs
+        val groupGap = Space.s
+        /** The accent face with its white label; the neutral face with `ink`. */
+        val accent = Colour.accent
+        val neutral = Colour.control
         /** `plate`'s socket: the keys sit flush in it. */
         val socket = Studio.Keys.socket
         val plateInset = Studio.Keys.keyRing.dp
-        val icon = phone(Studio.Layout.icon)
+        val icon = Touch.chevron
         /** A key's glyph to its word. */
-        val iconGap = Space.xs
-        val smallIcon = phone(Studio.Layout.icon)
+        val iconGap = Space.s
+        val smallIcon = Touch.chevron
         val lamp = phone(Studio.Sliders.lamp)
         /** A keycap's socket ring, lit top wall and foot, and how far a press sinks it. */
         val ring = Studio.Keys.keyRing.dp
@@ -442,34 +329,37 @@ object DS {
         val quietGap = Space.s
         val quietPadding = Rhythm.gutter
         /** A screen's commit: the keycap at a thumb's size, its corners grown with it so they stay concentric. */
-        val commitHeight = 56.dp
-        val commitRadius = radius + (commitHeight - height) / 2
+        val commitHeight = Touch.commit
+        val commitRadius = commitHeight / 2
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
         const val holdMs = 140L
         /** A key at work shows it after this, its ring for at least `workingLeastMs`, its stroke and side. */
         const val workingDelayMs = 300L
         const val workingLeastMs = 400L
-        val working = 16.dp
-        val workingStroke = Stroke.emphasis
-        /** A flat key that is on: its face lifted toward white, never the white of a selection. */
-        val on = Studio.Palette.onFace
+        /** A key at work: a Progress along its foot, `workingInset` in from its ends and its foot. */
+        val workingInset = Space.ml
+        val workingFoot = Space.s
+        /** A key that is on: the chosen grey, never the accent. */
+        val on = Colour.chosen
     }
 
     object SliderStyle {
         val row = Touch.target
-        val track = phone(Studio.Sliders.trackHeight)
-        val trackRadius = phone(Studio.Sliders.trackHeight) / 2
-        val knobWidth = phone(Studio.Sliders.knobWidth)
-        val knobHeight = phone(Studio.Sliders.sliderHeight)
-        val knobRadius = phone(Studio.Sliders.knobRadius)
+        /** Direction §4.9: a 4 dp `chosen` track, its rest-to-value segment in `ink`, a 24 dp `cap()` knob in `ink`. */
+        val track = Space.xs
+        val trackFill = Colour.chosen
+        val trackRadius = track / 2
+        val knobWidth = Space.l
+        val knobHeight = Space.l
+        val knobRadius = knobHeight / 2
         /** The knob's size as the touch target's share, kept for callers; the whole row takes the finger. */
         const val knobTouch = 1f
-        val knobGrow = phone(Studio.Sliders.knobGrow)
+        val knobGrow = Space.xs / 2
         val grip = phone(Studio.Sliders.grip)
         val gripGap = phone(Studio.Layout.spaceXs)
         val wall = (Studio.Keys.smallWall - 1).dp
         val foot = (Studio.Keys.smallFoot - 1).dp
-        val knob = Studio.Palette.keycap
+        val knob = Colour.ink
         val knobEdge = Studio.Sliders.black
         val gripInk = Studio.Sliders.gripInk.first
         val metalDark = Studio.Sliders.metal.first
@@ -483,7 +373,7 @@ object DS {
         val edge = Studio.Sliders.trackEdge
         val lip = Studio.Sliders.wellLip.first
         /** The rest's tick and a notch's, shorter and fainter. */
-        val restTick = phone(Studio.Sliders.ticks.first)
+        val restTick = Space.sm
         val notchTick = phone(Studio.Sliders.ticks.second)
         val notchInk = Studio.Sliders.notchInk
         val labelGap = Space.xs
@@ -497,7 +387,7 @@ object DS {
         val before = Space.m
         val after = Space.m
         val gap = Space.s
-        val chevron = phone(Studio.Layout.chevronZone)
+        val chevron = Touch.chevron
         /** A block title's groove a line above its letters, its lit edge a line below. */
         val groove = Studio.Surfaces.groove
         val grooveLight = Studio.Surfaces.grooveLight
@@ -505,28 +395,36 @@ object DS {
     }
 
     /** The settings panel: a block's head, its fold's chevron at the end, and the cue on the row the hand left lit. */
+    /** The panel's block head (direction §4.6): a 56 dp disclosure row, its chevron, its count pill, its press fill. */
     object PanelStyle {
-        val head = 56.dp
-        val chevron = 20.dp
-        /** A head's press: a pill a step past the gutters, in the pressed fill. */
-        val pressBleed = Space.s
-        val pressFill = Colour.pressed
-        val pressRadius = Corner.well
-        /** A bar the row's height, a step inside the sheet's edge, in near white: never the accent. */
-        val cueWidth = 2.dp
-        val cueInset = 6.dp
-        val cueInk = Colour.white.copy(alpha = 0.85f)
+        val head = Touch.row
+        val chevron = Touch.chevron
+        /** The row's fill inset from the panel's edge, on the ground in `surface`, its corner the ground's 16. */
+        val pressBleed = Rhythm.rowInset
+        val pressFill = Colour.surface
+        val pressRadius = Corner.band
+        /** The count pill of values off rest: Caption Medium `ink2` on `control`, 24 tall, 8 before the chevron. */
+        val count = Space.l
+        val countPad = Space.s
+        val countFill = Colour.control
+        /** The open block's air above and under it. */
+        val open = Space.s
+        /** A row the hand left lit: a line the row's height a step inside the edge, in `ink`, never the accent. */
+        val cueWidth = Stroke.emphasis
+        val cueInset = Space.s
+        val cueInk = Colour.ink
         const val cueHoldMs = 900L
-        val reasonGap = 6.dp
-        val reasonChevron = 16.dp
-        val reasonKey = 40.dp
+        val reasonGap = Space.xs
+        val reasonChevron = Space.m
+        val reasonKey = Touch.target
     }
 
     /** A row that does one thing at a sheet's end: its title and note, a glyph at its end, a fill under the finger. */
+    /** A row that does one thing in a sheet or menu: 56 tall, a 20 dp glyph, the press fill `control` inset 8, corner 12. */
     object ActionRowStyle {
-        val height = 64.dp
-        val glyph = 20.dp
-        val pressFill = Colour.pressed
+        val height = Touch.row
+        val glyph = Touch.chevron
+        val pressFill = Colour.control
         val pressRadius = Corner.well
     }
 
@@ -539,11 +437,9 @@ object DS {
         val reach = Studio.Surfaces.tabsReach.dp
         val drop = Studio.Surfaces.tabsDrop.dp
         val wellEdge = Studio.Surfaces.wellEdge
-        /** The hollow's floor and the pill raised in it, the tabs' own. */
+        /** The hollow's floor, and the chosen option's `cap()` face (3.38:1 to the ground). */
         val floor = Studio.Palette.canvas
-        val pill = Studio.Palette.pill
-        /** A tab not taken: its words' ink, handed over to as the choice moves. */
-        val unchosen = Color(0x73FFFFFF)
+        val pill = Colour.chosen
     }
 
     /**
@@ -589,7 +485,7 @@ object DS {
         val slot = tabs.copy(reach = TabsStyle.reach)
         /** A slider's rail: shaded down its whole height, its edge across its border, its lip a gradient a step deep. */
         val rail = Set(
-            floor = Colour.rail,
+            floor = DS.Colour.chosen,
             lip = SliderStyle.lip,
             shade = Color.Black.copy(alpha = SliderStyle.shade),
             reach = null,
@@ -615,25 +511,25 @@ object DS {
     }
 
     /** A veil floating a fact: the raised grey, a lit hairline inside its top, the shadow it casts by what it is. */
+    /** A floating surface (direction §2.2): `surface`, its lit top hairline, its float shadow y 4 blur 16 black 60 %. */
     object VeilStyle {
-        /** Its fill's opacity over the photo. */
-        const val over = 0.92f
-        val hairline = Color(0x1FFFFFFF)
-        val hairlineDrop = 0.5.dp
-        val hairlineBlur = 0.5.dp
-        /** A sheet's shadow, wide and undropped; a small float's, tighter and dropped. */
-        val sheetShadow = Color(0x66000000)
-        val sheetBlur = 24.dp
-        val floatShadow = Color(0x59000000)
-        val floatBlur = 12.dp
-        val floatDrop = 4.dp
+        /** Its fill's opacity: surfaces are opaque. */
+        const val over = 1f
+        val hairline = Colour.lit
+        val hairlineDrop = Stroke.hairline
+        val sheetShadow = Colour.shadow
+        val sheetBlur = Space.m
+        val floatShadow = Colour.shadow
+        val floatBlur = Space.m
+        val floatDrop = Space.xs
     }
 
     /** A group of rows: a card one step above what it lies on, the veil's hairline, no shadow. */
+    /** A card of rows: `surface`, corner 20, its rows inset 8. */
     object GroupStyle {
-        val gap = 12.dp
+        val gap = Space.sm
         val radius = Corner.card
-        val padding = Space.m
+        val padding = Rhythm.rowInset
     }
 
     /** A value that opens a picker, in a control's well. */
@@ -642,10 +538,13 @@ object DS {
         val lean = Space.xs
     }
 
+    /** A value row (direction §4.5): 56 tall, its fill inset 8, its text 12 inside, the value 8 before a 20 dp chevron. */
     object ValueRowStyle {
-        val height = Touch.target
-        val padding = Space.m
-        val chevron = 16.dp
+        val height = Touch.row
+        val inset = Rhythm.rowInset
+        val padding = Rhythm.rowText
+        val chevron = Touch.chevron
+        val gap = Space.s
     }
 
     /** The phone's keycap of one shape (`cap`): its walls are blurred inner shadows in each wall's tint. */
@@ -662,28 +561,17 @@ object DS {
         val gap = Rhythm.keys
     }
 
-    /** The haptic grammar (`Haptics.kt`): the words' gaps and lags in ms, their strengths, the carousel's curve. */
+    /** The haptic grammar (`Haptics.kt`): the gap between words and the strengths of each. */
     object HapticStyle {
-        /** The least gap between two words, a chapter aside; a later word inside it is dropped, never queued. */
+        /** The least gap between two words; the newest inside it waits for its end. */
         const val gapMs = 30L
-        /** The lags inside a word, and the signature's tick after its commit. */
-        const val chapterLagMs = 30
-        const val landLagMs = 40
-        const val refuseLagMs = 70
-        const val signatureLagMs = 80L
-        /** Files written within this window are felt as one tick. */
-        const val mergeMs = 150L
-        /** Each word's strengths, its echo's after it: a tick's own is the TICK primitive's amplitude. */
+        /** A job done: its tick after its commit. */
+        const val doneLagMs = 80L
         const val tick = 0.5f
-        const val chapter = 0.8f
-        const val chapterEcho = 0.4f
         const val edge = 0.6f
         const val edgeClick = 0.5f
         const val rest = 0.6f
-        const val land = 0.9f
-        const val landEcho = 0.4f
         const val commit = 1f
-        const val refuse = 0.6f
         /** The carousel's ticks: `loud` to `slow` rows a second, `soft` from `fast`, every other row past `skip`. */
         const val slow = 4f
         const val fast = 20f
@@ -700,53 +588,73 @@ object DS {
         const val held = 0.001f
     }
 
+    /**
+     * A switch (direction §4.9): Material's 52 × 32 in a 48 target. OFF, the owner's hollow slot with a 16 dp `chosen`
+     * thumb; ON, a `switchOn` track and a 24 dp `cap()` thumb in `surface`; 28 under the finger.
+     */
     object SwitchStyle {
-        val slot = phone(Studio.Sliders.switchSlot)
-        val travel = phone(Studio.Sliders.switchTravel)
+        val width = Space.xxl + Space.xs
+        val height = Space.xl
+        val thumbOff = Space.m
+        val thumbOn = Space.l
+        val thumbPressed = Space.l + Space.xs
+        val inset = Space.xs
+        val offThumb = Colour.chosen
+        val onTrack = Colour.switchOn
+        val onThumb = Colour.surface
+        /** The old slot's sizes, for the hollow's recipe. */
+        val slot = height
+        val travel = width - height
     }
 
     object FieldStyle {
         val height = Touch.target
-        val radius = ButtonStyle.radius
-        val padding = Space.s + Space.xs
+        val radius = Corner.well
+        val padding = Rhythm.rowText
     }
 
     /** A passing fact on the chrome's edge: a pill that floats in, stays its life and leaves, or is swiped away. */
+    /**
+     * The snackbar (direction §4.14): `ink` fill, Body `ground` words, its action Body Medium `ground` (never blue),
+     * corner 16, at least 48 tall, 8 above whatever floats at the foot; 4 s, 6 s with an action.
+     */
     object NoticeStyle {
-        /** The orientation offer comes down from `slide` above its rest and leaves `exit` up, on its own runs. */
-        val slide = Studio.Surfaces.noticeSlide.dp
-        val exit = Space.s + Space.xs
-        const val exitMs = 180
-        const val swapMs = 150
-        val height = 44.dp
+        val fill = Colour.ink
+        val radius = Corner.band
+        /** The orientation offer comes down from `slide` above its rest and leaves `exit` up. */
+        val slide = Space.l
+        val exit = Space.sm
+        const val exitMs = DS.Motion.fadeOutMs
+        const val swapMs = DS.Motion.fadeInMs
+        val height = Touch.target
         val padding = Space.m
-        val glyph = 16.dp
+        val glyph = Touch.chevron
         val minWidth = 160.dp
         val maxWidth = Tokens.Control.noticeWidth
-        /** A long notice takes a second line, never an ellipsis on its first; air above and below it then. */
-        const val lines = 2
-        val paddingV = Space.xs
-        /** How far under its room's top it rests, and the least air it keeps above and below where it is centred. */
-        val below = Space.s
-        /** It comes down from this share of its height above its rest. */
+        /** Its words wrap, never an ellipsis. */
+        const val lines = Int.MAX_VALUE
+        val paddingV = Space.sm
+        /** Its air above what floats at the foot. */
+        val below = Rhythm.float
+        /** It comes up from this share of its height below its rest. */
         const val from = 0.5f
-        /** Its life: a short line, a long one (past `long` characters), one with an action. */
-        const val life = 2400L
-        const val longLife = 3200L
-        const val actionLife = 4000L
+        /** Its life before the system's accessibility timeout stretches it: 4 s, 6 s with an action. */
+        const val life = 4000L
+        const val longLife = 4000L
+        const val actionLife = 6000L
         const val long = 40
-        /** A swipe up past this, or any fling up, sends it away. */
+        /** A swipe past this, or any fling, sends it away. */
         val swipe = Space.m
     }
 
     /** A fault said whole: what happened, what is kept, what to do, the engine's words folded under Details. */
     object TroubleStyle {
-        val margin = Space.m
+        val margin = Rhythm.float
         val maxWidth = Tokens.Control.noticeWidth
         val radius = Corner.sheet
-        val padding = Space.l
+        val padding = Rhythm.rowInset + Rhythm.rowText
         /** The screen under it, dimmed in the canvas's own grey, never the system's. */
-        val scrim = Colour.ground.copy(alpha = 0.6f)
+        val scrim = Colour.scrim
         /** Over the navigation bar. */
         val lift = Space.sm
         /** It rises from this share of its height below its rest. */
@@ -755,17 +663,17 @@ object DS {
         val detailsGap = Space.sm
         val keyGap = Space.l
         val keysGap = Space.s
-        val detailsRow = 40.dp
-        val chevron = 12.dp
+        val detailsRow = Touch.row
+        val chevron = Touch.chevron
         /** The fade at the foot of the engine's words while more lies under it. */
         val reasonFade = Space.sm
         const val reasonLines = 6
         const val shortReasonLines = 3
         /** A window less tall than this folds the reason shorter and the privacy line into Details. */
         val shortWindow = 360.dp
-        val key = 52.dp
+        val key = Touch.commit
         val foot = Touch.target
-        val shareGlyph = 16.dp
+        val shareGlyph = Touch.chevron
         /** The same reason again within this is not shown again. */
         const val repeatMs = 10_000L
     }
@@ -781,9 +689,9 @@ object DS {
     object InlineNoticeStyle {
         val height = 44.dp
         val tall = 60.dp
-        val fill = Colour.raised
+        val fill = DS.Colour.surface
         val glyph = Studio.Layout.icon.dp
-        val glyphInk = Ink.secondary
+        val glyphInk = DS.Colour.ink2
         /** The close key's side, the capsule's height, so the glyph sits in a square of its own. */
         val close = height
         val padding = Space.m
@@ -799,10 +707,11 @@ object DS {
     }
 
     object SheetStyle {
-        val padding = Space.l
+        /** Direction §4.8: `surface`, corner 28, 8 from the sides and the bottom inset; text 20 inside (row fill 8 + 12). */
+        val padding = Rhythm.rowInset + Rhythm.rowText
         val gap = Space.m
         val radius = Corner.sheet
-        val top = Rhythm.foot
+        val top = DS.Rhythm.content
         val actions = Space.m
         /** The body's edges fade out: under the head once it has scrolled, over the foot while more lies under it. */
         val headFade = Space.sm
@@ -837,19 +746,19 @@ object DS {
         val rowInset = Space.s
         val handleWidth = 36.dp
         val handleHeight = 4.dp
-        val handleInk = Color(0x3DFFFFFF)
+        val handleInk = Colour.chosen
         /** A picked row's check, popping in from this share of its size. */
-        val check = 20.dp
+        val check = Touch.chevron
         const val popFrom = 0.6f
         /** A floating sheet: its margins to the screen's sides and foot, its corners all round, its widest. */
         val margin = Space.s
         val floatRadius = Corner.sheet
         val width = 560.dp
         /** Its title's row and the gutter its words keep. */
-        val head = 56.dp
-        val gutter = Rhythm.gutter
+        val head = Touch.row
+        val gutter = Rhythm.rowInset + Rhythm.rowText
         /** A list's row. */
-        val row = 52.dp
+        val row = Touch.row
         /** Its tallest, as the window's share: upright, and on its side. */
         const val maxShare = 0.85f
         const val maxShareWide = 0.9f
@@ -858,7 +767,7 @@ object DS {
         /** Dragged this share of its height down, it goes. */
         const val away = 0.25f
         /** The ground under it dimmed this much while it is open. */
-        val scrim = Color(0x80000000)
+        val scrim = Colour.scrim
         /** A pick's check seen landing before the sheet goes. */
         const val pickedMs = 180L
     }
@@ -875,7 +784,7 @@ object DS {
         /** The fade over words scrolling under the foot. */
         val fade = 32.dp
         /** The air between sections, then the step it gives back to on a short screen. */
-        val air = Rhythm.group
+        val air = DS.Rhythm.section
         val airTight = Space.l
         /** Label to its control; the header's line under the top. */
         val label = Space.s
@@ -993,7 +902,7 @@ object DS {
         /** The strip follows the photo written, unless a hand moved it this recently. */
         const val followAfterMs = 4_000L
         /** The idle card's air between its two choices, the note under it, and the key above the foot. */
-        val choices = Rhythm.foot
+        val choices = DS.Rhythm.content
         val note = Space.sm
         val above = Space.sm
         /** The count arriving at its end, a single photo's groove filled over at least this long. */
@@ -1024,7 +933,7 @@ object DS {
         val height = ButtonStyle.height
         const val holdMs = 600
         /** The face that sweeps across while held: lit, the words over it dark. */
-        val fill = Colour.latch
+        val fill = DS.Colour.ink
         const val drainDamping = 1f
         const val drainStiffness = 400f
         const val hintMs = 1_500L
@@ -1051,17 +960,16 @@ object DS {
         /** How far the gate's pad reaches past the tile it holds, and its corners, the tile's a rim further out. */
         val rim = 6.dp
         val padRadius = radius + rim
-        val padFace = Colour.raised
+        val padFace = DS.Colour.chosen
         /** The pad while the roll moves under it, and how far it swells as a frame opens. */
         const val padMoving = 0.7f
-        const val breath = 1.025f
         /** A tile more than one frame from the gate. */
         const val beyond = 0.85f
         /** The air over the row, the edge print's line under it. */
         val air = Space.m
         val printLine = 14.dp
-        val printInk = Ink.secondary
-        val printFaint = Ink.tertiary
+        val printInk = DS.Colour.ink2
+        val printFaint = DS.Colour.ink2
         val clear = Space.xs
         /** How far the tiles dissolve into the ground at an end with more to scroll. */
         val fade = Space.l
@@ -1079,10 +987,8 @@ object DS {
         val developBlur = 6.dp
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A tile still developing breathes from `skeleton` to `skeletonLit` and back, seen on the canvas and the film. */
+        /** A tile still to draw: a still skeleton, never breathing. */
         val skeleton = Color(0x1FFFFFFF)
-        val skeletonLit = Color(0x3DFFFFFF)
-        const val breathMs = 1600
         /** The strip stepped back while a dial turns or Before shows: its share, its shift, how long it stays after. */
         const val back = 0.30f
         val backShift = Space.xs
@@ -1103,7 +1009,7 @@ object DS {
         val ringRoom = pickRingGap + pickRing
         /** The band under each tile its work mark stands in, at its right: grey, never blue, never over the photo. */
         val markBand = 12.dp
-        val markInk = Ink.secondary
+        val markInk = DS.Colour.ink2
         val markDot = 4.dp
         val markCheckWidth = 7.dp
         val markCheckHeight = 5.dp
@@ -1147,7 +1053,7 @@ object DS {
         val haloInk = Studio.Canvas.contrastIdle
         /** The note's line under the step's title. */
         val noteTop = Space.xs
-        val ink = Ink.full
+        val ink = DS.Colour.ink
         /** The white's share at rest; a hand on the window brings it whole. */
         const val inkRest = 0.9f
         val veil = Colour.ground
@@ -1189,9 +1095,9 @@ object DS {
         const val waiting = 0.4f
         /** A window decided: the canvas over what it leaves out, its edge a faint hairline, its corners alone bracketed. */
         val decidedVeil = Colour.ground.copy(alpha = 0.55f)
-        val decidedEdge = Ink.full.copy(alpha = 0.35f)
+        val decidedEdge = DS.Colour.ink.copy(alpha = 0.35f)
         val bracket = Stroke.emphasis
-        val bracketInk = Ink.full
+        val bracketInk = DS.Colour.ink
         /** The brackets before the engine has begun. */
         const val bracketsWaiting = 0.6f
         /** The line saying where the window came from, as tall as its words; its key a thumb's height over it. */
@@ -1245,8 +1151,8 @@ object DS {
         /** The gauge under the film: its fill and track, their inks, and its gap under the film. */
         val gauge = 2.dp
         val gaugeTrack = 1.dp
-        val gaugeInk = Ink.full.copy(alpha = 0.85f)
-        val gaugeTrackInk = Ink.full.copy(alpha = 0.06f)
+        val gaugeInk = DS.Colour.ink.copy(alpha = 0.85f)
+        val gaugeTrackInk = DS.Colour.ink.copy(alpha = 0.06f)
         val gaugeGap = 6.dp
         /** The film fades to the canvas over this much at either end. */
         val fade = Space.m
@@ -1269,7 +1175,7 @@ object DS {
         val nameRise = Space.s
         val timeRise = 6.dp
         /** The header's air under the screen's top and over the hero. */
-        val head = Rhythm.head
+        val head = DS.Rhythm.content
         /** The readout's gaps: the name over the count, the count over the film, the film over Stop. */
         val nameGap = Space.xs
         val countGap = Space.m
@@ -1470,13 +1376,13 @@ object DS {
         val export = 44.dp
         /** The air between groups, at its most and its least, and what Export keeps more than the others. */
         val gap = Space.sm
-        val gapLeast = Space.xs + Space.xxs
+        val gapLeast = Space.xs
         val exportAir = Space.xs
         /** Export's word shows only with this much more room than the word; its pill's padding, glyph and gap. */
         val wordAir = Space.s
         val wordPad = Space.sm
-        val wordGlyph = glyph - Space.xxs
-        val wordGap = Space.xs + Space.xxs
+        val wordGlyph = glyph - DS.Space.xs
+        val wordGap = Space.xs + DS.Space.xs
         /** The bar's air over and under its keys upright; the carousel's rows held in from the photo's sides. */
         val lift = Space.xs
         val ends = Space.l
@@ -1507,21 +1413,20 @@ object DS {
         val leaderRound = 10.dp
         val edgePrintPitch = 160.dp
         const val edgePrintAlpha = 0.35f
-        /** The access card among rolls, at most this wide, and how far it swells as the key points at it. */
+        /** The access card among rolls, at most this wide. */
         val accessCardMax = 480.dp
-        const val beat = 1.02f
         /** The card coming in from this far under its place, and its air to the rolls under it. */
         val accessRise = 12.dp
-        val accessBelow = Rhythm.group
+        val accessBelow = DS.Rhythm.section
         /** The leader's air to the title under it. */
-        val leaderBelow = Rhythm.title
+        val leaderBelow = DS.Rhythm.sectionBelow
         /** The side column's end, a Stop's air over the key on its side and beside it upright, a band's under the key. */
         val sideEnd = Rhythm.gutter
         val stopGap = Rhythm.keys
         val bandAbove = Rhythm.keys
         /** A card's Stop in from its print's end; a card's lines under its print. */
         val stopEnd = Space.s
-        val cardLines = Space.xxs
+        val cardLines = DS.Space.xs
         /** The line saying how the last run ended: under the mark, at most this wide, its glyph. */
         val toldAbove = Space.m
         val toldMax = 480.dp
@@ -1530,17 +1435,14 @@ object DS {
         val toldUnderMark = toldAbove - Space.s
         val toldBelow = Space.s
         /** The glyph set on the words' first line; the link under the words, its touch reaching past them. */
-        val toldGlyphTop = Space.xxs
+        val toldGlyphTop = DS.Space.xs
         val toldLinkInset = toldGlyph + Rhythm.inline
         val toldLinkReach = Space.s
-        /** The hero breathing once as the line shows, this long after it. */
-        const val breathAfterMs = 400L
-        const val breathMs = 300
         /** The mark alone on an empty home, as a signature over rolls, and in the column of a phone on its side. */
         val mark = 72.sp
         val markLine = 72.sp
         val markTrack = (-2).sp
-        val top = Rhythm.head
+        val top = DS.Rhythm.content
         /** The last cover's air above the screen's foot, the mark's and the rolls' heading's to what follows them. */
         val foot = Rhythm.keyFoot
         val under = Rhythm.label
@@ -1633,7 +1535,7 @@ object DS {
         /** A roll's export said on its cover: a pill on the keycap's grey. */
         val pill = 24.dp
         val pillPadding = Space.s
-        val pillFill = Colour.lifted
+        val pillFill = DS.Colour.control
         /** The hero's lower part shaded so its words read over any photo. */
         val shade = Color(0xE6000000)
         const val shadeFrom = 0.45f
@@ -1668,8 +1570,8 @@ object DS {
         /** The air kept between the last thing scrolled and the key. */
         val gap = 32.dp
         val side = Space.l
-        /** The docked key: its height, its words' inset and their air, its glyph, its least width. */
-        val key = 56.dp
+        /** The docked key, a commit key: its height, its words' inset and their air, its glyph, its least width. */
+        val key = Touch.commit
         val keyPad = 28.dp
         val keyPadV = Space.m
         val icon = 20.dp
@@ -1744,11 +1646,11 @@ object DS {
         val pictureRadius = Corner.well
         val pictureInset = 14.dp
         /** A step's air above and under it, parting it from the next; the picture's over it, the sheet's keys' over them. */
-        val stepPad = Rhythm.row
-        val pictureAbove = Rhythm.row
-        val keysAbove = Rhythm.foot
+        val stepPad = DS.Rhythm.sectionBelow
+        val pictureAbove = DS.Rhythm.sectionBelow
+        val keysAbove = DS.Rhythm.content
         /** A step's own key under its words. */
-        val keyAbove = Rhythm.row
+        val keyAbove = DS.Rhythm.sectionBelow
         /** The sheet access lost rises in: at most this wide, its margins to the screen. */
         val sheetMax = 420.dp
         val sheetMargin = Space.m
@@ -1774,22 +1676,21 @@ object DS {
         val actionGap = Space.xs
         /** How far its text key's touch reaches past its words, each way. */
         val reach = Space.m
-        val fill = Colour.raised
-        /** The light on its top, and a chip's: the ink at 6 %. */
-        val light = Color(0x0FFFFFFF)
+        val fill = DS.Colour.surface
     }
 
     /** A chip: a state said in grey beside what it is about, no colour, no line; `round` its glyph alone. */
+    /** A count pill or a state chip: Caption Medium `ink2` on `control`, 24 tall, full radius. */
     object ChipStyle {
-        val height = 28.dp
-        val padding = 10.dp
-        val glyph = 12.dp
-        val gap = 6.dp
-        val fill = Colour.raised
-        val ink = Ink.secondary
+        val height = Space.l
+        val padding = Space.s
+        val glyph = Space.sm
+        val gap = Space.xs
+        val fill = Colour.control
+        val ink = Colour.ink2
         val weight = FontWeight.Medium
-        val round = 32.dp
-        val roundGlyph = 14.dp
+        val round = Touch.target
+        val roundGlyph = Space.m
     }
 
     /** The photo's lessons and whispers: one capsule in the notice's veil, over the photo's foot or under the bar. */
@@ -1801,7 +1702,7 @@ object DS {
         /** The ghost fingertip: a disc of ink, its halo fading to nothing past its edge. */
         val ghost = 28.dp
         val halo = 10.dp
-        val ghostInk = Ink.primary.copy(alpha = 0.22f)
+        val ghostInk = DS.Colour.ink.copy(alpha = 0.22f)
         /** The ghost's legs, out then through the centre to the far side, for a walk and for a turn. */
         val travelWalk = 64.dp
         val travelWalkBack = 128.dp
@@ -1823,21 +1724,53 @@ object DS {
     }
 
     /** A word over the photo: `marks::tag`, on black at 60 %. */
+    /** A tag on the photo (direction §4.12): Caption Medium `ink` on the ground at 72 %, 24 tall, full radius, 12 inside the corner. */
+    /**
+     * The roll object (direction §4.11): a square sleeve, corner 20, body `control`; prints corner 6 with a 2 dp
+     * `print` border and their own shadow, fanned at −4°, 0°, +5° out of its top; the front face white 8 % over a blur.
+     */
+    object RollObjectStyle {
+        val radius = Corner.card
+        val body = Colour.control
+        val printRadius = Corner.tile
+        val printBorder = Stroke.emphasis
+        val printEdge = Colour.print
+        val printShadow = Colour.black.copy(alpha = 0.5f)
+        val printBlur = Space.s
+        val printDrop = Space.xs / 2
+        val fan = listOf(-4f, 0f, 5f)
+        /** The prints' width and their rise above the front face, as shares of the sleeve's side. */
+        const val printWide = 0.62f
+        const val printTall = 0.42f
+        const val front = 0.56f
+        /** How far the outer prints lean out from the middle one, as a share of the room either side. */
+        const val spread = 0.35f
+        val frontFill = Colour.white.copy(alpha = 0.08f)
+        val frontBlur = Space.m
+        val gap = Space.s
+        const val missing = 0.4f
+        val glyph = 14.dp
+    }
+
     object TagStyle {
-        /** The raised grey seen through: a tag reads over any print and cuts no hole in it. */
-        val fill = Colour.raised.copy(alpha = 0.72f)
-        val height = 24.dp
-        val padding = 10.dp
-        /** How far in from the photo's corner a tag or the photo's progress lies. */
-        val margin = Space.s
+        val fill = Colour.ground.copy(alpha = 0.72f)
+        val height = Space.l
+        val padding = Space.s
+        val margin = Space.sm
     }
 
     /** A progress: a fill near white on a track of white's sixth, legible on the canvas and on a sheet alike. */
+    /**
+     * Progress (direction §4.7): one determinate bar 4 dp, full radius, track `chosen`, fill `ink` (4.9:1 to the track);
+     * indeterminate, a 30 % fill sliding linearly in `sweepMs`, the only loop.
+     */
     object ProgressStyle {
-        val height = 6.dp
-        const val segment = Studio.Sliders.progressSegment
-        val track = Colour.white.copy(alpha = 0.16f)
-        val fill = Ink.full
+        val height = Space.xs
+        const val segment = 0.3f
+        val track = Colour.chosen
+        val fill = Colour.ink
+        /** Its line above it: Body Medium `ink` left, Body `ink2` right, 8 above the bar. */
+        val lineGap = Space.s
     }
 
     /** A roll still to prepare opening cold: its name a little above the middle, a sweep under it. */
@@ -1863,7 +1796,7 @@ object DS {
         val wideKey = Tokens.Scanner.wideKeyWidth
         val keyPadding = Tokens.Scanner.keyPaddingH
         val keyRadius = Corner.tile
-        val keyGap = Space.xxs
+        val keyGap = DS.Space.xs
         const val keyHoldMs = ButtonStyle.holdMs
         val socketRadius = keyRadius + keyGap
         val socket = Studio.Keys.socket

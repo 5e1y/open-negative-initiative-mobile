@@ -90,7 +90,7 @@ fun RelinkDoubt(roll: RollModel, relink: Relink) {
                 relink.done()
                 roll.relink(old, found)
             }
-            Button(stringResource(R.string.choose_another), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { relink.find(old) }
+            Button(stringResource(R.string.choose_another), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { relink.find(old) }
         }
     }
 }

@@ -47,17 +47,12 @@ internal fun CaptionChip(text: String, modifier: Modifier = Modifier) {
 
 /**
  * A held key's name, floating by the key it is laid in while `shown`: under it, or beside it where `aside`, in a window
- * of its own so no bar cuts it. It comes with a small swell and leaves by fading; the key's own name says it aloud.
+ * of its own so no bar cuts it. It fades in and out; the key's own name says it aloud.
  */
 @Composable
 internal fun HoldCaption(text: String, shown: Boolean, aside: Boolean = false) {
     val alpha by animateFloatAsState(if (shown) 1f else 0f, if (shown) Motion.fadeIn() else Motion.fadeOut(), label = "caption")
     val gone = !shown && alpha == 0f
-    val pop = Motion.pop<Float>()
-    // Laid already shown, it stands whole; it swells each time it comes, and falls back only once out of sight.
-    val swell = remember { Animatable(if (shown) 1f else CaptionStyle.from) }
-    LaunchedEffect(shown) { if (shown) swell.animateTo(1f, pop) }
-    LaunchedEffect(gone) { if (gone) swell.snapTo(CaptionStyle.from) }
     if (gone) return
     val density = LocalDensity.current
     // The chip's shadow needs room inside its window.
@@ -68,11 +63,7 @@ internal fun HoldCaption(text: String, shown: Boolean, aside: Boolean = false) {
             text,
             Modifier
                 .padding(room)
-                .graphicsLayer {
-                    this.alpha = alpha
-                    scaleX = swell.value
-                    scaleY = swell.value
-                }
+                .graphicsLayer { this.alpha = alpha }
                 .clearAndSetSemantics { },
         )
     }

@@ -47,14 +47,12 @@ object ChipStyle {
 
 /** A slider's rest: its mark on the track, the knob caught by it, the key that brings it back. */
 object RestStyle {
-    /** The rest's mark: a hairline `tick` wide across the rail, at `ink`, lit to `inkLit` as the knob crosses or is caught. */
+    /** The rest's mark (direction §4.9): 2 × 12 dp in `ink`. */
     val tick = 2.dp
-    val ink = Color.White.copy(alpha = 0.55f)
+    val ink = DS.Colour.ink
     const val inkLit = 1f
     const val glowMs = 300
-    /** The knob caught: its size's share, then back on POP; pulled out, its width's share toward the finger for `pullMs`. */
-    const val catchScale = 0.96f
-    const val pullScale = 1.04f
+    /** How long a pull out of the rest is held as one gesture. */
     const val pullMs = 80
     /** The reset key, shown once the value is this share of the track off its rest; it comes in from `enter` of its size. */
     val key = 24.dp

@@ -227,7 +227,7 @@ internal fun FlatStrip(m: RollModel, unfold: Unfold, list: LazyListState, peekin
                 LaunchedEffect(i) { m.load(i) }
                 val name = roll.photos[i]
                 val held: (Rect) -> Unit = { from ->
-                    haptics.hold()
+                    haptics.tick()
                     peeking.shown = Peek(i, from)
                     scope.launch { peeking.grow.grabTo(1f) }
                 }
@@ -342,7 +342,7 @@ private fun Tile(
                     }
                     .then(said),
             ) { face() }
-            Label(if (name == null) "" else (i + 1).toString(), role = TextRole.MICRO, tone = if (chosen) Tone.PRIMARY else Tone.TERTIARY, centred = true)
+            Label(if (name == null) "" else (i + 1).toString(), role = TextRole.CAPTION, tone = if (chosen) Tone.INK else Tone.INK2, centred = true)
         },
         modifier = Modifier.fillMaxHeight(),
     ) { measurables, constraints ->
@@ -376,7 +376,7 @@ private fun Photo(m: RollModel, i: Int) {
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(DS.FlatStyle.radius)).background(DS.FlatStyle.well)) {
         Handover(tile, Modifier.fillMaxSize()) { t ->
             if (t != null) Image(t, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else Box(Modifier.fillMaxSize().background(DS.Colour.skeleton))
+            else Box(Modifier.fillMaxSize().background(DS.Colour.surface))
         }
     }
 }
@@ -399,8 +399,8 @@ private fun None() {
         verticalArrangement = Arranged.linesCentred,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.none, Modifier.size(DS.FlatStyle.noneGlyph), DS.Ink.secondary)
-        Label(stringResource(R.string.no_flat), role = TextRole.MICRO, tone = Tone.SECONDARY)
+        Icon(Icons.none, Modifier.size(DS.FlatStyle.noneGlyph), DS.Colour.ink2)
+        Label(stringResource(R.string.no_flat), role = TextRole.CAPTION, tone = Tone.INK2)
     }
 }
 
@@ -415,8 +415,8 @@ private fun Found(m: RollModel, i: Int, name: String, change: () -> Unit, modifi
     Column(modifier) {
         Label(stringResource(source), role = TextRole.BODY, emphasis = true)
         Row {
-            Label(bare(name), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.SECONDARY)
-            Label(" · " + stringResource(R.string.photo_n, i + 1), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(bare(name), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2)
+            Label(" · " + stringResource(R.string.photo_n, i + 1), role = TextRole.CAPTION, tone = Tone.INK2)
         }
         Box(Modifier.heightIn(min = DS.FlatStyle.key).clickable(onClick = change), contentAlignment = Alignment.CenterStart) {
             Label(stringResource(R.string.flat_change), role = TextRole.BODY, emphasis = true)
@@ -444,20 +444,20 @@ internal fun FlatLine(m: RollModel, unfold: Unfold, modifier: Modifier = Modifie
             val top = DS.Space.xs.toPx()
             layout(p.width, ((p.height + top) * u).roundToInt()) { p.placeWithLayer(0, top.roundToInt()) { alpha = u } }
         },
-    ) { Label(it, role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true) }
+    ) { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true) }
 }
 
 /** The flat-field's caption in plain words, its trade name a quiet tag beside it. */
 @Composable
 internal fun FlatHead(modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
-        Label(stringResource(R.string.flat_caption), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+        Label(stringResource(R.string.flat_caption), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2)
         Box(
             Modifier.height(DS.FlatStyle.tagHeight)
                 .border(DS.Stroke.hairline, DS.FlatStyle.tagEdge, RoundedCornerShape(DS.FlatStyle.tagHeight / 2))
                 .padding(horizontal = DS.FlatStyle.tagPad),
             contentAlignment = Alignment.Center,
-        ) { Label(stringResource(R.string.flat_tag), role = TextRole.MICRO, tone = Tone.TERTIARY) }
+        ) { Label(stringResource(R.string.flat_tag), role = TextRole.CAPTION, tone = Tone.INK2) }
     }
 }
 
@@ -483,8 +483,8 @@ internal fun PeekLayer(m: RollModel, peeking: Peeking) {
                     }.background(DS.FlatStyle.well),
                 ) { if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                 Row(Modifier.graphicsLayer { alpha = grow.value }) {
-                    Label(bare(name), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.SECONDARY)
-                    Label(" · " + stringResource(R.string.photo_n, peek.index + 1), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                    Label(bare(name), Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2)
+                    Label(" · " + stringResource(R.string.photo_n, peek.index + 1), role = TextRole.CAPTION, tone = Tone.INK2)
                 }
             },
         ) { measurables, constraints ->

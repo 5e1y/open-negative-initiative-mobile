@@ -15,7 +15,7 @@ fun WarningBand(text: String, modifier: Modifier = Modifier, keys: @Composable C
         modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(DS.Space.xs),
     ) {
-        Icon(Icons.warning, Modifier.size(DS.ButtonStyle.icon), DS.Signal.warning)
+        Icon(Icons.warning, Modifier.size(DS.ButtonStyle.icon), DS.Colour.warning)
         Note(text, warning = true)
         keys()
     }

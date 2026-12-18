@@ -72,7 +72,7 @@ internal fun Modifier.sideCapsule(floor: Float, side: () -> Float): Modifier = l
 internal fun Density.sideRows(height: Float): Int = carouselRows(
     height,
     DS.DialStyle.item.toPx(),
-    2 * DS.Space.m.toPx() + DS.Type.captionLine.toPx(),
+    2 * DS.Space.m.toPx() + DS.Type.caption.lineHeight.toPx(),
     CarouselFit.margin.toPx(),
     CarouselFit.windowMax,
     CarouselFit.windowMin,

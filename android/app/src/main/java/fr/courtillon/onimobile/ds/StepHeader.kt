@@ -26,17 +26,17 @@ fun StepHeader(step: Int, of: Int, back: () -> Unit, modifier: Modifier = Modifi
     if (title != null) {
         Row(modifier.fillMaxWidth().height(DS.Touch.target), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.chevronLeft, stringResource(R.string.back), chevron, clicked = back)
-            Label(title, Modifier.weight(1f).offset(x = -(DS.Touch.target - DS.ButtonStyle.icon) / 2).semantics { heading() }, role = TextRole.HEADING)
+            Label(title, Modifier.weight(1f).offset(x = -(DS.Touch.target - DS.ButtonStyle.icon) / 2).semantics { heading() }, role = TextRole.TITLE)
             end()
             // Short, so the title keeps its words; said whole to a screen reader.
             val whole = stringResource(R.string.step_of, step, of)
-            Label(stringResource(R.string.step_short, step, of), Modifier.padding(start = DS.Rhythm.inline).semantics { contentDescription = whole }, role = TextRole.CAPTION, tone = Tone.TERTIARY)
+            Label(stringResource(R.string.step_short, step, of), Modifier.padding(start = DS.Rhythm.inline).semantics { contentDescription = whole }, role = TextRole.CAPTION, tone = Tone.INK2)
         }
         return
     }
     Box(modifier.fillMaxWidth().height(DS.Touch.target)) {
         IconButton(Icons.chevronLeft, stringResource(R.string.back), Modifier.align(Alignment.CenterStart).then(chevron), clicked = back)
-        Label(stringResource(R.string.step_of, step, of), Modifier.align(Alignment.Center), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        Label(stringResource(R.string.step_of, step, of), Modifier.align(Alignment.Center), role = TextRole.CAPTION, tone = Tone.INK2)
         Box(Modifier.align(Alignment.CenterEnd)) { end() }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -42,8 +43,8 @@ import fr.courtillon.onimobile.R
 import kotlin.math.roundToInt
 
 /**
- * `ds::switch` at the end of its words' first line: the slider's knob in a slot sunk to the canvas, a lamp where it
- * leaves; on, the slot a calm grey and the knob's face lit. `on` null for photos apart; idle, it says its `reason`. With
+ * `ds::switch` (direction §4.9) at the end of its words' first line, 52 × 32 in a 48 target: OFF the owner's hollow and a
+ * `chosen` disc, ON a neutral grey track and a `surface` cap. Flipping it ticks. `on` null for photos apart; idle, it says its `reason`. With
  * `peek`, a finger held still on it shows the photo without it; `peeked`, its words are struck, its knob on the other side.
  */
 @Composable
@@ -61,7 +62,7 @@ fun Switch(
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHaptics.current
     // A switch is at rest on the side it does not stand on: without it, the knob crosses there.
-    val along by animatePop(when (if (peeked) on?.not() else on) { true -> 1f; false -> 0f; null -> 0.5f })
+    val along by animateChrome(when (if (peeked) on?.not() else on) { true -> 1f; false -> 0f; null -> 0.5f })
     // The slot's grey and the knob's face are inks: they fade as inks do, apart from the knob's spring.
     val fill by fade(on != false)
     val face by fade(on == true)
@@ -85,17 +86,15 @@ fun Switch(
             Column(Modifier.weight(1f).alignByBaseline()) {
                 val without by animateFloatAsState(
                     if (peeked) 1f else 0f,
-                    tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs),
+                    tween(if (peeked) DS.Motion.fadeInMs else DS.Motion.fadeOutMs),
                     label = "without",
                 )
-                Label(label, Modifier.alpha(dim).struck { without }, tone = if (peeked) Tone.TERTIARY else Tone.PRIMARY, wrap = true)
+                Label(label, Modifier.alpha(dim).struck { without }, tone = if (peeked) Tone.INK2 else Tone.INK, wrap = true)
                 if (!enabled && !reason.isNullOrEmpty()) {
-                    BasicText(reason, style = textStyle(TextRole.CAPTION, Tone.SECONDARY), maxLines = SwitchFeel.reasonLines, overflow = TextOverflow.Ellipsis)
+                    BasicText(reason, style = textStyle(TextRole.CAPTION, Tone.INK2), maxLines = SwitchFeel.reasonLines, overflow = TextOverflow.Ellipsis)
                 }
             }
-            val knob = DS.SliderStyle.knobWidth
-            val travel = DS.SwitchStyle.travel
-            Box(onFirstLine().alpha(dim).size(knob + travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
+            Box(onFirstLine().alpha(dim).size(DS.SwitchStyle.width, DS.SwitchStyle.height).drawWithCache {
                 val well = SlotInks(this, size)
                 onDrawBehind { slot(well, along, fill, face, deep) }
             })
@@ -122,60 +121,51 @@ fun Switch(
     val haptics = LocalHaptics.current
     val state = when (on) { true -> ToggleableState.On; false -> ToggleableState.Off; null -> ToggleableState.Indeterminate }
     Box(
-        modifier.alpha(if (enabled) 1f else DS.State.disabled).triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
+        modifier.defaultMinSize(DS.Touch.target, DS.Touch.target).alpha(if (enabled) 1f else DS.State.disabled).triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
             haptics.tick()
             flipped(on != true)
         },
         contentAlignment = Alignment.Center,
     ) {
         val pressed by interaction.collectIsPressedAsState()
-        val along by animatePop(when (on) { true -> 1f; false -> 0f; null -> 0.5f })
+        val along by animateChrome(when (on) { true -> 1f; false -> 0f; null -> 0.5f })
         val fill by fade(on != false)
         val face by fade(on == true)
         val deep by pressDepth(enabled && pressed)
-        Box(Modifier.size(DS.SliderStyle.knobWidth + DS.SwitchStyle.travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
+        Box(Modifier.size(DS.SwitchStyle.width, DS.SwitchStyle.height).drawWithCache {
             val well = SlotInks(this, size)
             onDrawBehind { slot(well, along, fill, face, deep) }
         })
     }
 }
-/** The slot's hollow and the lamp's ring, made once a size rather than at every frame drawn. */
+/** The slot's hollow, made once a size rather than at every frame drawn. */
 private class SlotInks(density: Density, size: Size) {
-    val tall = with(density) { DS.SwitchStyle.slot.toPx() }
-    val top = (size.height - tall) / 2
-    val well = density.hollow(Offset(0f, top), Size(size.width, tall), tall / 2, DS.HollowStyle.slot)
-    val line = with(density) { DS.Stroke.hairline.toPx() }
-    val ring = Stroke(line)
-    /** The layer the knob's lit face fades in on. */
+    val well = density.hollow(Offset.Zero, size, size.height / 2, DS.HollowStyle.slot)
+    /** The layer the ON thumb's cap fades in on. */
     val veil = Paint()
 }
 
-/** The slot, its stretch lit by `fill` and its lamp under its rim, then the knob `along` its travel, its face lit by `face`. */
+/**
+ * The track: the owner's hollow, `switchOn` over it by `fill`; then the thumb `along` its travel, a 16 dp `chosen` disc
+ * OFF, a 24 dp `cap()` in `surface` ON (`face`), 28 under the finger (`deep`).
+ */
 private fun DrawScope.slot(inks: SlotInks, along: Float, fill: Float, face: Float, deep: Float) {
-    val knob = DS.SliderStyle.knobWidth.toPx()
-    val travel = DS.SwitchStyle.travel.toPx()
-    val tall = inks.tall
-    val x = knob / 2 + travel * along
+    val s = DS.SwitchStyle
+    val tall = size.height
     inks.well.under(this, DS.HollowStyle.slot.floor)
-    if (fill > 0f) drawRoundRect(SwitchFeel.on, Offset(0f, inks.top), Size(x, tall), CornerRadius(tall / 2), alpha = fill)
-    // The lamp the knob uncovers as it leaves: dark on its glass, its ring in the secondary ink.
-    val lamp = DS.ButtonStyle.lamp.toPx()
-    val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
-    drawCircle(DS.Colour.screen, lamp / 2, lampAt)
-    drawCircle(DS.Ink.secondary, lamp / 2 - inks.line / 2, lampAt, style = inks.ring)
+    if (fill > 0f) drawRoundRect(s.onTrack, Offset.Zero, size, CornerRadius(tall / 2), alpha = fill)
     inks.well.over(this)
-    val grow = DS.SliderStyle.knobGrow.toPx() * deep
-    val (w, h) = (knob + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
-    val origin = Offset(x - w / 2, (size.height - h) / 2)
-    val box = Size(w, h)
-    val made = Size(knob, DS.SliderStyle.knobHeight.toPx())
-    // One keycap, in the knob's grey or the full ink; between the two the lit one fades in over the other.
-    if (face < 1f) cap(DS.SliderStyle.knob, origin, box, minOf(w, h) / 2, made = made)
-    if (face >= 1f) cap(SwitchFeel.knobOn, origin, box, minOf(w, h) / 2, made = made)
-    else if (face > 0f) drawIntoCanvas { canvas ->
+    val rest = s.thumbOff.toPx() + (s.thumbOn.toPx() - s.thumbOff.toPx()) * face
+    val d = rest + (s.thumbPressed.toPx() - rest) * deep
+    val centre = Offset(tall / 2 + (size.width - tall) * along, tall / 2)
+    if (face < 1f) drawCircle(s.offThumb, d / 2, centre, alpha = 1f - face)
+    if (face <= 0f) return
+    val origin = Offset(centre.x - d / 2, centre.y - d / 2)
+    val box = Size(d, d)
+    drawIntoCanvas { canvas ->
         inks.veil.alpha = face
         canvas.saveLayer(Rect(origin, box), inks.veil)
-        cap(SwitchFeel.knobOn, origin, box, minOf(w, h) / 2, made = made)
+        cap(s.onThumb, origin, box, d / 2)
         canvas.restore()
     }
 }

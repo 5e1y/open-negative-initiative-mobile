@@ -22,10 +22,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 
-/** Words printed on the film's edge, `TextRole.PRINT`: one line, never cut, every figure as wide as the next. */
+/** Words printed on the film's edge, `TextRole.CAPTION`: one line, never cut, every figure as wide as the next. */
 @Composable
 fun Print(text: String, modifier: Modifier = Modifier, ink: Color = DS.StripStyle.printInk) {
-    val style = textStyle(TextRole.PRINT).copy(color = ink, fontFeatureSettings = DS.Type.figures, textAlign = TextAlign.Center)
+    val style = textStyle(TextRole.CAPTION).copy(color = ink, fontFeatureSettings = DS.Type.figures, textAlign = TextAlign.Center)
     BasicText(text, modifier, style = style, maxLines = 1, softWrap = false)
 }
 

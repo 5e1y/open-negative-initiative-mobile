@@ -17,7 +17,7 @@ object ZoomStyle {
     val flingRest = 16.dp
     const val friction = 1.5f
     /** REVEAL, the view's own spring, critically damped. */
-    const val revealDamping = Tokens.Motion.revealDamping
+    const val revealDamping = DS.Motion.chromeDamping
     val revealStiffness = stiffness(Tokens.Motion.revealResponse)
     /** Where a view's spring is at rest: this share of its scale, this much of a pixel. */
     const val restScale = 0.001f
@@ -40,5 +40,5 @@ object TagSeat {
     val popStiffness = ZoomStyle.stiffness(Tokens.Motion.liftResponse)
     /** The Micro role, its figures of one width; its words in capitals where it is laid. */
     val text: TextStyle
-        @Composable get() = textStyle(TextRole.MICRO, Tone.SELECTED).copy(fontFeatureSettings = DS.Type.figures)
+        @Composable get() = textStyle(TextRole.CAPTION, Tone.INK).copy(fontFeatureSettings = DS.Type.figures)
 }

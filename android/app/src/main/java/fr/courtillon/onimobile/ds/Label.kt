@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -28,65 +30,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 
-/**
- * What a word is, a row of `DS.Type`: a tag, an edge print, meta, a label, a key, a section's title; in the display
- * face a sheet's title, a screen's or a roll's name, a big count, and the mark.
- */
-enum class TextRole { MICRO, PRINT, CAPTION, BODY, KEY, HEADING, Z_TITLE, Z_SCREEN, Z_FIGURE, MARK }
+/** What a word is, a role of `DS.Type`: Caption, Body, Body Medium (LABEL), Title, Headline; the Mark alone apart. */
+enum class TextRole { CAPTION, BODY, LABEL, TITLE, HEADLINE, MARK }
 
-/** Its ink. */
-enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE, ACCENT }
+/** Its ink: `ink`, `ink2`, `inkOff`, white on the accent, the ground on `ink` (a snackbar), the two signals. */
+enum class Tone { INK, INK2, OFF, ON_ACCENT, ON_INK, WARNING, DESTRUCTIVE }
 
 fun ink(tone: Tone): Color = when (tone) {
-    Tone.PRIMARY -> DS.Ink.primary
-    Tone.SECONDARY -> DS.Ink.secondary
-    Tone.TERTIARY -> DS.Ink.tertiary
-    Tone.ON_FILL -> DS.Ink.onFill
-    Tone.ON_LIGHT -> DS.Ink.onLight
-    Tone.ON_WARNING -> DS.Ink.onWarning
-    Tone.SELECTED -> DS.Ink.selected
-    Tone.WARNING -> DS.Signal.warning
-    Tone.DESTRUCTIVE -> DS.Signal.destructive
-    Tone.ACCENT -> DS.Signal.accent
+    Tone.INK -> DS.Colour.ink
+    Tone.INK2 -> DS.Colour.ink2
+    Tone.OFF -> DS.Colour.inkOff
+    Tone.ON_ACCENT -> DS.Colour.onAccent
+    Tone.ON_INK -> DS.Colour.ground
+    Tone.WARNING -> DS.Colour.warning
+    Tone.DESTRUCTIVE -> DS.Colour.destructive
 }
 
-/** The role's token; a screen's title a step less tall on a phone on its side. */
+/** The role's token. */
 @Composable
 @ReadOnlyComposable
 fun token(role: TextRole): TextStyle = when (role) {
-    TextRole.MICRO -> DS.Type.micro
-    TextRole.PRINT -> DS.Type.print
     TextRole.CAPTION -> DS.Type.caption
     TextRole.BODY -> DS.Type.body
-    TextRole.KEY -> DS.Type.key
-    TextRole.HEADING -> DS.Type.heading
-    TextRole.Z_TITLE -> DS.Type.zTitle
-    TextRole.Z_SCREEN -> LocalConfiguration.current.let { if (it.screenWidthDp > it.screenHeightDp) DS.Type.zScreenWide else DS.Type.zScreen }
-    TextRole.Z_FIGURE -> DS.Type.zFigure
-    TextRole.MARK -> DS.Type.mark
+    TextRole.LABEL -> DS.Type.bodyMedium
+    TextRole.TITLE -> DS.Type.title
+    TextRole.HEADLINE -> DS.Type.headline
+    TextRole.MARK -> DS.Type.markStyle()
 }
 
-/**
- * `role` in `tone`'s ink at the screen's font scale, clamped. `emphasis` sets a regular role's words in Medium; `caps`
- * spaces capitals and sets figures to their height, the words themselves written in capitals by their source.
- */
+/** `role` in `tone`'s ink; `emphasis` sets a Regular role in Medium (Caption Medium, Body Medium). */
 @Composable
 @ReadOnlyComposable
 fun textStyle(
     role: TextRole,
-    tone: Tone = Tone.PRIMARY,
+    tone: Tone = Tone.INK,
     centred: Boolean = false,
     emphasis: Boolean = false,
-    caps: Boolean = false,
 ): TextStyle {
-    val base = DS.Type.clamped(token(role))
+    val base = token(role)
     val regular = base.fontWeight == null || base.fontWeight!! < DS.Type.emphasis
     return base.merge(
         TextStyle(
             color = ink(tone),
             fontWeight = if (emphasis && regular) DS.Type.emphasis else null,
-            letterSpacing = if (caps) DS.Type.capsTrack else TextUnit.Unspecified,
-            fontFeatureSettings = if (caps) DS.Type.caps else null,
             textAlign = if (centred) TextAlign.Center else TextAlign.Start,
         ),
     )
@@ -98,56 +84,47 @@ fun Label(
     text: String,
     modifier: Modifier = Modifier,
     role: TextRole = TextRole.BODY,
-    tone: Tone = Tone.PRIMARY,
+    tone: Tone = Tone.INK,
     centred: Boolean = false,
     wrap: Boolean = false,
     emphasis: Boolean = false,
-    caps: Boolean = false,
     lines: Int = if (wrap) Int.MAX_VALUE else 1,
 ) {
+    val heading = role == TextRole.TITLE || role == TextRole.HEADLINE
     BasicText(
         text,
-        modifier,
-        style = textStyle(role, tone, centred, emphasis, caps),
+        if (heading) modifier.semantics { heading() } else modifier,
+        style = textStyle(role, tone, centred, emphasis),
         maxLines = lines,
         softWrap = wrap || lines > 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
 
-/**
- * A block's title engraved as a camera's marking (`ds::engraved`): its groove's shade a line above the words, its lit
- * edge a line below, the words over both.
- */
+/** A section's title: Title in `ink`, announced as a heading. */
 @Composable
-fun Engraved(text: String, modifier: Modifier = Modifier, role: TextRole = TextRole.HEADING) {
-    val style = textStyle(role)
-    val by = DS.SectionStyle.engrave
-    Box(modifier) {
-        BasicText(text, Modifier.offset(y = -by).clearAndSetSemantics {}, style = style.copy(color = DS.SectionStyle.groove), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText(text, Modifier.offset(y = by).clearAndSetSemantics {}, style = style.copy(color = DS.SectionStyle.grooveLight), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText(text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+fun Engraved(text: String, modifier: Modifier = Modifier, role: TextRole = TextRole.TITLE) {
+    Label(text, modifier, role = role)
 }
 
 /** `ds::note`: a block's explanation in body words, in the warning's ink when it warns. */
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier, warning: Boolean = false) {
-    Label(text, modifier, role = TextRole.BODY, tone = if (warning) Tone.WARNING else Tone.SECONDARY, wrap = true)
+    Label(text, modifier, role = TextRole.BODY, tone = if (warning) Tone.WARNING else Tone.INK2, wrap = true)
 }
 
 /** A screen's head at the gutters under its top: what the screen is part of, quiet, over its title; a state `beside` it. */
 @Composable
 fun Head(over: String, title: String, modifier: Modifier = Modifier, beside: @Composable () -> Unit = {}) {
     Column(
-        modifier.fillMaxWidth().gutters().padding(vertical = DS.Rhythm.head),
-        verticalArrangement = Arrangement.spacedBy(DS.Space.xxs),
+        modifier.fillMaxWidth().gutters().padding(vertical = DS.Rhythm.content),
+        verticalArrangement = Arrangement.spacedBy(DS.Space.xs),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Label(over, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(over, role = TextRole.CAPTION, tone = Tone.INK2)
             beside()
         }
-        Label(title, role = TextRole.Z_SCREEN, wrap = true)
+        Label(title, role = TextRole.HEADLINE, wrap = true)
     }
 }
 
@@ -157,10 +134,10 @@ fun Head(over: String, title: String, modifier: Modifier = Modifier, beside: @Co
  */
 @Composable
 fun Masthead(tagline: String, modifier: Modifier = Modifier, compact: Boolean = false, quiet: Boolean = false, room: Modifier = Modifier) {
-    val mark = DS.Type.clamped(if (compact) DS.Type.markCompact else DS.Type.mark)
+    val mark = DS.Type.markStyle()
     val seen by fade(!quiet)
     Column(modifier) {
-        BasicText(MARK, style = mark.copy(color = DS.Ink.primary), maxLines = 1)
+        BasicText(MARK, style = mark.copy(color = DS.Colour.ink), maxLines = 1)
         Box(room) {
             Tagline(tagline, Modifier.graphicsLayer { alpha = seen })
         }
@@ -176,16 +153,16 @@ fun Tagline(text: String, modifier: Modifier = Modifier) {
     BasicText(
         text,
         modifier,
-        style = textStyle(TextRole.CAPTION, Tone.TERTIARY).copy(letterSpacing = DS.Type.taglineTrack),
+        style = textStyle(TextRole.CAPTION, Tone.INK2),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
 
-/** ONI's mark in the title face at `size`, `track` between its letters: Home's, sized to its place. */
+/** ONI's mark, the one word in the display face: Home's. */
 @Composable
-fun Mark(size: TextUnit, track: TextUnit, modifier: Modifier = Modifier) {
-    BasicText(MARK, modifier, style = DS.Type.mark.copy(fontSize = size, lineHeight = size, letterSpacing = track, color = DS.Ink.primary), maxLines = 1)
+fun Mark(modifier: Modifier = Modifier) {
+    BasicText(MARK, modifier, style = DS.Type.markStyle().copy(color = DS.Colour.ink), maxLines = 1)
 }
 /** `long` if it fits on one line of `style` within `maxWidth`, else `short`: a key's words are cut to a shorter verb, never to an ellipsis. */
 @Composable

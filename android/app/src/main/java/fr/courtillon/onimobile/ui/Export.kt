@@ -66,7 +66,7 @@ import fr.courtillon.onimobile.ds.Resting
 import fr.courtillon.onimobile.ds.FigureRole
 import fr.courtillon.onimobile.ds.Figure
 import fr.courtillon.onimobile.ds.Handover
-import fr.courtillon.onimobile.ds.animateSettle
+import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.ds.popTo
 import fr.courtillon.onimobile.ds.runTo
@@ -228,12 +228,12 @@ private fun Choices(m: RollModel, session: ExportSession, closed: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Group(modifier = Modifier.fillMaxWidth()) {
             if (exportable.size > 1) {
-                Label(stringResource(R.string.export_as), Modifier.part(Part.TITLE), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                Label(stringResource(R.string.export_as), Modifier.part(Part.TITLE), role = TextRole.CAPTION, tone = Tone.INK2)
                 Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (session.roll) 1 else 0, Modifier.part(Part.CONTROL)) {
                     session.roll = it == 1
                 }
             }
-            Label(stringResource(R.string.format), Modifier.part(Part.TITLE), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(stringResource(R.string.format), Modifier.part(Part.TITLE), role = TextRole.CAPTION, tone = Tone.INK2)
             Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (session.jpeg) 0 else 1, Modifier.part(Part.CONTROL)) {
                 session.jpeg = it == 0
             }
@@ -252,10 +252,10 @@ private fun Choices(m: RollModel, session: ExportSession, closed: () -> Unit) {
         // Never a bar to the export: the note and the way to the photos, which the export does not wait for.
         Fold(waiting.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = DS.ExportStyle.note), horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.info, Modifier.size(DS.ExportStyle.chipIcon), DS.Ink.secondary)
+                Icon(Icons.info, Modifier.size(DS.ExportStyle.chipIcon), DS.Colour.ink2)
                 val k = waiting.size
-                Label(pluralStringResource(R.plurals.export_awaiting, k, k), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
-                TextKey(stringResource(R.string.view), tone = Tone.PRIMARY) {
+                Label(pluralStringResource(R.plurals.export_awaiting, k, k), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+                TextKey(stringResource(R.string.view), tone = Tone.INK) {
                     val first = waiting.firstOrNull() ?: return@TextKey
                     haptics.tick()
                     closed()
@@ -263,7 +263,7 @@ private fun Choices(m: RollModel, session: ExportSession, closed: () -> Unit) {
                 }
             }
         }
-        Label(stringResource(R.string.export_footer), Modifier.padding(top = DS.ExportStyle.note), role = TextRole.CAPTION, tone = Tone.TERTIARY, wrap = true)
+        Label(stringResource(R.string.export_footer), Modifier.padding(top = DS.ExportStyle.note), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
     }
 }
 
@@ -286,7 +286,7 @@ private fun Running(session: ExportSession, p: ExportPhase.Running) {
     val format = stringResource(if (session.jpeg) R.string.jpeg else R.string.tiff)
     val ending = session.phase !is ExportPhase.Running
     Column(Modifier.fillMaxWidth()) {
-        Label(stringResource(R.string.export_summary, pluralStringResource(R.plurals.photos, n, n), format), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+        Label(stringResource(R.string.export_summary, pluralStringResource(R.plurals.photos, n, n), format), role = TextRole.CAPTION, tone = Tone.INK2)
         val fraction = if (ending) 1f else min(1f, (p.done + if (p.done < n) stageShare(p.stage) else 0f) / max(1, n))
         Progress(fraction, Modifier.padding(top = DS.ExportStyle.note))
         if (n > 1) {
@@ -296,7 +296,7 @@ private fun Running(session: ExportSession, p: ExportPhase.Running) {
             val time = remember(readyBy, context) { readyBy.takeIf { it !is Estimate.Writing }?.let { readyText(context, it, wall()) } }
             Row(Modifier.fillMaxWidth().padding(top = DS.ExportStyle.note), horizontalArrangement = Arranged.inline) {
                 Label(stringResource(R.string.of_count, p.done, n), Modifier.weight(1f), role = TextRole.CAPTION)
-                Label(time?.text.orEmpty(), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                Label(time?.text.orEmpty(), role = TextRole.CAPTION, tone = Tone.INK2)
             }
         }
     }
@@ -317,14 +317,14 @@ private fun Done(m: RollModel, p: ExportPhase.Done) {
         if (n == 1 && !p.whole) Row(horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
             Thumb(m, e.files.first(), e.photos.first().toInt())
             Column(verticalArrangement = Arranged.lines) {
-                Label(stringResource(R.string.photo_developed), role = TextRole.HEADING)
-                Label(stringResource(R.string.export_kind_size, format, size), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                Label(stringResource(R.string.photo_developed), role = TextRole.TITLE)
+                Label(stringResource(R.string.export_kind_size, format, size), role = TextRole.CAPTION, tone = Tone.INK2)
             }
             Arrived(n, counted = false)
         } else {
-            Label(stringResource(if (p.whole) R.string.roll_developed else R.string.photo_developed), role = TextRole.HEADING)
+            Label(stringResource(if (p.whole) R.string.roll_developed else R.string.photo_developed), role = TextRole.TITLE)
             Arrived(n, counted = true)
-            Label(pluralStringResource(R.plurals.developed_line, n, n, duration(e.total), size), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+            Label(pluralStringResource(R.plurals.developed_line, n, n, duration(e.total), size), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
         }
         Folder(m, e.folder)
         Details(m, e.seconds)
@@ -346,7 +346,7 @@ private fun Arrived(n: Int, counted: Boolean) {
     if (!counted) return
     // A still (the shots) shows the count arrived.
     val shown = if (LocalInspectionMode.current) n else count.value.roundToInt()
-    Figure(shown.toString(), n.toString(), role = FigureRole.Z_FIGURE)
+    Figure(shown.toString(), n.toString(), role = FigureRole.BODY)
 }
 
 /** An export ended short: how many were written of how many, or the engine's words for what refused, then the way back. */
@@ -356,7 +356,7 @@ private fun Ended(m: RollModel, session: ExportSession, written: Int, folder: St
     Column(Modifier.fillMaxWidth()) {
         // A failure's words, Details and the log are the trouble card's; the sheet keeps the count.
         if (failure != null) Label(stringResource(R.string.export_failed), role = TextRole.BODY, wrap = true)
-        else Label(pluralStringResource(R.plurals.stopped_of, written, written, asked), role = TextRole.HEADING, wrap = true)
+        else Label(pluralStringResource(R.plurals.stopped_of, written, written, asked), role = TextRole.TITLE, wrap = true)
         if (written > 0 && folder.isNotEmpty()) Folder(m, folder)
         Again(m)
     }
@@ -378,14 +378,14 @@ private fun Folder(m: RollModel, folder: String) {
             .padding(top = DS.ExportStyle.note)
             .height(DS.ExportStyle.chip)
             .clip(DS.Corner.full)
-            .background(DS.Colour.lifted)
+            .background(DS.Colour.control)
             .clickable(role = Role.Button) { if (!openFolder(context, folder)) m.notify(NoticeKind.UNLENT, words = told) }
             .padding(horizontal = DS.ExportStyle.chipPadding),
         horizontalArrangement = Arranged.inline,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.folder, Modifier.size(DS.ExportStyle.chipIcon), DS.Ink.secondary)
-        CutLine(stringResource(R.string.export_folder, m.roll?.name.orEmpty()), textStyle(TextRole.CAPTION, Tone.SECONDARY), start = true)
+        Icon(Icons.folder, Modifier.size(DS.ExportStyle.chipIcon), DS.Colour.ink2)
+        CutLine(stringResource(R.string.export_folder, m.roll?.name.orEmpty()), textStyle(TextRole.CAPTION, Tone.INK2), start = true)
     }
 }
 
@@ -440,7 +440,7 @@ private fun Foot(m: RollModel, session: ExportSession, shown: ExportPhase) {
     }.map(::File)
     val offering = files.isNotEmpty()
     val running = shown is ExportPhase.Running
-    val t by animateSettle(if (offering) 1f else 0f)
+    val t by animateChrome(if (offering) 1f else 0f)
     val count = session.exportable().size
     val open = m.photo?.index?.toInt()
     val p = plan(m.marks, m.flat, open, session.roll, session.jpeg)
@@ -473,7 +473,7 @@ private fun Foot(m: RollModel, session: ExportSession, shown: ExportPhase) {
                     transformOrigin = TransformOrigin(0f, 0.5f)
                 },
         ) {
-            Button(stringResource(R.string.view), Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(DS.ExportStyle.view), kind = ButtonKind.KEYCAP) {
+            Button(stringResource(R.string.view), Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(DS.ExportStyle.view), kind = ButtonKind.NEUTRAL) {
                 if (files.isNotEmpty() && !view(context, files.first())) m.notify(NoticeKind.UNLENT)
             }
         }
@@ -485,7 +485,7 @@ private fun Foot(m: RollModel, session: ExportSession, shown: ExportPhase) {
             enabled = !running && (offering || free),
             face = { tone ->
                 // The words roll as they change: the count when the scope does, Export into Share.
-                Handover(label, rise = { _, _ -> DS.FilmStyle.countRise }) { BasicText(it, style = textStyle(TextRole.KEY, tone), maxLines = 1) }
+                Handover(label, rise = { _, _ -> DS.FilmStyle.countRise }) { BasicText(it, style = textStyle(TextRole.LABEL, tone), maxLines = 1) }
             },
         ) {
             if (offering) {
@@ -500,9 +500,9 @@ private fun Foot(m: RollModel, session: ExportSession, shown: ExportPhase) {
 
 /** A key that is its words alone, a finger's height: quiet in the secondary ink, or white where it leads somewhere. */
 @Composable
-private fun TextKey(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.SECONDARY, enabled: Boolean = true, clicked: () -> Unit) {
+private fun TextKey(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.INK2, enabled: Boolean = true, clicked: () -> Unit) {
     Box(modifier.defaultMinSize(minHeight = DS.Touch.target).clickable(enabled = enabled, role = Role.Button, onClick = clicked), contentAlignment = Alignment.CenterStart) {
-        Label(text, role = TextRole.CAPTION, tone = if (enabled) tone else Tone.TERTIARY, emphasis = true)
+        Label(text, role = TextRole.CAPTION, tone = if (enabled) tone else Tone.INK2, emphasis = true)
     }
 }
 
@@ -580,7 +580,7 @@ internal fun Modifier.exportMark(i: Int, session: ExportSession, ringed: Boolean
             if (traced.value > 0f) {
                 part.rewind()
                 measure.getSegment(0f, measure.length * trace.value, part, true)
-                drawPath(part, DS.Signal.accent, alpha = traced.value, style = Stroke(line, cap = StrokeCap.Round))
+                drawPath(part, DS.Colour.accent, alpha = traced.value, style = Stroke(line, cap = StrokeCap.Round))
             } else if (ringed) drawRoundRect(
                 DS.StripStyle.ringInk, Offset(-ringOut, -ringOut), Size(size.width + 2 * ringOut, size.height + 2 * ringOut),
                 CornerRadius(DS.StripStyle.radius.toPx() + ringOut), style = Stroke(ring),

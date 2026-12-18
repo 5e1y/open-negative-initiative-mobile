@@ -40,12 +40,12 @@ import androidx.compose.ui.semantics.semantics
  * alone, fainter. The two cross over as the key is pressed or let go, so neither is ever a line round the other.
  */
 @Composable
-fun Chip(text: String, pressed: Boolean, modifier: Modifier = Modifier, tone: Tone = Tone.PRIMARY) {
+fun Chip(text: String, pressed: Boolean, modifier: Modifier = Modifier, tone: Tone = Tone.INK) {
     val sunk by animateFloatAsState(if (pressed) 1f else 0f, tween(TurnMotion.fadeMs), label = "chip")
     Box(modifier.height(ChipStyle.height).semantics { selected = pressed }, contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().graphicsLayer { alpha = sunk }.hollow(ChipStyle.height / 2))
         Box(Modifier.padding(horizontal = ChipStyle.padX)) {
-            Label(text, Modifier.graphicsLayer { alpha = 1f - sunk }, role = TextRole.CAPTION, tone = Tone.TERTIARY)
+            Label(text, Modifier.graphicsLayer { alpha = 1f - sunk }, role = TextRole.CAPTION, tone = Tone.INK2)
             Label(text, Modifier.graphicsLayer { alpha = sunk }.clearAndSetSemantics {}, role = TextRole.CAPTION, tone = tone)
         }
     }
@@ -68,15 +68,15 @@ fun ResetKey(shown: Boolean, help: String, modifier: Modifier = Modifier, enable
         val haptics = LocalHaptics.current
         // A keycap is felt as it goes down.
         LaunchedEffect(pressed) { if (pressed && enabled) haptics.tick() }
-        val depth by animateFloatAsState(if (pressed && enabled) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "press")
+        val depth by animateFloatAsState(if (pressed && enabled) 1f else 0f, tween(DS.Motion.fadeInMs.toInt()), label = "press")
         Box(
             Modifier
                 .size(RestStyle.key)
                 .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
                 .semantics { contentDescription = help }
-                .drawBehind { cap(DS.Colour.lifted, Offset.Zero, size, size.minDimension / 2, depth) },
+                .drawBehind { cap(DS.Colour.control, Offset.Zero, size, size.minDimension / 2, depth) },
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.reset, Modifier.size(RestStyle.glyph), DS.Ink.secondary) }
+        ) { Icon(Icons.reset, Modifier.size(RestStyle.glyph), DS.Colour.ink2) }
     }
 }
 
@@ -102,6 +102,6 @@ fun Chip(icon: ImageVector, text: String, modifier: Modifier = Modifier, help: S
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, Modifier.size(s.glyph), s.ink)
-        Label(text, role = TextRole.CAPTION, tone = Tone.SECONDARY, emphasis = true)
+        Label(text, role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
     }
 }

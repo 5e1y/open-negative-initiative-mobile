@@ -20,6 +20,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -43,60 +46,45 @@ fun Section(title: String, modifier: Modifier = Modifier, rows: Boolean = false,
 }
 
 /**
- * `section_head` in the panel: a row the sheet's whole width, the block's title from the gutter, at most two lines, its
- * fold's chevron on the far edge, down while folded and up while open; the whole row takes the finger and lights under
- * it. Folded, `teaser` says what the block holds before the chevron (`faint` when nothing is moved); `said` is read.
+ * `ds::disclosure_row` (direction §4.6): the value row's anatomy, 56 tall, the whole row the target; `title` Body Medium
+ * `ink`, a count pill of the values off rest before the chevron (none at 0), the chevron turning 180° on CHROME. Open
+ * or pressed, the row fill. `said` is what TalkBack reads folded.
  */
 @Composable
 fun BlockHead(
     title: String,
     open: Boolean,
     modifier: Modifier = Modifier,
-    teaser: String? = null,
-    faint: Boolean = false,
+    moved: Int = 0,
     said: String? = null,
     folded: () -> Unit,
 ) {
     val haptics = LocalHaptics.current
     val st = DS.PanelStyle
-    val turn by animatePop(if (open) 180f else 0f)
+    val turn by animateChrome(if (open) 180f else 0f)
     val state = stringResource(if (open) R.string.block_open else R.string.block_folded)
-    // The teaser leaves faster than it comes, as every ink does.
-    val tease by fade(!open)
     val interaction = remember { MutableInteractionSource() }
-    val lit by fade(interaction.collectIsPressedAsState().value)
+    val lit by fade(open || interaction.collectIsPressedAsState().value)
+    val count = if (moved > 0) pluralStringResource(R.plurals.block_moved, moved, moved) else null
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = st.head)
-            // The press lights a pill a step past the gutters, so the row reads as one target edge to edge.
-            .drawBehind {
-                if (lit <= 0f) return@drawBehind
-                val bleed = st.pressBleed.toPx()
-                drawRoundRect(
-                    st.pressFill.copy(alpha = st.pressFill.alpha * lit),
-                    Offset(-bleed, 0f),
-                    Size(size.width + 2 * bleed, size.height),
-                    CornerRadius(st.pressRadius.toPx()),
-                )
-            }
+            .rowFill({ lit }, st.pressFill, st.pressRadius + DS.Rhythm.rowInset)
             .semantics {
-                stateDescription = state
+                stateDescription = listOfNotNull(state, count).joinToString(", ")
                 if (!open && said != null) contentDescription = said
             }
             .clickable(interaction, null, role = Role.Button) {
                 haptics.tick()
                 folded()
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The title is laid whole first; the teaser takes what is left and cuts short before the title does.
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(title, style = textStyle(TextRole.KEY), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (teaser != null) Box(Modifier.weight(1f).padding(start = DS.Rhythm.inline), contentAlignment = Alignment.CenterEnd) {
-                Label(teaser, Modifier.graphicsLayer { alpha = tease }, role = TextRole.CAPTION, tone = if (faint) Tone.TERTIARY else Tone.SECONDARY)
             }
-        }
-        Icon(Icons.chevronRight, Modifier.padding(start = DS.Rhythm.inline).size(st.chevron).rotate(90f + turn), DS.Ink.secondary)
+            .padding(horizontal = DS.ValueRowStyle.inset + DS.ValueRowStyle.padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DS.ValueRowStyle.gap),
+    ) {
+        BasicText(title, Modifier.weight(1f), style = textStyle(TextRole.LABEL), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (moved > 0) CountPill(moved.toString(), Modifier.clearAndSetSemantics {})
+        Icon(Icons.chevronRight, Modifier.size(st.chevron).rotate(90f + turn), DS.Colour.ink2)
     }
 }

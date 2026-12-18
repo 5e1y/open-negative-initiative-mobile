@@ -16,6 +16,6 @@ fun StatusLine(text: String, lit: Boolean, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Lamp(lit)
-        Label(text, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+        Label(text, role = TextRole.CAPTION, tone = Tone.INK2)
     }
 }

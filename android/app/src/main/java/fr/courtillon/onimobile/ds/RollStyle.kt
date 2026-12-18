@@ -17,7 +17,7 @@ object RollStyle {
     val discInset = DS.Space.s
     val discFill = DS.Colour.ground.copy(alpha = 0.7f)
     val glyph = 14.dp
-    val glyphInk = DS.Ink.tertiary
+    val glyphInk = DS.Colour.ink2
     /** A ghost never seen: an empty sleeve, its outline dashed. */
     val sleeve = Color(0xFF2A2A2A)
     val sleeveLine = DS.Stroke.hairline
@@ -37,7 +37,7 @@ object RollStyle {
     /** A cover held: lifted off the table on a spring, the rest of the screen dimmed under it. */
     const val lift = 1.03f
     val liftY = (-4).dp
-    val grab = spring<Float>(DS.Motion.lively, 816f)
+    val grab = DS.Spring.press
     const val dimmed = 0.45f
     const val dimMs = 120
 

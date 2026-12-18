@@ -289,7 +289,7 @@ private fun DrawScope.film(
                 clip.addRoundRect(RoundRect(inner.x, inner.y, inner.x + w, inner.y + h, CornerRadius(radius)))
                 clipPath(clip) { crop(image, inner, Size(w, h), t * if (shown.voted) 1f else s.unvoted) }
                 // A frame landing flashes, the flash fading as its negative settles.
-                if (t < 1f) drawRoundRect(DS.Ink.full.copy(alpha = 1f - t), inner, Size(w, h), CornerRadius(radius), style = Stroke(s.beamLine.toPx() * 2))
+                if (t < 1f) drawRoundRect(DS.Colour.ink.copy(alpha = 1f - t), inner, Size(w, h), CornerRadius(radius), style = Stroke(s.beamLine.toPx() * 2))
             }
         }
     }

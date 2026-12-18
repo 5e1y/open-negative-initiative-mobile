@@ -147,8 +147,8 @@ import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.Tagline
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.animateHandover
-import fr.courtillon.onimobile.ds.animatePop
+import fr.courtillon.onimobile.ds.animateArrival
+import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fadeEnds
 import fr.courtillon.onimobile.ds.flightKey
@@ -245,7 +245,6 @@ fun HomeScreen(
             last[0]?.let { t -> ToldLine(t, { (t as? Ended.Prepare)?.let { m.prepareAgain(it.path) } }, details) }
         }
     }
-    val breath = breath(told != null)
     // Carded from the start, the card is simply there; carded while seen, it rises in.
     val cardIn = remember { carded }
     val scope = rememberCoroutineScope()
@@ -284,12 +283,12 @@ fun HomeScreen(
             // The hero's glow is never cut by the pane's edges: its cards lie at least the glow's spill inside them.
             val (glow, rim) = HaloStyle.spill to max(side, HaloStyle.spill)
             val pad = PaddingValues(start = glow, end = rim, top = top + max(DS.HomeStyle.compactTop, glow), bottom = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar))
-            Rolls(m, rolls, true, covers, resume, wait, stop, grid, pad, Modifier.weight(1f), Cards(beats, carded, cardIn, side, allow, breath, pick, hold, acts)) {}
+            Rolls(m, rolls, true, covers, resume, wait, stop, grid, pad, Modifier.weight(1f), Cards(beats, carded, cardIn, side, allow, pick, hold, acts)) {}
         } else Box(Modifier.fillMaxSize()) {
             val dock = rememberDockState()
             val compact = rolls.isNotEmpty()
             val pad = PaddingValues(start = side, end = side, top = top, bottom = dock.reserve)
-            Rolls(m, rolls, false, covers, resume, wait, stop, grid, pad, Modifier.fillMaxSize(), Cards(beats, carded, cardIn, side, allow, breath, pick, hold, acts)) {
+            Rolls(m, rolls, false, covers, resume, wait, stop, grid, pad, Modifier.fillMaxSize(), Cards(beats, carded, cardIn, side, allow, pick, hold, acts)) {
                 item(key = "mast", span = whole) {
                     Moving {
                         Column {
@@ -315,7 +314,7 @@ fun HomeScreen(
 
 /**
  * What Home lays among its rolls beside them: how often the key pointed at the access card, whether that card shows,
- * the gutter, access's ask, and the hero's scale as it breathes.
+ * the gutter and access's ask.
  */
 @Stable
 private class Cards(
@@ -324,7 +323,6 @@ private class Cards(
     val from: Boolean,
     val bleed: Dp,
     val allow: (String?) -> Unit,
-    val breath: () -> Float,
     val pick: () -> Unit,
     val held: RollHold,
     val acts: RollActs,
@@ -354,25 +352,6 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
     }
 }
 
-/**
- * The hero's scale, breathing once a moment after the line on the last run shows, so the eye finds the roll it names;
- * once a visit, and never where motion is reduced.
- */
-@Composable
-private fun breath(shown: Boolean): () -> Float {
-    val scale = remember { motionShare(1f) }
-    var breathed by rememberSaveable { mutableStateOf(false) }
-    val still = LocalMotion.current.reduced
-    LaunchedEffect(shown) {
-        if (!shown || breathed || still) return@LaunchedEffect
-        delay(DS.HomeStyle.breathAfterMs)
-        breathed = true
-        scale.runTo(DS.HomeStyle.beat, DS.HomeStyle.breathMs)
-        scale.runTo(1f, DS.HomeStyle.breathMs)
-    }
-    return { scale.value }
-}
-
 /** An item of the grid, moved to its new place on the release spring as the grid around it changes. */
 @Composable
 private fun LazyGridItemScope.Moving(content: @Composable () -> Unit) {
@@ -391,7 +370,7 @@ private fun OpenKey(m: RollModel, pick: () -> Unit, carded: Boolean, wait: Wait?
     // The access card's key, or the band's, is then the screen's one blue; the accent's commit is felt as it is let go.
     // So does the link to Prepare again under the mark.
     val linked = m.ended is Ended.Prepare && m.roll == null && !m.busy
-    val kind = if (carded || linked || m.access.lost != null || m.slip != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
+    val kind = if (carded || linked || m.access.lost != null || m.slip != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
     val words = stringResource(if (m.access.phase == Phase.GRANTED) R.string.open_roll else R.string.allow_and_open)
     val working = if (wait?.keyed == true) stringResource(R.string.prep_reading) else null
     val told = if (wait?.keyed == true) Modifier.told(wait.opening) else Modifier
@@ -465,7 +444,7 @@ private fun Modifier.shaken(m: RollModel, path: String): Modifier =
  */
 @Composable
 private fun KeyAndStop(stopShown: Boolean, stop: () -> Unit, key: @Composable () -> Unit) {
-    val share by animatePop(if (stopShown) 1f else 0f)
+    val share by animateChrome(if (stopShown) 1f else 0f)
     val natural = remember { IntArray(1) }
     val gap = with(LocalDensity.current) { DS.HomeStyle.stopGap.roundToPx() }
     Layout({
@@ -490,14 +469,14 @@ private fun KeyAndStop(stopShown: Boolean, stop: () -> Unit, key: @Composable ()
 @Composable
 private fun StopKey(shown: Boolean, modifier: Modifier, stop: () -> Unit) {
     Appear(shown, modifier) {
-        Button(stringResource(R.string.stop), kind = ButtonKind.KEYCAP, size = ButtonSize.SMALL) { stop() }
+        Button(stringResource(R.string.stop), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { stop() }
     }
 }
 
 /** What is not opening, faded while a roll opens. */
 @Composable
 private fun dimmed(dim: Boolean): Float =
-    animateHandover(if (dim) DS.HomeStyle.dimmed else 1f).value
+    animateArrival(if (dim) DS.HomeStyle.dimmed else 1f).value
 
 /** The opening thing tells a screen reader, politely, which roll opens. */
 @Composable
@@ -519,7 +498,7 @@ private fun reading(m: RollModel, path: String): String {
 /** `said`, handing over to `words` while they are given; the box keeps the wider of the two. */
 @Composable
 private fun Said(said: String, words: String?, role: TextRole, tone: Tone) {
-    val t by animateHandover(if (words != null) 1f else 0f)
+    val t by animateArrival(if (words != null) 1f else 0f)
     // The words fade out as they came, once they are no longer given.
     val last = remember { arrayOfNulls<String>(1) }
     if (words != null) last[0] = words
@@ -607,11 +586,7 @@ private fun Rolls(
         val first = rolls.first()
         item(span = whole, key = "hero:$first") {
             Moving {
-                val breath = cards.breath
-                Box(Modifier.place(m, cards.held, first).graphicsLayer {
-                    scaleX = breath()
-                    scaleY = breath()
-                }) { Hero(m, first, covers(first, Int.MAX_VALUE), twin(first, rolls), wide, wait, stop, cards) { cards.held.tap(m, first) { resume(it, From.HERO) } } }
+                Box(Modifier.place(m, cards.held, first)) { Hero(m, first, covers(first, Int.MAX_VALUE), twin(first, rolls), wide, wait, stop, cards) { cards.held.tap(m, first) { resume(it, From.HERO) } } }
             }
         }
         if (rolls.size > 1) item(key = "rolls", span = whole) { Moving { Heading(rolls.size - 1, Modifier.alpha(dimmed(wait?.shown == true))) } }
@@ -640,12 +615,7 @@ private fun twin(path: String, rolls: List<String>): String? {
  */
 @Composable
 private fun Masthead(compact: Boolean, narrow: Boolean, modifier: Modifier = Modifier, wide: Boolean = false) {
-    val (size, track) = when {
-        compact -> DS.HomeStyle.compactMark to DS.HomeStyle.compactMarkTrack
-        wide -> DS.HomeStyle.wideMark to DS.HomeStyle.wideMarkTrack
-        else -> DS.HomeStyle.mark to DS.HomeStyle.markTrack
-    }
-    Layout({ Mark(size, track); Tagline(stringResource(R.string.tagline)) }, modifier) { (mark, tagline), constraints ->
+    Layout({ Mark(); Tagline(stringResource(R.string.tagline)) }, modifier) { (mark, tagline), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val m = mark.measure(loose)
         val t = tagline.measure(loose)
@@ -686,7 +656,7 @@ private fun Pinned(grid: LazyGridState, top: Dp) {
     val ground = DS.Colour.ground.copy(alpha = DS.HomeStyle.pinnedOver)
     Column(Modifier.fillMaxWidth().graphicsLayer { alpha = shown }) {
         Box(Modifier.fillMaxWidth().height(top + DS.HomeStyle.pinned).background(ground).padding(start = gutter(), top = top), contentAlignment = Alignment.CenterStart) {
-            Mark(DS.HomeStyle.pinnedMark, DS.HomeStyle.compactMarkTrack)
+            Mark()
         }
         Box(Modifier.fillMaxWidth().height(DS.HomeStyle.pinnedFade).background(Brush.verticalGradient(listOf(ground, ground.copy(alpha = 0f)))))
     }
@@ -696,8 +666,8 @@ private fun Pinned(grid: LazyGridState, top: Dp) {
 @Composable
 private fun Heading(count: Int, modifier: Modifier = Modifier) {
     Row(modifier.padding(top = DS.HomeStyle.sectionAbove, bottom = DS.HomeStyle.sectionBelow), horizontalArrangement = Arranged.count) {
-        Label(stringResource(R.string.rolls), Modifier.alignByBaseline(), role = TextRole.HEADING)
-        Label(stringResource(R.string.rolls_count, count), Modifier.alignByBaseline(), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        Label(stringResource(R.string.rolls), Modifier.alignByBaseline(), role = TextRole.TITLE)
+        Label(stringResource(R.string.rolls_count, count), Modifier.alignByBaseline(), role = TextRole.CAPTION, tone = Tone.INK2)
     }
 }
 
@@ -834,19 +804,19 @@ private fun Hero(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
                 BasicText(
                     name,
                     Modifier.alpha(ghostDim(gone, RollStyle.ghostName)),
-                    style = textStyle(TextRole.HEADING),
+                    style = textStyle(TextRole.TITLE),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (gone != null || m.locked(path)) {
-                    GhostMeta(gone, line, TextRole.CAPTION, Tone.SECONDARY, m.locked(path))
-                    Label(eyebrow, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                    GhostMeta(gone, line, TextRole.CAPTION, Tone.INK2, m.locked(path))
+                    Label(eyebrow, role = TextRole.CAPTION, tone = Tone.INK2)
                 } else {
                     val promised = if (line.isEmpty()) eyebrow else stringResource(R.string.roll_said, eyebrow, line)
-                    Said(promised, if (mine && wait!!.phase >= WaitPhase.WORDS) reading(m, path) else null, TextRole.CAPTION, Tone.SECONDARY)
+                    Said(promised, if (mine && wait!!.phase >= WaitPhase.WORDS) reading(m, path) else null, TextRole.CAPTION, Tone.INK2)
                 }
                 if (gone == null) Pill(exported(m, path), Modifier.padding(top = DS.Space.xs))
-                if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+                if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.INK2)
             }
         }
         StopKey(mine && wait!!.stoppable, Modifier.align(Alignment.TopEnd).padding(top = DS.HomeStyle.stopTop, end = DS.HomeStyle.heroPad), stop)
@@ -882,7 +852,7 @@ private fun Card(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
             if (gone == null) Pill(exported(m, path), Modifier.align(Alignment.BottomStart).padding(DS.Space.s))
             StopKey(mine && wait!!.stoppable, Modifier.align(Alignment.TopEnd).padding(top = DS.HomeStyle.stopTop, end = DS.HomeStyle.stopEnd), stop)
         }
-        Spacer(Modifier.height(DS.HomeStyle.cardGap - DS.Space.xxs))
+        Spacer(Modifier.height(DS.HomeStyle.cardGap - DS.Space.xs))
         BasicText(
             File(path).name,
             Modifier.alpha(ghostDim(gone, RollStyle.ghostName)),
@@ -890,9 +860,9 @@ private fun Card(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        if (gone != null || m.locked(path)) GhostMeta(gone, said(m.meta(path), short = true), TextRole.CAPTION, Tone.TERTIARY, m.locked(path))
-        else Said(said(m.meta(path), short = true), if (mine && wait!!.phase >= WaitPhase.WORDS) reading(m, path) else null, TextRole.CAPTION, Tone.TERTIARY)
-        if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        if (gone != null || m.locked(path)) GhostMeta(gone, said(m.meta(path), short = true), TextRole.CAPTION, Tone.INK2, m.locked(path))
+        else Said(said(m.meta(path), short = true), if (mine && wait!!.phase >= WaitPhase.WORDS) reading(m, path) else null, TextRole.CAPTION, Tone.INK2)
+        if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.INK2)
     }
 }
 
@@ -903,24 +873,17 @@ private fun Empty(m: RollModel, wide: Boolean, cards: Cards) {
     Column(if (wide) Modifier else Modifier.padding(top = DS.HomeStyle.sideGap), verticalArrangement = Arranged.titled) {
         // The bare film opens a roll as the key does; TalkBack keeps the Open key as the one stop for this action.
         Leader(cards.bleed, Modifier.padding(bottom = DS.HomeStyle.leaderBelow).clearAndSetSemantics {}.pressable(m.opening == null, false, pressed = cards.pick))
-        Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
+        Label(stringResource(R.string.empty_title), role = TextRole.TITLE)
         AccessCard(m.access, AccessForm.FULL, { cards.allow(null) })
         NoScans(cards.told)
     }
 }
 
 /**
- * Access refused among rolls: its card over them, rising in as it comes, swelling a beat each time the key points at
- * it, its key asking again for what was asked.
+ * Access refused among rolls: its card over them, rising in as it comes, its key asking again for what was asked.
  */
 @Composable
 private fun Compact(state: AccessState, cards: Cards, modifier: Modifier = Modifier) {
-    val beat = remember { motionShare(1f) }
-    LaunchedEffect(cards.beats) {
-        if (cards.beats == 0) return@LaunchedEffect
-        beat.popTo(DS.HomeStyle.beat)
-        beat.popTo(1f)
-    }
     val lift = with(LocalDensity.current) { DS.HomeStyle.accessRise.roundToPx() }
     // Carded from the start, the card is simply there; carded while seen, it rises in.
     var up by remember { mutableStateOf(cards.from) }
@@ -930,10 +893,7 @@ private fun Compact(state: AccessState, cards: Cards, modifier: Modifier = Modif
             state,
             AccessForm.COMPACT,
             { cards.allow(state.pending) },
-            Modifier.widthIn(max = DS.HomeStyle.accessCardMax).graphicsLayer {
-                scaleX = beat.value
-                scaleY = beat.value
-            },
+            Modifier.widthIn(max = DS.HomeStyle.accessCardMax),
         )
     }
 }
@@ -1012,7 +972,7 @@ private fun exported(m: RollModel, path: String): List<String> {
 @Composable
 private fun Pill(said: List<String>, modifier: Modifier = Modifier) {
     if (said.isEmpty()) return
-    val style = textStyle(TextRole.CAPTION, Tone.SECONDARY)
+    val style = textStyle(TextRole.CAPTION, Tone.INK2)
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
         val room = constraints.maxWidth - 2 * with(LocalDensity.current) { DS.HomeStyle.pillPadding.roundToPx() }
@@ -1021,7 +981,7 @@ private fun Pill(said: List<String>, modifier: Modifier = Modifier) {
             Modifier.height(DS.HomeStyle.pill).clip(RoundedCornerShape(DS.HomeStyle.pill / 2)).background(DS.HomeStyle.pillFill)
                 .padding(horizontal = DS.HomeStyle.pillPadding),
             contentAlignment = Alignment.Center,
-        ) { Label(text, role = TextRole.CAPTION, tone = Tone.SECONDARY) }
+        ) { Label(text, role = TextRole.CAPTION, tone = Tone.INK2) }
     }
 }
 
@@ -1048,14 +1008,14 @@ private fun NoScans(told: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The underline is its only mark: never the accent, which stays the Open key's.
-            BasicText(stringResource(R.string.empty_no_scans), style = textStyle(TextRole.CAPTION, Tone.SECONDARY).copy(textDecoration = TextDecoration.Underline))
+            BasicText(stringResource(R.string.empty_no_scans), style = textStyle(TextRole.CAPTION, Tone.INK2).copy(textDecoration = TextDecoration.Underline))
         }
         AnimatedVisibility(
             open,
-            enter = expandVertically(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
-            exit = shrinkVertically(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)) + fadeOut(tween(DS.Motion.fadeOutMs)),
+            enter = expandVertically(spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
+            exit = shrinkVertically(spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) + fadeOut(tween(DS.Motion.fadeOutMs)),
         ) {
-            Label(stringResource(R.string.empty_no_scans_how), Modifier.padding(top = DS.Space.xs), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+            Label(stringResource(R.string.empty_no_scans_how), Modifier.padding(top = DS.Space.xs), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
         }
     }
 }

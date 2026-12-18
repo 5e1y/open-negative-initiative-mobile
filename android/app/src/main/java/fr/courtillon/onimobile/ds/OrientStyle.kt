@@ -14,7 +14,7 @@ object OrientStyle {
     /** Each tile of the strip turns this long after the one before it. */
     const val staggerMs = 30L
     /** The tile's turn settles as `motion::SETTLE`, the fresh tile then crossing over the old. */
-    const val damping = Tokens.Motion.settleDamping
+    const val damping = DS.Motion.chromeDamping
     val stiffness = (2 * PI / Tokens.Motion.settleResponse).let { (it * it).toFloat() }
     const val handoverMs = 160
     /** With the phone's animations off, the fresh tile only fades in. */

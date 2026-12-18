@@ -22,8 +22,6 @@ object SliderFeel {
 
 /** A switch on: a calm grey stretch, never a glare, the knob's face turned to the full ink at its end. */
 object SwitchFeel {
-    val on = Color(0xFF5A5A5A)
-    val knobOn = DS.Ink.full
     /** Half a capital's height as a share of the label's size: the switch is centred this far above the baseline. */
     const val capHalf = 0.36f
     /** The lines an idle switch's reason may take under its label. */

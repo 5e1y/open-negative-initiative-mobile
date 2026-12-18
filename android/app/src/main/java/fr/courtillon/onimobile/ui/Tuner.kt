@@ -123,9 +123,9 @@ private fun DialRail(hand: Hand, m: RollModel, vertical: Boolean, modifier: Modi
         travel += delta
         hand.walk(rows(travel))
     }
-    val word = textStyle(TextRole.BODY, Tone.SECONDARY)
-    val litWord = textStyle(TextRole.BODY, Tone.PRIMARY, emphasis = true)
-    val idleWord = textStyle(TextRole.BODY, Tone.TERTIARY)
+    val word = textStyle(TextRole.BODY, Tone.INK2)
+    val litWord = textStyle(TextRole.BODY, Tone.INK, emphasis = true)
+    val idleWord = textStyle(TextRole.BODY, Tone.INK2)
     Layout(
         content = {
             all.forEachIndexed { i, d ->
@@ -173,14 +173,14 @@ private fun DialRail(hand: Hand, m: RollModel, vertical: Boolean, modifier: Modi
                     val made = places.lengths.getOrElse(lit) { long }
                     val lens = if (vertical) Size(size.width, lensTall) else Size(long, lensTall)
                     val corner = Offset((size.width - lens.width) / 2, (size.height - lens.height) / 2)
-                    cap(DS.Colour.lens, corner, lens, lensTall / 2, made = if (vertical) lens else Size(made, lensTall))
+                    cap(DS.Colour.surface, corner, lens, lensTall / 2, made = if (vertical) lens else Size(made, lensTall))
                     drawContent()
                     // A changed dial's dot before its word, in the word's own ink.
                     val shift = places.viewport / 2 - places.along(at.value) { places.centre(it) }
                     all.forEachIndexed { i, d ->
                         if (!d.departed || i >= places.starts.size) return@forEachIndexed
                         val c = shift + places.centre(i)
-                        val ink = if (i == lit) DS.Ink.primary else DS.Ink.secondary
+                        val ink = if (i == lit) DS.Colour.ink else DS.Colour.ink2
                         val beside = (if (vertical) size.width / 2 else c) - places.words[i] / 2 - pad / 2
                         val centre = Offset(if (rtl) size.width - beside else beside, if (vertical) c else size.height / 2)
                         drawCircle(ink, dot / 2, centre)

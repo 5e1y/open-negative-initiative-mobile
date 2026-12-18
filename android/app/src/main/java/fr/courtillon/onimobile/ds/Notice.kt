@@ -28,6 +28,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,9 +56,9 @@ fun noticeLife(text: String, action: Boolean): Long = when {
 }
 
 /**
- * A passing fact on the chrome's edge: a pill of `glyph` and up to two lines of `text`, an `action` at its end, or the
- * whole pill a key where `onTap` is given; it is `onGone` once its `life` is spent or a swipe up sends it away. Its
- * action is words, never a second blue on the screen.
+ * `ds::snackbar` (direction §4.14): an `ink` card, radius 16, at least 48 tall; `glyph` and `text` in Body `ground`, an
+ * `action` at its end in Body Medium `ground`, never blue, or the whole card a key where `onTap` is given. It is
+ * `onGone` once its `life` (lengthened as TalkBack asks) is spent or a swipe sends it away.
  */
 @Composable
 fun NoticeCapsule(
@@ -69,8 +72,9 @@ fun NoticeCapsule(
     life: Long = noticeLife(text, action != null || onTap != null),
 ) {
     val gone by rememberUpdatedState(onGone)
+    val access = LocalAccessibilityManager.current
     LaunchedEffect(text, action, life) {
-        delay(life)
+        delay(access?.calculateRecommendedTimeoutMillis(life, containsIcons = true, containsText = true, containsControls = action != null) ?: life)
         gone()
     }
     val (swipe, away) = with(LocalDensity.current) { DS.NoticeStyle.swipe.toPx() to -(DS.NoticeStyle.height + DS.NoticeStyle.below).toPx() }
@@ -89,7 +93,7 @@ fun NoticeCapsule(
             })
             .widthIn(min = DS.NoticeStyle.minWidth, max = DS.NoticeStyle.maxWidth)
             .heightIn(min = DS.NoticeStyle.height)
-            .veil(DS.NoticeStyle.height / 2, float = true)
+            .background(DS.NoticeStyle.fill, RoundedCornerShape(DS.NoticeStyle.radius))
             // Where it offers one thing the whole pill is its key, in no accent.
             .then(if (onTap == null) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onTap))
             .semantics { liveRegion = LiveRegionMode.Polite }
@@ -97,11 +101,11 @@ fun NoticeCapsule(
         horizontalArrangement = Arranged.inline,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(glyph, Modifier.size(DS.NoticeStyle.glyph), DS.Ink.secondary)
+        Icon(glyph, Modifier.size(DS.NoticeStyle.glyph), DS.Colour.ground)
         BasicText(
             text,
             Modifier.weight(1f, fill = false).padding(vertical = DS.NoticeStyle.paddingV),
-            style = textStyle(TextRole.BODY, Tone.PRIMARY),
+            style = textStyle(TextRole.BODY, Tone.ON_INK),
             maxLines = DS.NoticeStyle.lines,
             overflow = TextOverflow.Ellipsis,
         )
@@ -113,7 +117,7 @@ fun NoticeCapsule(
                 .padding(horizontal = DS.NoticeStyle.padding),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText(action, style = textStyle(TextRole.BODY, Tone.PRIMARY, emphasis = true), maxLines = 1)
+            BasicText(action, style = textStyle(TextRole.BODY, Tone.ON_INK, emphasis = true), maxLines = 1)
         }
     }
 }

@@ -53,10 +53,10 @@ import kotlin.math.roundToInt
 enum class Ground { RAISED, LIFTED, GROUND, SKELETON }
 
 fun ground(ground: Ground) = when (ground) {
-    Ground.RAISED -> DS.Colour.raised
-    Ground.LIFTED -> DS.Colour.lifted
+    Ground.RAISED -> DS.Colour.surface
+    Ground.LIFTED -> DS.Colour.control
     Ground.GROUND -> DS.Colour.ground
-    Ground.SKELETON -> DS.Colour.skeleton
+    Ground.SKELETON -> DS.Colour.surface
 }
 
 /** The surface what is composed here lies on: a group a step above it takes the next. */
@@ -87,7 +87,7 @@ fun Surface(
 fun Modifier.veil(radius: Dp, over: Boolean = false, float: Boolean = !over, docked: Boolean = false): Modifier = drawWithCache {
     val box = rounded(size, radius.toPx(), docked)
     val shape = Path().apply { addRoundRect(box) }
-    val fill = if (over) DS.Colour.raised.copy(alpha = DS.VeilStyle.over) else DS.Colour.raised
+    val fill = if (over) DS.Colour.surface.copy(alpha = DS.VeilStyle.over) else DS.Colour.surface
     val top = TopLight(box, this)
     val shadow = Paint().apply {
         color = android.graphics.Color.TRANSPARENT
@@ -108,18 +108,17 @@ fun Modifier.veil(radius: Dp, over: Boolean = false, float: Boolean = !over, doc
     }
 }
 
-/** A tag's capsule over the print: its fill seen through under the veil's lit hairline; no shadow, no blur over the photo. */
+/** A tag's capsule over the photo (direction §4.12): the ground at 72 %, full radius; no hairline, shadow or blur. */
 fun Modifier.tag(): Modifier = drawWithCache {
     val r = size.minDimension / 2
-    val top = TopLight(rounded(size, r), this)
     onDrawBehind {
         drawRoundRect(DS.TagStyle.fill, cornerRadius = CornerRadius(r))
-        top.draw(this)
     }
 }
 
 /**
- * A group of rows: a card one step above the surface it lies `on` (see `above`), the veil's lit hairline, no shadow.
+ * A group of rows: a card one step above the surface it lies `on` (see `above`), no shadow; on the ground its top
+ * catches the lit hairline, inside a sheet none, so nothing reads as a rule across it.
  * A step of the surfaces, not a material: what it holds keeps its own, laid a `Stack` and rounding concentric in it.
  */
 @Composable
@@ -130,10 +129,10 @@ fun Group(on: Ground = LocalGround.current, modifier: Modifier = Modifier, conte
         .fillMaxWidth()
         .drawWithCache {
             val r = DS.GroupStyle.radius.toPx()
-            val top = TopLight(rounded(size, r), this)
+            val top = if (step == Ground.RAISED) TopLight(rounded(size, r), this) else null
             onDrawBehind {
                 drawRoundRect(fill, cornerRadius = CornerRadius(r))
-                top.draw(this)
+                top?.draw(this)
             }
         }
     Nest(DS.GroupStyle.radius, DS.GroupStyle.padding, modifier.then(card)) {
@@ -158,34 +157,22 @@ internal fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
 }
 
 /**
- * The veil's lit hairline, its top alone: the strip the shape moved down `hairlineDrop` leaves bare in its upper half,
- * with the light above it, blurred and kept inside; the sides and the foot catch none.
+ * The lit hairline (direction §2.2): white 10 % along a raised surface's top edge alone, one hairline thick, following
+ * its corners; the sides and the foot catch none.
  */
 internal class TopLight(shape: RoundRect, density: Density, ink: Color = DS.VeilStyle.hairline) {
     private val clip = Path().apply { addRoundRect(shape) }.asAndroidPath()
     private val lit = android.graphics.Path().apply {
         val drop = with(density) { DS.VeilStyle.hairlineDrop.toPx() }
-        val out = with(density) { 2 * DS.VeilStyle.hairlineBlur.toPx() } + drop + 1f
         val upper = android.graphics.Path().apply {
             addRect(shape.left, shape.top, shape.right, (shape.top + shape.bottom) / 2, android.graphics.Path.Direction.CW)
         }
         op(clip, android.graphics.Path(clip).apply { offset(0f, drop) }, android.graphics.Path.Op.DIFFERENCE)
         op(upper, android.graphics.Path.Op.INTERSECT)
-        // The light falling on the top from above it, so the lip is as bright as a ring's round the whole shape.
-        op(android.graphics.Path().apply { addRect(shape.left - out, shape.top - out, shape.right + out, shape.top, android.graphics.Path.Direction.CW) }, android.graphics.Path.Op.UNION)
     }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ink.toArgb()
-        maskFilter = BlurMaskFilter(with(density) { DS.VeilStyle.hairlineBlur.toPx() }, BlurMaskFilter.Blur.NORMAL)
-    }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink.toArgb() }
 
-    fun draw(scope: DrawScope) = scope.drawIntoCanvas { canvas ->
-        val native = canvas.nativeCanvas
-        native.save()
-        native.clipPath(clip)
-        native.drawPath(lit, paint)
-        native.restore()
-    }
+    fun draw(scope: DrawScope) = scope.drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(lit, paint) }
 }
 
 /**
@@ -307,109 +294,10 @@ fun Modifier.hollow(
     }
 }
 
-/** Which edge of its container the work signal runs along: a bar's foot, left to right, or a rail's right, downwards. */
-enum class WorkEdge { BOTTOM, END }
-
-/**
- * The work signal along the container's `edge` while `shown`, drawn in its bounds (nothing laid, its sweep read at draw
- * alone), and said to accessibility as an indeterminate progress in a polite live region.
- */
-fun Modifier.workEdge(shown: Boolean, edge: WorkEdge): Modifier = composed {
-    val alpha = fade(shown)
-    // The sweep runs only while the line can be seen, its fade read here as a yes or no alone.
-    val seen by remember { derivedStateOf { alpha.value > 0f } }
-    val phase = if (shown || seen) sweep() else null
-    val said = stringResource(R.string.work_signal)
-    val told = if (shown) Modifier.semantics {
-        progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-        contentDescription = said
-        liveRegion = LiveRegionMode.Polite
-    } else Modifier
-    told.drawWithCache {
-        val line = WorkLine(this, size, edge)
-        onDrawWithContent {
-            drawContent()
-            val shade = alpha.value
-            if (shade > 0f && phase != null) line.draw(this, phase.value, shade)
-        }
-    }
-}
-
-/**
- * The work signal's line along `edge` of `box`, made once a size: the segment's gradient slid with the canvas, the
- * span's ends faded by a mask over it, so a frame draws without allocating.
- */
-private class WorkLine(density: Density, box: Size, private val edge: WorkEdge) {
-    private val along = if (edge == WorkEdge.BOTTOM) box.width else box.height
-    private val inset = with(density) { DS.WorkEdge.inset.toPx() }
-    private val span = along - 2 * inset
-    private val length = DS.WorkEdge.segment * span
-    private val bounds: android.graphics.RectF
-    /** The line's bounds in the segment's own coordinates, moved each frame. */
-    private val local = android.graphics.RectF()
-    private val segment: android.graphics.LinearGradient?
-    private val ink = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val mask = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    init {
-        val thick = with(density) { DS.WorkEdge.thickness.toPx() }
-        val fade = with(density) { DS.WorkEdge.fade.toPx() }
-        bounds = if (edge == WorkEdge.BOTTOM) android.graphics.RectF(inset, box.height - thick, box.width - inset, box.height)
-        else android.graphics.RectF(box.width - thick, inset, box.width, box.height - inset)
-        val clear = DS.WorkEdge.ink.copy(alpha = 0f).toArgb()
-        val full = DS.WorkEdge.ink.toArgb()
-        val opaque = android.graphics.Color.BLACK
-        val gone = android.graphics.Color.TRANSPARENT
-        fun gradient(to: Float, colours: IntArray, stops: FloatArray) = if (edge == WorkEdge.BOTTOM) {
-            android.graphics.LinearGradient(0f, 0f, to, 0f, colours, stops, android.graphics.Shader.TileMode.CLAMP)
-        } else android.graphics.LinearGradient(0f, 0f, 0f, to, colours, stops, android.graphics.Shader.TileMode.CLAMP)
-        segment = if (span > 0f && length > 0f) {
-            val f = (fade / length).coerceAtMost(0.5f)
-            gradient(length, intArrayOf(clear, full, full, clear), floatArrayOf(0f, f, 1f - f, 1f))
-        } else null
-        ink.shader = segment
-        if (span > 0f) {
-            val f = (fade / span).coerceAtMost(0.5f)
-            mask.shader = gradient(span, intArrayOf(gone, opaque, opaque, gone), floatArrayOf(0f, f, 1f - f, 1f)).apply {
-                setLocalMatrix(android.graphics.Matrix().apply { if (edge == WorkEdge.BOTTOM) setTranslate(inset, 0f) else setTranslate(0f, inset) })
-            }
-            mask.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-        }
-    }
-
-    /** The segment at `phase` of its sweep, at `shade` of its ink: wholly before the span at 0, wholly past it at 1. */
-    fun draw(scope: DrawScope, phase: Float, shade: Float) {
-        if (segment == null) return
-        val at = inset - length + phase * (span + length)
-        val dx = if (edge == WorkEdge.BOTTOM) at else 0f
-        val dy = if (edge == WorkEdge.BOTTOM) 0f else at
-        local.set(bounds)
-        local.offset(-dx, -dy)
-        ink.alpha = (shade * 255).roundToInt().coerceIn(0, 255)
-        scope.drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            native.saveLayer(bounds, null)
-            // The gradient lies from the canvas's origin: moving the canvas slides it, its shader left untouched.
-            native.save()
-            native.translate(dx, dy)
-            native.drawRect(local, ink)
-            native.restore()
-            native.drawRect(bounds, mask)
-            native.restore()
-        }
-    }
-}
-
-/**
- * Chrome stepping back while the photo is judged, to `receded` while `on`, never moving; `still`, it takes no touch at
- * all, so nothing under a finger holding Before is pressed.
- */
-@Composable
-fun Modifier.recede(on: Boolean, still: Boolean): Modifier {
-    val alpha by animateRecede(on)
-    val faded = graphicsLayer { this.alpha = alpha }
-    if (!still) return faded
-    return faded.pointerInput(Unit) {
+/** While `on`, the chrome takes no touch, so nothing under a finger holding Before is pressed; it never dims. */
+fun Modifier.still(on: Boolean): Modifier {
+    if (!on) return this
+    return pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
         }

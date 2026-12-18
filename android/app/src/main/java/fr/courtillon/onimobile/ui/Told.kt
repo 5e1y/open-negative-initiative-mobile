@@ -88,12 +88,12 @@ fun RollModel.tell(t: Ended, step: Step, details: () -> Unit) {
 fun ToldLine(told: Ended, again: () -> Unit, details: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.widthIn(max = DS.HomeStyle.toldMax).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arranged.lines) {
         Row(horizontalArrangement = Arranged.inline) {
-            Icon(Icons.info, Modifier.padding(top = DS.HomeStyle.toldGlyphTop).size(DS.HomeStyle.toldGlyph), DS.Ink.secondary)
-            Label(toldWords(told), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+            Icon(Icons.info, Modifier.padding(top = DS.HomeStyle.toldGlyphTop).size(DS.HomeStyle.toldGlyph), DS.Colour.ink2)
+            Label(toldWords(told), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
         }
         val link = when (told) {
-            is Ended.Prepare -> (if (told.window) R.string.told_resume_window else R.string.prepare_again) to Tone.ACCENT
-            Ended.Crash -> R.string.told_details to Tone.TERTIARY
+            is Ended.Prepare -> (if (told.window) R.string.told_resume_window else R.string.prepare_again) to Tone.INK
+            Ended.Crash -> R.string.told_details to Tone.INK2
             is Ended.Memory -> null
         }
         if (link != null) Label(

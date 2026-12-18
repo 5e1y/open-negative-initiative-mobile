@@ -87,9 +87,9 @@ import kotlin.math.roundToInt
 fun FlatTag(modifier: Modifier = Modifier) {
     val st = FlatDiagramStyle
     Box(
-        modifier.heightIn(min = st.tagHeight).background(DS.Colour.raised, CircleShape).padding(horizontal = st.tagPadding),
+        modifier.heightIn(min = st.tagHeight).background(DS.Colour.surface, CircleShape).padding(horizontal = st.tagPadding),
         contentAlignment = Alignment.Center,
-    ) { Label(stringResource(R.string.flat_tag), role = TextRole.CAPTION, tone = Tone.TERTIARY) }
+    ) { Label(stringResource(R.string.flat_tag), role = TextRole.CAPTION, tone = Tone.INK2) }
 }
 
 /**
@@ -146,12 +146,12 @@ fun FlatNote(m: RollModel, wide: Boolean, why: () -> Unit) {
         buildAnnotatedString {
             append(note)
             append(' ')
-            withStyle(SpanStyle(color = DS.Ink.primary, fontWeight = FontWeight.Medium)) { append(optional) }
+            withStyle(SpanStyle(color = DS.Colour.ink, fontWeight = FontWeight.Medium)) { append(optional) }
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(st.beside)) {
         Column(Modifier.weight(1f)) {
-            BasicText(words, style = textStyle(TextRole.BODY, Tone.SECONDARY))
+            BasicText(words, style = textStyle(TextRole.BODY, Tone.INK2))
             if (under) FlatDiagram(none, Modifier.padding(top = st.under))
             WhyKey(if (under) Modifier.padding(top = st.under) else Modifier, why)
         }
@@ -174,7 +174,7 @@ private fun WhyKey(modifier: Modifier, pressed: () -> Unit) {
         contentAlignment = Alignment.CenterStart,
     ) {
         // Home's own question's form, underlined: a bare bold word read as a stray title.
-        BasicText(stringResource(R.string.flat_why), style = textStyle(TextRole.CAPTION, if (down) Tone.TERTIARY else Tone.SECONDARY).copy(textDecoration = TextDecoration.Underline))
+        BasicText(stringResource(R.string.flat_why), style = textStyle(TextRole.CAPTION, if (down) Tone.INK2 else Tone.INK2).copy(textDecoration = TextDecoration.Underline))
     }
 }
 
@@ -224,7 +224,7 @@ private fun WhySheet(title: String, closed: () -> Unit, content: @Composable () 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (drop <= 0f) return Velocity.Zero
                 if (drop > tall * st.dismiss) close()
-                else animate(drop, 0f, animationSpec = tween(DS.Motion.quickMs.toInt())) { value, _ -> drop = value }
+                else animate(drop, 0f, animationSpec = tween(DS.Motion.fadeInMs.toInt())) { value, _ -> drop = value }
                 return available
             }
         }
@@ -249,7 +249,7 @@ private fun WhySheet(title: String, closed: () -> Unit, content: @Composable () 
                 .padding(DS.SheetStyle.padding),
             verticalArrangement = Arrangement.spacedBy(DS.SheetStyle.gap),
         ) {
-            Label(title, role = TextRole.HEADING, wrap = true)
+            Label(title, role = TextRole.TITLE, wrap = true)
             content()
         }
     }

@@ -73,8 +73,8 @@ fun ToggleKey(
                     val v = veil.value
                     if (v > 0f) {
                         // Lit, the veil keeps to the well; off, it fills the key as a glyph key's does.
-                        if (on) drawCircle(DS.Colour.pressed, side / 2, at + Offset(side / 2, side / 2), alpha = v)
-                        else drawRoundRect(DS.Colour.pressed, cornerRadius = corner, alpha = v)
+                        if (on) drawCircle(DS.Colour.control, side / 2, at + Offset(side / 2, side / 2), alpha = v)
+                        else drawRoundRect(DS.Colour.control, cornerRadius = corner, alpha = v)
                     }
                 }
             },
@@ -85,7 +85,7 @@ fun ToggleKey(
                 val outline = Path()
                 onDrawBehind {
                     glyph.outline(swap.value, outline)
-                    translate(top = DS.ButtonStyle.litDrop.toPx() * deep.value) { with(glyph) { draw(outline, DS.Ink.selected) } }
+                    translate(top = DS.ButtonStyle.litDrop.toPx() * deep.value) { with(glyph) { draw(outline, DS.Colour.ink) } }
                 }
             },
         )

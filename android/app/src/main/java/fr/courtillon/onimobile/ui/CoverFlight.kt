@@ -81,7 +81,7 @@ fun ProvideFlight(m: RollModel, content: @Composable () -> Unit) {
 internal fun Flight.exchange(m: RollModel): ContentTransform? {
     val leaving = m.step == Step.EDITOR && due(m.folder, m.photo?.index?.toInt())
     if (phase == Flight.Phase.IDLE && !leaving) return null
-    return fadeIn(tween(DS.Motion.dissolveMs, easing = FastOutSlowInEasing)) togetherWith
+    return fadeIn(tween(DS.Motion.fadeOutMs, easing = FastOutSlowInEasing)) togetherWith
         fadeOut(tween(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing))
 }
 

@@ -23,8 +23,4 @@ object CarouselFit {
     val columnLead = DS.DialStyle.columnLead
 }
 
-/** Rolling figures: how far a changed one slides, and the changes a second past which they switch plainly. */
-object OdometerStyle {
-    val travel = 8.dp
-    const val rate = 12f
-}
+

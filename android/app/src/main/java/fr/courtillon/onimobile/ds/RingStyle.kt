@@ -11,7 +11,7 @@ object RingStyle {
     val track = Color(0x33FFFFFF)
     val arc = Color(0xF2FFFFFF)
     /** A ring stopped short of its end: frozen, in the ink of what no longer moves. */
-    val halted = DS.Ink.secondary
+    val halted = DS.Colour.ink2
     /** The arc catching up with the work: no travel in space, so a plain ease out. */
     const val fillMs = 240
     /** The check held on the key once the arc has closed, then the glyph's return. */

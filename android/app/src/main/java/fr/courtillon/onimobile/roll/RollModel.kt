@@ -2572,7 +2572,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Frame by frame, on the clock the screen draws by.
         peeked = viewModelScope.launch(AndroidUiDispatcher.Main) {
             if (id == null) {
-                if (blend > 0f) animate(blend, 0f, animationSpec = tween((DS.Motion.peekOutMs * blend).toInt(), easing = LinearEasing)) { v, _ -> without(v) }
+                if (blend > 0f) animate(blend, 0f, animationSpec = tween((DS.Motion.fadeOutMs * blend).toInt(), easing = LinearEasing)) { v, _ -> without(v) }
                 // The reference made the photo before any edit again, whatever a hold left in flight.
                 if (!pictures) call { it.compareWithout(null) }
                 if (mine == peeks) {
@@ -2588,7 +2588,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             if (mine != peeks) return@launch
             if (!shown) return@launch rested(id)
             peeking = id
-            animate(0f, 1f, animationSpec = tween(DS.Motion.peekInMs, easing = LinearEasing)) { v, _ -> if (mine == peeks) without(v) }
+            animate(0f, 1f, animationSpec = tween(DS.Motion.fadeInMs, easing = LinearEasing)) { v, _ -> if (mine == peeks) without(v) }
         }
     }
 

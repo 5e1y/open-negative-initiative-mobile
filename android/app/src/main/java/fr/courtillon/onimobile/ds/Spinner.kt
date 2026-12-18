@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 
 /** A wait on a key, in its glyph's box: an arc of `ink` on its faint track, turning once a `turnMs`, still where motion is reduced. */
 @Composable
-fun Spinner(modifier: Modifier = Modifier, ink: Color = DS.Ink.primary) {
+fun Spinner(modifier: Modifier = Modifier, ink: Color = DS.Colour.ink) {
     val angle by turn(DS.SpinnerStyle.turnMs)
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(DS.SpinnerStyle.size)) {

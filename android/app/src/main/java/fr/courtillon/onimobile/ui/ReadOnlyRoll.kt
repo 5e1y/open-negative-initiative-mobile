@@ -102,8 +102,8 @@ internal fun RollMeta(said: String, locked: Boolean, role: TextRole, tone: Tone)
     if (!locked) return Label(said, role = role, tone = tone)
     val words = if (said.isEmpty()) stringResource(R.string.readonly) else stringResource(R.string.roll_meta_readonly, said)
     Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.lock, Modifier.size(DS.ChipStyle.glyph), ink(Tone.SECONDARY))
-        Label(words, role = role, tone = Tone.SECONDARY)
+        Icon(Icons.lock, Modifier.size(DS.ChipStyle.glyph), ink(Tone.INK2))
+        Label(words, role = role, tone = Tone.INK2)
     }
 }
 

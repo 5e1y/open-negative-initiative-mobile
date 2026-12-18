@@ -186,7 +186,7 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
 internal fun holding(held: RollHold, path: String): () -> Unit {
     val haptics = LocalHaptics.current
     return {
-        haptics.hold()
+        haptics.tick()
         held.lift(path)
     }
 }
@@ -224,8 +224,8 @@ internal fun GhostMeta(gone: Presence?, holds: String, role: TextRole, tone: Ton
     Crossfade(gone, animationSpec = tween(RollStyle.markMs), label = "meta") { why ->
         when (why) {
             null, Presence.LIVE -> RollMeta(holds, locked, role, tone)
-            Presence.CARD_OUT -> Label(stringResource(R.string.roll_card_out), role = TextRole.CAPTION, tone = Tone.TERTIARY)
-            Presence.MOVED -> Label(stringResource(R.string.roll_moved), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+            Presence.CARD_OUT -> Label(stringResource(R.string.roll_card_out), role = TextRole.CAPTION, tone = Tone.INK2)
+            Presence.MOVED -> Label(stringResource(R.string.roll_moved), role = TextRole.CAPTION, tone = Tone.INK2)
         }
     }
 }
@@ -361,7 +361,7 @@ private fun MenuCard(rows: List<RollRow>, modifier: Modifier, chosen: (RollRow) 
                 horizontalArrangement = Arrangement.spacedBy(RollStyle.rowGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(row.glyph, Modifier.size(RollStyle.rowGlyph), DS.Ink.primary)
+                Icon(row.glyph, Modifier.size(RollStyle.rowGlyph), DS.Colour.ink)
                 Label(row.label)
             }
         }
@@ -380,7 +380,7 @@ private fun GoneSheet(m: RollModel, held: RollHold, acts: RollActs) {
         Box(Modifier.fillMaxSize().background(DS.Colour.scrim).pointerInput(Unit) { detectTapGestures { held.close() } })
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        val slide = tween<IntOffset>(DS.Motion.slideMs.toInt())
+        val slide = tween<IntOffset>(DS.Motion.fadeInMs.toInt())
         AnimatedVisibility(seen, enter = slideInVertically(slide) { it }, exit = slideOutVertically(slide) { it }) {
             Column(
                 Modifier
@@ -399,7 +399,7 @@ private fun GoneSheet(m: RollModel, held: RollHold, acts: RollActs) {
                         .size(RollStyle.handleWidth, RollStyle.handleHeight)
                         .background(RollStyle.handleInk, CircleShape),
                 )
-                Label(stringResource(R.string.roll_gone_title), role = TextRole.HEADING, wrap = true)
+                Label(stringResource(R.string.roll_gone_title), role = TextRole.TITLE, wrap = true)
                 Note(stringResource(if (why == Presence.CARD_OUT) R.string.roll_gone_card else R.string.roll_gone_moved))
                 Button(stringResource(R.string.find_it), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) {
                     held.close()
@@ -415,7 +415,7 @@ private fun GoneSheet(m: RollModel, held: RollHold, acts: RollActs) {
                             m.remove(path)
                         }
                         .wrapContentHeight(),
-                    tone = Tone.TERTIARY,
+                    tone = Tone.INK2,
                     centred = true,
                 )
             }
@@ -454,7 +454,7 @@ private fun RemovedNotice(m: RollModel, wide: Boolean) {
             val rise = with(LocalDensity.current) { RollStyle.noticeRise.roundToPx() }
             androidx.compose.animation.AnimatedVisibility(
                 seen,
-                enter = fadeIn(tween(DS.Motion.slideMs.toInt())) + slideInVertically(tween(DS.Motion.slideMs.toInt())) { rise },
+                enter = fadeIn(tween(DS.Motion.fadeInMs.toInt())) + slideInVertically(tween(DS.Motion.fadeInMs.toInt())) { rise },
                 exit = fadeOut(tween(DS.Motion.fadeOutMs)),
             ) {
                 Row(

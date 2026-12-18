@@ -231,7 +231,7 @@ private fun FlatField(m: RollModel, open: () -> Unit) {
     val name = flat?.let { m.roll?.photos?.getOrNull(it) }?.let { bare(it) } ?: stringResource(R.string.flat_none_tile)
     val tile = flat?.let { m.tiles[it] }
     Field(title) {
-        ValueRow(title, name, trailing = tile?.let {
+        ValueRow(title, name, labelled = false, trailing = tile?.let {
             {
                 Image(
                     it, null,
@@ -286,10 +286,10 @@ private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, unfolded: Float?
                 Column {
                     Label(stringResource(R.string.prepare_title), role = role, wrap = true)
                     Row(Modifier.padding(top = DS.WindowStyle.noteTop)) {
-                        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.BODY, tone = Tone.SECONDARY)
+                        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.BODY, tone = Tone.INK2)
                         Label(
                             stringResource(R.string.dot_between) + pluralStringResource(R.plurals.photos, roll.photos.size, roll.photos.size),
-                            role = TextRole.BODY, tone = Tone.SECONDARY,
+                            role = TextRole.BODY, tone = Tone.INK2,
                         )
                     }
                 }
@@ -320,7 +320,7 @@ private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, unfolded: Float?
 private fun Field(caption: String, end: @Composable () -> Unit = {}, control: @Composable () -> Unit) {
     Stack {
         Row(Modifier.part(Part.TITLE), verticalAlignment = Alignment.CenterVertically) {
-            Label(caption, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(caption, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2)
             end()
         }
         Column(Modifier.part(Part.CONTROL), verticalArrangement = Arranged.lines) { control() }
@@ -336,12 +336,12 @@ private fun StockField(m: RollModel, open: () -> Unit) {
         title,
         end = {
             GiveWay(m.prep.choice.fromMemory) {
-                Label(stringResource(R.string.same_as_last), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+                Label(stringResource(R.string.same_as_last), role = TextRole.CAPTION, tone = Tone.INK2)
             }
         },
     ) {
-        ValueRow(title, name ?: stringResource(R.string.choose_stock), enabled = m.brands.isNotEmpty(), opened = open)
-        if (m.brands.isEmpty()) Label(stringResource(R.string.no_stock_for_type), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        ValueRow(title, name ?: stringResource(R.string.choose_stock), labelled = false, enabled = m.brands.isNotEmpty(), opened = open)
+        if (m.brands.isEmpty()) Label(stringResource(R.string.no_stock_for_type), role = TextRole.CAPTION, tone = Tone.INK2)
     }
 }
 
@@ -373,13 +373,13 @@ private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
     var picked by remember { mutableStateOf<String?>(null) }
     val type = stringResource(if (m.film == Film.MONOCHROME) R.string.bw_negative else R.string.colour_negative)
     Sheet(open, stringResource(R.string.stock), close, trailing = {
-        Label(type, role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        Label(type, role = TextRole.CAPTION, tone = Tone.INK2)
     }) {
         for (brand in m.brands) {
             Label(
                 brand.name,
                 Modifier.padding(start = DS.SheetStyle.gutter, top = DS.SheetStyle.brandTop, bottom = DS.SheetStyle.brandBottom),
-                role = TextRole.CAPTION, tone = Tone.SECONDARY,
+                role = TextRole.CAPTION, tone = Tone.INK2,
             )
             for (s in brand.stocks) StockRow(s.name, s.key == m.stock, picked == s.key) {
                 picked = s.key
@@ -408,19 +408,19 @@ private fun StockRow(name: String, chosen: Boolean, landed: Boolean, picked: () 
     Box(Modifier.fillMaxWidth().height(DS.SheetStyle.row).padding(horizontal = DS.SheetStyle.rowInset)) {
         Row(
             Modifier.fillMaxSize()
-                .background(if (chosen) DS.Colour.lifted else Color.Transparent, RoundedCornerShape(DS.Corner.card))
+                .background(if (chosen) DS.Colour.control else Color.Transparent, RoundedCornerShape(DS.Corner.card))
                 .clickable(onClick = picked)
                 .padding(horizontal = DS.SheetStyle.gutter - DS.SheetStyle.rowInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Label(
-                name, Modifier.weight(1f), role = TextRole.BODY, tone = if (chosen) Tone.PRIMARY else Tone.SECONDARY,
+                name, Modifier.weight(1f), role = TextRole.BODY, tone = if (chosen) Tone.INK else Tone.INK2,
                 emphasis = chosen,
             )
             if (chosen) Icon(Icons.check, Modifier.size(DS.SheetStyle.check).graphicsLayer {
                 scaleX = pop.value
                 scaleY = pop.value
-            }, DS.Ink.primary)
+            }, DS.Colour.ink)
         }
     }
 }
@@ -451,7 +451,7 @@ private fun PreparePage(
     val ground = DS.Colour.ground
     Layout(
         contents = listOf(
-            header, { title(TextRole.Z_SCREEN) }, { title(TextRole.Z_SCREEN) }, film, stock, flatHead, strip, flatFoot, foot,
+            header, { title(TextRole.HEADLINE) }, { title(TextRole.HEADLINE) }, film, stock, flatHead, strip, flatFoot, foot,
             { Box(Modifier.fillMaxSize().background(ground)) },
             { Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 1f to ground))) },
             overlay,

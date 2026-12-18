@@ -47,7 +47,7 @@ fun ReadoutCapsule(
             horizontalArrangement = Arranged.inline,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Label(name, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(name, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2)
             trailing?.invoke(this)
             Label(value, role = TextRole.BODY)
         }

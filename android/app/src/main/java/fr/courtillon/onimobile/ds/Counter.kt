@@ -64,7 +64,7 @@ fun Counter(index: Int, total: Int, caption: String, onStep: (Int) -> Unit, modi
             .defaultMinSize(minWidth = s.minWidth)
             .height(counterHeight())
             .clip(RoundedCornerShape(percent = 50))
-            .background(DS.Colour.raised),
+            .background(DS.Colour.surface),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepKey(Icons.chevronLeft, stringResource(R.string.frame_previous), many) { step(-1) }
@@ -77,7 +77,7 @@ fun Counter(index: Int, total: Int, caption: String, onStep: (Int) -> Unit, modi
                 Rolling(index, way)
                 BasicText(stringResource(R.string.counter_of, total), style = numberStyle())
             }
-            Handover(caption, align = Alignment.TopCenter) { Label(it, role = TextRole.CAPTION, tone = Tone.TERTIARY) }
+            Handover(caption, align = Alignment.TopCenter) { Label(it, role = TextRole.CAPTION, tone = Tone.INK2) }
         }
         StepKey(Icons.chevronRight, stringResource(R.string.frame_next), many) { step(1) }
     }
@@ -105,14 +105,14 @@ private fun Rolling(number: Int, way: Int) {
     Row {
         // Keyed from the units up, so a digit keeps its place as the count gains one.
         for (i in digits.indices) key(digits.length - i) {
-            Handover(digits[i], rise = { _, _ -> way * DS.FilmStyle.countRise }) { BasicText(it.toString(), style = style) }
+            BasicText(digits[i].toString(), style = style)
         }
     }
 }
 
 /** A count's figures, tabular, so a digit turning never shifts the others. */
 @Composable
-private fun numberStyle(): TextStyle = figureStyle(FigureRole.BODY).copy(color = ink(Tone.PRIMARY))
+private fun numberStyle(): TextStyle = figureStyle(FigureRole.BODY).copy(color = ink(Tone.INK))
 
 /** A step key: pressed it steps once, held it steps on until let go; `shown` false keeps its room and nothing else. */
 @Composable
@@ -153,9 +153,9 @@ private fun StepKey(glyph: ImageVector, help: String, shown: Boolean, step: () -
                         }
                     },
             )
-            .drawBehind { if (pressed) drawCircle(DS.Colour.hand, s.press.toPx() / 2) },
+            .drawBehind { if (pressed) drawCircle(DS.Colour.surface, s.press.toPx() / 2) },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(glyph, Modifier.size(s.glyph), if (pressed) DS.Ink.selected else DS.Ink.primary)
+        Icon(glyph, Modifier.size(s.glyph), if (pressed) DS.Colour.ink else DS.Colour.ink)
     }
 }

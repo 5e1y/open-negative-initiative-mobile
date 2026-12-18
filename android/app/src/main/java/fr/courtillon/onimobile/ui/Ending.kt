@@ -92,9 +92,9 @@ internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean
         var open by remember(e) { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Label(head(m, e), Modifier.weight(1f).padding(top = DS.Space.xs), role = TextRole.HEADING, wrap = true)
+                Label(head(m, e), Modifier.weight(1f).padding(top = DS.Space.xs), role = TextRole.TITLE, wrap = true)
                 // On its side the island's title row holds Close already.
-                if (!side && !sheeted) Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
+                if (!side && !sheeted) Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.NEUTRAL) { closed() }
             }
             if (e.asked.size > 1 && e.written.isNotEmpty()) Figure(e, landed, small, Modifier.padding(top = DS.Space.s))
             Line(e, Modifier.padding(top = DS.Space.xs))
@@ -104,7 +104,7 @@ internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean
                 DetailsKey(open, Modifier.offset(x = DS.Space.s)) { open = !open }
             }
             if (m.folder?.let { e.written.isNotEmpty() && e.elsewhere(it) } == true) {
-                Label(stringResource(R.string.elsewhere_note), role = TextRole.CAPTION, tone = Tone.TERTIARY, wrap = true)
+                Label(stringResource(R.string.elsewhere_note), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
             }
             Details(e, open, m.readOnly != null)
             // Its words on the column's edge, past the key's own padding.
@@ -144,12 +144,12 @@ private fun Figure(e: Ending, landed: Boolean, small: Boolean, modifier: Modifie
     val st = DS.ExportStyle
     val n = e.written.size
     val face = TextStyle(
-        fontFamily = DS.Type.brandFamily,
+        fontFamily = DS.Type.markFamily,
         fontWeight = FontWeight.Black,
         fontSize = if (small) st.figureSide else st.figure,
         lineHeight = if (small) st.figureSideLine else st.figureLine,
         letterSpacing = st.figureTracking,
-        color = DS.Ink.primary,
+        color = DS.Colour.ink,
         fontFeatureSettings = "tnum",
     )
     val still = reducedMotion()
@@ -162,7 +162,7 @@ private fun Figure(e: Ending, landed: Boolean, small: Boolean, modifier: Modifie
     }
     Row(modifier.graphicsLayer { alpha = seen.value }.semantics(mergeDescendants = true) {}) {
         BasicText("${shown.value.roundToInt()}", Modifier.alignByBaseline(), style = face)
-        if (n < e.asked.size) BasicText(stringResource(R.string.figure_of, e.asked.size), Modifier.alignByBaseline(), style = face.copy(color = DS.Ink.tertiary))
+        if (n < e.asked.size) BasicText(stringResource(R.string.figure_of, e.asked.size), Modifier.alignByBaseline(), style = face.copy(color = DS.Colour.ink2))
     }
 }
 
@@ -180,7 +180,7 @@ private fun Line(e: Ending, modifier: Modifier) {
         e.asked.size == 1 -> listOfNotNull(stringResource(if (e.jpeg) R.string.jpeg else R.string.tiff), size).joinToString(SEPARATOR)
         else -> listOfNotNull(pluralStringResource(R.plurals.developed, n), duration(e.total), size, skipped).joinToString(SEPARATOR)
     }
-    Label(text, modifier, role = TextRole.BODY, tone = Tone.SECONDARY, wrap = true)
+    Label(text, modifier, role = TextRole.BODY, tone = Tone.INK2, wrap = true)
 }
 
 /** The dot the voice sets between two facts of a line. */
@@ -206,12 +206,12 @@ private fun Chip(m: RollModel, folder: String) {
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            Modifier.height(st.chip).clip(RoundedCornerShape(st.chipRadius)).background(DS.Colour.lifted).padding(horizontal = st.chipPadding),
+            Modifier.height(st.chip).clip(RoundedCornerShape(st.chipRadius)).background(DS.Colour.control).padding(horizontal = st.chipPadding),
             horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.folder, Modifier.size(st.chipGlyph))
-            Label(said, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(said, role = TextRole.CAPTION, tone = Tone.INK2)
         }
     }
 }
@@ -246,7 +246,7 @@ internal fun openFolder(context: Context, folder: String): Boolean {
 @Composable
 private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
     val st = DS.ExportStyle
-    val turn by animateFloatAsState(if (open) 180f else 0f, spring(DS.Motion.settleDamping, DS.Motion.settleStiffness), label = "chevron")
+    val turn by animateFloatAsState(if (open) 180f else 0f, spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness), label = "chevron")
     val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
     Row(
         modifier
@@ -258,7 +258,7 @@ private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Label(stringResource(R.string.details), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+        Label(stringResource(R.string.details), role = TextRole.CAPTION, tone = Tone.INK2)
         // The set's chevron points right: turned down, then up as the details open.
         Icon(Icons.chevronRight, Modifier.size(st.chevron).rotate(90f + turn))
     }
@@ -272,22 +272,22 @@ private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
 internal fun Details(e: Ending, open: Boolean, readOnly: Boolean) {
     val st = DS.ExportStyle
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().animateContentSize(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+    Column(Modifier.fillMaxWidth().animateContentSize(spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
         if (!open) return@Column
         val failed = e.how == How.FAILED
         val reason = e.reason
         val exportStep = stringResource(R.string.export)
         if (failed && reason != null) {
-            val most = with(LocalDensity.current) { DS.Type.captionLine.toDp() } * st.detailsLines
+            val most = with(LocalDensity.current) { DS.Type.caption.lineHeight.toDp() } * st.detailsLines
             Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) {
-                SelectionContainer { Label(reason, role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true) }
+                SelectionContainer { Label(reason, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true) }
             }
         }
         val s = e.seconds.map { decimal(it, 1) }
-        if (s.size == 4) Label(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+        if (s.size == 4) Label(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
         if (failed && !readOnly) {
             TextKey(stringResource(R.string.share_log), Modifier.offset(x = -DS.Space.s), icon = Icons.share) { shareLog(context, exportStep, logText(exportStep, "", "", e.reason.orEmpty(), versionOf(context))) }
-            BasicText(stringResource(R.string.log_privacy), style = textStyle(TextRole.CAPTION, Tone.TERTIARY).copy(fontSize = st.privacy))
+            BasicText(stringResource(R.string.log_privacy), style = textStyle(TextRole.CAPTION, Tone.INK2).copy(fontSize = st.privacy))
         }
     }
 }
@@ -308,7 +308,7 @@ private fun Foot(m: RollModel, e: Ending) {
     val share = { lend(scope, context, m, e, gone, unlent, all = true) }
     if (e.how == How.DONE) {
         if (n > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.CapStyle.gap)) {
-            Button(stringResource(R.string.view), Modifier.width(st.view), kind = ButtonKind.KEYCAP) { view() }
+            Button(stringResource(R.string.view), Modifier.width(st.view), kind = ButtonKind.NEUTRAL) { view() }
             Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { share() }
         }
         return
@@ -326,8 +326,8 @@ private fun Foot(m: RollModel, e: Ending) {
             Button(words, Modifier.fillMaxWidth(), icon = Icons.share, kind = ButtonKind.ACCENT) { if (e.offersSkip) m.skip() else m.resume() }
         }
         if (n > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.CapStyle.gap)) {
-            Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { view() }
-            Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { share() }
+            Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.NEUTRAL) { view() }
+            Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.NEUTRAL) { share() }
         }
     }
 }

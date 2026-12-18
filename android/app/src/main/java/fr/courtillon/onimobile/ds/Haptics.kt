@@ -17,10 +17,11 @@ import androidx.compose.ui.platform.LocalView
 import kotlin.math.abs
 
 /**
- * The hand's closed vocabulary, the only haptics ONI speaks: a detent crossed, a block entered, a hard limit, a value
- * caught at rest, a settling, something raised by a long press, a commit, an impossible act.
+ * The four haptic words (direction §5.3), the only ones ONI speaks: a frame crossing the strip's centre, a choice or
+ * fine mode starting (TICK); a slider caught at rest (REST); a strip end, a zoom bound, a window clamp (EDGE); a commit
+ * key let go (COMMIT). Nothing on sheets, menus, cards or errors.
  */
-enum class Word { TICK, CHAPTER, EDGE, REST, LAND, HOLD, COMMIT, REFUSE }
+enum class Word { TICK, REST, EDGE, COMMIT }
 
 /** What makes a word felt: `scale` is its strength, 1 its recipe as written, a tick's the TICK primitive's amplitude. */
 fun interface Actuator {
@@ -28,66 +29,53 @@ fun interface Actuator {
 }
 
 /**
- * When words are spoken, alike on every screen: `gapMs` between two, a later one dropped, a chapter passing through.
- * Pure Kotlin: `clock` reads milliseconds, `post` runs a block that many milliseconds on.
+ * The one entry point, alike on every screen: two words at least `gapMs` apart, the newest winning (a word inside the
+ * gap waits for its end and replaces any word already waiting). `clock` reads milliseconds; `post` runs a block later.
  */
 class Grammar(private val actuator: Actuator, private val clock: () -> Long, private val post: (Long, () -> Unit) -> Unit) {
     private var last = Long.MIN_VALUE / 2
-    private var wrote = Long.MIN_VALUE / 2
+    private var waiting = 0
 
     fun now(): Long = clock()
 
-    /** `word` at `scale`, unless the gap since the last one drops it; whether it was spoken. */
+    /** `word` at `scale`, now or at the gap's end; whether it was felt at once. */
     fun play(word: Word, scale: Float = if (word == Word.TICK) DS.HapticStyle.tick else 1f): Boolean {
         val t = clock()
-        if (word != Word.CHAPTER && t - last < DS.HapticStyle.gapMs) return false
-        last = t
-        actuator.pulse(word, scale)
-        return true
+        val wait = last + DS.HapticStyle.gapMs - t
+        val mine = ++waiting
+        if (wait <= 0) {
+            last = t
+            actuator.pulse(word, scale)
+            return true
+        }
+        post(wait) {
+            if (mine != waiting) return@post
+            last = clock()
+            actuator.pulse(word, scale)
+        }
+        return false
     }
 
     fun tick(scale: Float = DS.HapticStyle.tick) = play(Word.TICK, scale)
-    fun chapter() = play(Word.CHAPTER)
-    fun edge() = play(Word.EDGE)
     fun rest() = play(Word.REST)
-    fun hold() = play(Word.HOLD)
+    fun edge() = play(Word.EDGE)
     fun commit() = play(Word.COMMIT)
-    fun refuse() = play(Word.REFUSE)
 
-    /** A settling: the carousel's lens catching its row. */
-    fun land() = play(Word.LAND)
-
-    /** A sheet a hand let go come to rest: a settling as light as a tick. */
-    fun settled() = play(Word.LAND, DS.HapticStyle.tick)
-
-    /** A file written: one tick for every file a burst writes within `mergeMs`. */
-    fun written() {
-        val t = clock()
-        if (t - wrote < DS.HapticStyle.mergeMs) return
-        wrote = t
-        tick()
-    }
-
-    /** A long work done (a roll ready, an export written): a commit, then a tick `signatureLagMs` on. */
-    fun signature() {
+    /** A job done (a roll ready, an export written): a commit, then a tick `doneLagMs` on. */
+    fun done() {
         commit()
-        post(DS.HapticStyle.signatureLagMs) { tick() }
+        post(DS.HapticStyle.doneLagMs) { tick() }
     }
 }
 
 /**
  * The carousel's rows: each crossing ticks, loud while slow and softer as the column runs, every other row past `skip`
- * rows a second; a crossing into a new block is a chapter in its tick's place, one onto either end an edge.
+ * rows a second; a crossing onto either end an edge.
  */
 class Detent(private val grammar: Grammar) {
-    private var chapter = false
     private var end = false
     private var idle = false
 
-    /** Whether the next crossing enters another block. */
-    fun block(changed: Boolean) {
-        chapter = changed
-    }
 
     /** Whether the next crossing arrives on the column's first or last row. */
     fun end(arrives: Boolean) {
@@ -102,16 +90,11 @@ class Detent(private val grammar: Grammar) {
     /** Row `index` crossed at `ratePerS` rows a second; whether it was the end's edge, and spoken. */
     fun cross(index: Int, ratePerS: Float): Boolean {
         val st = DS.HapticStyle
-        val (atEnd, entered) = end to chapter
+        val atEnd = end
         val soft = idle
         end = false
-        chapter = false
         idle = false
         if (atEnd) return grammar.edge()
-        if (entered) {
-            grammar.chapter()
-            return false
-        }
         if (ratePerS > st.skip && index % 2 != 0) return false
         if (soft) {
             grammar.tick(IdleStyle.tick)
@@ -206,30 +189,23 @@ class ViewActuator(private val view: View) : Actuator {
         val tick = VibrationEffect.Composition.PRIMITIVE_TICK
         val click = VibrationEffect.Composition.PRIMITIVE_CLICK
         val thud = VibrationEffect.Composition.PRIMITIVE_THUD
-        val low = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
         return when (word) {
             Word.TICK -> listOf(Step(tick, scale))
-            Word.CHAPTER -> listOf(Step(tick, st.chapter * scale), Step(tick, st.chapterEcho * scale, st.chapterLagMs))
             Word.EDGE -> when {
                 late && supports(motor, thud) -> listOf(Step(thud, st.edge * scale))
                 supports(motor, click) -> listOf(Step(click, st.edgeClick * scale))
                 else -> null
             }
             Word.REST -> listOf(Step(click, st.rest * scale))
-            Word.LAND -> if (late) listOf(Step(click, st.land * scale), Step(low, st.landEcho * scale, st.landLagMs)) else null
-            Word.HOLD -> null
             Word.COMMIT -> listOf(Step(click, st.commit * scale))
-            Word.REFUSE -> listOf(Step(tick, st.refuse * scale), Step(tick, st.refuse * scale, st.refuseLagMs))
         }
     }
 
     private fun fallback(word: Word): Int = when (word) {
         Word.TICK -> HapticFeedbackConstants.CLOCK_TICK
-        Word.CHAPTER, Word.REST -> HapticFeedbackConstants.CONTEXT_CLICK
+        Word.REST -> HapticFeedbackConstants.CONTEXT_CLICK
         Word.EDGE -> HapticFeedbackConstants.VIRTUAL_KEY
-        Word.LAND, Word.COMMIT -> HapticFeedbackConstants.CONFIRM
-        Word.HOLD -> HapticFeedbackConstants.LONG_PRESS
-        Word.REFUSE -> HapticFeedbackConstants.REJECT
+        Word.COMMIT -> HapticFeedbackConstants.CONFIRM
     }
 }
 

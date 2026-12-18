@@ -12,7 +12,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import fr.courtillon.onimobile.ds.arrive
-import fr.courtillon.onimobile.ds.animateCatch
 import fr.courtillon.onimobile.ds.rememberGhost
 import fr.courtillon.onimobile.ds.Rise
 import fr.courtillon.onimobile.ds.Handover
@@ -59,7 +58,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import fr.courtillon.onimobile.ds.cap
 import fr.courtillon.onimobile.ds.Appear
-import fr.courtillon.onimobile.ds.animateLanding
 import fr.courtillon.onimobile.ds.catchOn
 import fr.courtillon.onimobile.ds.glide
 import androidx.compose.foundation.background
@@ -422,7 +420,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
             crossfade(m.blend, 1f) { t ->
                 if (!felt && t > 0f) {
                     felt = true
-                    haptics.hold()
+                    haptics.tick()
                     before = true
                 }
                 m.compareAt(t)
@@ -455,7 +453,6 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         crossedAt = t
         walked += abs(now - was)
         val all = all()
-        rows.block(all.getOrNull(now)?.block != all.getOrNull(was)?.block)
         rows.idle(all.getOrNull(now)?.idle == true)
         rows.end(now == 0 || now == all.size - 1)
         arrived = rows.cross(now, rate)
@@ -485,7 +482,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
             settling?.cancel()
             settling = null
             listing = false
-            delay(DS.Motion.dissolveMs.toLong())
+            delay(DS.Motion.fadeOutMs.toLong())
         }
         if (t is Told.Moved) m.pick(t.dial)
         told = t
@@ -562,7 +559,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
             }
             // The lens catches its row: felt after a glide or a walk of a few rows, not a nudge to the next.
             if (!walled && (flung || walked >= DS.HapticStyle.landRows)) {
-                haptics.land()
+                haptics.tick()
                 landed++
             }
             all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
@@ -647,7 +644,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         val d = dial ?: return
         // A parameter the photo does not use cannot be turned: the push is refused, once, and its readout shaken.
         if (d.still) {
-            if (!refused && haptics.refuse()) {
+            if (!refused) {
                 refused = true
                 shook++
             }
@@ -1067,14 +1064,14 @@ private fun toldName(t: Told, name: String): String =
 /** The others a step moved with the one said. */
 @Composable
 private fun More(t: Told) {
-    if (t.more > 0) Label(pluralStringResource(R.plurals.more_changes, t.more, t.more), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+    if (t.more > 0) Label(pluralStringResource(R.plurals.more_changes, t.more, t.more), role = TextRole.CAPTION, tone = Tone.INK2)
 }
 
 /** A step that moved nothing the panel lays, a turn or a mirror: its name, and its glyph where a control would lie. */
 @Composable
 private fun Named(t: Told.Named) {
     ReadoutCapsule(toldName(t, t.label), "", trailing = { More(t) }) {
-        Icon(if (t.redo) Icons.redo else Icons.undo, Modifier.size(DS.ButtonStyle.icon), DS.Ink.secondary)
+        Icon(if (t.redo) Icons.redo else Icons.undo, Modifier.size(DS.ButtonStyle.icon), DS.Colour.ink2)
     }
 }
 
@@ -1232,10 +1229,10 @@ private fun Steps(names: List<String>, at: Int, lit: Boolean, enabled: Boolean, 
         // Each neighbour's whole half of the line is its target.
         val side = @Composable { i: Int, align: Alignment ->
             val half = Modifier.weight(1f).fillMaxHeight()
-            names.getOrNull(i)?.let { Box(half.clickable(enabled = enabled) { take(i) }, contentAlignment = align) { Label(it, tone = Tone.SECONDARY) } } ?: Box(half)
+            names.getOrNull(i)?.let { Box(half.clickable(enabled = enabled) { take(i) }, contentAlignment = align) { Label(it, tone = Tone.INK2) } } ?: Box(half)
         }
         side(at - 1, Alignment.CenterStart)
-        Label(names.getOrNull(at) ?: "—", role = TextRole.HEADING, tone = if (lit) Tone.PRIMARY else Tone.TERTIARY, centred = true)
+        Label(names.getOrNull(at) ?: "—", role = TextRole.TITLE, tone = if (lit) Tone.INK else Tone.INK2, centred = true)
         side(at + 1, Alignment.CenterEnd)
     }
 }
@@ -1279,7 +1276,7 @@ internal fun Lessons(hand: Hand, m: RollModel, covered: Boolean) {
         if (!hand.teaching || due == was) return@LaunchedEffect
         // Learnt while the pill was away: its check traces, holds, then the next lesson's words come in, or it goes.
         ticked = true
-        if (due == null) haptics.land()
+        if (due == null) haptics.tick()
         delay(st.checkMs + st.doneHoldMs)
         on = due
         ticked = false

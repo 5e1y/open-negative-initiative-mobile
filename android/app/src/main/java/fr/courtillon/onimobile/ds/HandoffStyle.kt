@@ -8,7 +8,7 @@ object HandoffStyle {
     /** The bar and the strip come in their new places once the still has set off. */
     const val chromeDelayMs = 80L
     /** SHEET's spring and HANDOVER's run. */
-    const val sheetDamping = DS.Motion.sheetDamping
-    const val sheetStiffness = DS.Motion.sheetStiffness
-    const val handoverMs = DS.Motion.handoverMs
+    const val sheetDamping = DS.Motion.chromeDamping
+    const val sheetStiffness = DS.Motion.chromeStiffness
+    const val handoverMs = DS.Motion.arrivalMs
 }
