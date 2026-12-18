@@ -134,6 +134,9 @@ object Walls {
     /** How far inside the edge a wall still shows, in pixels, at `blur`. */
     fun reach(blur: Float): Int = ceil(blur * (DS.CapStyle.reach + 4f * DS.CapStyle.sigma)).toInt()
 
+    /** How deep inside the edge every wall's share is exactly nothing, its Gaussian six `sigma` behind its `shift`. */
+    fun clear(shift: Float, sigma: Float): Float = shift + 6f * sigma
+
     // An overlay a shape, made once for its tints, corners and blur: a print's is drawn every frame it scrolls.
     private val made = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>) = size > DS.CapStyle.kept
@@ -150,11 +153,13 @@ object Walls {
         val pixels = IntArray(w * h)
         val rgb = FloatArray(3)
         val dark = FloatArray(3)
+        val clear = clear(shift, sigma)
         for (j in 0 until h) for (i in 0 until w) {
             val px = i + 0.5f - bx
             val py = j + 0.5f - by
-            val cover = (0.5f - sdf(px, py, bx, by, r)).coerceIn(0f, 1f)
-            if (cover <= 0f) continue
+            val d = sdf(px, py, bx, by, r)
+            val cover = (0.5f - d).coerceIn(0f, 1f)
+            if (cover <= 0f || d < -clear) continue
             // Laid over black and over white, the two give the overlay's own colour and opacity back.
             rgb.fill(1f)
             dark.fill(0f)
@@ -230,19 +235,23 @@ object Caps {
         val by = h / 2f
         val pixels = IntArray(w * h)
         val rgb = FloatArray(3)
+        val clear = Walls.clear(shift, sigma)
         for (j in 0 until h) for (i in 0 until w) {
             val px = i + 0.5f - bx
             val py = j + 0.5f - by
-            val cover = (0.5f - Walls.sdf(px, py, bx, by, r)).coerceIn(0f, 1f)
+            val d = Walls.sdf(px, py, bx, by, r)
+            val cover = (0.5f - d).coerceIn(0f, 1f)
             if (cover <= 0f) continue
             val ty = (j + 0.5f) / h
             rgb[0] = dishTop.red + (dishFoot.red - dishTop.red) * ty
             rgb[1] = dishTop.green + (dishFoot.green - dishTop.green) * ty
             rgb[2] = dishTop.blue + (dishFoot.blue - dishTop.blue) * ty
-            // Each wall's shade: the cap's outside moved inward by `shift` toward that wall and blurred.
-            Walls.blend(rgb, px, py, shift, 0f, bx, by, r, sigma, west)
-            Walls.blend(rgb, px, py, -shift, 0f, bx, by, r, sigma, east)
-            Walls.light(rgb, px, py, bx, by, r, shift, sigma, lit, shade)
+            // Each wall's shade: the cap's outside moved inward by `shift` toward that wall and blurred; none reaches the deep face.
+            if (d >= -clear) {
+                Walls.blend(rgb, px, py, shift, 0f, bx, by, r, sigma, west)
+                Walls.blend(rgb, px, py, -shift, 0f, bx, by, r, sigma, east)
+                Walls.light(rgb, px, py, bx, by, r, shift, sigma, lit, shade)
+            }
             pixels[j * w + i] = ((cover * 255).toInt() shl 24) or ((rgb[0].coerceIn(0f, 1f) * 255).toInt() shl 16) or
                 ((rgb[1].coerceIn(0f, 1f) * 255).toInt() shl 8) or (rgb[2].coerceIn(0f, 1f) * 255).toInt()
         }
@@ -263,8 +272,27 @@ fun DrawScope.cap(face: Color, at: Offset, box: Size, r: Float, depth: Float = 0
     val points = h / density / DS.PHONE
     val dst = IntOffset(at.x.roundToInt(), at.y.roundToInt())
     val dstSize = IntSize(box.width.roundToInt(), box.height.roundToInt())
-    drawImage(Caps.image(face, w, h, radius, blur, points), dstOffset = dst, dstSize = dstSize)
-    if (depth > 0f) {
-        drawImage(Caps.image(face, w, h, radius, blur * DS.CapStyle.pressed, points), dstOffset = dst, dstSize = dstSize, alpha = depth.coerceIn(0f, 1f))
+    lay(face, w, h, radius, blur, points, dst, dstSize, 1f)
+    if (depth > 0f) lay(face, w, h, radius, blur * DS.CapStyle.pressed, points, dst, dstSize, depth.coerceIn(0f, 1f))
+}
+
+/**
+ * A cap `w` by `h` laid in `dst`: a wide one made only as wide as its two ends and a middle column stretched between
+ * them, where no wall's light changes along its length, so a key across the screen costs its ends alone.
+ */
+private fun DrawScope.lay(face: Color, w: Int, h: Int, r: Float, blur: Float, points: Float, dst: IntOffset, dstSize: IntSize, alpha: Float) {
+    val k = ceil(r).toInt() + Walls.reach(blur) + 1
+    val made = 2 * k + 2
+    if (w <= made) return drawImage(Caps.image(face, w, h, r, blur, points), dstOffset = dst, dstSize = dstSize, alpha = alpha)
+    val image = Caps.image(face, made, h, r, blur, points)
+    // Each end keeps its share of the box, as the whole cap stretched to it would.
+    val end = (k * dstSize.width / w.toFloat()).roundToInt()
+    val src = intArrayOf(0, k, k + 2, made)
+    val x = intArrayOf(0, end, dstSize.width - end, dstSize.width)
+    for (c in 0..2) {
+        drawImage(
+            image, IntOffset(src[c], 0), IntSize(src[c + 1] - src[c], h),
+            IntOffset(dst.x + x[c], dst.y), IntSize(x[c + 1] - x[c], dstSize.height), alpha,
+        )
     }
 }
