@@ -574,8 +574,7 @@ object DS {
         val cardRadius = 14.dp
         const val coverRatio = 1.5f
         const val heroRatio = 1.25f
-        /** On a phone on its side: the hero a wide band, the mark's column a third of the width. */
-        const val heroWideRatio = 2.4f
+        /** On a phone on its side: the mark's column a third of the width. */
         const val sideShare = 0.34f
         const val pressed = 0.97f
         const val columns = 2

@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.times
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +48,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import fr.courtillon.onimobile.ds.filmRect
+import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -69,7 +72,6 @@ import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Window
 import kotlin.math.abs
-import kotlin.math.min
 
 /** Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field. */
 @Composable
@@ -98,7 +100,7 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Row(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = DS.Touch.edge, end = DS.Touch.edge).footKeys(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.leaveFilm() }
             Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
@@ -195,13 +197,11 @@ fun WindowStep(m: RollModel) {
             if (frame == null) {
                 Progress(null, Modifier.fillMaxWidth(0.5f))
             } else {
-                val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
-                val margin = with(LocalDensity.current) { DS.Touch.edge.toPx() * 2 }
-                val scale = min((bw - margin) / frame.width, (bh - margin) / frame.height)
-                val (w, h) = frame.width * scale to frame.height * scale
-                val sized = with(LocalDensity.current) { Modifier.size(w.toDp(), h.toDp()) }
+                val density = LocalDensity.current
+                val at = with(density) { filmRect(Size(maxWidth.toPx(), maxHeight.toPx()), IntSize(frame.width, frame.height), DS.Touch.edge.toPx()) }
+                val sized = with(density) { Modifier.size(at.width.toDp(), at.height.toDp()) }
                 Image(frame, null, sized, contentScale = ContentScale.Fit)
-                WindowFrame(m.window, Offset((bw - w) / 2, (bh - h) / 2), w, h) { m.window = it }
+                WindowFrame(m.window, at.topLeft, at.width, at.height) { m.window = it }
             }
         }
     }
@@ -218,7 +218,7 @@ fun WindowStep(m: RollModel) {
                 m.showFrame(1)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Row(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = DS.Touch.edge, end = DS.Touch.edge).footKeys(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.backToFilm() }
             Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy) { m.prepare() }
         }
