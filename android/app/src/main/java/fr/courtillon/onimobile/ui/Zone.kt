@@ -1,6 +1,12 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.platform.LocalView
+import android.os.SystemClock
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -80,14 +86,15 @@ internal class ZoneAsks(val entered: (String) -> Unit, val listed: (String) -> U
  * slider, the tabs, the stepper, the switch or the idle reason). Another effect passes in sideways, nothing grows.
  */
 @Composable
-internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier) {
+internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier, row: Boolean = false) {
+    if (row) return RowZone(m, effects, open, state, asks, modifier)
     Pass(open?.key, modifier.fillMaxWidth().height(size.zone), toward = { _, _ -> state.toward }) { key ->
         // No effects yet (a restored roll waiting for its engine): the zone's parts as quiet blanks in their places.
         if (key == null && effects.isEmpty()) return@Pass Blank(size)
         val e = effects.firstOrNull { it.key == key } ?: return@Pass Spacer(Modifier.fillMaxWidth().height(size.zone))
         Column(Modifier.fillMaxWidth().height(size.zone).gutters()) {
             when (e) {
-                is Effect.Live -> Live(m, e.control, state.arriving == e.key, size, asks, keysOnLine = effects.none { it is Effect.KeysOf && it.slider.id == e.key })
+                is Effect.Live -> Live(m, e.control, state, state.arriving == e.key, size, asks, keysOnLine = effects.none { it is Effect.KeysOf && it.slider.id == e.key })
                 is Effect.KeysOf -> {
                     Line(size, e.slider.label) { Spacer(Modifier.size(DS.Touch.target)) }
                     KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key)
@@ -169,7 +176,7 @@ private fun ResetKey(atRest: Boolean, reset: () -> Unit) {
 
 /** One control open: a slider, a choice, a switch or a row of keys, idle or live. */
 @Composable
-private fun Live(m: RollModel, c: Control, arriving: Boolean, size: ToolsSize, asks: ZoneAsks, keysOnLine: Boolean) {
+private fun Live(m: RollModel, c: Control, state: ToolsState, arriving: Boolean, size: ToolsSize, asks: ZoneAsks, keysOnLine: Boolean) {
     val why = c.why()
     when (c) {
         is Control.Slider -> {
@@ -179,16 +186,8 @@ private fun Live(m: RollModel, c: Control, arriving: Boolean, size: ToolsSize, a
                 Value(c, idle = why != null) { asks.entered(c.id) }
                 if (why == null) ResetKey(c.atRest) { m.rest(c.id); rested = true } else Spacer(Modifier.size(DS.Touch.target))
             }
-            if (why != null) IdleBand(m, why, c.id, size) else Band(size) { SliderBand(m, c, arriving, asks) }
-            // After ↺, once the engine lays the prepared value, TalkBack says it.
-            val view = LocalView.current
-            val back = stringResource(R.string.effect_reset_said, c.readout.lean.orEmpty(), c.readout.text()).replace("  ", " ")
-            LaunchedEffect(rested, c.atRest) {
-                if (rested && c.atRest) {
-                    view.announceForAccessibility(back)
-                    rested = false
-                }
-            }
+            if (why != null) IdleBand(m, why, c.id, size) else Band(size) { SliderBand(m, c, state, arriving, asks) }
+            ResetSaid(c, rested) { rested = false }
         }
         is Control.Choice -> {
             val label = if (c.retouched) stringResource(R.string.choice_retouched, c.label) else c.label
@@ -228,6 +227,123 @@ private fun Live(m: RollModel, c: Control, arriving: Boolean, size: ToolsSize, a
     }
 }
 
+/** After ↺, once the engine lays the prepared value, TalkBack says it. */
+@Composable
+private fun ResetSaid(c: Control.Slider, rested: Boolean, said: () -> Unit) {
+    val view = LocalView.current
+    val back = stringResource(R.string.effect_reset_said, c.readout.lean.orEmpty(), c.readout.text()).replace("  ", " ")
+    LaunchedEffect(rested, c.atRest) {
+        if (rested && c.atRest) {
+            view.announceForAccessibility(back)
+            said()
+        }
+    }
+}
+
+/**
+ * The open effect on its side (§3.3): one line under the photo, no name (the plate and the column say it), the band
+ * then its value and ↺, at most `sideRowMost` wide and centred. The live region says the name only.
+ */
+@Composable
+private fun RowZone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, asks: ZoneAsks, modifier: Modifier) {
+    Pass(open?.key, modifier.fillMaxSize(), toward = { _, _ -> state.toward }) { key ->
+        val e = effects.firstOrNull { it.key == key }
+        Box(Modifier.fillMaxSize().padding(horizontal = DS.Rhythm.gutterWide), contentAlignment = Alignment.Center) {
+            val said = e?.let { rowName(it) }.orEmpty()
+            Row(
+                Modifier
+                    .widthIn(max = ToolsStyle.sideRowMost)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when (e) {
+                    null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
+                    is Effect.Live -> RowLive(m, e.control, state, state.arriving == e.key, asks, keysOnLine = effects.none { it is Effect.KeysOf && it.slider.id == e.key })
+                    is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, ToolsStyle.sized(false, 1f), asks, e.key, Modifier.weight(1f).fillMaxHeight())
+                    is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
+                    Effect.Base -> RowBase(m, asks)
+                }
+            }
+        }
+    }
+}
+
+/** The name the row's live region says for `e`. */
+@Composable
+private fun rowName(e: Effect): String = when (e) {
+    is Effect.Live -> e.control.label()
+    is Effect.KeysOf -> e.slider.label
+    is Effect.IdleBlock -> e.block.name
+    Effect.Base -> stringResource(R.string.base_tile)
+}
+
+/** One control open on the row: the band weighted, then its value and ↺ on the same line. */
+@Composable
+private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arriving: Boolean, asks: ZoneAsks, keysOnLine: Boolean) {
+    val why = c.why()
+    if (why != null) return RowIdle(m, why, c.id())
+    val size = ToolsStyle.sized(false, 1f)
+    when (c) {
+        is Control.Slider -> {
+            var rested by remember(c.id) { mutableStateOf(false) }
+            if (keysOnLine) c.keys.forEach { k ->
+                LineKey(m, k)
+                Spacer(Modifier.width(ToolsStyle.lineGap))
+            }
+            SliderBand(m, c, state, arriving, asks, Modifier.weight(1f).fillMaxHeight())
+            Spacer(Modifier.width(ToolsStyle.plateGap))
+            Value(c, idle = false) { asks.entered(c.id) }
+            Spacer(Modifier.width(ToolsStyle.lineGap))
+            ResetKey(c.atRest) { m.rest(c.id); rested = true }
+            ResetSaid(c, rested) { rested = false }
+        }
+        is Control.Choice -> {
+            Options(
+                c.label,
+                c.options.map { it.name },
+                c.options.map { it.group },
+                c.options.indexOfFirst { it.key == c.chosen },
+                size,
+                asks,
+                c.id,
+                Modifier.weight(1f).fillMaxHeight(),
+            ) { m.choose(c.id, c.options[it].key) }
+            Spacer(Modifier.width(ToolsStyle.lineGap))
+            ResetKey(c.atRest) { m.rest(c.id) }
+        }
+        is Control.Switch -> {
+            val word = stringResource(if (c.on) R.string.switch_on else R.string.switch_off)
+            Switch(word, c.on, Modifier.weight(1f).semantics { contentDescription = c.label }) { m.switch(c.id, it) }
+            Spacer(Modifier.width(ToolsStyle.lineGap))
+            ResetKey(c.atRest) { m.rest(c.id) }
+        }
+        is Control.Keys -> KeysBand(m, c.label, c.keys, size, asks, c.id, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+/** An idle effect on the row: its reason (and "Prepare again") weighted, 48 of air where ↺ stands; a touch is refused. */
+@Composable
+private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, back: String) {
+    val haptics = LocalHaptics.current
+    Box(Modifier.weight(1f).fillMaxHeight().pointerInput(Unit) { detectTapGestures { haptics.refuse() } }, contentAlignment = Alignment.CenterStart) {
+        IdleNote(m, idle, back, Modifier.fillMaxWidth())
+    }
+    Spacer(Modifier.width(ToolsStyle.lineGap + DS.Touch.target))
+}
+
+/** The film base asked on the row: Why?, pick (weighted, on while picking), Skip. */
+@Composable
+private fun RowBase(m: RollModel, asks: ZoneAsks) {
+    val note = stringResource(R.string.base_note_short)
+    Row(Modifier.fillMaxWidth().semantics { contentDescription = note }, horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
+        GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
+        Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, on = m.picking) { m.picking = !m.picking }
+        Button(stringResource(R.string.skip), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
+    }
+}
+
 /** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */
 @Composable
 private fun LineKey(m: RollModel, k: Key) {
@@ -250,7 +366,7 @@ private fun Value(c: Control.Slider, idle: Boolean, entered: () -> Unit) {
 
 /** The slider band: the rail, its track traced from rest and its knob glided out when it `arriving`. */
 @Composable
-private fun SliderBand(m: RollModel, c: Control.Slider, arriving: Boolean, asks: ZoneAsks) {
+private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, asks: ZoneAsks, modifier: Modifier = Modifier) {
     val said = listOfNotNull(c.readout.lean, c.readout.text()).joinToString(" ")
     val resetWord = stringResource(R.string.effect_reset)
     val entryWord = stringResource(R.string.effect_entry)
@@ -262,18 +378,21 @@ private fun SliderBand(m: RollModel, c: Control.Slider, arriving: Boolean, asks:
         glided(c.position, remember(m.blocks) { m.photo?.index?.toInt() }),
         object : SliderHand {
             override fun grab() {
+                state.sliding = true
                 m.pick(c.id)
                 m.grab()
             }
             override fun slide(position: Float) = m.slide(c.id, position)
             override fun release() {
+                state.sliding = false
+                state.heldUntil = SystemClock.uptimeMillis() + ToolsStyle.plateHoldMs
                 m.release()
             }
             override fun reset() {
                 m.rest(c.id)
             }
         },
-        Modifier.semantics {
+        modifier.semantics {
             customActions = listOfNotNull(
                 CustomAccessibilityAction(entryWord) { asks.entered(c.id); true },
                 if (!c.atRest) CustomAccessibilityAction(resetWord) { m.rest(c.id); true } else null,
@@ -289,8 +408,8 @@ private fun SliderBand(m: RollModel, c: Control.Slider, arriving: Boolean, asks:
 
 /** A choice or a row of keys as a band: one row of tabs when every name fits whole, else the stepper and its list. */
 @Composable
-private fun Options(label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, asks: ZoneAsks, id: String, picked: (Int) -> Unit) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(size.band), contentAlignment = Alignment.Center) {
+private fun Options(label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), picked: (Int) -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         if (fitsOneRow(names, maxWidth)) return@BoxWithConstraints Tabs(names, chosen, Modifier.fillMaxWidth(), picked = picked)
         val byHand = stringResource(R.string.keys_by_hand)
         val name = names.getOrNull(chosen) ?: byHand
@@ -309,8 +428,8 @@ private fun Options(label: String, names: List<String>, groups: List<String>, ch
 
 /** A row of keys as a band (a `Keys` control, or a slider's keys on a tile of their own). */
 @Composable
-private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSize, asks: ZoneAsks, id: String) {
-    Options(label, keys.map { it.label }, keys.map { "" }, keys.indexOfFirst { it.pressed }, size, asks, id) { m.press(keys[it].id) }
+private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band)) {
+    Options(label, keys.map { it.label }, keys.map { "" }, keys.indexOfFirst { it.pressed }, size, asks, id, modifier) { m.press(keys[it].id) }
 }
 
 /** An idle effect's band: its reason and, where Prepare changes it, "Prepare again"; a touch elsewhere is refused. */
