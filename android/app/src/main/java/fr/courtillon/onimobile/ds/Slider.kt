@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawWithCache
@@ -155,10 +156,11 @@ fun Slider(
             lead()
             val struck = Modifier.struck { without }.then(if (entered != null && enabled) Modifier.entry(entered) else Modifier)
             if (rolling) {
-                val tone = if (peeked) Tone.INK2 else if (held || turned) Tone.INK else Tone.INK2
+                val tone = if (!enabled) Tone.OFF else if (peeked) Tone.INK2 else if (held || turned) Tone.INK else Tone.INK2
                 val joiner = if (readout.spaced) UNIT_SPACE else ""
                 Odometer((readout.lean ?: "") + readout.value + joiner + readout.unit, figureStyle(FigureRole.BODY).copy(color = ink(tone)), struck)
-            } else Figure(readout, struck)
+            } else if (enabled) Figure(readout, struck)
+            else BasicText(readout.value + (if (readout.spaced) UNIT_SPACE else "") + readout.unit, struck, style = figureStyle(FigureRole.BODY).copy(color = ink(Tone.OFF)), maxLines = 1)
         }
     }
 }
@@ -254,9 +256,9 @@ internal fun Rail(
     }
     val ruled = animateFloatAsState(if (fine() || finer) 1f else 0f, tween(FineStyle.fadeMs), label = "ruler")
 
+    // Idle, the words read in `inkOff` on their own and only the rail dims: never both, which falls under the floor.
     Column(
         modifier
-            .alpha(if (enabled) 1f else DS.State.disabled)
             .semantics {
                 if (label != null) contentDescription = label
                 if (readout != null) stateDescription = readout
@@ -352,6 +354,7 @@ internal fun Rail(
             Modifier
                 .fillMaxWidth()
                 .height(tall)
+                .alpha(if (enabled) 1f else DS.State.disabled)
                 .drawWithCache {
                     val inks = RailInks(fill, size, DS.SliderStyle.track.toPx(), rest)
                     onDrawBehind {

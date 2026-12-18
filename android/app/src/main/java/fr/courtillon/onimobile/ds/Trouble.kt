@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import android.content.res.Configuration
 import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +60,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import fr.courtillon.onimobile.R
 import kotlinx.coroutines.flow.first
@@ -93,20 +93,22 @@ internal fun CardWindow(dismissed: () -> Unit, content: @Composable ColumnScope.
     }
     val dismiss by rememberUpdatedState(dismissed)
     if (inPlace) return CardLayer(shown, seen, { leave(dismiss) }, leave, content)
+    // The card keeps the bars as the screen under it has them: hidden only over the editor on its side.
+    val host = LocalView.current
+    val barsHidden = remember(host) { ViewCompat.getRootWindowInsets(host)?.isVisible(WindowInsetsCompat.Type.statusBars()) == false }
     Window(
         onDismissRequest = { leave(dismiss) },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         SideEffect {
             window ?: return@SideEffect
-            // The whole window under ONI's scrim, never the system's dim; on its side the bars stay hidden under it.
+            // The whole window under ONI's scrim, never the system's dim; bars hidden under it as they were.
             window.setDimAmount(0f)
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             val bars = WindowCompat.getInsetsController(window, window.decorView)
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (wide) bars.hide(WindowInsetsCompat.Type.systemBars())
+            if (barsHidden) bars.hide(WindowInsetsCompat.Type.systemBars())
         }
         CardLayer(shown, seen, { leave(dismiss) }, leave, content)
     }

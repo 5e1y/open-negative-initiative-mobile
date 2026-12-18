@@ -37,6 +37,17 @@ android {
         }
     }
 
+    // R8 shrinks it; src/main/baseline-prof.txt, installed by profileinstaller, compiles the hot paths ahead of time.
+    // Signed with the debug key, so it installs over the debug build.
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -59,6 +70,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("net.java.dev.jna:jna:5.15.0@aar")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Installs the Baseline Profile on a sideloaded APK, where no store compiles it.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     lintChecks(project(":lint-rules"))
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:core:1.6.1")

@@ -19,7 +19,7 @@ components below; `TokensTest` refuses a literal dp, sp or colour there. The deb
 | `DS.Touch` | `target` 48, `row` 56, `commit` 52, `bar` 44, `compact` 40, `glyph` 24, `chevron` 20 | Sizes for the hand; nothing takes a touch under 48 |
 | `DS.Corner` | `none` 0, `tile` 6, `pad` 10, `well` 12, `band` 16, `card` 20, `sheet` 28, `full` | Radii; inner = outer − inset, floor 6 |
 | `DS.Stroke` | `hairline` 1, `emphasis` 2 | Line weights |
-| `DS.Type` | `caption` 12/16, `body` 15/22, `bodyMedium`, `title` 19/24, `headline` 23/28, `mark` 32/32 | One family, tabular figures in every role; only the Mark clamps (`markMaxScale` 1.3) |
+| `DS.Type` | `caption` 12/16, `body` 15/22, `bodyMedium`, `title` 19/24, `headline` 23/28, `mark` 32/32 | One family, proportional figures; tabular (`DS.Type.tabular`, `figures = true`) on live readouts only; only the Mark clamps (`markMaxScale` 1.3) |
 | `DS.State` | `disabled` | The one dimming, for a control that cannot act |
 | `DS.Motion` / `DS.Spring` | `press`, `chrome`, `release`; `fadeInMs` 150, `fadeOutMs` 100, `arrivalMs` 160, `sweepMs` 1200, `crossfadeMs` 90 | Three springs and the fades. `sweepMs` is the only loop. No breathing, beats, squash, rolling digits, growth or chrome dimming |
 | `DS.HapticStyle` | `gapMs` 30 and each word's strength | The haptic words, at least 30 ms apart; the newest wins |

@@ -21,8 +21,10 @@
         </intent>
     </queries>
 
+    <!-- Back is predictive: the system previews going home, and the app's own Back follows the swipe. -->
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="ONI"
         android:largeHeap="true"

@@ -284,7 +284,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
             Box(Modifier.padding(top = s.under).width(wide).heightIn(min = line), contentAlignment = Alignment.Center) {
                 if (number != null) {
                     val here = i == gated
-                    Label(number.toString(), role = TextRole.CAPTION, tone = if (here) Tone.INK else Tone.INK2, emphasis = here)
+                    Label(number.toString(), role = TextRole.CAPTION, tone = if (here) Tone.INK else Tone.INK2, emphasis = here, figures = true)
                 }
             }
         }

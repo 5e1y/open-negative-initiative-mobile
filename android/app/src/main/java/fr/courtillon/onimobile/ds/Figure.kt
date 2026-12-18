@@ -26,10 +26,12 @@ import uniffi.oni_mobile_ffi.Readout
 enum class FigureRole { CAPTION, BODY }
 
 /** The role's token. */
-fun figureStyle(role: FigureRole): TextStyle = when (role) {
-    FigureRole.CAPTION -> DS.Type.captionMedium
-    FigureRole.BODY -> DS.Type.bodyMedium
-}
+fun figureStyle(role: FigureRole): TextStyle = DS.Type.tabular(
+    when (role) {
+        FigureRole.CAPTION -> DS.Type.captionMedium
+        FigureRole.BODY -> DS.Type.bodyMedium
+    },
+)
 
 /** The space the engine sets between a figure and its unit. */
 const val UNIT_SPACE = "\u202F"

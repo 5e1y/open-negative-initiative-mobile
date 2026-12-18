@@ -14,7 +14,7 @@ import org.junit.Test
 private fun turning(m: RollModel, still: Handoff) = m.apply {
     pictures = false
     waiting = null
-    for (i in frames.indices) if (tiles[i] == null) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+    for (i in frames.indices) if (tiles[i] == null) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50)
     handoff = still
 }
 

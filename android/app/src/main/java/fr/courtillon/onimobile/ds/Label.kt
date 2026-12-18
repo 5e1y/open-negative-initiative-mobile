@@ -58,7 +58,7 @@ fun token(role: TextRole): TextStyle = when (role) {
     TextRole.MARK -> DS.Type.markStyle()
 }
 
-/** `role` in `tone`'s ink; `emphasis` sets a Regular role in Medium (Caption Medium, Body Medium). */
+/** `role` in `tone`'s ink; `emphasis` sets a Regular role in Medium; `figures` makes a live readout's digits tabular. */
 @Composable
 @ReadOnlyComposable
 fun textStyle(
@@ -66,8 +66,9 @@ fun textStyle(
     tone: Tone = Tone.INK,
     centred: Boolean = false,
     emphasis: Boolean = false,
+    figures: Boolean = false,
 ): TextStyle {
-    val base = token(role)
+    val base = if (figures) DS.Type.tabular(token(role)) else token(role)
     val regular = base.fontWeight == null || base.fontWeight!! < DS.Type.emphasis
     return base.merge(
         TextStyle(
@@ -89,12 +90,13 @@ fun Label(
     wrap: Boolean = false,
     emphasis: Boolean = false,
     lines: Int = if (wrap) Int.MAX_VALUE else 1,
+    figures: Boolean = false,
 ) {
     val heading = role == TextRole.TITLE || role == TextRole.HEADLINE
     BasicText(
         text,
         if (heading) modifier.semantics { heading() } else modifier,
-        style = textStyle(role, tone, centred, emphasis),
+        style = textStyle(role, tone, centred, emphasis, figures),
         maxLines = lines,
         softWrap = wrap || lines > 1,
         overflow = TextOverflow.Ellipsis,

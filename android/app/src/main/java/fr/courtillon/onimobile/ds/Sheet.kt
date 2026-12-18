@@ -1,6 +1,6 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -47,6 +47,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -149,7 +150,18 @@ fun Sheet(
     // Sent away by the hand: whoever holds `open` hears it.
     LaunchedEffect(state) { snapshotFlow { state.settledValue }.drop(1).collect { if (it == Lift.DOWN && opened) close() } }
     if (!open && state.settledValue == Lift.DOWN && !state.isAnimationRunning) return
-    if (open && LocalOnBackPressedDispatcherOwner.current != null) BackHandler { close() }
+    // Back, its swipe followed: the card shrinks with it and goes once it is let go.
+    val swiping = remember { mutableFloatStateOf(0f) }
+    val swiped by animateChrome(swiping.floatValue)
+    if (open && LocalOnBackPressedDispatcherOwner.current != null) PredictiveBackHandler { progress ->
+        try {
+            progress.collect { swiping.floatValue = it.progress }
+            close()
+        } finally {
+            swiping.floatValue = 0f
+        }
+    }
+    val reduced = reducedMotion()
 
     val scope = rememberCoroutineScope()
     val drag = Modifier.draggable(
@@ -182,7 +194,15 @@ fun Sheet(
                 .background(DS.SheetStyle.scrim)
                 .pointerInput(Unit) { detectTapGestures { close() } },
         )
-        Box(moving.safeBottom().padding(DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)) {
+        Box(
+            moving.safeBottom().padding(DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)
+                .graphicsLayer {
+                    if (reduced) return@graphicsLayer
+                    val k = 1f - (1f - DS.SheetStyle.backScale) * swiped
+                    scaleX = k
+                    scaleY = k
+                },
+        ) {
             Frame(title, modifier.fillMaxWidth(), SheetKind.FLOATING, close, true, null, null, scroll, null, false, false, trailing = trailing) { body ->
                 Column(body.verticalScroll(scroll).padding(top = DS.SheetStyle.headFade), content = content)
             }

@@ -59,6 +59,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.activity.compose.PredictiveBackHandler
+import fr.courtillon.onimobile.ds.animateChrome
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -167,6 +170,17 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
     }
 }
 
+/** The screen shrinking toward `DS.Motion.backScale` as a back swipe goes; still when the system's animations are off. */
+@Composable
+private fun Modifier.backSwiped(share: () -> Float): Modifier {
+    if (LocalMotion.current.reduced) return this
+    return graphicsLayer {
+        val k = 1f - (1f - DS.Motion.backScale) * share()
+        scaleX = k
+        scaleY = k
+    }
+}
+
 /** Every touch on this layer kept by it, none reaching what lies under it. */
 private fun Modifier.ownTouches() = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
@@ -179,21 +193,23 @@ class MainActivity : ComponentActivity() {
     private var facing = Configuration.ORIENTATION_UNDEFINED
 
     /**
-     * On its side the phone gives the photo its whole height: the system's bars hide, a swipe from an edge brings
-     * them back awhile.
+     * On its side the editor gives the photo its whole height (owner's call): the system's bars hide, a swipe from an
+     * edge brings them back awhile. Every other screen keeps them, laid edge to edge inside their insets.
      */
-    private fun bars(config: Configuration) {
-        facing = config.orientation
+    private fun bars() {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (facing == Configuration.ORIENTATION_LANDSCAPE) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+        if (photoWhole()) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
     }
+
+    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && roll.step == Step.EDITOR
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         // The photo's still is taken and the bars change before the new layout, so one frame commits them all.
         if (newConfig.orientation != facing) {
             shutter.take()
-            bars(newConfig)
+            facing = newConfig.orientation
+            bars()
         }
         super.onConfigurationChanged(newConfig)
         roll.speak(newConfig.locales[0].language)
@@ -212,12 +228,10 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** On its side the bars stay hidden: a card's own window, once closed, hands the focus back with them shown. */
+    /** The editor's bars stay hidden on its side: a card's own window, once closed, hands the focus back with them shown. */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
-        }
+        if (hasFocus && photoWhole()) WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
     }
 
     /** Asked once, at the first Prepare: a long run's notification and its end need the person's leave on API 33+. */
@@ -244,7 +258,7 @@ class MainActivity : ComponentActivity() {
         window.isStatusBarContrastEnforced = false
         // The JPEG copies the last run made to be shared are let go.
         fr.courtillon.onimobile.roll.sweepShared(this)
-        bars(resources.configuration)
+        facing = resources.configuration.orientation
         // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
         reduced.value = animationsOff(this)
@@ -373,21 +387,31 @@ class MainActivity : ComponentActivity() {
                 }
                 onDispose { if (long) WorkingService.release(WorkingService.Reason.PREPARE) }
             }
-            // Preparing holds its own Back, which asks before it stops; a restored roll's Back stops its open.
-            BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING)) {
-                if (!roll.live) roll.abandon() else when (roll.step) {
-                    Step.FILM -> roll.leaveFilm()
-                    Step.WINDOW -> roll.backToFilm()
-                    else -> flight.back(roll)
+            // The bars follow the screen as well as the turn: only the editor on its side hides them.
+            LaunchedEffect(roll.step) { bars() }
+            // Preparing asks before it stops; a restored roll's Back stops its open. Prepare's steps shrink with the
+            // swipe; the editor's photo is the engine's surface, so it goes Home by its cover's flight once let go.
+            val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW)
+            BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack)) {
+                if (!roll.live) roll.abandon() else flight.back(roll)
+            }
+            val swiping = remember { mutableFloatStateOf(0f) }
+            PredictiveBackHandler(stepBack) { progress ->
+                try {
+                    progress.collect { swiping.floatValue = it.progress }
+                    if (roll.step == Step.FILM) roll.leaveFilm() else roll.backToFilm()
+                } finally {
+                    swiping.floatValue = 0f
                 }
             }
+            val swiped by animateChrome(swiping.floatValue)
             Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
                 // screen: the film stays while only the step's words change; under a picture in the air they only fade.
                 Over(roll) {
-                    Screens(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.exchange(roll) != null) { scene ->
+                    Screens(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.exchange(roll) != null) { scene ->
                         Box(Modifier.fillMaxSize()) {
                             val home = @Composable { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) }
                             when (scene) {

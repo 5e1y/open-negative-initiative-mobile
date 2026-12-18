@@ -69,6 +69,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import fr.courtillon.onimobile.ds.Overlay
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.viewinterop.AndroidView
@@ -132,9 +134,7 @@ internal fun EditorScreen(
     turning.still = true
     val glass = remember { Glass() }
     Retile(m, glass)
-    // Back closes a sheet first; an export runs on behind its closed sheet. Under Home none of them is the editor's.
-    BackHandler(shown && exporting) { exporting = false }
-    BackHandler(shown && entering != null) { entering = null }
+    // Back closes a sheet first (each sheet's own); an export runs on behind its closed sheet. Under Home none is the editor's.
     BackHandler(shown && m.picking) { m.picking = false }
     LaunchedEffect(exporting) { if (exporting) m.export.open(m.photo?.index?.toInt()) }
     val flight = LocalFlight.current
@@ -166,7 +166,9 @@ internal fun EditorScreen(
         val chrome = turned(side)
         // The chrome comes just after a cover's picture has left for the photo's place, and after a turn; it takes no
         // touch while Before is held or a restored roll waits.
-        val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live)
+        // Under a sheet, what lies behind it is hidden from TalkBack, so a swipe never leaves the sheet.
+        val behind = if (exporting || entering != null || menuing) Modifier.clearAndSetSemantics {} else Modifier
+        val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
         val bar = @Composable { worded: Boolean ->
             Box(faded) { EditorBar(m, worded, exporting || entering != null, { entering = null; exporting = false; menuing = !menuing }, exportTapped) }
         }
@@ -176,10 +178,10 @@ internal fun EditorScreen(
         }
         // What lies over the parameters: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp ->
-            Sheets(m, top, side, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
+            Sheets(m, top, side, shown, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
         }
         if (side) Row(Modifier.fillMaxSize().safeVertical()) {
-            Stage(m, turning, Modifier.weight(1f).fillMaxHeight().zIndex(1f), staged)
+            Stage(m, turning, Modifier.weight(1f).fillMaxHeight().zIndex(1f).then(behind), staged)
             Box(faded) { Strip(m, vertical = true, Modifier.fillMaxHeight()) }
             val end = WindowInsets.safeDrawing.only(WindowInsetsSides.End).asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
             // A read-only roll's lock takes a key's room in the bar.
@@ -202,7 +204,7 @@ internal fun EditorScreen(
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar(worded)
                 // Above the strip, so the base's loupe near the photo's foot is seen whole.
-                Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f), staged)
+                Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f).then(behind), staged)
                 Box(faded) { Strip(m, vertical = false) }
                 parameters(Modifier.weight(1f))
             }
@@ -232,15 +234,14 @@ internal fun stageHeight(width: Dp, height: Dp, aspect: Float): Dp {
     return minOf(fit, height * e.stageShare, room).coerceAtLeast(e.flush)
 }
 
-/**
- * Export's sheet, the figure's entry and the menu, `top` below the box's head: each over the parameters and the strip,
- * the photo left in view; a tap above a sheet closes it. On its `side` the ending's words stand without the roll.
- */
+/** Export's sheet, the figure's entry and the menu under a scrim from `top`, the photo in view; a tap outside or Back
+ *  closes each while the editor is `live`. On its `side` the ending's words stand without the roll. */
 @Composable
 private fun Sheets(
     m: RollModel,
     top: Dp,
     side: Boolean,
+    live: Boolean,
     exporting: Boolean,
     entering: String?,
     menuing: Boolean,
@@ -250,19 +251,16 @@ private fun Sheets(
     menued: () -> Unit,
 ) {
     val slider = entering?.let { id -> m.blocks.flatMap(Block::controls).firstOrNull { it.id() == id } as? Control.Slider }
-    if (exporting || slider != null) Box(Modifier.fillMaxSize()) {
-        val closed = if (exporting) exported else entered
-        Box(Modifier.fillMaxSize().pointerInput(closed) { detectTapGestures { closed() } })
-        Column(Modifier.fillMaxSize()) {
-            Spacer(Modifier.height(top))
-            // Floating 8 off the sides and the foot, as the menu does.
-            Box(Modifier.fillMaxWidth().weight(1f).padding(DS.EditorStyle.menuMargin), contentAlignment = Alignment.BottomCenter) {
-                if (exporting) ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, closed = exported)
-                else if (slider != null) Entry(m, slider, entered)
-            }
-        }
+    // The last one typed, so the sheet still shows it as it leaves.
+    val typed = remember { mutableStateOf<Control.Slider?>(null) }
+    if (slider != null) typed.value = slider
+    Overlay(exporting, stringResource(R.string.export_title), exported, top = top, back = live) {
+        ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, closed = exported)
     }
-    if (menuing) EditorMenu(m, turning, menued)
+    Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live) {
+        typed.value?.let { Entry(m, it, entered) }
+    }
+    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live) { EditorMenu(m, turning, menued) }
 }
 
 /** A slider's figure typed (direction §4.9 c): − and + one shown step each, Appliquer sets what was typed. */

@@ -49,8 +49,8 @@ import kotlin.math.roundToInt
 fun ProgressLine(words: String, fraction: Float?, modifier: Modifier = Modifier, time: String? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.ProgressStyle.lineGap)) {
         Layout({
-            Label(words, emphasis = true, wrap = true)
-            if (time != null) Label(time, tone = Tone.INK2, wrap = true)
+            Label(words, emphasis = true, wrap = true, figures = true)
+            if (time != null) Label(time, tone = Tone.INK2, wrap = true, figures = true)
         }, Modifier.fillMaxWidth()) { parts, c ->
             val gap = DS.Space.s.roundToPx()
             val loose = c.copy(minWidth = 0, minHeight = 0)

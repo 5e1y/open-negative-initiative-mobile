@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.shots
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,6 +15,11 @@ import androidx.compose.ui.unit.sp
 import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
+import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.figureStyle
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.ds.figureColumn
@@ -23,7 +30,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The phone's fonts as Android lays them: under tnum one advance a digit and a word's space, without it each its own. */
+/**
+ * The phone's fonts as Android lays them: readouts under tnum, one advance a digit; names and prose proportional, so
+ * "2024-11" never reads "2024-1 1". The shot sets the two side by side.
+ */
 class FigureFontTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = phone("fr"), theme = "android:Theme.Material.NoActionBar")
@@ -32,29 +42,39 @@ class FigureFontTest {
     fun after() = done()
 
     @Test
-    fun figuresShareOneAdvanceAndWordsKeepTheirs() {
+    fun readoutsAreTabularAndWordsProportional() {
         val widths = mutableMapOf<String, Float>()
         paparazzi.snapshot("figure_font") {
             val measurer = rememberTextMeasurer()
             // Large, so a unit's difference in the font is whole pixels here.
             fun width(text: String, style: TextStyle) =
                 measurer.measure(text, style.copy(fontSize = LARGE.sp), softWrap = false).multiParagraph.getLineRight(0)
-            for ((name, style) in listOf("figure" to DS.Type.bodyMedium, "zFigure" to DS.Type.headline, "lit" to DS.Type.title)) {
+            val readouts = listOf("value" to figureStyle(FigureRole.BODY), "tag" to figureStyle(FigureRole.CAPTION))
+            val words = listOf("caption" to DS.Type.caption, "body" to DS.Type.body, "title" to DS.Type.title, "headline" to DS.Type.headline)
+            for ((name, style) in readouts + words) {
                 for (digits in listOf("0000", "1111", "8888")) widths["$name:$digits"] = width(digits, style)
             }
-            // Twin: the same face without tnum, as no role sets it.
-            val proportional = DS.Type.body.copy(fontFeatureSettings = "")
-            for (digits in listOf("0000", "1111")) widths["body:$digits"] = width(digits, proportional)
-            widths["body:space"] = width("a a", proportional) - width("aa", proportional)
-            widths["tnum:space"] = width("a a", DS.Type.body) - width("aa", proportional)
-            Surface(ground = Ground.GROUND) {}
+            widths["body:space"] = width("a a", DS.Type.body) - width("aa", DS.Type.body)
+            widths["tnum:space"] = width("a a", DS.Type.tabular(DS.Type.body)) - width("aa", DS.Type.tabular(DS.Type.body))
+            Surface(ground = Ground.GROUND, alignment = Alignment.TopStart) {
+                Column(Modifier.fillMaxWidth().padding(DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
+                    Label("2024-11 Portra 400", role = TextRole.TITLE)
+                    Label("Reprendre les 11 photos", tone = Tone.INK2)
+                    Label("Photo 11 sur 36", role = TextRole.CAPTION, tone = Tone.INK2)
+                    Label("11 sur 23 · encore 1 min", emphasis = true, figures = true)
+                    Figure("\u2212" + "0,11", "\u22120,00")
+                    Figure("100 %", "100 %", role = FigureRole.CAPTION)
+                }
+            }
         }
-        for (name in listOf("figure", "zFigure", "lit")) {
+        for (name in listOf("value", "tag")) {
             val zero = widths.getValue("$name:0000")
             assertEquals("$name: ones as wide as zeros", zero, widths.getValue("$name:1111"), PRECISION)
             assertEquals("$name: eights as wide as zeros", zero, widths.getValue("$name:8888"), PRECISION)
         }
-        assertTrue("a word's ones are narrower than its zeros: $widths", widths.getValue("body:1111") < widths.getValue("body:0000") - 1f)
+        for (name in listOf("caption", "body", "title", "headline")) {
+            assertTrue("$name: a word's ones are narrower than its zeros: $widths", widths.getValue("$name:1111") < widths.getValue("$name:0000") - 1f)
+        }
         assertEquals("a word space is a word space under tnum", widths.getValue("body:space"), widths.getValue("tnum:space"), PRECISION)
     }
 }

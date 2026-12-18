@@ -40,14 +40,14 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
             .heightIn(min = DS.TabsStyle.height)
             .height(DS.TabsStyle.height)
             .selectableGroup()
-            .alpha(if (enabled) 1f else DS.State.disabled)
             .hollow(DS.TabsStyle.radius)
             .padding(DS.TabsStyle.inset),
     ) {
         val haptics = LocalHaptics.current
         val pitch = maxWidth / maxOf(1, names.size)
         val at by animateChrome(pitch * selected.coerceAtLeast(0))
-        if (selected >= 0) Box(Modifier.offset(x = at).width(pitch).fillMaxHeight().pill())
+        // Idle, the chosen cap dims and the names read in `inkOff`: one dimming, so they hold the idle floor.
+        if (selected >= 0) Box(Modifier.offset(x = at).width(pitch).fillMaxHeight().alpha(if (enabled) 1f else DS.State.disabled).pill())
         Row(Modifier.fillMaxSize()) {
             names.forEachIndexed { i, name ->
                 Box(
@@ -63,7 +63,7 @@ fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enab
                     contentAlignment = Alignment.Center,
                 ) {
                     val chosen = i == selected
-                    Label(name, Modifier.padding(horizontal = DS.Space.xs), tone = if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen)
+                    Label(name, Modifier.padding(horizontal = DS.Space.xs), tone = if (!enabled) Tone.OFF else if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen)
                 }
             }
         }

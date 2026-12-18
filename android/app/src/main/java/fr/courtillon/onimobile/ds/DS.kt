@@ -39,14 +39,14 @@ object DS {
     object Colour {
         /** The screen, the canvas under every photo, the panel. */
         val ground = Color(0xFF0D0D0D)
-        /** Sheets, cards, menus, the bar's disc and capsule, a pressed row on the ground, the ON switch's thumb. */
+        /** Sheets, cards, menus, the bar's disc and capsule, a pressed row on the ground. */
         val surface = Color(0xFF232323)
         /** A neutral key's face, the close disc, a pressed row on a surface, count pills, the sleeve's body. */
         val control = Color(0xFF383838)
-        /** The chosen segment's face, the strip's pad, the OFF switch's thumb, every slider and progress track. */
+        /** The chosen segment's face, the strip's pad, the OFF switch's thumb and rim, every slider and progress track. */
         val chosen = Color(0xFF666666)
-        /** The ON switch's track only. */
-        val switchOn = Color(0xFF9E9E9E)
+        /** The ON switch's track only: lit, yet dark enough that its `ink` knob stands 3.6:1 on it. */
+        val switchOn = Color(0xFF7A7A7A)
         /** The owner's hollow: the segmented control's well and the switch's slot only. */
         val hollow = Studio.Keys.socket
 
@@ -175,8 +175,8 @@ object DS {
     }
 
     /**
-     * The type scale (direction §2.4): one family, ONI Sans, on five roles, every figure tabular; the Mark alone in
-     * the display face. No role is clamped but the Mark; text wraps, it never clips.
+     * The type scale (direction §2.4): one family, ONI Sans, on five roles, figures proportional; the Mark alone in the
+     * display face. No role is clamped but the Mark; text wraps, it never clips.
      */
     object Type {
         val family = FontFamily(
@@ -184,7 +184,9 @@ object DS {
             Font(R.font.oni_sans_medium, FontWeight.Medium),
         )
         val markFamily = FontFamily(Font(R.font.oni_sans_expanded_black, FontWeight.Black))
+        /** Tabular figures, for live readouts only (values, counters, timers): names and prose keep proportional ones. */
         const val figures = "tnum"
+        fun tabular(style: TextStyle): TextStyle = style.copy(fontFeatureSettings = figures)
         /** A role's weight when it stands out: Regular's Medium. */
         val emphasis = FontWeight.Medium
 
@@ -225,7 +227,6 @@ object DS {
             fontSize = size.sp,
             lineHeight = line.sp,
             letterSpacing = tracking,
-            fontFeatureSettings = figures,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         )
@@ -254,6 +255,8 @@ object DS {
         const val arrivalMs = 160
         /** Every fade while the system's animations are off. */
         const val crossfadeMs = 90
+        /** A screen at the end of a back swipe, before it is let go (Material's predictive Back). */
+        const val backScale = 0.9f
         /** The indeterminate progress's one pass, linear: the only loop. */
         const val sweepMs = 1200
         /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
@@ -591,8 +594,9 @@ object DS {
     }
 
     /**
-     * A switch (direction §4.9): Material's 52 × 32 in a 48 target. OFF, the owner's hollow slot with a 16 dp `chosen`
-     * thumb; ON, a `switchOn` track and a 24 dp `cap()` thumb in `surface`; 28 under the finger.
+     * A switch (direction §4.9): Material's 52 × 32 in a 48 target. OFF, the owner's hollow slot ringed in `chosen` with a
+     * 16 dp `chosen` thumb; ON, a lit `switchOn` track and a 24 dp `cap()` thumb in `ink`, the slider's knob; 28 under
+     * the finger. Mixed, the lit track holds a dash in `ink` at its centre.
      */
     object SwitchStyle {
         val width = Space.xxl + Space.xs
@@ -602,8 +606,12 @@ object DS {
         val thumbPressed = Space.l + Space.xs
         val inset = Space.xs
         val offThumb = Colour.chosen
+        val rim = Colour.chosen
+        val rimWidth = Stroke.emphasis
         val onTrack = Colour.switchOn
-        val onThumb = Colour.surface
+        val onThumb = Colour.ink
+        val dash = Space.sm
+        val dashThick = Stroke.emphasis
         /** The old slot's sizes, for the hollow's recipe. */
         val slot = height
         val travel = width - height
@@ -721,6 +729,9 @@ object DS {
         val nest = Rhythm.gutterWide
         /** A resting sheet floats this far in from the sides and above the strip, which stays in view under it. */
         val float = Space.s
+        /** How far a sheet rises as it comes and sinks as it goes; Back's swipe shrinks it toward `backScale`. */
+        val rise = Space.xl
+        const val backScale = 0.95f
         /** Its rests, shares of the room between the bar's foot and the strip's top; the photo keeps `photoLeast`. */
         const val peek = 0.40f
         const val half = 0.60f

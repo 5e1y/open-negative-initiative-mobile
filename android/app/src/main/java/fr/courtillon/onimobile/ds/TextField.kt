@@ -40,7 +40,7 @@ fun TextField(
         onValueChange = edited,
         enabled = enabled,
         singleLine = true,
-        textStyle = textStyle(TextRole.BODY),
+        textStyle = textStyle(TextRole.BODY, figures = true),
         cursorBrush = SolidColor(DS.Colour.ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         interactionSource = interaction,

@@ -23,8 +23,9 @@ class TypeScaleTest {
     }
 
     @Test
-    fun everyRoleCarriesTabularFigures() {
-        for (style in DS.Type.scale + DS.Type.mark) assertTrue("${style.fontSize} carries tnum", "tnum" in style.fontFeatureSettings.orEmpty())
+    fun rolesAreProportionalAndReadoutsTabular() {
+        for (style in DS.Type.scale + DS.Type.mark) assertTrue("${style.fontSize} is proportional", "tnum" !in style.fontFeatureSettings.orEmpty())
+        for (role in FigureRole.entries) assertTrue("$role carries tnum", "tnum" in figureStyle(role).fontFeatureSettings.orEmpty())
     }
 
     @Test

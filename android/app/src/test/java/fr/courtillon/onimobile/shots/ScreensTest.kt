@@ -743,7 +743,7 @@ private fun noticeHomeClosed(paparazzi: Paparazzi, m: RollModel, name: String) {
 private fun before(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     comparing = true
     blend = 1f
-    this.before = placeholder(900, 600, grey = 0x60, sky = false)
+    this.before = scene(900, 600, 0x80, muted = true)
 }
 
 

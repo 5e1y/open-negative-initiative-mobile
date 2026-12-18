@@ -184,25 +184,199 @@ fun Screen(content: @Composable () -> Unit) {
 /** The shots' wall clock, 20:30 on a December evening: a run 70 min from its finish says 21 h 40. */
 val evening: Long = java.time.LocalDateTime.of(2026, 12, 17, 20, 30).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-/** A grey picture of `w` by `h` with a soft gradient and a darker frame line, standing in for a photo or a tile. */
+/** A `w` by `h` stand-in for a photo or tile: a made-up photograph seeded by `grey`, so frames differ; not `sky`, an
+ *  even plate of that grey. */
 fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBitmap {
+    if (sky) return scene(w, h, grey)
     val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-    for (y in 0 until h) {
-        // A sky to ground gradient, warm at the bottom, so the image reads as a photo and not as a blank.
-        val t = y.toFloat() / h
-        val r = (grey + (if (sky) 40 * t - 20 else 0f)).toInt().coerceIn(0, 255)
-        val g = (grey + (if (sky) 10 * t - 5 else 0f)).toInt().coerceIn(0, 255)
-        val bl = (grey + (if (sky) -30 * t + 25 else 0f)).toInt().coerceIn(0, 255)
-        val row = IntArray(w) { (0xFF shl 24) or (r shl 16) or (g shl 8) or bl }
-        if (sky) {
-            // A horizon line and a dark subject in the lower third.
-            val horizon = (h * 0.62f).toInt()
-            if (y in horizon..horizon + 1) row.fill(0xFF3A3A3A.toInt())
-            if (y > horizon && y < h * 0.9f) for (x in (w * 0.35f).toInt() until (w * 0.5f).toInt()) row[x] = 0xFF2B2622.toInt()
-        }
-        b.setPixels(row, 0, w, 0, y, w, 1)
-    }
+    b.eraseColor((0xFF shl 24) or (grey shl 16) or (grey shl 8) or grey)
     return b.asImageBitmap()
+}
+
+/** A photograph made up from `seed` (dusk, beach, street or portrait, with grain and vignette); `muted`, flatter and
+ *  cooler, as it reads before its edits. */
+fun scene(w: Int, h: Int, seed: Int, muted: Boolean = false): ImageBitmap {
+    val rnd = java.util.Random(seed * 7919L + 17)
+    val kind = Math.floorMod(seed * 5 + seed / 7, 4)
+    val sun = 0.2f + 0.6f * rnd.nextFloat()
+    val horizon = 0.52f + 0.12f * rnd.nextFloat()
+    val exposure = 0.88f + 0.24f * rnd.nextFloat()
+    val warmth = rnd.nextFloat() - 0.5f
+    val tone = rnd.nextInt(3)
+    val shift = rnd.nextFloat() * 10f
+    val aspect = w.toFloat() / h
+    val c = Rgb()
+    val px = IntArray(w * h)
+    for (y in 0 until h) for (x in 0 until w) {
+        val u = (x + 0.5f) / w
+        val v = (y + 0.5f) / h
+        when (kind) {
+            0 -> dusk(c, u, v, aspect, sun, horizon, shift)
+            1 -> beach(c, u, v, aspect, sun, horizon, shift, x, y)
+            2 -> street(c, u, v, shift, tone, x, y, w, h)
+            else -> portrait(c, u, v, aspect, sun, tone, shift)
+        }
+        // The camera's own: exposure, the hour's warmth, a vignette, grain.
+        val edge = (u - 0.5f) * (u - 0.5f) + (v - 0.5f) * (v - 0.5f)
+        val k = exposure * (1f - 0.55f * edge)
+        val grain = (hash(x, y, seed) - 0.5f) * 0.045f
+        var r = c.r * k * (1f + 0.08f * warmth) + grain
+        var g = c.g * k + grain
+        var b = c.b * k * (1f - 0.08f * warmth) + grain
+        if (muted) {
+            val l = 0.3f * r + 0.59f * g + 0.11f * b
+            r = 0.5f + (r + (l - r) * 0.45f - 0.5f) * 0.7f
+            g = 0.5f + (g + (l - g) * 0.45f - 0.5f) * 0.7f
+            b = 0.5f + (b + (l - b) * 0.45f - 0.5f) * 0.7f + 0.04f
+        }
+        px[y * w + x] = (0xFF shl 24) or (byte(r) shl 16) or (byte(g) shl 8) or byte(b)
+    }
+    val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    bitmap.setPixels(px, 0, w, 0, 0, w, h)
+    return bitmap.asImageBitmap()
+}
+
+private class Rgb(var r: Float = 0f, var g: Float = 0f, var b: Float = 0f) {
+    fun set(r: Float, g: Float, b: Float) { this.r = r; this.g = g; this.b = b }
+    fun mix(r: Float, g: Float, b: Float, t: Float) {
+        val k = t.coerceIn(0f, 1f)
+        set(this.r + (r - this.r) * k, this.g + (g - this.g) * k, this.b + (b - this.b) * k)
+    }
+}
+
+private fun byte(f: Float) = (f.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
+private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t.coerceIn(0f, 1f)
+private fun smooth(e0: Float, e1: Float, x: Float): Float {
+    val t = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
+    return t * t * (3 - 2 * t)
+}
+private fun hash(x: Int, y: Int, s: Int): Float {
+    var n = x * 374761393 + y * 668265263 + s * 1442695041
+    n = (n xor (n ushr 13)) * 1274126177
+    return ((n xor (n ushr 16)) and 0xFFFF) / 65535f
+}
+private fun near(u: Float, v: Float, cu: Float, cv: Float, aspect: Float): Float {
+    val du = (u - cu) * aspect
+    val dv = v - cv
+    return kotlin.math.sqrt(du * du + dv * dv)
+}
+
+/** Hills at dusk: a sky from deep blue to orange, the sun's glow on the horizon, two ridges, a meadow, a tree. */
+private fun dusk(c: Rgb, u: Float, v: Float, aspect: Float, sun: Float, horizon: Float, s: Float) {
+    val far = horizon - 0.07f + 0.035f * kotlin.math.sin(u * 6f + s) + 0.02f * kotlin.math.sin(u * 17f + 2 * s)
+    val front = horizon + 0.04f + 0.03f * kotlin.math.sin(u * 4f + 3 * s)
+    if (v < far) {
+        val t = (v / far).let { it * it }
+        c.set(lerp(0.10f, 0.98f, t), lerp(0.15f, 0.60f, t), lerp(0.36f, 0.34f, t))
+        val d = near(u, v, sun, far - 0.02f, aspect)
+        val glow = kotlin.math.exp(-d * d * 30f)
+        c.set(c.r + 0.9f * glow, c.g + 0.6f * glow, c.b + 0.25f * glow)
+        if (d < 0.035f) c.set(1f, 0.96f, 0.86f)
+    } else if (v < front) {
+        val t = (v - far) / (front - far)
+        c.set(lerp(0.42f, 0.18f, t), lerp(0.36f, 0.17f, t), lerp(0.48f, 0.26f, t))
+    } else {
+        val t = (v - front) / (1f - front)
+        c.set(lerp(0.44f, 0.10f, t), lerp(0.36f, 0.12f, t), lerp(0.16f, 0.05f, t))
+        // Light grazing the grass in stripes.
+        val blade = 0.05f * kotlin.math.sin(u * 90f + v * 40f + s)
+        c.set(c.r + blade, c.g + blade, c.b)
+    }
+    // A tree against the light.
+    val tx = (sun + 0.3f) % 0.9f + 0.05f
+    val crown = near(u, v, tx, front - 0.2f, aspect)
+    if (crown < 0.09f || (kotlin.math.abs((u - tx) * aspect) < 0.012f && v in front - 0.18f..front + 0.02f)) {
+        c.mix(0.05f, 0.06f, 0.05f, 1f - smooth(0.075f, 0.09f, crown) * if (crown < 0.09f) 1f else 0f)
+    }
+}
+
+/** A beach at noon: a blue sky with soft clouds, the sea with its glints, the sand, a figure on a red towel. */
+private fun beach(c: Rgb, u: Float, v: Float, aspect: Float, sun: Float, horizon: Float, s: Float, x: Int, y: Int) {
+    val shore = horizon + 0.14f + 0.02f * kotlin.math.sin(u * 9f + s)
+    if (v < horizon) {
+        val t = v / horizon
+        c.set(lerp(0.22f, 0.74f, t), lerp(0.46f, 0.84f, t), lerp(0.82f, 0.93f, t))
+        for (k in 0 until 3) {
+            val cu = (sun + k * 0.31f) % 1f
+            val cv = 0.18f + 0.1f * k % 0.3f
+            val d = ((u - cu) * aspect * 0.5f).let { it * it } + ((v - cv) * 2.2f).let { it * it }
+            c.mix(0.97f, 0.97f, 0.98f, kotlin.math.exp(-d * 60f) * 0.9f)
+        }
+    } else if (v < shore) {
+        val t = (v - horizon) / (shore - horizon)
+        c.set(lerp(0.06f, 0.22f, t), lerp(0.30f, 0.58f, t), lerp(0.42f, 0.60f, t))
+        if (hash(x, y, 3) > 0.985f - 0.02f * (1f - t)) c.set(0.95f, 0.97f, 0.95f)
+        if (v > shore - 0.012f) c.set(0.92f, 0.94f, 0.92f)
+    } else {
+        val t = (v - shore) / (1f - shore)
+        c.set(lerp(0.88f, 0.70f, t), lerp(0.78f, 0.57f, t), lerp(0.60f, 0.40f, t))
+        val ripple = 0.03f * kotlin.math.sin(v * 160f + u * 20f)
+        c.set(c.r + ripple, c.g + ripple, c.b + ripple)
+        // A red towel and someone lying on it, their shadow beside.
+        val fu = (1f - sun) * 0.7f + 0.15f
+        if (kotlin.math.abs(u - fu) < 0.09f && kotlin.math.abs(v - (shore + 0.16f)) < 0.035f) c.set(0.78f, 0.16f, 0.14f)
+        if (near(u, v, fu, shore + 0.15f, aspect * 0.4f) < 0.025f) c.set(0.55f, 0.36f, 0.26f)
+    }
+}
+
+/** A street in low sun: facades of terracotta, ochre, cream and teal, their windows, a long shadow, the road. */
+private fun street(c: Rgb, u: Float, v: Float, s: Float, tone: Int, x: Int, y: Int, w: Int, h: Int) {
+    val facades = arrayOf(
+        floatArrayOf(0.74f, 0.40f, 0.28f), floatArrayOf(0.84f, 0.66f, 0.36f), floatArrayOf(0.90f, 0.86f, 0.76f),
+        floatArrayOf(0.22f, 0.43f, 0.46f), floatArrayOf(0.46f, 0.50f, 0.60f), floatArrayOf(0.62f, 0.30f, 0.32f),
+    )
+    val pos = u * 5f + s
+    val i = kotlin.math.floor(pos).toInt()
+    val within = pos - i
+    val roof = 0.08f + 0.12f * hash(i, 0, 11)
+    if (v < roof) {
+        c.set(lerp(0.50f, 0.78f, v / roof), lerp(0.66f, 0.85f, v / roof), lerp(0.90f, 0.94f, v / roof))
+    } else if (v < 0.80f) {
+        val f = facades[Math.floorMod(i + tone, facades.size)]
+        c.set(f[0], f[1], f[2])
+        // Windows in a grid, a few lit.
+        val wx = (within * 4f) % 1f
+        val wy = ((v - roof) * 9f) % 1f
+        if (within in 0.08f..0.92f && wx in 0.25f..0.75f && wy in 0.3f..0.8f && v < 0.72f) {
+            if (hash(i * 31 + (within * 4f).toInt(), ((v - roof) * 9f).toInt(), 5) > 0.8f) c.set(0.98f, 0.82f, 0.48f) else c.set(0.12f, 0.14f, 0.18f)
+        }
+        if (within < 0.02f) c.set(c.r * 0.6f, c.g * 0.6f, c.b * 0.6f)
+    } else {
+        val t = (v - 0.8f) / 0.2f
+        c.set(lerp(0.34f, 0.18f, t), lerp(0.33f, 0.18f, t), lerp(0.34f, 0.20f, t))
+        if (kotlin.math.abs(v - 0.9f) < 0.008f && (u * 8f) % 1f < 0.5f) c.set(0.88f, 0.86f, 0.80f)
+    }
+    // The low sun's shadow across, cool and deep.
+    if (v > roof && v > 0.22f + 0.7f * u) c.set(c.r * 0.45f, c.g * 0.5f, c.b * 0.62f)
+}
+
+/** A portrait by lamplight: a warm room out of focus with its lamps, a face lit from one side, dark hair, a shirt. */
+private fun portrait(c: Rgb, u: Float, v: Float, aspect: Float, sun: Float, tone: Int, s: Float) {
+    c.set(lerp(0.40f, 0.12f, v), lerp(0.26f, 0.08f, v), lerp(0.16f, 0.06f, v))
+    for (k in 0 until 6) {
+        val bu = (sun * 3f + k * 0.37f + s) % 1f
+        val bv = 0.12f + ((k * 0.23f + s * 0.1f) % 0.5f)
+        val d = near(u, v, bu, bv, aspect)
+        c.mix(0.98f, 0.78f, 0.42f, (1f - smooth(0.035f, 0.05f, d)) * 0.7f)
+    }
+    val shirts = arrayOf(floatArrayOf(0.12f, 0.20f, 0.42f), floatArrayOf(0.32f, 0.34f, 0.18f), floatArrayOf(0.42f, 0.10f, 0.14f))
+    val cx = 0.5f + 0.1f * (sun - 0.5f)
+    val du = (u - cx) * aspect
+    val shoulders = (du / 0.42f).let { it * it } + ((v - 1.02f) / 0.3f).let { it * it }
+    if (shoulders < 1f) {
+        val f = shirts[tone]
+        c.set(f[0] * (1.1f - 0.5f * v), f[1] * (1.1f - 0.5f * v), f[2] * (1.1f - 0.5f * v))
+    }
+    val neck = kotlin.math.abs(du) < 0.06f && v in 0.55f..0.78f
+    val face = (du / 0.16f).let { it * it } + ((v - 0.44f) / 0.2f).let { it * it }
+    if (face < 1f || neck) {
+        // Lit from the lamp at the left, falling to shade at the right.
+        val lit = smooth(0.14f, -0.12f, du)
+        c.set(lerp(0.52f, 0.92f, lit), lerp(0.33f, 0.68f, lit), lerp(0.26f, 0.55f, lit))
+        if (neck && face >= 1f) c.set(c.r * 0.8f, c.g * 0.78f, c.b * 0.78f)
+    }
+    val hair = (du / 0.18f).let { it * it } + ((v - 0.36f) / 0.2f).let { it * it }
+    if (hair < 1f && (face >= 1f || v < 0.30f)) c.set(0.11f, 0.07f, 0.05f)
 }
 
 /** Every tile of the roll drawn, as Prepare's strip shows them: the flat-field last, light and even. */
@@ -463,7 +637,7 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
         // The frames' own shapes: wide, upright, square and a panorama the strip holds to its widest tile.
         aspects.addAll(frames.indices.map { shapes[it % shapes.size] })
         // The first frames' tiles are drawn and were shown before; one is still to draw, one failed, the rest loading.
-        for (i in 0 until 9) tiles[i] = placeholder((64 * aspects[i]).toInt(), 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+        for (i in 0 until 9) tiles[i] = placeholder((64 * aspects[i]).toInt(), 64, grey = 0x50 + (i * 13) % 0x50)
         tiles.remove(STRIP_UNDRAWN)
         tiles.remove(STRIP_FAILED)
         failed.add(STRIP_FAILED)
@@ -504,7 +678,7 @@ fun restored(m: RollModel) = m.apply {
     // The strip's tiles were kept with the snapshot; photo 12 waits on the canvas for its own preview, laid once the
     // engine says where.
     tiles[11] = placeholder(900, 600)
-    for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+    for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50)
     waiting = 11
 }
 
