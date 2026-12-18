@@ -218,7 +218,7 @@ fun TroubleCard(
  * engine's own words (if any) unrolled under it with what `under` adds, a window under 360 dp tall giving them fewer lines.
  */
 @Composable
-fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, under: @Composable () -> Unit = {}) {
+fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, label: String? = null, under: @Composable () -> Unit = {}) {
     var opened by rememberSaveable { mutableStateOf(open) }
     val turn = animateChrome(if (opened) 180f else 0f)
     val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.shortWindow
@@ -232,7 +232,7 @@ fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false
             horizontalArrangement = Arrangement.spacedBy(DS.ValueRowStyle.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Label(stringResource(R.string.details), Modifier.weight(1f), emphasis = true)
+            Label(label ?: stringResource(R.string.details), Modifier.weight(1f), emphasis = true)
             // The right chevron turned a quarter points down, then up once open.
             Icon(Icons.chevronRight, Modifier.size(DS.TroubleStyle.chevron).graphicsLayer { rotationZ = 90f + turn.value }, DS.Colour.ink2)
         }

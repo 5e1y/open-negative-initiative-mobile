@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,6 +52,9 @@ import fr.courtillon.onimobile.ds.EqualKeys
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.Overlay
+import fr.courtillon.onimobile.ds.Sheet
+import fr.courtillon.onimobile.ds.SheetKind
 import fr.courtillon.onimobile.ds.RollObject
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
@@ -60,7 +66,6 @@ import fr.courtillon.onimobile.roll.Cause
 import fr.courtillon.onimobile.roll.causeOf
 import fr.courtillon.onimobile.roll.shortfall
 import fr.courtillon.onimobile.roll.currentIn
-import fr.courtillon.onimobile.roll.osLine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,11 +77,11 @@ internal val Ending.lone: Boolean get() = how == How.DONE && asked.size == 1
 
 /**
  * An export's end in its sheet (direction §3.7, §4.15). Done: the roll object, "Rouleau développé", one grey line.
- * Stopped or failed: what happened, what is kept and where, the engine's words under Details, `open` or folded.
+ * Stopped or failed: what happened, what is kept and where, a Details key opening their sheet.
  */
 @Composable
-internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, open: Boolean = false) {
-    if (e.how == How.DONE) Developed(m, e, side) else Halted(m, e, open)
+internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, details: () -> Unit = {}) {
+    if (e.how == How.DONE) Developed(m, e, side) else Halted(m, e, details)
 }
 
 /**
@@ -103,7 +108,8 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
             Label(stringResource(R.string.elsewhere_note), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = centred, wrap = true)
         }
     }
-    if (side) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.content), verticalAlignment = Alignment.CenterVertically) {
+    // On its side the keys follow at once: the badge's overhang and the keys' gap kept under the sleeve.
+    if (side) Row(Modifier.fillMaxWidth().padding(bottom = st.doneOut + DS.Rhythm.keys), horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.content), verticalAlignment = Alignment.CenterVertically) {
         sleeve()
         Column(Modifier.weight(1f)) { words(false) }
     } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -123,29 +129,50 @@ private fun DoneBadge(modifier: Modifier) {
     ) { Icon(Icons.check, Modifier.size(st.doneGlyph), DS.Colour.ground) }
 }
 
-/** An export stopped or refused: what happened, what is kept and where, the engine's words and the timings folded. */
+/** An export stopped or refused: what happened, what is kept and where; the rest in the details sheet. */
 @Composable
-private fun Halted(m: RollModel, e: Ending, open: Boolean) {
-    val context = LocalContext.current
+private fun Halted(m: RollModel, e: Ending, details: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Label(head(e, m), role = TextRole.TITLE, wrap = true)
         Label(kept(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, wrap = true)
-        val times = times(e)
-        val fault = e.how == How.FAILED && m.readOnly == null
-        val short = shortfall(e.reason)?.let { Formatter.formatShortFileSize(context, it) }
-        // A known cause is said in the person's words; the system's own line stays in the shared log.
-        val raw = if (causeOf(e.reason) == Cause.UNKNOWN) e.reason?.let(::osLine).orEmpty() else ""
-        if (e.reason != null || times != null) Details(raw, Modifier.padding(top = DS.Space.s), open) {
-            if (short != null) Label(pluralStringResource(R.plurals.ending_short, e.written.size, short, e.written.size, e.asked.size), Modifier.padding(top = DS.Space.s), tone = Tone.INK2, wrap = true)
-            if (times != null) Label(times, Modifier.padding(top = DS.Space.s), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-            if (fault) {
-                val step = stringResource(R.string.export)
-                TextKey(stringResource(R.string.share_log), Modifier.padding(top = DS.Space.s), icon = Icons.share) {
-                    shareLog(context, step, logText(step, "", "", e.reason.orEmpty(), versionOf(context)))
-                }
-                Label(stringResource(R.string.log_privacy), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        if (e.reason != null || times(e) != null) TextKey(stringResource(R.string.details), Modifier.padding(top = DS.Space.s), clicked = details)
+    }
+}
+
+/**
+ * An end's details in a docked sheet over the export: the summary in the person's words first, the engine's own text
+ * folded under "Texte technique", then Copier and Partager le journal.
+ */
+@Composable
+internal fun EndingDetails(m: RollModel, e: Ending, dismissed: () -> Unit) {
+    val title = stringResource(R.string.ending_details_title)
+    Overlay(true, title, dismissed) {
+        Sheet(title, Modifier.fillMaxWidth(), kind = SheetKind.DOCKED, closed = dismissed) { EndingFacts(m, e) }
+    }
+}
+
+@Composable
+private fun EndingFacts(m: RollModel, e: Ending) {
+    val context = LocalContext.current
+    val times = times(e)
+    val short = shortfall(e.reason)?.let { Formatter.formatShortFileSize(context, it) }
+    val step = stringResource(R.string.export)
+    val log = logText(step, "", "", e.reason.orEmpty(), versionOf(context))
+    val copied = stringResource(R.string.log_copied)
+    Column(Modifier.fillMaxWidth()) {
+        Label(head(e, m), emphasis = true, wrap = true)
+        Label(kept(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, wrap = true)
+        if (short != null) Label(pluralStringResource(R.plurals.ending_short, e.written.size, short, e.written.size, e.asked.size), Modifier.padding(top = DS.Space.s), tone = Tone.INK2, wrap = true)
+        if (times != null) Label(times, Modifier.padding(top = DS.Space.s), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        if (e.reason != null) Details(e.reason.orEmpty(), Modifier.padding(top = DS.Space.s), label = stringResource(R.string.ending_technical))
+        if (e.reason != null) FootKeys(Modifier.padding(top = DS.Space.s)) {
+            TextKey(stringResource(R.string.copy_log), it) {
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(step, log))
+                m.tell(copied)
             }
+            TextKey(stringResource(R.string.share_log), it, icon = Icons.share) { shareLog(context, step, log) }
         }
+        if (e.reason != null) Label(stringResource(R.string.log_privacy), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
     }
 }
 
@@ -200,11 +227,11 @@ private const val SEPARATOR = " · "
 
 /**
  * The ending's keys at the sheet's foot, one primary key first.
- * Done: Partager the one blue. Stopped or failed: the way on as the one blue. Then, in one row of text keys,
- * Voir · Partager · Exporter autrement where they apply; Details under them.
+ * Done: Partager the one blue. Stopped or failed: the way on as the one blue, one secondary beside it, and
+ * Voir · Partager · Changer de format behind "Plus".
  */
 @Composable
-internal fun EndingKeys(m: RollModel, e: Ending, side: Boolean = false, again: () -> Unit) {
+internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
     val n = e.written.size
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -237,7 +264,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, side: Boolean = false, again: (
         val cause = causeWords(causeOf(e.reason))?.takeIf { it.way != null }
         EqualKeys {
             // The folder takes no write: the rest goes to the phone's pictures, as a read-only roll's exports do.
-            if (readOnly && left > 0) Button(stringResource(R.string.export_to_pictures), Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = ButtonKind.ACCENT) {
+            if (readOnly && left > 0) Button(stringResource(R.string.export_to_pictures), Modifier.fillMaxWidth(), icon = Icons.export, kind = ButtonKind.ACCENT) {
                 if (m.readOnly == null) m.readOnly = e.reason
                 m.resume()
             }
@@ -249,15 +276,20 @@ internal fun EndingKeys(m: RollModel, e: Ending, side: Boolean = false, again: (
                     else -> pluralStringResource(R.plurals.export_resume, left, left)
                 }
                 val kind = if (cause != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
-                Button(words, Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = kind) { if (e.offersSkip) m.skip() else m.resume() }
+                Button(words, Modifier.fillMaxWidth(), icon = Icons.export, kind = kind) { if (e.offersSkip) m.skip() else m.resume() }
             }
         }
-        // View and Share in one row of equal keys, then the way to change the export, in the order every sheet keeps.
-        if (n > 0) FootKeys(Modifier.padding(top = DS.Rhythm.keys)) {
-            Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
-            ShareKey(m, files, ButtonKind.NEUTRAL, it)
+        // With a way on shown, View, Share and the change wait behind "Plus"; alone, they are the choices.
+        val ways = (readOnly && left > 0) || cause != null || commits
+        var more by rememberSaveable { mutableStateOf(!ways) }
+        if (!more) TextKey(stringResource(R.string.ending_more), Modifier.padding(top = DS.Space.s)) { more = true }
+        if (more) {
+            if (n > 0) FootKeys(Modifier.padding(top = DS.Rhythm.keys)) {
+                Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
+                ShareKey(m, files, ButtonKind.NEUTRAL, it)
+            }
+            Button(stringResource(R.string.export_change), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { again() }
         }
-        Button(stringResource(R.string.export_change), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { again() }
     }
 }
 

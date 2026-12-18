@@ -486,4 +486,9 @@
     <string name="stage_compare">Compare</string>
     <string name="stage_pick">Take bare film at the centre</string>
     <string name="photo_opening">Opening the photo…</string>
+    <string name="ending_details_title">Export details</string>
+    <string name="ending_technical">Technical text</string>
+    <string name="copy_log">Copy</string>
+    <string name="log_copied">Log copied</string>
+    <string name="ending_more">More</string>
 </resources>

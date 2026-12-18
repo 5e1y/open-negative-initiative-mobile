@@ -102,8 +102,8 @@ object Icons {
         line("M12 4.5H18A2 2 0 0 1 20 6.5V17.5A2 2 0 0 1 18 19.5H12")
     }
 
-    /** EXPORT sends the roll out: an arrow up out of an open tray, never the download's arrow in. */
-    val export = oni("M12 15V3.5M7.5 8L12 3.5L16.5 8M3.5 15.5V18.5A2 2 0 0 0 5.5 20.5H18.5A2 2 0 0 0 20.5 18.5V15.5")
+    /** Export, on every key that writes files: an arrow down into an open tray, never Share's arrow up out of a box. */
+    val export = oni("M12 3.5V15M7.5 10.5L12 15L16.5 10.5M3.5 15.5V18.5A2 2 0 0 0 5.5 20.5H18.5A2 2 0 0 0 20.5 18.5V15.5")
     /** A Share row's alone: an arrow up out of a box. */
     val share = oni(
         "M12 14.5V3.5M7.5 8L12 3.5L16.5 8M8 11H5.5A2 2 0 0 0 3.5 13V18.5A2 2 0 0 0 5.5 20.5H18.5A2 2 0 0 0 20.5 18.5V13" +
@@ -122,8 +122,6 @@ object Icons {
         "M12 16.5V17.25M12 13.5V9M10.678 3.94661L2.65935 18.787C2.11934 19.7864 2.84306 21 3.97903 21H19.9887" +
             "C21.1237 21 21.8475 19.7882 21.3094 18.7889L13.3184 3.94852C12.7525 2.89758 11.2455 2.89649 10.678 3.94661Z",
     )
-    /** Files written down to the roll's folder, as "Reprendre" and the sheet's key say: an arrow down into a tray. */
-    val exportTo = oni("M12 3.5V15M7.5 10.5L12 15L16.5 10.5M3.5 15.5V18.5A2 2 0 0 0 5.5 20.5H18.5A2 2 0 0 0 20.5 18.5V15.5")
     /** Everything back as it was: a ring turning back on itself, its head at the left pointing down. */
     val restore = trinil(24f, 1.5f, "M3.75 12A8.25 8.25 0 1 1 7.875 19.145M3.75 12L1.5 9.75M3.75 12L6 9.75")
     /** A slashed circle: no photo taken, the flat-field left out. */

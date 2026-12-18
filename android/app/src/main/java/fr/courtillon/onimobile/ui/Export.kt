@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -91,19 +93,23 @@ internal fun ExportSheet(
     val parts = exportParts(m, side)
     // On its side the room is short: the words come first and the keys scroll under them, never over them.
     val inline = side && kind == SheetKind.DOCKED
-    Sheet(
-        parts.title,
-        modifier,
-        kind = kind,
-        closed = closed,
-        resting = resting,
-        handle = resting?.vertical == true,
-        pinned = pinned,
-        cut = true,
-        foot = if (inline) null else parts.foot,
-    ) {
-        parts.body()
-        if (inline) parts.foot()
+    // The details sheet, when asked, covers the export from above; the export stays docked at the foot.
+    Box(contentAlignment = Alignment.BottomCenter) {
+        Sheet(
+            parts.title,
+            modifier,
+            kind = kind,
+            closed = closed,
+            resting = resting,
+            handle = resting?.vertical == true,
+            pinned = pinned,
+            cut = true,
+            foot = if (inline) null else parts.foot,
+        ) {
+            parts.body()
+            if (inline) parts.foot()
+        }
+        parts.over()
     }
 }
 
@@ -114,14 +120,17 @@ internal fun ExportSheet(
 @Composable
 internal fun ExportPane(m: RollModel, modifier: Modifier, @Suppress("UNUSED_PARAMETER") closed: () -> Unit) {
     val parts = exportParts(m, true)
-    Column(modifier) {
-        Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).gutters()) { parts.body() }
-        Box(Modifier.fillMaxWidth().gutters().padding(top = DS.Rhythm.keyFoot, bottom = DS.Rhythm.keyFoot)) { parts.foot() }
+    Box(modifier) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).gutters()) { parts.body() }
+            Box(Modifier.fillMaxWidth().gutters().padding(top = DS.Rhythm.keyFoot, bottom = DS.Rhythm.keyFoot)) { parts.foot() }
+        }
+        parts.over()
     }
 }
 
 /** What an export shows: its title, its body and its pinned keys, read from the session and the ending as they move. */
-private class ExportParts(val title: String, val body: @Composable () -> Unit, val foot: @Composable () -> Unit)
+private class ExportParts(val title: String, val body: @Composable () -> Unit, val foot: @Composable () -> Unit, val over: @Composable () -> Unit = {})
 
 @Composable
 private fun exportParts(m: RollModel, side: Boolean): ExportParts {
@@ -137,10 +146,12 @@ private fun exportParts(m: RollModel, side: Boolean): ExportParts {
     val ending = (told ?: shown.ending(session))?.takeIf { !it.lone }
     // One title in every phase: the sheet is the export, whatever it says under it.
     val title = stringResource(R.string.export_title)
+    var details by rememberSaveable { mutableStateOf(false) }
     if (ending != null) return ExportParts(
         title,
-        body = { EndingBlock(m, ending, side) },
-        foot = { EndingKeys(m, ending, side) { session.reconsider() } },
+        body = { EndingBlock(m, ending, side) { details = true } },
+        foot = { EndingKeys(m, ending) { session.reconsider() } },
+        over = { if (details) EndingDetails(m, ending) { details = false } },
     )
     // A lone photo just written stays full until the notice takes over from the sheet.
     val phase = if (shown.ended) ExportPhase.Idle else shown
@@ -325,7 +336,7 @@ private fun Foot(m: RollModel, session: ExportSession) {
         !session.roll -> stringResource(R.string.export_one)
         else -> pluralStringResource(R.plurals.export_n, count, count)
     }
-    Button(label, Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = ButtonKind.ACCENT, enabled = free) {
+    Button(label, Modifier.fillMaxWidth(), icon = Icons.export, kind = ButtonKind.ACCENT, enabled = free) {
         val which = if (changed) p.which else null
         if (session.roll) ask { session.start(open, which) } else session.start(open, which)
     }

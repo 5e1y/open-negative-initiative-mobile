@@ -485,4 +485,9 @@
     <string name="stage_compare">Comparer</string>
     <string name="stage_pick">Prendre le film nu au centre</string>
     <string name="photo_opening">Ouverture de la photo…</string>
+    <string name="ending_details_title">Détails de l’export</string>
+    <string name="ending_technical">Texte technique</string>
+    <string name="copy_log">Copier</string>
+    <string name="log_copied">Journal copié</string>
+    <string name="ending_more">Plus</string>
 </resources>
