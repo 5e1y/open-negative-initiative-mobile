@@ -96,6 +96,7 @@ import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Dock
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
@@ -295,13 +296,13 @@ private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wa
 }
 
 /**
- * The one key that opens a roll: the screen's one blue, a plain keycap while a question holds it. While a roll opens,
- * from it or from a cover, it keeps its words and runs the open's one bar along its foot; a press is then ignored.
+ * The one key that opens a roll: the screen's one blue, a plain keycap while a question holds it. While a roll it
+ * opened opens, it keeps its words and runs the open's bar along its foot; a cover opening runs it on the cover.
  */
 @Composable
 private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean, wait: Wait?) {
     val words = stringResource(R.string.open_roll)
-    val working = wait?.shown == true
+    val working = wait?.keyed == true
     Button(
         words,
         (if (working) Modifier.told(wait!!.opening) else Modifier).noticeFloor(),
@@ -504,6 +505,7 @@ private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Pa
                 contentScale = ContentScale.Crop,
             )
             words(Modifier.align(Alignment.BottomStart).padding(s.currentPad))
+            if (mine && p.wait!!.shown) OpenBar()
         } else Row(
             Modifier.fillMaxWidth().background(DS.Colour.surface, shape).drawBehind {
                 drawLine(DS.Colour.lit, Offset(s.currentRadius.toPx(), 0f), Offset(size.width - s.currentRadius.toPx(), 0f), DS.Stroke.hairline.toPx())
@@ -511,11 +513,18 @@ private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Pa
             horizontalArrangement = Arrangement.spacedBy(s.currentGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RollObject(name, meta?.count ?: 0, printsOf(meta, tiles), Modifier.width(s.currentObject), missing = gone != null, labelled = false)
+            RollObject(name, meta?.count ?: 0, printsOf(meta, tiles), Modifier.width(s.currentObject), missing = gone != null, labelled = false) {
+                if (mine && p.wait!!.shown) OpenBar()
+            }
             words(Modifier.weight(1f))
         }
     }
 }
+
+/** The open's one bar along the foot of the cover or sleeve tapped, as a working key runs it. */
+@Composable
+private fun BoxScope.OpenBar() =
+    Progress(null, Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot))
 
 /** The grey line on a cover. */
 @Composable
@@ -551,7 +560,7 @@ private fun Cell(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts
         RollObject(
             name, meta?.count ?: 0, printsOf(meta, tiles), missing = gone != null, why = gone?.let { goneWords(it) }, glyph = gone?.let { if (it == Presence.CARD_OUT) Icons.cardOut else Icons.folderLost },
             pill = pill, frost = frost, lead = Modifier.lead(path, gone),
-        )
+        ) { if (mine && p.wait!!.shown) OpenBar() }
         if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
     }
 }

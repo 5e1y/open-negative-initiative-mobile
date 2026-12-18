@@ -28,9 +28,10 @@ object PreparingStyle {
     val printTracking = 0.04.em
     const val printCap = 0.714f
     const val printFirst = 0.25f
-    /** The finale's key: Stop's words gone by this share of its turn to blue, Open's coming in from that one. */
-    const val wordsOut = 0.45f
-    const val wordsIn = 0.55f
+    /** The finale's key: Stop's words gone by `wordsOut` of its turn to blue, Open's in over `wordsIn` to `wordsInEnd`, crossing faint. */
+    const val wordsOut = 0.40f
+    const val wordsIn = 0.35f
+    const val wordsInEnd = 0.75f
     const val printSecond = 0.75f
     val print = TextStyle(color = DS.FilmStyle.print, fontFamily = DS.Type.family, fontWeight = FontWeight.Medium, fontSize = printSize, letterSpacing = printTracking, fontFeatureSettings = "tnum")
     /** The arrow before a frame's number. */
