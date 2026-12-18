@@ -64,8 +64,8 @@
     </plurals>
     <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
-    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis appuyez sur le film nu sur la photo.</string>
-    <string name="pick_base">Pointer la base film</string>
+    <string name="base_note">Touchez une zone de film sans image, entre deux vues ou sur le bord, pour des noirs plus justes sur tout le rouleau.</string>
+    <string name="pick_base">Toucher le film nu</string>
     <string name="picking_base">Appuyez sur le film nu, relâchez pour le prendre</string>
     <string name="base_uneven">Zone irrégulière\u202F: grain ou poussière</string>
     <string name="skip">Passer</string>
@@ -355,8 +355,8 @@
     <string name="export_one">Exporter cette photo</string>
     <string name="export_again">Exporter à nouveau</string>
     <plurals name="export_awaiting">
-        <item quantity="one">%d photo attend encore sa base film</item>
-        <item quantity="other">%d photos attendent encore leur base film</item>
+        <item quantity="one">%d photo attend encore que vous touchiez son film nu</item>
+        <item quantity="other">%d photos attendent encore que vous touchiez leur film nu</item>
     </plurals>
     <string name="export_footer">sRGB · pleine définition · dossier exports du rouleau</string>
     <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
@@ -469,5 +469,12 @@
     <string name="block_restored">%1$s\u202F: réglages préparés rétablis</string>
     <string name="step_undone">Annulé\u202F: %1$s</string>
     <string name="step_redone">Rétabli\u202F: %1$s</string>
+    <string name="base_why_1">Le film nu, sans image, porte la teinte orangée du support. ONI la mesure pour savoir où commence le noir.</string>
+    <string name="base_why_2">Facultatif\u202F: sans elle, ONI l’estime, les noirs peuvent juste rester un peu teintés.</string>
+    <string name="stage_photo">Photo %1$d sur %2$d</string>
+    <string name="stage_zoom">Zoom 100\u202F%</string>
+    <string name="stage_fit">Ajuster</string>
+    <string name="stage_compare">Comparer</string>
+    <string name="stage_pick">Prendre le film nu au centre</string>
     <string name="photo_opening">Ouverture de la photo…</string>
 </resources>

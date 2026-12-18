@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -109,9 +110,10 @@ internal suspend fun PointerInputScope.pressToPick(haptics: Grammar, at: (Offset
     }
 }
 
-/** The film base's loupe over the photo while a finger presses it to pick (see `Loupe`); nothing otherwise. */
+/** The film base's loupe over the photo while a finger presses it to pick (see `Loupe`); nothing otherwise. `image` is
+ *  the photo's rect in this box, which the loupe keeps inside; the whole box while unknown. */
 @Composable
-internal fun BaseLoupe(m: RollModel) {
+internal fun BaseLoupe(m: RollModel, image: () -> Rect? = { null }) {
     // A loupe already up as the stage is laid stands at rest; each press after it comes in.
     val laid = remember { m.loupe?.press }
     val l = m.loupe ?: return
@@ -130,7 +132,8 @@ internal fun BaseLoupe(m: RollModel) {
             .fillMaxSize()
             .graphicsLayer { alpha = appear.value * (1f - leave.value) }
             .drawBehind {
-                val c = loupeCentre(l.finger, Rect(Offset.Zero, size), this)
+                val box = Rect(Offset.Zero, size)
+                val c = loupeCentre(l.finger, image()?.takeIf { it.overlaps(box) }?.intersect(box) ?: box, this)
                 // Opacity alone with animations off; else it swells in round itself and a pick shrinks it into the point.
                 val inScale = if (reduced) 1f else st.startScale + (1f - st.startScale) * appear.value
                 val outScale = if (reduced || !l.committed) 1f else 1f - leave.value
@@ -205,5 +208,8 @@ private fun DrawScope.words(t: TextLayoutResult, c: Offset, finger: Offset, r: F
     val under = c.y + r + gap
     val y = if (c.y < finger.y) (if (over >= margin) over else under) else (if (under + h <= size.height - margin) under else over)
     val x = (c.x - w / 2).coerceIn(edge, max(edge, size.width - edge - w))
+    // On an ink plate, so the words read over any film.
+    val pad = DS.Space.xs.toPx()
+    drawRoundRect(st.captionHalo, Offset(x - 2 * pad, y - pad), Size(w + 4 * pad, h + 2 * pad), CornerRadius(h / 2 + pad))
     drawText(t, topLeft = Offset(x.roundToInt().toFloat(), y.roundToInt().toFloat()))
 }
