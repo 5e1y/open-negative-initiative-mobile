@@ -57,8 +57,6 @@ class VoiceFormatTest {
                 assertEquals("Exporté · 17\u00A0déc.", said(0))
                 assertEquals("Exporté · 3 modifiées depuis", said(3))
                 assertEquals("Exporté · 1 modifiée depuis", said(1))
-                // The shorter words a narrow cover falls back on.
-                assertEquals("Exporté · 3 modifiées", String.format(locale, words.getValue("exported_changed#other"), 3))
             } else {
                 assertEquals("Exported · Dec\u00A017", said(0))
                 assertEquals("Exported · 3 changed since", said(3))

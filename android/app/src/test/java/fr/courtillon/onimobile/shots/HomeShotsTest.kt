@@ -36,14 +36,14 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_empty$suffix") { Screen { Home(m) } }
     }
 
-    /** The hero held while its roll opens: its track running, the others dimmed, a Stop under the rail, its words read. */
+    /** The current roll held down while it opens: its words read, a bar along its foot, a Stop at its corner. */
     @Test
     fun homeOpeningCover() {
         val m = opening(model(paparazzi.context, french, Step.HOME), From.HERO, 0)
         paparazzi.snapshot("home_opening_cover$suffix") { Screen { Home(m) } }
     }
 
-    /** A card held while its roll opens: the same signs on the card, the hero dimmed. */
+    /** Another roll held down while it opens: the same signs on its object. */
     @Test
     fun homeOpeningCard() {
         val m = opening(model(paparazzi.context, french, Step.HOME), From.CARD, 1)
@@ -57,21 +57,21 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_opening_key$suffix") { Screen { Home(m) } }
     }
 
-    /** A first launch: the leader, then the three steps, access first, its key grey under the blue one that also opens. */
+    /** A first launch: the empty home, its key asking for access in a sheet before the picker. */
     @Test
     fun homeFirst() {
         val m = first(Phase.UNASKED)
         paparazzi.snapshot("home_first$suffix") { Screen { Home(m) } }
     }
 
-    /** Access just given: the first step's number drawn over as a check, the key back to opening a roll. */
+    /** Access just given: the empty home as on any day, the picker opening on its own. */
     @Test
     fun homeFirstGranted() {
         val m = first(Phase.GRANTED, justGranted = true)
         paparazzi.snapshot("home_first_granted$suffix") { Screen { Home(m) } }
     }
 
-    /** Back without access: why it matters, and the system's switch drawn, the width of the card. */
+    /** Back without access: the card in the words' place with the blue, the key a plain keycap. */
     @Test
     fun homeFirstRefused() {
         val m = first(Phase.REFUSED)
@@ -97,7 +97,7 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         access = AccessState(phase, justGranted = justGranted)
     }
 
-    /** A folder of rolls picked: the band under the key offers the picker inside it, the key a keycap so its key is the blue. */
+    /** A folder of rolls picked: a snackbar above the key says so, the picker opening inside it. */
     @Test
     fun homeSlipRolls() {
         val m = model(paparazzi.context, french, Step.HOME).apply { slip = slipRolls() }
@@ -111,7 +111,7 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_slip_nothing$suffix") { Screen { Home(m) } }
     }
 
-    /** An empty folder, with no roll opened before: the band under the key on an empty home. */
+    /** An empty folder, with no roll opened before: the snackbar above the key on an empty home. */
     @Test
     fun homeSlipEmpty() {
         val m = model(paparazzi.context, french, Step.HOME).apply {
@@ -121,7 +121,7 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_slip_empty$suffix") { Screen { Home(m) } }
     }
 
-    /** Scrolled past the masthead: the mark pinned small at the top, the grid fading under it. */
+    /** Scrolled: the Mark's row on the ground, the grid fading under it. */
     @Test
     fun homeScrolled() {
         val m = statesModel(paparazzi.context, french)
@@ -150,3 +150,33 @@ class HomeFrenchTest : HomeShots("fr", false, "")
 class HomeFrenchLandscapeTest : HomeShots("fr", true, "_landscape")
 class HomeEnglishTest : HomeShots("en", false, "_en")
 class HomeEnglishLandscapeTest : HomeShots("en", true, "_en_landscape")
+
+/** Home at a large font scale, upright and on its side: names wrap within their object, no word is cut. */
+abstract class HomeLargeText(landscape: Boolean, private val suffix: String) {
+    @get:Rule
+    val paparazzi = paparazzi("fr", (if (landscape) phoneOnItsSide("fr") else phone("fr")).copy(fontScale = 1.5f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun home() {
+        val m = model(paparazzi.context, true, Step.HOME)
+        paparazzi.snapshot("home_large_text$suffix") { Screen { Home(m) } }
+    }
+
+    @Test
+    fun homeEmpty() {
+        val m = model(paparazzi.context, true, Step.HOME).apply { rolls = emptyList() }
+        paparazzi.snapshot("home_empty_large_text$suffix") { Screen { Home(m) } }
+    }
+
+    @Test
+    fun homeAccessSheet() {
+        val m = model(paparazzi.context, true, Step.HOME).apply { access = AccessState(Phase.UNASKED, lost = PICK) }
+        paparazzi.snapshot("home_access_sheet_large_text$suffix") { Screen { Home(m) } }
+    }
+}
+
+class HomeLargeTextTest : HomeLargeText(false, "")
+class HomeLargeTextLandscapeTest : HomeLargeText(true, "_landscape")
