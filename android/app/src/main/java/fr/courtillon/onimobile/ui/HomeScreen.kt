@@ -5,7 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -32,12 +33,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -58,6 +58,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
@@ -69,6 +72,7 @@ import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
+import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.COVER_TILES
@@ -83,11 +87,20 @@ import java.io.File
  * covers, each one press away; a phone with no roll yet is told what a roll is. While access is `asking`, the key is grey.
  */
 @Composable
-fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking: Boolean = false) {
-    // A roll whose folder is gone, moved or its card out, is not offered; looked at again each time the app comes back.
-    var back by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { back++ }
-    val rolls = remember(m.rolls, back) { m.rolls.filter { File(it).isDirectory } }
+fun HomeScreen(
+    m: RollModel,
+    pick: () -> Unit,
+    resume: (String) -> Unit,
+    asking: Boolean = false,
+    acts: RollActs = RollActs(),
+    menu: String? = null,
+    gone: String? = null,
+) {
+    // A roll whose folder is gone, moved or its card out, stays in its place as a ghost; looked at each time the app comes back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.look() }
+    val rolls = listed(m)
+    // The cover whose menu is up and the ghost whose sheet is: `menu` and `gone` lay them from the start, for a shot.
+    val held = remember { Held(menu, gone) }
     // One scroll for both layouts, so turning the phone keeps the roll in view.
     val grid = rememberLazyGridState()
     // The covers run on under the system's bars, the mark and the last cover kept clear of them.
@@ -100,16 +113,18 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking:
                 Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = DS.Touch.edge, top = top, bottom = bottom),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Masthead()
-                Lead(m, pick, asking)
+                Box(Modifier.dimmed(held)) { Masthead() }
+                // A ghost's sheet holds the one blue while it is up.
+                Box(Modifier.dimmed(held)) { Lead(m, pick, asking || held.sheet != null) }
             }
-            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
+            Rolls(m, rolls, held, acts, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
         } else {
-            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
-                item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead() }
-                item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick, asking) }
+            Rolls(m, rolls, held, acts, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
+                item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.dimmed(held)) { Masthead() } }
+                item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.dimmed(held)) { Lead(m, pick, asking || held.sheet != null) } }
             }
         }
+        RollLayers(m, held, acts, maxWidth > maxHeight)
     }
 }
 
@@ -130,6 +145,8 @@ private fun Lead(m: RollModel, pick: () -> Unit, asking: Boolean) {
 private fun Rolls(
     m: RollModel,
     rolls: List<String>,
+    held: Held,
+    acts: RollActs,
     columns: Int,
     hero: Float,
     resume: (String) -> Unit,
@@ -154,11 +171,21 @@ private fun Rolls(
             item(key = "empty", span = whole) { Empty(hero) }
         } else {
             val first = rolls.first()
-            item(span = whole, key = "hero:$first") { Hero(m, first, named(first, rolls), hero, !m.busy) { resume(first) } }
-            if (rolls.size > 1) item(key = "rolls", span = whole) {
-                Label(stringResource(R.string.rolls), Modifier.padding(top = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+            // The hero is the roll left last whatever became of its folder: a ghost there, never another roll in its place.
+            item(span = whole, key = "hero:$first") {
+                Box(Modifier.animateItem(placementSpec = RollStyle.place).place(m, held, first)) {
+                    Hero(m, first, named(first, rolls), hero, !m.busy, held, acts) { held.tap(m, first, resume) }
+                }
             }
-            items(rolls.drop(1), key = { it }) { path -> Card(m, path, named(path, rolls), card, !m.busy) { resume(path) } }
+            if (rolls.size > 1) item(key = "rolls", span = whole) {
+                Label(stringResource(R.string.rolls), Modifier.animateItem(placementSpec = RollStyle.place).dimmed(held).padding(top = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+            }
+            // The grid closes over a roll taken off, and opens again for it undone.
+            items(rolls.drop(1), key = { it }) { path ->
+                Box(Modifier.animateItem(placementSpec = RollStyle.place).place(m, held, path)) {
+                    Card(m, path, named(path, rolls), card, !m.busy, held, acts) { held.tap(m, path, resume) }
+                }
+            }
         }
     }
 }
@@ -196,12 +223,16 @@ private fun Masthead() {
     }
 }
 
+/** Covers laid by hand in place of the cache's and read at once: a shot draws one frame, before any file is read. */
+internal val LocalCovers = staticCompositionLocalOf<((String) -> List<ImageBitmap>)?> { null }
+
 /**
  * A roll's cover tiles as its last visit kept them, read off the main thread, each no larger than `least` pixels on its
  * long side needs; none for a roll never left.
  */
 @Composable
 private fun cover(m: RollModel, path: String, least: Int = Int.MAX_VALUE): List<ImageBitmap> {
+    LocalCovers.current?.let { return it(path) }
     val context = LocalContext.current
     val tiles by produceState(emptyList<ImageBitmap>(), path, m.covered, least) {
         value = withContext(Dispatchers.IO) {
@@ -221,24 +252,43 @@ private fun decoded(file: File, least: Int): ImageBitmap? {
     return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }
 
-/** Shrinks a hair under the finger, as a print pressed on the table. */
+/**
+ * Shrinks a hair under the finger, as a print pressed on the table; `held` a moment, it is `lifted` off it on a spring.
+ * Its `rows` are the roll's own actions, said to a screen reader as they are laid in its menu.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.pressable(enabled: Boolean, pressed: () -> Unit): Modifier {
+private fun Modifier.pressable(enabled: Boolean, lifted: Boolean = false, rows: List<RollRow> = emptyList(), held: (() -> Unit)? = null, pressed: () -> Unit): Modifier {
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (down) DS.HomeStyle.pressed else 1f, tween(DS.Motion.quickMs.toInt()), label = "press")
+    val scale by animateFloatAsState(if (down && !lifted) DS.HomeStyle.pressed else 1f, tween(DS.Motion.quickMs.toInt()), label = "press")
+    val lift by animateFloatAsState(if (lifted) 1f else 0f, RollStyle.grab, label = "lift")
     return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }.clickable(touch, null, enabled = enabled, onClick = pressed)
+        val size = scale + lift * (RollStyle.lift - 1f)
+        scaleX = size
+        scaleY = size
+        translationY = lift * RollStyle.liftY.toPx()
+    }
+        .semantics {
+            customActions = rows.map { row ->
+                CustomAccessibilityAction(row.label) {
+                    row.act()
+                    true
+                }
+            }
+        }
+        .combinedClickable(touch, null, enabled = enabled, onLongClick = held, onClick = pressed)
 }
 
 /** The tiles laid as a contact print: the photo left open wide, two more stacked beside it; a bare film when none. */
 @Composable
-private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(DS.FilmStyle.base)) {
+private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier, sleeve: Boolean = false) {
+    // A ghost never seen is an empty sleeve, not a film: no base, its holes in the sleeve's own line.
+    val empty = sleeve && tiles.isEmpty()
+    val ground = if (empty) Modifier.sleeve(DS.HomeStyle.cardRadius) else Modifier.background(DS.FilmStyle.base)
+    Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).then(ground)) {
         when {
-            tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations() })
+            tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations(if (empty) RollStyle.sleeve else DS.FilmStyle.hole) })
             tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
                 Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight(), contentScale = ContentScale.Crop)
@@ -252,7 +302,7 @@ private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier) {
 }
 
 /** A film's sprocket holes along both edges, for a roll whose frames are not yet seen. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations() {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations(ink: Color = DS.FilmStyle.hole) {
     val (w, h) = DS.FilmStyle.holeWidth.toPx() to DS.FilmStyle.holeHeight.toPx()
     val pitch = DS.FilmStyle.holePitch.toPx()
     val rail = DS.FilmStyle.rail.toPx()
@@ -261,8 +311,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.perforations() {
     val n = ((size.width - w) / pitch).toInt().coerceAtLeast(0) + 1
     var x = (size.width - (n - 1) * pitch - w) / 2
     repeat(n) {
-        drawRoundRect(DS.FilmStyle.hole, Offset(x, (rail - h) / 2), Size(w, h), round)
-        drawRoundRect(DS.FilmStyle.hole, Offset(x, size.height - (rail + h) / 2), Size(w, h), round)
+        drawRoundRect(ink, Offset(x, (rail - h) / 2), Size(w, h), round)
+        drawRoundRect(ink, Offset(x, size.height - (rail + h) / 2), Size(w, h), round)
         x += pitch
     }
 }
@@ -276,29 +326,40 @@ private fun said(m: RollModel, path: String): String {
 
 /** The roll left last, wide, its name over its cover: the way back in. */
 @Composable
-private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled: Boolean, open: () -> Unit) {
-    Box(Modifier.fillMaxWidth().aspectRatio(ratio).pressable(enabled, open)) {
-        Mosaic(cover(m, path), Modifier.fillMaxSize())
-        Box(
+private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled: Boolean, held: Held, acts: RollActs, open: () -> Unit) {
+    // A ghost keeps its cover, dimmed, and says in the roll's own lines why it is out of reach and what brings it back.
+    val gone = m.gone(path)
+    val tiles = cover(m, path)
+    val seen = gone == null || tiles.isNotEmpty()
+    Box(Modifier.fillMaxWidth().aspectRatio(ratio).pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), open)) {
+        Mosaic(tiles, Modifier.fillMaxSize().alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null)
+        if (seen) Box(
             Modifier.fillMaxSize().clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(
                 Brush.verticalGradient(DS.HomeStyle.shadeFrom to Color.Transparent, 1f to DS.HomeStyle.shade),
             ),
         )
+        GhostDisc(gone, Modifier.align(Alignment.TopEnd))
         Column(Modifier.align(Alignment.BottomStart).padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-            Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
-            Label(name, role = TextRole.HEADING, wrap = true)
-            Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Label(stringResource(if (gone != null) R.string.roll_ghost_hint else R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+            Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.HEADING, wrap = true)
+            GhostMeta(gone, said(m, path), TextRole.VALUE, Tone.SECONDARY)
         }
     }
 }
 
 /** Another roll: its cover, its name and what it holds. */
 @Composable
-private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, open: () -> Unit) {
-    Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
-        Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
-        Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, held: Held, acts: RollActs, open: () -> Unit) {
+    val gone = m.gone(path)
+    val tiles = cover(m, path, wide)
+    val seen = gone == null || tiles.isNotEmpty()
+    Column(Modifier.pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+        Box {
+            Mosaic(tiles, Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio).alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null)
+            GhostDisc(gone, Modifier.align(Alignment.TopEnd))
+        }
+        Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.LABEL, weight = DS.Type.strong)
+        GhostMeta(gone, said(m, path), TextRole.CAPTION, Tone.TERTIARY)
     }
 }
 
