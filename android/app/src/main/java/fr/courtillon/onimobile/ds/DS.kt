@@ -966,7 +966,9 @@ object DS {
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
         /** A tile still to draw: a still skeleton, never breathing. */
-        val skeleton = Color(0x1FFFFFFF)
+        val skeleton = Colour.filmBase.copy(alpha = 0.55f)
+        val skeletonEdge = Colour.hairline
+        val skeletonEdgeWidth = Stroke.hairline
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
         val pickTile = 104.dp
         val pickHeight = pickTile * 2 / 3
