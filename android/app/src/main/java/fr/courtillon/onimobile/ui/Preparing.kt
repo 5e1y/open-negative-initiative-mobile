@@ -156,7 +156,6 @@ import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.holeX
 import fr.courtillon.onimobile.ds.ink
 import fr.courtillon.onimobile.ds.measuringWindow
-import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.rememberFilmScroll
 import fr.courtillon.onimobile.ds.safeVertical
@@ -270,8 +269,6 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
                 )
                 if (finale != null) Label(ready(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.CAPTION, tone = Tone.INK2)
             }
-            // Its notices just under it.
-            Box(Modifier.fillMaxWidth().noticeRoom())
         }
     }
     // Until the first frame lands, the frame the window was laid on stands in; once ready, the editor's first photo.

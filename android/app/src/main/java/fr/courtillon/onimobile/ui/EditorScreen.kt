@@ -85,7 +85,8 @@ import fr.courtillon.onimobile.ds.flightChrome
 import fr.courtillon.onimobile.ds.flightHidden
 import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.flightStage
-import fr.courtillon.onimobile.ds.noticeRoom
+import fr.courtillon.onimobile.ds.noticeFloor
+import fr.courtillon.onimobile.ds.noticeLane
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.still
 import fr.courtillon.onimobile.ds.stillness
@@ -169,8 +170,9 @@ internal fun EditorScreen(
         val bar = @Composable { worded: Boolean ->
             Box(faded) { EditorBar(m, worded, exporting || entering != null, { entering = null; exporting = false; menuing = !menuing }, exportTapped) }
         }
+        // On its side a notice keeps to the column, off the photo; upright it lies at the screen's foot.
         val parameters = @Composable { modifier: Modifier ->
-            Panel(m, panel, entered, faded.then(modifier).then(if (shown) Modifier.noticeRoom() else Modifier))
+            Panel(m, panel, entered, faded.then(modifier).then(if (shown && side) Modifier.noticeLane() else Modifier))
         }
         // What lies over the parameters: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp ->
@@ -250,7 +252,7 @@ private fun Sheets(
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(top))
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
-                if (exporting) ExportSheet(m, Modifier.fillMaxWidth(), null, pinned = false, closed = exported)
+                if (exporting) ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, closed = exported)
                 else if (slider != null) Entry(m, slider, entered)
             }
         }

@@ -43,23 +43,14 @@ class WeightTextTest {
 
     @Test
     fun theWeightIsAboutAndItsUnitFollowsANarrowSpaceInBothLanguages() {
-        assertEquals("≈\u00A041\u202FMo", weightText(41_234_567L, system(Locale.FRANCE)))
-        assertEquals("≈\u00A041\u202FMB", weightText(41_234_567L, system(Locale.UK)))
-        assertEquals("≈\u00A01,1\u202FGo", weightText(1_149_000_000L, system(Locale.FRANCE)))
-        assertEquals("≈\u00A01.1\u202FGB", weightText(1_149_000_000L, system(Locale.UK)))
+        val (fr, en) = words("values-fr").getValue("export_about") to words("values").getValue("export_about")
+        assertEquals("env.\u00A041\u202FMo", weightText(41_234_567L, system(Locale.FRANCE), fr))
+        assertEquals("about\u00A041\u202FMB", weightText(41_234_567L, system(Locale.UK), en))
+        assertEquals("env.\u00A01,1\u202FGo", weightText(1_149_000_000L, system(Locale.FRANCE), fr))
+        assertEquals("about\u00A01.1\u202FGB", weightText(1_149_000_000L, system(Locale.UK), en))
         // Twin: the system's own words carry the spaces the line replaces.
         assertEquals("41\u00A0Mo", system(Locale.FRANCE)(41_000_000L))
         assertEquals("41 MB", system(Locale.UK)(41_000_000L))
-    }
-
-    @Test
-    fun theLineSaysThePurposeThenTheWeightOnceKnown() {
-        val fr = words("values-fr")
-        val en = words("values")
-        assertEquals("Léger, pour partager · ≈\u00A040\u202FMo", weightLine(fr.getValue("export_purpose_jpeg"), weightText(40_000_000L, system(Locale.FRANCE))))
-        assertEquals("Lossless, for editing · ≈\u00A01.1\u202FGB", weightLine(en.getValue("export_purpose_tiff"), weightText(1_100_000_000L, system(Locale.UK))))
-        // Until the engine has weighed, the purpose stands alone.
-        assertEquals("Sans perte, pour retoucher", weightLine(fr.getValue("export_purpose_tiff"), null))
     }
 
     @Test

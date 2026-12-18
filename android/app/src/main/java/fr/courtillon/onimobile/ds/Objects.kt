@@ -96,7 +96,8 @@ fun EntrySheet(
 /**
  * `ds::roll_object` (direction §4.11): a square sleeve in `control`, `prints` fanned out of its top (null, a roll not
  * prepared: blank `chosen` cards), its front face white 8 % over their blur with the lit hairline; under it the `name`
- * and a count pill, `count` photos or "À préparer". `missing`, the whole at 0.4 with `why` under it.
+ * and a count pill, `count` photos or "À préparer", unless not `labelled` (a hero whose words lie under it). `missing`,
+ * the whole at 0.4 with `why` under it.
  */
 @Composable
 fun RollObject(
@@ -106,6 +107,7 @@ fun RollObject(
     modifier: Modifier = Modifier,
     missing: Boolean = false,
     why: String? = null,
+    labelled: Boolean = true,
 ) {
     val s = DS.RollObjectStyle
     val pill = if (prints == null) stringResource(R.string.roll_prepare) else pluralStringResource(R.plurals.photos, count, count)
@@ -131,8 +133,10 @@ fun RollObject(
                 }
             }
         }
-        Label(name, emphasis = true, centred = true)
-        CountPill(pill)
+        if (labelled) {
+            Label(name, emphasis = true, centred = true)
+            CountPill(pill)
+        }
         if (missing && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
     }
 }

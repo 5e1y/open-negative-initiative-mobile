@@ -63,11 +63,11 @@ fun BoxScope.Menu(dismissed: () -> Unit, rows: @Composable ColumnScope.() -> Uni
     val gap = with(LocalDensity.current) { MenuStyle.gap.roundToPx() }
     val edge = with(LocalDensity.current) { DS.Touch.edge.roundToPx() }
     if (LocalDialogInPlace.current) {
-        // It takes the key's own room and is placed out of it, so the row it rises from is not laid again.
+        // It takes the key's own room, none when only asked its size, and is placed out of it above the key.
         Box(
             Modifier.matchParentSize().layout { measurable, constraints ->
                 val menu = measurable.measure(Constraints())
-                layout(constraints.maxWidth, constraints.maxHeight) { menu.place(constraints.maxWidth - menu.width, -gap - menu.height) }
+                layout(constraints.minWidth, constraints.minHeight) { menu.place(constraints.minWidth - menu.width, -gap - menu.height) }
             },
         ) { card() }
         return

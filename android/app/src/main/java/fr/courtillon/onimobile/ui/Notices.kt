@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -15,10 +16,10 @@ import fr.courtillon.onimobile.ds.Arrive
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.LocalAccentHeld
-import fr.courtillon.onimobile.ds.LocalNoticeRooms
+import fr.courtillon.onimobile.ds.LocalNoticeFloors
 import fr.courtillon.onimobile.ds.NoticeCapsule
 import fr.courtillon.onimobile.ds.NoticeHost
-import fr.courtillon.onimobile.ds.NoticeRooms
+import fr.courtillon.onimobile.ds.NoticeFloors
 import fr.courtillon.onimobile.ds.TroubleCard
 import fr.courtillon.onimobile.roll.Notice
 import fr.courtillon.onimobile.roll.NoticeAction
@@ -32,16 +33,16 @@ import uniffi.oni_mobile_ffi.Film
 fun RollModel.noticeHere(): Notice? = notice?.takeIf { it.on == null || it.on == step }
 
 /**
- * The app over its screens: the screen's notice laid in the room the screen offers, the trouble's card over all (its
+ * The app over its screens: the screen's notice at its foot, over what floats there, the trouble's card over all (its
  * Details open if `details`); while a card is up, its key is the one blue.
  */
 @Composable
 fun Over(m: RollModel, details: Boolean = false, screens: @Composable () -> Unit) {
-    val rooms = remember { NoticeRooms() }
-    CompositionLocalProvider(LocalNoticeRooms provides rooms, LocalAccentHeld provides (m.trouble != null)) {
+    val floors = remember { NoticeFloors() }
+    CompositionLocalProvider(LocalNoticeFloors provides floors, LocalAccentHeld provides (m.trouble != null)) {
         Box(Modifier.fillMaxSize()) {
             screens()
-            NoticeHost(rooms, Modifier.fillMaxSize()) { NoticeShown(m) }
+            NoticeHost(floors, Modifier.fillMaxSize()) { NoticeShown(m) }
             m.trouble?.let { t -> key(t) { TroubleShown(m, t, details) } }
         }
     }
@@ -64,6 +65,7 @@ private fun words(kind: NoticeKind): Pair<Int, ImageVector> = when (kind) {
     NoticeKind.WHISPER_FULL -> R.string.whisper_full to Icons.info
     NoticeKind.RESET -> R.string.notice_reset to Icons.restore
     NoticeKind.PREPARE_WAITS -> R.string.prepare_waits to Icons.info
+    NoticeKind.PHOTO_EXPORTED -> R.string.photo_exported to Icons.check
     // Words of their own, given with the notice.
     NoticeKind.SAID -> R.string.app_name to Icons.info
 }
@@ -74,10 +76,13 @@ private fun NoticeShown(m: RollModel) {
     Arrive(m.noticeHere(), from = DS.NoticeStyle.from) { n ->
         if (n == null) return@Arrive
         val (said, glyph) = words(n.kind)
+        val (context, scope) = LocalContext.current to rememberCoroutineScope()
+        val (gone, unlent) = stringResource(R.string.files_gone) to stringResource(R.string.cannot_lend)
         val action = when (n.action) {
             is NoticeAction.Undo -> stringResource(R.string.undo)
             is NoticeAction.Details -> stringResource(R.string.details_action)
             is NoticeAction.Act -> stringResource(n.action.label)
+            is NoticeAction.View -> stringResource(R.string.view)
             null -> null
         }
         NoticeCapsule(n.words ?: stringResource(said), glyph, action, onAction = {
@@ -87,6 +92,7 @@ private fun NoticeShown(m: RollModel) {
                 // The words behind the fact, said whole with the log to share.
                 is NoticeAction.Details -> m.raise(Trouble(Trouble.Kind.OTHER, a.reason, fault = true), again = true)
                 is NoticeAction.Act -> a.run()
+                is NoticeAction.View -> lend(scope, context, m, listOf(a.path), gone, unlent, all = false)
                 null -> {}
             }
         }, onGone = { m.noticeGone(n) })

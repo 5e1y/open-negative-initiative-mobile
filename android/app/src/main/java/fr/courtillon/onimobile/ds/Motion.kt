@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.runtime.mutableFloatStateOf
+
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.togetherWith
@@ -211,17 +213,19 @@ fun animateChrome(target: Dp): State<Dp> = animateDpAsState(target, CHROME.spec(
 /** Something the finger drags along one axis and lets go: it follows the finger at once, then settles on CHROME. */
 @Stable
 class Pull internal constructor() {
-    private val at = Animatable(0f)
+    private var at by mutableFloatStateOf(0f)
 
     /** How far it lies from its place, in pixels. */
-    val value: Float get() = at.value
+    val value: Float get() = at
 
-    /** Moved to `to` at once, under the finger. */
-    suspend fun follow(to: Float) = at.snapTo(to)
+    /** Moved to `to` at once, under the finger: a plain state, no coroutine per move. */
+    fun follow(to: Float) {
+        at = to
+    }
 
-    /** Let go at `velocity` pixels a second: back to its place, or on to `to`, on CHROME. */
+    /** Let go at `velocity` pixels a second: back to its place, or on to `to`, on RELEASE. */
     suspend fun release(to: Float, velocity: Float) {
-        at.animateTo(to, RELEASE.spec(FLOAT), velocity)
+        animate(at, to, velocity, RELEASE.spec(FLOAT)) { v, _ -> at = v }
     }
 }
 

@@ -190,7 +190,7 @@ fun TroubleCard(
         if (reason.isNotEmpty()) Details(reason, Modifier.padding(top = DS.TroubleStyle.detailsGap).weight(1f, fill = false), details) {
             if (short && onShare != null) Privacy(Modifier.padding(top = DS.TroubleStyle.keptGap))
         }
-        val key = Modifier.fillMaxWidth().height(DS.TroubleStyle.key)
+        val key = Modifier.fillMaxWidth()
         Spacer(Modifier.height(DS.TroubleStyle.keyGap))
         if (keyLabel != null) Button(keyLabel, key, kind = ButtonKind.ACCENT) { leave(onKey) }
         else Button(stringResource(R.string.got_it), key, kind = ButtonKind.NEUTRAL) { leave(onClose) }

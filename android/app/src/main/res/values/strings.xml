@@ -18,8 +18,8 @@
     <string name="before">Before</string>
     <string name="after">After</string>
     <string name="flat_note">A photo of your light source with no film in it. It evens the light across the roll.</string>
-    <string name="tag_before">BEFORE</string>
-    <string name="tag_fit">FIT</string>
+    <string name="tag_before">Before</string>
+    <string name="tag_fit">Fit</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="step_short">%1$d/%2$d</string>
     <string name="allow">Allow</string>
@@ -87,7 +87,6 @@
     <string name="rotate">Rotate 90°</string>
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
-    <string name="export_as">Photos</string>
     <string name="format">Format</string>
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
@@ -191,17 +190,12 @@
     <string name="stop_too_few">Too few photos yet</string>
     <string name="stop_discard">Discard and go back to the window</string>
     <string name="ending_roll">Roll developed</string>
-    <string name="ending_photo">Photo developed</string>
     <string name="ending_finished">Export finished</string>
     <string name="ending_stopped">Export stopped</string>
     <string name="ending_failed_photo">Photo %1$d couldn’t be written</string>
     <string name="ending_failed_this">This photo couldn’t be written</string>
     <string name="ending_failed_folder">The folder won’t take the files</string>
     <string name="ending_read_only">The roll’s folder is read-only</string>
-    <plurals name="developed">
-        <item quantity="one">photo developed</item>
-        <item quantity="other">photos developed</item>
-    </plurals>
     <plurals name="skipped">
         <item quantity="one">%d skipped</item>
         <item quantity="other">%d skipped</item>
@@ -215,7 +209,6 @@
     <string name="path_copied">Path copied</string>
     <string name="files_gone">These files are no longer there.</string>
     <string name="log_privacy">Only ONI’s log goes out: none of your photos or folder names.</string>
-    <string name="figure_of">\u00A0/\u00A0%1$d</string>
 
     <!-- The strip's edge print: a photo's number and the roll's count under the gate, the leader before the first photo, the tail past the last. -->
     <string name="strip_count">%1$d\u202F/\u202F%2$d</string>
@@ -261,8 +254,6 @@
     <string name="export_failed_at">Export failed · %1$d of %2$d</string>
     <string name="prepare_waits">An export is running. Prepare waits until it ends.</string>
 
-    <string name="export_purpose_jpeg">Light, for sharing</string>
-    <string name="export_purpose_tiff">Lossless, for editing</string>
     <string name="export_no_room">Not enough space: %1$s needed, %2$s free</string>
     <string name="share_tiffs">Share the TIFFs</string>
     <string name="share_as_jpeg">Share as JPEG</string>
@@ -388,22 +379,9 @@
         <item quantity="other">%d photos still await their film base</item>
     </plurals>
     <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
-    <string name="export_summary">%1$s · %2$s</string>
-    <string name="of_count">%1$d of %2$d</string>
-    <string name="hold_to_stop">Hold to stop</string>
-    <plurals name="developed_line">
-        <item quantity="one">%1$d photo developed · %2$s · %3$s</item>
-        <item quantity="other">%1$d photos developed · %2$s · %3$s</item>
-    </plurals>
-    <plurals name="stopped_of">
-        <item quantity="one">%1$d of %2$d photos written</item>
-        <item quantity="other">%1$d of %2$d photos written</item>
-    </plurals>
-    <string name="export_kind_size">%1$s · %2$s</string>
+    <string name="export_pictures">Pictures › %1$s</string>
+    <string name="export_about">about\u00A0%1$s</string>
     <string name="export_folder">%1$s › exports</string>
-    <string name="in_folder">In %1$s</string>
-    <string name="export_stages">Decoding %1$s\u202Fs · developing %2$s\u202Fs · compressing %3$s\u202Fs · writing %4$s\u202Fs</string>
-    <string name="export_failed">The export stopped on an error. The photos written are kept.</string>
     <string name="mark_written">written</string>
     <string name="mark_writing">being written</string>
     <string name="mark_waiting">waiting</string>
@@ -484,4 +462,14 @@
     <string name="reset_photo">Reset this photo</string>
     <string name="export_running_short">Exporting…</string>
     <string name="before_hold">Before, hold to see the original</string>
+    <string name="export_title">Export</string>
+    <string name="export_running_title">Exporting</string>
+    <string name="exporting_one">Exporting the photo</string>
+    <string name="export_busy">Another roll is exporting: %1$s · %2$d of %3$d</string>
+    <string name="photo_exported">Photo exported</string>
+    <string name="share_copying">JPEG copies · %1$d of %2$d</string>
+    <plurals name="ending_kept">
+        <item quantity="one">%1$d photo of %2$d is in %3$s.</item>
+        <item quantity="other">%1$d photos of %2$d are in %3$s.</item>
+    </plurals>
 </resources>

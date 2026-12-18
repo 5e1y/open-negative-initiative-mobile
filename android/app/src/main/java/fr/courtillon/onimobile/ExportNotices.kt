@@ -60,7 +60,7 @@ object ExportNotices {
             .build()
     }
 
-    /** Export `job`'s end told when no screen of the app is there to show it: what was written, to share or to see. */
+    /** Export `job`'s end told when no screen of the app is there to show it, off the main thread: it reads the disk. */
     fun ended(context: Context, job: ExportJob) {
         if (WorkingService.front) return
         channels(context)

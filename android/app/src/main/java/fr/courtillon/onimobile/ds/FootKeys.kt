@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
  * bars hidden the bar's inset is none, the swipe zone stays.
  */
 @Composable
-fun Modifier.footKeys(): Modifier = windowInsetsPadding(
+fun Modifier.footKeys(): Modifier = noticeFloor().windowInsetsPadding(
     WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         .union(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom))
         .union(WindowInsets(bottom = OnItsSide.keyFoot)),
