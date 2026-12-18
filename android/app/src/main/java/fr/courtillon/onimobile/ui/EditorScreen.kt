@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,6 +69,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -85,7 +87,7 @@ import fr.courtillon.onimobile.ds.SheetKind
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.max
-import fr.courtillon.onimobile.ds.editorColumn
+import fr.courtillon.onimobile.ds.sidePaneOf
 import fr.courtillon.onimobile.ds.sideBySide
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
@@ -133,8 +135,8 @@ import fr.courtillon.onimobile.roll.controlOf
 import uniffi.oni_mobile_ffi.Control
 
 /**
- * The editor (direction §3): bar, stage, parameters, strip top to bottom; on its side, stage, strip, then a column of
- * bar and parameters. The photo takes no edit; not `shown`, it lies still under Home.
+ * The editor (direction §3): bar, stage, parameters, strip top to bottom; on its side, the rail, the photo over its open
+ * control, the effects standing, the strip. The photo takes no edit; not `shown`, it lies still under Home.
  */
 @Composable
 internal fun EditorScreen(
@@ -146,6 +148,7 @@ internal fun EditorScreen(
     shown: Boolean = true,
     listing: String? = null,
     blockOf: String? = null,
+    sliding: Boolean = false,
 ) {
     // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
     remember(m) { if (export) m.exportShown = true }
@@ -207,37 +210,46 @@ internal fun EditorScreen(
         val sheeted = exporting || entering != null || menuing || choosing != null || baseWhy || blockMenu != null
         val behind = if (sheeted) Modifier.clearAndSetSemantics {} else Modifier
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
-        val bar = @Composable {
-            Box(faded) { EditorBar(m, exporting || entering != null || choosing != null, { val was = menuing; others(); menuing = !was }, exportTapped) }
-        }
-        // On its side a notice keeps to the column, off the photo; it always stands above the tools, never over them.
-        val parameters = @Composable { size: ToolsSize ->
-            Tools(m, tools, size, asks, faded.then(if (shown && side) Modifier.noticeLane() else Modifier).noticeFloor())
-        }
+        val menuTapped = { val was = menuing; others(); menuing = !was }
+        // Export gives the blue up under a sheet with its own commit.
+        val sunk = exporting || entering != null || choosing != null
+        val bar = @Composable { Box(faded) { EditorBar(m, sunk, menuTapped, exportTapped) } }
+        // A notice always stands above the tools, never over them.
+        val parameters = @Composable { size: ToolsSize -> Tools(m, tools, size, asks, faded.noticeFloor()) }
         // What lies over the parameters and the strip: Export's sheet, a figure's entry or the menu, a tap above them closing them.
-        val sheets = @Composable { top: Dp ->
-            Sheets(m, top, e.bar, side, shown, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
-            ToolSheets(m, top, side, shown, choosing, baseWhy, blockMenu, { choosing = null }, { baseWhy = false }, { blockMenu = null })
+        val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, clear: (() -> Rect?)? ->
+            Sheets(m, top, rise, side, shown, exporting, entering, menuing, turning, pane, clear, { exporting = false }, { entering = null }, { menuing = false })
+            ToolSheets(m, top, shown, choosing, baseWhy, blockMenu, pane, clear, { choosing = null }, { baseWhy = false }, { blockMenu = null })
         }
-        if (side) Row(Modifier.fillMaxSize().safeVertical()) {
-            Stage(m, turning, Modifier.weight(1f).fillMaxHeight().zIndex(1f).then(behind), staged)
-            Box(faded) { Strip(m, vertical = true, Modifier.fillMaxHeight()) }
-            val end = WindowInsets.safeDrawing.only(WindowInsetsSides.End).asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
-            // A read-only roll's lock takes a key's room in the bar.
-            val locked = if (m.readOnly != null) DS.Touch.target else DS.Space.none
-            val column = editorColumn(this@BoxWithConstraints.maxWidth, this@BoxWithConstraints.maxHeight)
-            Box(Modifier.width(min(column + locked, max(column, e.columnMost)) + end).fillMaxHeight().padding(end = end)) {
-                Column(Modifier.fillMaxSize()) {
-                    bar()
-                    // The tools anchored at the column's foot, at the thumb; compact where the column holds less.
-                    val high = this@BoxWithConstraints.maxHeight - verticalInsets()
-                    // Centred in the room the bar leaves, low enough for the thumb, never stranded at the foot.
-                    Spacer(Modifier.weight(1f))
-                    parameters(ToolsStyle.sized(high - e.bar < ToolsStyle.columnLeast, fontScale))
-                    Spacer(Modifier.weight(1f))
+        // A turn lays the effects afresh: the open one under the ring without a glide.
+        remember(side) { tools.laid = false }
+        remember(tools, sliding) { if (sliding) tools.sliding = true }
+        if (side) {
+            val tall = maxHeight - verticalInsets()
+            val compact = tall < ToolsStyle.sideCompactBelow
+            val across = ToolsStyle.sideColumn(fontScale)
+            val ends = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+            val direction = LocalLayoutDirection.current
+            val left = maxWidth - ends.calculateStartPadding(direction) - ends.calculateEndPadding(direction) - e.rail - across - DS.StripStyle.column
+            val logic = rememberToolsLogic(m, tools, min(left - DS.Rhythm.gutterWide * 2, ToolsStyle.sideRowMost), side = true)
+            var stageAt by remember { mutableStateOf<Rect?>(null) }
+            // Left to right: the rail, the photo over its open control, the effects standing, the strip at the far right.
+            Row(Modifier.fillMaxSize().safeVertical()) {
+                Box(faded.laid("rail")) { EditorRail(m, sunk, menuTapped, exportTapped) }
+                Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier)) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        Stage(m, turning, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
+                        SidePlate(m, logic, tools, sheeted, Modifier.fillMaxSize().zIndex(2f).graphicsLayer { alpha = chrome() }.flightChrome(flight))
+                    }
+                    SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier))
                 }
-                sheets(e.bar)
+                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.width(across).fillMaxHeight().laid("carousel"))
+                Box(faded.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("strip")) {
+                    Strip(m, vertical = true, Modifier.fillMaxHeight())
+                }
             }
+            // The sheets dock in the side pane; their scrim leaves the stage uncovered.
+            Box(Modifier.fillMaxSize().safeVertical()) { sheets(DS.Space.none, DS.Space.none, sidePaneOf(this@BoxWithConstraints.maxWidth, this@BoxWithConstraints.maxHeight)) { stageAt } }
         } else {
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
@@ -257,7 +269,7 @@ internal fun EditorScreen(
                 }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage) }
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, e.bar, null, null) }
         }
     }
 }
@@ -275,11 +287,12 @@ private fun verticalInsets(): Dp {
 private fun ToolSheets(
     m: RollModel,
     top: Dp,
-    side: Boolean,
     live: Boolean,
     choosing: String?,
     baseWhy: Boolean,
     blockMenu: String?,
+    pane: Dp?,
+    clear: (() -> Rect?)?,
     chose: () -> Unit,
     whyClosed: () -> Unit,
     menued: () -> Unit,
@@ -295,7 +308,7 @@ private fun ToolSheets(
     }
     val shownList = remember { mutableStateOf<Triple<String, List<Listed>, Int>?>(null) }
     if (listed != null) shownList.value = listed
-    Overlay(listed != null, shownList.value?.first.orEmpty(), chose, top = top, back = live, whole = side) {
+    Overlay(listed != null, shownList.value?.first.orEmpty(), chose, top = top, back = live, pane = pane, clear = clear) {
         shownList.value?.let { (title, options, current) ->
             ChoiceList(title, options, current, { i ->
                 when (control) {
@@ -310,7 +323,7 @@ private fun ToolSheets(
             })
         }
     }
-    Overlay(baseWhy, stringResource(R.string.flat_why), whyClosed, top = top, back = live, whole = side) {
+    Overlay(baseWhy, stringResource(R.string.flat_why), whyClosed, top = top, back = live, pane = pane, clear = clear) {
         LazySheet(stringResource(R.string.flat_why), Modifier.fillMaxWidth().height(IntrinsicSize.Min), kind = SheetKind.DOCKED, closed = whyClosed) {
             for (paragraph in listOf(R.string.base_why_1, R.string.base_why_2)) item { Note(stringResource(paragraph)) }
         }
@@ -318,7 +331,7 @@ private fun ToolSheets(
     val block = blockMenu?.let { key -> m.blocks.firstOrNull { categoryKey(it) == key } }
     val menuBlock = remember { mutableStateOf<Block?>(null) }
     if (block != null) menuBlock.value = block
-    Overlay(block != null, menuBlock.value?.name.orEmpty(), menued, top = top, back = live, whole = side) {
+    Overlay(block != null, menuBlock.value?.name.orEmpty(), menued, top = top, back = live, pane = pane, clear = clear) {
         menuBlock.value?.let { BlockMenu(m, it, menued) }
     }
 }
@@ -336,6 +349,8 @@ private fun Sheets(
     entering: String?,
     menuing: Boolean,
     turning: Turning,
+    pane: Dp?,
+    clear: (() -> Rect?)?,
     exported: () -> Unit,
     entered: () -> Unit,
     menued: () -> Unit,
@@ -344,13 +359,13 @@ private fun Sheets(
     // The last one typed, so the sheet still shows it as it leaves.
     val typed = remember { mutableStateOf<Control.Slider?>(null) }
     if (slider != null) typed.value = slider
-    Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, whole = side) {
+    Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, pane = pane, clear = clear) {
         ExportSheet(m, Modifier.fillMaxWidth().noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
-    Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, whole = side) {
+    Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, pane = pane, clear = clear) {
         typed.value?.let { Entry(m, it, entered) }
     }
-    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live, whole = side) { EditorMenu(m, turning, menued) }
+    Overlay(menuing, stringResource(R.string.more_options), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, turning, menued) }
 }
 
 /** A slider's figure typed (direction §4.9 c): − and + one shown step each, Appliquer sets what was typed. */
