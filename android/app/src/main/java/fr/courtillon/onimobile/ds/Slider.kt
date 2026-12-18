@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,8 +26,10 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -81,7 +86,7 @@ interface SliderHand {
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
- * stands as under the finger while a hand elsewhere moves it.
+ * stands as under the finger while a hand elsewhere moves it; a value moved from elsewhere glides the knob to it.
  */
 @Composable
 fun Slider(
@@ -102,11 +107,29 @@ fun Slider(
     var lastTap by remember { mutableLongStateOf(0L) }
     val resting by rememberUpdatedState(fraction)
     // Read where it is drawn, so a drag or the well deepening redraws the rail and not the whole row.
-    val at = { (if (held) dragged else resting).coerceIn(0f, 1f) }
+    // The knob's place while no hand moves it: a value changed elsewhere (Undo, Reset, a preset) glides it there.
+    val glide = remember(label) { mutableFloatStateOf(fraction) }
+    val at = { (if (held) dragged else if (turned) resting else glide.floatValue).coerceIn(0f, 1f) }
     val owner by rememberUpdatedState(hand)
-    // A notch crossed under the finger ticks, a rest by double tap lands on its rest.
+    // A notch crossed under the finger ticks, the rest crossed or landed on is its own word.
     val haptics = LocalHaptics.current
     val marks by rememberUpdatedState(notches)
+    val home by rememberUpdatedState(rest)
+    val detents = remember(haptics) { Detents(haptics) }
+    val still = PanelMotion.reduced()
+    LaunchedEffect(glide, fraction, held, turned) {
+        if (held) return@LaunchedEffect
+        if (turned || still) glide.floatValue = fraction
+        else animate(glide.floatValue, fraction, animationSpec = PanelMotion.reveal(SliderFeel.settled)) { now, _ -> glide.floatValue = now }
+    }
+    // The rest's mark lights as the knob crosses it or is caught on it, and dims again.
+    var crossings by remember { mutableIntStateOf(0) }
+    val lit = remember { Animatable(0f) }
+    LaunchedEffect(crossings) {
+        if (crossings == 0) return@LaunchedEffect
+        lit.animateTo(1f, tween(SliderFeel.restLitMs))
+        lit.animateTo(0f, tween(SliderFeel.restDimMs))
+    }
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
     val deep = animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
@@ -138,6 +161,7 @@ fun Slider(
                         lastTap = 0L
                         down.consume()
                         haptics.rest()
+                        crossings++
                         owner.reset()
                         waitForUpOrCancellation()
                         return@awaitEachGesture
@@ -156,19 +180,31 @@ fun Slider(
                     }
                     held = true
                     dragged = (start + dx / travel).coerceIn(0f, 1f)
+                    glide.floatValue = dragged
+                    detents.start()
+                    if (detents.move(start, dragged, home, marks)) crossings++
                     owner.grab()
+                    var lifted = false
                     // A drag cut off (the row scrolled away, the screen left) still lets the hand go.
                     try {
                         owner.slide(dragged)
-                        horizontalDrag(grabbed.id) { change ->
+                        lifted = horizontalDrag(grabbed.id) { change ->
                             dx += change.positionChange().x
                             change.consume()
                             val was = dragged
                             dragged = (start + dx / travel).coerceIn(0f, 1f)
-                            if (marks.any { n -> (was - n) * (dragged - n) < 0f }) haptics.tick()
+                            glide.floatValue = dragged
+                            if (detents.move(was, dragged, home, marks)) crossings++
                             owner.slide(dragged)
                         }
                     } finally {
+                        // Let go beside the rest it crossed, the value is laid on it in the drag's own step.
+                        val to = home
+                        if (lifted && to != null && detents.catches(dragged, to, SliderFeel.catch.toPx() / travel)) {
+                            haptics.rest()
+                            crossings++
+                            owner.slide(to)
+                        }
                         held = false
                         owner.release()
                     }
@@ -189,7 +225,9 @@ fun Slider(
                     val inks = RailInks(this, fill, size, DS.SliderStyle.track.toPx())
                     onDrawBehind {
                         val now = at()
-                        drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx())
+                        val shine = lit.value
+                        val restInk = if (shine > 0f) lerp(DS.Ink.secondary, DS.Ink.primary, shine) else DS.Ink.secondary
+                        drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx(), restInk)
                         drawKnob(albedo, now, deep.value, knobWidth.toPx())
                     }
                 },
@@ -211,7 +249,9 @@ private class RailInks(density: Density, fill: SliderFill, size: Size, thick: Fl
 }
 
 /** `rail::well` and `rail::lit`: the rail's hollow, its floor and the stretch lit up to the knob under its rim, then the ticks. */
-private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest: Float?, notches: List<Float>, deep: Float, knob: Float) {
+private fun DrawScope.drawRail(
+    fill: SliderFill, inks: RailInks, at: Float, rest: Float?, notches: List<Float>, deep: Float, knob: Float, restInk: Color = DS.Ink.secondary,
+) {
     val thick = DS.SliderStyle.track.toPx()
     val round = CornerRadius(thick / 2)
     val ends = DS.SliderStyle.hueRest + (1f - DS.SliderStyle.hueRest) * deep
@@ -254,7 +294,7 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest
         drawRect(ink, Offset(cx - 0.5.dp.toPx(), (size.height - tall) / 2), Size(1.dp.toPx(), tall))
     }
     for (n in notches) tick(n, DS.SliderStyle.notchTick.toPx(), DS.SliderStyle.notchInk)
-    if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), DS.Ink.secondary)
+    if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), restInk)
 }
 
 /** The rail's handle: a keycap of `albedo` growing under the finger, its two grips. */

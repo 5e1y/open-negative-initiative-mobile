@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_at_rest">at rest</string>
+    <string name="block_folded_rest">%1$s, folded, at rest</string>
+    <plurals name="block_folded_changed">
+        <item quantity="one">%1$s, folded, %2$d setting changed</item>
+        <item quantity="other">%1$s, folded, %2$d settings changed</item>
+    </plurals>
+    <string name="choice_departed">%s\u00A0+</string>
+    <string name="modified">modified</string>
+</resources>
