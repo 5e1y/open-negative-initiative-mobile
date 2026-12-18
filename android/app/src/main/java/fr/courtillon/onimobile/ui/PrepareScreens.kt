@@ -3,7 +3,6 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -167,24 +166,22 @@ private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
 internal fun stepLine(step: Int, fact: String): String = stringResource(R.string.step_of, step, 2) + stringResource(R.string.dot_between) + fact
 
 /**
- * Step one in one column: the head at the top, then, gathered by the foot within the thumb's reach, the film type and
- * the two value rows over Continue; what large type pushes past the foot scrolls above it, so no row lies under the
- * key. On its side every word and control stands on the title's edge, beside Back.
+ * Step one in one column, stacked from the top: the head, 24, the roll's photo at its width, 24, the film type and the
+ * two value rows; Continue alone at the foot. What large type pushes past the foot scrolls above it. On its side every
+ * word and control stands on the title's edge, beside Back.
  */
 @Composable
 private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: WindowHand? = null) {
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val beside = Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)
-    PaneColumn(foot = { Foot(m, beside) { sheets.stocks.value = true } }, arranged = Arrangement.SpaceBetween) {
-        StepHead(
-            stringResource(R.string.prepare_title),
-            stepLine(1, pluralStringResource(R.plurals.photos, count, count)),
-            m::leaveFilm,
-            wide = wide,
-        ) { ReadOnlyChip(m.readOnly, bare = true) }
-        // Upright, the roll's photo and name fill the room between the head and the controls; large type takes it back.
-        if (hand != null) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            if (maxHeight >= DS.Touch.target * 2) PrepareFilm(hand)
+    val photos = pluralStringResource(R.plurals.photos, count, count)
+    val fact = m.roll?.name?.let { it + stringResource(R.string.dot_between) + photos } ?: photos
+    PaneColumn(foot = { Foot(m, beside) { sheets.stocks.value = true } }) {
+        StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm, wide = wide) { ReadOnlyChip(m.readOnly, bare = true) }
+        // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
+        if (hand != null) BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = DS.PrepareStyle.choiceTop)) {
+            val tall = (maxWidth - DS.Touch.edge * 2) / m.frameAspect.coerceAtLeast(DS.PrepareStyle.leastAspect)
+            if (maxHeight >= DS.Touch.target * 2) PrepareFilm(hand, modifier = Modifier.height(minOf(tall, maxHeight)), bare = true)
         }
         Column(beside.fillMaxWidth().padding(top = if (wide) DS.PrepareStyle.choiceTopWide else DS.PrepareStyle.choiceTop, bottom = if (wide) DS.Space.none else DS.PrepareStyle.choiceFoot)) {
             FilmChoice(m)
