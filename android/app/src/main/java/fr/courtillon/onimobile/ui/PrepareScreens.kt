@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import fr.courtillon.onimobile.ds.Ground
+import fr.courtillon.onimobile.ds.GlimpseStyle
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.alpha
 import fr.courtillon.onimobile.ds.Surface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -60,7 +64,6 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
-import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
@@ -70,7 +73,6 @@ import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Window
 import kotlin.math.abs
-import kotlin.math.min
 
 /** Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field. */
 @Composable
@@ -192,21 +194,30 @@ private enum class Grip { MOVE, TL, TR, BL, BR }
 /** Prepare's second step, full screen: the measuring window laid on the roll's frames, the frame shown walked. */
 @Composable
 fun WindowStep(m: RollModel) {
+    // The roll is prepared on a frame seen, never blind: the key wakes with the first frame read on this step.
+    var seen by remember { mutableStateOf(m.frame != null) }
+    LaunchedEffect(m.frame) { if (m.frame != null) seen = true }
     // The picture keeps a finger's reach clear around it, so a corner on its edge is still taken whole.
     val picture = @Composable { modifier: Modifier ->
         BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
             val frame = m.frame
-            if (frame == null) {
-                Progress(null, Modifier.fillMaxWidth(0.5f))
-            } else {
-                val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
-                val margin = with(LocalDensity.current) { DS.Touch.edge.toPx() * 2 }
-                val scale = min((bw - margin) / frame.width, (bh - margin) / frame.height)
-                val (w, h) = frame.width * scale to frame.height * scale
-                val sized = with(LocalDensity.current) { Modifier.size(w.toDp(), h.toDp()) }
-                Image(frame, null, sized, contentScale = ContentScale.Fit)
-                WindowFrame(m.window, Offset((bw - w) / 2, (bh - h) / 2), w, h) { m.window = it }
+            // The glimpse of the frame shown, never the last one's: it has Prepare's geometry, so the window lies true on it.
+            val glimpse = m.glimpse?.takeIf { it.first == m.shown }?.second
+            val rise by frameRise(frame)
+            val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
+            val margin = with(LocalDensity.current) { DS.Touch.edge.toPx() * 2 }
+            // With neither, the slot keeps the last picture's shape.
+            var last by remember { mutableFloatStateOf(GlimpseStyle.aspect) }
+            val aspect = (frame ?: glimpse)?.let { held(bw, bh, margin, it.width.toFloat() / it.height, last) } ?: last
+            SideEffect { last = aspect }
+            val (w, h) = fitted(bw, bh, margin, aspect)
+            val sized = with(LocalDensity.current) { Modifier.size(w.toDp(), h.toDp()) }
+            // Under the frame until it has wholly landed: its glimpse, else a skeleton, never a bar on the film.
+            if (frame == null || rise < 1f) {
+                if (glimpse != null) Glimpse(glimpse, sized) else Surface(sized, ground = Ground.SKELETON)
             }
+            if (frame != null) Image(frame, null, sized.alpha(rise), contentScale = ContentScale.FillBounds)
+            if (frame != null || glimpse != null) WindowFrame(m.window, Offset((bw - w) / 2, (bh - h) / 2), w, h) { m.window = it }
         }
     }
     val haptics = LocalHaptics.current
@@ -224,7 +235,7 @@ fun WindowStep(m: RollModel) {
         }
         Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.backToFilm() }
-            Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy) { m.prepare() }
+            Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy && seen) { m.prepare() }
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {

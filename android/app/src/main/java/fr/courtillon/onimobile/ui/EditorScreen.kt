@@ -199,7 +199,7 @@ internal fun EditorScreen(
             if (!m.pictures) {
                 Live(m, staged, glass)
                 // Laid on the surface, whose pixels the engine's rects are in.
-                DevelopIn(m.develop, m.tiles, m.laid)
+                DevelopIn(m.develop, m::standIn, m.laid)
             }
             Handoff(m, staged, held)
         }
@@ -351,7 +351,7 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * The photo, drawn by the engine straight on a texture: one finger edits it (see `hands`), two pinch and pan it, the
  * region shown rendered at the screen's own definition; a double tap goes to 100 % and back; held, it shows the photo
  * before any edit; while the base is picked, a tap reads the bare film under the finger. Until its first frame lands,
- * its tile stands in for it.
+ * what the phone already held of it stands in for it, and no wait is drawn on the photo.
  */
 @Composable
 private fun Viewer(m: RollModel, loupe: Loupe, staged: Staged, close: (() -> Unit)?, aside: Aside?) {
@@ -362,7 +362,6 @@ private fun Viewer(m: RollModel, loupe: Loupe, staged: Staged, close: (() -> Uni
     if (m.pictures) return Box(above) { Pictures(m, loupe, close) }
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val waiting = m.waiting
         Box(
             Modifier
                 .fillMaxSize()
@@ -390,7 +389,6 @@ private fun Viewer(m: RollModel, loupe: Loupe, staged: Staged, close: (() -> Uni
                     )
                 },
         )
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
     }
 }
 
@@ -472,7 +470,7 @@ private fun Pictures(m: RollModel, loupe: Loupe, close: (() -> Unit)?) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { model.stage(it.width, it.height) }, contentAlignment = Alignment.Center) {
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
-        DevelopIn(m.develop, m.tiles, m.laid, Modifier.zIndex(1f))
+        DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f))
         if (shown == null) return@Box
         Image(
             shown,

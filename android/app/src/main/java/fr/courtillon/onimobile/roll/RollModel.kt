@@ -33,6 +33,8 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -173,6 +175,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var flat by mutableStateOf<Int?>(null)
     var shown by mutableStateOf(0)
     var frame by mutableStateOf<ImageBitmap?>(null)
+    /** A photo's index and its glimpse: what Prepare kept of it small, in the frame's own geometry, shown until it is read. */
+    var glimpse by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
     /** The pace those frames land at, which the beam keeps time with. */
@@ -194,6 +198,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var laid by mutableStateOf<Laid?>(null)
     /** The surface as it stands has shown no frame yet: nothing lies there to hold while one is awaited. */
     private var bare by mutableStateOf(true)
+    /** A photo's index and what the phone already held of it as it opened: its tile, else the cover its roll was left on. */
+    var standIn by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
+    /** The photo the roll just opened was left on, which its cover shows; none once a photo has opened. */
+    private var arriving: Int? = null
+
+    /** The picture standing in for photo `index` until its first frame lands. */
+    fun standIn(index: Int): ImageBitmap? = standIn?.takeIf { it.first == index }?.second ?: tiles[index]
     var comparing by mutableStateOf(false)
     /** The view's zoom as last told, and whether its tag still says it: awhile after each change, however the screen is laid. */
     var zoom by mutableStateOf<Zoom?>(null)
@@ -231,7 +242,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         Engines.core?.let { listen(it) }
         viewModelScope.launch {
             val awaited = snapshotFlow {
-                waiting?.let { Awaited(it, tiles[it] != null && laid?.photo == it, if (pictures) picture != null else !bare) }
+                waiting?.let { Awaited(it, standIn(it) != null && laid?.photo == it, if (pictures) picture != null else !bare) }
             }
             develop(awaited, android.os.SystemClock::uptimeMillis) { develop = it }
         }
@@ -653,6 +664,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         picture = null
         before = null
         frame = null
+        glimpse = null
         measured.clear()
         roll = r
         photo = null
@@ -665,6 +677,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
+        arriving = last
         if (ready == null || prepare) startPrepare() else open(ready)
     }
 
@@ -701,6 +714,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         call { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
         shown = firstPhoto()
         step = Step.WINDOW
+        // A frame kept from an earlier visit may be another film's or flat-field's reading.
+        frame = null
         loadFrame()
     }
 
@@ -717,9 +732,21 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The frame the window step is reading, if one is in flight. */
     private var framing: Job? = null
 
-    private suspend fun loadFrame() {
-        frame = null
-        frame = call { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
+    /**
+     * The shown frame read on the engine's thread, its glimpse asked beside it on the strip's, which never waits behind
+     * that reading; the frame before stays until either answers, and what lands for a frame walked past is dropped.
+     */
+    private suspend fun loadFrame() = coroutineScope {
+        val asked = shown
+        val reading = async { call { it.preparePicture(asked.toUInt(), film, 1600u) }?.image() }
+        val small = call(strip) { it.prepareGlimpse(asked.toUInt(), film) }?.image()
+        // A frame read already needs no glimpse; one still awaited leaves the screen to it, or to a skeleton.
+        if (!reading.isCompleted) {
+            glimpseFor(asked, shown, small)?.let { glimpse = it }
+            if (asked == shown) frame = null
+        }
+        val read = reading.await()
+        if (asked == shown) frame = read
     }
 
     /** A stop asked of the Prepare or export under way, and whether the engine has begun it, which then hears it. */
@@ -790,6 +817,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // Its first frame is awaited, a picture's as the surface's; where it will lie is not known until it opens.
         waiting = index
         laid = null
+        val kept = arriving
+        arriving = null
+        val path = folder
+        standIn = null
+        // Found beside the open, never ahead of it; one found for a photo no longer awaited is dropped.
+        launch {
+            val found = standInOf(index, tiles[index], kept) { path?.let { coverPicture(File(coverOf(getApplication(), it), "0.jpg"), longSide(getApplication())) } }
+            if (found != null && waiting == index) standIn = index to found
+        }
         val p = call { it.openPhoto(index.toUInt()) }
         if (p == null) {
             waiting = null
@@ -1080,6 +1116,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         step = Step.HOME
         // No first frame is coming once the editor is left: a tile asked from now waits for none.
         waiting = null
+        standIn = null
         val path = folder ?: return
         val open = photo?.index?.toInt()
         val stale = open?.let { tiles[it]?.asAndroidBitmap() }

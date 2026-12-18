@@ -73,11 +73,11 @@ private class Standing(val phase: Phase, val tile: ImageBitmap?, val at: Display
  * or its empty shape breathing, all leaving as one as the frame lands; `foot` covers the box's foot where no stage is told.
  */
 @Composable
-fun DevelopIn(develop: Develop, tiles: Map<Int, ImageBitmap>, laid: Laid?, modifier: Modifier = Modifier, foot: Float = 0f) {
+fun DevelopIn(develop: Develop, standIn: (Int) -> ImageBitmap?, laid: Laid?, modifier: Modifier = Modifier, foot: Float = 0f) {
     val covers = develop.phase.covers
     val share = surfacing(covers)
     val kept = remember { Ref<Standing>() }
-    if (covers) kept.value = Standing(develop.phase, develop.photo?.let { tiles[it] }, laid?.takeIf { it.photo == develop.photo }?.at)
+    if (covers) kept.value = Standing(develop.phase, develop.photo?.let(standIn), laid?.takeIf { it.photo == develop.photo }?.at)
     val there by remember { derivedStateOf { share.value > 0f } }
     val standing = kept.value?.takeIf { there } ?: return
     val reduced = LocalMotion.current.reduced
