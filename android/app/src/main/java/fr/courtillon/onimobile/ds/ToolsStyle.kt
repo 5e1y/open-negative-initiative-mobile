@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
  */
 object ToolsStyle {
     // Bands
-    /** The overline over the zone: the open effect's section, Caption Medium uppercase. */
+    /** The overline over the zone: the open effect's section, Caption Medium. */
     val overline = DS.Space.m
     val zoneLine = DS.Touch.target
     val zoneBand = DS.Space.xxl + DS.Space.s

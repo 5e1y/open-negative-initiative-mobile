@@ -14,5 +14,3 @@ class ItemPress(private val light: State<Float>, private val depth: State<Float>
 @Composable
 fun itemPress(pressed: Boolean): ItemPress = ItemPress(fade(pressed), pressDepth(pressed), reducedMotion())
 
-/** A section's name as the overline over the zone sets it, in capitals. */
-fun overlined(name: String): String = name.uppercase()

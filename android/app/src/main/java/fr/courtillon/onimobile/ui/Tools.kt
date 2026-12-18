@@ -59,7 +59,6 @@ import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
-import fr.courtillon.onimobile.ds.overlined
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleBy
 import fr.courtillon.onimobile.ds.textStyle
@@ -265,7 +264,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
     }
 }
 
-/** The open effect's section over the zone, Caption Medium uppercase: a tap lists the sections, a hold too. */
+/** The open effect's section over the zone, Caption Medium: a tap lists the sections, a hold too. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Overline(block: Block?, size: ToolsSize, asked: (Block) -> Unit, modifier: Modifier = Modifier) {
@@ -288,7 +287,7 @@ private fun Overline(block: Block?, size: ToolsSize, asked: (Block) -> Unit, mod
             ),
         contentAlignment = Alignment.BottomStart,
     ) {
-        Label(overlined(name), role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
+        Label(name, role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
     }
 }
 
