@@ -64,6 +64,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.ReadOnlyCard
 import fr.courtillon.onimobile.ui.WindowStep
 
 /** The folder a document tree names, on the device's own storage or a card. */
@@ -138,6 +139,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                // A card put back, an access given again: a read-only roll's folder is tried anew.
+                roll.heal()
                 val p = pending
                 if (p != null && Environment.isExternalStorageManager()) {
                     pending = null
@@ -210,6 +213,7 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                     }
                 }
+                if (roll.readOnlyCard && roll.step != Step.HOME) ReadOnlyCard(roll)
                 roll.said?.let { said ->
                     Dialog(said, "", { roll.said = null }) {
                         // What went wrong is in the engine's log, which names nothing of the person's: it goes where it is read.

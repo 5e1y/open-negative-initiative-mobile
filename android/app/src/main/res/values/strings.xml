@@ -64,7 +64,6 @@
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
     <string name="no_photo">This folder holds no photo ONI can read.</string>
-    <string name="unwritable">The phone can’t write in this roll’s folder, so edits made here aren’t kept. Move the roll to a folder the phone can write in.</string>
     <string name="close">Close</string>
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>

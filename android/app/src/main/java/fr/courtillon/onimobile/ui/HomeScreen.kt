@@ -287,7 +287,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
         Column(Modifier.align(Alignment.BottomStart).padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
             Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             Label(name, role = TextRole.HEADING, wrap = true)
-            Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            RollMeta(said(m, path), m.locked(path), TextRole.VALUE, Tone.SECONDARY)
         }
     }
 }
@@ -298,7 +298,7 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
     Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
         Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
         Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
-        Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+        RollMeta(said(m, path), m.locked(path), TextRole.CAPTION, Tone.TERTIARY)
     }
 }
 

@@ -180,6 +180,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var exported by mutableStateOf<Exported?>(null)
     /** Seconds since the export began: a long frame shows the app alive between two stages. */
     var elapsed by mutableStateOf(0)
+    /** Why the open roll's folder takes no write, the system's own words; none while it takes one. */
+    var readOnly by mutableStateOf<String?>(null)
+    /** The read-only roll's card: laid the first time such a roll opens, again from its pill. */
+    var readOnlyCard by mutableStateOf(false)
+    /** Whether a read-only roll was changed since it opened, which its pill marks once. */
+    var changedReadOnly by mutableStateOf(false)
+        private set
+    /** A passing fact the editor says awhile, by its string. */
+    var notice by mutableStateOf<Int?>(null)
 
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
@@ -336,7 +345,38 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val r = roll ?: return
         val count = r.photos.indices.count { it != flat }
         val ready = r.prepared.withIndex().count { (i, p) -> p && i != flat }
-        prefs.edit().putString("meta:$path", "$count;$ready").apply()
+        prefs.edit().putString("meta:$path", "$count;$ready").putBoolean("readonly:$path", readOnly != null).apply()
+    }
+
+    /** Whether roll `path` was read-only as it was left, which its cover says. */
+    fun locked(path: String): Boolean = prefs.getBoolean("readonly:$path", false)
+
+    /** The read-only roll's card read and closed: it is not laid again unless its pill asks. */
+    fun readOnlyTold() {
+        readOnlyCard = false
+        folder?.let { prefs.edit().putBoolean("readonly_told:$it", true).apply() }
+    }
+
+    /**
+     * Back on the screen: a folder that refused writes is tried again, and the edits held meanwhile written once it
+     * takes one. Nothing is said while it still refuses, which the pill already says.
+     */
+    fun heal() = viewModelScope.launch {
+        val path = folder ?: return@launch
+        if (readOnly == null || engine == null || exporting || step == Step.PREPARING) return@launch
+        // No words stand for a folder healed: `call` keeps null for a call the engine could not make.
+        val refusal = call { it.heal().orEmpty() } ?: return@launch
+        if (folder != path) return@launch
+        if (refusal.isNotEmpty()) {
+            readOnly = refusal
+            return@launch
+        }
+        readOnly = null
+        readOnlyCard = false
+        changedReadOnly = false
+        // A later loss of writing is told again.
+        prefs.edit().putBoolean("readonly:$path", false).remove("readonly_told:$path").apply()
+        if (step == Step.EDITOR) notice = fr.courtillon.onimobile.R.string.writing_restored
     }
 
     /** The strip's tiles a cover keeps beside the open photo's, in the strip's order. */
@@ -378,7 +418,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             if (path != null) launch { keepTiles(path, kept) }
         }
         // No engine, nothing to write: a launch left at once builds none.
-        if (engine != null) call { it.flush() }?.let { said = it }
+        // A read-only roll's refusal is its known state, said by its pill: no fault.
+        if (engine != null) call { it.flush() }?.let { if (readOnly == null) said = it }
     }
 
     /** The surface let go before it is destroyed. */
@@ -463,14 +504,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
             return@launchBusy
         }
-        // The system's own words go to the log, which the dialog then offers; the person is told what it means.
-        r.refusal?.let {
-            appendLog(getApplication(), "roll unwritable: $it")
-            said = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.unwritable)
-        }
+        // The system's own words go to the log; the roll says it by its pill and, the first time, by its card.
+        r.refusal?.let { appendLog(getApplication(), "roll unwritable: $it") }
+        readOnly = r.refusal
+        readOnlyCard = tellsReadOnly(r.refusal, prefs.getBoolean("readonly_told:$path", false))
+        changedReadOnly = false
+        notice = null
         folder = path
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
-        prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()
+        prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).putBoolean("readonly:$path", r.refusal != null).apply()
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         tiles.clear()
         generation++
@@ -587,7 +629,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             } else step = Step.FILM
             return@launch
         }
-        call { it.openRoll(path) }?.let { roll = it }
+        call { it.openRoll(path) }?.let {
+            roll = it
+            readOnly = it.refusal
+        }
         tiles.clear()
         generation++
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
@@ -640,6 +685,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
+        changed()
         before = null
         blocks = call { f(it); it.panel() } ?: return@launch
         photo = call { it.photo() } ?: photo
@@ -649,13 +695,20 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun slide(id: String, at: Float) {
+        changed()
         slides.trySend(id to at)
+    }
+
+    /** A change made to a roll that keeps none: seen once by its pill. */
+    private fun changed() {
+        if (readOnly != null) changedReadOnly = true
     }
 
     fun grab() = viewModelScope.launch { call { it.beginGesture() } }
 
     /** Key `id` pressed under the held hand, its photo shown at once; a detent crossed while one reads replaces it. */
     fun aim(id: String) {
+        changed()
         aims.trySend(id)
     }
 
@@ -729,7 +782,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 delay(250)
             }
         }
-        val written = call { it.export(which, jpeg, null) }
+        // A roll whose folder takes no write is exported to the phone's pictures, where the Gallery finds it.
+        val to = exportsFor(readOnly, r.name)
+        val written = call { it.export(which, jpeg, to) }
         watch.cancel()
         progress = null
         exporting = false

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
+<resources>
+    <string name="readonly">Lecture seule</string>
+    <string name="readonly_title">Ce rouleau s’ouvre en lecture seule</string>
+    <string name="readonly_kept">Le téléphone ne peut pas écrire dans son dossier\u202F: vos retouches ne seront pas gardées. Les exports iront dans Images/ONI.</string>
+    <string name="readonly_details">Détails\u202F: %1$s</string>
+    <string name="roll_meta_readonly">%1$s · lecture seule</string>
+    <string name="export_readonly">Écrit dans Images/ONI/%1$s\u202F: le dossier du rouleau est en lecture seule.</string>
+    <string name="writing_restored">Écriture rétablie · retouches enregistrées</string>
+</resources>
