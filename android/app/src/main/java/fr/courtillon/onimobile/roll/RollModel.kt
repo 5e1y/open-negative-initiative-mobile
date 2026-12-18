@@ -454,6 +454,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** A count bumped as a roll's cover is written, which the home screen reads again. */
     var covered by mutableStateOf(0)
 
+    /** Home's covers for this session, never saved: the rolls whose covers have developed in, their tray, each cover's light. */
+    val developed = mutableSetOf<String>()
+    val tray = fr.courtillon.onimobile.ui.Tray()
+    val lights = fr.courtillon.onimobile.ui.Lights(viewModelScope)
+
     /** One cover written at a time: the home screen's and the one kept as the app leaves the screen meet otherwise. */
     private val covering = Mutex()
 

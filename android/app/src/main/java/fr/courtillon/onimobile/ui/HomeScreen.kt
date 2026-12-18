@@ -161,9 +161,10 @@ private fun Rolls(
     val whole: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     // A card is at most a column of the screen wide, in pixels: its cover is read no larger.
     val card = with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp.dp / columns).roundToPx() }
+    // The hero's own cover lights the grid behind it; a ghost's sheds none.
     LazyVerticalGrid(
         GridCells.Fixed(columns),
-        modifier,
+        modifier.halo(m, rolls.firstOrNull()?.takeIf { m.gone(it) == null }, state, padding),
         state = state,
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.gap),
@@ -286,21 +287,37 @@ private fun Modifier.pressable(enabled: Boolean, lifted: Boolean = false, rows: 
         .combinedClickable(touch, null, enabled = enabled, onLongClick = held, onClick = pressed)
 }
 
-/** The tiles laid as a contact print: the photo left open wide, two more stacked beside it; a bare film when none. */
+/**
+ * The tiles laid as a contact print: the photo left open wide, two more stacked beside it; a bare film when none,
+ * and under each tile `develop` still brings up from its negative.
+ */
 @Composable
-private fun Mosaic(tiles: List<ImageBitmap>, modifier: Modifier, sleeve: Boolean = false, source: String? = null, shade: Brush? = null) {
+private fun Mosaic(
+    tiles: List<ImageBitmap>,
+    modifier: Modifier,
+    sleeve: Boolean = false,
+    source: String? = null,
+    shade: Brush? = null,
+    develop: Developing = Developing.Printed,
+) {
     // A ghost never seen is an empty sleeve, not a film: no base, its holes in the sleeve's own line.
     val empty = sleeve && tiles.isEmpty()
     val ground = if (empty) Modifier.sleeve(DS.HomeStyle.cardRadius) else Modifier.background(DS.FilmStyle.base)
-    Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).then(ground)) {
+    Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).then(ground).drawBehind { if (tiles.isNotEmpty() && develop.wet) perforations() }) {
         when {
             tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations(if (empty) RollStyle.sleeve else DS.FilmStyle.hole) })
-            tiles.size < 3 -> Image(tiles[0], null, Modifier.fillMaxSize().coverSource(source, tiles.size, shade), contentScale = ContentScale.Crop)
+            tiles.size < 3 -> Image(
+                tiles[0], null, Modifier.fillMaxSize().coverSource(source, tiles.size, shade), contentScale = ContentScale.Crop,
+                alpha = develop.alpha(0), colorFilter = develop.filter(0),
+            )
             else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
-                Image(tiles[0], null, Modifier.weight(2f).fillMaxHeight().coverSource(source, tiles.size, shade), contentScale = ContentScale.Crop)
+                Image(
+                    tiles[0], null, Modifier.weight(2f).fillMaxHeight().coverSource(source, tiles.size, shade), contentScale = ContentScale.Crop,
+                    alpha = develop.alpha(0), colorFilter = develop.filter(0),
+                )
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(DS.Stroke.emphasis)) {
-                    Image(tiles[1], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
-                    Image(tiles[2], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop)
+                    Image(tiles[1], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop, alpha = develop.alpha(1), colorFilter = develop.filter(1))
+                    Image(tiles[2], null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Crop, alpha = develop.alpha(2), colorFilter = develop.filter(2))
                 }
             }
         }
@@ -348,7 +365,10 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
         open()
     }
     Box(Modifier.fillMaxWidth().aspectRatio(ratio).pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), entered)) {
-        Mosaic(tiles, Modifier.fillMaxSize().alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null, source = path.takeIf { gone == null }, shade = shade)
+        // A ghost's cover is its print at once: it develops only once the roll is back within reach.
+        Developed(m, path, tiles, Modifier.fillMaxSize().alpha(if (seen) ghostDim(gone) else 1f), develops = gone == null) { shown, laid, develop ->
+            Mosaic(shown, laid, sleeve = gone != null, source = path.takeIf { gone == null }, shade = shade, develop = develop)
+        }
         if (seen) Box(Modifier.fillMaxSize().clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).background(shade))
         GhostDisc(gone, Modifier.align(Alignment.TopEnd))
         Column(Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = worded }.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
@@ -373,7 +393,10 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
     }
     Column(Modifier.pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), entered), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
         Box {
-            Mosaic(tiles, Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio).alpha(if (seen) ghostDim(gone) else 1f), sleeve = gone != null, source = path.takeIf { gone == null })
+            Developed(m, path, tiles, Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio).alpha(if (seen) ghostDim(gone) else 1f), develops = gone == null) {
+                shown, laid, develop ->
+                Mosaic(shown, laid, sleeve = gone != null, source = path.takeIf { gone == null }, develop = develop)
+            }
             GhostDisc(gone, Modifier.align(Alignment.TopEnd))
         }
         Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.LABEL, weight = DS.Type.strong)
