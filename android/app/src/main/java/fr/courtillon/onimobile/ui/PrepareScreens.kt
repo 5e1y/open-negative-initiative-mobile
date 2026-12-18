@@ -71,7 +71,6 @@ import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
-import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.Stack
 import fr.courtillon.onimobile.ds.Arranged
@@ -83,14 +82,11 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.ds.WarningBand
-import fr.courtillon.onimobile.ds.WindowPaths
-import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Film
-import uniffi.oni_mobile_ffi.Window
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -422,130 +418,3 @@ fun <T> Choices(options: List<Pair<T, String>>, chosen: T, modifier: Modifier = 
         }
     }
 }
-
-private enum class Grip { MOVE, TL, TR, BL, BR }
-
-/** Prepare's second step, full screen: the measuring window laid on the roll's frames, the frame shown walked. */
-@Composable
-fun WindowStep(m: RollModel) {
-    // The picture keeps a finger's reach clear around it, so a corner on its edge is still taken whole.
-    val picture = @Composable { modifier: Modifier ->
-        BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-            val frame = m.frame
-            if (frame == null) {
-                Progress(null, Modifier.fillMaxWidth(0.5f))
-            } else {
-                val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
-                val margin = with(LocalDensity.current) { DS.Touch.edge.toPx() * 2 }
-                val scale = min((bw - margin) / frame.width, (bh - margin) / frame.height)
-                val (w, h) = frame.width * scale to frame.height * scale
-                val sized = with(LocalDensity.current) { Modifier.size(w.toDp(), h.toDp()) }
-                Image(frame, null, sized, contentScale = ContentScale.Fit)
-                WindowFrame(m.window, Offset((bw - w) / 2, (bh - h) / 2), w, h) { m.moveWindow(it) }
-            }
-        }
-    }
-    val keys = @Composable {
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.previous_frame), Modifier.weight(1f), icon = Icons.chevronLeft) { m.showFrame(-1) }
-            Button(stringResource(R.string.next_frame), Modifier.weight(1f), icon = Icons.chevronRight, iconAfter = true) { m.showFrame(1) }
-        }
-        Button(
-            stringResource(R.string.prepare_roll),
-            Modifier.fillMaxWidth().padding(DS.Touch.edge),
-            kind = ButtonKind.ACCENT,
-            working = m.busy,
-        ) { m.prepare() }
-    }
-    // Step 2's head: Back to the film step, then the step's title.
-    val WindowHead = @Composable {
-        Column(Modifier.padding(horizontal = DS.Touch.edge).padding(top = DS.PrepareStyle.top, bottom = DS.Space.s)) {
-            StepHeader(2, 2, m::backToFilm)
-            Label(stringResource(R.string.window_title), Modifier.padding(top = DS.Space.s), role = TextRole.SCREEN, wrap = true)
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
-        // On its side the frame takes the height, the words and keys a column beside it.
-        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
-            picture(Modifier.weight(1f).fillMaxHeight())
-            Column(Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight()) {
-                WindowHead()
-                Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
-                Box(Modifier.weight(1f))
-                keys()
-            }
-        } else Column(Modifier.fillMaxSize()) {
-            WindowHead()
-            Note(stringResource(R.string.window_note), Modifier.padding(horizontal = DS.Touch.edge))
-            picture(Modifier.weight(1f).fillMaxWidth())
-            keys()
-        }
-    }
-}
-
-/**
- * The window over a picture of `w` by `h` pixels laid at `at` in the layer: the corner nearest a finger within
- * reach resizes it, any other touch moves it; the frame is shaded around it.
- */
-@Composable
-private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (Window) -> Unit) {
-    val now by rememberUpdatedState(window)
-    val density = LocalDensity.current
-    val reach = with(density) { DS.Touch.reach.toPx() }
-    val corner = with(density) { DS.WindowStyle.corner.toPx() }
-    val thick = with(density) { DS.WindowStyle.cornerStroke.toPx() }
-    val edge = with(density) { DS.WindowStyle.edge.toPx() }
-    var grip by remember { mutableStateOf(Grip.MOVE) }
-    var held by remember { mutableStateOf(false) }
-    val paths = remember { WindowPaths() }
-    Canvas(
-        Modifier.fillMaxSize().pointerInput(at, w, h) {
-            detectDragGestures(
-                onDragStart = { touch ->
-                    val r = now
-                    val (left, top) = at.x + (r.x * w).toFloat() to at.y + (r.y * h).toFloat()
-                    val (right, bottom) = at.x + ((r.x + r.width) * w).toFloat() to at.y + ((r.y + r.height) * h).toFloat()
-                    val corners = listOf(
-                        Grip.TL to Offset(left, top),
-                        Grip.TR to Offset(right, top),
-                        Grip.BL to Offset(left, bottom),
-                        Grip.BR to Offset(right, bottom),
-                    )
-                    val near = corners.minBy { (it.second - touch).getDistance() }
-                    grip = if ((near.second - touch).getDistance() < reach) near.first else Grip.MOVE
-                    held = true
-                },
-                onDragEnd = { held = false },
-                onDragCancel = { held = false },
-            ) { change, by ->
-                change.consume()
-                moved(dragged(now, grip, by.x / w.toDouble(), by.y / h.toDouble()))
-            }
-        },
-    ) {
-        val r = now
-        val (x, y, ww, hh) = listOf(r.x * w, r.y * h, r.width * w, r.height * h).map { it.toFloat() }
-        // The window: the film it leaves out veiled, its border, brackets and edge bars in white.
-        measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), paths, held)
-    }
-}
-
-/** The window moved or resized by a drag of `dx`, `dy` in fractions, kept inside the frame and never under 5 %. */
-private fun dragged(r: Window, grip: Grip, dx: Double, dy: Double): Window {
-    val least = 0.05
-    var (left, top, right, bottom) = listOf(r.x, r.y, r.x + r.width, r.y + r.height)
-    when (grip) {
-        Grip.MOVE -> {
-            val mx = dx.coerceIn(-left, 1 - right)
-            val my = dy.coerceIn(-top, 1 - bottom)
-            left += mx; right += mx; top += my; bottom += my
-        }
-        Grip.TL -> { left = (left + dx).coerceIn(0.0, right - least); top = (top + dy).coerceIn(0.0, bottom - least) }
-        Grip.TR -> { right = (right + dx).coerceIn(left + least, 1.0); top = (top + dy).coerceIn(0.0, bottom - least) }
-        Grip.BL -> { left = (left + dx).coerceIn(0.0, right - least); bottom = (bottom + dy).coerceIn(top + least, 1.0) }
-        Grip.BR -> { right = (right + dx).coerceIn(left + least, 1.0); bottom = (bottom + dy).coerceIn(top + least, 1.0) }
-    }
-    if (abs(right - left) < least || abs(bottom - top) < least) return r
-    return Window(left, top, right - left, bottom - top)
-}
-

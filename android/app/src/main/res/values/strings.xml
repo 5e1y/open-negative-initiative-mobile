@@ -28,12 +28,9 @@
     <string name="stock">Stock</string>
     <string name="next">Next</string>
     <string name="no_flat">None</string>
-    <string name="previous_frame">Previous</string>
-    <string name="next_frame">Next</string>
     <string name="back">Back</string>
     <string name="window_title">Measuring window</string>
-    <string name="window_note">Lay the window over the photo alone, inside the film’s border: every photo of the roll is measured inside it.</string>
-    <string name="prepare_roll">Prepare the roll</string>
+    <string name="window_note">Take in the photo only, not the film’s edge.</string>
     <string name="prep_head">Preparing · %1$s · %2$s</string>
     <string name="film_colour">Colour</string>
     <string name="film_bw">B&amp;W</string>
@@ -126,4 +123,24 @@
     <string name="same_as_last">Same as your last roll</string>
     <string name="to_prepare_with">To prepare · %1$s</string>
     <string name="no_stock_for_type">No stock for this film type.</string>
+    <plurals name="prepare_photos">
+        <item quantity="one">Prepare the photo</item>
+        <item quantity="other">Prepare %d photos</item>
+    </plurals>
+    <string name="prepare_short">Prepare</string>
+    <string name="frame_counter_desc">Photo %1$d of %2$d, %3$s</string>
+    <string name="counter_of">\u00A0/\u00A0%1$d</string>
+    <string name="raw_preview">raw preview</string>
+    <string name="reading">Reading…</string>
+    <string name="unreadable_frame">Couldn’t read this photo</string>
+    <string name="frame_previous">Previous photo</string>
+    <string name="frame_next">Next photo</string>
+    <string name="window_desc">Measuring window, %1$d%% wide, %2$d%% high</string>
+    <string name="window_enlarge">Enlarge window</string>
+    <string name="window_shrink">Shrink window</string>
+    <string name="window_reset">Reset window</string>
+    <string name="window_from_roll">Window from the last run</string>
+    <string name="window_from_previous">Window from your previous roll</string>
+    <string name="window_adjusted">Window adjusted</string>
+    <string name="dot_between">\u00A0·\u0020</string>
 </resources>

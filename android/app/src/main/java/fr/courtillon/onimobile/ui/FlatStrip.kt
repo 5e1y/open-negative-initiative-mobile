@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import android.provider.Settings
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -86,6 +85,7 @@ import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.roll.FlatSource
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.delay
@@ -278,13 +278,6 @@ private class Ring {
         measure.getSegment(0f, measure.length * drawn, part, true)
         drawPath(part, DS.FlatStyle.ringInk, style = Stroke(line))
     }
-}
-
-/** Whether the person turned animations off: the ring is then drawn whole at once. */
-@Composable
-private fun reducedMotion(): Boolean {
-    val resolver = LocalContext.current.contentResolver
-    return remember(resolver) { runCatching { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false) }
 }
 
 /**

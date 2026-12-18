@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -390,10 +391,29 @@ private fun HapticsShelf() {
     }
 }
 
+/** A count among many, the frame unreadable, and a roll of one photo, its keys gone but their room kept. */
+@Composable
+private fun Counters() {
+    Shelf(R.string.specimen_counter, null, shown = false) {
+        Counter(7, 23, stringResource(R.string.raw_preview), {})
+        Counter(12, 36, stringResource(R.string.unreadable_frame), {})
+        Counter(1, 1, stringResource(R.string.raw_preview), {})
+    }
+}
+
+/** The window step's pieces alone, for their own picture: its counter. */
+@Composable
+fun WindowSpecimen(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(DS.Touch.edge), verticalArrangement = Arrangement.spacedBy(DS.Space.l)) {
+        Counters()
+    }
+}
+
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
     { SheetShelf() }, { DialogShelf() }, { StepHeaders() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { Counters() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

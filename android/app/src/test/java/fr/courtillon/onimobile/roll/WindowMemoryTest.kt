@@ -1,0 +1,54 @@
+package fr.courtillon.onimobile.roll
+
+import fr.courtillon.onimobile.ds.WindowGeometry
+import fr.courtillon.onimobile.shots.Memory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import uniffi.oni_mobile_ffi.Window
+
+/** The window kept with each roll and the last of all, read back whole or not at all. */
+class WindowMemoryTest {
+    private val prefs = Memory()
+    private val memory = WindowMemory(prefs)
+
+    @Test
+    fun aWindowComesBackToFourDecimals() {
+        memory.write("/roll", Window(0.123456, 0.0789, 0.5, 0.61234))
+        val (w, from) = memory.read("/roll")
+        assertEquals(WindowSource.ROLL, from)
+        assertEquals(Window(0.1235, 0.0789, 0.5, 0.6123), w)
+        // Twin: in a locale with a decimal comma, the text is the same.
+        val french = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.FRANCE)
+        try {
+            assertEquals("0.1235,0.0789,0.5000,0.6123", WindowMemory.format(Window(0.123456, 0.0789, 0.5, 0.61234)))
+        } finally {
+            java.util.Locale.setDefault(french)
+        }
+    }
+
+    @Test
+    fun aCorruptWindowIsNoWindow() {
+        for (bad in listOf(null, "", "0.1,0.1,0.5", "a,b,c,d", "0.1,0.1,0.5,0.5,0.5", "-0.1,0.1,0.5,0.5", "0.1,0.1,1.2,0.5", "0.6,0.1,0.5,0.5", "0.1,0.1,0.04,0.5", "NaN,0,0.5,0.5")) {
+            assertNull(bad, WindowMemory.parse(bad))
+        }
+        // Twin: the least size itself, and a window flush with the frame, are windows.
+        assertEquals(Window(0.0, 0.95, 1.0, 0.05), WindowMemory.parse("0.0000,0.9500,1.0000,0.0500"))
+    }
+
+    @Test
+    fun theRollsOwnThenThePreviousThenTheDefault() {
+        assertEquals(WindowGeometry.default to WindowSource.DEFAULT, memory.read("/a"))
+        memory.write("/a", Window(0.1, 0.1, 0.8, 0.8))
+        assertEquals(Window(0.1, 0.1, 0.8, 0.8) to WindowSource.PREVIOUS, memory.read("/b"))
+        memory.write("/b", Window(0.2, 0.2, 0.6, 0.6))
+        assertEquals(Window(0.1, 0.1, 0.8, 0.8) to WindowSource.ROLL, memory.read("/a"))
+        // A roll's own window corrupt falls through to the last of all.
+        prefs.putString("window:/a", "0.1,0.1")
+        assertEquals(Window(0.2, 0.2, 0.6, 0.6) to WindowSource.PREVIOUS, memory.read("/a"))
+        // Twin: with the last corrupt too, the default.
+        prefs.putString("window:last", "x")
+        assertEquals(WindowGeometry.default to WindowSource.DEFAULT, memory.read("/a"))
+    }
+}

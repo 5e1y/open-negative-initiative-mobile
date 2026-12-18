@@ -27,12 +27,9 @@
     <string name="stock">Pellicule</string>
     <string name="next">Suivant</string>
     <string name="no_flat">Sans</string>
-    <string name="previous_frame">Précédente</string>
-    <string name="next_frame">Suivante</string>
     <string name="back">Retour</string>
     <string name="window_title">Fenêtre de mesure</string>
-    <string name="window_note">Posez la fenêtre sur la photo seule, à l’intérieur des bords du cadre\u202F: chaque photo du rouleau est mesurée dedans.</string>
-    <string name="prepare_roll">Préparer le rouleau</string>
+    <string name="window_note">Cadrez la photo seule, sans le bord du film.</string>
     <string name="prep_head">Préparation · %1$s · %2$s</string>
     <string name="film_colour">Couleur</string>
     <string name="film_bw">N&amp;B</string>
@@ -125,4 +122,24 @@
     <string name="same_as_last">Comme le dernier rouleau</string>
     <string name="to_prepare_with">À préparer · %1$s</string>
     <string name="no_stock_for_type">Aucune pellicule pour ce type.</string>
+    <plurals name="prepare_photos">
+        <item quantity="one">Préparer la photo</item>
+        <item quantity="other">Préparer les %d photos</item>
+    </plurals>
+    <string name="prepare_short">Préparer</string>
+    <string name="frame_counter_desc">Photo %1$d sur %2$d, %3$s</string>
+    <string name="counter_of">\u00A0/\u00A0%1$d</string>
+    <string name="raw_preview">aperçu brut</string>
+    <string name="reading">Lecture…</string>
+    <string name="unreadable_frame">Photo illisible</string>
+    <string name="frame_previous">Photo précédente</string>
+    <string name="frame_next">Photo suivante</string>
+    <string name="window_desc">Fenêtre de mesure, %1$d\u202F%% de largeur, %2$d\u202F%% de hauteur</string>
+    <string name="window_enlarge">Agrandir la fenêtre</string>
+    <string name="window_shrink">Réduire la fenêtre</string>
+    <string name="window_reset">Réinitialiser la fenêtre</string>
+    <string name="window_from_roll">Fenêtre du dernier passage</string>
+    <string name="window_from_previous">Fenêtre du rouleau précédent</string>
+    <string name="window_adjusted">Fenêtre ajustée</string>
+    <string name="dot_between">\u00A0·\u0020</string>
 </resources>

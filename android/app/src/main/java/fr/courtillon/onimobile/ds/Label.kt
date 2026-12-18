@@ -15,13 +15,18 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
  * What a word is: its face and size. SECTION is a block's title, TITLE a screen's, HEADING a mode's in the display face;
- * SCREEN and SHEET a screen's and a sheet's title in that face, MICRO a tag, BODY a row or a note.
+ * SCREEN and SHEET a screen's and a sheet's title in that face, MICRO a tag, BODY a row or a note, NUMBER a count read
+ * as figures, each as wide as the others so a count turning never shifts.
  */
-enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NOTE, MICRO, BODY, SCREEN, SCREEN_WIDE, SHEET }
+enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NOTE, MICRO, BODY, SCREEN, SCREEN_WIDE, SHEET, NUMBER }
 
 /** Its ink. */
 enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE }
@@ -44,7 +49,7 @@ fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = fals
     fontWeight = when (role) {
         TextRole.HEADING, TextRole.SCREEN, TextRole.SCREEN_WIDE, TextRole.SHEET -> FontWeight.Black
         TextRole.BUTTON, TextRole.SECTION, TextRole.TITLE -> DS.Type.strong
-        TextRole.MICRO -> FontWeight.Medium
+        TextRole.MICRO, TextRole.NUMBER -> FontWeight.Medium
         else -> DS.Type.regular
     },
     fontSize = when (role) {
@@ -52,7 +57,7 @@ fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = fals
         TextRole.TITLE -> DS.Type.title
         TextRole.SECTION -> DS.Type.section
         TextRole.HEADING -> DS.Type.heading
-        TextRole.LABEL, TextRole.BUTTON, TextRole.NOTE -> DS.Type.label
+        TextRole.LABEL, TextRole.BUTTON, TextRole.NOTE, TextRole.NUMBER -> DS.Type.label
         TextRole.MICRO -> DS.Type.micro
         TextRole.BODY -> DS.Type.body
         TextRole.SCREEN -> DS.Type.screen
@@ -72,6 +77,7 @@ fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = fals
         else -> TextUnit.Unspecified
     },
     textAlign = if (centred) TextAlign.Center else TextAlign.Start,
+    fontFeatureSettings = if (role == TextRole.NUMBER) "tnum" else null,
 )
 
 private fun display(role: TextRole) = role == TextRole.HEADING || role == TextRole.SCREEN || role == TextRole.SCREEN_WIDE || role == TextRole.SHEET
@@ -87,14 +93,15 @@ fun Label(
     wrap: Boolean = false,
     tracking: TextUnit = TextUnit.Unspecified,
     weight: FontWeight? = null,
+    lines: Int = if (wrap) Int.MAX_VALUE else 1,
 ) {
     val style = textStyle(role, tone, centred).let { if (weight != null) it.copy(fontWeight = weight) else it }
     BasicText(
         text,
         modifier,
         style = style.copy(letterSpacing = tracking),
-        maxLines = if (wrap) Int.MAX_VALUE else 1,
-        softWrap = wrap,
+        maxLines = lines,
+        softWrap = wrap || lines > 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
@@ -129,5 +136,17 @@ fun Head(over: String, title: String, modifier: Modifier = Modifier) {
     ) {
         Label(over, role = TextRole.VALUE, tone = Tone.SECONDARY)
         Label(title, role = TextRole.HEADING, wrap = true)
+    }
+}
+
+/** `long` if it fits on one line of `style` within `maxWidth`, else `short`: a key's words are cut to a shorter verb, never to an ellipsis. */
+@Composable
+fun fittingLabel(long: String, short: String, style: TextStyle, maxWidth: Dp): String {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val room = with(density) { maxWidth.roundToPx() }
+    return remember(long, short, style, room, density) {
+        val wide = measurer.measure(long, style, maxLines = 1, softWrap = false, density = density).size.width
+        if (wide <= room) long else short
     }
 }

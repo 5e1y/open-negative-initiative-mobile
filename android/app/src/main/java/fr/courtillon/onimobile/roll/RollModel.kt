@@ -64,6 +64,9 @@ private const val SHARP = 2400
 
 /** The rolls the home screen offers again. */
 private const val ROLLS_KEPT = 30
+/** The window step's frames, this long on their long side; before any is read, a 3:2 frame's shape. */
+private const val PREVIEW_SIDE = 1600u
+private const val DEFAULT_ASPECT = 1.5f
 
 /** The tiles a roll's cover keeps, and their JPEG quality. */
 const val COVER_TILES = 3
@@ -168,6 +171,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     private var flatSent = false
     var shown by mutableStateOf(0)
     var frame by mutableStateOf<ImageBitmap?>(null)
+    /** The shown frame's width over its height, the last one read's until another lands. */
+    var frameAspect by mutableStateOf(DEFAULT_ASPECT)
+    /** Whether the frame shown was asked and could not be read: the last one read stays. */
+    var frameFailed by mutableStateOf(false)
+    /** Whether a frame is being read for the window step. */
+    var frameLoading by mutableStateOf(false)
+        internal set
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
     /** When the running Prepare began, on the clock that never jumps. */
@@ -175,6 +185,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var window: Window
         get() = prep.window
         set(value) = prep.lay(w = value)
+    /** Where the window step's window came from when it opened. */
+    var windowSource by mutableStateOf(WindowSource.DEFAULT)
+    private val windows = WindowMemory(prefs)
 
     var photo by mutableStateOf<Photo?>(null)
     var blocks by mutableStateOf(listOf<Block>())
@@ -456,11 +469,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         pickAt(at[0], at[1])
     }
 
-    /** `f` on the engine's thread; what it refused is said on the screen and answers null. */
-    private suspend fun <T> call(on: kotlinx.coroutines.CoroutineDispatcher = work, f: (Core) -> T): T? {
+    /** `f` on the engine's thread; what it refused is said on the screen, unless `said` is false, and answers null. */
+    private suspend fun <T> call(on: kotlinx.coroutines.CoroutineDispatcher = work, said: Boolean = true, f: (Core) -> T): T? {
         val result = withContext(on) { runCatching { f(core()) } }
         return result.getOrElse { e ->
-            said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
+            if (said) this.said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
             null
         }
     }
@@ -519,6 +532,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         picture = null
         before = null
         frame = null
+        frameFailed = false
         measured.clear()
         roll = r
         photo = null
@@ -600,10 +614,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         flatUnread = !read
         if (!read) return@launchBusy
         flatSent = true
+        // The window in hand on this roll wins; else the one it was last prepared with, the last roll's, the default.
+        if (!prep.windowLaid) windows.read(folder).let { (w, from) -> prep.opened(w); windowSource = from }
         prep.toWindow()
         shown = firstPhoto()
         step = Step.WINDOW
-        loadFrame()
+        framing?.cancel()
+        framing = viewModelScope.launch { loadFrame() }
     }
 
     /** The stock roll `path` waits to be prepared on, as its last visit left it. */
@@ -622,9 +639,22 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The frame the window step is reading, if one is in flight. */
     private var framing: Job? = null
 
+    /** The frame shown read, the last one kept on screen meanwhile; one read for a frame no longer shown is dropped. */
     private suspend fun loadFrame() {
-        frame = null
-        frame = call { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
+        val index = shown
+        frameLoading = true
+        try {
+            // A frame that cannot be read is said under it, not in a dialog: the last one read stays.
+            val read = call(said = false) { it.preparePicture(index.toUInt(), film, PREVIEW_SIDE) }?.image()
+            if (index != shown) return
+            frameFailed = read == null
+            if (read != null) {
+                frame = read
+                frameAspect = read.width.toFloat() / read.height
+            }
+        } finally {
+            if (index == shown) frameLoading = false
+        }
     }
 
     /** A stop asked of the Prepare or export under way, and whether the engine has begun it, which then hears it. */
@@ -642,6 +672,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun prepare() = viewModelScope.launch {
         val chosen = stock ?: return@launch
+        folder?.let { windows.write(it, window) }
         stopAsked = false
         begun = false
         measured.clear()

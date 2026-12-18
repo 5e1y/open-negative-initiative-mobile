@@ -13,6 +13,7 @@
     <string name="specimen_text_field">Champ de texte</string>
     <string name="specimen_progress">Progression et état</string>
     <string name="specimen_blocks">Blocs</string>
+    <string name="specimen_counter">Compteur</string>
     <string name="specimen_marks">Marques et signaux</string>
 
     <string name="specimen_capped">Relief\u202F: agit</string>

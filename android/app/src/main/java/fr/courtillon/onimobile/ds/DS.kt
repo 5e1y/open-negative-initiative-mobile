@@ -239,6 +239,8 @@ object DS {
         const val fadeOutMs = 90
         /** A label or a value giving way to the next, and a skeleton giving way to its picture. */
         const val handoverMs = 160
+        /** A digit rolling over. */
+        const val rollMs = 160
         /** The one loop, while real work runs: a turn of the working key's ring. */
         const val sweepLoopMs = 1200
 
@@ -292,6 +294,9 @@ object DS {
         val pressInset = Studio.Keys.keyPressInset.dp
         /** The hollow a key that is on sinks into, concentric in its cap's place. */
         val sunk = 40.dp
+        /** A screen's commit: the keycap at a thumb's size, its corners grown with it so they stay concentric. */
+        val commitHeight = 56.dp
+        val commitRadius = radius + (commitHeight - height) / 2
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
         const val holdMs = 140L
         /** A key at work shows it after this, its ring for at least `workingLeastMs`, its stroke and side. */
@@ -655,18 +660,70 @@ object DS {
         val foot = Space.s
     }
 
-    /** Prepare's measuring window in white: the film it leaves out veiled, its corners and edges bars a finger finds. */
+    /**
+     * Prepare's measuring window, neutral: the film it leaves out greyed and veiled, its border and handles one white
+     * shape on a dropped shade, the handle in hand grown and the others dimmed.
+     */
     object WindowStyle {
-        val ink = Ink.full.copy(alpha = 0.9f)
-        val corner = phone(Studio.Canvas.cropCorner)
-        val cornerStroke = phone(Studio.Canvas.cropStroke)
-        val edgeBar = phone(Studio.Canvas.cropEdge)
-        val edge = Studio.Canvas.guideLine.dp
-        val halo = Studio.Canvas.cropHalo.dp
-        val haloInk = Studio.Canvas.contrastIdle
-        /** The film outside the window, dimmed flat so the window reads. */
-        const val shade = 0.55f
-        val veil = Color.Black.copy(alpha = shade)
+        /** The note's line under the step's title. */
+        val noteTop = Space.xs
+        val ink = Ink.full
+        /** The white's share at rest; a hand on the window brings it whole. */
+        const val inkRest = 0.9f
+        val veil = Colour.ground
+        const val veilRest = 0.60f
+        const val veilHeld = 0.68f
+        /** How much colour the film outside keeps: half its saturation. */
+        const val outsideSaturation = 0.5f
+        val cornerArm = 18.dp
+        val handleStroke = 3.dp
+        val edgeBar = 20.dp
+        /** The held handle's length, as a share of its rest; its stroke grows by half that growth. */
+        const val heldGrow = 1.4f
+        /** Every handle's stroke while the whole window moves. */
+        val moveStroke = 3.5.dp
+        /** The handles not in hand, at this share of their white. */
+        const val dimmed = 0.45f
+        /** The border, and the dark line just outside it that holds it over bright film. */
+        val line = Stroke.hairline
+        val outline = Color.Black.copy(alpha = 0.35f)
+        /** The handles' shade: the same shape a little wider, dropped. */
+        val shade = Color.Black.copy(alpha = 0.4f)
+        val shadeSpread = 1.5.dp
+        val shadeDrop = 1.dp
+        /** How far from a side a finger takes it, how far past its ends, and how much nearer than a corner it must be. */
+        val sideReach = 32.dp
+        val sideSlack = 8.dp
+        val cornerBias = 12.dp
+        /** A side held at a limit is felt again once it has come this share of the frame back. */
+        const val rearm = 0.01
+        /** The default window and the least a side may be, as shares of the frame. */
+        const val inset = 0.08
+        const val least = 0.05
+        /** A step of the window's accessibility actions, each side. */
+        const val nudge = 0.02
+        /** A frame read longer than this says it is reading; an undo is offered this long. */
+        const val readingMs = 600L
+        const val undoMs = 4000L
+        /** The step's key before any frame is read: its accent faint, never grey. */
+        const val waiting = 0.4f
+        /** The line saying where the window came from, as tall as its words; its key a thumb's height over it. */
+        val sourceLine = 32.dp
+    }
+
+    /** A position among many in a raised capsule: a key each side, the count between, its digits rolling. */
+    object CounterStyle {
+        val height = Touch.target
+        val minWidth = 168.dp
+        val centreMin = 72.dp
+        val glyph = 20.dp
+        /** The pressed key's disc. */
+        val press = 40.dp
+        /** A held key steps after this, then every `repeatMs`. */
+        const val holdMs = 400L
+        const val repeatMs = 220L
+        /** How far a digit travels as it rolls. */
+        val roll = Space.s
     }
 
     /**

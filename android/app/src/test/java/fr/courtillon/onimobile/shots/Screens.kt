@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import app.cash.paparazzi.Snapshot
+import app.cash.paparazzi.SnapshotHandler
+import java.awt.image.BufferedImage
 import com.android.resources.Density
 import com.android.resources.NightMode
 import fr.courtillon.onimobile.ds.Ground
@@ -74,7 +77,7 @@ fun phone(locale: String) = DeviceConfig(
 )
 
 /** Preferences held in memory: the model reads and writes a few, none outlives the test. */
-private class Memory : SharedPreferences, SharedPreferences.Editor {
+internal class Memory : SharedPreferences, SharedPreferences.Editor {
     private val values = mutableMapOf<String, Any?>()
     override fun getAll(): MutableMap<String, *> = values
     override fun getString(key: String, defValue: String?) = values[key] as String? ?: defValue
@@ -342,7 +345,7 @@ fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(
     deviceConfig = device,
     theme = "android:Theme.Material.NoActionBar",
     maxPercentDifference = 0.0,
-    snapshotHandler = RuleGuard(AccentGuard.around(device.density.dpiValue / 160f), device.density.dpiValue / 160f),
+    snapshotHandler = LastFrame(RuleGuard(AccentGuard.around(device.density.dpiValue / 160f), device.density.dpiValue / 160f)),
     useDeviceResolution = true,
 )
 
@@ -369,3 +372,29 @@ fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> 
         }
     }
 }
+
+/** A handler that passes on the last frame of a run alone, as one picture: a screen as its timers left it. */
+class LastFrame(private val inner: SnapshotHandler) : SnapshotHandler {
+    override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int): SnapshotHandler.FrameHandler {
+        val frame = inner.newFrameHandler(snapshot, 1, -1)
+        var left = frameCount
+        return object : SnapshotHandler.FrameHandler {
+            override fun handle(image: BufferedImage) {
+                if (--left == 0) frame.handle(image)
+            }
+
+            override fun close() = frame.close()
+        }
+    }
+
+    override fun close() = inner.close()
+}
+
+/** `content` run for `ms` on the screen's clock and pictured as it stands then, as `name`. */
+fun Paparazzi.settled(name: String, ms: Long, content: @Composable () -> Unit) {
+    val view = androidx.compose.ui.platform.ComposeView(context).apply { setContent { Screen(content) } }
+    gif(view, name, 0, ms, SETTLE_FPS)
+}
+
+/** How often a settled run is drawn: enough to step its timers, few enough to stay quick. */
+private const val SETTLE_FPS = 4

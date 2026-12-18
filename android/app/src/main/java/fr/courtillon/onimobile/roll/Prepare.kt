@@ -12,6 +12,7 @@ import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Window
+import fr.courtillon.onimobile.ds.WindowGeometry
 
 /**
  * Where the flat-field on the step came from: found by its name, kept from the roll's last visit, or the person's pick;
@@ -27,9 +28,6 @@ data class Record(val film: Film?, val stock: String?, val flat: Int?, val windo
 
 /** What the phone remembers across rolls: the film type last prepared and each type's stock. */
 data class Memory(val film: Film?, val stocks: Map<Film, String>)
-
-/** The window a roll starts with, the frame's edges left out. */
-val WHOLE = Window(0.08, 0.08, 0.84, 0.84)
 
 private fun Brand.has(key: String?) = key != null && stocks.any { it.key == key }
 private fun List<Brand>.has(key: String?) = any { it.has(key) }
@@ -47,8 +45,12 @@ class Prepare(
 ) {
     var choice by mutableStateOf(Choice(Film.COLOUR, null, null, FlatSource.NAME, false))
         private set
-    var window by mutableStateOf(WHOLE)
+    var window by mutableStateOf(WindowGeometry.default)
         private set
+    /** Whether this roll's window was laid on its step, by the hand or kept from its last visit, and so is in hand. */
+    var windowLaid = false
+        private set
+    private var laidAtStart = false
     var step by mutableStateOf(Step.FILM)
         private set
     /** Whether the record left the window's step open: it opens again once the film's step is laid. */
@@ -67,6 +69,11 @@ class Prepare(
         window = w
     }
 
+    /** The window the step opens on, from the windows remembered: laid, but not yet the hand's. */
+    fun opened(w: Window) {
+        window = w
+    }
+
     /** The film the step opens on, before its stocks are asked of the engine. */
     fun film(roll: Roll): Film = startFilm(roll, record(), memory())
 
@@ -76,7 +83,9 @@ class Prepare(
         this.brands = brands
         this.again = again
         choice = start(roll, saved, memory(), brands, default, exists)
-        window = saved?.window ?: WHOLE
+        window = saved?.window ?: WindowGeometry.default
+        windowLaid = saved?.window != null
+        laidAtStart = windowLaid
         step = Step.FILM
         resume = !again && saved?.step == Step.WINDOW
         snapshot = choice to window
@@ -113,6 +122,7 @@ class Prepare(
     /** On to the window: the record says so, and this type's stock and the type are remembered for the next roll. */
     fun toWindow() {
         step = Step.WINDOW
+        windowLaid = true
         write()
         prefs.edit().apply {
             choice.stock?.let { putString("stock:last:${choice.film.name}", it) }
@@ -123,6 +133,7 @@ class Prepare(
     /** The window moved: written once the hand rests `DEBOUNCE_MS`. */
     fun moved(w: Window) {
         window = w
+        windowLaid = true
         debounce?.cancel()
         debounce = scope.launch {
             delay(DEBOUNCE_MS)
@@ -142,6 +153,7 @@ class Prepare(
             choice = c
             window = w
         }
+        windowLaid = laidAtStart
         step = Step.FILM
         write()
         return Step.EDITOR
@@ -164,7 +176,9 @@ class Prepare(
         val c = choice
         val w = window
         prefs.edit().apply {
-            putString("prep:$path", "${c.film.name};${c.stock.orEmpty()};${c.flat ?: -1};${w.x},${w.y},${w.width},${w.height};${step.name}")
+            // The window field stays empty until a window is laid, so the windows remembered can offer theirs.
+            val laid = if (windowLaid) WindowMemory.format(w) else ""
+            putString("prep:$path", "${c.film.name};${c.stock.orEmpty()};${c.flat ?: -1};$laid;${step.name}")
             // The home screen names the stock a roll waits on without asking the engine.
             brands.flatMap { it.stocks }.firstOrNull { it.key == c.stock }?.let { putString("stockName:${it.key}", it.name) }
         }.apply()

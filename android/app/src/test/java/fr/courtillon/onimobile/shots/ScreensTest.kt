@@ -4,6 +4,10 @@ import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ds.Grip
+import fr.courtillon.onimobile.ds.WindowLook
+import fr.courtillon.onimobile.ds.WindowSpecimen
+import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
@@ -121,11 +125,45 @@ class ScreensTest {
         paparazzi.snapshot("prepare_2_window") { Screen { WindowStep(m) } }
     }
 
+    /** Before any frame is read: the raised ground at a frame's shape, the window already over it, the key not yet lit. */
     @Test
-    fun prepareWindowLoading() {
+    fun prepareWindowSkeleton() {
         m.step = Step.WINDOW
         m.frame = null
-        paparazzi.snapshot("prepare_2_window_loading") { Screen { WindowStep(m) } }
+        paparazzi.snapshot("prepare_2_window_skeleton") { Screen { WindowStep(m) } }
+    }
+
+    /** The next frame read past its wait: the last one stays under the window, the counter says it is reading. */
+    @Test
+    fun prepareWindowReloading() {
+        m.step = Step.WINDOW
+        m.shown = 4
+        m.frameLoading = true
+        paparazzi.settled("prepare_2_window_reloading", READING_SEEN) { WindowStep(m) }
+    }
+
+    /** The right side in hand: its bar grown, the others dimmed, the veil deeper. */
+    @Test
+    fun prepareWindowHeldSide() {
+        m.step = Step.WINDOW
+        m.window = Window(0.08, 0.08, 0.80, 0.84)
+        paparazzi.snapshot("prepare_2_window_held_side") { Screen { WindowStep(m, look = WindowLook(Grip.R, 1f, 1f, 1f)) } }
+    }
+
+    /** A roll of one photo and its flat-field: the counter's keys gone, their room kept, the key in the singular. */
+    @Test
+    fun prepareWindowOnePhoto() {
+        m.step = Step.WINDOW
+        m.roll = roll().copy(photos = frames.takeLast(2), prepared = listOf(true, true))
+        m.flat = 1
+        m.shown = 0
+        paparazzi.snapshot("prepare_2_window_one_photo") { Screen { WindowStep(m) } }
+    }
+
+    /** The window step's components alone: the counter in its states. */
+    @Test
+    fun dsSpecimenWindow() {
+        paparazzi.snapshot("ds_specimen_window") { Screen { WindowSpecimen() } }
     }
 
     @Test
@@ -313,6 +351,24 @@ internal class Capture : SnapshotHandler {
     }
 
     override fun close() {}
+}
+
+/** Long enough for the counter to say it is reading. */
+private const val READING_SEEN = 1500L
+
+/** The window step in French at twice the type on a phone 360 dp wide: the key's words fall back to the verb alone, never cut. */
+class ScreensFontScaleTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(xdpi = 480, ydpi = 480, density = com.android.resources.Density.create(480), fontScale = 2f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun window() {
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        paparazzi.snapshot("prepare_2_window_fr_fontscale") { Screen { WindowStep(m) } }
+    }
 }
 
 /** The screens whose words carry the most, in English, to judge its sentence case and its figures. */
