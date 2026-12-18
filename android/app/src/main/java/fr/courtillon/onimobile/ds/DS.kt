@@ -572,6 +572,45 @@ object DS {
         const val tableInk = 0.28f
     }
 
+    /**
+     * The turned dial's readout over the photo's foot: one height for every kind of control, its padding, line and
+     * control each a token, so the photo's foot never jumps.
+     */
+    object ReadoutStyle {
+        val padTop = 10.dp
+        val line = 20.dp
+        val control = 44.dp
+        val padBottom = 8.dp
+        val height = padTop + line + control + padBottom
+        val pad = 18.dp
+        /** A well on the control's line, inset at its sides as the line is at its foot: concentric with the capsule. */
+        val wellPad = padBottom
+        val radius = Corner.sheet
+        /** Its width: the photo's less `margin`, at most `widthMax`; below `narrow`, less `narrowMargin`. */
+        val widthMax = 360.dp
+        val margin = 32.dp
+        val narrow = 320.dp
+        val narrowMargin = 24.dp
+        /** Its foot above the photo area's, upright and on its side. */
+        val lift = 24.dp
+        val liftSide = 16.dp
+        /** How far it rises as it comes, sinks as it goes, and its content slides as another dial takes it. */
+        val enter = 12.dp
+        val exit = 6.dp
+        val swap = 6.dp
+        /** `motion::SETTLE` as a spring, its rise and sink: stiffness (2π / response)². */
+        const val settleDamping = Tokens.Motion.settleDamping
+        val settleStiffness = (2 * Math.PI / Tokens.Motion.settleResponse).let { it * it }.toFloat()
+        /** A rail's hues at this share of their chroma, whole `reveal` past the knob's sides, feathered over `feather`. */
+        const val chroma = 0.55f
+        val reveal = 12.dp
+        val feather = 8.dp
+        /** How long it stays once a turn ends or a finger leaves it, after a pick with no turn, and after an undo. */
+        const val afterTurnMs = 2500L
+        const val afterPickMs = 1000L
+        const val afterUndoMs = 1200L
+    }
+
     /** A word over the photo: `marks::tag`, on black at 60 %. */
     /** The band behind the carousel: its alpha near the lens and far from it, its reach in rows, feathers and fades. */
     object DimStyle {
@@ -633,23 +672,19 @@ object DS {
         const val magnetOff = 0.02f
         /** How far past a detent's half the finger goes before it is crossed, in detents, either way. */
         const val detentHold = 0.15f
-        const val readoutMs = 1000L
         /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay. */
         const val friction = 1f
         const val flingFloor = 1.5f
         const val lingerMs = 450L
-        val readoutWidth = 420.dp
+        /** The gestures' hint over the photo, at its widest. */
+        val hintWidth = 420.dp
         /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
         const val sheetShare = 0.62f
         val sheetSide = 380.dp
         /** The bar as a rail down the photo's left on a phone on its side. */
         val railGap = Space.m
-        /** The readout's margin round its veil and its words' inset from the veil's top and foot; the hint's margin. */
-        val readoutMargin = Space.s
-        val readoutInset = Space.s
+        /** The hint's margin. */
         val hintMargin = Space.l
-        /** The block's name over the carousel, in from the photo's top. */
-        val blockMargin = Space.m
     }
 
     /** The editor's bar over the photo: its keys' inset from the sides and top, the air between pairs, a rail's ends. */

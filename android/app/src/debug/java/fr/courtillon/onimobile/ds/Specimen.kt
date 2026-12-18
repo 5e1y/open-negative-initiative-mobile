@@ -224,6 +224,28 @@ private fun Veils() {
     }
 }
 
+/** The readout's capsule over a photo: a rail's hues muted save round its knob, and a bare switch, of one height. */
+@Composable
+private fun Readouts() {
+    Shelf(R.string.specimen_readout, DS.Material.VEIL) {
+        Column(
+            Modifier.fillMaxWidth().background(photo).padding(DS.Space.m),
+            verticalArrangement = Arrangement.spacedBy(DS.Space.m),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ReadoutCapsule(stringResource(R.string.specimen_bipolar), stringResource(R.string.specimen_minus), Modifier.fillMaxWidth()) {
+                Rail(
+                    null, null, 0.31f, Still, Modifier.fillMaxWidth(), fill = SliderFill.Bipolar(DS.Ramp.blue, DS.Ramp.yellow), rest = 0.5f,
+                    turned = true, chroma = DS.ReadoutStyle.chroma, reveal = DS.ReadoutStyle.reveal, tall = DS.ReadoutStyle.control,
+                )
+            }
+            ReadoutCapsule(stringResource(R.string.specimen_switch), stringResource(R.string.specimen_lit), Modifier.fillMaxWidth()) {
+                Switch(true, Modifier.fillMaxWidth()) {}
+            }
+        }
+    }
+}
+
 /** A dialog's veil card over the ground it dims, laid in place as the shots lay it, as tall as the card it centres. */
 @Composable
 private fun DialogShelf() {
@@ -367,7 +389,7 @@ private fun HapticsShelf() {
 
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
+    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() }, { Readouts() },
     { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },

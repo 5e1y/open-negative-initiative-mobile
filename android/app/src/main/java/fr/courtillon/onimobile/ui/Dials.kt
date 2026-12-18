@@ -1,12 +1,28 @@
 package fr.courtillon.onimobile.ui
 
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.min
+import fr.courtillon.onimobile.ds.Rail
+import fr.courtillon.onimobile.ds.ReadoutCapsule
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
@@ -68,7 +84,6 @@ import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Magnet
 import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.Slider
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tabs
@@ -186,6 +201,9 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     var turning by mutableStateOf(false)
     var shown by mutableStateOf(false)
     var lifted by mutableIntStateOf(0)
+    /** How long the readout stays after the last lift, by what it was; a finger resting on it keeps it. */
+    var life = DS.ReadoutStyle.afterPickMs
+    var touched by mutableStateOf(false)
 
     /** Where the turned slider stands under the finger, and the option or key a detent lights. */
     var live by mutableStateOf<Float?>(null)
@@ -330,6 +348,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
         listing = false
         shown = true
+        life = DS.ReadoutStyle.afterPickMs
         lifted++
         m.learnt()
     }
@@ -456,6 +475,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         val d = dial
         dial = null
         turning = false
+        life = DS.ReadoutStyle.afterTurnMs
         lifted++
         m.learnt()
         if (d == null || d.idle) return settled()
@@ -682,91 +702,154 @@ internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
 }
 
 /**
- * The turned dial laid over the photo's foot: its name, its value and its own control, which a finger may take too (a
- * double tap rests a slider). It fades a moment after the hand lifts.
+ * The turned dial in a capsule over the photo's foot, above the `covered` pixels a sheet takes from it: its name, its
+ * value and its own control, which a finger may take too (a double tap rests a slider). It fades a while after the
+ * hand lifts, never while a finger rests on it, nor while the screen is explored by touch.
  */
 @Composable
-internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
-    LaunchedEffect(hand.lifted) {
-        if (hand.turning) return@LaunchedEffect
-        delay(DS.DialStyle.readoutMs)
-        if (!hand.turning) hand.shown = false
+internal fun Readout(hand: Hand, m: RollModel, wide: Boolean, covered: Float, modifier: Modifier) {
+    val st = DS.ReadoutStyle
+    val exploring = exploring()
+    LaunchedEffect(hand.lifted, hand.touched, exploring) {
+        if (hand.turning || hand.touched || exploring) return@LaunchedEffect
+        delay(hand.life)
+        if (!hand.turning && !hand.touched) hand.shown = false
     }
     val all = hand.all()
     val d = all.getOrNull(hand.current(all))
-    AnimatedVisibility(hand.shown && !hand.listing && d != null, modifier, enter = fadeIn(), exit = fadeOut()) {
-        if (d == null) return@AnimatedVisibility
-        Box(
-            Modifier
-                .widthIn(max = DS.DialStyle.readoutWidth)
-                .fillMaxWidth()
-                .padding(DS.DialStyle.readoutMargin)
-                .background(DS.DialStyle.readoutScrim, RoundedCornerShape(DS.Corner.card))
-                .padding(horizontal = DS.Touch.edge, vertical = DS.DialStyle.readoutInset),
-        ) { Turned(hand, m, d) }
+    val (enter, exit, swap) = with(LocalDensity.current) { Triple(st.enter.roundToPx(), st.exit.roundToPx(), st.swap.roundToPx()) }
+    val settle = spring(st.settleDamping, st.settleStiffness, IntOffset.VisibilityThreshold)
+    val under = with(LocalDensity.current) { covered.toDp() }
+    BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = (if (wide) st.liftSide else st.lift) + under), contentAlignment = Alignment.BottomCenter) {
+        val width = if (maxWidth < st.narrow) maxWidth - st.narrowMargin else min(maxWidth - st.margin, st.widthMax)
+        AnimatedVisibility(
+            hand.shown && !hand.listing && d != null,
+            Modifier.width(width).pointerInput(hand) { touches(hand) },
+            enter = fadeIn(tween(DS.Motion.fadeInMs, easing = LinearOutSlowInEasing)) + slideInVertically(settle) { enter },
+            exit = fadeOut(tween(DS.Motion.dissolveMs, easing = FastOutSlowInEasing)) + slideOutVertically(settle) { exit },
+        ) {
+            // Another dial taking the capsule hands its content over: the old up and out, the new up from below.
+            AnimatedContent(
+                d?.id,
+                transitionSpec = {
+                    val inn = tween<Float>(DS.Motion.handoverMs, easing = LinearOutSlowInEasing)
+                    val out = tween<Float>(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing)
+                    (fadeIn(inn) + slideInVertically(tween(DS.Motion.handoverMs, easing = LinearOutSlowInEasing)) { swap }) togetherWith
+                        (fadeOut(out) + slideOutVertically(tween(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing)) { -swap }) using
+                        SizeTransform(clip = false)
+                },
+                label = "readout",
+            ) { id ->
+                hand.all().firstOrNull { it.id == id }?.let { Turned(hand, m, it) }
+            }
+        }
     }
 }
 
+/** A finger on the capsule, seen before its control takes it and never taken: the readout stays until it lifts. */
+private suspend fun PointerInputScope.touches(hand: Hand) = awaitEachGesture {
+    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    hand.touched = true
+    try {
+        while (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) Unit
+    } finally {
+        hand.touched = false
+        hand.life = DS.ReadoutStyle.afterTurnMs
+        hand.lifted++
+    }
+}
+
+/** Whether the screen is explored by touch, as TalkBack does: then nothing it reads leaves on a timer. */
 @Composable
-private fun Turned(hand: Hand, m: RollModel, d: Dial) {
+private fun exploring(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var on by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val heard = AccessibilityManager.TouchExplorationStateChangeListener { on = it }
+        manager?.addTouchExplorationStateChangeListener(heard)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(heard) }
+    }
+    return on
+}
+
+/** The dial `d` in its capsule: a slider's rail, a choice's options either side, a bare switch, or its keys. */
+@Composable
+internal fun Turned(hand: Hand, m: RollModel, d: Dial, modifier: Modifier = Modifier) {
     val c = d.control
     // A hand on the readout's own control keeps it shown, and lets it fade once it lifts.
     val held = { on: Boolean ->
         hand.turning = on
         hand.shown = true
-        if (!on) hand.lifted++
+        if (!on) {
+            hand.life = DS.ReadoutStyle.afterTurnMs
+            hand.lifted++
+        }
     }
-    when {
-        d.keyed || c is Control.Keys -> Stack {
-            Label(d.control.label(), Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
-            val keys = d.keys
-            val lit = if (hand.turning || hand.pending == d.id) hand.aimed else keys.indexOfFirst { it.pressed }
-            val control = Modifier.part(Part.CONTROL)
-            if (keys.size == 1) Button(keys[0].label, control, size = ButtonSize.SMALL, on = lit == 0, enabled = !m.busy) { m.press(keys[0].id) }
-            else Tabs(keys.map { it.label }, lit, control, enabled = !m.busy) { m.press(keys[it].id) }
-        }
-        c is Control.Slider -> Slider(
-            c.label,
-            c.readout.text(),
-            hand.live?.takeIf { hand.turning || hand.pending == d.id } ?: c.position,
-            object : SliderHand {
-                override fun grab() {
-                    held(true)
-                    m.grab()
-                }
-                override fun slide(position: Float) = m.slide(c.id, position)
-                override fun release() {
-                    held(false)
-                    m.release()
-                }
-                override fun reset() {
-                    held(false)
-                    m.rest(c.id)
-                }
-            },
-            fill = painted(c.lit),
-            knob = when (c.knob) { Ink.WHITE -> Knob.WHITE; Ink.BLACK -> Knob.BLACK; else -> Knob.GREY },
-            enabled = !c.idle,
-            rest = c.rest,
-            notches = c.notches,
-            turned = hand.turning,
-        )
-        c is Control.Choice -> Stack {
-            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
-            val at = if ((hand.turning || hand.pending == d.id) && hand.aimed >= 0) hand.aimed else c.options.indexOfFirst { it.key == c.chosen }
-            // The options either side, a tap taking one: the list goes on under the finger as it goes on here.
-            Row(Modifier.fillMaxWidth().part(Part.CONTROL), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arranged.inline) {
-                val side = @Composable { i: Int, mod: Modifier ->
-                    c.options.getOrNull(i)?.let { o ->
-                        Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, role = TextRole.VALUE, tone = Tone.TERTIARY)
-                    } ?: Box(mod)
-                }
-                side(at - 1, Modifier.weight(1f))
-                Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.SECTION, centred = true)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { side(at + 1, Modifier) }
+    val line = Modifier.fillMaxWidth().height(DS.ReadoutStyle.control)
+    // What a detent lights stands for the value until the engine's own lands, as the control shows it.
+    val live = hand.turning || hand.pending == d.id
+    val keys = d.keys
+    val lit = if (live) hand.aimed else keys.indexOfFirst { it.pressed }
+    val at = (c as? Control.Choice)?.let { if (live && hand.aimed >= 0) hand.aimed else it.options.indexOfFirst { o -> o.key == it.chosen } } ?: -1
+    val value = when {
+        d.keyed && keys.size == 1 -> said(d)
+        d.keyed || c is Control.Keys -> keys.getOrNull(lit)?.label ?: said(d)
+        c is Control.Choice -> c.options.getOrNull(at)?.name ?: said(d)
+        else -> said(d)
+    }
+    val row = (d.keyed || c is Control.Keys) && keys.size > 1
+    ReadoutCapsule(d.label, value, modifier, well = row) {
+        when {
+            d.keyed || c is Control.Keys -> {
+                if (keys.size == 1) Button(keys[0].label, Modifier.height(DS.ReadoutStyle.control), size = ButtonSize.SMALL, on = lit == 0, enabled = !m.busy) { m.press(keys[0].id) }
+                else Tabs(keys.map { it.label }, lit, Modifier.height(DS.ReadoutStyle.control), enabled = !m.busy) { m.press(keys[it].id) }
             }
+            c is Control.Slider -> Rail(
+                null,
+                null,
+                hand.live?.takeIf { live } ?: c.position,
+                object : SliderHand {
+                    override fun grab() {
+                        held(true)
+                        m.grab()
+                    }
+                    override fun slide(position: Float) = m.slide(c.id, position)
+                    override fun release() {
+                        held(false)
+                        m.release()
+                    }
+                    override fun reset() {
+                        held(false)
+                        m.rest(c.id)
+                    }
+                },
+                line,
+                fill = painted(c.lit),
+                knob = when (c.knob) { Ink.WHITE -> Knob.WHITE; Ink.BLACK -> Knob.BLACK; else -> Knob.GREY },
+                enabled = !c.idle,
+                rest = c.rest,
+                notches = c.notches,
+                turned = hand.turning,
+                chroma = DS.ReadoutStyle.chroma,
+                reveal = DS.ReadoutStyle.reveal,
+                tall = DS.ReadoutStyle.control,
+            )
+            c is Control.Choice -> {
+                // The options either side, a tap taking one: the list goes on under the finger as it goes on here.
+                Row(line, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arranged.inline) {
+                    val side = @Composable { i: Int, mod: Modifier ->
+                        c.options.getOrNull(i)?.let { o ->
+                            Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, role = TextRole.VALUE, tone = Tone.TERTIARY)
+                        } ?: Box(mod)
+                    }
+                    side(at - 1, Modifier.weight(1f))
+                    Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.SECTION, centred = true)
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { side(at + 1, Modifier) }
+                }
+            }
+            c is Control.Switch -> Switch(c.on, line, enabled = !c.idle) { held(false); m.switch(c.id, it) }
         }
-        c is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { held(false); m.switch(c.id, it) }
     }
 }
 
@@ -776,7 +859,7 @@ internal fun Hint(modifier: Modifier) {
     Column(
         modifier
             .padding(DS.DialStyle.hintMargin)
-            .widthIn(max = DS.DialStyle.readoutWidth)
+            .widthIn(max = DS.DialStyle.hintWidth)
             .background(DS.DialStyle.readoutScrim, RoundedCornerShape(DS.Corner.card))
             .padding(DS.Touch.edge),
         verticalArrangement = Arranged.lines,

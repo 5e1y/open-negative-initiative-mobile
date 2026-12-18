@@ -236,7 +236,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         }
         // The column comes at once under the finger and fades once it has lingered.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.Motion.dissolveMs))) { Carousel(hand, m, wide) }
-        Readout(hand, m, Modifier.align(Alignment.BottomCenter))
+        Readout(hand, m, wide, inset, Modifier.align(Alignment.BottomCenter))
     }
 }
 

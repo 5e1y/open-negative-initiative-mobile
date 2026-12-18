@@ -173,7 +173,7 @@ class ScreensTest {
         paparazzi.snapshot("editor_carousel_upright") { Screen { EditorScreen(m, hand) } }
     }
 
-    /** A sideways drag turning Temperature: its own rail over the photo, in its hues. */
+    /** A sideways drag turning Temperature: its rail in a capsule over the photo, its hues whole only round the knob. */
     @Test
     fun editorTurningSlider() {
         m.pick("temperature")
@@ -183,6 +183,30 @@ class ScreensTest {
             live = 0.31f
         }
         paparazzi.snapshot("editor_turning_slider") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A sideways drag on the camera matrix: a bare switch in the capsule, of the slider's height. */
+    @Test
+    fun editorTurningSwitch() {
+        m.pick("camera_matrix")
+        val hand = Hand(m, recording()).apply {
+            turning = true
+            shown = true
+            aimed = 1
+        }
+        paparazzi.snapshot("editor_turning_switch") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A sideways drag along the balance's keys, Soft lit by a detent. */
+    @Test
+    fun editorTurningKeys() {
+        m.pick("balance")
+        val hand = Hand(m, recording()).apply {
+            turning = true
+            shown = true
+            aimed = 2
+        }
+        paparazzi.snapshot("editor_turning_keys") { Screen { EditorScreen(m, hand) } }
     }
 
     /** A sideways drag through a choice's options, the next one lit by a detent. */
@@ -368,6 +392,21 @@ class ScreensLandscapeTest {
             at = 7.2f
         }
         paparazzi.snapshot("editor_carousel_landscape") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** Each kind of dial turned on a phone on its side: the capsule centred over the photo area, one height. */
+    @Test
+    fun editorTurning() {
+        for ((id, name, aim) in listOf(Triple("temperature", "slider", -1), Triple("profile", "choice", 1), Triple("camera_matrix", "switch", 1), Triple("balance", "keys", 2))) {
+            val m = model(paparazzi.context)
+            m.pick(id)
+            val hand = Hand(m, recording()).apply {
+                turning = true
+                shown = true
+                if (aim >= 0) aimed = aim else live = 0.31f
+            }
+            paparazzi.snapshot("editor_turning_${name}_landscape") { Screen { EditorScreen(m, hand) } }
+        }
     }
 
     @Test
