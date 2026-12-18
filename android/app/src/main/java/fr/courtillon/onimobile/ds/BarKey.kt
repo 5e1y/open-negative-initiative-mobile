@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -134,16 +133,17 @@ fun IconButton(
     val scope = rememberCoroutineScope()
     val hold = remember(haptics) { Hold(scope) { haptics.tick() } }
     val shake = remember { mutableFloatStateOf(0f) }
+    val dip = remember { mutableFloatStateOf(1f) }
+    val reduced = LocalMotion.current.reduced
     var shaking by remember { mutableStateOf<Job?>(null) }
     val tapped by rememberUpdatedState {
         if (haptics.tap(enabled, felt)) clicked() else {
             shaking?.cancel()
             shaking = scope.launch {
-                val start = withFrameNanos { it }
-                do {
-                    val share = (withFrameNanos { it } - start) / NANOS_PER_MS / BarKeyStyle.shakeMs
-                    shake.floatValue = shakeAt(share)
-                } while (share < 1f)
+                refuse(reduced) { offset, seen ->
+                    shake.floatValue = offset
+                    dip.floatValue = seen
+                }
             }
         }
     }
@@ -216,11 +216,10 @@ fun IconButton(
                 scaleY = held
                 translationX = shake.floatValue.dp.toPx()
                 translationY = DS.ButtonStyle.litDrop.toPx() * sink
-                alpha = if (enabled) 1f else DS.State.disabled
+                alpha = (if (enabled) 1f else DS.State.disabled) * dip.floatValue
             },
         ) { glyph { ink } }
         HoldCaption(caption, hold.shown, LocalCaptionAside.current)
     }
 }
 
-private const val NANOS_PER_MS = 1_000_000f

@@ -69,6 +69,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.math.roundToInt
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -238,18 +239,20 @@ fun rememberPull(): Pull = remember { Pull() }
  */
 @Composable
 fun Fold(open: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val share by animateChrome(if (open) 1f else 0f)
-    val seen by fade(open)
-    if (!open && share <= 0f) return
+    // The shares are read in layout and draw only, so an unrolling fold never recomposes its content.
+    val share = animateChrome(if (open) 1f else 0f)
+    val seen = fade(open)
+    val rolled by remember(share) { derivedStateOf { share.value <= 0f } }
+    if (!open && rolled) return
     Box(
         modifier
             .clipToBounds()
             .layout { measurable, constraints ->
                 val placed = measurable.measure(constraints.copy(minHeight = 0))
-                val tall = (placed.height * share.coerceIn(0f, 1f)).roundToInt()
+                val tall = (placed.height * share.value.coerceIn(0f, 1f)).roundToInt()
                 layout(placed.width, tall) { placed.place(0, 0) }
             }
-            .graphicsLayer { alpha = seen },
+            .graphicsLayer { alpha = seen.value },
     ) { content() }
 }
 
@@ -517,6 +520,22 @@ fun toggled(on: Boolean): Toggled {
     val depth = lit.animateFloat({ if (targetState) FADE_IN.spec() else FADE_OUT.spec() }, label = "depth") { if (it) 1f else 0f }
     val swap = lit.animateFloat({ CHROME.spec(FLOAT) }, label = "swap") { if (it) 1f else 0f }
     return remember(depth, swap) { Toggled(depth, swap) }
+}
+
+/**
+ * A refused tap's answer over `shakeMs`: `each(dp, alpha)` along the shake at the system's pace; when `reduced`, no
+ * travel, only an opacity dip to `refusedDip` and back, at its own pace.
+ */
+suspend fun refuse(reduced: Boolean, each: (offset: Float, alpha: Float) -> Unit) {
+    val run = tween<Float>(BarKeyStyle.shakeMs, easing = LinearEasing)
+    if (reduced) {
+        withContext(Motion.Driven) {
+            animate(0f, 1f, animationSpec = run) { v, _ -> each(0f, 1f - (1f - BarKeyStyle.refusedDip) * sin(v * PI.toFloat())) }
+        }
+    } else {
+        animate(0f, 1f, animationSpec = run) { v, _ -> each(shakeAt(v), 1f) }
+    }
+    each(0f, 1f)
 }
 
 /** An opacity crossfaded from `from` to `to`, linear on CROSSFADE, at its own pace even when animations are off. */

@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
@@ -220,7 +219,7 @@ fun TroubleCard(
 @Composable
 fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, under: @Composable () -> Unit = {}) {
     var opened by rememberSaveable { mutableStateOf(open) }
-    val turn by animateChrome(if (opened) 180f else 0f)
+    val turn = animateChrome(if (opened) 180f else 0f)
     val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.shortWindow
     Column(modifier) {
         // The disclosure row's anatomy (direction §4.6), at the card's own text edge.
@@ -234,7 +233,7 @@ fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false
         ) {
             Label(stringResource(R.string.details), Modifier.weight(1f), emphasis = true)
             // The right chevron turned a quarter points down, then up once open.
-            Icon(Icons.chevronRight, Modifier.size(DS.TroubleStyle.chevron).rotate(90f + turn), DS.Colour.ink2)
+            Icon(Icons.chevronRight, Modifier.size(DS.TroubleStyle.chevron).graphicsLayer { rotationZ = 90f + turn.value }, DS.Colour.ink2)
         }
         Fold(opened) {
             Column {

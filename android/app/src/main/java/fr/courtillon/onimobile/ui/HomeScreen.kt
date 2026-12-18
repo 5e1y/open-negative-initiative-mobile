@@ -534,12 +534,15 @@ private fun onCover() = textStyle(TextRole.CAPTION).copy(color = DS.HomeStyle.on
 /** `said`, handing over to `words` while an open gives them. */
 @Composable
 private fun Said(said: String, words: String?) {
-    val t by animateArrival(if (words != null) 1f else 0f)
+    // The share is read in draw only; composition sees just which lines are laid.
+    val t = animateArrival(if (words != null) 1f else 0f)
+    val leaving by remember(t) { derivedStateOf { t.value < 1f } }
+    val coming by remember(t) { derivedStateOf { t.value > 0f } }
     val last = remember { arrayOfNulls<String>(1) }
     if (words != null) last[0] = words
     Box {
-        if (t < 1f && said.isNotEmpty()) BasicText(said, Modifier.alpha(1f - t), style = onCover(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        last[0]?.takeIf { t > 0f }?.let { BasicText(it, Modifier.alpha(t), style = onCover(), maxLines = 2) }
+        if (leaving && said.isNotEmpty()) BasicText(said, Modifier.graphicsLayer { alpha = 1f - t.value }, style = onCover(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        last[0]?.takeIf { coming }?.let { BasicText(it, Modifier.graphicsLayer { alpha = t.value }, style = onCover(), maxLines = 2) }
     }
 }
 
