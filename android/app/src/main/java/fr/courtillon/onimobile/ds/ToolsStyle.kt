@@ -7,14 +7,12 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
 /**
- * The editor's tools (r12): the open effect's section over its zone, and one row of every effect, the centred one open
+ * The editor's tools (r12, r23): the open effect's control, and one row of every effect, the centred one open
  * under a fixed ring; every height hangs on the window and the font scale, never on content.
  */
 object ToolsStyle {
     // Bands
-    /** The overline over the zone: the open effect's section, Caption Medium. */
-    val overline = DS.Space.m
-    val zoneLine = DS.Touch.target
+    /** The zone: one line, the control and its keys (no name over it, r23). */
     val zoneBand = DS.Space.xxl + DS.Space.s
     val zoneBandCompact = DS.Touch.target
     val carousel = 88.dp
@@ -25,8 +23,8 @@ object ToolsStyle {
     /** The ground under the row, down to the tools' foot. */
     val rowFoot = DS.Space.s
     val rowFootCompact = DS.Space.xs
-    val tools = overline + zoneLine + zoneBand + rowRise + carousel + rowFoot
-    val toolsCompact = overline + zoneLine + zoneBandCompact + rowRiseCompact + carouselCompact + rowFootCompact
+    val tools = zoneBand + rowRise + carousel + rowFoot
+    val toolsCompact = zoneBandCompact + rowRiseCompact + carouselCompact + rowFootCompact
     // On its side (landscape §10)
     /** Under this height between the insets the side tools take their compact anatomy. */
     val sideCompactBelow = 400.dp
@@ -34,11 +32,7 @@ object ToolsStyle {
     val sideColumnMost = 160.dp
     /** The air under an item's name in the effects column. */
     val sideItemFoot = DS.Space.s
-    /** The section head: its key box, its first line from the top, its solid ground and its melt. */
-    val headTall = DS.Touch.target
-    val headTop = DS.Space.s
-    /** The head's text off the column's sides. */
-    val headSide = DS.Space.xs
+    /** The column's ground over its first item. */
     val headSolid = 44.dp
     /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */
     val sideRow = zoneBand + DS.Space.s
@@ -108,20 +102,21 @@ object ToolsStyle {
     /** The row's sides when it cannot centre its ends (never in the app: the ends are padded to the middle). */
     val side = DS.Rhythm.gutter
     // Zone
-    /** Keys leave the zone's line for a tile of their own when they would leave its name less than this. */
-    val nameLeast = 96.dp
     const val passShare = 0.25f
     val passMost = DS.Space.xl
     /** The newcomer's fade waits this long, in ms, as the zone passes to another effect. */
     const val zoneLag = 40
-    /** The line's parts: its keys and its name, value and reset apart. */
+    /** The line's parts: its keys, track, value and reset apart. */
     val lineGap = DS.Space.s
     val lineParts: Arrangement.Horizontal = Arrangement.spacedBy(lineGap)
     val bandKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
-    /** The section's chevron after its name, over the effect's: the head lists the sections. */
-    val sectionChevron = DS.Space.sm
-    /** Between the section's name and its chevron. */
-    val sectionChevronGap = DS.Space.xs
+    /** − and + either side of a track: their glyph, small in a whole target. */
+    val stepGlyph = DS.Space.m
+    /** Held this long (ms), − or + repeats every `stepRepeatMs`, the hold one undo step. */
+    const val stepHoldMs = 400L
+    const val stepRepeatMs = 70L
+    /** Taps closer than this (ms) step on from the last aim, not from a readout still on its way. */
+    const val stepAimMs = 600L
     /** The stepper's chevron under its name. */
     val stepperChevron = DS.Space.m
 
@@ -141,24 +136,22 @@ object ToolsStyle {
     fun sized(compact: Boolean, fontScale: Float): ToolsSize {
         val body = DS.Type.body.lineHeight.value * fontScale
         val caption = DS.Type.caption.lineHeight.value * fontScale
-        val over = maxOf(overline, caption.dp)
-        val line = maxOf(zoneLine, (2 * body).dp)
-        val band = if (compact) zoneBandCompact else zoneBand
+        val band = maxOf(if (compact) zoneBandCompact else zoneBand, (body + 2 * DS.Space.s.value).dp)
         val ringSide = if (compact) ringCompact else ring
         // Labels take two lines while both fit the row's least, else one: larger type never takes the photo's room.
         val least = if (compact) carouselCompact else carousel
         val bare = ringTop + ringSide + labelGap + itemBottom
         val lines = if (bare + (2 * caption).dp <= least) 2 else 1
         val row = maxOf(least, bare + (lines * caption).dp)
-        return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines, if (compact) rowRiseCompact else rowRise)
+        return ToolsSize(compact, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines, if (compact) rowRiseCompact else rowRise)
     }
 }
 
-/** The tools' bands as laid: the overline, the zone's line and band, the ring, the row and the ground under it. */
+/** The tools' bands as laid: the zone, the ring, the row and the ground under it. */
 data class ToolsSize(
-    val compact: Boolean, val overline: Dp, val line: Dp, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp, val labelLines: Int = 1,
+    val compact: Boolean, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp, val labelLines: Int = 1,
     val rise: Dp = 0.dp,
 ) {
-    val zone: Dp get() = line + band
-    val total: Dp get() = overline + line + band + rise + carousel + foot
+    val zone: Dp get() = band
+    val total: Dp get() = band + rise + carousel + foot
 }

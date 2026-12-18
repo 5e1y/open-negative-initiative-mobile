@@ -460,9 +460,8 @@
         <item quantity="one">%d setting changed</item>
         <item quantity="other">%d settings changed</item>
     </plurals>
-    <string name="entry_apply">Apply</string>
-    <string name="entry_less">Less</string>
-    <string name="entry_more">More</string>
+    <string name="effect_less">Less</string>
+    <string name="effect_more">More</string>
     <string name="more_options">More options</string>
     <string name="menu_rotate">Rotate</string>
     <string name="degrees">%1$d°</string>
@@ -510,13 +509,11 @@
     <string name="effect_reset">Back to the prepared value</string>
     <string name="effect_at_rest">Already at the prepared value</string>
     <string name="effect_reset_said">Prepared value: %1$s %2$s</string>
-    <string name="effect_entry">Type a value</string>
     <string name="effect_modified">changed</string>
     <string name="effect_idle">unavailable</string>
     <string name="effect_position">%1$d of %2$d</string>
     <string name="effect_next">Next effect</string>
     <string name="effect_previous">Previous effect</string>
-    <string name="sections">Sections</string>
     <string name="keys_by_hand">By hand</string>
     <string name="choice_previous">Previous option</string>
     <string name="choice_next">Next option</string>

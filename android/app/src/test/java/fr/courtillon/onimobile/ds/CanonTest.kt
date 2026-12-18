@@ -15,15 +15,13 @@ class CanonTest {
     private val exempt = setOf(
         // A glyph inside every key, a block's engraved title inside its head.
         "Icon", "Engraved",
-        // The desktop Lab's scanner keypad, kept for its screen: no screen of the phone lays it.
-        "Keypad", "KeyRow", "Key", "LabScreen",
         // The haptic grammar's provider and the flight's layer, laid once at the root: nothing to see at rest.
         "ProvideHaptics", "FlightLayer",
         // Motion's verbs: they lay nothing of their own, only how their content comes and goes; its shelf draws them.
         "Appear", "Dissolve", "Fold", "GiveWay", "Rise",
         // The notices' host, laid once at the root over the screens: what it lays is the capsule.
         "NoticeHost",
-        // The export, entry and more cards' host over a screen: the shots show it, the specimen has no screen under it.
+        // The export and more cards' host over a screen: the shots show it, the specimen has no screen under it.
         "Overlay",
     )
 

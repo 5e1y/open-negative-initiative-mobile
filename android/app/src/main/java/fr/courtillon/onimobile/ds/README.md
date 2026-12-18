@@ -41,7 +41,6 @@ components below; `TokensTest` refuses a literal dp, sp or colour there. The deb
 | `Sheet` | `Sheet.kt` | A surface with radius 28, a title, the close disc, a body that scrolls and a pinned foot |
 | `Progress`, `ProgressLine` | `Progress.kt`, `Objects.kt` | One 4 dp bar, `chosen` track and `ink` fill, a sweep when there is no count; the line above it reads verb and count, with the time at the right |
 | `RollObject` | `Objects.kt` | A sleeve with prints fanned out of it, a frosted front and the count in a pill |
-| `EntrySheet`, `EntryRow` | `Objects.kt` | A typed value: minus, field, plus, and Apply pinned at the foot |
 | `Tag` | `Marks.kt` | A Caption Medium capsule over the photo, on the ground at 72 %, no hairline |
 | `MenuCard`, `MenuRow`, `MenuRule` | `Menu.kt` | A floating card 240 to 280 wide, 56 rows with a check on the current one, an inset hairline between groups |
 | `NoticeCapsule` | `Notice.kt` | The snackbar: an `ink` capsule with ground text, its time stretched for accessibility settings |

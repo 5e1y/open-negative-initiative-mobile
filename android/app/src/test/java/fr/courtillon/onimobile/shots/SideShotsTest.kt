@@ -57,9 +57,6 @@ class SideTest {
     }
 
     @Test
-    fun entry() = paparazzi.snapshot("side_entry") { Screen { EditorScreen(m, entry = "temperature") } }
-
-    @Test
     fun list() = paparazzi.snapshot("side_list") { Screen { EditorScreen(m, listing = "balance") } }
 
     @Test

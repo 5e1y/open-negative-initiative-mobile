@@ -628,8 +628,6 @@ object DS {
         val height = Touch.target
         val radius = Corner.well
         val padding = Rhythm.rowText
-        /** The entry's field at its narrowest beside − and +, so the side pane holds the three on one line. */
-        val entryMin = 104.dp
     }
 
     /** A passing fact on the chrome's edge: a pill that floats in, stays its life and leaves, or is swiped away. */
@@ -1063,7 +1061,7 @@ object DS {
         const val fine = 0.25f
         /** A ramp slider's ramp, along its whole track. */
         val ramp = 6.dp
-        /** A typed value is found on its track in this many halvings. */
+        /** A stepped value is found on its track in this many halvings. */
         const val entrySteps = 18
     }
 

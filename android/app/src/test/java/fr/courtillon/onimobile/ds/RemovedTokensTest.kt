@@ -23,6 +23,9 @@ class RemovedTokensTest {
             """StripStyle\.(gap|rim|padRadius|padFace|pickRing\w*|ringRoom)\b""", """Corner\.pad\b""", """selectedRound""",
             """EditorStyle\.(panelLeast|openGap|panelFoot)\b""", """PanelStyle\.(cue\w+|open)\b""", """\bFoldStyle\b""", """\bcardFill\b""",
             """HomeStyle\.(rail|sideWidest)\b""", """ExportStyle\.heroSmall\b""",
+            // r23: the typed entry and the section head over the zone are gone.
+            """FieldStyle\.entryMin\b""", """\b(EntrySheet|EntryRow|entryStacks|Keypad|SideHead)\b""",
+            """ToolsStyle\.(overline|zoneLine|headTall|headTop|headSide|nameLeast|sectionChevron\w*)\b""",
         ).joinToString("|"),
     )
 
@@ -47,5 +50,7 @@ class RemovedTokensTest {
         assertTrue(removed.containsMatchIn("""RoundedCornerShape(DS.Corner.pad)"""))
         assertFalse(removed.containsMatchIn("""val gap = GateStyle.gap"""))
         assertFalse(removed.containsMatchIn("""DS.StripStyle.ringGap"""))
+        assertTrue(removed.containsMatchIn("""val over = ToolsStyle.overline"""))
+        assertFalse(removed.containsMatchIn("""val band = ToolsStyle.zoneBand"""))
     }
 }

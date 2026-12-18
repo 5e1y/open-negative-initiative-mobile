@@ -276,19 +276,6 @@ internal fun FaultShelf() {
     }
 }
 
-/** The entry sheet a value's tap opens: the name, − and +, the value typed, "Appliquer" at its foot. */
-@Composable
-internal fun EntryShelf() {
-    Shelf(R.string.specimen_entry, DS.Material.VEIL) {
-        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 5)) {
-            EntrySheet(stringResource(R.string.specimen_block), stringResource(R.string.specimen_entry_value), {}, {}, {}, {}, {})
-        }
-        Name(R.string.specimen_pressed)
-        EntryRow(stringResource(R.string.specimen_entry_value), {}, {}, {})
-    }
-}
-
-
 /** A stand-in photo `w` by `h`: a cold sky over a warm ground, `shift` turning its hue a little, so tiles differ. */
 internal fun swatch(w: Int, h: Int, shift: Float): ImageBitmap {
     val image = ImageBitmap(w, h)

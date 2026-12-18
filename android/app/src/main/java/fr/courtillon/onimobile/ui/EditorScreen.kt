@@ -102,8 +102,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.EntrySheet
-import fr.courtillon.onimobile.ds.entryStacks
 import fr.courtillon.onimobile.ds.HandoffStyle
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
@@ -124,9 +122,7 @@ import fr.courtillon.onimobile.ds.still
 import fr.courtillon.onimobile.ds.stillness
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.roll.figureOf
 import fr.courtillon.onimobile.roll.id
-import fr.courtillon.onimobile.roll.stepOf
 import java.lang.ref.WeakReference
 import kotlin.math.floor
 import kotlin.math.min
@@ -153,7 +149,6 @@ internal fun EditorScreen(
     m: RollModel,
     menu: Boolean = false,
     export: Boolean = false,
-    entry: String? = null,
     held: Float? = null,
     shown: Boolean = true,
     listing: String? = null,
@@ -164,8 +159,6 @@ internal fun EditorScreen(
     remember(m) { if (export) m.exportShown = true }
     var exporting by m::exportShown
     var menuing by rememberSaveable { mutableStateOf(menu) }
-    // The slider whose figure is being typed, by its control's id.
-    var entering by rememberSaveable { mutableStateOf(entry) }
     // The tools' scrolls are the roll's: they outlive a change of frame and of orientation.
     val tools = rememberToolsState(m.folder)
     // A choice's list, the film base's why and a category's block menu, each over the tools.
@@ -184,11 +177,10 @@ internal fun EditorScreen(
     LaunchedEffect(exporting) { if (exporting) m.export.open(m.photo?.index?.toInt()) }
     val flight = LocalFlight.current
     val key = flightKey(m.folder)
-    val others = { menuing = false; exporting = false; entering = null; choosing = null; baseWhy = false; blockMenu = null }
+    val others = { menuing = false; exporting = false; choosing = null; baseWhy = false; blockMenu = null }
     val exportTapped = { val was = exporting; others(); exporting = !was }
-    val entered = { id: String -> others(); entering = id }
     val asks = ToolsAsks(
-        ZoneAsks(entered, { id -> others(); choosing = id }, { others(); baseWhy = true }),
+        ZoneAsks({ id -> others(); choosing = id }, { others(); baseWhy = true }),
     ) { key -> others(); blockMenu = key }
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -218,18 +210,18 @@ internal fun EditorScreen(
         // The chrome comes just after a cover's picture has left for the photo's place, and after a turn; it takes no
         // touch while Before is held or a restored roll waits.
         // Under a sheet, what lies behind it is hidden from TalkBack, so a swipe never leaves the sheet.
-        val sheeted = exporting || entering != null || menuing || choosing != null || baseWhy || blockMenu != null
+        val sheeted = exporting || menuing || choosing != null || baseWhy || blockMenu != null
         val behind = if (sheeted) Modifier.clearAndSetSemantics {} else Modifier
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
-        val sunk = exporting || entering != null || choosing != null
+        val sunk = exporting || choosing != null
         val bar = @Composable { Box(faded) { EditorBar(m, sunk, menuTapped, exportTapped) } }
         // A notice always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize -> Tools(m, tools, size, asks, faded.noticeFloor()) }
-        // What lies over the parameters and the strip: Export's sheet, a figure's entry or the menu, a tap above them closing them.
+        // What lies over the parameters and the strip: Export's sheet or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, clear: (() -> Rect?)? ->
-            Sheets(m, top, rise, side, shown, exporting, entering, menuing, turning, pane, clear, { exporting = false }, { entering = null }, { menuing = false })
+            Sheets(m, top, rise, side, shown, exporting, menuing, turning, pane, clear, { exporting = false }, { menuing = false })
             ToolSheets(m, top, shown, choosing, baseWhy, blockMenu, pane, clear, { choosing = null }, { baseWhy = false }, { blockMenu = null })
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
@@ -377,7 +369,7 @@ private fun ToolSheets(
     }
 }
 
-/** Export's sheet, the figure's entry and the menu under a scrim from `top`, the photo in view; a tap outside or Back
+/** Export's sheet and the menu under a scrim from `top`, the photo in view; a tap outside or Back
  *  closes each while the editor is `live`. Export's may `rise` to the bar, as tall as what it says. */
 @Composable
 private fun Sheets(
@@ -387,55 +379,18 @@ private fun Sheets(
     side: Boolean,
     live: Boolean,
     exporting: Boolean,
-    entering: String?,
     menuing: Boolean,
     turning: Turning,
     pane: Dp?,
     clear: (() -> Rect?)?,
     exported: () -> Unit,
-    entered: () -> Unit,
     menued: () -> Unit,
 ) {
-    val slider = entering?.let { id -> m.blocks.flatMap(Block::controls).firstOrNull { it.id() == id } as? Control.Slider }
-    // The last one typed, so the sheet still shows it as it leaves.
-    val typed = remember { mutableStateOf<Control.Slider?>(null) }
-    if (slider != null) typed.value = slider
     Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, pane = pane, clear = clear) {
         ExportSheet(m, Modifier.fillMaxWidth().then(if (side) Modifier else Modifier.capped(windowWidth(), DS.EditorStyle.sheetMost)).noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
-    Overlay(slider != null, typed.value?.label.orEmpty(), entered, top = top, back = live, pane = pane, clear = clear) {
-        typed.value?.let { Entry(m, it, entered, stacked = pane?.let(::entryStacks) == true) }
-    }
     // In the side pane the menu is the pane's one surface, never a card inside it.
     Overlay(menuing, stringResource(R.string.menu_title), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, turning, menued) }
-}
-
-/** A slider's figure typed (direction §4.9 c): − and + one shown step each, Appliquer sets what was typed. */
-@Composable
-private fun Entry(m: RollModel, c: Control.Slider, closed: () -> Unit, stacked: Boolean = false) {
-    val shown = c.readout.value
-    var typed by remember(c.id) { mutableStateOf(shown) }
-    // A step from − or + lands as the engine reads it back.
-    LaunchedEffect(shown) { typed = shown }
-    val step = { by: Int -> figureOf(c.readout)?.let { m.enter(c.id, it + by * stepOf(c.readout)) } }
-    EntrySheet(
-        c.label,
-        typed,
-        { typed = it },
-        { step(-1) },
-        { step(1) },
-        {
-            figureOf(c.readout.copy(value = typed))?.let { m.enter(c.id, it) }
-            closed()
-        },
-        closed,
-        // Its own height: a pinned sheet would take the whole room above the foot.
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        SheetKind.DOCKED,
-        // The lean holds while the figure is the engine's; a typed one waits for Apply to be read.
-        lean = c.readout.lean.takeIf { typed == shown },
-        stacked = stacked,
-    )
 }
 
 /**

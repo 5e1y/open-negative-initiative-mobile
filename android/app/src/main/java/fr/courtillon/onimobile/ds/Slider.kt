@@ -22,12 +22,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
@@ -140,7 +136,6 @@ fun Slider(
     rolling: Boolean = false,
     peek: ((Boolean) -> Unit)? = null,
     peeked: Boolean = false,
-    entered: (() -> Unit)? = null,
     lead: @Composable RowScope.() -> Unit = {},
 ) {
     val without by animateFloatAsState(
@@ -155,7 +150,7 @@ fun Slider(
         Row(Modifier.heightIn(min = DS.EditorStyle.sliderLine), horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f), tone = if (enabled) Tone.INK else Tone.INK2)
             lead()
-            val struck = Modifier.struck { without }.then(if (entered != null && enabled) Modifier.entry(entered) else Modifier)
+            val struck = Modifier.struck { without }
             if (rolling) {
                 val tone = if (!enabled) Tone.INK2 else if (peeked) Tone.INK2 else if (held || turned) Tone.INK else Tone.INK2
                 val joiner = if (readout.spaced) UNIT_SPACE else ""
@@ -394,16 +389,6 @@ private fun Modifier.rise(by: Dp): Modifier = if (by <= 0.dp) this else layout {
     val up = by.roundToPx().coerceAtMost(p.height)
     layout(p.width, p.height - up) { p.place(0, -up) }
 }
-
-/**
- * The readout as a key that opens the typed entry (direction §4.9 c): its touch reaches a whole target, 48 tall,
- * about the line it is laid on, which keeps its own height.
- */
-private fun Modifier.entry(opened: () -> Unit): Modifier = layout { measurable, constraints ->
-    val over = DS.Space.sm.roundToPx()
-    val p = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-    layout(p.width, (p.height - 2 * over).coerceAtLeast(0)) { p.place(0, -over) }
-}.clickable(role = Role.Button, onClick = opened).padding(vertical = DS.Space.sm)
 
 /** The relief's share `deep` of the way from rest to under the finger. */
 private fun relief(deep: Float) = Studio.Sliders.reliefAtRest + (1f - Studio.Sliders.reliefAtRest) * deep

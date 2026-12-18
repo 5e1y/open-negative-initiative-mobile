@@ -2605,13 +2605,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /**
-     * Slider `id` laid where its readout reads `value` (a typed entry, or one step from it): the track halved until it
-     * does, in one gesture, so it is one undo step. The engine alone knows the scale; no figure is named here.
+     * Slider `id` laid where its fine readout reads `value` (a step of − or +): the track halved until it does, one
+     * undo step unless `held` (the hand's gesture holds it). The engine alone knows the scale; no figure is named here.
      */
-    fun enter(id: String, value: Double) = edited { core ->
-        core.beginGesture()
+    fun enter(id: String, value: Double, held: Boolean = false) = edited { core ->
+        if (!held) core.beginGesture()
         try {
-            val read = { at: Float -> (core.setSlider(id, at) as? Control.Slider)?.readout?.let(::figureOf) }
+            val read = { at: Float -> (core.setSlider(id, at) as? Control.Slider)?.fine?.let(::figureOf) }
             val (low, high) = (read(0f) ?: return@edited) to (read(1f) ?: return@edited)
             var (a, b) = 0f to 1f
             repeat(DS.EditorStyle.entrySteps) {
@@ -2619,9 +2619,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 val v = read(mid) ?: return@repeat
                 if ((v < value) == (low < high)) a = mid else b = mid
             }
-            core.setSlider(id, (a + b) / 2)
+            // The bound that reads the figure asked: past an end, the end.
+            val near = { at: Float -> read(at)?.let { kotlin.math.abs(it - value) } ?: Double.MAX_VALUE }
+            core.setSlider(id, if (near(a) <= near(b)) a else b)
         } finally {
-            core.endGesture()
+            if (!held) core.endGesture()
         }
     }
 

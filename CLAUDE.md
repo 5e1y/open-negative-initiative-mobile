@@ -18,12 +18,11 @@ interface over it (UniFFI).
   (Back, a capsule of Before, Undo, Redo and More, then Export), the photo centred on a stage that depends on the
   window alone, then the tools, then the roll's strip at the screen's foot (owner's call, 2026-12-18), nothing of it
   ever moving. The parameters are one row of bare icons run like the strip: the centred one is the open one, its
-  slider, tabs, stepper or switch shown in a fixed zone just above the row, its section named over the zone (owner's
-  call, 2026-12-18); a long press on an icon offers its block's menu. On its side, left to right:
+  slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
+  call, 2026-12-18 list); a slider's line is −, track, +, value, ↺; a long press on an icon offers its block's menu. On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control with the open
-  effect's name on a plate at the photo's lower-left, the effects standing with their section named at the column's
-  top, the strip at the far right (owner's call, 2026-12-18). A tap on a value opens a small sheet to type it or step it with − and +;
-  a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
+  effect's name on a plate at the photo's lower-left, the effects standing with no head over the column, the strip at the far right (owner's call, 2026-12-18). No typed entry: − and + step one fine notch, held they repeat
+  as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
   edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by the strip
   alone, its centre a fixed gate of corner brackets round the open frame. More, at the screen's foot, holds Rotate and
   Mirror, the roll's orientation, the open category's reset, the photo's reset and Prepare again. A hand's sweep

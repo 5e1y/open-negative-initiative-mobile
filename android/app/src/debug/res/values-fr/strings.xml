@@ -165,10 +165,8 @@
     <string name="specimen_tags">Étiquettes</string>
     <string name="specimen_snackbar">Message bref</string>
     <string name="specimen_fault">Échec</string>
-    <string name="specimen_entry">Feuille de saisie</string>
     <string name="specimen_progress_words">Export · 4 sur 23</string>
     <string name="specimen_progress_time">encore 1 min</string>
     <string name="specimen_progress_wait">Lecture du rouleau…</string>
-    <string name="specimen_entry_value">+0,35</string>
     <string name="specimen_text_key">touche texte</string>
 </resources>

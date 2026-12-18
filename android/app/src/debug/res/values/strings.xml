@@ -165,10 +165,8 @@
     <string name="specimen_tags">Tags</string>
     <string name="specimen_snackbar">Snackbar</string>
     <string name="specimen_fault">Fault</string>
-    <string name="specimen_entry">Entry sheet</string>
     <string name="specimen_progress_words">Export · 4 of 23</string>
     <string name="specimen_progress_time">1 min left</string>
     <string name="specimen_progress_wait">Reading the roll…</string>
-    <string name="specimen_entry_value">+0.35</string>
     <string name="specimen_text_key">text key</string>
 </resources>

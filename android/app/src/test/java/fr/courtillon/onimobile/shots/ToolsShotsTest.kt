@@ -144,7 +144,7 @@ class ToolsShotsTest {
         shot("tools_far_category")
     }
 
-    /** The sections' list from the overline, docked at the foot, Couleur current, its reset last. */
+    /** Couleur's item held: its block's menu docked at the foot, its reset. */
     @Test
     fun blockMenu() {
         m.pick("saturation")
@@ -226,12 +226,12 @@ class ToolsShotsTest {
         }
         lay("tools_still_frame") { opened(7) }
         val first = laid.first()
-        assertTrue("every band told", setOf("stage", "strip", "overline", "zone", "carousel").all { it in first })
+        assertTrue("every band told", setOf("stage", "strip", "zone", "carousel").all { it in first })
         for (rects in laid.drop(1)) assertEquals(first, rects)
         // Upright the strip is the bottom-most band, under the tools; the stage still stands over them all.
         val strip = first.getValue("strip")
         assertTrue("strip at the foot", first.filterKeys { it != "strip" }.values.all { it.bottom <= strip.top + 0.5f })
-        assertTrue("stage over the tools", first.getValue("stage").bottom <= first.getValue("overline").top + 0.5f)
+        assertTrue("stage over the tools", first.getValue("stage").bottom <= first.getValue("zone").top + 0.5f)
     }
 }
 

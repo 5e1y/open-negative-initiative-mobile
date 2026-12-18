@@ -14,19 +14,19 @@ class ToolsLayoutTest {
     private val small = 568.dp
 
     @Test
-    fun theToolsAre224AndCompact200() {
-        assertEquals(224.dp, toolsHeight(tall, 1f))
-        assertEquals(200.dp, toolsHeight(small, 1f))
+    fun theToolsAre160AndCompact136() {
+        assertEquals(160.dp, toolsHeight(tall, 1f))
+        assertEquals(136.dp, toolsHeight(small, 1f))
         assertEquals(88.dp, ToolsStyle.sized(false, 1f).carousel)
         assertEquals(80.dp, ToolsStyle.sized(true, 1f).carousel)
         assertEquals(2, ToolsStyle.sized(true, 1f).labelLines)
         assertEquals(1, ToolsStyle.sized(false, 1.3f).labelLines)
-        assertEquals(16.dp, ToolsStyle.sized(false, 1f).overline)
-        assertEquals(490.dp, stageHeight(tall, toolsHeight(tall, 1f)))
-        assertEquals(224.dp, stageHeight(small, toolsHeight(small, 1f)))
+        assertEquals(56.dp, ToolsStyle.sized(false, 1f).zone)
+        assertEquals(554.dp, stageHeight(tall, toolsHeight(tall, 1f)))
+        assertEquals(288.dp, stageHeight(small, toolsHeight(small, 1f)))
         // Twin: just under 700 between the insets is compact, at 700 it is not.
-        assertEquals(200.dp, toolsHeight(699.dp, 1f))
-        assertEquals(224.dp, toolsHeight(700.dp, 1f))
+        assertEquals(136.dp, toolsHeight(699.dp, 1f))
+        assertEquals(160.dp, toolsHeight(700.dp, 1f))
     }
 
     @Test
@@ -43,11 +43,11 @@ class ToolsLayoutTest {
     fun oneLabelLineKeepsTheRowAt88AndTheStripGrowsByItsNumbers() {
         // One label line: the row holds its 88 up to font 2.0, the photo keeps the rest.
         for (scale in listOf(1f, 1.3f, 2f)) assertEquals(88.dp, ToolsStyle.sized(false, scale).carousel)
-        assertEquals(280.dp, toolsHeight(tall, 2f))
+        assertEquals(164.dp, toolsHeight(tall, 2f))
         assertEquals(88.dp, DS.StripStyle.bandOf(1f))
         assertEquals(93.dp, DS.StripStyle.bandOf(1.3f))
         assertEquals(104.dp, DS.StripStyle.bandOf(2f))
-        assertEquals(418.dp, stageHeight(tall, toolsHeight(tall, 2f), 2f))
+        assertEquals(534.dp, stageHeight(tall, toolsHeight(tall, 2f), 2f))
     }
 
     @Test

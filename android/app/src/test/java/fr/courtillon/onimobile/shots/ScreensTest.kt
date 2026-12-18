@@ -351,12 +351,6 @@ class ScreensTest {
         paparazzi.snapshot("editor_menu") { Screen { EditorScreen(m, menu = true) } }
     }
 
-    /** A slider's value tapped: its figure typed in a sheet over the parameters, the photo left in view. */
-    @Test
-    fun editorEntry() {
-        paparazzi.snapshot("editor_entry") { Screen { EditorScreen(m, entry = "temperature") } }
-    }
-
     /** A choice of more than four options: a value row opened on its radio rows. */
     @Test
     fun editorPanelFilm() {
@@ -1384,12 +1378,6 @@ class ScreensLandscapeTest {
     fun menu() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape_menu") { Screen { EditorScreen(m, menu = true) } }
-    }
-
-    @Test
-    fun entry() {
-        val m = model(paparazzi.context)
-        paparazzi.snapshot("editor_landscape_entry") { Screen { EditorScreen(m, entry = "temperature") } }
     }
 
     /** The docked panel's idle controls on its side, each block's reasons where they are said. */

@@ -2,6 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -213,8 +214,9 @@ internal fun Carousel(
     vertical: Boolean = false,
     across: Dp = Dp.Unspecified,
     head: (@Composable () -> Unit)? = null,
+    held: ((Effect) -> Unit)? = null,
 ) {
-    if (vertical) return StandingCarousel(m, effects, centred, list, size, tapped, stepped, modifier, across, head)
+    if (vertical) return StandingCarousel(m, effects, centred, list, size, tapped, stepped, modifier, across, head, held)
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
@@ -261,7 +263,7 @@ internal fun Carousel(
                     e.category == section -> Lit.SECTION
                     else -> Lit.DIM
                 }
-                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, shown = { list.shownAt(i, gaps) }) {
+                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, shown = { list.shownAt(i, gaps) }, held = held?.let { h -> { h(e) } }) {
                     if (i != centred) tapped(e)
                 }
             }
@@ -299,6 +301,7 @@ private fun StandingCarousel(
     modifier: Modifier,
     across: Dp,
     head: (@Composable () -> Unit)?,
+    held: ((Effect) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
@@ -370,7 +373,7 @@ private fun StandingCarousel(
                 }
                 EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines, shown = {
                     list.shownAt(i, gaps, if (head != null) headAt + maxOf(headSolidPx, headTall.toFloat()) else 0f)
-                }) { if (i != centred) tapped(e) }
+                }, held = held?.let { h -> { h(e) } }) { if (i != centred) tapped(e) }
             }
         }
         if (head != null) Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxWidth().offset { IntOffset(0, headAt) }.onSizeChanged { headTall = it.height }) { head() } }
@@ -454,9 +457,10 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
  * One effect: a bare glyph over its label, top-aligned, the item's box only its target. A dot on the ring's circle while
  * off its rest, a lock while idle; `ink` and Medium while open, `ink2` in the open section, dim in the others.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun EffectItem(
-    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, shown: () -> Float = { 1f }, tapped: () -> Unit,
+    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, shown: () -> Float = { 1f }, held: (() -> Unit)? = null, tapped: () -> Unit,
 ) {
     // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
@@ -526,7 +530,7 @@ private fun EffectItem(
                         drawCircle(markInk().copy(alpha = dot), inner, corner)
                     }
                 }
-                .clickable(interaction, null) { tapped() }
+                .combinedClickable(interaction, null, onLongClick = held) { tapped() }
                 .clearAndSetSemantics {
                     role = Role.Tab
                     selected = lit == Lit.OPEN
