@@ -423,7 +423,7 @@ class ScreensTest {
     fun editorStandIn() {
         m.pictures = false
         m.waiting = 3
-        m.tiles[3] = placeholder(900, 600)
+        m.tiles[3] = placeholder(900, 600, grey = tileSeed(3))
         m.zoom = Zoom(fitted = false, scale = 0.5)
         m.zoomSaid = true
         paparazzi.snapshot("editor_before_badge") { Screen { EditorScreen(m) } }
@@ -674,7 +674,7 @@ private fun pressing(m: fr.courtillon.onimobile.roll.RollModel, finger: Offset, 
 /** Before held over the photo and split at `seam`, in the screen's pixels, the photo back whole right of it. */
 private fun split(m: fr.courtillon.onimobile.roll.RollModel, seam: Float) = m.apply {
     comparing = true
-    before = placeholder(900, 600, grey = 0xB4)
+    before = scene(900, 600, tileSeed(3), muted = true)
     blend = 1f
     splitAt = seam
     splitAfter = 1f
@@ -756,7 +756,7 @@ private fun noticeHomeClosed(paparazzi: Paparazzi, m: RollModel, name: String) {
 private fun before(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     comparing = true
     blend = 1f
-    this.before = scene(900, 600, 0x80, muted = true)
+    this.before = scene(900, 600, tileSeed(3), muted = true)
 }
 
 
