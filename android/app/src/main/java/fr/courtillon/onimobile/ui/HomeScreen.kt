@@ -43,6 +43,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.rotate
+import fr.courtillon.onimobile.ds.Icon
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -277,20 +280,16 @@ private fun HeadBar(top: Dp, grid: LazyGridState?) {
 }
 
 /**
- * The foot: upright, the last open's slip or a roll taken off, said over the key; the key, and the Stop of an open it
- * began beside it (above it on its side), the pair as wide as its parts.
+ * The foot: upright, the last open's slip or a roll taken off, said over the key; the key, and the Cancel of an open it
+ * began beside it on one row, the pair as wide as its parts.
  */
 @Composable
 private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, browse: (String) -> Unit, wide: Boolean) {
     if (!wide) Notices(m, browse)
     // Whatever began it, an open shows its bar on the key and its Stop beside it: one place, one bar.
     val stopping = wait?.stoppable == true
-    if (wide) {
-        Column(Modifier.settleSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap)) {
-            StopKey(stopping, stop)
-            OpenKey(m, key, neutral, wait)
-        }
-    } else Row(Modifier.settleSize(), horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap), verticalAlignment = Alignment.CenterVertically) {
+    // On its side the pair may run past the column's edge rather than cut the Cancel's words.
+    Row((if (wide) Modifier.wrapContentWidth(Alignment.Start, unbounded = true) else Modifier).settleSize(), horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap), verticalAlignment = Alignment.CenterVertically) {
         OpenKey(m, key, neutral, wait)
         StopKey(stopping, stop)
     }
@@ -393,6 +392,9 @@ private fun Rolls(
     val ahead by fade(faded && state.canScrollForward)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pane = maxWidth
+        // Upright with up to three rolls (one row under the tile), the current tile grows toward the key so the screen is composed, not half empty.
+        val share = if (faded || !current) 0f else when (rolls.size) { 1 -> s.oneShare; 2, 3 -> s.twoShare; else -> 0f }
+        val tall = max(s.current, (maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()) * share)
         val columns = when {
             pane >= s.fourFrom -> 4
             pane >= s.threeFrom -> 3
@@ -414,7 +416,7 @@ private fun Rolls(
             }
             val first = rolls.first()
             if (current) item(key = "current:$first", span = { GridItemSpan(minOf(2, maxLineSpan)) }) {
-                Current(first, p.covers(first, Int.MAX_VALUE), twin(first, rolls), p, placed().place(p.m, p.hold, first))
+                Current(first, p.covers(first, Int.MAX_VALUE), twin(first, rolls), p, placed().place(p.m, p.hold, first), tall)
             }
             items(if (current) rolls.drop(1) else rolls, key = { it }) { path ->
                 Box(placed().place(p.m, p.hold, path)) { Cell(path, p.covers(path, least), twin(path, rolls), p) }
@@ -466,7 +468,7 @@ private fun Modifier.lead(path: String, gone: Presence?): Modifier =
  * one grey line; a roll with no cover yet, a plain card with its object beside its words. The whole tile opens it.
  */
 @Composable
-private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts, modifier: Modifier = Modifier) {
+private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts, modifier: Modifier = Modifier, tall: Dp = DS.HomeStyle.current) {
     val m = p.m
     val s = DS.HomeStyle
     val gone = m.gone(path)
@@ -485,7 +487,7 @@ private fun Current(path: String, tiles: List<ImageBitmap>, twin: String?, p: Pa
         }
     }
     Box(
-        modifier.fillMaxWidth().then(if (cover != null) Modifier.height(s.current) else Modifier)
+        modifier.fillMaxWidth().then(if (cover != null) Modifier.height(tall) else Modifier)
             .pressable(m, p, path, gone, tiles, true)
             .clearAndSetSemantics {
                 contentDescription = listOf(name, opening ?: line).filter { it.isNotEmpty() }.joinToString(", ")
@@ -644,7 +646,11 @@ private fun NoScans(told: Boolean) {
     var open by rememberSaveable { mutableStateOf(told) }
     val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        TextKey(stringResource(R.string.empty_no_scans), Modifier.semantics { stateDescription = state }) { open = !open }
+        val turn by animateFloatAsState(if (open) 90f else 0f, spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness), label = "fold")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextKey(stringResource(R.string.empty_no_scans), Modifier.semantics { stateDescription = state }) { open = !open }
+            Icon(Icons.chevronRight, Modifier.size(DS.Touch.chevron).rotate(turn).clearAndSetSemantics {})
+        }
         AnimatedVisibility(
             open,
             enter = expandVertically(spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
@@ -671,8 +677,8 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
     }
     val foot = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val lift = with(LocalDensity.current) { DS.Space.xxl.roundToPx() }
-    Rise(shown, Modifier.align(Alignment.BottomCenter), from = lift) {
-        Sheet(
+    Rise(shown, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), from = lift) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { Sheet(
             stringResource(if (roll) R.string.access_lost_title else R.string.step_allow),
             Modifier.widthIn(max = DS.DialogStyle.width).padding(start = DS.Rhythm.float, end = DS.Rhythm.float, bottom = foot + DS.Rhythm.float)
                 .clickable(remember { MutableInteractionSource() }, null) {},
@@ -684,7 +690,7 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
                 Label(stringResource(if (roll) R.string.access_refused else R.string.step_allow_note), tone = Tone.INK2, wrap = true)
                 AccessPicture(state.listed, allow)
             }
-        }
+        } }
     }
 }
 

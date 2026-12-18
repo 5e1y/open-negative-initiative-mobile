@@ -26,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -155,6 +159,7 @@ fun RollObject(
                             val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
                             onDrawBehind {
                                 if (frost != null) drawImage(frost, dstSize = whole, alpha = s.frostAlpha)
+                                else if (prints == null) drawRect(s.mask, alpha = s.maskThrough)
                                 drawRect(s.frontFill)
                                 drawLine(DS.Colour.lit, Offset(0f, 0f), Offset(size.width, 0f), DS.Stroke.hairline.toPx())
                             }
@@ -171,6 +176,26 @@ fun RollObject(
             if (glyph != null) Icon(glyph, Modifier.size(s.glyph), DS.Colour.ink)
             Label(why, role = TextRole.CAPTION, centred = true, wrap = true)
         }
+    }
+}
+
+/** A strip of uncut negative in the orange mask: one denser frame, its holes along both edges, its edge print. */
+private fun DrawScope.negative() {
+    val s = DS.RollObjectStyle
+    val w = size.width
+    val h = size.height
+    drawRect(s.mask)
+    drawRoundRect(s.maskFrame, Offset(w * 0.08f, h * 0.26f), Size(w * 0.84f, h * 0.48f), CornerRadius(h * 0.04f))
+    val hole = Size(w / 16f, h * 0.08f)
+    for (i in 0 until 7) {
+        val x = w * (i + 0.5f) / 7f - hole.width / 2
+        drawRoundRect(s.maskHole, Offset(x, h * 0.07f), hole, CornerRadius(hole.height / 3))
+        drawRoundRect(s.maskHole, Offset(x, h * 0.85f), hole, CornerRadius(hole.height / 3))
+    }
+    // The edge print: short marks between the frame and the holes, as a maker's numbers read from afar.
+    val y = h * 0.2f
+    listOf(0.12f to 0.2f, 0.24f to 0.27f, 0.31f to 0.42f, 0.62f to 0.66f, 0.7f to 0.8f).forEach { (a, b) ->
+        drawLine(s.maskInk, Offset(w * a, y), Offset(w * b, y), h * 0.035f)
     }
 }
 
@@ -200,7 +225,7 @@ private fun Fan(prints: List<ImageBitmap>?, side: Dp, lead: Modifier) {
                 .rotate(s.fan[place])
                 .shadow(s.printBlur, shape, ambientColor = s.printShadow, spotColor = s.printShadow)
                 .clip(shape)
-                .background(if (print == null) DS.Colour.chosen else s.printEdge),
+                .then(if (print == null) Modifier.drawBehind { negative() } else Modifier.background(s.printEdge)),
         ) {
             if (print != null) Image(
                 print,
