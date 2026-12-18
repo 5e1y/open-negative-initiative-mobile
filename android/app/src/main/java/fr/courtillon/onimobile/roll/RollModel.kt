@@ -139,7 +139,9 @@ private const val DEFAULT_ASPECT = 1.5f
 private const val ZOOM_SAID_MS = 1200L
 
 /** The tiles a roll's cover keeps, and their JPEG quality. */
-const val COVER_TILES = 3
+const val COVER_TILES = 4
+/** The long side the under prints of a pile are read at, in px: a 128 dp print at 3.5 px/dp. */
+const val PILE_SIDE = 480
 
 private const val COVER_QUALITY = 85
 
@@ -303,6 +305,9 @@ data class Finale(
 internal object Engines {
     @Volatile var core: Core? = null
 }
+
+/** Whether this process has read the piles of rolls left before their facts were kept. */
+@Volatile private var migrated = false
 
 /**
  * The roll open on the phone: the engine behind one thread for the photo's edits, another for the strip's tiles; the
@@ -1012,10 +1017,45 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         call(on = strip) { it.frames() }?.let { marks = it }
     }
 
-    /** The strip's tiles a cover keeps beside the open photo's, in the strip's order, each with its photo. */
-    private fun others(): List<Pair<Int, Bitmap>> {
-        val open = photo?.index?.toInt()
-        return tiles.keys.sorted().filter { it != open && it != flat }.mapNotNull { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }.take(COVER_TILES - 1)
+    /** The photos the open roll's pile shows, top first (home.md §6.2); none for a roll not open. */
+    private fun pileChoice(): List<Int> {
+        val r = roll ?: return emptyList()
+        val f = flat
+        val count = r.photos.indices.count { it != f }
+        return pileTiles(r.photos.size, photo?.index?.toInt(), f, r.prepared, marks.map { it.edited }, pileDepth(count))
+    }
+
+    /** The strip's tiles of `under` held now, each with its photo. */
+    private fun held(under: List<Int>): List<Pair<Int, Bitmap>> = under.mapNotNull { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
+
+    /** Roll `path`'s pile facts kept from `r`, with `negatives` if given, else those kept already. */
+    private fun keepPile(path: String, r: Roll, negatives: List<Boolean>? = null) {
+        val was = negatives ?: PileFacts.parse(prefs.getString("pile:$path", null), null)?.negatives.orEmpty()
+        prefs.edit().putString("pile:$path", PileFacts(r.film, r.stock, r.stockName, was, null).text()).apply()
+    }
+
+    /** Roll `path` seen now, which its pile's day says. */
+    private fun seen(path: String) = prefs.edit().putLong("seen:$path", System.currentTimeMillis()).apply()
+
+    /** The negatives of an unprepared roll laid as its pile, from the files' own previews, while Prepare waits. */
+    private var negativesJob: Job? = null
+
+    private fun keepNegatives(path: String, r: Roll) {
+        negativesJob?.cancel()
+        val left = opened
+        val f = flat
+        val count = r.photos.indices.count { it != f }
+        val under = pileTiles(r.photos.size, null, f, r.prepared, emptyList(), pileDepth(count))
+        negativesJob = viewModelScope.launch {
+            val kept = mutableListOf<Pair<Int, Bitmap>>()
+            for (i in under) {
+                if (opened != left || folder != path) return@launch
+                // One preview per call, so any work asked meanwhile goes before the next.
+                attempt { it.photoPreview(i.toUInt(), PILE_SIDE.toUInt()) }.getOrNull()?.image()?.let { kept += i to it.asAndroidBitmap() }
+            }
+            if (opened != left || folder != path || roll?.prepared?.any { it } != false) return@launch
+            keepTiles(path, kept, null, r)
+        }
     }
 
     /** The strip's tiles round the open photo, which a snapshot keeps so a cold launch lays the strip as it stood. */
@@ -1029,7 +1069,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * Roll `path`'s cover for the home screen, the open photo's tile first, and its snapshot: a roll is shown there, and
      * reopened cold, as it was left. Each file is written whole then renamed, so nothing ever reads one half written.
      */
-    private suspend fun keepTiles(path: String, kept: List<Pair<Int, Bitmap>>, snapshot: Kept?) {
+    private suspend fun keepTiles(path: String, kept: List<Pair<Int, Bitmap>>, snapshot: Kept?, r: Roll?) {
         val cover = kept.take(COVER_TILES)
         val strip = snapshot?.strip.orEmpty()
         val json = snapshot?.at?.invoke(cover.map { it.first }, strip.map { it.first })?.json()
@@ -1043,8 +1083,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         covering.withLock {
             withContext(Dispatchers.IO) {
                 dir.mkdirs()
-                cover.forEachIndexed { k, (_, b) -> write(b, "$k.jpg") }
-                for (k in cover.size until COVER_TILES) File(dir, "$k.jpg").delete()
+                // No tile at hand leaves the pile kept as it was: an unprepared roll's negatives stay.
+                if (cover.isNotEmpty()) {
+                    cover.forEachIndexed { k, (_, b) -> write(b, "$k.jpg") }
+                    for (k in cover.size until COVER_TILES) File(dir, "$k.jpg").delete()
+                }
                 if (snapshot != null) {
                     strip.forEach { (i, b) -> write(b, stripTile(i)) }
                     val names = strip.map { stripTile(it.first) }.toSet()
@@ -1057,6 +1100,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 }
             }
         }
+        if (r != null && cover.isNotEmpty()) keepPile(path, r, cover.map { (i, _) -> !r.prepared.getOrElse(i) { true } })
         covered++
     }
 
@@ -1068,13 +1112,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (step != Step.HOME && live && path != null) {
             keepMeta()
             val open = photo?.index?.toInt()
-            val kept = listOfNotNull(open?.let { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }) + others()
+            val r = roll
+            val kept = held(pileChoice().takeIf { r?.prepared?.any { it } == true }.orEmpty())
             val snap = snapshot()
-            launch { keepTiles(path, kept, snap) }
+            launch { keepTiles(path, kept, snap, r) }
             // The strip's tile kept at once, then the photo drawn at the cover's size, which a cold launch shows whole.
             if (step == Step.EDITOR && open != null && engine != null) launch {
                 val main = call { core -> runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }?.image()?.asAndroidBitmap() ?: return@launch
-                if (folder == path && photo?.index?.toInt() == open) keepTiles(path, listOf(open to main) + kept.filter { it.first != open }, snap)
+                if (folder == path && photo?.index?.toInt() == open) keepTiles(path, listOf(open to main) + kept.filter { it.first != open }, snap, r)
             }
         }
         // No engine, nothing to write: a launch left at once builds none.
@@ -1390,6 +1435,22 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
+    /** Rolls left before piles were kept: their facts read once from their snapshots, off the main thread. */
+    private fun migratePiles(paths: List<String>) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val wrote = withContext(Dispatchers.IO) {
+                paths.filter { !prefs.contains("pile:$it") }.count { path ->
+                    val s = runCatching { Snapshot.of(File(coverOf(app, path), SNAPSHOT).readText()) }.getOrNull() ?: return@count false
+                    val negatives = s.tiles.map { !s.roll.prepared.getOrElse(it) { true } }
+                    prefs.edit().putString("pile:$path", PileFacts(s.roll.film, s.roll.stock, s.roll.stockName, negatives, null).text()).apply()
+                    true
+                }
+            }
+            if (wrote > 0) covered++
+        }
+    }
+
     /** Where each roll's folder stands, as last looked at; a roll not looked at yet is taken for there. */
     var presence by mutableStateOf(mapOf<String, Presence>())
     private var looking: Job? = null
@@ -1397,6 +1458,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Every roll's folder looked at again, off the main thread: a card back in or taken out, a folder moved. */
     fun look() {
         val paths = rolls
+        if (step == Step.HOME && !migrated) {
+            migrated = true
+            migratePiles(paths)
+        }
         looking?.cancel()
         looking = viewModelScope.launch {
             presence = withContext(Dispatchers.IO) {
@@ -1481,6 +1546,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun openRoll(path: String, from: From = From.LAUNCH, keep: Boolean = false, prepare: Boolean = false): Job {
         keepRemoval()
         openJob?.cancel()
+        negativesJob?.cancel()
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val left = folder to rolls
             try {
@@ -1631,6 +1697,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         frameFailed = false
         measured.clear()
         roll = r
+        keepPile(path, r)
+        seen(path)
         // Each frame's shape from its file's header, before the strip lays a tile: no pixel is read for it.
         val sizes = quiet { it.frameSizes() }
         unread.clear()
@@ -1647,6 +1715,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The wait lasts until the next screen is there: the photo open, or Prepare's first step. The last roll's photo
         // stays laid under Home until this one's replaces it: its editor is never torn down.
         if (ready == null || prepare) toFilm(anew = true) else shown(ready, anew = true)
+        if (r.prepared.none { it }) keepNegatives(path, r)
     }
 
     /**
@@ -1957,6 +2026,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         call(OTHER) { it.openRoll(path) }?.let {
             roll = it
             readOnly = it.refusal
+            keepPile(path, it)
         }
         readMarks()
         tiles.clear()
@@ -2977,9 +3047,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A photo open stays on its surface under Home, its first frame still awaited; with none, tiles wait for no frame.
         if (photo == null) waiting = null
         val path = folder ?: return
+        seen(path)
         val open = photo?.index?.toInt()
-        val small = open?.let { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
-        val others = others()
+        val r = roll
+        // An unprepared roll keeps the negatives laid as its pile; a prepared or partly prepared one is drawn anew.
+        val choice = pileChoice().takeIf { r?.prepared?.any { it } == true }.orEmpty()
+        val top = open ?: choice.firstOrNull()
+        val small = top?.let { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
+        val under = choice.filter { it != top }
+        val held = held(under).toMap()
         val left = opened
         val snap = snapshot()
         viewModelScope.launch {
@@ -2994,7 +3070,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             // A refusal is said while the engine still holds this roll; once another is opening, a retry would write
             // that one, so the refusal goes to the log alone.
             if (opened == left) kept(refusal, false) else refusal?.let { log("edits of a roll left not saved: $it") }
-            keepTiles(path, listOfNotNull(main?.let { open!! to it } ?: small) + others, snap)
+            // The under prints read at the pile's size on the strip's thread, unless another roll is opening.
+            val others = under.mapNotNull { i ->
+                val tile = held[i]?.takeIf { max(it.width, it.height) >= PILE_SIDE }
+                    ?: if (opened == left) attempt(strip) { it.thumbnail(i.toUInt(), PILE_SIDE.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap() else null
+                (tile ?: held[i])?.let { i to it }
+            }
+            keepTiles(path, listOfNotNull(main?.let { open!! to it } ?: small) + others, snap, r)
         }
     }
 
