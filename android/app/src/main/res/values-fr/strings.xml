@@ -438,7 +438,7 @@
     <string name="prep_unwritten_hint">Réessayez.</string>
     <string name="prep_reading">Ouverture du rouleau…</string>
     <string name="stop_reading">Annuler l’ouverture</string>
-    <string name="reading_count">Ouverture · %1$d sur %2$d</string>
+    <string name="reading_count">Lecture des scans · %1$d sur %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Prêt · %d photo</item>
         <item quantity="other">Prêt · %d photos</item>
