@@ -7,7 +7,9 @@ import fr.courtillon.onimobile.ds.FakeTime
 import fr.courtillon.onimobile.ds.RecordingActuator
 import fr.courtillon.onimobile.ds.Word
 import fr.courtillon.onimobile.ds.recording
+import fr.courtillon.onimobile.ui.Compare
 import fr.courtillon.onimobile.ui.Hand
+import fr.courtillon.onimobile.ui.Span
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -15,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import uniffi.oni_mobile_ffi.Control
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -138,6 +141,29 @@ class HandHapticsTest {
             hand.turn(-8f * hand.density, 40, (16f - 8f * i) * hand.density)
         }
         assertEquals(1, heard.words.count { it == Word.EDGE })
+    }
+
+    /** Before held, then slid sideways: a tick as the split opens, an edge once at each side the seam arrives at. */
+    @Test
+    fun aSplitTicksAsItOpensAndFeelsEachSideOnce() = alone {
+        val compare = Compare(m, recording(heard, time)) { Span(100f, 0f, 1100f, 800f) }
+        compare.slop = 16f
+        compare.onHeld(600f, 400f)
+        // Upright, the hold stays whole.
+        time.advance(40)
+        compare.onHeldMove(604f, 440f)
+        assertEquals(listOf(Word.HOLD), heard.words)
+        time.advance(40)
+        compare.onHeldMove(660f, 410f)
+        assertEquals(660f, m.splitAt)
+        for (x in listOf(400f, 200f, 100f, 60f, 20f, 100f, 300f, 1100f, 1200f)) {
+            time.advance(40)
+            compare.onHeldMove(x, 410f)
+        }
+        assertEquals(listOf(Word.HOLD, Word.TICK, Word.EDGE, Word.EDGE), heard.words)
+        compare.onHeldEnd()
+        assertNull(m.splitAt)
+        assertEquals(false, m.comparing)
     }
 
     /** A column taken again while it lingers walks anew: a nudge of one row after a long walk does not land. */

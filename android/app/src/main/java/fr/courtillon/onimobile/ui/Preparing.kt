@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,6 +40,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import fr.courtillon.onimobile.ds.Icon
+import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.roll.Finale
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -94,54 +115,125 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The roll being prepared: the frame just read large under the measuring window, its beam sweeping it while the next is
- * read; the count turning over, the time left; the roll's strip of film filling with each negative as it is measured.
- * A stop is asked first, the question already up when `asked`.
+ * The roll being prepared: the frame just read under the window's beam, the count, the time left, the strip filling
+ * with negatives; a stop asked first (up when `asked`). Once ready, its finale, its clock frozen at `at` if given.
  */
 @Composable
-fun PreparingStep(m: RollModel, asked: Boolean = false) {
+fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val p = m.progress
+    val finale = m.finale
     val photos = m.roll?.photos?.size ?: 0
-    val total = p?.total?.toInt()?.takeIf { it > 0 } ?: (photos - if (m.flat != null) 1 else 0)
-    val done = max(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(max(total, 0))
+    val total = finale?.total ?: p?.total?.toInt()?.takeIf { it > 0 } ?: (photos - if (m.flat != null) 1 else 0)
+    val done = finale?.measured ?: max(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(max(total, 0))
     val latest = m.measured.lastOrNull()
     val haptics = LocalHaptics.current
     // A light tick as each frame lands, so the hand feels the roll go by.
     LaunchedEffect(m.measured.size) { if (m.measured.isNotEmpty()) haptics.tick() }
-    // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first.
+    // The finale's one clock: every element reads its moment from it.
+    val reduced = reducedMotion()
+    val plain = reduced || finale?.cascade == false
+    val clock = remember(finale) { Animatable(0f) }
+    val t: () -> Float = { at ?: clock.value }
+    LaunchedEffect(finale, m.foreground) {
+        val f = finale ?: return@LaunchedEffect
+        if (at != null || !m.foreground) return@LaunchedEffect
+        clock.snapTo(0f)
+        val end = Timeline.openAt(reduced)
+        // Real time whatever the system's animator scale, which would end it at once: the hand-over waits on it.
+        withContext(RealTime) {
+            launch {
+                snapshotFlow { clock.value >= Timeline.readyAt(f.frames.size, plain) }.first { it }
+                m.ready()
+            }
+            clock.animateTo(end, tween(end.roundToInt(), easing = LinearEasing))
+        }
+        if (!f.held) m.handOver()
+    }
+    // A Prepare runs for minutes and a stop discards it: the key and the Back gesture both ask first. Once ready, both
+    // open the roll, never the window.
     var stopping by remember { mutableStateOf(asked) }
-    BackHandler(m.step == Step.PREPARING) { stopping = true }
+    // A run that ends while the question is up, ready or refused, takes it away.
+    LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
+    BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else stopping = true }
     val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
+    val turned = { if (finale == null) 0f else Timeline.eyebrow(t()) }
+    val developed = { if (finale == null) 0f else Timeline.hero(t(), plain) }
     val head = @Composable {
         Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-            Label(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Box {
+                Label(
+                    stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)),
+                    Modifier.graphicsLayer { alpha = 1f - turned() },
+                    role = TextRole.VALUE,
+                    tone = Tone.SECONDARY,
+                )
+                if (finale != null) Label(ready(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.VALUE, tone = Tone.SECONDARY)
+            }
             Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
         }
     }
-    // Until the first frame lands, the frame the window was laid on stands in.
+    // Until the first frame lands, the frame the window was laid on stands in; once ready, the editor's first photo.
     val hero = @Composable { modifier: Modifier ->
-        Box(modifier.padding(DS.Touch.edge), contentAlignment = Alignment.Center) { Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m) }
+        Box(modifier.padding(DS.Touch.edge), contentAlignment = Alignment.Center) {
+            Hero(
+                latest?.negative ?: m.frame,
+                latest?.photo ?: -1,
+                m,
+                finale?.let { m.tiles[it.first] },
+                marks = { if (finale == null) 1f else Timeline.fadeOut(t()) },
+                developed = developed,
+            )
+        }
     }
     val count = @Composable {
-        val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
-        Label(name, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), role = TextRole.VALUE, tone = Tone.SECONDARY)
-        // The total and the time left stand on the big count's baseline.
+        // The big frame's name, the editor's first photo once it develops there.
+        val name = { i: Int? -> i?.let { m.roll?.photos?.getOrNull(it) }?.substringAfterLast('/') ?: "" }
+        Box(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
+            Label(name(latest?.photo), Modifier.graphicsLayer { alpha = 1f - developed() }, role = TextRole.VALUE, tone = Tone.SECONDARY)
+            if (finale != null) Label(name(finale.first), Modifier.graphicsLayer { alpha = developed() }, role = TextRole.VALUE, tone = Tone.SECONDARY)
+        }
+        // The total and the time left stand on the big count's baseline; once ready, a check and the time it took.
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge)) {
             Count(done, Modifier.alignByBaseline())
-            Label(" / $total", Modifier.alignByBaseline(), role = TextRole.SECTION, tone = Tone.SECONDARY)
+            Total(
+                total,
+                finale != null,
+                out = { if (finale == null) 0f else Timeline.totalOut(t(), plain) },
+                check = { Timeline.checkIn(t(), reduced) },
+                modifier = Modifier.alignByBaseline(),
+            )
             Box(Modifier.weight(1f))
-            Column(Modifier.alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
-                Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
-                TimeLeft(m, done, total)
+            Box(Modifier.alignBy(LastBaseline), contentAlignment = Alignment.BottomEnd) {
+                Column(Modifier.graphicsLayer { alpha = 1f - turned() }, horizontalAlignment = Alignment.End) {
+                    Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
+                    TimeLeft(m, done, total)
+                }
+                if (finale != null) Label(took(finale), Modifier.graphicsLayer { alpha = turned() }, role = TextRole.VALUE)
             }
         }
-        Progress(if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s))
-        Strip(m, photos, latest)
+        Progress(if (finale != null) 1f else if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s))
+        Strip(m, photos, latest, finale, t, plain)
         Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
-            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { stopping = true }
+            val held = finale?.held == true
+            // Nothing is left to stop once ready: the key fades, and a tap on it opens the roll as anywhere else.
+            Button(
+                stringResource(R.string.stop),
+                Modifier.fillMaxWidth().graphicsLayer {
+                    alpha = when {
+                        finale == null -> 1f
+                        held -> 1f - Timeline.held(t())
+                        else -> Timeline.fadeOut(t())
+                    }
+                },
+                kind = ButtonKind.KEYCAP,
+            ) { if (m.finale != null) m.handOver() else stopping = true }
+            // Ready while the person was away: the roll waits on its one blue.
+            if (held) Button(stringResource(R.string.finale_open), Modifier.graphicsLayer { alpha = Timeline.held(t()) }, kind = ButtonKind.ACCENT) { m.handOver() }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
+    // Once ready, a tap anywhere opens the roll at once.
+    val skip = if (finale != null) Modifier.pointerInput(finale) { detectTapGestures { m.handOver() } } else Modifier
+    BoxWithConstraints(Modifier.fillMaxSize().safeVertical().then(skip)) {
         // On its side the frame being read takes the height, the count and the film a column beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             hero(Modifier.weight(1f).fillMaxHeight())
@@ -156,13 +248,102 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
             count()
         }
     }
-    // Going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare.
-    if (stopping) Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), { stopping = false }) {
+    if (stopping && finale == null) {
+        if (m.measured.isEmpty()) StopDialog(m) { stopping = false } else CommitDialog(m, total) { stopping = false }
+    }
+}
+
+/** Before a frame is measured: going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare. */
+@Composable
+private fun StopDialog(m: RollModel, close: () -> Unit) {
+    Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), close) {
         Button(stringResource(R.string.stop), kind = ButtonKind.KEYCAP) {
-            stopping = false
+            close()
             m.stop()
         }
-        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { stopping = false }
+        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { close() }
+    }
+}
+
+/**
+ * Once frames are measured, a stop can keep them: the roll written from those read, the rest taking their reference,
+ * once enough of them voted; going on stays the blue, a discard back to the window the plainest key.
+ */
+@Composable
+private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
+    val read = m.measured.size
+    val voted = m.measured.count { it.voted }
+    val enough = voted >= DS.PrepareStyle.commitAtLeast
+    val note = if (enough) R.plurals.stop_commit_note else R.plurals.stop_measured_note
+    Dialog(stringResource(R.string.stop_now), pluralStringResource(note, read, read, total), close, stacked = true) {
+        Button(stringResource(R.string.keep_going), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { close() }
+        Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+            Button(pluralStringResource(R.plurals.stop_commit, read, read), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP, enabled = enough) {
+                close()
+                m.commit()
+            }
+            if (!enough) Label(stringResource(R.string.stop_too_few), Modifier.fillMaxWidth(), role = TextRole.VALUE, tone = Tone.SECONDARY, centred = true)
+        }
+        Button(stringResource(R.string.stop_discard), Modifier.fillMaxWidth(), kind = ButtonKind.PLAIN) {
+            close()
+            m.stop()
+        }
+    }
+}
+
+/** The finale's clock in real time: a system animator scale of 0 would end it at its first frame. */
+private object RealTime : MotionDurationScale {
+    override val scaleFactor = 1f
+}
+
+/** The eyebrow once ready: Ready, or how many photos a run ended early had measured. */
+@Composable
+private fun ready(f: Finale): String =
+    if (f.partial) pluralStringResource(R.plurals.prep_ready_partial, f.measured, f.measured, f.total) else stringResource(R.string.prep_ready)
+
+/** What the Prepare took: its photos in minutes, or in seconds under one. */
+@Composable
+private fun took(f: Finale): String =
+    if (f.seconds < 60) pluralStringResource(R.plurals.prep_took_seconds, f.total, f.total, f.seconds)
+    else pluralStringResource(R.plurals.prep_took_minutes, f.total, f.total, (f.seconds + 30) / 60)
+
+/**
+ * The count's total, sliding down and out once ready as a check in a white disc springs in on its baseline; `out` and
+ * `check` read the finale's clock where they are drawn.
+ */
+@Composable
+private fun Total(total: Int, ready: Boolean, out: () -> Float, check: () -> Float, modifier: Modifier = Modifier) {
+    val s = DS.FinaleStyle
+    Layout(
+        {
+            // Slid where it is drawn, so the words' baseline, which the row stands on, stays put.
+            Label(
+                " / $total",
+                Modifier.graphicsLayer { alpha = 1f - out() }.drawWithContent { translate(top = out() * s.slide.toPx()) { this@drawWithContent.drawContent() } },
+                role = TextRole.SECTION,
+                tone = Tone.SECONDARY,
+            )
+            if (ready) Box(
+                Modifier.graphicsLayer {
+                    alpha = out()
+                    scaleX = check()
+                    scaleY = check()
+                }.size(s.check).background(DS.Colour.white.copy(alpha = s.checkFill), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.check, Modifier.size(s.checkGlyph), ink = DS.Colour.white) }
+        },
+        modifier,
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val words = measurables[0].measure(loose)
+        val disc = measurables.getOrNull(1)?.measure(loose)
+        val gap = DS.Space.s.roundToPx()
+        // The disc stands on the words' baseline, where the total stood.
+        val base = words[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: words.height
+        layout(max(words.width, gap + (disc?.width ?: 0)), words.height) {
+            words.place(0, 0)
+            disc?.place(gap, base - disc.height)
+        }
     }
 }
 
@@ -199,57 +380,75 @@ private fun Count(done: Int, modifier: Modifier = Modifier) {
 
 /**
  * The frame just measured, as its negative was read, the measuring window laid over it and the beam sweeping the
- * window, a new frame dissolving over the last.
+ * window, a new frame dissolving over the last; once ready, the marks fading and `positive` developing over it.
  */
 @Composable
-private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel) {
-    val sweep = rememberInfiniteTransition(label = "beam")
-    val beam by sweep.animateFloat(0f, 1f, infiniteRepeatable(tween(DS.FilmStyle.beamMs, easing = LinearEasing), RepeatMode.Reverse), label = "beam")
+private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel, positive: ImageBitmap?, marks: () -> Float, developed: () -> Float) {
+    val fading by rememberUpdatedState(marks)
+    // The beam stops once its marks are gone, so a finale held for minutes draws nothing it cannot see.
+    val swept by remember { derivedStateOf { fading() > 0f } }
     Crossfade(picture to key, label = "hero") { (shown, _) ->
         if (shown == null) return@Crossfade Progress(null, Modifier.fillMaxWidth(0.5f))
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val density = LocalDensity.current
-            val (bw, bh) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
-            val scale = min(bw / shown.width, bh / shown.height)
-            val (w, h) = shown.width * scale to shown.height * scale
-            val sized = with(density) { Modifier.size(w.toDp(), h.toDp()) }
+        OnTable(shown, Modifier.graphicsLayer { alpha = 1f - developed() }) { w, h ->
             val r = m.window
             val window = Rect(Offset((r.x * w).toFloat(), (r.y * h).toFloat()), Size((r.width * w).toFloat(), (r.height * h).toFloat()))
-            // The negative on a light table: its light spilling softly past the frame.
-            Box(sized.drawWithCache {
-                val paint = android.graphics.Paint().apply {
-                    color = android.graphics.Color.TRANSPARENT
-                    setShadowLayer(DS.FilmStyle.tableGlow.toPx(), 0f, 0f, DS.Colour.white.copy(alpha = DS.FilmStyle.tableInk).toArgb())
-                }
-                onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) } }
-            }) {
-                Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                val paths = remember { WindowPaths() }
-                Canvas(Modifier.fillMaxSize()) { measuringWindow(Rect(Offset.Zero, size), window, paths) }
-                // The beam, a line with its glow sweeping the window down and back while the roll is read, in a layer of
-                // its own: each frame of its sweep draws it again, not the picture under it.
-                Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-                    val y = window.top + beam * window.height
-                    val glow = DS.FilmStyle.beamGlow.toPx()
-                    val ink = DS.Ink.full
-                    drawRect(
-                        Brush.verticalGradient(listOf(Color.Transparent, ink.copy(alpha = DS.FilmStyle.beamGlowInk), Color.Transparent), y - glow / 2, y + glow / 2),
-                        Offset(window.left, y - glow / 2),
-                        Size(window.width, glow),
-                    )
-                    drawRect(ink, Offset(window.left, y - DS.FilmStyle.beamLine.toPx() / 2), Size(window.width, DS.FilmStyle.beamLine.toPx()))
-                }
+            val paths = remember { WindowPaths() }
+            Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = marks() }) { measuringWindow(Rect(Offset.Zero, size), window, paths) }
+            if (swept) Beam(window, marks)
+        }
+    }
+    if (positive != null) OnTable(positive, Modifier.graphicsLayer { alpha = developed() })
+}
+
+/** `picture` fitted whole on a light table, its light spilling softly past the frame; `over` laid on it, `w` by `h` px. */
+@Composable
+private fun OnTable(picture: ImageBitmap, modifier: Modifier = Modifier, over: @Composable (w: Float, h: Float) -> Unit = { _, _ -> }) {
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val density = LocalDensity.current
+        val (bw, bh) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
+        val scale = min(bw / picture.width, bh / picture.height)
+        val (w, h) = picture.width * scale to picture.height * scale
+        val sized = with(density) { Modifier.size(w.toDp(), h.toDp()) }
+        Box(sized.drawWithCache {
+            val paint = android.graphics.Paint().apply {
+                color = android.graphics.Color.TRANSPARENT
+                setShadowLayer(DS.FilmStyle.tableGlow.toPx(), 0f, 0f, DS.Colour.white.copy(alpha = DS.FilmStyle.tableInk).toArgb())
             }
+            onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) } }
+        }) {
+            Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            over(w, h)
         }
     }
 }
 
 /**
- * The roll as a strip of film, perforated along both edges: each frame its number in the edge's print until its
- * negative lands and grows into its place; the strip runs on to keep the last landed in view.
+ * The beam, a line with its glow sweeping the window down and back while the roll is read, in a layer of its own:
+ * each frame of its sweep draws it again, not the picture under it.
  */
 @Composable
-private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
+private fun Beam(window: Rect, alpha: () -> Float) {
+    val sweep = rememberInfiniteTransition(label = "beam")
+    val beam by sweep.animateFloat(0f, 1f, infiniteRepeatable(tween(DS.FilmStyle.beamMs, easing = LinearEasing), RepeatMode.Reverse), label = "beam")
+    Canvas(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha() }) {
+        val y = window.top + beam * window.height
+        val glow = DS.FilmStyle.beamGlow.toPx()
+        val ink = DS.Ink.full
+        drawRect(
+            Brush.verticalGradient(listOf(Color.Transparent, ink.copy(alpha = DS.FilmStyle.beamGlowInk), Color.Transparent), y - glow / 2, y + glow / 2),
+            Offset(window.left, y - glow / 2),
+            Size(window.width, glow),
+        )
+        drawRect(ink, Offset(window.left, y - DS.FilmStyle.beamLine.toPx() / 2), Size(window.width, DS.FilmStyle.beamLine.toPx()))
+    }
+}
+
+/**
+ * The roll as a strip of perforated film, each frame's number in the edge's print until its negative grows in, the last
+ * landed kept in view; once ready, the frames in view wipe to positives one after another.
+ */
+@Composable
+private fun Strip(m: RollModel, photos: Int, latest: Shown?, finale: Finale?, t: () -> Float, plain: Boolean) {
     val colour = m.film == Film.COLOUR
     val base = if (colour) DS.FilmStyle.base else DS.FilmStyle.monoBase
     val edge = if (colour) DS.FilmStyle.edgeInk else DS.FilmStyle.monoEdgeInk
@@ -257,6 +456,8 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
     // The film stands where the roll is from its first frame, a turned phone's new layout included.
     val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
     LaunchedEffect(latest?.photo) { latest?.let { list.animateScrollToItem(max(0, it.photo - 1)) } }
+    // The frames in view, told to the model, which asks their positives for the finale.
+    LaunchedEffect(list) { snapshotFlow { list.layoutInfo.visibleItemsInfo.map { it.index } }.collect { m.stripSeen = it } }
     val s = DS.FilmStyle
     LazyRow(
         Modifier.fillMaxWidth().height(s.frameHeight + 2 * s.rail).drawBehind { drawRect(base) },
@@ -279,15 +480,33 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                Frame(landed[i], i, i == m.flat, edge)
+                val slot = finale?.frames?.indexOf(i) ?: -1
+                Frame(
+                    landed[i],
+                    i,
+                    i == m.flat,
+                    edge,
+                    finale?.let { m.tiles[i] },
+                    reveal = {
+                        when {
+                            finale == null -> 0f
+                            plain -> Timeline.fade(t())
+                            else -> Timeline.wipe(t(), slot)
+                        }
+                    },
+                    wipe = !plain,
+                )
             }
         }
     }
 }
 
-/** One frame of the strip: its negative grown in once measured, else its number; the flat-field's marked Flat. */
+/**
+ * One frame of the strip: its negative grown in once measured, else its number; the flat-field's marked Flat. Its
+ * `positive` drawn over it by `reveal`, wiped top to bottom, or faded in where the finale is plain.
+ */
 @Composable
-private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
+private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color, positive: ImageBitmap?, reveal: () -> Float, wipe: Boolean) {
     val s = DS.FilmStyle
     val grown by animateFloatAsState(if (shown != null) 1f else 0f, tween(s.landMs), label = "land")
     // A frame landing flashes white, the flash fading as its negative settles.
@@ -308,6 +527,16 @@ private fun Frame(shown: Shown?, index: Int, flat: Boolean, edge: Color) {
                 negative,
                 null,
                 Modifier.fillMaxSize().scale(s.landFrom + (1f - s.landFrom) * grown).alpha(grown * if (shown.voted) 1f else s.unvoted),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        if (positive != null && shown != null) {
+            Image(
+                positive,
+                null,
+                Modifier.fillMaxSize().graphicsLayer { alpha = if (wipe) 1f else reveal() }.drawWithContent {
+                    if (wipe) clipRect(bottom = size.height * reveal()) { this@drawWithContent.drawContent() } else drawContent()
+                },
                 contentScale = ContentScale.Crop,
             )
         }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,10 +28,10 @@ val LocalDialogInPlace = staticCompositionLocalOf { false }
 
 /**
  * `ask::sheet`: a question on a veil over the dimmed window, its title, its message as a note, then its keys at
- * the card's right, the confirm last.
+ * the card's right, the confirm last; `stacked`, its keys one under another, the whole card wide, the safe one first.
  */
 @Composable
-fun Dialog(question: String, detail: String, dismissed: () -> Unit, keys: @Composable RowScope.() -> Unit) {
+fun Dialog(question: String, detail: String, dismissed: () -> Unit, stacked: Boolean = false, keys: @Composable () -> Unit) {
     val card = @Composable {
         Column(
             Modifier
@@ -45,7 +44,8 @@ fun Dialog(question: String, detail: String, dismissed: () -> Unit, keys: @Compo
         ) {
             Label(question, role = TextRole.SECTION, wrap = true)
             if (detail.isNotEmpty()) Note(detail)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s, Alignment.End), content = keys)
+            if (stacked) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) { keys() }
+            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s, Alignment.End)) { keys() }
         }
     }
     // The card keeps its own margin, wider than a screen's, so its corners never sit on the words' left edge below.

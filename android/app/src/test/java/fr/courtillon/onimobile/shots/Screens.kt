@@ -39,11 +39,17 @@ import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Entry
 import uniffi.oni_mobile_ffi.Exported
+import uniffi.oni_mobile_ffi.ExportFailure
+import fr.courtillon.onimobile.roll.Ending
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.FrameMark
+import uniffi.oni_mobile_ffi.Mark
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Lit
 import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.Idle
+import uniffi.oni_mobile_ffi.PrepareStep
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Readout
 import uniffi.oni_mobile_ffi.Roll
@@ -163,6 +169,31 @@ fun negative(w: Int, h: Int, seed: Int): ImageBitmap {
     return b.asImageBitmap()
 }
 
+/**
+ * What the loupe shows at 4 times: the frame's corner, its sky above a dark rebate, and the bare film's grain, with
+ * specks of dust on it when `dusty`; `side` pixels square.
+ */
+fun magnified(side: Int, dusty: Boolean): ImageBitmap {
+    val b = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+    val random = java.util.Random(7)
+    // The frame's edge crosses a little up and left of the centre: the finger sits on the rebate beyond it.
+    val (edgeX, edgeY) = (side * 0.38f).toInt() to (side * 0.36f).toInt()
+    for (y in 0 until side) {
+        val row = IntArray(side) { x ->
+            val image = x < edgeX && y < edgeY
+            val v = if (image) (150 + 40 * y / edgeY + random.nextInt(9)).coerceIn(0, 255) else 16 + random.nextInt(7)
+            val (r, g, bl) = if (image) Triple(v - 6, v, v + 12) else Triple(v, v, v + 1)
+            (0xFF shl 24) or (r.coerceIn(0, 255) shl 16) or (g.coerceIn(0, 255) shl 8) or bl.coerceIn(0, 255)
+        }
+        b.setPixels(row, 0, side, 0, y, side, 1)
+    }
+    if (dusty) for ((cx, cy, rad) in listOf(Triple(0.5f, 0.52f, 7f), Triple(0.58f, 0.47f, 3f), Triple(0.71f, 0.66f, 4f))) {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFCFCAC2.toInt() }
+        android.graphics.Canvas(b).drawCircle(cx * side, cy * side, rad, paint)
+    }
+    return b.asImageBitmap()
+}
+
 /** The roll on the screens: 24 frames, its flat-field last. */
 val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 
@@ -273,16 +304,59 @@ fun blocks(french: Boolean): List<Block> {
 }
 
 /**
+ * Blocks whose controls stand idle on the photo, each with the engine's reason: the flat-field's three for one same
+ * reason, an idle slider Prepare can bring in beside a live one, an idle switch no Prepare changes.
+ */
+fun idleBlocks(french: Boolean): List<Block> {
+    fun t(fr: String, en: String) = if (french) fr else en
+    fun r(value: String, unit: String = "") = Readout(null, if (french) value.replace('.', ',') else value, unit, unit.isNotEmpty() && (unit != "%" || french))
+    val flat = Idle(t("Disponible avec un flat-field", "Available with a flat-field"), PrepareStep.FLAT_FIELD)
+    val sheet = Idle(t("Pas sur une planche contact", "Not on a contact sheet"), null)
+    val tab = t("Pellicule", "Roll")
+    fun idle(id: String, label: String, why: Idle, lit: Lit = Lit.Level) =
+        Control.Slider(id, label, 0.5f, 0.5f, listOf(0.5f), r("0.00"), true, why, listOf(), lit, null)
+    return listOf(
+        Block(
+            tab,
+            t("Flat-field", "Flat-field"),
+            listOf(
+                idle("flat.amount", t("Quantité", "Amount"), flat),
+                idle("flat.temperature", t("Température", "Temperature"), flat, Lit.Bipolar(Ink.BLUE, Ink.YELLOW)),
+                idle("flat.tint", t("Teinte", "Tint"), flat, Lit.Bipolar(Ink.GREEN, Ink.MAGENTA)),
+            ),
+        ),
+        Block(
+            tab,
+            t("Correction", "Correction"),
+            listOf(
+                slider("density", t("Densité", "Density"), 0.58f, r("+0.12", "EV")),
+                idle("flat.falloff", t("Vignetage", "Falloff"), flat),
+            ),
+        ),
+        Block(
+            tab,
+            t("Détails", "Details"),
+            listOf(
+                slider("sharpness", t("Netteté", "Sharpness"), 0.62f, r("+24", "%")),
+                Control.Switch("grain", t("Grain du film", "Film grain"), false, true, sheet),
+            ),
+        ),
+    )
+}
+
+/**
  * A model whose state is laid by hand. Its coroutines go to a main dispatcher no one runs, and the engine, built
  * lazily on the first call, is never asked for: nothing loads the native library.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): RollModel {
+fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList()): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
     val app = FakeApp(context)
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
     val kept = app.getSharedPreferences("oni", 0).edit()
     rollFolders().zip(listOf("24;24", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
+    // Each roll's last export, as its last visit kept it.
+    rollFolders().zip(exported).forEach { (path, record) -> record?.let { kept.putString("exported:$path", it) } }
     return RollModel(app).apply {
         this.step = step
         rolls = rollFolders()
@@ -312,15 +386,75 @@ fun done() = Dispatchers.resetMain()
 /** The export sheet's states. */
 fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING, at = 4u)
 
+/** The roll's photos an export of the whole roll asks, its flat-field left out. */
+val asked = frames.indices.toList().dropLast(1)
+
+/** The roll's exports folder, inside the roll's own, as the engine writes it. */
+fun exportsFolder() = File(rollFolders().first(), "exports").path
+
 fun exportedRoll() = Exported(
-    folder = "/storage/emulated/0/DCIM/2024-11 Portra 400/exports",
+    folder = exportsFolder(),
     files = frames.dropLast(1).map { it.replace(".CR3", ".jpg") },
-    photos = frames.dropLast(1).indices.map { it.toUInt() },
+    photos = asked.map { it.toUInt() },
     stopped = false,
     failure = null,
     seconds = listOf(38.2, 61.7, 12.4, 3.1),
     total = 74.9,
 )
+
+/** The whole roll developed. */
+fun doneRoll() = Ending.of(asked, true, exportedRoll())
+
+/** The open photo alone developed. */
+fun donePhoto() = Ending.of(listOf(3), true, exportedRoll().copy(files = listOf(frames[3].replace(".CR3", ".jpg")), photos = listOf(3u), seconds = listOf(1.9, 2.8, 0.6, 0.1), total = 3.4))
+
+/** The engine's words for a photo that could not be written: long enough to fold and scroll under Details. */
+const val FAULT = "Could not write IMG_0424.jpg into the exports folder: No space left on device (os error 28). " +
+    "The phone's storage filled while the file was compressed; 12 of the roll's photos were written before it and are kept. " +
+    "The encoder had reached the last band of the photo, 5 984 by 3 989 pixels at full definition, when the write was refused. " +
+    "Free some space on the phone, then resume the export: the files already written are not written again."
+
+/** The roll's export ended after its first `written` photos, stopped or failing on the next, its files kept under the build. */
+private fun ended(written: Int, failure: ExportFailure? = null): Exported {
+    val dir = File("build/shots-exports").apply { mkdirs() }
+    val files = frames.take(written).map { File(dir, it.replace(".CR3", ".jpg")).apply { if (!isFile) writeText("") }.absolutePath }
+    return exportedRoll().copy(files = files, photos = (0 until written).map { it.toUInt() }, stopped = failure == null, failure = failure)
+}
+
+/** An export of the roll stopped after its first `written` photos. */
+fun stoppedRoll(written: Int) = Ending.of(asked, true, ended(written))
+
+/** An export of the roll that wrote `written` photos, then could not write the next. */
+fun failedRoll(written: Int) = Ending.of(asked, true, ended(written, ExportFailure(written.toUInt(), writing = true, reason = FAULT)))
+
+/** A read-only roll's export: its folder refused before any photo. */
+fun readOnlyRoll() = Ending.of(
+    asked,
+    true,
+    exportedRoll().copy(files = emptyList(), photos = emptyList(), failure = ExportFailure(null, writing = true, reason = "Read-only file system (os error 30)"), total = 0.2),
+)
+
+/** The roll developed into Pictures/ONI, its own folder read-only. */
+fun elsewhereRoll() = doneRoll().copy(folder = "/storage/emulated/0/Pictures/ONI/2024-11 Portra 400")
+
+/** The roll developed but its 13th photo, which failed twice and was passed. */
+fun skippedRoll(): Ending {
+    val twice = failedRoll(12).let { it.then(ended(0, ExportFailure(12u, writing = true, reason = FAULT))) }
+    val rest = asked.drop(13)
+    return twice.copy(skipped = setOf(12)).then(exportedRoll().copy(files = rest.map { frames[it].replace(".CR3", ".jpg") }, photos = rest.map { it.toUInt() }))
+}
+
+/** 17 December 2026 at noon, in UTC: the day the shots' exports were written. */
+const val EXPORTED_AT = 1_797_508_800_000L
+
+/** The roll exported whole in JPEG, then the photos in `stale` retouched since; its flat-field never exported. */
+fun exportedMarks(stale: Set<Int> = emptySet(), unwritten: Set<Int> = emptySet()): List<FrameMark> = frames.indices.map { i ->
+    when {
+        i == frames.lastIndex || i in unwritten -> FrameMark(false, Mark.NONE, null)
+        i in stale -> FrameMark(true, Mark.STALE, true)
+        else -> FrameMark(false, Mark.CURRENT, true)
+    }
+}
 
 /** Snapshots kept at the phone's own 1080 by 2400 pixels, not scaled to Paparazzi's 1000 high, each held to the accent budget. */
 fun paparazzi(locale: String, device: DeviceConfig = phone(locale)) = Paparazzi(

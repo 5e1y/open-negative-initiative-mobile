@@ -16,6 +16,9 @@
     <string name="app_name">ONI</string>
     <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
+    <string name="after">After</string>
+    <string name="without_setting">Without this setting</string>
+    <string name="already_rest">Already at rest</string>
     <string name="fitted">Fit</string>
     <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
     <string name="step_of">Step %1$d of %2$d</string>
@@ -33,6 +36,8 @@
     <string name="previous_frame">Previous</string>
     <string name="next_frame">Next</string>
     <string name="back">Back</string>
+    <string name="back_where">Back to rolls, %1$s, photo %2$d of %3$d</string>
+    <string name="back_roll">Back to rolls, %1$s</string>
     <string name="window_title">Measuring window</string>
     <string name="window_note">Lay the window over the photo alone, inside the film’s border: every photo of the roll is measured inside it.</string>
     <string name="prepare_roll">Prepare the roll</string>
@@ -48,10 +53,25 @@
     <string name="prep_left_minutes">about %1$d\u202Fmin left</string>
     <string name="prep_writing">Saving the roll…</string>
     <string name="prep_flat">Flat</string>
+    <string name="prep_ready">Ready</string>
+    <plurals name="prep_ready_partial">
+        <item quantity="one">Ready · %1$d of %2$d photos measured</item>
+        <item quantity="other">Ready · %1$d of %2$d photos measured</item>
+    </plurals>
+    <plurals name="prep_took_minutes">
+        <item quantity="one">%1$d photo in %2$d\u202Fmin</item>
+        <item quantity="other">%1$d photos in %2$d\u202Fmin</item>
+    </plurals>
+    <plurals name="prep_took_seconds">
+        <item quantity="one">%1$d photo in %2$d\u202Fs</item>
+        <item quantity="other">%1$d photos in %2$d\u202Fs</item>
+    </plurals>
+    <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
-    <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then touch bare film on the photo.</string>
+    <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then press bare film on the photo.</string>
     <string name="pick_base">Pick the film base</string>
-    <string name="picking_base">Touch bare film</string>
+    <string name="picking_base">Press bare film, lift to pick</string>
+    <string name="base_uneven">Uneven spot: grain or dust</string>
     <string name="skip">Skip</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
@@ -83,7 +103,6 @@
         <item quantity="one">%d file written</item>
         <item quantity="other">%d files written</item>
     </plurals>
-    <string name="export_stopped">Stopped · %1$s</string>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
     <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
@@ -99,6 +118,10 @@
     <string name="roll_unprepared">To prepare</string>
     <string name="empty_title">Your first roll</string>
     <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>
+    <string name="empty_no_scans">No scans on this phone?</string>
+    <string name="empty_no_scans_how">Plug the phone in over USB and copy the roll’s folder onto it. Or insert your scanner’s card, then open the roll here.</string>
+    <string name="fold_shown">Expanded</string>
+    <string name="fold_hidden">Collapsed</string>
     <string name="share">Share</string>
     <string name="view">View</string>
     <string name="share_log">Share the log</string>
@@ -111,4 +134,68 @@
     <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
+    <plurals name="export_changed">
+        <item quantity="one">Export the changed photo</item>
+        <item quantity="other">Export the %d changed</item>
+    </plurals>
+    <string name="export_all_again">Re-export all (%1$d)</string>
+    <string name="export_replaces">Replaces the existing files.</string>
+    <string name="export_current">Every photo is exported as it stands.</string>
+    <plurals name="export_resume">
+        <item quantity="one">Resume the last photo</item>
+        <item quantity="other">Resume the remaining %d</item>
+    </plurals>
+    <string name="exported_on">Exported · %1$s</string>
+    <plurals name="exported_changed_since">
+        <item quantity="one">Exported · %d changed since</item>
+        <item quantity="other">Exported · %d changed since</item>
+    </plurals>
+    <plurals name="exported_changed">
+        <item quantity="one">Exported · %d changed</item>
+        <item quantity="other">Exported · %d changed</item>
+    </plurals>
+    <string name="tile_edited">%1$s, edited</string>
+    <string name="tile_exported">%1$s, exported</string>
+    <string name="tile_stale">%1$s, changed since export</string>
+    <string name="stop_now">Stop now?</string>
+    <plurals name="stop_commit_note">
+        <item quantity="one">%1$d of %2$d photos measured — enough to set the roll.</item>
+        <item quantity="other">%1$d of %2$d photos measured — enough to set the roll.</item>
+    </plurals>
+    <plurals name="stop_measured_note">
+        <item quantity="one">%1$d of %2$d photos measured so far.</item>
+        <item quantity="other">%1$d of %2$d photos measured so far.</item>
+    </plurals>
+    <plurals name="stop_commit">
+        <item quantity="one">Prepare with this one</item>
+        <item quantity="other">Prepare with these %d</item>
+    </plurals>
+    <string name="stop_too_few">Too few photos yet</string>
+    <string name="stop_discard">Discard and go back to the window</string>
+    <string name="ending_roll">Roll developed</string>
+    <string name="ending_photo">Photo developed</string>
+    <string name="ending_finished">Export finished</string>
+    <string name="ending_stopped">Export stopped</string>
+    <string name="ending_failed_photo">Photo %1$d couldn’t be written</string>
+    <string name="ending_failed_this">This photo couldn’t be written</string>
+    <string name="ending_failed_folder">The folder won’t take the files</string>
+    <string name="ending_read_only">The roll’s folder is read-only</string>
+    <plurals name="developed">
+        <item quantity="one">photo developed</item>
+        <item quantity="other">photos developed</item>
+    </plurals>
+    <plurals name="skipped">
+        <item quantity="one">%d skipped</item>
+        <item quantity="other">%d skipped</item>
+    </plurals>
+    <string name="ending_nothing">Nothing was written and nothing in the roll changed.</string>
+    <string name="elsewhere_note">The roll’s folder is read-only: the photos are in Pictures/ONI.</string>
+    <string name="skip_photo">Skip photo %1$d</string>
+    <string name="try_again">Try again</string>
+    <string name="export_differently">Export differently</string>
+    <string name="details">Details</string>
+    <string name="path_copied">Path copied</string>
+    <string name="files_gone">These files are no longer there.</string>
+    <string name="log_privacy">Only ONI’s log goes out: none of your photos or folder names.</string>
+    <string name="figure_of">\u00A0/\u00A0%1$d</string>
 </resources>

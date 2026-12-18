@@ -55,6 +55,29 @@ class AccentGuardTest {
     }
 
     @Test
+    fun theHeldFinaleShowsExactlyItsOpenKey() {
+        val none = screen(0xFF0D0D0D.toInt())
+        val one = screen(accent, 20 to 20)
+        val two = screen(accent, 20 to 20, 200 to 20)
+        assertNull(AccentGuard.overBudget(AccentGuard.HELD, one, density))
+        assertNotNull(AccentGuard.overBudget(AccentGuard.HELD, none, density))
+        assertNotNull(AccentGuard.overBudget("${AccentGuard.HELD}_landscape", two, density))
+        // The finale playing shows none, as Preparing running.
+        assertNull(AccentGuard.overBudget("prepare_3_preparing_finale", none, density))
+        assertNotNull(AccentGuard.overBudget("prepare_3_preparing_finale", one, density))
+    }
+
+    @Test
+    fun anExportsNextStepIsItsOneBlue() {
+        val none = screen(0xFF0D0D0D.toInt())
+        val one = screen(accent, 20 to 20)
+        for (name in listOf(AccentGuard.CHANGED, "${AccentGuard.STOPPED}_landscape", "${AccentGuard.STOP}_commit")) {
+            assertNull(AccentGuard.overBudget(name, one, density))
+            assertNotNull(AccentGuard.overBudget(name, none, density))
+        }
+    }
+
+    @Test
     fun theTemperaturesColdEndIsNoAccent() {
         assertEquals(0, AccentGuard.regions(screen(sky, 20 to 20, 200 to 20), density).size)
     }

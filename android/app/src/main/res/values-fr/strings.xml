@@ -15,6 +15,9 @@
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
     <string name="before">Avant</string>
+    <string name="after">Après</string>
+    <string name="without_setting">Sans ce réglage</string>
+    <string name="already_rest">Déjà au repos</string>
     <string name="fitted">Ajusté</string>
     <string name="flat_note">La photo de la source lumineuse nue, qui égalise la lumière du rouleau.</string>
     <string name="step_of">Étape %1$d sur %2$d</string>
@@ -32,6 +35,8 @@
     <string name="previous_frame">Précédente</string>
     <string name="next_frame">Suivante</string>
     <string name="back">Retour</string>
+    <string name="back_where">Retour aux rouleaux, %1$s, photo %2$d sur %3$d</string>
+    <string name="back_roll">Retour aux rouleaux, %1$s</string>
     <string name="window_title">Fenêtre de mesure</string>
     <string name="window_note">Posez la fenêtre sur la photo seule, à l’intérieur des bords du cadre\u202F: chaque photo du rouleau est mesurée dedans.</string>
     <string name="prepare_roll">Préparer le rouleau</string>
@@ -47,10 +52,25 @@
     <string name="prep_left_minutes">environ %1$d\u202Fmin restantes</string>
     <string name="prep_writing">Écriture des réglages…</string>
     <string name="prep_flat">Flat</string>
+    <string name="prep_ready">Prêt</string>
+    <plurals name="prep_ready_partial">
+        <item quantity="one">Prêt · %1$d photo mesurée sur %2$d</item>
+        <item quantity="other">Prêt · %1$d photos mesurées sur %2$d</item>
+    </plurals>
+    <plurals name="prep_took_minutes">
+        <item quantity="one">%1$d photo en %2$d\u202Fmin</item>
+        <item quantity="other">%1$d photos en %2$d\u202Fmin</item>
+    </plurals>
+    <plurals name="prep_took_seconds">
+        <item quantity="one">%1$d photo en %2$d\u202Fs</item>
+        <item quantity="other">%1$d photos en %2$d\u202Fs</item>
+    </plurals>
+    <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
-    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis touchez le film nu sur la photo.</string>
+    <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis appuyez sur le film nu sur la photo.</string>
     <string name="pick_base">Pointer la base film</string>
-    <string name="picking_base">Touchez le film nu</string>
+    <string name="picking_base">Appuyez sur le film nu, relâchez pour le prendre</string>
+    <string name="base_uneven">Zone irrégulière\u202F: grain ou poussière</string>
     <string name="skip">Passer</string>
     <string name="undo">Annuler</string>
     <string name="redo">Rétablir</string>
@@ -82,7 +102,6 @@
         <item quantity="one">%d fichier écrit</item>
         <item quantity="other">%d fichiers écrits</item>
     </plurals>
-    <string name="export_stopped">Arrêté · %1$s</string>
     <string name="export_times">%1$s au total · décodage %2$s\u202Fs · développement %3$s\u202Fs · compression %4$s\u202Fs · écriture %5$s\u202Fs</string>
     <string name="last_run_ended">Le téléphone a fermé ONI la dernière fois. Vos retouches sont gardées.</string>
     <string name="working">Travail sur le rouleau…</string>
@@ -98,6 +117,10 @@
     <string name="roll_unprepared">À préparer</string>
     <string name="empty_title">Votre premier rouleau</string>
     <string name="empty_note">Ouvrez le dossier des scans d’un rouleau. ONI reconnaît la pellicule, puis chaque photo est à vous.</string>
+    <string name="empty_no_scans">Pas de scans sur ce téléphone\u202F?</string>
+    <string name="empty_no_scans_how">Branchez le téléphone en USB et copiez-y le dossier du rouleau. Ou insérez la carte de votre scanner, puis ouvrez le rouleau ici.</string>
+    <string name="fold_shown">Déplié</string>
+    <string name="fold_hidden">Replié</string>
     <string name="share">Partager</string>
     <string name="view">Voir</string>
     <string name="share_log">Partager le journal</string>
@@ -110,4 +133,68 @@
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+    <plurals name="export_changed">
+        <item quantity="one">Exporter la photo modifiée</item>
+        <item quantity="other">Exporter les %d modifiées</item>
+    </plurals>
+    <string name="export_all_again">Tout réexporter (%1$d)</string>
+    <string name="export_replaces">Remplace les fichiers existants.</string>
+    <string name="export_current">Chaque photo est exportée telle qu’elle est.</string>
+    <plurals name="export_resume">
+        <item quantity="one">Reprendre la dernière photo</item>
+        <item quantity="other">Reprendre les %d</item>
+    </plurals>
+    <string name="exported_on">Exporté · %1$s</string>
+    <plurals name="exported_changed_since">
+        <item quantity="one">Exporté · %d modifiée depuis</item>
+        <item quantity="other">Exporté · %d modifiées depuis</item>
+    </plurals>
+    <plurals name="exported_changed">
+        <item quantity="one">Exporté · %d modifiée</item>
+        <item quantity="other">Exporté · %d modifiées</item>
+    </plurals>
+    <string name="tile_edited">%1$s, retouchée</string>
+    <string name="tile_exported">%1$s, exportée</string>
+    <string name="tile_stale">%1$s, modifiée depuis l’export</string>
+    <string name="stop_now">Arrêter maintenant\u202F?</string>
+    <plurals name="stop_commit_note">
+        <item quantity="one">%1$d photo sur %2$d mesurée — de quoi régler le rouleau.</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées — de quoi régler le rouleau.</item>
+    </plurals>
+    <plurals name="stop_measured_note">
+        <item quantity="one">%1$d photo sur %2$d mesurée pour l’instant.</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées pour l’instant.</item>
+    </plurals>
+    <plurals name="stop_commit">
+        <item quantity="one">Préparer avec cette photo</item>
+        <item quantity="other">Préparer avec ces %d photos</item>
+    </plurals>
+    <string name="stop_too_few">Trop peu de photos pour l’instant</string>
+    <string name="stop_discard">Abandonner et revenir à la fenêtre</string>
+    <string name="ending_roll">Rouleau développé</string>
+    <string name="ending_photo">Photo développée</string>
+    <string name="ending_finished">Export terminé</string>
+    <string name="ending_stopped">Export arrêté</string>
+    <string name="ending_failed_photo">La photo %1$d n’a pas pu être écrite</string>
+    <string name="ending_failed_this">Cette photo n’a pas pu être écrite</string>
+    <string name="ending_failed_folder">Le dossier refuse l’écriture</string>
+    <string name="ending_read_only">Le dossier du rouleau est en lecture seule</string>
+    <plurals name="developed">
+        <item quantity="one">photo développée</item>
+        <item quantity="other">photos développées</item>
+    </plurals>
+    <plurals name="skipped">
+        <item quantity="one">%d passée</item>
+        <item quantity="other">%d passées</item>
+    </plurals>
+    <string name="ending_nothing">Rien n’a été écrit, rien n’a changé dans le rouleau.</string>
+    <string name="elsewhere_note">Le dossier du rouleau est en lecture seule\u202F: les photos sont dans Pictures/ONI.</string>
+    <string name="skip_photo">Passer la photo %1$d</string>
+    <string name="try_again">Réessayer</string>
+    <string name="export_differently">Exporter autrement</string>
+    <string name="details">Détails</string>
+    <string name="path_copied">Chemin copié</string>
+    <string name="files_gone">Ces fichiers ne sont plus là.</string>
+    <string name="log_privacy">Seul le journal d’ONI part\u202F: ni vos photos, ni vos noms de dossiers.</string>
+    <string name="figure_of">\u00A0/\u00A0%1$d</string>
 </resources>

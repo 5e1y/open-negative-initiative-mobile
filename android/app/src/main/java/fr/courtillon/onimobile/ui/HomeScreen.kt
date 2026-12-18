@@ -1,8 +1,16 @@
 package fr.courtillon.onimobile.ui
 
 import android.graphics.BitmapFactory
+import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,31 +21,36 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,14 +66,23 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -71,12 +94,14 @@ import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.COVER_TILES
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.coverOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * ONI's mark over its one key, then the roll left last as a wide cover to go back into, the others in a grid of
@@ -103,9 +128,9 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking:
                 Masthead()
                 Lead(m, pick, asking)
             }
-            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
+            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, pick, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
         } else {
-            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
+            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, pick, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
                 item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead() }
                 item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick, asking) }
             }
@@ -132,6 +157,7 @@ private fun Rolls(
     rolls: List<String>,
     columns: Int,
     hero: Float,
+    pick: () -> Unit,
     resume: (String) -> Unit,
     state: LazyGridState,
     padding: PaddingValues,
@@ -151,7 +177,8 @@ private fun Rolls(
     ) {
         head()
         if (rolls.isEmpty()) {
-            item(key = "empty", span = whole) { Empty(hero) }
+            // The bare film opens a roll as the key does, and is held exactly when the key is.
+            item(key = "empty", span = whole) { Empty(hero, pick, enabled = !m.busy) }
         } else {
             val first = rolls.first()
             item(span = whole, key = "hero:$first") { Hero(m, first, named(first, rolls), hero, !m.busy) { resume(first) } }
@@ -274,6 +301,40 @@ private fun said(m: RollModel, path: String): String {
     return if (ready == 0) stringResource(R.string.roll_unprepared) else pluralStringResource(R.plurals.photos, count, count)
 }
 
+/**
+ * Roll `path`'s last export as its last visit left it, read again as its cover is: the day, or the photos changed since,
+ * in words that fit, the shorter after the longer.
+ */
+@Composable
+private fun exported(m: RollModel, path: String): List<String> {
+    val record = remember(path, m.covered) { m.exportedRecord(path) } ?: return emptyList()
+    val locale = LocalConfiguration.current.locales[0]
+    val words = LocalContext.current.resources
+    val pattern = remember(locale) { DateFormat.getBestDateTimePattern(locale, "dMMM") }
+    val day = { at: Long -> day(at, pattern, locale) }
+    val on = { d: String -> words.getString(R.string.exported_on, d) }
+    return listOf(R.plurals.exported_changed_since, R.plurals.exported_changed).map { id ->
+        exportedSaid(record.first, record.second, day, on) { words.getQuantityString(id, it, it) }
+    }.distinct()
+}
+
+/** A roll's export on its cover: a quiet pill on the keycap's grey, in the first of `said` its width holds. */
+@Composable
+private fun Pill(said: List<String>, modifier: Modifier = Modifier) {
+    if (said.isEmpty()) return
+    val style = textStyle(TextRole.CAPTION, Tone.SECONDARY)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth - 2 * with(LocalDensity.current) { DS.HomeStyle.pillPadding.roundToPx() }
+        val text = said.firstOrNull { measurer.measure(it, style).size.width <= room } ?: said.last()
+        Box(
+            Modifier.height(DS.HomeStyle.pill).clip(RoundedCornerShape(DS.HomeStyle.pill / 2)).background(DS.HomeStyle.pillFill)
+                .padding(horizontal = DS.HomeStyle.pillPadding),
+            contentAlignment = Alignment.Center,
+        ) { Label(text, role = TextRole.CAPTION, tone = Tone.SECONDARY) }
+    }
+}
+
 /** The roll left last, wide, its name over its cover: the way back in. */
 @Composable
 private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled: Boolean, open: () -> Unit) {
@@ -288,6 +349,7 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
             Label(stringResource(R.string.carry_on), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             Label(name, role = TextRole.HEADING, wrap = true)
             Label(said(m, path), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            Pill(exported(m, path), Modifier.padding(top = DS.Space.xs))
         }
     }
 }
@@ -296,18 +358,63 @@ private fun Hero(m: RollModel, path: String, name: String, ratio: Float, enabled
 @Composable
 private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: Boolean, open: () -> Unit) {
     Column(Modifier.pressable(enabled, open), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        Mosaic(cover(m, path, wide), Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
+        Box(Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio)) {
+            Mosaic(cover(m, path, wide), Modifier.fillMaxSize())
+            Pill(exported(m, path), Modifier.align(Alignment.BottomStart).padding(DS.Space.s))
+        }
         Label(name, role = TextRole.LABEL, weight = DS.Type.strong)
         Label(said(m, path), role = TextRole.CAPTION, tone = Tone.TERTIARY)
     }
 }
 
-/** No roll yet: a bare film, what a roll is and where to begin. */
+/**
+ * No roll yet: a bare film that opens a roll as the key does, what a roll is and where to begin, then how scans reach
+ * the phone, folded until asked (`told`).
+ */
 @Composable
-private fun Empty(ratio: Float) {
+internal fun Empty(ratio: Float, pick: () -> Unit, enabled: Boolean, told: Boolean = false) {
     Column(Modifier.padding(top = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
-        Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio))
+        // Pressed like a cover; TalkBack keeps the Open key as the one stop for this action.
+        Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio).clearAndSetSemantics {}.pressable(enabled, pick))
         Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
-        Note(stringResource(R.string.empty_note))
+        Column {
+            Note(stringResource(R.string.empty_note))
+            NoScans(told)
+        }
+    }
+}
+
+/** "No scans on this phone?" as a quiet underlined question, its answer unfolding in place under it and folding again. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun NoScans(told: Boolean) {
+    var open by rememberSaveable { mutableStateOf(told) }
+    val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
+    // The answer kept in view as it unfolds, the pane's foot margin under it, where the pane ends (a phone on its side).
+    val seen = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val foot = with(LocalDensity.current) { DS.Space.l.toPx() }
+    Column(
+        Modifier.bringIntoViewRequester(seen).onSizeChanged { size ->
+            if (open) scope.launch { seen.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + foot)) }
+        },
+    ) {
+        Row(
+            Modifier
+                .heightIn(min = DS.Touch.target)
+                .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { open = !open }
+                .semantics { stateDescription = state },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The underline is its only mark: never the accent, which stays the Open key's.
+            BasicText(stringResource(R.string.empty_no_scans), style = textStyle(TextRole.CAPTION, Tone.SECONDARY).copy(textDecoration = TextDecoration.Underline))
+        }
+        AnimatedVisibility(
+            open,
+            enter = expandVertically(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)) + fadeIn(tween(DS.Motion.fadeInMs)),
+            exit = shrinkVertically(spring(DS.Motion.settleDamping, DS.Motion.settleStiffness)) + fadeOut(tween(DS.Motion.fadeOutMs)),
+        ) {
+            Label(stringResource(R.string.empty_no_scans_how), Modifier.padding(top = DS.Space.xs), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
+        }
     }
 }

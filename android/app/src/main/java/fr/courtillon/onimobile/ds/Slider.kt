@@ -44,6 +44,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -78,10 +83,14 @@ interface SliderHand {
 }
 
 
+/** The slop's race against a hold: the drag it grabbed, none for a tap or a touch another hand took. */
+private class Raced(val change: PointerInputChange?)
+
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
- * stands as under the finger while a hand elsewhere moves it.
+ * stands as under the finger while a hand elsewhere moves it. With `peek`, a finger held still on its first line shows
+ * the photo without it; `peeked`, its value is struck, its knob back on the rest with a ghost where it stood.
  */
 @Composable
 fun Slider(
@@ -96,8 +105,18 @@ fun Slider(
     rest: Float? = null,
     notches: List<Float> = emptyList(),
     turned: Boolean = false,
+    peek: ((Boolean) -> Unit)? = null,
+    peeked: Boolean = false,
 ) {
     var held by remember { mutableStateOf(false) }
+    // The first line's height, below which a press races the slop against a hold.
+    var line by remember { mutableIntStateOf(0) }
+    val peeking by rememberUpdatedState(peek)
+    val without = animateFloatAsState(
+        if (peeked && rest != null) 1f else 0f,
+        tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs),
+        label = "without",
+    )
     var dragged by remember { mutableFloatStateOf(0f) }
     var lastTap by remember { mutableLongStateOf(0L) }
     val resting by rememberUpdatedState(fraction)
@@ -144,10 +163,21 @@ fun Slider(
                     }
                     val start = resting
                     var dx = 0f
-                    val grabbed = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                        change.consume()
-                        dx = over
+                    val p = peeking
+                    val race = withTimeoutOrNull(if (p != null && down.position.y < line) DS.SliderStyle.holdMs else Long.MAX_VALUE) {
+                        Raced(
+                            awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                                change.consume()
+                                dx = over
+                            },
+                        )
                     }
+                    if (race == null) {
+                        // Held still on the first line: the photo without this control, never a drag in this touch.
+                        if (p != null) peekHeld(down.id, haptics, p)
+                        return@awaitEachGesture
+                    }
+                    val grabbed = race.change
                     if (grabbed == null) {
                         // A tap, maybe a double tap's first; a vertical swipe is the page's scroll.
                         val up = currentEvent.changes.firstOrNull { it.id == down.id }
@@ -176,9 +206,18 @@ fun Slider(
             },
         verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.onSizeChanged { line = it.height },
+            horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Label(label, Modifier.weight(1f))
-            Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
+            Label(
+                readout,
+                Modifier.struck { without.value },
+                role = TextRole.VALUE,
+                tone = if (peeked) Tone.TERTIARY else if (held || turned) Tone.PRIMARY else Tone.SECONDARY,
+            )
         }
         val albedo = knobFace(knob)
         Box(
@@ -189,8 +228,12 @@ fun Slider(
                     val inks = RailInks(this, fill, size, DS.SliderStyle.track.toPx())
                     onDrawBehind {
                         val now = at()
-                        drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx())
-                        drawKnob(albedo, now, deep.value, knobWidth.toPx())
+                        // Without it, the lit stretch and the knob go back to the rest, a ghost left where it stood.
+                        val away = without.value
+                        val shown = if (rest != null) now + (rest - now) * away else now
+                        drawRail(fill, inks, shown, rest, notches, deep.value, knobWidth.toPx())
+                        if (away > 0f) drawKnob(albedo, now, deep.value, knobWidth.toPx(), DS.SliderStyle.ghost * away)
+                        drawKnob(albedo, shown, deep.value, knobWidth.toPx())
                     }
                 },
         )
@@ -257,12 +300,19 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest
     if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), DS.Ink.secondary)
 }
 
-/** The rail's handle: a keycap of `albedo` growing under the finger, its two grips. */
-private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Float) {
+/** The rail's handle: a keycap of `albedo` growing under the finger, its two grips; seen through at `alpha` as a ghost. */
+private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Float, alpha: Float = 1f) {
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (width + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val cx = width / 2 + (size.width - width) * at
     val origin = Offset(cx - w / 2, (size.height - h) / 2)
+    if (alpha < 1f) {
+        // The cap and its grips faded as one, so the grips never show through the face.
+        drawContext.canvas.saveLayer(Rect(origin, Size(w, h)), Paint().apply { this.alpha = alpha })
+        drawKnob(albedo, at, deep, width)
+        drawContext.canvas.restore()
+        return
+    }
     val rest = Size(width, DS.SliderStyle.knobHeight.toPx())
     cap(albedo, origin, Size(w, h), minOf(w, h) / 2, made = rest)
     val grip = if (lightness(albedo) > Studio.Sliders.gripTurn) Studio.Sliders.gripInk.second else Studio.Sliders.gripInk.first

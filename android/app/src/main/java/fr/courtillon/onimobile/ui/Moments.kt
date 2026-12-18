@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -21,7 +22,8 @@ fun Moments(m: RollModel) {
     LaunchedEffect(m, haptics) {
         launch { snapshotFlow { m.readied }.drop(1).collect { haptics.signature() } }
         launch { snapshotFlow { m.refused }.drop(1).collect { haptics.refuse() } }
-        launch { snapshotFlow { m.exported }.drop(1).filterNotNull().filter { !it.stopped }.collect { haptics.signature() } }
+        // An export done is signed, skips or not; a stop has its word at the press, and an error is not punished (R1).
+        launch { snapshotFlow { m.ending }.drop(1).filterNotNull().filter { it.how == How.DONE }.collect { haptics.signature() } }
         // Every file but the last, which the export's signature tells.
         launch {
             snapshotFlow { m.progress?.takeIf { m.exporting && it.running }?.let { it.done to it.total } }.drop(1).filterNotNull()
