@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ds
 
+import android.content.Context
+import android.database.ContentObserver
 import android.os.Build
 import android.os.SystemClock
 import android.os.VibrationAttributes
@@ -146,6 +148,23 @@ class Magnet(private val grammar: Grammar) {
     }
 }
 
+/** The system's touch feedback setting, read once and kept fresh by an observer off the main thread, never per pulse. */
+private object SystemTouch {
+    @Volatile private var enabled: Boolean? = null
+
+    fun on(context: Context): Boolean = enabled ?: synchronized(this) {
+        enabled ?: run {
+            val resolver = context.applicationContext.contentResolver
+            val read = { Settings.System.getInt(resolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0 }
+            // A null handler delivers changes on a binder thread, so the re-read never lands on the UI.
+            resolver.registerContentObserver(Settings.System.getUriFor(Settings.System.HAPTIC_FEEDBACK_ENABLED), false, object : ContentObserver(null) {
+                override fun onChange(selfChange: Boolean) { enabled = read() }
+            })
+            read().also { enabled = it }
+        }
+    }
+}
+
 /**
  * The words on the phone's motor: each a composition of primitives where the motor has them all, else the View's own
  * constant; silent where the system's touch feedback is off.
@@ -162,7 +181,7 @@ class ViewActuator(private val view: View) : Actuator {
 
     override fun pulse(word: Word, scale: Float) {
         if (view.isInEditMode || !view.isHapticFeedbackEnabled) return
-        if (Settings.System.getInt(view.context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
+        if (!SystemTouch.on(view.context)) return
         if (word == Word.REFUSE) {
             // The system's own reject, light; nothing before API 30, which has none.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.performHapticFeedback(HapticFeedbackConstants.REJECT)

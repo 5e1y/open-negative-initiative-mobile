@@ -74,7 +74,7 @@ class ColourTest {
             DS.Colour.filmInk to DS.Colour.filmBase, DS.Colour.ink to over(DS.TagStyle.fill, DS.Colour.white),
         )
     private val states = listOf(
-        DS.ProgressStyle.fill to DS.ProgressStyle.track, DS.SliderStyle.knob to DS.SliderStyle.trackFill, DS.Colour.ink to DS.Colour.chosen,
+        DS.ProgressStyle.fill to DS.ProgressStyle.track, DS.ProgressStyle.track to DS.Colour.ground, DS.SliderStyle.knob to DS.SliderStyle.trackFill, DS.Colour.ink to DS.Colour.chosen,
         DS.SwitchStyle.onTrack to DS.Colour.surface, DS.SwitchStyle.onThumb to DS.SwitchStyle.onTrack, DS.Colour.accent to DS.Colour.ground,
     )
 

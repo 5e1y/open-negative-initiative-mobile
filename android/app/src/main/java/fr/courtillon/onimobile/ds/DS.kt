@@ -44,8 +44,10 @@ object DS {
         val surface = Color(0xFF232323)
         /** A neutral key's face, the close disc, a pressed row on a surface, count pills, the sleeve's body. */
         val control = Color(0xFF383838)
-        /** The chosen segment's flat face, the OFF switch's thumb and rim, every slider and progress track. */
+        /** The chosen segment's flat face, the OFF switch's thumb and rim, every slider track. */
         val chosen = Color(0xFF404040)
+        /** A progress track: quiet, yet 3:1 on the ground so the bar reads before its fill moves. */
+        val track = Color(0xFF626262)
         /** The ON switch's track only: lit, yet dark enough that its `ink` knob stands 3.6:1 on it. */
         val switchOn = Color(0xFF7A7A7A)
         /** The owner's hollow: the segmented control's well and the switch's slot only. */
@@ -1599,7 +1601,7 @@ object DS {
     object ProgressStyle {
         val height = Space.xs
         const val segment = 0.3f
-        val track = Colour.chosen
+        val track = Colour.track
         val fill = Colour.ink
         /** Its line above it: Body Medium `ink` left, Body `ink2` right, 8 above the bar. */
         val lineGap = Space.s

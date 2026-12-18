@@ -221,14 +221,13 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     }
     val foot = @Composable {
         StepFoot {
-            // Once ready the key says Open, plainly idle until the hand-over can run, then lit blue in one step.
+            // Once ready the key says Open and works at once, as the status does; it turns blue as the finale settles.
             val lit = finale != null && (if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t())) >= 1f
             Button(
                 stringResource(if (finale == null) R.string.stop else R.string.finale_open),
                 Modifier.fillMaxWidth(),
                 wide = true,
                 kind = if (lit) ButtonKind.ACCENT else ButtonKind.NEUTRAL,
-                enabled = finale == null || lit,
             ) { if (m.finale != null) skipToEnd() else stopping = true }
         }
     }

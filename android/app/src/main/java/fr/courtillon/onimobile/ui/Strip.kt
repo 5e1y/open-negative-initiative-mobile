@@ -214,16 +214,20 @@ private class GatePosition(private val extra: Int) : SnapPosition {
 @Stable
 private class Shapes(aspects: List<Float>) {
     private val shown = mutableStateMapOf<Int, Float>().apply { aspects.forEachIndexed { i, a -> put(i, tileAspect(a)) } }
-    private val goals = aspects.map(::tileAspect).toMutableList()
+    private val raws = aspects.toMutableList()
     private val glides = mutableMapOf<Int, Job>()
 
     operator fun get(i: Int): Float = shown[i] ?: tileAspect(null)
 
     /** The photos' shapes as they stand: a tile `glided` says is in sight goes to its new one on the reveal spring. */
     suspend fun follow(aspects: () -> List<Float>, glided: (Int) -> Boolean, held: () -> Unit) = kotlinx.coroutines.coroutineScope {
-        snapshotFlow { aspects().map(::tileAspect) }.collect { now ->
-            now.forEachIndexed { i, goal ->
-                if (goals.getOrNull(i) == goal) return@forEachIndexed
+        // The raw shapes, compared per tile: only a tile whose photo turned is mapped and moved.
+        snapshotFlow { aspects() }.collect { now ->
+            now.forEachIndexed { i, raw ->
+                val was = raws.getOrNull(i)
+                if (was == raw) return@forEachIndexed
+                val goal = tileAspect(raw)
+                if (was != null && tileAspect(was) == goal) return@forEachIndexed
                 glides.remove(i)?.cancel()
                 val from = shown[i]
                 if (from == null || !glided(i)) shown[i] = goal
@@ -234,8 +238,8 @@ private class Shapes(aspects: List<Float>) {
                     }
                 }
             }
-            goals.clear()
-            goals.addAll(now)
+            raws.clear()
+            raws.addAll(now)
         }
     }
 }
