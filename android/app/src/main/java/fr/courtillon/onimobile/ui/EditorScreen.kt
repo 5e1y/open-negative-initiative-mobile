@@ -230,8 +230,10 @@ internal fun EditorScreen(
                     bar()
                     // The tools anchored at the column's foot, at the thumb; compact where the column holds less.
                     val high = this@BoxWithConstraints.maxHeight - verticalInsets()
+                    // Centred in the room the bar leaves, low enough for the thumb, never stranded at the foot.
                     Spacer(Modifier.weight(1f))
                     parameters(ToolsStyle.sized(high - e.bar < ToolsStyle.columnLeast, fontScale))
+                    Spacer(Modifier.weight(1f))
                 }
                 sheets(e.bar)
             }
@@ -366,6 +368,8 @@ private fun Entry(m: RollModel, c: Control.Slider, closed: () -> Unit) {
         // Its own height: a pinned sheet would take the whole room above the foot.
         Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         SheetKind.DOCKED,
+        // The lean holds while the figure is the engine's; a typed one waits for Apply to be read.
+        lean = c.readout.lean.takeIf { typed == shown },
     )
 }
 

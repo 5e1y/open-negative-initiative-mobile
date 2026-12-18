@@ -57,13 +57,15 @@ fun ProgressLine(words: String, fraction: Float?, modifier: Modifier = Modifier,
  * round it names the parameter and holds "Appliquer" at its foot.
  */
 @Composable
-fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: () -> Unit, modifier: Modifier = Modifier, applied: () -> Unit = {}) {
+fun EntryRow(value: String, edited: (String) -> Unit, less: () -> Unit, more: () -> Unit, modifier: Modifier = Modifier, applied: () -> Unit = {}, lean: String? = null) {
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Button("", icon = Icons.minus, help = stringResource(R.string.entry_less), size = ButtonSize.SMALL, clicked = less)
+        // The lean the figure reads in (Froid −0,48), as the panel says it.
+        lean?.let { Label(it, tone = Tone.INK2) }
         // Figures only, and the keyboard's Done applies the value as the foot key does.
         TextField(
             value, "", Modifier.weight(1f),
@@ -87,6 +89,7 @@ fun EntrySheet(
     closed: () -> Unit,
     modifier: Modifier = Modifier,
     kind: SheetKind = SheetKind.FLOATING,
+    lean: String? = null,
 ) {
     Sheet(
         name,
@@ -95,5 +98,5 @@ fun EntrySheet(
         closed = closed,
         pinned = true,
         foot = { Button(stringResource(R.string.entry_apply), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, clicked = applied) },
-    ) { EntryRow(value, edited, less, more, applied = applied) }
+    ) { EntryRow(value, edited, less, more, applied = applied, lean = lean) }
 }
