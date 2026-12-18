@@ -92,7 +92,8 @@ internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Label(head(m, e), Modifier.weight(1f).padding(top = DS.Space.xs), role = TextRole.HEADING, wrap = true)
-                Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
+                // On its side the island's title row holds Close already.
+                if (!side) Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
             }
             if (e.asked.size > 1 && e.written.isNotEmpty()) Figure(e, landed, small, Modifier.padding(top = DS.Space.s))
             Line(e, Modifier.padding(top = DS.Space.xs))
@@ -104,7 +105,7 @@ internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean
             if (m.folder?.let { e.written.isNotEmpty() && e.elsewhere(it) } == true) {
                 Label(stringResource(R.string.elsewhere_note), role = TextRole.CAPTION, tone = Tone.TERTIARY, wrap = true)
             }
-            Details(e, open, m.readOnly)
+            Details(e, open, m.readOnly != null)
             // Its words on the column's edge, past the key's own padding.
             TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs, bottom = st.gap).offset(x = -DS.Space.s)) { again() }
             Foot(m, e)
@@ -126,7 +127,7 @@ private fun head(m: RollModel, e: Ending): String {
         )
         How.STOPPED -> stringResource(R.string.ending_stopped)
         How.FAILED -> when {
-            at == null -> stringResource(if (m.readOnly) R.string.ending_read_only else R.string.ending_failed_folder)
+            at == null -> stringResource(if (m.readOnly != null) R.string.ending_read_only else R.string.ending_failed_folder)
             e.asked.size == 1 -> stringResource(R.string.ending_failed_this)
             else -> stringResource(R.string.ending_failed_photo, e.position(at))
         }
@@ -314,7 +315,7 @@ private fun Foot(m: RollModel, e: Ending) {
         val left = e.left { m.marks.getOrNull(it)?.currentIn(e.jpeg) == true }.size
         val at = e.failedAt
         // A read-only roll with nothing written has no next step until such exports go elsewhere: Close alone.
-        if (left > 0 && !(m.readOnly && n == 0)) {
+        if (left > 0 && !(m.readOnly != null && n == 0)) {
             val words = when {
                 e.offersSkip && at != null -> stringResource(R.string.skip_photo, e.position(at))
                 n == 0 -> stringResource(R.string.try_again)

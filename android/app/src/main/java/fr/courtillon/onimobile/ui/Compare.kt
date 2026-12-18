@@ -176,9 +176,10 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
 
 /**
  * The interim recogniser of a held Compare: a finger held still past the long press, alone, while `ready`, then
- * followed until it lifts or a second one comes. A drag another detector took first is never held.
+ * followed until it lifts or a second one comes, its points moved by `shift` into the photo's own. A drag another
+ * detector took first is never held.
  */
-internal suspend fun PointerInputScope.held(compare: Compare, ready: () -> Boolean) {
+internal suspend fun PointerInputScope.held(compare: Compare, shift: () -> Offset = { Offset.Zero }, ready: () -> Boolean) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (!ready()) return@awaitEachGesture
@@ -198,14 +199,15 @@ internal suspend fun PointerInputScope.held(compare: Compare, ready: () -> Boole
         }
         if (left != null || !ready()) return@awaitEachGesture
         val at = currentEvent.changes.firstOrNull { it.id == down.id }?.position ?: down.position
-        compare.onHeld(at.x, at.y)
+        val d = shift()
+        compare.onHeld(at.x + d.x, at.y + d.y)
         var ended = false
         try {
             while (true) {
                 val event = awaitPointerEvent()
                 val c = event.changes.firstOrNull { it.id == down.id }
                 if (c == null || !c.pressed || event.changes.count { it.pressed } > 1) break
-                compare.onHeldMove(c.position.x, c.position.y)
+                compare.onHeldMove(c.position.x + d.x, c.position.y + d.y)
                 if (compare.splitting) c.consume()
             }
             ended = true

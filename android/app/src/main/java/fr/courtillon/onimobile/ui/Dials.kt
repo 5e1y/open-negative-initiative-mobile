@@ -2,7 +2,11 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -13,7 +17,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -21,8 +24,10 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,11 +36,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,12 +56,31 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.Chip
+import fr.courtillon.onimobile.ds.ChipStyle
+import fr.courtillon.onimobile.ds.Fine
+import fr.courtillon.onimobile.ds.FineStyle
+import fr.courtillon.onimobile.ds.BarKeyStyle
+import fr.courtillon.onimobile.ds.IdleStyle
+import fr.courtillon.onimobile.ds.OptionRail
+import fr.courtillon.onimobile.ds.RailStyle
+import fr.courtillon.onimobile.ds.ResetKey
+import fr.courtillon.onimobile.ds.RestStyle
+import fr.courtillon.onimobile.ds.TurnMotion
+import fr.courtillon.onimobile.ds.railDrift
+import fr.courtillon.onimobile.ds.railOvershoot
 import fr.courtillon.onimobile.ds.Bound
+import fr.courtillon.onimobile.ds.CarouselFit
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Detent
 import fr.courtillon.onimobile.ds.Grammar
@@ -63,8 +89,6 @@ import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Slider
 import fr.courtillon.onimobile.ds.SliderHand
-import fr.courtillon.onimobile.ds.Switch
-import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.Tag
@@ -95,32 +119,34 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** A slider's keys as a dial of their own: its id is the slider's with this mark. */
-private const val KEYS = "#keys"
-
 private const val MS_PER_S = 1000f
 
-/** One thing a sideways drag on the photo turns: a control of the engine's panel, or the keys a slider carries. */
-internal data class Dial(val block: String, val control: Control, val keyed: Boolean = false) {
-    val id: String get() = control.id() + if (keyed) KEYS else ""
+/** One thing a sideways drag on the photo turns: a control of the engine's panel, a slider's keys riding its row. */
+internal data class Dial(val block: String, val control: Control) {
+    val id: String get() = control.id()
     val keys: List<Key>
         get() = when (control) {
             is Control.Slider -> control.keys
             is Control.Keys -> control.keys
             else -> emptyList()
         }
-    val label: String
-        get() = when {
-            keyed -> "${control.label()} · ${keys.joinToString(" / ") { it.label }}"
-            else -> control.label()
-        }
-    val idle: Boolean
+    /** The control itself moves nothing on this photo: a turn is refused, and `reason` says why. */
+    val still: Boolean
         get() = when (control) {
-            is Control.Slider -> control.idle && !keyed
+            is Control.Slider -> control.idle
             is Control.Choice -> control.idle
             is Control.Switch -> control.idle
             is Control.Keys -> false
         }
+    val reason: String?
+        get() = when (control) {
+            is Control.Slider -> control.idleReason
+            is Control.Choice -> control.idleReason
+            is Control.Switch -> control.idleReason
+            is Control.Keys -> null
+        }?.said
+    /** Its row has nothing to give: a still control with no key to press either. */
+    val idle: Boolean get() = still && (control !is Control.Slider || control.keys.isEmpty())
 }
 
 internal fun Control.id(): String = when (this) {
@@ -140,26 +166,30 @@ internal fun Control.label(): String = when (this) {
     is Control.Keys -> label
 }
 
-/** The panel's controls in the order the panel lays them, the colour's blocks first, each slider's keys after it. */
-internal fun dials(m: RollModel): List<Dial> = ordered(m).flatMap { b ->
-    b.controls.flatMap { c ->
-        val own = Dial(b.name, c)
-        if (c is Control.Slider && c.keys.isNotEmpty()) listOf(own, Dial(b.name, c, keyed = true)) else listOf(own)
+/** The panel's controls in the order the panel lays them, the colour's blocks first, one row a control. */
+internal fun dials(m: RollModel): List<Dial> = ordered(m).flatMap { b -> b.controls.map { Dial(b.name, it) } }
+
+/** The row nearest `at` that is not idle, the one `travel` heads to where two are as near; `at` itself where none is. */
+internal fun nearestLive(idle: List<Boolean>, at: Int, travel: Int): Int {
+    if (idle.getOrNull(at) != true) return at
+    for (far in 1..idle.size) {
+        val back = idle.getOrNull(at - far) == false
+        val on = idle.getOrNull(at + far) == false
+        if (back && (!on || travel < 0)) return at - far
+        if (on) return at + far
     }
+    return at
 }
 
 /** What a dial stands on, as the carousel says it beside its name. */
 @Composable
 private fun said(d: Dial): String {
     val c = d.control
-    return when {
-        // A slider's lone key is already in the dial's name: beside it, whether it is pressed, as a switch says it.
-        d.keyed && d.keys.size == 1 -> stringResource(if (d.keys[0].pressed) R.string.switch_on else R.string.switch_off)
-        d.keyed || c is Control.Keys -> d.keys.firstOrNull { it.pressed }?.label ?: "—"
-        c is Control.Slider -> c.readout.text()
-        c is Control.Choice -> c.options.firstOrNull { it.key == c.chosen }?.name ?: "—"
-        c is Control.Switch -> stringResource(if (c.on) R.string.switch_on else R.string.switch_off)
-        else -> ""
+    return when (c) {
+        is Control.Keys -> c.keys.firstOrNull { it.pressed }?.label ?: "—"
+        is Control.Slider -> c.readout.text()
+        is Control.Choice -> c.options.firstOrNull { it.key == c.chosen }?.name ?: "—"
+        is Control.Switch -> stringResource(if (c.on) R.string.switch_on else R.string.switch_off)
     }
 }
 
@@ -183,12 +213,22 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     var turning by mutableStateOf(false)
     var shown by mutableStateOf(false)
     var lifted by mutableIntStateOf(0)
+    /** The half of the stage the turning thumb is in, 1 its right and -1 its left, until the readout has faded. */
+    var turnSide by mutableIntStateOf(0)
 
     /** Where the turned slider stands under the finger, and the option or key a detent lights. */
     var live by mutableStateOf<Float?>(null)
     var aimed by mutableIntStateOf(-1)
     /** The dial whose `live` or `aimed` still stands over the engine's value once lifted, until the engine's own lands. */
     var pending by mutableStateOf<String?>(null)
+
+    /** How far the rail under an option, a key or a switch leans to its next stop, −1 to 1, and gives past an end, in dp. */
+    var drift by mutableFloatStateOf(0f)
+    var overshoot by mutableFloatStateOf(0f)
+    /** A slow hand's fine mode, the knob held by its rest, and each push refused, which shakes the readout. */
+    var fine by mutableStateOf(false)
+    var caught by mutableStateOf(false)
+    var shook by mutableIntStateOf(0)
 
     private var dial: Dial? = null
     private var start = 0
@@ -203,6 +243,11 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     private val ends = Bound(haptics)
     private val rail = Bound(haptics)
     private val magnet = Magnet(haptics)
+    private val finer = Fine(haptics::now)
+    /** A rail let go springing back to its stop, and a slider gliding to its rest. */
+    private var easing: Job? = null
+    private var resting: Job? = null
+    private var gliding: Control.Slider? = null
     /** When the last row was crossed, and the rows crossed since the column came. */
     private var crossedAt = 0L
     private var walked = 0
@@ -227,6 +272,9 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     fun current(list: List<Dial>): Int =
         list.indexOfFirst { it.id == m.dial }.takeIf { it >= 0 } ?: max(0, list.indexOfFirst { !it.idle })
 
+    /** The row a hand come afresh starts on: the dial last picked, the nearest the photo uses where that one is idle. */
+    private fun live(list: List<Dial>): Int = nearestLive(list.map { it.idle }, current(list), 0)
+
     /**
      * A finger on the photo edits nothing while the base is picked, the photo before its edits (or one's) is held,
      * or a turn's snapshot veils it.
@@ -244,6 +292,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         walked += abs(now - was)
         val all = all()
         rows.block(all.getOrNull(now)?.block != all.getOrNull(was)?.block)
+        rows.idle(all.getOrNull(now)?.idle == true)
         rows.end(now == 0 || now == all.size - 1)
         arrived = rows.cross(now, rate)
     }
@@ -265,7 +314,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     /** The column shown at once, on the dial the hand turns, or carried on from where it stands. */
     fun list() {
         if (!listing) {
-            at = current(all()).toFloat()
+            at = live(all()).toFloat()
             arrived = false
             haptics.tick()
         }
@@ -313,7 +362,17 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                     }
                 }
             }
-            animate(at, at.roundToInt().toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> at = v }
+            // The lens rests on a row the photo uses, the nearest, ahead where two are as near; a column all idle keeps its row.
+            val heading = (if (flung) speed else at - from).let { if (it < 0f) -1 else 1 }
+            val home = nearestLive(all().map { it.idle }, at.roundToInt(), heading)
+            var seen = at.roundToInt()
+            animate(at, home.toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ ->
+                at = v
+                if (at.roundToInt() != seen) {
+                    crossed(seen, at.roundToInt())
+                    seen = at.roundToInt()
+                }
+            }
             // The lens catches its row: felt after a glide or a walk of a few rows, not a nudge to the next.
             if (!walled && (flung || walked >= DS.HapticStyle.landRows)) haptics.land()
             all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
@@ -334,41 +393,49 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         m.learnt()
     }
 
-    fun grab() {
+    /** A sideways drag takes the dial, at `x` across the photo where a finger on it began the turn. */
+    fun grab(x: Float = Float.NaN) {
+        // A glide to its rest ends where it was going before another step begins.
+        land()
         // A sideways drag over the lingering column turns the row it lit.
         if (listing) close()
         val all = all()
-        val d = all.getOrNull(current(all)) ?: return
+        // A dial gone idle under its own readout is pushed as it stands, to be refused; unseen, the nearest live row stands for it.
+        val d = all.getOrNull(if (shown) current(all) else live(all)) ?: return
+        if (d.id != m.dial) m.pick(d.id)
         dial = d
         turning = true
         shown = true
+        if (!x.isNaN()) turnSide = stageHalf(width, x)
         settled()
+        easing?.cancel()
+        drift = 0f
+        overshoot = 0f
         step = 0
         refused = false
-        if (d.idle) return
+        if (d.still) return
         pending = d.id
-        val c = d.control
-        when {
-            d.keyed || c is Control.Keys -> {
-                m.grab()
-                start = d.keys.indexOfFirst { it.pressed }
+        m.grab()
+        when (val c = d.control) {
+            is Control.Keys -> {
+                start = c.keys.indexOfFirst { it.pressed }
                 // A lone key is lit only once a detent arms it, a row of keys on the one the photo stands on.
-                aimed = if (d.keys.size == 1) -1 else start
+                aimed = if (c.keys.size == 1) -1 else start
             }
-            c is Control.Slider -> {
-                m.grab()
+            is Control.Slider -> {
                 raw = c.position
                 live = c.position
                 magnet.start(abs(c.position - c.rest) < DS.DialStyle.magnet)
+                caught = magnet.caught
+                finer.reset()
             }
-            c is Control.Choice -> {
-                m.grab()
+            is Control.Choice -> {
                 start = max(0, c.options.indexOfFirst { it.key == c.chosen })
                 aimed = start
             }
-            c is Control.Switch -> {
-                m.grab()
-                aimed = if (c.on) 1 else 0
+            is Control.Switch -> {
+                start = if (c.on) 1 else 0
+                aimed = start
             }
         }
     }
@@ -376,19 +443,21 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     /** The finger moved `dx` pixels in `ms`, `total` since the drag was taken for a turn. */
     fun turn(dx: Float, ms: Long, total: Float) {
         val d = dial ?: return
-        // A parameter the photo does not use cannot be turned: the push is refused, once.
-        if (d.idle) {
-            if (!refused) refused = haptics.refuse()
+        // A parameter the photo does not use cannot be turned: the push is refused, once, and its readout shaken.
+        if (d.still) {
+            if (!refused && haptics.refuse()) {
+                refused = true
+                shook++
+            }
             return
         }
-        val c = d.control
         val st = DS.DialStyle
         val pos = total / (st.detent.value * density)
         if (pos > step + 0.5f + st.detentHold) step = floor(pos + 0.5f - st.detentHold).toInt()
         else if (pos < step - 0.5f - st.detentHold) step = ceil(pos - 0.5f + st.detentHold).toInt()
-        when {
-            d.keyed || c is Control.Keys -> {
-                val n = d.keys.size
+        when (val c = d.control) {
+            is Control.Keys -> {
+                val n = c.keys.size
                 // A lone key is armed by a detent either way; a row of keys is walked, none pressed standing before the first.
                 val next = when {
                     n == 1 -> if (step != 0 || aimed == 0) 0 else -1
@@ -398,13 +467,15 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                 // Each detent lays its key at once, the photo following under the finger.
                 if (next != aimed && next >= 0) {
                     haptics.tick()
-                    m.aim(d.keys[next].id)
+                    m.aim(c.keys[next].id)
                 }
                 aimed = next
                 // With none pressed the walk stands before the first key, a detent either way lighting it.
-                if (n > 1) railEnds(pos, if (start < 0) 1 else start, n - 1 - start)
+                if (n > 1) lean(pos, if (start < 0) 1 else start, n - 1 - start)
+                // From before the first key the rail leans to it alone, whichever way the push.
+                if (start < 0 && step <= 0 || n == 1) drift = if (aimed < 0) abs(railDrift(pos, 0, st.detentHold)) else 0f
             }
-            c is Control.Slider -> {
+            is Control.Slider -> {
                 val speed = abs(dx) / ms.coerceAtLeast(1L) / density
                 val swift = ((speed - st.fineSpeed) / (st.fastSpeed - st.fineSpeed)).coerceIn(0f, 1f)
                 val gain = st.fine + (1f - st.fine) * swift
@@ -414,31 +485,38 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                 val near = abs(raw - c.rest) < if (magnet.caught) st.magnetOff else st.magnet
                 val now = if (near) c.rest else raw
                 if (!magnet.near(near) && c.notches.any { n -> (was - n) * (now - n) < 0f || (now == n && was != n) }) haptics.tick()
+                caught = magnet.caught
+                fine = finer.feed(gain)
                 live = now
                 m.slide(c.id, now)
             }
-            c is Control.Choice -> {
+            is Control.Choice -> {
                 val next = (start + step).coerceIn(0, max(0, c.options.size - 1))
                 if (next != aimed && c.options.isNotEmpty()) {
                     aimed = next
                     haptics.tick()
                     m.choose(c.id, c.options[next].key)
                 }
-                if (c.options.size > 1) railEnds(pos, start, c.options.size - 1 - start)
+                if (c.options.size > 1) lean(pos, start, c.options.size - 1 - start)
             }
-            c is Control.Switch -> {
-                val on = when {
-                    step > 0 -> 1
-                    step < 0 -> 0
-                    else -> aimed
-                }
+            // A switch is a rail of two stops, off then on.
+            is Control.Switch -> {
+                val on = (start + step).coerceIn(0, 1)
                 if (on != aimed) {
                     aimed = on
                     haptics.tick()
                     m.switch(c.id, on == 1)
                 }
+                lean(pos, start, 1 - start)
             }
         }
+    }
+
+    /** The rail under the hand, `back` stops behind where it started and `on` ahead: its lean, its give and its ends. */
+    private fun lean(pos: Float, back: Int, on: Int) {
+        drift = railDrift(pos, step.coerceIn(-back, on), DS.DialStyle.detentHold)
+        overshoot = railOvershoot(pos, -back.toFloat(), on.toFloat(), DS.DialStyle.detent.value)
+        railEnds(pos, back, on)
     }
 
     /** The column pressed against its first or last row, unless it arrived there by a crossing that said so. */
@@ -456,9 +534,11 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         val d = dial
         dial = null
         turning = false
+        fine = false
+        ease()
         lifted++
         m.learnt()
-        if (d == null || d.idle) return settled()
+        if (d == null || d.still) return settled()
         // The value under the finger stays shown until the step it ends lands, the engine's panel still behind it.
         val job = m.release()
         landing = job
@@ -475,13 +555,85 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         live = null
         aimed = -1
     }
+
+    /** The rail let go springs back to its stop. */
+    private fun ease() {
+        val (lean, give) = drift to overshoot
+        val scope = scope
+        if (scope == null || lean == 0f && give == 0f) {
+            drift = 0f
+            overshoot = 0f
+            return
+        }
+        easing = scope.launch {
+            animate(1f, 0f, animationSpec = spring(TurnMotion.revealDamping, TurnMotion.revealStiffness)) { v, _ ->
+                drift = lean * v
+                overshoot = give * v
+            }
+        }
+    }
+
+    /**
+     * Dial `d` back on its rest, one step: a slider glides there, the photo following at each frame, then lands on it
+     * exactly; an option or a switch is laid at once. The rest is felt as it lands, unless `felt` already.
+     */
+    fun rest(d: Dial, felt: Boolean = false) {
+        // Asked again while it glides there, it is on its way already.
+        if (gliding?.id == d.id) return
+        land()
+        shown = true
+        val c = d.control
+        val scope = scope
+        if (c !is Control.Slider || scope == null) {
+            lifted++
+            m.rest(d.id)
+            if (!felt) haptics.rest()
+            return
+        }
+        gliding = c
+        turning = true
+        pending = d.id
+        live = c.position
+        m.grab()
+        resting = scope.launch {
+            try {
+                animate(c.position, c.rest, animationSpec = spring(TurnMotion.revealDamping, TurnMotion.revealStiffness)) { v, _ ->
+                    live = v
+                    m.slide(c.id, v)
+                }
+                if (!felt) haptics.rest()
+            } finally {
+                land()
+            }
+        }
+    }
+
+    /** A glide's end, reached or cut short: the slider on its rest exactly, the step it held ended. */
+    private fun land() {
+        val c = gliding ?: return
+        gliding = null
+        val glide = resting
+        resting = null
+        live = c.rest
+        caught = true
+        turning = false
+        lifted++
+        val job = m.rest(c.id)
+        landing = job
+        scope?.launch {
+            job.join()
+            if (landing === job) settled()
+        }
+        glide?.cancel()
+    }
 }
 
 /**
  * One finger edits and two frame: a vertical drag walks the carousel, a sideways one turns the dial, a second finger
- * ends the edit and pinches or pans the view through `pinch`, `pinched` once it lifts. Taps are the view's own.
+ * ends the edit and pinches or pans the view through `pinch`, `pinched` once it lifts, at the speed the pan left it,
+ * in pixels a second. Taps are the view's own.
  */
-internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, Offset) -> Unit, pinched: () -> Unit) {
+internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, Offset) -> Unit, pinched: (Offset) -> Unit) {
     awaitEachGesture {
         hand.width = size.width.toFloat()
         hand.density = density
@@ -495,6 +647,9 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
         // The travel when the drag was taken, so the slop is not counted into the walk or the detents.
         var origin = Offset.Zero
         var last = down.uptimeMillis
+        // The pan's own travel, which no finger lifting makes jump as their centroid does, and its speed.
+        var panned = Offset.Zero
+        val framing = VelocityTracker()
         try {
             do {
                 val event = awaitPointerEvent()
@@ -510,6 +665,8 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                     val zoom = event.calculateZoom()
                     val pan = event.calculatePan()
                     if (zoom != 1f || pan != Offset.Zero) pinch(zoom, event.calculateCentroid(), pan)
+                    panned += pan
+                    event.changes.firstOrNull()?.let { framing.addPosition(it.uptimeMillis, panned) }
                     // Taken from the first event, so the photo's long press never fires under two fingers held still.
                     event.changes.forEach { it.consume() }
                     continue
@@ -526,7 +683,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                     0 -> if (travel.getDistance() > viewConfiguration.touchSlop && hand.free()) {
                         mode = if (abs(travel.y) > abs(travel.x)) 1 else 2
                         origin = travel
-                        if (mode == 1) hand.list() else hand.grab()
+                        if (mode == 1) hand.list() else hand.grab(c.position.x)
                         c.consume()
                     }
                     1 -> {
@@ -543,7 +700,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                 0 -> if (stopped) hand.close()
                 1 -> hand.chosen(tracker.calculateVelocity().y)
                 2 -> hand.lift()
-                3 -> pinched()
+                3 -> pinched(framing.calculateVelocity().let { Offset(it.x, it.y) })
             }
             mode = -1
         } finally {
@@ -551,15 +708,18 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
             when (mode) {
                 0, 1 -> hand.close()
                 2 -> hand.lift()
-                3 -> pinched()
+                3 -> pinched(Offset.Zero)
             }
         }
     }
 }
 
-/** Every parameter in a column over the dimmed photo, the one the finger lights in the middle, its block above. */
+/**
+ * Every parameter in a column over the dimmed photo, the one the finger lights in the middle, its block above. On its
+ * side, `wide`, the column keeps to the rail and shows the odd count of rows the short stage holds.
+ */
 @Composable
-internal fun Carousel(hand: Hand, m: RollModel) {
+internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
     val all = hand.all()
     if (all.isEmpty()) return
     // Read once a row changes, not on every pixel the column glides: the rows' depth reads `at` in their layers.
@@ -571,9 +731,15 @@ internal fun Carousel(hand: Hand, m: RollModel) {
         pop.snapTo(DS.DialStyle.pop)
         pop.animateTo(1f, spring(DS.DialStyle.popDamping, DS.DialStyle.popStiffness))
     }
-    Box(Modifier.fillMaxSize().background(DS.DialStyle.scrim).clipToBounds(), contentAlignment = Alignment.Center) {
+    val lead = if (wide) Modifier.padding(start = CarouselFit.columnLead) else Modifier
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(DS.DialStyle.scrim).clipToBounds(),
+        contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center,
+    ) {
+        // Upright every row shows, fading with its distance; on its side, the rows the stage holds round the lens.
+        val window = if (wide) with(LocalDensity.current) { sideRows(constraints.maxHeight.toFloat()) } else 0
         Box(
-            Modifier.widthIn(max = DS.DialStyle.width).fillMaxWidth().padding(horizontal = DS.DialStyle.inset).height(DS.DialStyle.lens)
+            lead.widthIn(max = DS.DialStyle.width).fillMaxWidth().padding(horizontal = DS.DialStyle.inset).height(DS.DialStyle.lens)
                 .graphicsLayer {
                     scaleX = pop.value
                     scaleY = pop.value
@@ -581,7 +747,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                 .drawBehind { cap(DS.Colour.lifted, Offset.Zero, size, size.height / 2) },
         )
         Column(
-            Modifier
+            lead
                 .widthIn(max = DS.DialStyle.width)
                 .fillMaxWidth()
                 .wrapContentHeight(unbounded = true)
@@ -598,7 +764,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                         .graphicsLayer {
                             val off = i - hand.at
                             val far = abs(off)
-                            alpha = max(DS.DialStyle.floor, 1f - far * DS.DialStyle.fade)
+                            alpha = max(DS.DialStyle.floor, 1f - far * DS.DialStyle.fade) * if (window > 0) windowInk(far, window) else 1f
                             val shrink = max(DS.DialStyle.shrinkFloor, 1f - far * DS.DialStyle.shrink)
                             scaleX = shrink
                             scaleY = shrink
@@ -612,15 +778,23 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                 ) {
                     val on = i == lit
                     val tone = if (on) Tone.PRIMARY else Tone.SECONDARY
-                    Label(d.label, Modifier.weight(1f), tone = if (d.idle) Tone.TERTIARY else tone, weight = if (on) DS.Type.strong else null)
-                    Label(said(d), role = TextRole.VALUE, tone = if (on) Tone.SELECTED else tone)
+                    // An idle row keeps its place, fainter than any the photo uses.
+                    val faint = if (d.idle) Modifier.alpha(IdleStyle.ink) else Modifier
+                    // The name gives way before its keys do: a chip is never cut.
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                        Label(d.control.label(), Modifier.weight(1f, fill = false).then(faint), tone = if (d.idle) Tone.TERTIARY else tone, weight = if (on) DS.Type.strong else null)
+                        if (d.control is Control.Slider) Chips(d.keys, on, tone)
+                    }
+                    Label(said(d), faint, role = TextRole.VALUE, tone = if (d.idle) Tone.TERTIARY else if (on) Tone.SELECTED else tone)
                 }
             }
         }
+        // On its side the eyebrow stands over the column, not over the stage's middle.
+        val over = Modifier.align(Alignment.TopStart).then(lead).widthIn(max = DS.DialStyle.width).fillMaxWidth().wrapContentWidth()
         // The block's name, sliding to the next as the column crosses into it.
         AnimatedContent(
             all[lit].block,
-            Modifier.align(Alignment.TopCenter).padding(DS.Space.m),
+            (if (wide) over else Modifier.align(Alignment.TopCenter)).padding(DS.Space.m),
             transitionSpec = {
                 val down = all.indexOfFirst { it.block == targetState } > all.indexOfFirst { it.block == initialState }
                 (slideInVertically { if (down) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (down) -it else it } + fadeOut())
@@ -633,12 +807,21 @@ internal fun Carousel(hand: Hand, m: RollModel) {
     }
 }
 
+/** A slider's keys on its row: every one where the row is lit, the pressed alone in the row's ink elsewhere, the rest counted. */
+@Composable
+private fun Chips(keys: List<Key>, lit: Boolean, tone: Tone) {
+    val shown = if (lit) keys else keys.filter { it.pressed }
+    for (k in shown.take(ChipStyle.most)) Chip(k.label, k.pressed, tone = tone)
+    if (shown.size > ChipStyle.most) Chip(stringResource(R.string.keys_more, shown.size - ChipStyle.most), false)
+}
+
 /**
  * The turned dial laid over the photo's foot: its name, its value and its own control, which a finger may take too (a
- * double tap rests a slider). It fades a moment after the hand lifts.
+ * double tap rests a slider). It fades a moment after the hand lifts, and shakes at a push it refuses; `wide`, it
+ * keeps off the foot and off the thumb.
  */
 @Composable
-internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
+internal fun Readout(hand: Hand, m: RollModel, wide: Boolean, modifier: Modifier) {
     LaunchedEffect(hand.lifted) {
         if (hand.turning) return@LaunchedEffect
         delay(DS.DialStyle.readoutMs)
@@ -646,24 +829,38 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
     }
     val all = hand.all()
     val d = all.getOrNull(hand.current(all))
-    val readout = hand.shown && !hand.listing && d != null
-    AnimatedVisibility(readout, modifier, enter = fadeIn(), exit = fadeOut()) {
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(hand.shook) {
+        if (hand.shook == 0) return@LaunchedEffect
+        // A refusal shakes the readout as it shakes a bar key.
+        val (stops, ms) = BarKeyStyle.shake to BarKeyStyle.shakeMs
+        shake.snapTo(stops.first())
+        shake.animateTo(stops.last(), keyframes {
+            durationMillis = ms
+            for (k in 1 until stops.lastIndex) stops[k] at ms * k / stops.lastIndex
+        })
+    }
+    val showing = hand.shown && !hand.listing && d != null
+    val visible = remember { MutableTransitionState(showing) }
+    visible.targetState = showing
+    val side = thumbSide(hand, visible)
+    val foot = footFloor()
+    AnimatedVisibility(visible, modifier, enter = fadeIn(), exit = fadeOut()) {
         if (d == null) return@AnimatedVisibility
+        val upright = Modifier.widthIn(max = DS.DialStyle.readoutWidth).fillMaxWidth().padding(DS.Space.s)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // Its gap to the capsule counted from the capsule's ground, inside the readout's own margin.
             PeekTag(m, d.control.id(), Modifier.offset(y = DS.Space.s - DS.DialStyle.peekGap))
             Box(
-                Modifier
-                    .widthIn(max = DS.DialStyle.readoutWidth)
-                    .fillMaxWidth()
-                    .padding(DS.Space.s)
+                (if (wide) Modifier.sideCapsule(foot, side) else upright)
+                    .graphicsLayer { translationX = shake.value * density }
                     .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Radius.card))
                     .padding(horizontal = DS.SectionStyle.inset, vertical = DS.Space.s),
             ) { Turned(hand, m, d) }
         }
     }
     // Held in the panel's sheet, the readout away: the tag alone at the photo's foot.
-    if (!readout) PeekTag(m, null, modifier.padding(DS.Space.s))
+    if (!showing) PeekTag(m, null, modifier.padding(DS.Space.s))
 }
 
 /**
@@ -686,9 +883,36 @@ internal fun PeekTag(m: RollModel, id: String?, modifier: Modifier) {
     ) { words?.let { Tag(stringResource(it)) } }
 }
 
+/** A readout's first line: the dial's name, then what rides beside it, on one height whatever it holds. */
+@Composable
+private fun Line(
+    name: String,
+    tone: Tone = Tone.SECONDARY,
+    peek: ((Boolean) -> Unit)? = null,
+    peeked: Boolean = false,
+    trailing: @Composable RowScope.() -> Unit,
+) {
+    // A hold on the name shows the photo without the control; the name struck while it does.
+    val without by animateFloatAsState(if (peeked) 1f else 0f, tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs), label = "without")
+    Row(Modifier.fillMaxWidth().height(ChipStyle.keyHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Label(name, Modifier.weight(1f).peekable(peek = peek).struck { without }, tone = if (peeked) Tone.TERTIARY else tone)
+        trailing()
+    }
+}
+
+/** A slider's keys on the readout's first line, each a small keycap sunk while the photo stands on what it laid. */
+@Composable
+private fun Keycaps(keys: List<Key>, m: RollModel, tapped: () -> Unit) {
+    for (k in keys) {
+        Button(k.label, kind = ButtonKind.KEYCAP, size = ButtonSize.CHIP, on = k.pressed, enabled = !m.busy) {
+            tapped()
+            m.press(k.id)
+        }
+    }
+}
+
 @Composable
 private fun Turned(hand: Hand, m: RollModel, d: Dial) {
-    val c = d.control
     // A hand on the readout's own control keeps it shown, and lets it fade once it lifts.
     val held = { on: Boolean ->
         hand.turning = on
@@ -698,72 +922,104 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
     // Held still on its first line: the photo without this control until the finger lifts.
     val peek = { on: Boolean ->
         held(on)
-        m.peek(if (on) c.id() else null)
+        m.peek(if (on) d.control.id() else null)
     }
-    val peeked = m.peeking == c.id()
-    when {
-        d.keyed || c is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(d.control.label(), tone = Tone.SECONDARY)
-            val keys = d.keys
-            val lit = if (hand.turning || hand.pending == d.id) hand.aimed else keys.indexOfFirst { it.pressed }
-            if (keys.size == 1) Button(keys[0].label, size = ButtonSize.SMALL, on = lit == 0, enabled = !m.busy) { m.press(keys[0].id) }
-            else Tabs(keys.map { it.label }, lit, enabled = !m.busy) { m.press(keys[it].id) }
-        }
-        c is Control.Slider -> Slider(
-            c.label,
-            c.readout.text(),
-            hand.live?.takeIf { hand.turning || hand.pending == d.id } ?: c.position,
-            object : SliderHand {
-                override fun grab() {
-                    held(true)
-                    m.grab()
+    val peeked = m.peeking == d.control.id()
+    val live = hand.turning || hand.pending == d.id
+    val back = stringResource(R.string.reset_rest)
+    // A dial gone idle hands its control's place over to the reason the engine gives.
+    Crossfade(d.still, animationSpec = tween(TurnMotion.handoverMs), label = "idle") { still ->
+        val c = d.control
+        when {
+            still -> Still(d, m) { held(false) }
+            c is Control.Slider -> key(c.id) {
+                val at = hand.live?.takeIf { live } ?: c.position
+                Slider(
+                    c.label,
+                    (if (hand.fine) c.fine else c.readout).text(),
+                    at,
+                    object : SliderHand {
+                        override fun grab() {
+                            held(true)
+                            m.grab()
+                        }
+                        override fun slide(position: Float) = m.slide(c.id, position)
+                        override fun release() {
+                            held(false)
+                            m.release()
+                        }
+                        // The double tap is felt by the rail as it is given.
+                        override fun reset() = hand.rest(d, felt = true)
+                    },
+                    fill = painted(c.lit),
+                    knob = when (c.knob) { Ink.WHITE -> Knob.WHITE; Ink.BLACK -> Knob.BLACK; else -> Knob.GREY },
+                    rest = c.rest,
+                    notches = c.notches,
+                    turned = hand.turning,
+                    caught = { hand.caught },
+                    fine = { hand.fine },
+                    rolling = true,
+                    peek = peek,
+                    peeked = peeked,
+                ) {
+                    // One height whatever rides the line, so a key coming or going moves nothing.
+                    Row(Modifier.height(ChipStyle.keyHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                        Keycaps(c.keys, m) { held(false) }
+                        ResetKey(abs(at - c.rest) > RestStyle.off, back, enabled = !m.busy) { hand.rest(d) }
+                        AnimatedVisibility(hand.fine, enter = fadeIn(tween(FineStyle.fadeMs)), exit = fadeOut(tween(FineStyle.fadeMs))) {
+                            Label(stringResource(R.string.fine_mode), Modifier.nearer(DS.Space.s - FineStyle.gap), role = TextRole.CAPTION, tone = Tone.TERTIARY)
+                        }
+                    }
                 }
-                override fun slide(position: Float) = m.slide(c.id, position)
-                override fun release() {
+            }
+            c is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap)) {
+                Line(c.label) {}
+                val lit = if (live && hand.aimed >= 0) hand.aimed else c.keys.indexOfFirst { it.pressed }
+                OptionRail(c.keys.map { it.label }, lit, { hand.drift }, { hand.overshoot }, !m.busy, {
                     held(false)
-                    m.release()
-                }
-                override fun reset() {
+                    m.press(c.keys[it].id)
+                })
+            }
+            c is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap)) {
+                Line(c.label, peek = peek, peeked = peeked) { ResetKey(!c.atRest, back, enabled = !m.busy) { hand.rest(d) } }
+                val at = if (live && hand.aimed >= 0) hand.aimed else c.options.indexOfFirst { it.key == c.chosen }
+                OptionRail(c.options.map { it.name }, at, { hand.drift }, { hand.overshoot }, true, {
                     held(false)
-                    m.rest(c.id)
-                }
-            },
-            fill = painted(c.lit),
-            knob = when (c.knob) { Ink.WHITE -> Knob.WHITE; Ink.BLACK -> Knob.BLACK; else -> Knob.GREY },
-            enabled = !c.idle,
-            rest = c.rest,
-            notches = c.notches,
-            turned = hand.turning,
-            peek = peek,
-            peeked = peeked,
-        )
-        c is Control.Choice -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-            Label(c.label, Modifier.fillMaxWidth().peekable(peek = peek), tone = Tone.SECONDARY)
-            val at = if ((hand.turning || hand.pending == d.id) && hand.aimed >= 0) hand.aimed else c.options.indexOfFirst { it.key == c.chosen }
-            // The options either side, a tap taking one: the list goes on under the finger as it goes on here.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-                val side = @Composable { i: Int, mod: Modifier ->
-                    c.options.getOrNull(i)?.let { o ->
-                        Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, role = TextRole.VALUE, tone = Tone.TERTIARY)
-                    } ?: Box(mod)
-                }
-                side(at - 1, Modifier.weight(1f))
-                val without by animateFloatAsState(if (peeked) 1f else 0f, tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs), label = "without")
-                Label(
-                    c.options.getOrNull(at)?.name ?: "—",
-                    Modifier.struck { without },
-                    role = TextRole.SECTION,
-                    tone = if (peeked) Tone.TERTIARY else Tone.PRIMARY,
-                    centred = true,
-                )
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { side(at + 1, Modifier) }
+                    m.choose(c.id, c.options[it].key)
+                })
+            }
+            c is Control.Switch -> Column(verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap)) {
+                Line(c.label, peek = peek, peeked = peeked) { ResetKey(!c.atRest, back, enabled = !m.busy) { hand.rest(d) } }
+                val on = if (live && hand.aimed >= 0) hand.aimed else if (c.on) 1 else 0
+                OptionRail(listOf(stringResource(R.string.switch_off), stringResource(R.string.switch_on)), on, { hand.drift }, { hand.overshoot }, true, {
+                    held(false)
+                    m.switch(c.id, it == 1)
+                })
             }
         }
-        c is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle, peek = peek, peeked = peeked) {
-            held(false)
-            m.switch(c.id, it)
+    }
+}
+
+/** A dial the photo does not use, lit all the same: its line as it stands, fainter, and why in its control's place. */
+@Composable
+private fun Still(d: Dial, m: RollModel, tapped: () -> Unit) {
+    val c = d.control
+    val reason = d.reason ?: stringResource(R.string.idle_fallback)
+    Column(Modifier.semantics(mergeDescendants = true) { stateDescription = reason }, verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap)) {
+        Line(c.label(), Tone.TERTIARY) {
+            Keycaps(d.keys, m, tapped)
+            if (c is Control.Slider) Label(c.readout.text(), role = TextRole.VALUE, tone = Tone.TERTIARY)
+        }
+        Box(Modifier.fillMaxWidth().height(RailStyle.band), contentAlignment = Alignment.Center) {
+            Label(reason, role = TextRole.CAPTION, tone = Tone.TERTIARY, centred = true)
         }
     }
+}
+
+/** A word drawn `by` nearer what follows it than its line's gap would lay it. */
+private fun Modifier.nearer(by: Dp): Modifier = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints)
+    layout((placed.width - by.roundToPx()).coerceAtLeast(0), placed.height) { placed.place(0, 0) }
 }
 
 /** The photo's gestures said once over it, until the hand has used them. */

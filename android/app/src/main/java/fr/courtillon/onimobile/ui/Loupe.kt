@@ -1,209 +1,203 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.AnimationVector3D
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.DS
+import androidx.compose.ui.platform.LocalDensity
 import fr.courtillon.onimobile.ds.Grammar
-import fr.courtillon.onimobile.ds.TextRole
-import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.textStyle
-import fr.courtillon.onimobile.roll.Loupe
+import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.ZoomStyle
 import fr.courtillon.onimobile.roll.RollModel
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uniffi.oni_mobile_ffi.Displayed
+import uniffi.oni_mobile_ffi.Felt
+import uniffi.oni_mobile_ffi.View
+import kotlin.math.exp
+import kotlin.math.ln
 
-/**
- * Where the loupe's centre stands for a finger at `finger` in `stage`: lifted above it, below it when the disc would
- * come within the margin of the stage's top, and kept the margin inside the stage's sides.
- */
-internal fun loupeCentre(finger: Offset, stage: Rect, d: Density): Offset = with(d) {
-    val st = DS.LoupeStyle
-    val (r, lift, margin) = Triple(st.diameter.toPx() / 2, st.lift.toPx(), st.margin.toPx())
-    val above = finger.y - lift
-    val y = if (above - r < stage.top + margin) finger.y + lift else above
-    val (lo, hi) = stage.left + margin + r to stage.right - margin - r
-    Offset(if (lo <= hi) finger.x.coerceIn(lo, hi) else stage.center.x, y)
+/** The engine's view as the loupe drives it: the engine holds the view and its rules, the loupe only the time. */
+internal interface Viewed {
+    /** A count that changes as another photo is asked for. */
+    val opening: Int
+    fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float): Felt?
+    fun view(): View?
+    fun rest(): View?
+    fun laid(): Displayed?
+    fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean)
+    fun settle()
+    fun toggleZoom(x: Float, y: Float)
+}
+
+internal fun RollModel.viewed(): Viewed = object : Viewed {
+    override val opening get() = this@viewed.opening
+    override fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float) = this@viewed.gesture(zoom, x, y, dx, dy)
+    override fun view() = this@viewed.view()
+    override fun rest() = this@viewed.rest()
+    override fun laid() = this@viewed.laid()
+    override fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean) = this@viewed.setView(scale, cx, cy, held)
+    override fun settle() = this@viewed.settle()
+    override fun toggleZoom(x: Float, y: Float) = this@viewed.toggleZoom(x, y)
+}
+
+/** What the engine says a pinch met, as the hand feels it: a tick on a detent it catches, the edge on a hard stop. */
+internal fun Grammar.felt(felt: Felt) {
+    if (felt.caught != null) tick()
+    if (felt.bound) edge()
 }
 
 /**
- * The film base picked by a press: `at` shows the loupe under the finger and answers whether it lies on the photo, a
- * lift there picks (`lift(true)`), off it or under two fingers nothing does; a quick second tap zooms by `zoom` instead.
+ * The photo's view in time: a pinch passed to the engine, a flick gliding on once two fingers lift, and the spring
+ * that brings a view left loose back to the one it rests at. A hand landing on it takes over from where it is.
  */
-internal suspend fun PointerInputScope.pressToPick(haptics: Grammar, at: (Offset) -> Boolean, lift: (Boolean) -> Unit, zoom: (Offset) -> Unit) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        var on = at(down.position)
-        if (on) haptics.hold()
-        try {
-            var upAt = -1L
-            while (true) {
-                val event = awaitPointerEvent()
-                // A second finger frames the photo: the loupe goes, the pinch left unconsumed to the hand's own.
-                if (event.changes.count { it.pressed } > 1) break
-                val c = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!c.pressed) {
-                    upAt = c.uptimeMillis
-                    break
-                }
-                if (on && c.positionChanged() && !at(c.position)) {
-                    lift(false)
-                    on = false
-                }
-            }
-            if (upAt < 0) return@awaitEachGesture
-            // A quick press waits on a second tap, which zooms; a held one picks as it lifts.
-            if (upAt - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
-                val second = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) { awaitFirstDown() }
-                if (second != null) {
-                    if (on) lift(false)
-                    on = false
-                    second.consume()
-                    zoom(second.position)
-                    return@awaitEachGesture
-                }
-            }
-            if (on) {
-                on = false
-                lift(true)
-                haptics.commit()
-            }
-        } finally {
-            if (on) lift(false)
+internal class Loupe(
+    private val view: Viewed,
+    private val scope: CoroutineScope,
+    private val haptics: Grammar,
+    /** The speeds, in pixels a second, a flick glides on from and comes to rest under. */
+    private val flingFrom: Float,
+    private val flingRest: Float,
+) {
+    private var moving: Job? = null
+    private var zoomed = false
+    /** Whether the view lies where the engine rests it: not from a hand's first move until its release has settled. */
+    private var rested = true
+
+    fun pinch(zoom: Float, at: Offset, pan: Offset) {
+        hold()
+        rested = false
+        val felt = view.gesture(zoom, at.x, at.y, pan.x, pan.y) ?: return
+        zoomed = !felt.fitted
+        haptics.felt(felt)
+    }
+
+    /** A double tap about `at`: whatever was moving the view stops first. */
+    fun toggle(at: Offset) {
+        hold()
+        view.toggleZoom(at.x, at.y)
+        rested = true
+    }
+
+    fun hold() {
+        moving?.cancel()
+        moving = null
+    }
+
+    /** Two fingers lifted at `velocity`, in pixels a second: a zoomed photo glides on, then the view comes to rest. */
+    fun release(velocity: Offset) {
+        hold()
+        moving = scope.launch {
+            val photo = view.opening
+            val left = if (zoomed && velocity.getDistance() >= flingFrom) fling(velocity, photo) else Offset.Zero
+            comeToRest(left, photo)
+            view.settle()
+            rested = true
         }
     }
+
+    /** The stage is leaving: a view still in the hand or on its way lies at once on the one it rests at. */
+    fun drop() {
+        hold()
+        if (rested) return
+        view.rest()?.let { view.setView(it.scale, it.cx, it.cy, false) }
+        view.settle()
+        rested = true
+    }
+
+    /** The pan gliding on along `velocity` until it rests or the view goes loose: the speed it is left with. */
+    private suspend fun fling(velocity: Offset, photo: Int): Offset {
+        val speed = velocity.getDistance()
+        val along = velocity / speed
+        var last = 0f
+        val left = coast(speed, ZoomStyle.friction, flingRest) { at ->
+            val step = at - last
+            last = at
+            ours(photo)
+            view.gesture(1f, 0f, 0f, along.x * step, along.y * step)?.loose == false
+        }
+        return along * left
+    }
+
+    /** The view brought from where it is to the one it rests at, on the view's spring, starting at `velocity`. */
+    private suspend fun comeToRest(velocity: Offset, photo: Int) {
+        val from = view.view() ?: return
+        val to = view.rest() ?: return
+        val laid = view.laid()
+        if (from == to || laid == null) return
+        // A view fitted at both ends keeps no scale of its own; fitted at one, its scale there is the fit's.
+        val scaled = from.scale != null || to.scale != null
+        val (width, height) = (laid.photo.right - laid.photo.left).toFloat() to (laid.photo.bottom - laid.photo.top).toFloat()
+        animate(
+            Whole,
+            AnimationVector3D(ln(from.scale ?: laid.fit).toFloat(), from.cx.toFloat(), from.cy.toFloat()),
+            AnimationVector3D(ln(to.scale ?: laid.fit).toFloat(), to.cx.toFloat(), to.cy.toFloat()),
+            // A pan of the photo moves the point at the stage's centre the other way.
+            AnimationVector3D(0f, -velocity.x / width, -velocity.y / height),
+            spring(
+                ZoomStyle.revealDamping,
+                ZoomStyle.revealStiffness,
+                AnimationVector3D(ZoomStyle.restScale, ZoomStyle.restPixels / width, ZoomStyle.restPixels / height),
+            ),
+        ) { at, _ ->
+            ours(photo)
+            view.setView(if (scaled) exp(at.v1.toDouble()) else null, at.v2.toDouble(), at.v3.toDouble(), true)
+        }
+        view.setView(to.scale, to.cx, to.cy, false)
+    }
+
+    /** Another photo asked for ends what moved this one's view: the engine lays the next lawful itself. */
+    private fun ours(photo: Int) {
+        if (view.opening != photo) throw CancellationException("another photo")
+    }
+
+    private companion object {
+        /** A view as the spring moves it: its scale's logarithm and its centre, each copied so none is shared. */
+        val Whole = TwoWayConverter<AnimationVector3D, AnimationVector3D>({ AnimationVector3D(it.v1, it.v2, it.v3) }, { AnimationVector3D(it.v1, it.v2, it.v3) })
+    }
 }
 
-/** The film base's loupe over the photo while a finger presses it to pick (see `Loupe`); nothing otherwise. */
+/** The stage's loupe, its speeds in this screen's pixels, and the engine told how far a pan gives past an edge. */
 @Composable
-internal fun BaseLoupe(m: RollModel) {
-    // A loupe already up as the stage is laid stands at rest; each press after it comes in.
-    val laid = remember { m.loupe?.press }
-    val l = m.loupe ?: return
-    val st = DS.LoupeStyle
-    val reduced = reducedMotion()
-    val appear = remember(l.press) { Animatable(if (l.press == laid) 1f else 0f) }
-    val leave = remember(l.press) { Animatable(0f) }
-    LaunchedEffect(l.press) { appear.animateTo(1f, tween(st.inMs, easing = FastOutSlowInEasing)) }
-    LaunchedEffect(l.press, l.leaving) { if (l.leaving) leave.animateTo(1f, tween(st.outMs, easing = FastOutSlowInEasing)) }
-    val measurer = rememberTextMeasurer()
-    val words = stringResource(R.string.base_uneven)
-    val style = textStyle(TextRole.CAPTION).copy(color = st.captionInk, shadow = Shadow(st.captionHalo, Offset.Zero, st.captionBlur))
-    val caption = if (l.probe?.uneven == true) remember(words, style) { measurer.measure(words, style) } else null
-    Spacer(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer { alpha = appear.value * (1f - leave.value) }
-            .drawBehind {
-                val c = loupeCentre(l.finger, Rect(Offset.Zero, size), this)
-                // Opacity alone with animations off; else it swells in round itself and a pick shrinks it into the point.
-                val inScale = if (reduced) 1f else st.startScale + (1f - st.startScale) * appear.value
-                val outScale = if (reduced || !l.committed) 1f else 1f - leave.value
-                scale(outScale, l.finger) { scale(inScale, c) { loupe(l, c, caption) } }
-            },
-    )
-}
-
-/** The loupe drawn round `c`: the magnified photo in its disc, the crosshair, the rim, the swatch and the caption. */
-private fun DrawScope.loupe(l: Loupe, c: Offset, caption: TextLayoutResult?) {
-    val st = DS.LoupeStyle
-    val r = st.diameter.toPx() / 2
-    val uneven = l.probe?.uneven == true
-    // The photo in an antialiased disc: the picture laid only where the ground's disc is, its point under the finger centred.
-    drawContext.canvas.saveLayer(Rect(c, r), Paint())
-    drawCircle(DS.Colour.ground, r, c)
-    l.picture?.let { p ->
-        val shift = Offset(((l.seen.x - l.fx) * l.shown.width).toFloat(), ((l.seen.y - l.fy) * l.shown.height).toFloat()) * st.magnify
-        val at = c + shift - Offset(p.width / 2f, p.height / 2f)
-        drawImage(p, IntOffset.Zero, IntSize(p.width, p.height), IntOffset(at.x.roundToInt(), at.y.roundToInt()), IntSize(p.width, p.height), blendMode = BlendMode.SrcAtop)
+internal fun rememberLoupe(m: RollModel): Loupe {
+    val haptics = LocalHaptics.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    // Told again as each photo opens: the first may land before the engine is built.
+    LaunchedEffect(m, density, m.photo?.index) { m.rubber(with(density) { ZoomStyle.reach.toPx() }) }
+    val loupe = remember(m, haptics, density) {
+        with(density) { Loupe(m.viewed(), scope, haptics, ZoomStyle.flingFrom.toPx(), ZoomStyle.flingRest.toPx()) }
     }
-    drawContext.canvas.restore()
-    cross(c, l)
-    // The rim's dashes divide its round evenly, so no seam shows where it closes.
-    val ring = r - st.rim.toPx() / 2
-    val dashed = if (uneven) {
-        val period = (st.dash + st.dashGap).toPx()
-        val k = (2 * PI.toFloat() * ring) / (period * max(1, (2 * PI * ring / period).roundToInt()))
-        PathEffect.dashPathEffect(floatArrayOf(st.dash.toPx() * k, st.dashGap.toPx() * k))
-    } else null
-    drawCircle(st.rimInk, ring, c, style = Stroke(st.rim.toPx(), pathEffect = dashed))
-    l.probe?.let { probe ->
-        val a = st.swatchAngle * PI.toFloat() / 180f
-        val s = c + Offset(sin(a), -cos(a)) * ring
-        val (red, green, blue) = probe.swatch.map { it.toInt() and 0xFF }
-        drawCircle(Color(red, green, blue), st.swatch.toPx() / 2, s)
-        drawCircle(st.swatchRing, st.swatch.toPx() / 2 - st.crossPx / 2, s, style = Stroke(st.crossPx))
+    DisposableEffect(loupe) { onDispose { loupe.drop() } }
+    return loupe
+}
+
+// stand-in for w1-06: glide, which must also tell the speed it is stopped at
+/**
+ * A flick's travel from nothing at `speed` a second, slowed by `friction`, until it is under `rest` or `each` says no;
+ * the speed it was stopped at, none once it rests.
+ */
+private suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> Boolean): Float = withContext(Driven) {
+    val state = AnimationState(0f, speed)
+    var stopped = false
+    state.animateDecay(exponentialDecay(friction, rest)) {
+        if (!each(value)) {
+            stopped = true
+            cancelAnimation()
+        }
     }
-    caption?.let { words(it, c, l.finger, r) }
-}
-
-/**
- * Four arms round the gap the base is read in, the disc the engine reads drawn to the loupe's scale (at least `gap`):
- * a pixel of white on a pixel of black either side, on whole pixels.
- */
-private fun DrawScope.cross(c: Offset, l: Loupe) {
-    val st = DS.LoupeStyle
-    val px = st.crossPx
-    val read = (l.probe?.radius ?: 0.0) * l.shown.width * st.magnify
-    val half = max(st.gap.toPx(), (2 * read).toFloat()) / 2
-    val arm = st.arm.toPx()
-    val o = Offset(floor(c.x / px) * px + px / 2, floor(c.y / px) * px + px / 2)
-    val arms = listOf(
-        Rect(o.x - px / 2, o.y - half - arm, o.x + px / 2, o.y - half),
-        Rect(o.x - px / 2, o.y + half, o.x + px / 2, o.y + half + arm),
-        Rect(o.x - half - arm, o.y - px / 2, o.x - half, o.y + px / 2),
-        Rect(o.x + half, o.y - px / 2, o.x + half + arm, o.y + px / 2),
-    )
-    for (a in arms) drawRect(st.haloInk, Offset(a.left - px, a.top - px), Size(a.width + 2 * px, a.height + 2 * px))
-    for (a in arms) drawRect(st.crossInk, a.topLeft, a.size)
-}
-
-/**
- * The caption on the loupe's side away from the finger, which would hide it, or on the finger's when the stage ends;
- * kept within the screen's text edge on either side, as every other line of words is.
- */
-private fun DrawScope.words(t: TextLayoutResult, c: Offset, finger: Offset, r: Float) {
-    val st = DS.LoupeStyle
-    val (gap, margin, edge) = Triple(st.captionGap.toPx(), st.margin.toPx(), DS.Touch.edge.toPx())
-    val (w, h) = t.size.width.toFloat() to t.size.height.toFloat()
-    val over = c.y - r - gap - h
-    val under = c.y + r + gap
-    val y = if (c.y < finger.y) (if (over >= margin) over else under) else (if (under + h <= size.height - margin) under else over)
-    val x = (c.x - w / 2).coerceIn(edge, max(edge, size.width - edge - w))
-    drawText(t, topLeft = Offset(x.roundToInt().toFloat(), y.roundToInt().toFloat()))
+    if (stopped) state.velocity else 0f
 }

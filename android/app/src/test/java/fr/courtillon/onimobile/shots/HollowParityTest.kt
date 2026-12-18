@@ -30,10 +30,12 @@ import fr.courtillon.onimobile.ds.Slider
 import fr.courtillon.onimobile.ds.SliderFill
 import fr.courtillon.onimobile.ds.Studio
 import fr.courtillon.onimobile.ds.Switch
+import fr.courtillon.onimobile.ds.SwitchFeel
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.cap
+import fr.courtillon.onimobile.ds.onFirstLine
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -122,8 +124,8 @@ class HollowParityTest {
         )
         for (fill in fills) for (turned in listOf(false, true)) {
             val d = delta(
-                { Slider("", "", 0.38f, Still, fill = fill, rest = 0.5f, notches = listOf(0.25f), turned = turned) },
-                { FormerSlider(fill, 0.38f, 0.5f, listOf(0.25f), if (turned) 1f else 0f) },
+                { Slider("", "", 0.38f, Still, fill = fill, notches = listOf(0.25f), turned = turned) },
+                { FormerSlider(fill, 0.38f, null, listOf(0.25f), if (turned) 1f else 0f) },
             )
             assertTrue("the rail moved by $d, $fill, turned $turned", d <= 1)
         }
@@ -143,16 +145,15 @@ private fun Modifier.formerHollow(r: Dp, floor: Color = DS.TabsStyle.floor, edge
     drawContent()
 }
 
+/** The former slot where the switch stands now: after its words, on their first line. */
 @Composable
 private fun FormerSwitch(along: Float) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = DS.Touch.target),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
-    ) {
-        val knob = DS.SliderStyle.knobWidth
-        Box(Modifier.size(knob + DS.SwitchStyle.travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawBehind { formerSlot(along) })
-        Label("", Modifier.weight(1f), wrap = true)
+    Box(Modifier.fillMaxWidth().heightIn(min = DS.Touch.target), contentAlignment = Alignment.CenterStart) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Label("", Modifier.weight(1f).alignByBaseline(), wrap = true)
+            val knob = DS.SliderStyle.knobWidth
+            Box(onFirstLine().size(knob + DS.SwitchStyle.travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawBehind { formerSlot(along) })
+        }
     }
 }
 
@@ -166,7 +167,8 @@ private fun DrawScope.formerSlot(along: Float) {
     drawRoundRect(DS.SliderStyle.lip, Offset(0f, top + line), Size(size.width, tall), r)
     drawRoundRect(DS.Colour.ground, Offset(0f, top), Size(size.width, tall), r)
     val x = knob / 2 + travel * along
-    drawRoundRect(DS.Colour.latch, Offset(0f, top), Size(x, tall), r)
+    // A switch on is the neutral grey up to the knob; off, nothing is lit.
+    if (along > 0f) drawRoundRect(SwitchFeel.on, Offset(0f, top), Size(x, tall), r)
     val lamp = DS.ButtonStyle.lamp.toPx()
     val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
     drawCircle(DS.Colour.screen, lamp / 2, lampAt)
@@ -175,11 +177,12 @@ private fun DrawScope.formerSlot(along: Float) {
     drawRoundRect(Brush.verticalGradient(listOf(DS.TabsStyle.shade, Color.Transparent), top, top + reach), Offset(0f, top), Size(size.width, tall), r)
     drawRoundRect(DS.TabsStyle.wellEdge, Offset(line / 2, top + line / 2), Size(size.width - line, tall - line), r, style = Stroke(line))
     val (w, h) = knob to DS.SliderStyle.knobHeight.toPx()
-    cap(DS.SliderStyle.knob, Offset(x - w / 2, (size.height - h) / 2), Size(w, h), minOf(w, h) / 2, made = Size(knob, DS.SliderStyle.knobHeight.toPx()))
+    val face = if (along > 0f) SwitchFeel.knobOn else DS.SliderStyle.knob
+    cap(face, Offset(x - w / 2, (size.height - h) / 2), Size(w, h), minOf(w, h) / 2, made = Size(knob, DS.SliderStyle.knobHeight.toPx()))
 }
 
 @Composable
-private fun FormerSlider(fill: SliderFill, at: Float, rest: Float, notches: List<Float>, deep: Float) {
+private fun FormerSlider(fill: SliderFill, at: Float, rest: Float?, notches: List<Float>, deep: Float) {
     Column(verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap)) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label("", Modifier.weight(1f))

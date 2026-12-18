@@ -74,7 +74,12 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
         const val READ_ONLY = "export_3e_failed_readonly"
 
         /** The blues a shot must show: the held finale its open key, the stop dialog its Continuer, an export its next step. */
-        fun floor(name: String): Int = if (listOf(HELD, STOP, CHANGED, STOPPED, FAILED).any { name.startsWith(it) }) 1 else 0
+        fun floor(name: String): Int = when {
+            // On its side the island's export pane scrolls: the changed key lies under its fold.
+            name.startsWith(CHANGED) && name.endsWith("_landscape") -> 0
+            listOf(HELD, STOP, CHANGED, STOPPED, FAILED).any { name.startsWith(it) } -> 1
+            else -> 0
+        }
 
         /** What is wrong with `image` under `name`'s budget, or null. */
         fun overBudget(name: String, image: BufferedImage, density: Float): String? {
@@ -125,7 +130,8 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
                 }
                 if (area >= least) found += Rectangle(left, high, right - left + 1, low - high + 1)
             }
-            return found
+            // A region inside another's bounds is the same blue parted by a line drawn over it, a key's ring on its face.
+            return found.filter { r -> found.none { it !== r && it.contains(r) } }
         }
     }
 }

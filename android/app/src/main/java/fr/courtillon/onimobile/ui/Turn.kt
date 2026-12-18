@@ -27,11 +27,11 @@ fun scaleAt(degrees: Float, even: Float, odd: Float): Float {
 fun shade(degrees: Float): Float = DS.TurnStyle.shade * abs(sin(Math.toRadians(degrees.toDouble())).toFloat())
 
 /** How the engine lays the photo: its quarter turns, 0 to 3, as it counts them, and its mirror. */
-data class Pose(val quarters: Int, val mirrored: Boolean) {
+data class TurnPose(val quarters: Int, val mirrored: Boolean) {
     /** Turned by `by` of the engine's quarters. */
-    fun turned(by: Int): Pose = Pose(Math.floorMod(quarters + by, 4), mirrored)
+    fun turned(by: Int): TurnPose = TurnPose(Math.floorMod(quarters + by, 4), mirrored)
 
-    fun flipped(): Pose = Pose(quarters, !mirrored)
+    fun flipped(): TurnPose = TurnPose(quarters, !mirrored)
 
     /**
      * The engine's quarter that turns the photo clockwise on the screen: its turns run counter-clockwise as laid (the

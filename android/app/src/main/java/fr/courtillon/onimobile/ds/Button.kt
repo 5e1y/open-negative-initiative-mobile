@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,7 +43,8 @@ import kotlinx.coroutines.delay
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
-enum class ButtonSize { REGULAR, SMALL }
+/** CHIP is a key small enough to ride a line of words. */
+enum class ButtonSize { REGULAR, SMALL, CHIP }
 
 /** A flat key's face: lit while `on`, the hand's veil laid over it while pressed. */
 fun buttonFill(kind: ButtonKind, on: Boolean, pressed: Boolean): Color = when {
@@ -83,6 +82,7 @@ private fun Color.compositeOver(under: Color): Color {
 /**
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
  * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds.
+ * `glyph` draws the key's mark in `icon`'s place.
  */
 @Composable
 fun Button(
@@ -98,6 +98,7 @@ fun Button(
     iconAfter: Boolean = false,
     sunk: Boolean = false,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    glyph: (@Composable (Color) -> Unit)? = null,
     clicked: () -> Unit,
 ) {
     val small = size == ButtonSize.SMALL
@@ -112,8 +113,9 @@ fun Button(
             down = false
         }
     }
-    val height = if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
-    val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
+    val chip = size == ButtonSize.CHIP
+    val height = if (chip) ChipStyle.keyHeight else if (small) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
+    val pad = if (chip) ChipStyle.keyPadding else if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
     // A sunk key's words keep the bar's ink, never the white over a fill.
     val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
     val shape = RoundedCornerShape(height / 2)
@@ -132,12 +134,14 @@ fun Button(
             horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // A glyph that points on, as Next's chevron, follows its words.
-            if (icon != null && !iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            // A glyph that points on, as Next's chevron, follows its words; each is drawn at its own size, so at its weight.
+            // A glyph that changes as its key's work goes is its owner's to draw, in the key's ink.
+            if (glyph != null) glyph(ink(tone))
+            else if (icon != null && !iconAfter) Icon(icon, Modifier.size(icon.defaultWidth), ink(tone))
             if (text.isNotEmpty()) {
                 Label(text, role = TextRole.BUTTON, tone = tone, weight = if (capped(kind)) FontWeight.SemiBold else null)
             }
-            if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
+            if (icon != null && iconAfter) Icon(icon, Modifier.size(icon.defaultWidth), ink(tone))
         }
     }
     if (capped(kind)) {
@@ -187,7 +191,7 @@ fun Lamp(lit: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-/** A bar's key: its glyph alone on no face, the hand's veil under the finger (`interaction`'s press); `help` is its name. */
+/** A bar's key around the glyph `icon`, drawn at its own size: see the key that takes any glyph. */
 @Composable
 fun IconButton(
     icon: ImageVector,
@@ -195,32 +199,13 @@ fun IconButton(
     modifier: Modifier = Modifier,
     size: ButtonSize = ButtonSize.REGULAR,
     enabled: Boolean = true,
+    lit: Boolean = false,
+    state: String? = null,
+    felt: Word? = Word.TICK,
+    caption: String = help,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
-) {
-    val side = if (size == ButtonSize.SMALL) DS.ButtonStyle.smallHeight else DS.ButtonStyle.height
-    val pressed by interaction.collectIsPressedAsState()
-    val veil by animateColorAsState(if (enabled && pressed) DS.Colour.pressed else Color.Transparent, tween(DS.Motion.quickMs.toInt()), label = "veil")
-    // Felt as it goes down; disabled, a tap is still taken, to be refused.
-    val haptics = LocalHaptics.current
-    LaunchedEffect(pressed) { if (pressed && enabled) haptics.tick() }
-    Box(
-        modifier
-            .size(side)
-            .width(side)
-            .clip(RoundedCornerShape(DS.Radius.badge))
-            .background(veil)
-            .clickable(interaction, null, role = Role.Button) { if (enabled) clicked() else haptics.refuse() }
-            .semantics {
-                contentDescription = help
-                if (!enabled) disabled()
-            }
-            .alpha(if (enabled) 1f else DS.State.disabled),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, Modifier.size(DS.ButtonStyle.icon), DS.Ink.selected)
-    }
-}
+) = IconButton(help, { ink -> Glyph(icon, ink = ink) }, modifier, size, enabled, lit, state, felt, caption, interaction, clicked)
 
 /** A quiet key: its words in grey, its glyph before them if any, a thumb's height, the hand's veil under the finger. */
 @Composable

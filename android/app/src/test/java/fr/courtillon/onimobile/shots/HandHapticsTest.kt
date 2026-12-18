@@ -4,6 +4,7 @@ import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.snapshots.Snapshot
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.FakeTime
+import fr.courtillon.onimobile.ds.IdleStyle
 import fr.courtillon.onimobile.ds.RecordingActuator
 import fr.courtillon.onimobile.ds.Word
 import fr.courtillon.onimobile.ds.recording
@@ -103,21 +104,101 @@ class HandHapticsTest {
         assertEquals(listOf(Word.TICK, Word.TICK, Word.EDGE), heard.words)
     }
 
-    /** A sideways push on a dial the photo does not use is refused, once a push. */
+    /** The first block's second slider, live rows either side of it, laid as a parameter the photo does not use. */
+    private fun idleSlider(): Control.Slider {
+        val first = m.blocks.first()
+        val slider = first.controls.filterIsInstance<Control.Slider>().filter { it.keys.isEmpty() }[1]
+        val idle = slider.copy(idle = true)
+        m.blocks = listOf(first.copy(controls = first.controls.map { if (it === slider) idle else it })) + m.blocks.drop(1)
+        return idle
+    }
+
+    /** A sideways push on a dial gone idle under its own readout is refused, once a push, and shakes it once. */
     @Test
     fun aPushOnAnIdleDialIsRefused() = alone {
-        // The first slider without keys of the first block, laid as a parameter the photo does not use.
-        val first = m.blocks.first()
-        val slider = first.controls.filterIsInstance<Control.Slider>().first { it.keys.isEmpty() }
-        m.blocks = listOf(first.copy(controls = first.controls.map { if (it === slider) slider.copy(idle = true) else it })) + m.blocks.drop(1)
+        val slider = idleSlider()
         val hand = Hand(m, recording(heard, time))
         m.pick(slider.id)
+        hand.shown = true
         hand.grab()
         for (i in 1..10) {
             time.advance(40)
             hand.turn(8f * hand.density, 40, 8f * i * hand.density)
         }
         assertEquals(listOf(Word.REFUSE), heard.words)
+        assertEquals(1, hand.shook)
+    }
+
+    /** A hand come afresh on an idle dial takes the nearest row the photo uses, and turns it. */
+    @Test
+    fun aFreshHandOnAnIdleDialTurnsTheNearestLiveRow() = alone {
+        val slider = idleSlider()
+        val hand = Hand(m, recording(heard, time))
+        m.pick(slider.id)
+        hand.grab()
+        val rows = hand.all()
+        val picked = rows.indexOfFirst { it.id == m.dial }
+        assertTrue(!rows[picked].idle)
+        assertEquals(1, kotlin.math.abs(picked - rows.indexOfFirst { it.id == slider.id }))
+        hand.turn(8f * hand.density, 40, 8f * hand.density)
+        assertEquals(0, hand.shook)
+        assertTrue(Word.REFUSE !in heard.words)
+    }
+
+    /** An idle row passes under the lens with a soft tick, no word of its own. */
+    @Test
+    fun anIdleRowTicksSoft() = alone {
+        val slider = idleSlider()
+        val hand = Hand(m, recording(heard, time))
+        val rows = hand.all()
+        val at = rows.indexOfFirst { it.id == slider.id }
+        // Not an end and not a block's first row, whose words are their own.
+        assertTrue(at in 1 until rows.lastIndex && rows[at - 1].block == rows[at].block)
+        m.pick(rows[at - 1].id)
+        hand.list()
+        heard.heard.clear()
+        time.advance(250)
+        hand.walk(-DS.DialStyle.step.value * hand.density)
+        assertEquals(listOf(Word.TICK to IdleStyle.tick), heard.heard)
+    }
+
+    /** A slider's keys ride its row: no row of their own is walked. */
+    @Test
+    fun aSlidersKeysAreNoRowOfTheirOwn() = alone {
+        val hand = Hand(m, recording(heard, time))
+        val rows = hand.all()
+        assertEquals(m.blocks.sumOf { it.controls.size }, rows.size)
+        assertEquals(rows.size, rows.map { it.id }.distinct().size)
+        assertTrue(rows.any { it.control is Control.Slider && it.keys.isNotEmpty() })
+    }
+
+    /** A switch is a rail of two stops: a detent on flips it, the lean told on the way, its end felt past it. */
+    @Test
+    fun aSwitchIsARailOfTwoStops() = alone {
+        val switch = m.blocks.flatMap { it.controls }.filterIsInstance<Control.Switch>().first()
+        m.blocks = m.blocks.map { b -> b.copy(controls = b.controls.map { if (it === switch) switch.copy(on = false) else it }) }
+        val hand = Hand(m, recording(heard, time))
+        m.pick(switch.id)
+        hand.grab()
+        val detent = DS.DialStyle.detent.value * hand.density
+        time.advance(40)
+        hand.turn(detent / 4, 40, detent / 4)
+        assertEquals(0, hand.aimed)
+        assertTrue(hand.drift > 0f && hand.drift < 1f)
+        time.advance(40)
+        hand.turn(detent * 3 / 4, 40, detent)
+        assertEquals(1, hand.aimed)
+        assertEquals(listOf(Word.TICK), heard.words)
+        // Pushed on past On, the rail gives and its end is felt once.
+        for (i in 1..6) {
+            time.advance(40)
+            hand.turn(detent / 2, 40, detent + i * detent / 2)
+        }
+        assertTrue(hand.overshoot > 0f)
+        assertEquals(listOf(Word.TICK, Word.EDGE), heard.words)
+        hand.lift()
+        assertEquals(0f, hand.drift)
+        assertEquals(0f, hand.overshoot)
     }
 
     /** A row of keys with none pressed stands before its first: a push on toward them is no edge. */

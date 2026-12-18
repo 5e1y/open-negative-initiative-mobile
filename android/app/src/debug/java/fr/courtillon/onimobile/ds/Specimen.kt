@@ -230,9 +230,82 @@ private fun DialogShelf() {
     Shelf(R.string.specimen_dialog, DS.Material.VEIL) {
         Box(Modifier.height(IntrinsicSize.Min)) {
             CompositionLocalProvider(LocalDialogInPlace provides true) {
-                Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), {}) {
+                Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), {}) {
                     Button(stringResource(R.string.close)) {}
                     Button(stringResource(R.string.got_it), kind = ButtonKind.KEYCAP) {}
+                }
+            }
+        }
+    }
+}
+
+// stand-in for w1-09, whose shelf lays the capsule beside the trouble card.
+/** A passing fact's capsule. */
+@Composable
+private fun NoticeShelf() {
+    Shelf(R.string.specimen_notice, DS.Material.VEIL) {
+        NoticeCapsule(stringResource(R.string.orient_undone, stringResource(R.string.rotate)), Icons.undo, null, {}, {})
+    }
+}
+
+/** A row's keys said beside its name, let go and pressed, and the key that brings a value back on its rest. */
+@Composable
+private fun Chips() {
+    Shelf(R.string.specimen_chips, DS.Material.HOLLOW) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Chip(stringResource(R.string.specimen_idle), false)
+            Chip(stringResource(R.string.specimen_pressed), true)
+            ResetKey(true, stringResource(R.string.specimen_rest)) {}
+        }
+    }
+}
+
+/** One choice among names of any length: one taken, one moved since it was laid, none to take. */
+@Composable
+private fun ChoiceRows() {
+    val names = listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll), stringResource(R.string.specimen_half))
+    Shelf(R.string.specimen_choice, DS.Material.HOLLOW) {
+        Name(R.string.specimen_first)
+        ChoiceRow(names, 0) {}
+        Name(R.string.specimen_departed)
+        ChoiceRow(names, 1, departed = true) {}
+        Name(R.string.specimen_disabled)
+        ChoiceRow(names, 0, enabled = false) {}
+    }
+}
+
+/** The picker over the photo's foot: a name in its well, then the well empty before the first. */
+@Composable
+private fun OptionRails() {
+    val names = listOf(stringResource(R.string.specimen_off), stringResource(R.string.specimen_on), stringResource(R.string.specimen_half))
+    Shelf(R.string.specimen_picker, DS.Material.HOLLOW) {
+        Name(R.string.specimen_first)
+        OptionRail(names, 0, { 0f }, { 0f }, true, {})
+        Name(R.string.specimen_none_chosen)
+        OptionRail(names, -1, { 0f }, { 0f }, true, {})
+    }
+}
+
+/** A value's figures as a counter turns them, and a film counter's, its leading zeros faint. */
+@Composable
+private fun Counters() {
+    Shelf(R.string.specimen_counters, null, shown = false) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.l), verticalAlignment = Alignment.CenterVertically) {
+            Odometer(stringResource(R.string.specimen_plus), textStyle(TextRole.VALUE))
+            RollingDigits(12, 3, textStyle(TextRole.VALUE), DS.State.disabled, idle = false)
+        }
+    }
+}
+
+/** A key's menu, laid in place above the key it rises from. */
+@Composable
+private fun MenuShelf() {
+    Shelf(R.string.specimen_menu, null, shown = false) {
+        Box(Modifier.fillMaxWidth().padding(top = MenuStyle.row * 2 + MenuStyle.gap).height(DS.Touch.target)) {
+            CompositionLocalProvider(LocalDialogInPlace provides true) {
+                Menu({}) {
+                    MenuRow(stringResource(R.string.share_tiffs)) {}
+                    MenuRow(stringResource(R.string.share_as_jpeg)) {}
                 }
             }
         }
@@ -289,7 +362,7 @@ private fun Blocks() {
         BlockHead(title, open = false, folded = {})
         BlockHead(title, open = true, folded = {})
         Name(R.string.specimen_pending)
-        Section(title) { Note(stringResource(R.string.not_measured_note)) }
+        Section(title) { Note(stringResource(R.string.export_note)) }
         Divider()
     }
 }
@@ -298,13 +371,14 @@ private fun Blocks() {
 private fun Marks() {
     Shelf(R.string.specimen_marks, null, shown = false) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
-            Tag(stringResource(R.string.before))
+            Tag(stringResource(R.string.tag_before))
             Lamp(true)
             Name(R.string.specimen_lit)
             Lamp(false)
             Name(R.string.specimen_dark)
+            Print(stringResource(R.string.strip_count, 12, 36))
         }
-        WarningBand(stringResource(R.string.not_measured))
+        WarningBand(stringResource(R.string.last_run_ended))
         // The strip's work marks, each in its band: retouched, exported, changed since.
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
             for (work in listOf(Work.EDITED, Work.CURRENT, Work.STALE)) Box(Modifier.size(DS.StripStyle.markBand).workMark(work))
@@ -336,8 +410,9 @@ private fun HapticsShelf() {
 
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { Chips() }, { ChoiceRows() }, { OptionRails() },
+    { ValueRows() }, { Hollows() }, { Veils() }, { DialogShelf() }, { NoticeShelf() }, { MenuShelf() }, { Groups() }, { TextFields() },
+    { ProgressShelf() }, { Blocks() }, { Marks() }, { Counters() },
 )
 
 /**

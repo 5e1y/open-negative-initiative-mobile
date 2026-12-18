@@ -1,66 +1,108 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.FakeTime
+import fr.courtillon.onimobile.ds.Fine
+import fr.courtillon.onimobile.ds.FineStyle
+import fr.courtillon.onimobile.ds.RailStyle
+import fr.courtillon.onimobile.ds.railDrift
+import fr.courtillon.onimobile.ds.railLit
+import fr.courtillon.onimobile.ds.railOvershoot
+import fr.courtillon.onimobile.ds.railShift
+import fr.courtillon.onimobile.roll.dialOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The turn's geometry against what the engine lays: the fit, the scale between fits, the shade and the pose. */
+/** The turned dial's arithmetic: a rail's lean and give, fine mode's hysteresis, the row an idle one gives way to. */
 class TurnTest {
-    private fun same(want: Rect, got: Rect) {
-        assertEquals(want.left, got.left, 0.5f)
-        assertEquals(want.top, got.top, 0.5f)
-        assertEquals(want.right, got.right, 0.5f)
-        assertEquals(want.bottom, got.bottom, 0.5f)
+    private val hold = DS.DialStyle.detentHold
+    private val detent = DS.DialStyle.detent.value
+
+    @Test
+    fun aRailLeansWholeWhereItsDetentIsCrossed() {
+        assertEquals(0f, railDrift(2f, 2, hold), 0f)
+        assertEquals(1f, railDrift(2.5f + hold, 2, hold), 1e-6f)
+        assertEquals(-1f, railDrift(1.5f - hold, 2, hold), 1e-6f)
+        // Past the crossing it leans no further.
+        assertEquals(1f, railDrift(9f, 2, hold), 0f)
+        // Twin: half the way to the crossing is half the lean.
+        assertEquals(0.5f, railDrift(2f + (0.5f + hold) / 2, 2, hold), 1e-6f)
     }
 
     @Test
-    fun fitsAsTheEngineLays() {
-        same(Rect(0f, 140f, 1080f, 860f), fitted(6000f / 4000f, Rect(0f, 0f, 1080f, 1000f)))
-        same(Rect(1240f, 0f, 1960f, 1080f), fitted(2f / 3f, Rect(800f, 0f, 2400f, 1080f)))
+    fun aRailGivesAShareOfThePushPastAnEndAndNoMoreThanItsMost() {
+        assertEquals(0f, railOvershoot(0.4f, -1f, 2f, detent), 0f)
+        assertEquals(detent * RailStyle.rubber, railOvershoot(3f, -1f, 2f, detent), 1e-4f)
+        assertEquals(-detent * RailStyle.rubber / 2, railOvershoot(-1.5f, -1f, 2f, detent), 1e-4f)
+        assertEquals(RailStyle.rubberMax.value, railOvershoot(40f, -1f, 2f, detent), 0f)
+        assertEquals(-RailStyle.rubberMax.value, railOvershoot(-40f, -1f, 2f, detent), 0f)
     }
 
     @Test
-    fun scalesExactlyAtEveryQuarter() {
-        assertEquals(1f, scaleAt(0f, 1f, 0.6f), 1e-5f)
-        assertEquals(0.6f, scaleAt(90f, 1f, 0.6f), 1e-5f)
-        assertEquals(1f, scaleAt(180f, 1f, 0.6f), 1e-5f)
-        assertEquals(0.6f, scaleAt(-90f, 1f, 0.6f), 1e-5f)
-        assertEquals(1f, scaleAt(360f, 1f, 0.6f), 1e-5f)
-        assertEquals(0.8f, scaleAt(45f, 1f, 0.6f), 1e-5f)
+    fun theRowGoesAgainstTheLeanTowardTheNeighbourOnThatSide() {
+        // Leaning on, the next name 100 px away comes `follow` of the way; leaning back, the one before, 60 px away.
+        assertEquals(-100f * RailStyle.follow, railShift(1f, 60f, 100f, 0f), 1e-4f)
+        assertEquals(60f * RailStyle.follow, railShift(-1f, 60f, 100f, 0f), 1e-4f)
+        // At an end no name is leaned to: the row only gives.
+        assertEquals(-12f, railShift(1f, 60f, 0f, 12f), 1e-4f)
     }
 
     @Test
-    fun scaleMovesWithoutJumps() {
-        var last = scaleAt(0f, 1f, 0.6f)
-        for (d in 1..360) {
-            val now = scaleAt(d.toFloat(), 1f, 0.6f)
-            assert(kotlin.math.abs(now - last) < 0.01f) { "jump at $d°" }
-            last = now
-        }
+    fun theNameLeanedToRisesAsTheWellsOwnGives() {
+        assertEquals(1f, railLit(1, 1, 0f), 0f)
+        assertEquals(0f, railLit(2, 1, 0f), 0f)
+        assertEquals(1f, railLit(2, 1, 1f), 0f)
+        assertEquals(0f, railLit(0, 1, 1f), 0f)
+        assertEquals(0.4f, railLit(0, 1, -0.4f), 1e-6f)
+        // The well's own name, leaned off whole, is drawn at `far` of its size.
+        val scale = RailStyle.near + (1f - RailStyle.near) * railLit(1, 1, 1f)
+        assertEquals(RailStyle.far, scale, 1e-6f)
     }
 
     @Test
-    fun shadesOnlyEdgeOn() {
-        assertEquals(0f, shade(0f), 1e-5f)
-        assertEquals(0f, shade(180f), 1e-5f)
-        assertEquals(DS.TurnStyle.shade, shade(90f), 1e-5f)
-        assertEquals(DS.TurnStyle.shade, shade(270f), 1e-5f)
+    fun fineModeIsEarnedByAHandSlowLongEnoughAndLeftOnlyPastItsWayOut() {
+        val time = FakeTime()
+        val fine = Fine { time.now }
+        val slow = FineStyle.enter - 0.1f
+        assertFalse(fine.feed(slow))
+        time.advance(FineStyle.holdMs - 1)
+        assertFalse(fine.feed(slow))
+        time.advance(1)
+        assertTrue(fine.feed(slow))
+        // Between the way in and the way out it holds: no flicker.
+        assertTrue(fine.feed((FineStyle.enter + FineStyle.leave) / 2))
+        assertFalse(fine.feed(FineStyle.leave + 0.01f))
+        // Twin: a quick move in the middle of a slow stretch starts the wait again.
+        fine.reset()
+        assertFalse(fine.feed(slow))
+        time.advance(FineStyle.holdMs / 2)
+        assertFalse(fine.feed(1f))
+        time.advance(FineStyle.holdMs / 2)
+        assertFalse(fine.feed(slow))
+        time.advance(FineStyle.holdMs)
+        assertTrue(fine.feed(slow))
     }
 
     @Test
-    fun posesCountAsTheEngine() {
-        assertEquals(Pose(3, false), Pose(0, false).turned(-1))
-        assertEquals(Pose(0, false), Pose(3, false).turned(1))
-        assertEquals(Pose(2, true), Pose(1, true).turned(1))
-        assertEquals(Pose(1, true), Pose(1, false).flipped())
-        assertEquals(-1, Pose(0, false).clockwise)
-        assertEquals(1, Pose(0, true).clockwise)
-        // Four clockwise quarters bring the photo back, mirrored or not.
-        for (mirrored in listOf(false, true)) {
-            var p = Pose(2, mirrored)
-            repeat(4) { p = p.turned(p.clockwise) }
-            assertEquals(Pose(2, mirrored), p)
-        }
+    fun anIdleRowGivesWayToTheNearestTheHandCanTurn() {
+        val idle = listOf(false, true, true, false, true, false)
+        // A live row stands.
+        assertEquals(3, nearestLive(idle, 3, 1))
+        assertEquals(0, nearestLive(idle, 1, 1))
+        assertEquals(3, nearestLive(idle, 2, -1))
+        // As near either side, the one the walk heads to.
+        assertEquals(5, nearestLive(idle, 4, 1))
+        assertEquals(3, nearestLive(idle, 4, -1))
+        // A column all idle keeps its row.
+        assertEquals(1, nearestLive(listOf(true, true, true), 1, 1))
+    }
+
+    @Test
+    fun aDialKeptForASlidersKeysIsTheSliders() {
+        assertEquals("exposure", dialOf("exposure#keys"))
+        assertEquals("exposure", dialOf("exposure"))
+        assertEquals(null, dialOf(null))
     }
 }

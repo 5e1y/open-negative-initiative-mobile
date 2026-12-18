@@ -309,16 +309,20 @@ fun blocks(french: Boolean): List<Block> {
  */
 fun idleBlocks(french: Boolean): List<Block> {
     fun t(fr: String, en: String) = if (french) fr else en
-    fun r(value: String, unit: String = "") = Readout(null, if (french) value.replace('.', ',') else value, unit, unit.isNotEmpty() && (unit != "%" || french))
+    fun r(value: String, unit: String = ""): Readout {
+        val shown = if (french) value.replace('.', ',') else value
+        return Readout(null, shown, unit, unit.isNotEmpty() && (unit != "%" || french), shown, shown.all { it == '0' || it == '.' || it == ',' })
+    }
     val flat = Idle(t("Disponible avec un flat-field", "Available with a flat-field"), PrepareStep.FLAT_FIELD)
     val sheet = Idle(t("Pas sur une planche contact", "Not on a contact sheet"), null)
     val tab = t("Pellicule", "Roll")
     fun idle(id: String, label: String, why: Idle, lit: Lit = Lit.Level) =
-        Control.Slider(id, label, 0.5f, 0.5f, listOf(0.5f), r("0.00"), true, why, listOf(), lit, null)
+        r("0.00").let { Control.Slider(id, label, 0.5f, 0.5f, listOf(0.5f), it, it, true, why, listOf(), lit, null, true, false) }
     return listOf(
         Block(
             tab,
             t("Flat-field", "Flat-field"),
+            t("FLAT-FIELD", "FLAT-FIELD"),
             listOf(
                 idle("flat.amount", t("Quantité", "Amount"), flat),
                 idle("flat.temperature", t("Température", "Temperature"), flat, Lit.Bipolar(Ink.BLUE, Ink.YELLOW)),
@@ -328,6 +332,7 @@ fun idleBlocks(french: Boolean): List<Block> {
         Block(
             tab,
             t("Correction", "Correction"),
+            t("CORRECTION", "CORRECTION"),
             listOf(
                 slider("density", t("Densité", "Density"), 0.58f, r("+0.12", "EV")),
                 idle("flat.falloff", t("Vignetage", "Falloff"), flat),
@@ -336,9 +341,10 @@ fun idleBlocks(french: Boolean): List<Block> {
         Block(
             tab,
             t("Détails", "Details"),
+            t("DÉTAILS", "DETAILS"),
             listOf(
                 slider("sharpness", t("Netteté", "Sharpness"), 0.62f, r("+24", "%")),
-                Control.Switch("grain", t("Grain du film", "Film grain"), false, true, sheet),
+                Control.Switch("grain", t("Grain du film", "Film grain"), false, true, sheet, true, false),
             ),
         ),
     )
@@ -374,14 +380,47 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, ex
         pictures = true
         picture = placeholder(900, 600)
         frame = placeholder(900, 600)
-        // The first frames' tiles are drawn, the rest still loading: their load waits on a frame that never lands.
-        for (i in 0 until 9) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+        // The frames' own shapes: wide, upright, square and a panorama the strip holds to its widest tile.
+        aspects.addAll(frames.indices.map { shapes[it % shapes.size] })
+        // The first frames' tiles are drawn and were shown before; one is still to draw, one failed, the rest loading.
+        for (i in 0 until 9) tiles[i] = placeholder((64 * aspects[i]).toInt(), 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+        tiles.remove(STRIP_UNDRAWN)
+        tiles.remove(STRIP_FAILED)
+        failed.add(STRIP_FAILED)
+        revealed.addAll(tiles.keys)
+        // One frame the roll has not measured.
+        roll = roll().let { it.copy(prepared = it.prepared.mapIndexed { i, p -> p && i != STRIP_UNMEASURED }) }
         waiting = -1
     }
 }
 
+/** The shapes the roll's frames take in turn: 3:2, 2:3, 1:1, and a 2.7 the strip holds to its widest tile. */
+private val shapes = listOf(1.5f, 2f / 3f, 1f, 1.5f, 2.7f)
+
+/** The frames of the screens' roll that failed to draw, that the roll has not measured, and whose tile is still to draw. */
+internal const val STRIP_FAILED = 1
+internal const val STRIP_UNMEASURED = 2
+internal const val STRIP_UNDRAWN = 5
+
+/** The model with its `i`th frame open; at the roll's end, its flat-field set aside so that frame is the strip's last. */
+fun RollModel.opened(i: Int) = apply {
+    if (i == frames.lastIndex) flat = null
+    photo = Photo(i.toUInt(), frames[i], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
+}
+
+/** The model on a roll of one photo, open. */
+fun RollModel.single() = apply {
+    roll = Roll("2024-12 Portra 400", frames.take(1), listOf(true), null, Film.COLOUR, "portra400", "Portra 400")
+    flat = null
+    opened(0)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
-fun done() = Dispatchers.resetMain()
+fun done() {
+    Dispatchers.resetMain()
+    // The process's export is laid by a shot for itself alone.
+    exportShot(null)
+}
 
 /** The export sheet's states. */
 fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING, at = 4u)

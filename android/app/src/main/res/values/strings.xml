@@ -19,8 +19,7 @@
     <string name="after">After</string>
     <string name="without_setting">Without this setting</string>
     <string name="already_rest">Already at rest</string>
-    <string name="fitted">Fit</string>
-    <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
+    <string name="flat_note">A photo of your light source with no film in it. It evens the light across the roll.</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="access_title">Access to the photos</string>
     <string name="access_note">ONI reads the roll’s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
@@ -30,7 +29,6 @@
     <string name="colour_negative">Colour negative</string>
     <string name="bw_negative">B&amp;W negative</string>
     <string name="stock">Stock</string>
-    <string name="flat_field">Flat-field</string>
     <string name="no_flat">None</string>
     <string name="next">Next</string>
     <string name="previous_frame">Previous</string>
@@ -76,7 +74,7 @@
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="reset">Reset</string>
-    <string name="rotate">Rotate</string>
+    <string name="rotate">Rotate 90°</string>
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
     <string name="export_as">Photos</string>
@@ -84,7 +82,6 @@
     <string name="export_photo">This photo</string>
     <string name="export_roll">The whole roll</string>
     <string name="no_photo">This folder holds no photo ONI can read.</string>
-    <string name="unwritable">The phone can’t write in this roll’s folder, so edits made here aren’t kept. Move the roll to a folder the phone can write in.</string>
     <string name="close">Close</string>
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
@@ -127,8 +124,6 @@
     <string name="share_log">Share the log</string>
     <string name="percent">%1$d%%</string>
     <string name="cannot_lend">No app here can open this file.</string>
-    <string name="not_measured">This photo hasn’t been measured yet.</string>
-    <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
     <string name="stop_title">Stop preparing?</string>
     <string name="stop_note">The photos measured so far are discarded.</string>
@@ -198,4 +193,118 @@
     <string name="files_gone">These files are no longer there.</string>
     <string name="log_privacy">Only ONI’s log goes out: none of your photos or folder names.</string>
     <string name="figure_of">\u00A0/\u00A0%1$d</string>
+
+    <!-- The strip's edge print: a photo's number and the roll's count under the gate, the leader before the first photo, the tail past the last. -->
+    <string name="strip_count">%1$d\u202F/\u202F%2$d</string>
+    <string name="strip_leader">%1$s · %2$d</string>
+    <string name="strip_colour">COLOUR NEGATIVE</string>
+    <string name="strip_bw">B&amp;W NEGATIVE</string>
+    <string name="strip_end">END</string>
+    <!-- What the strip says of a tile: which photo it is, what a tap does, and why it does nothing while a dial turns. -->
+    <string name="strip_frame">Photo %1$d of %2$d</string>
+    <string name="strip_open">Open</string>
+    <string name="strip_adjusting">Adjusting</string>
+
+    <string name="settings_pull">Settings, drag up</string>
+
+    <string name="base_title">Film base</string>
+
+    <!-- The tags pinned on the print: capitals written here, never made by a transform. -->
+    <string name="tag_before">BEFORE</string>
+    <string name="tag_fit">FIT</string>
+
+    <string name="reset_rest">Back to neutral</string>
+    <string name="fine_mode">fine</string>
+    <string name="idle_fallback">No effect on this photo</string>
+    <string name="keys_more">+%d</string>
+
+    <string name="block_at_rest">at rest</string>
+    <string name="block_folded_rest">%1$s, folded, at rest</string>
+    <plurals name="block_folded_changed">
+        <item quantity="one">%1$s, folded, %2$d setting changed</item>
+        <item quantity="other">%1$s, folded, %2$d settings changed</item>
+    </plurals>
+    <string name="choice_departed">%s\u00A0+</string>
+    <string name="modified">modified</string>
+
+    <string name="rotated_by">Rotated %1$d°</string>
+    <string name="as_scanned">As scanned</string>
+    <string name="mirror_on">Mirrored</string>
+    <string name="mirror_off">Not mirrored</string>
+    <string name="nothing_to_undo">Nothing to undo</string>
+    <string name="nothing_to_redo">Nothing to redo</string>
+
+    <plurals name="orient_offer">
+        <item quantity="one">Same orientation for %d other photo</item>
+        <item quantity="other">Same orientation for the other %d photos</item>
+    </plurals>
+    <plurals name="orient_done">
+        <item quantity="one">%d photo turned</item>
+        <item quantity="other">%d photos turned</item>
+    </plurals>
+    <string name="orient_undone">Undone · %1$s</string>
+
+    <!-- An export in the background: its notifications, its ring on the key, what a waiting Prepare is told. -->
+    <string name="work_channel">Work under way</string>
+    <string name="done_channel">Exports done</string>
+    <string name="roll_developed">Roll developed</string>
+    <string name="photo_developed">Photo developed</string>
+    <plurals name="photos_ready">
+        <item quantity="one">%d photo ready</item>
+        <item quantity="other">%d photos ready</item>
+    </plurals>
+    <string name="export_stopped">Stopped · %1$s</string>
+    <string name="export_stopped_at">Export stopped · %1$d of %2$d</string>
+    <string name="export_failed_at">Export failed · %1$d of %2$d</string>
+    <string name="exporting_help">Exporting, %1$d of %2$d</string>
+    <string name="export_share_said">Export at %1$d\u202F%%</string>
+    <string name="prepare_waits">An export is running. Prepare waits until it ends.</string>
+
+    <string name="export_purpose_jpeg">Light, for sharing</string>
+    <string name="export_purpose_tiff">Lossless, for editing</string>
+    <string name="export_no_room">Not enough space: %1$s needed, %2$s free</string>
+    <string name="share_tiffs">Share the TIFFs</string>
+    <string name="share_as_jpeg">Share as JPEG</string>
+
+    <!-- A roll out of reach on the home screen, a roll's own menu, and a roll taken off; ONI's voice as strings.xml holds it. -->
+    <string name="roll_card_out">Card removed</string>
+    <string name="roll_moved">Folder not found</string>
+    <string name="roll_ghost_hint">Put the card back or find the folder</string>
+    <string name="roll_gone_title">This roll isn’t here anymore</string>
+    <string name="roll_gone_card">Its card was removed. Put it back and the roll comes back by itself.</string>
+    <string name="roll_gone_moved">Its folder was moved or renamed.</string>
+    <string name="find_it">Find it</string>
+    <string name="remove_home">Remove from home</string>
+    <string name="removed_home">Removed from home</string>
+    <string name="show_in_files">Show in Files</string>
+    <string name="relink_unlike">This folder doesn’t look like “%1$s”</string>
+    <string name="open_anyway">Open it anyway</string>
+    <string name="choose_another">Choose another folder</string>
+
+    <string name="not_measured_yet">Not measured yet</string>
+    <string name="measure_photo">Measure this photo</string>
+    <string name="photo_unmeasured">Photo %1$d, not measured yet</string>
+
+    <string name="prep_count">%1$d of %2$d</string>
+
+    <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
+    <string name="readonly">Read-only</string>
+    <string name="readonly_title">This roll opens read-only</string>
+    <string name="readonly_kept">The phone can’t write in its folder: your edits won’t be kept. Exports will go to Pictures/ONI.</string>
+    <string name="readonly_details">Details: %1$s</string>
+    <string name="roll_meta_readonly">%1$s · read-only</string>
+    <string name="export_readonly">Written to Pictures/ONI/%1$s, since the roll’s folder is read-only.</string>
+    <string name="writing_restored">Writing restored · edits saved</string>
+
+    <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
+    <string name="flat_caption">Light source photo</string>
+    <string name="flat_tag">flat-field</string>
+    <string name="flat_optional">Optional.</string>
+    <string name="flat_why">Why?</string>
+    <string name="flat_why_title">Why a light photo?</string>
+    <string name="flat_why_1">A light source never lights perfectly evenly: the corners often get a little less.</string>
+    <string name="flat_why_2">Shoot it alone, with no film, at the same settings as your scans: ONI measures the difference and removes it from every photo.</string>
+    <string name="flat_why_3">Optional: without it everything works, the edges may just stay a little darker.</string>
+    <string name="flat_diagram">Before, darker corners; after, even light.</string>
+    <string name="flat_diagram_none">Without it, the corners stay darker.</string>
 </resources>

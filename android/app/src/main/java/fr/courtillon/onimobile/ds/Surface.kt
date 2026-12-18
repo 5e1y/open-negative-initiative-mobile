@@ -87,6 +87,16 @@ fun Modifier.veil(radius: Dp, over: Boolean = false, float: Boolean = !over, doc
     }
 }
 
+/** A tag's capsule over the print: its fill seen through under the veil's lit hairline; no shadow, no blur over the photo. */
+fun Modifier.tag(): Modifier = drawWithCache {
+    val r = size.minDimension / 2
+    val top = TopLight(rounded(size, r), this)
+    onDrawBehind {
+        drawRoundRect(DS.TagStyle.fill, cornerRadius = CornerRadius(r))
+        top.draw(this)
+    }
+}
+
 /**
  * A group of rows: a card one step above the surface it lies `on` (see `above`), the veil's lit hairline, no shadow.
  * A step of the surfaces, not a material: what it holds keeps its own.
@@ -122,7 +132,7 @@ fun above(on: Ground): Ground = when (on) {
 }
 
 /** A round rect filling `box`, its corners `r`, its foot's square where `square`. */
-private fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
+internal fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
     val foot = if (square) CornerRadius.Zero else CornerRadius(r)
     return RoundRect(Rect(Offset.Zero, box), CornerRadius(r), CornerRadius(r), foot, foot)
 }
@@ -131,7 +141,7 @@ private fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
  * The veil's lit hairline, its top alone: the strip the shape moved down `hairlineDrop` leaves bare in its upper half,
  * with the light above it, blurred and kept inside; the sides and the foot catch none.
  */
-private class TopLight(shape: RoundRect, density: Density) {
+internal class TopLight(shape: RoundRect, density: Density) {
     private val clip = Path().apply { addRoundRect(shape) }.asAndroidPath()
     private val lit = android.graphics.Path().apply {
         val drop = with(density) { DS.VeilStyle.hairlineDrop.toPx() }

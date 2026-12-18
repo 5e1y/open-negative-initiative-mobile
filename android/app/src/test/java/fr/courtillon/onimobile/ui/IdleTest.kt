@@ -14,11 +14,11 @@ class IdleTest {
     private val sheet = Idle("Not on a contact sheet", null)
 
     private fun slider(idle: Boolean, why: Idle?) =
-        Control.Slider("s", "S", 0.5f, 0.5f, listOf(), Readout(null, "0", "", false), idle, why, listOf(), Lit.Level, null)
+        Readout(null, "0", "", false, "0", true).let { Control.Slider("s", "S", 0.5f, 0.5f, listOf(), it, it, idle, why, listOf(), Lit.Level, null, true, false) }
 
     @Test
     fun aBlockIdleWholeForOneReasonSaysItOnce() {
-        assertEquals(IdleNotes(flat, emptySet()), idleNotes(listOf(slider(true, flat), Control.Switch("w", "W", true, true, flat))))
+        assertEquals(IdleNotes(flat, emptySet()), idleNotes(listOf(slider(true, flat), Control.Switch("w", "W", true, true, flat, true, false))))
     }
 
     @Test

@@ -125,7 +125,7 @@ class ScreensTest {
     @Test
     fun preparing() {
         underWay(m)
-        paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m) } }
+        paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m, still = MID_PASS) } }
     }
 
     /** Prepare at its end: the film run out to the flat-field's frame, marked Flat. */
@@ -180,6 +180,27 @@ class ScreensTest {
     @Test
     fun editor() {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
+    }
+
+    /** The roll's first frame open: it rests in the strip's gate, nothing faded before it. */
+    @Test
+    fun editorFirst() {
+        m.opened(0)
+        paparazzi.snapshot("editor_first") { Screen { EditorScreen(m) } }
+    }
+
+    /** The roll's last frame open: in the gate too, nothing faded past it. */
+    @Test
+    fun editorLast() {
+        m.opened(frames.lastIndex)
+        paparazzi.snapshot("editor_last") { Screen { EditorScreen(m) } }
+    }
+
+    /** A roll of one photo: one tile in the middle, no fade. */
+    @Test
+    fun editorSingle() {
+        m.single()
+        paparazzi.snapshot("editor_single") { Screen { EditorScreen(m) } }
     }
 
     /** The gestures said over the photo, the first time it opens. */
@@ -273,7 +294,7 @@ class ScreensTest {
         m.tiles[3] = placeholder(900, 600)
         m.comparing = true
         m.zoom = Zoom(fitted = false, scale = 0.5)
-        m.zoomTold = 1
+        m.zoomSaid = true
         paparazzi.snapshot("editor_before_badge") { Screen { EditorScreen(m) } }
     }
 
@@ -313,16 +334,14 @@ class ScreensTest {
 
     @Test
     fun exportRunning() {
-        m.exporting = true
-        m.exportNames = frames.dropLast(1)
-        m.progress = exportingProgress()
-        m.elapsed = 47
+        exportShot(exportJob(m, progress = exportingProgress()))
         paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
     }
 
     /** The whole roll developed: "Rouleau développé", its 23 counted, Partager the one blue. */
     @Test
     fun exportDone() {
+        exportShot(exportJob(m, ended = exportedRoll(), seen = true))
         m.ending = doneRoll()
         paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
     }
@@ -442,7 +461,7 @@ private fun Told(wide: Boolean) {
     androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(top = DS.HomeStyle.top + safe.calculateTopPadding())) {
         if (wide) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth(DS.HomeStyle.sideShare))
         androidx.compose.foundation.layout.Box(Modifier.weight(1f).verticalScroll(end).padding(horizontal = edge).padding(bottom = DS.Space.l + safe.calculateBottomPadding())) {
-            Empty(if (wide) DS.HomeStyle.heroWideRatio else DS.HomeStyle.heroRatio, {}, enabled = true, told = true)
+            Empty(if (wide) fr.courtillon.onimobile.ds.OnItsSide.heroWideMax else DS.HomeStyle.heroRatio, {}, enabled = true, told = true)
         }
     }
 }
@@ -503,20 +522,19 @@ private fun starting(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
 /** The roll's export stopped after its first 12 photos, in JPEG. */
 private fun stopped(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     marks = exportedMarks(unwritten = (12 until frames.lastIndex).toSet())
-    exportNames = frames.dropLast(1)
     ending = stoppedRoll(12)
 }
 
 /** The roll's export failed on its 13th photo, the 12 before it kept. */
 private fun failed(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     marks = exportedMarks(unwritten = (12 until frames.lastIndex).toSet())
-    exportNames = frames.dropLast(1)
     ending = failedRoll(12)
 }
 
 /** A read-only roll whose export was refused before any photo. */
 private fun readOnly(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     roll = roll?.copy(refusal = "Read-only file system")
+    readOnly = "Read-only file system"
     marks = exportedMarks(unwritten = frames.indices.toSet())
     ending = readOnlyRoll()
 }
@@ -618,6 +636,7 @@ class ScreensEnglishTest {
     @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
+        exportShot(exportJob(m, ended = exportedRoll(), seen = true))
         m.ending = doneRoll()
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
@@ -641,6 +660,24 @@ class ScreensLandscapeTest {
     fun editor() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun editorFirst() {
+        val m = model(paparazzi.context).opened(0)
+        paparazzi.snapshot("editor_landscape_first") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun editorLast() {
+        val m = model(paparazzi.context).opened(frames.lastIndex)
+        paparazzi.snapshot("editor_landscape_last") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun editorSingle() {
+        val m = model(paparazzi.context).single()
+        paparazzi.snapshot("editor_landscape_single") { Screen { EditorScreen(m) } }
     }
 
     @Test
@@ -676,10 +713,9 @@ class ScreensLandscapeTest {
     @Test
     fun preparing() {
         val m = underWay(model(paparazzi.context))
-        paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m) } }
+        paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m, still = MID_PASS) } }
     }
 
-    /** The film base asked for on its side: the key's words beside the strip. */
     /** The split on its side: the photo 1620 pixels wide from 128 into its stage, between the rail and the strip. */
     @Test
     fun editorSplit() {
@@ -687,6 +723,7 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("editor_split_landscape") { Screen { EditorScreen(m) } }
     }
 
+    /** The film base asked for on its side: its card alone in the island over the stage's end. */
     @Test
     fun editorBase() {
         val m = model(paparazzi.context)

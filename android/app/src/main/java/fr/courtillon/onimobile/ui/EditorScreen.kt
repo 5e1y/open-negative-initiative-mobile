@@ -3,8 +3,19 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.key
+import fr.courtillon.onimobile.ds.HandoffStyle
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,15 +50,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,25 +65,37 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import uniffi.oni_mobile_ffi.Bands
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.ImageBitmap
+import android.view.View
+import java.lang.ref.WeakReference
+import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.ds.FlightMotion
+import fr.courtillon.onimobile.ds.LocalFlight
+import fr.courtillon.onimobile.ds.flightChrome
+import fr.courtillon.onimobile.ds.flightHidden
+import fr.courtillon.onimobile.ds.flightKey
+import fr.courtillon.onimobile.ds.flightStage
+import fr.courtillon.onimobile.ds.fitted
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -104,6 +125,7 @@ import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.ds.tile
 import fr.courtillon.onimobile.ds.Divider
 import fr.courtillon.onimobile.ds.BlockHead
+import fr.courtillon.onimobile.ds.ChoiceRow
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -113,16 +135,19 @@ import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.LocalHaptics
-import fr.courtillon.onimobile.ds.reducedMotion
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.IconButton
+import fr.courtillon.onimobile.ds.IconStyle
+import fr.courtillon.onimobile.ds.LocalCaptionAside
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.LockPillStyle
 import fr.courtillon.onimobile.ds.Note
+import fr.courtillon.onimobile.ds.NoticeStyle
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Slider
@@ -132,9 +157,27 @@ import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.ds.safeVertical
+import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.RollModel
+import uniffi.oni_mobile_ffi.Block
+import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Key
+import uniffi.oni_mobile_ffi.Stage
+import kotlin.math.max
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.roll.plan
 import fr.courtillon.onimobile.roll.rollExported
 import fr.courtillon.onimobile.roll.scope
@@ -145,25 +188,15 @@ import fr.courtillon.onimobile.ds.workMark
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.peekable
 import fr.courtillon.onimobile.ds.struck
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.text.BasicText
-import kotlinx.coroutines.launch
-import uniffi.oni_mobile_ffi.Block
-import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Idle
-import uniffi.oni_mobile_ffi.Key
-import uniffi.oni_mobile_ffi.Stage
-import kotlin.math.max
 import kotlin.math.floor
-import kotlin.math.roundToInt
-
-/** How long the zoom's readout stays after the hand's last change. */
-private const val ZOOM_SAID_MS = 1200L
+import uniffi.oni_mobile_ffi.Exported
 
 /**
  * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
@@ -176,105 +209,175 @@ internal fun EditorScreen(
     hand: Hand = LocalHaptics.current.let { haptics -> remember(m, haptics) { Hand(m, haptics) } },
     sheet: Boolean = false,
     export: Boolean = false,
+    pull: Float? = null,
+    held: Float? = null,
 ) {
-    var exporting by remember { mutableStateOf(export) }
-    // The panel's state is the model's, so a Prepare opened from an idle control comes back on it.
-    remember(m) { if (sheet) m.panelOpen = true }
-    var listing by m::panelOpen
+    // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
+    remember(m) { if (export) m.exportShown = true }
+    var exporting by m::exportShown
+    // The panel's sheet is where its lift stands: a key springs it to a rest, the strip pulled draws it by hand.
+    // Opened too where the model holds it open: a Prepare an idle control opened comes back on it.
+    val lift = rememberLift(if (sheet || pull != null || m.panelOpen) Rest.OPEN else Rest.CLOSED, pull)
+    val listing = lift.shown
+    SideEffect { m.panelOpen = listing }
+    val lifts = rememberCoroutineScope()
+    val list = { rest: Rest -> lifts.launch { lift.go(rest) } }
+    // The panel's scroll is the roll's: it outlives its sheet, its island and a change of frame.
+    val panel = rememberSaveable(m.folder, saver = LazyListState.Saver) { LazyListState() }
+    val opening = LocalExportOpening.current
+    // The sheet opens on the format last exported, and on the roll once more than one of its photos has a file.
+    val choice = remember { ExportChoice().apply { jpeg = !opening.tiff && m.jpeg; roll = rollExported(m.marks, m.flat) } }
     hand.scope = rememberCoroutineScope()
     // Rotate and Mirror move the photo itself, from the bar or the rail.
     val haptics = LocalHaptics.current
     val turning = remember(m, haptics) { Turning(m, haptics) }
     turning.scope = rememberCoroutineScope()
     turning.still = reducedMotion()
-    // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
-    BackHandler(exporting) { if (!m.exporting) exporting = false }
-    BackHandler(listing) { listing = false }
+    // The photo's surface, which the open photo's tile is copied from as an edit lands.
+    val glass = remember { Glass() }
+    Retile(m, hand, glass)
+    // Back closes a sheet, Export's first as it lies over the panel, or the armed pick, before it leaves the photo;
+    // an export runs on behind its closed sheet.
+    BackHandler(listing) { list(Rest.CLOSED) }
+    BackHandler(exporting) { exporting = false }
     BackHandler(m.picking) { m.picking = false }
+    val flight = LocalFlight.current
+    val key = flightKey(m.folder)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
-        // Where the photo's stage ends and the sheet begins, in the screen's pixels: what of the stage the sheet covers.
-        var stageFoot by remember { mutableFloatStateOf(0f) }
-        var sheetTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-        val covered = if (listing && !wide) max(0f, stageFoot - sheetTop) else 0f
-        val foot = Modifier.onGloballyPositioned { stageFoot = it.boundsInRoot().bottom }
-        // On its side the bar is a rail down the photo's left and the panel lies in the strip's place, the photo
-        // between them its whole height, still in the hand.
-        if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, turning, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight(), 0f, null)
-                if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
+        // A bar too narrow for a read-only roll's pill leaves it to the stage's head.
+        val narrow = !barHoldsPill(maxWidth - 2 * DS.Space.s)
+        // The sheet is this tall, its lift's whole way up; on its side no sheet rises and the lift lands at once.
+        val span = (constraints.maxHeight * DS.DialStyle.sheetShare).roundToInt().toFloat()
+        SideEffect { lift.span(if (wide) null else span) }
+        // What lies under the photo's stage, the navigation bar too: the sheet covers the stage past it.
+        var under by remember { mutableIntStateOf(0) }
+        val bar = WindowInsets.safeDrawing.getBottom(LocalDensity.current)
+        val covered = { if (wide) 0f else max(0f, lift.offset - under - bar) }
+        val staged = remember { Staged() }
+        // The engine's one surface under the whole editor, the same size through a sheet or the island: the bar, the
+        // strip and the island lie over it, and a turn's still between them.
+        Box(Modifier.fillMaxSize().safeVertical().onGloballyPositioned { staged.box(it) }) {
+            if (!m.pictures) {
+                Live(m, staged, glass, turning)
+                // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it.
+                Sharp(m) { DevelopIn(m.develop, m::standIn, m.laid, Modifier.flightHidden(flight, key)) }
+                // Where a cover's picture lands and the photo leaves from: the engine's rect, else the stage clear.
+                val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
+                val at = m.displayed?.photo?.rect() ?: aspect?.let { a -> staged.free.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
+                PhotoPlace(at, aspect, key)
+                // Over the photo and what stands in for it, in the surface's own pixels, under the bar and the strip.
+                TurnOverlay(turning)
             }
-            if (m.photo?.awaitingBase == true) BaseBand(m)
-        } else Column(Modifier.fillMaxSize().safeVertical()) {
-            Bar(m, turning, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, turning, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
-            Strip(m, hand, vertical = false)
-            if (m.photo?.awaitingBase == true) BaseBand(m)
+            Handoff(m, staged, held)
         }
-        if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
-        if (exporting) ExportSheet(m) { exporting = false }
+        val chrome = turned(wide)
+        // The bar and the strip come just after a cover's picture has left for the photo's place, and after a turn.
+        val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }
+        // On its side the bar is a rail down the photo's left, the strip down its right; Settings, Export and the film
+        // base's request share one island over the stage's end, the row under it never laid again.
+        if (wide) Box(Modifier.fillMaxSize().safeVertical()) {
+            val mode = dockMode(exporting, listing, m.photo?.awaitingBase == true && m.unmeasured == null)
+            // What puts the island's mode away, an export running on behind it; nothing for the base, which its own keys end.
+            val close: (() -> Unit)? = when {
+                mode == Dock.EXPORT -> ({ exporting = false })
+                mode == Dock.SETTINGS -> ({ list(Rest.CLOSED) })
+                else -> null
+            }
+            val place = rememberDockPlace(mode != null, this@BoxWithConstraints.maxWidth) {
+                exporting = false
+                list(Rest.CLOSED)
+            }
+            DockIsland(m, hand, place, mode, panel, choice, close)
+            Row(Modifier.fillMaxSize()) {
+                // Settings asked from Export takes its place, an export running on behind it.
+                val settings: () -> Unit = {
+                    if (exporting) {
+                        exporting = false
+                        list(Rest.OPEN)
+                    } else list(if (listing) Rest.CLOSED else Rest.OPEN)
+                }
+                // Down the rail a held key's caption lies beside it, over the photo, where under it the next key is.
+                Box(faded) { CompositionLocalProvider(LocalCaptionAside provides true) { Rail(m, turning, exporting, settings) { exporting = true } } }
+                // A tap on the photo puts the island away, unless it is the base's pick.
+                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, true, place.aside)
+                Box(faded.under(place, mode != null)) { Strip(m, hand, vertical = true) }
+            }
+        } else Column(Modifier.fillMaxSize().safeVertical()) {
+            Box(faded) { Bar(m, turning, exporting, { list(Rest.OPEN) }) { exporting = true } }
+            Stage(m, hand, turning, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null, narrow, false)
+            // Measured before the stage, which takes what is left: the photo is fitted above the sheet in one pass.
+            Column(faded.onSizeChanged { under = it.height }) {
+                Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) }
+                // The base's request acts on the photo the engine holds: none while an unmeasured one is on show.
+                if (m.photo?.awaitingBase == true && m.unmeasured == null) BaseBand(m)
+            }
+        }
+        // The sheet stands under the screen's foot by what its lift has yet to rise, read as it is drawn.
+        if (listing && !wide) PanelSheet(m, panel, Modifier.graphicsLayer { translationY = size.height - lift.offset }) { list(Rest.CLOSED) }
+        if (exporting && !wide) ExportSheet(m, choice) { exporting = false }
     }
 }
 
 /**
- * The photo with what lies over it: the carousel, the turned dial's readout, the zoom, the hint until it is learnt.
- * The hand takes every finger on it, over the readout too; a tap on it closes the sheet, `close`, when one is open.
+ * The photo with all over it, every finger the hand's: a tap closes the sheet (`close`), the island's `aside` is kept
+ * clear, `pill` lays a read-only roll's lock where the bar has no room, `wide` lays the dials for a phone on its side.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, turning: Turning, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
-    // The photo rises above the panel's sheet as it opens.
-    val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
+private fun Stage(
+    m: RollModel,
+    hand: Hand,
+    turning: Turning,
+    modifier: Modifier,
+    staged: Staged,
+    covered: () -> Float,
+    settled: () -> Boolean,
+    close: (() -> Unit)?,
+    pill: Boolean,
+    wide: Boolean,
+    aside: Aside? = null,
+) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // The photo rises above the panel's sheet as it moves, on the sheet's own spring.
+    SideEffect {
+        staged.covered = covered
+        staged.resting = settled
+        staged.aside = aside
+        staged.rtl = rtl
+    }
     val model by rememberUpdatedState(m)
-    val framing = remember { Framing() }
-    SideEffect { turning.framing = framing }
+    val loupe = rememberLoupe(m)
+    // The engine's points are the surface's: the stage's own, moved by its corner; the pictures' box is the stage's.
+    val surfaced = { at: Offset -> if (model.pictures) at else at + staged.origin }
     val haptics = LocalHaptics.current
-    val felt = remember(haptics) { ZoomFelt(haptics) }
-    val compare = remember(m, haptics) { Compare(m, haptics) { if (model.pictures) framing.span() else model.displayed?.span() } }
+    // Before held, split by a slide: the photo's place is the engine's on either path.
+    val compare = remember(m, haptics) { Compare(m, haptics) { model.displayed?.span() } }
     compare.scope = rememberCoroutineScope()
-    // A split's tags take the Before badge's place; read so only its start and end lay the stage again.
-    val split by remember { derivedStateOf { model.splitAt != null } }
-    val hands = Modifier.pointerInput(Unit) {
+    // An unmeasured photo on show takes no gesture of the hand: `Unmeasured` refuses a drag itself.
+    val hands = if (m.unmeasured != null) Modifier else Modifier.pointerInput(loupe) {
         hands(hand, { zoom, at, pan ->
             // Under a turn's snapshot the photo is not framed: it cannot be seen.
-            if (model.veiled) return@hands
-            if (model.pictures) {
-                val was = framing.zoom
-                framing.pinch(zoom, pan)
-                felt.pinched(was.toDouble(), zoom, framing.zoom.toDouble())
-            } else {
-                val was = model.zoom?.scale
-                model.gesture(zoom, at.x, at.y, pan.x, pan.y)
-                val now = model.zoom?.scale
-                if (zoom != 1f && was != null && now != null) felt.pinched(was, zoom, now)
-            }
-        }) { if (!model.pictures) model.settle() }
+            if (!model.veiled) loupe.pinch(zoom, surfaced(at), pan)
+        }) { loupe.release(it) }
     }
-    Surface(modifier.then(hands), ground = Ground.GROUND) {
-        Viewer(m, hand, turning, compare, framing, inset, inset == covered, close)
-        if (m.comparing && split) SplitTags(m, compare)
-        else if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
-        if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
-        // The column comes at once under the finger and fades once it has lingered.
-        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
-        Readout(hand, m, Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-/**
- * A pinch as the hand feels it: the edge where the engine holds the scale short of what was asked, at either end, and
- * a tick as the scale passes 100 %.
- */
-private class ZoomFelt(private val haptics: Grammar) {
-    private val bound = Bound(haptics)
-    private var limit = 0.0
-
-    fun pinched(was: Double, by: Float, now: Double) {
-        if (by == 1f || now <= 0.0) return
-        if (abs(now - was * by) > now * DS.HapticStyle.held) limit = now
-        if ((was - 1.0) * (now - 1.0) < 0.0) haptics.tick()
-        if (limit > 0.0) bound.at((now / limit).toFloat(), 1f)
+    // A clear region over the surface: its place there is the bands the engine is told.
+    Box(modifier.onGloballyPositioned { staged.stage(it) }.then(hands), contentAlignment = Alignment.Center) {
+        Viewer(m, hand, turning, compare, loupe, staged, close, aside)
+        Box(Modifier.fillMaxSize().clear(aside)) {
+            Tags(m) { if (model.pictures) Offset.Zero else staged.origin }
+            // A split's tags take the Before tag's place.
+            if (m.comparing && m.splitAt != null) SplitTags(m, compare) { if (model.pictures) Offset.Zero else staged.origin }
+            if (pill) ReadOnlyPill(m, Modifier.align(Alignment.TopStart).padding(start = DS.Space.s), bare = true)
+            // One notice at a time at the stage's head, clear of the bar: the roll's orientation, else a passing fact.
+            val notice = Modifier.align(Alignment.TopCenter).padding(top = DS.NoticeStyle.below, start = DS.Touch.edge, end = DS.Touch.edge)
+            OrientNotice(m, notice)
+            if (m.offer == null) Notice(m, notice)
+            if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
+            // The column comes at once under the finger and fades once it has lingered.
+            AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m, wide) }
+            Readout(hand, m, wide, Modifier.align(Alignment.BottomCenter))
+            Unmeasured(m, close)
+        }
     }
 }
 
@@ -285,28 +388,44 @@ private class ZoomFelt(private val haptics: Grammar) {
 @Composable
 private fun Bar(m: RollModel, turning: Turning, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    val flight = LocalFlight.current
+    // Nothing acts on an unmeasured photo on show: its band's key is then the one blue.
+    val live = m.unmeasured == null
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs)) {
         val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
-        val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
+        val export = 2 * DS.ButtonStyle.smallPadding + IconStyle.side + DS.Space.xs + legend
+        // A read-only roll's pill beside Back keeps its word while the keys leave it room, else is its glyph alone;
+        // a bar too narrow for that leaves it to the stage.
+        val said = with(density) { measurer.measure(stringResource(R.string.readonly), textStyle(TextRole.CAPTION).copy(fontWeight = LockPillStyle.weight)).size.width.toDp() }
+        val pill = DS.Space.s + 2 * LockPillStyle.padding + LockPillStyle.glyph + LockPillStyle.gap + said
+        val labelled = 7 * DS.Touch.target + pill <= maxWidth
+        val held = barHoldsPill(maxWidth)
+        val room = when {
+            m.readOnly == null || !held -> maxWidth
+            labelled -> maxWidth - pill
+            else -> maxWidth - DS.Touch.target
+        }
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
-        val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
-        val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
+        val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= room
+        val worded = spaced || 6 * DS.Touch.target + export <= room
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.arrowLeft, backSaid(m), size = ButtonSize.SMALL) { m.home() }
+            IconButton(Icons.arrowLeft, backSaid(m), size = ButtonSize.SMALL, felt = null) { flight.back(m) }
+            // The round's own target keeps it a step from Back; the worded slip is set that step apart.
+            if (held) ReadOnlyPill(m, if (labelled) Modifier.padding(start = DS.Space.s) else Modifier, bare = !labelled)
             Box(Modifier.weight(1f))
-            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true, state = nothing(p?.canUndo, R.string.nothing_to_undo)) { m.undo() }
+            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true, state = nothing(p?.canRedo, R.string.nothing_to_redo)) { m.redo() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { turning.rotate() }
-            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { turning.mirror() }
+            RotateKey(m, live) { turning.rotate() }
+            MirrorKey(m, live) { turning.mirror() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
             // Sunk while its sheet is open: the sheet's own Export is the one blue.
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+            ExportKey(m, if (worded) word else "", exporting, enabled = live) { export() }
         }
     }
 }
@@ -323,86 +442,57 @@ private fun backSaid(m: RollModel): String {
 @Composable
 private fun Rail(m: RollModel, turning: Turning, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    val flight = LocalFlight.current
+    val live = m.unmeasured == null
     Column(
-        Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
+        Modifier.fillMaxHeight().padding(start = DS.Space.s, top = DS.Space.l, end = DS.Space.s).footKeys(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(Icons.arrowLeft, backSaid(m), size = ButtonSize.SMALL) { m.home() }
+        IconButton(Icons.arrowLeft, backSaid(m), size = ButtonSize.SMALL, felt = null) { flight.back(m) }
+        // A read-only roll's lock under Back takes the room of the gaps between the pairs: the rail keeps its height.
+        val apart = m.readOnly == null
+        ReadOnlyPill(m, if (apart) Modifier else Modifier.height(DS.DialStyle.railGap * 2).wrapContentHeight(unbounded = true), bare = true)
         Box(Modifier.weight(1f))
-        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
-        Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { turning.rotate() }
-        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { turning.mirror() }
-        Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true, state = nothing(p?.canUndo, R.string.nothing_to_undo)) { m.undo() }
+        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true, state = nothing(p?.canRedo, R.string.nothing_to_redo)) { m.redo() }
+        if (apart) Box(Modifier.height(DS.DialStyle.railGap))
+        RotateKey(m, live) { turning.rotate() }
+        MirrorKey(m, live) { turning.mirror() }
+        if (apart) Box(Modifier.height(DS.DialStyle.railGap))
+        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
         Box(Modifier.weight(1f))
-        val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+        ExportKey(m, "", exporting, enabled = live) { export() }
     }
 }
 
 /**
  * The photo, drawn by the engine straight on a texture: one finger edits it (see `hands`), two pinch and pan it, the
  * region shown rendered at the screen's own definition; a double tap goes to 100 % and back; held, it shows the photo
- * before any edit; while the base is picked, a press shows it through the loupe and a lift reads the bare film there.
- * Until its first frame lands, its tile stands in for it.
+ * before any edit, and split as the finger slides; while the base is picked, a press shows it through the loupe and a
+ * lift reads the bare film there. Until its first frame lands, what the phone already held of it stands in for it, and
+ * no wait is drawn on the photo.
  */
 @Composable
-private fun Viewer(m: RollModel, hand: Hand, turning: Turning, compare: Compare, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, hand: Hand, turning: Turning, compare: Compare, loupe: Loupe, staged: Staged, close: (() -> Unit)?, aside: Aside?) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
-    val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
-    if (m.pictures) return Box(Modifier.fillMaxSize()) {
-        Box(above) { Pictures(m, hand, compare, framing, close) }
-        TurnOverlay(turning)
-    }
-    // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
-    var told by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(inset, settled) {
-        if (inset == 0f && told == 0f) return@LaunchedEffect
-        told = inset
-        model.inset(inset, settled)
-    }
+    // The photo rises above the sheet as the sheet moves, kept clear of the island.
+    val above = remember(staged, aside) { Modifier.above { staged.covered() }.clear(aside) }
+    if (m.pictures) return Box(above) { Pictures(m, hand, turning, compare, loupe, close) }
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AndroidView(
-            factory = { context ->
-                SurfaceView(context).apply {
-                    turning.surface = this
-                    // The compositor takes every frame the engine presents, whether or not the interface draws.
-                    holder.addCallback(object : SurfaceHolder.Callback {
-                        override fun surfaceCreated(holder: SurfaceHolder) {}
-                        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-                            model.attach(holder.surface, width, height)
-                        }
-                        override fun surfaceDestroyed(holder: SurfaceHolder) {
-                            turning.drop()
-                            model.detach()
-                        }
-                    })
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
-        val waiting = m.waiting
-        val standIn = waiting?.let { m.tiles[it] }
-        if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
-        else if (waiting != null) Progress(null, Modifier.fillMaxWidth(0.4f))
-        // Over the photo and its stand-in, under the taps, the zoom and the progress.
-        TurnOverlay(turning)
         Box(
             Modifier
                 .fillMaxSize()
-                .pointerInput(m.picking) {
+                .pointerInput(loupe, m.picking) {
                     // Fitted or at 100 %: either is a detent the view lands in.
                     val zoom: (Offset) -> Unit = { at ->
                         if (!model.veiled) {
-                            model.toggleZoom(at.x, at.y)
+                            loupe.toggle(at + staged.origin)
                             haptics.tick()
                         }
                     }
-                    if (model.picking) pressToPick(haptics, { model.loupeAt(it.x, it.y) }, model::loupeLift, zoom)
+                    if (model.picking) pressToPick(haptics, { model.loupeAt(it.x + staged.origin.x, it.y + staged.origin.y, it) }, model::loupeLift, zoom)
                     else detectTapGestures(
                         onDoubleTap = zoom,
                         // A hold is Compare's (`held`), never a tap as well.
@@ -410,84 +500,165 @@ private fun Viewer(m: RollModel, hand: Hand, turning: Turning, compare: Compare,
                         onTap = { closing?.invoke() },
                     )
                 }
-                .pointerInput(compare) { held(compare) { !model.picking && !hand.listing && !hand.shown && !model.veiled } },
+                .pointerInput(compare) { held(compare, { staged.origin }) { !model.picking && !hand.listing && !hand.shown && !model.veiled } },
         )
         BaseLoupe(m)
-        ZoomReadout(m, Modifier.align(Alignment.TopEnd))
-        if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
-    }
-}
-
-/** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
-@Composable
-private fun Badge(text: String, modifier: Modifier = Modifier) {
-    Tag(text, modifier.padding(DS.Space.s))
-}
-
-/** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
-@Composable
-private fun ZoomReadout(m: RollModel, modifier: Modifier) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(m.zoomTold) {
-        if (m.zoomTold == 0) return@LaunchedEffect
-        shown = true
-        delay(ZOOM_SAID_MS)
-        shown = false
-    }
-    val z = m.zoom ?: return
-    AnimatedVisibility(shown, modifier, enter = fadeIn(), exit = fadeOut()) {
-        Badge(if (z.fitted) stringResource(R.string.fitted) else stringResource(R.string.percent, (z.scale * 100).roundToInt()))
     }
 }
 
 /**
- * The pictures' own zoom and pan, when the engine cannot draw on the surface, and the picture as fitted in its box:
- * read when the hand moves, so the pan and a pick follow the picture's shape as it stands now.
+ * The surface the engine draws the photo on, the editor's whole box. The bands tell the engine what lies over it, each
+ * frame they move and sharp once they stand, so a sheet or the island never makes the surface again.
  */
-@Stable
-internal class Framing {
-    var zoom by mutableFloatStateOf(1f)
-    var pan by mutableStateOf(Offset.Zero)
-    var fitted = Size.Zero
-    var box = Size.Zero
-
-    fun pinch(scale: Float, by: Offset) {
-        zoom = (zoom * scale).coerceIn(1f, 8f)
-        val limitX = max(0f, (fitted.width * zoom - box.width) / 2)
-        val limitY = max(0f, (fitted.height * zoom - box.height) / 2)
-        pan = Offset((pan.x + by.x).coerceIn(-limitX, limitX), (pan.y + by.y).coerceIn(-limitY, limitY))
+@Composable
+private fun Live(m: RollModel, staged: Staged, glass: Glass, turning: Turning) {
+    val model by rememberUpdatedState(m)
+    val flight = LocalFlight.current
+    val shutter = LocalShutter.current
+    LaunchedEffect(staged) {
+        var told = false
+        snapshotFlow { staged.bands to staged.settled }.collect { (bands, settled) ->
+            // A photo with no band over it, and none before, is drawn as it stands: no frame asked again.
+            if (bands == null || (!told && bands == Bands(0.0, 0.0, 0.0, 0.0))) return@collect
+            told = true
+            model.inset(bands, settled)
+        }
     }
-
-    fun reset() {
-        zoom = 1f
-        pan = Offset.Zero
-    }
-
-    /** The picture as zoomed and panned, met with its box; none before it is laid. */
-    fun span(): Span? {
-        if (fitted == Size.Zero) return null
-        val (cx, cy) = box.width / 2 + pan.x to box.height / 2 + pan.y
-        val (hw, hh) = fitted.width * zoom / 2 to fitted.height * zoom / 2
-        return Span(max(0f, cx - hw), max(0f, cy - hh), min(box.width, cx + hw), min(box.height, cy + hh))
-    }
-
-    /** Where `at` on the box lies on the picture, in fractions from its top left; none off it. */
-    fun onPhoto(at: Offset): Offset? {
-        if (fitted == Size.Zero) return null
-        val (cx, cy) = unframed(at.x) to (at.y - box.height / 2 - pan.y) / zoom + box.height / 2
-        val on = Offset((cx - (box.width - fitted.width) / 2) / fitted.width, (cy - (box.height - fitted.height) / 2) / fitted.height)
-        return on.takeIf { it.x in 0f..1f && it.y in 0f..1f }
-    }
-
-    /** `x` on the box as the framed picture's own, before its zoom and pan. */
-    fun unframed(x: Float): Float = (x - box.width / 2 - pan.x) / zoom + box.width / 2
+    AndroidView(
+        factory = { context ->
+            SurfaceView(context).apply {
+                glass.view = this
+                turning.surface = this
+                flight.surface = WeakReference(this)
+                // The compositor takes every frame the engine presents, whether or not the interface draws.
+                holder.addCallback(object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: SurfaceHolder) {}
+                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                        model.attach(holder.surface, width, height)
+                    }
+                    override fun surfaceDestroyed(holder: SurfaceHolder) {
+                        turning.drop()
+                        model.detach()
+                    }
+                })
+                shutter?.lend(this, model)
+            }
+        },
+        modifier = Modifier.fillMaxSize().flightStage(flight),
+        // A surface is a hole no fade reaches: it goes with the step, never seen through the editor as it leaves.
+        update = { it.visibility = if (model.step == Step.EDITOR) View.VISIBLE else View.INVISIBLE },
+        onRelease = {
+            glass.view = null
+            turning.surface = null
+            shutter?.back(it)
+        },
+    )
 }
 
-/** Before as the held split lays it: `blend` of it left of the seam, `blend` less what came back right of it. */
-private fun ContentDrawScope.before(m: RollModel, framing: Framing) {
+/**
+ * The bar's and the strip's opacity as the phone turns: laid in their new places unseen, then in on FADE_IN once the
+ * photo's still has set off. No key flies.
+ */
+@Composable
+private fun turned(wide: Boolean): () -> Float {
+    val shown = remember { Animatable(1f) }
+    var faced by remember { mutableStateOf(wide) }
+    LaunchedEffect(wide) {
+        if (faced == wide) return@LaunchedEffect
+        shown.snapTo(0f)
+        faced = wide
+        delay(HandoffStyle.chromeDelayMs)
+        shown.animateTo(1f, tween(DS.Motion.fadeInMs, easing = LinearOutSlowInEasing))
+    }
+    return { if (faced == wide) shown.value else 0f }
+}
+
+/** What stands in for the photo kept sharp where it is the cover just flown in, so it does not blur as it lands. */
+@Composable
+private fun Sharp(m: RollModel, content: @Composable () -> Unit) {
+    val flown = m.coverStandIn?.first.let { it != null && it == m.waiting }
+    CompositionLocalProvider(LocalSoftFocus provides (LocalSoftFocus.current && !flown), content = content)
+}
+
+/** A picture of `w` by `h` whole in `box`, centred: where it stands until the engine tells where the photo lies. */
+private fun wholeIn(box: Size, w: Int, h: Int): Rect {
+    val fit = min(box.width / w, box.height / h)
+    return Rect(Offset((box.width - w * fit) / 2, (box.height - h * fit) / 2), Size(w * fit, h * fit))
+}
+
+/**
+ * The photo as pictures the engine renders, when the surface cannot be drawn on: laid where the engine's view says the
+ * photo lies on this box, so a pinch, a pan and a pick are the surface's own. Before, held or for one control, lies over
+ * it in the same place, left of a split's seam once it opens.
+ */
+@Composable
+private fun Pictures(m: RollModel, hand: Hand, turning: Turning, compare: Compare, loupe: Loupe, close: (() -> Unit)?) {
+    val shown = m.picture
+    val model by rememberUpdatedState(m)
+    val closing by rememberUpdatedState(close)
+    val haptics = LocalHaptics.current
+    Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { model.stage(it.width, it.height) }, contentAlignment = Alignment.Center) {
+        val flight = LocalFlight.current
+        val key = flightKey(m.folder)
+        // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
+        Sharp(m) { DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key)) }
+        val awaited = m.waiting?.let(m::standIn)
+        if (shown == null) {
+            // The cover the roll was opened from stands for its picture until the engine has rendered it.
+            if (awaited != null) PhotoPlace(m.displayed?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
+            return@Box
+        }
+        // Only a picture shown whole has a place a flight can leave from.
+        if (m.zoom?.fitted != false) PhotoPlace(m.displayed?.photo?.rect(), shown.width.toFloat() / shown.height, key)
+        Image(
+            shown,
+            null,
+            Modifier
+                .fillMaxSize()
+                .pointerInput(loupe, m.picking) {
+                    val zoom: (Offset) -> Unit = { at ->
+                        if (!model.veiled) {
+                            loupe.toggle(at)
+                            haptics.tick()
+                        }
+                    }
+                    if (model.picking) pressToPick(haptics, { model.loupeAt(it.x, it.y) }, model::loupeLift, zoom)
+                    else detectTapGestures(onDoubleTap = zoom, onLongPress = {}, onTap = { closing?.invoke() })
+                }
+                .pointerInput(compare) { held(compare) { !model.picking && !hand.listing && !hand.shown && !model.veiled } }
+                .graphicsLayer { laid(model, shown) },
+            contentScale = ContentScale.FillBounds,
+        )
+        // Before over the photo in the same place: whole while held, left of a split's seam once it opens; one
+        // control's Before as a hold on it lays it.
+        val over = m.before
+        if ((m.comparing || m.peeking != null) && over != null) {
+            Image(over, null, Modifier.fillMaxSize().graphicsLayer { laid(model, shown) }.drawWithContent { before(model) }, contentScale = ContentScale.FillBounds)
+        }
+        if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
+        BaseLoupe(m)
+        TurnOverlay(turning)
+        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+    }
+}
+
+/** A picture stretched over the box brought to the photo's rect; whole in the box until one is told. */
+private fun GraphicsLayerScope.laid(m: RollModel, shown: ImageBitmap) {
+    val at = m.displayed?.photo?.rect() ?: wholeIn(size, shown.width, shown.height)
+    transformOrigin = TransformOrigin(0f, 0f)
+    scaleX = at.width / size.width
+    scaleY = at.height / size.height
+    translationX = at.left
+    translationY = at.top
+}
+
+/** Before as the held split lays it on a picture stretched to the photo: `blend` of it left of the seam, less right of it. */
+private fun ContentDrawScope.before(m: RollModel) {
     val seam = m.splitAt
     if (seam == null) return faded(m.blend) { drawContent() }
-    val x = framing.unframed(seam)
+    // The seam in the box, brought into the picture's own width before its stretch.
+    val at = m.displayed?.photo?.rect() ?: return faded(m.blend) { drawContent() }
+    val x = (seam - at.left) / at.width * size.width
     clipRect(right = x) { faded(m.blend) { this@before.drawContent() } }
     val right = m.blend * (1f - m.splitAfter)
     if (right > 0f) clipRect(left = x) { faded(right) { this@before.drawContent() } }
@@ -503,8 +674,8 @@ private fun DrawScope.faded(alpha: Float, draw: () -> Unit) {
 }
 
 /** The seam the engine draws on its surface, drawn here over the pictures: upright and a pixel wide at any zoom. */
-private fun DrawScope.seam(m: RollModel, framing: Framing) {
-    val s = framing.span() ?: return
+private fun DrawScope.seam(m: RollModel) {
+    val s = m.displayed?.span() ?: return
     val st = DS.CompareStyle
     // On the pixel under the finger, so its white is one pixel whole and not two halves.
     val x = (m.splitAt ?: return).let { floor(it / st.seamPx) * st.seamPx + st.seamPx / 2 }
@@ -516,10 +687,11 @@ private fun DrawScope.seam(m: RollModel, framing: Framing) {
 
 /**
  * A split's two tags, Before left of the seam and After right of it, at the photo's foot: moved by their layers alone
- * as the seam follows the finger, each fading out as its side runs short of room, and with Before as it is let go.
+ * as the seam follows the finger, each fading out as its side runs short of room, and with Before as it is let go. The
+ * seam is in the photo's own pixels, `origin` where this box lies among them.
  */
 @Composable
-private fun SplitTags(m: RollModel, compare: Compare) {
+private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
     val st = DS.CompareStyle
     val (inset, gap) = with(LocalDensity.current) { st.labelInset.toPx() to st.labelGap.toPx() }
     val (room, fade) = with(LocalDensity.current) { st.labelRoom.toPx() to st.labelFade.toPx() }
@@ -533,8 +705,9 @@ private fun SplitTags(m: RollModel, compare: Compare) {
                     alpha = 0f
                     return@graphicsLayer
                 }
-                translationX = if (left) seam - gap - size.width else seam + gap
-                translationY = s.foot - inset - size.height
+                val o = origin()
+                translationX = (if (left) seam - gap - size.width else seam + gap) - o.x
+                translationY = s.foot - inset - size.height - o.y
                 val side = if (left) seam - s.left else s.right - seam
                 alpha = m.blend * ((side - room) / fade).coerceIn(0f, 1f)
             },
@@ -542,192 +715,10 @@ private fun SplitTags(m: RollModel, compare: Compare) {
     }
 }
 
-/** The photo as pictures the engine renders, zoomed and panned by the view, when the surface cannot be drawn on. */
-@Composable
-private fun Pictures(m: RollModel, hand: Hand, compare: Compare, framing: Framing, close: (() -> Unit)?) {
-    val photo = m.photo?.index
-    LaunchedEffect(photo) { framing.reset() }
-    val shown = m.picture
-    val model by rememberUpdatedState(m)
-    val closing by rememberUpdatedState(close)
-    val haptics = LocalHaptics.current
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
-        if (shown == null) {
-            Progress(null, Modifier.fillMaxWidth(0.4f))
-            return@BoxWithConstraints
-        }
-        val fit = min(bw / shown.width, bh / shown.height)
-        val framed = Modifier.graphicsLayer {
-            scaleX = framing.zoom
-            scaleY = framing.zoom
-            translationX = framing.pan.x
-            translationY = framing.pan.y
-        }
-        SideEffect {
-            framing.fitted = Size(shown.width * fit, shown.height * fit)
-            framing.box = Size(bw, bh)
-        }
-        Image(
-            shown,
-            null,
-            Modifier
-                .fillMaxSize()
-                .pointerInput(m.picking) {
-                    val zoom: (Offset) -> Unit = {
-                        if (!model.veiled) {
-                            if (framing.zoom != 1f) haptics.tick()
-                            framing.reset()
-                        }
-                    }
-                    if (model.picking) pressToPick(haptics, { at ->
-                        val on = framing.onPhoto(at)?.takeIf { !model.veiled }
-                        if (on != null) model.loupeAt(at, on.x.toDouble(), on.y.toDouble(), framing.fitted * framing.zoom)
-                        on != null
-                    }, model::loupeLift, zoom)
-                    else detectTapGestures(onDoubleTap = zoom, onLongPress = {}, onTap = { closing?.invoke() })
-                }
-                .pointerInput(compare) { held(compare) { !model.picking && !hand.listing && !hand.shown && !model.veiled } }
-                .then(framed),
-            contentScale = ContentScale.Fit,
-        )
-        // Before over the photo in the same framing: whole while held, left of a split's seam once it opens; one
-        // control's Before as a hold on it lays it.
-        val over = m.before
-        if ((m.comparing || m.peeking != null) && over != null) {
-            Image(over, null, Modifier.fillMaxSize().then(framed).drawWithContent { before(model, framing) }, contentScale = ContentScale.Fit)
-        }
-        if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model, framing) })
-        BaseLoupe(m)
-        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
-    }
-}
-
-/**
- * The roll's photos in a row, or a column beside a photo on its side, the open one ringed; a tap opens one, not while
- * the hand turns a dial, which would go on writing the last photo's value onto the next.
- */
-@Composable
-private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
-    val roll = m.roll ?: return
-    val open = m.photo?.index?.toInt()
-    val list = rememberLazyListState()
-    LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
-    StripEnds(list)
-    // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
-    val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring
-    // A frame the roll has not measured, tapped: what it lacks and the way to it.
-    var unmeasured by remember { mutableStateOf(false) }
-    if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
-        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { unmeasured = false }
-        Button(stringResource(R.string.prepare_again), kind = ButtonKind.KEYCAP) {
-            unmeasured = false
-            m.startPrepare()
-        }
-    }
-    val pops = rewarded(m, list, open)
-    val cell: @Composable (Int) -> Unit = { i ->
-        LaunchedEffect(i) { m.load(i) }
-        val tile = m.tiles[i]
-        // A photo its roll has not measured opens nothing, and says so by its dimmed tile and, tapped, in words.
-        val ready = roll.prepared[i] && i != m.flat
-        val work = m.marks.getOrNull(i)?.work() ?: Work.NONE
-        val said = described(roll.photos[i].substringAfterLast('/'), work)
-        Column(Modifier.width(DS.StripStyle.tile)) {
-            Box(
-                Modifier.fillMaxWidth().height(DS.StripStyle.height).selectedRound(i == open).tile()
-                    .alpha(if (ready) 1f else DS.State.disabled)
-                    .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true }
-                    .semantics { contentDescription = said },
-            ) {
-                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
-            }
-            // Under the tile, clear of the open one's ring: the photo itself is never marked over.
-            Box(Modifier.padding(top = ringRoom).fillMaxWidth().height(DS.StripStyle.markBand).workMark(work) { pops[i]?.value ?: 1f })
-        }
-    }
-    // Its tiles keep the screen's margin from the glass's edge and rounded corners, the ring's room inside it.
-    if (vertical) LazyColumn(
-        Modifier.fillMaxHeight().width(DS.StripStyle.tile + 2 * ringRoom + DS.Space.xs + DS.Touch.edge),
-        state = list,
-        contentPadding = PaddingValues(start = ringRoom + DS.Space.xs, end = ringRoom + DS.Touch.edge, top = DS.Space.l, bottom = DS.Space.l),
-        verticalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
-    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
-    else LazyRow(
-        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom + DS.StripStyle.markBand + DS.Space.s),
-        state = list,
-        contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = ringRoom, bottom = DS.Space.s),
-        horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
-    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
-}
-
-/** A tile's words: its photo's name, then whether it was retouched, exported, or changed since its export. */
-@Composable
-private fun described(name: String, work: Work): String = when (work) {
-    Work.NONE -> name
-    Work.EDITED -> stringResource(R.string.tile_edited, name)
-    Work.CURRENT -> stringResource(R.string.tile_exported, name)
-    Work.STALE -> stringResource(R.string.tile_stale, name)
-}
-
-/**
- * The marks an export just wrote, popping in from the open tile outwards, one after another; a tile out of view
- * just shows its new mark. The reward is taken once, so a strip laid again never plays it twice.
- */
-@Composable
-private fun rewarded(m: RollModel, list: LazyListState, open: Int?): Map<Int, Animatable<Float, AnimationVector1D>> {
-    val pops = remember { mutableStateMapOf<Int, Animatable<Float, AnimationVector1D>>() }
-    val scope = rememberCoroutineScope()
-    val s = DS.StripStyle
-    LaunchedEffect(m.reward) {
-        val r = m.reward ?: return@LaunchedEffect
-        m.reward = null
-        val seen = list.layoutInfo.visibleItemsInfo.map { it.index }.toSet()
-        val order = r.photos.filter { it in seen }.sortedBy { abs(it - (open ?: it)) }
-        val springs = order.associateWith { Animatable(s.markFrom) }
-        pops.putAll(springs)
-        order.forEachIndexed { k, i ->
-            scope.launch {
-                delay(k * s.markStaggerMs)
-                springs.getValue(i).animateTo(1f, spring(s.markDamping, s.markStiffness))
-                pops.remove(i)
-            }
-        }
-    }
-    return pops
-}
-
-/** The strip's ends, felt as a drag or its fling runs into the roll's first or last photo, not as it follows a pick. */
-@Composable
-private fun StripEnds(list: LazyListState) {
-    val haptics = LocalHaptics.current
-    val end = remember(haptics) { Bound(haptics) }
-    var handled by remember { mutableStateOf(false) }
-    LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) handled = true } }
-    LaunchedEffect(list) {
-        snapshotFlow { if (list.isScrollInProgress) along(list) else null }.collect { at ->
-            if (at == null) handled = false else if (handled) end.within(at, 0f, 1f)
-        }
-    }
-}
-
-/** How far along the roll the strip stands, 0 at its first photo, 1 at its last. */
-private fun along(list: LazyListState): Float {
-    if (!list.canScrollBackward) return 0f
-    if (!list.canScrollForward) return 1f
-    val info = list.layoutInfo
-    val first = info.visibleItemsInfo.firstOrNull() ?: return 0f
-    val room = max(1, info.totalItemsCount - info.visibleItemsInfo.size)
-    val inside = -first.offset.toFloat() / max(1, first.size)
-    // Short of an end it never reads as on it: only the list's own ends are.
-    return ((first.index + inside) / room).coerceIn(DS.HapticStyle.rearm, 1f - DS.HapticStyle.rearm)
-}
-
 /** The film base asked: what it is for, PICK FILM BASE and Skip. */
 @Composable
 private fun BaseBand(m: RollModel) {
-    Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+    Column(Modifier.fillMaxWidth().padding(start = DS.SectionStyle.inset, top = DS.SectionStyle.inset, end = DS.SectionStyle.inset).footKeys(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }
@@ -738,20 +729,28 @@ private fun BaseBand(m: RollModel) {
 
 /** Every parameter at once, as the desktop's panel lays them, under its title and its close key. */
 @Composable
-private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
+private fun PanelColumn(m: RollModel, list: LazyListState, modifier: Modifier, closed: () -> Unit) {
     Column(modifier) {
         Divider()
         Row(Modifier.fillMaxWidth().padding(start = DS.SectionStyle.inset, end = DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(stringResource(R.string.settings), Modifier.weight(1f), role = TextRole.HEADING)
             IconButton(Icons.cross, stringResource(R.string.close), size = ButtonSize.SMALL) { closed() }
         }
+        PanelBody(m, list, Modifier.weight(1f))
+    }
+}
+
+/** The panel under its title, the sheet's or the island's: the two ways back, then every block, `lead` before them. */
+@Composable
+internal fun PanelBody(m: RollModel, list: LazyListState, modifier: Modifier, lead: (@Composable () -> Unit)? = null) {
+    Column(modifier) {
         // The two ways back under the title, apart from it so it is never cut short.
         Row(Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.Space.s), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             // The photo back on its imported state, in one step the bar's Undo takes back.
             Button(stringResource(R.string.reset), size = ButtonSize.SMALL, enabled = !m.busy) { m.reset() }
-            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !m.exporting) { m.startPrepare() }
+            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !Exports.running) { m.startPrepare() }
         }
-        Panel(m, Modifier.weight(1f))
+        Panel(m, list, Modifier.weight(1f), lead)
     }
 }
 
@@ -760,19 +759,11 @@ private fun PanelColumn(m: RollModel, modifier: Modifier, closed: () -> Unit) {
  * the bar and the photo's gestures still in reach above it.
  */
 @Composable
-private fun PanelSheet(m: RollModel, placed: Modifier, closed: () -> Unit) {
+private fun PanelSheet(m: RollModel, list: LazyListState, placed: Modifier, closed: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(placed.fillMaxWidth().fillMaxHeight(DS.DialStyle.sheetShare).sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) {
-            PanelColumn(m, Modifier.fillMaxSize(), closed)
+            PanelColumn(m, list, Modifier.fillMaxSize(), closed)
         }
-    }
-}
-
-/** The panel down the photo's edge on a phone on its side. */
-@Composable
-private fun Docked(m: RollModel, closed: () -> Unit) {
-    Box(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).sheetVeil(DS.Radius.none), contentAlignment = Alignment.TopStart) {
-        PanelColumn(m, Modifier.fillMaxSize(), closed)
     }
 }
 
@@ -793,36 +784,42 @@ internal fun ordered(m: RollModel): List<Block> {
  * from a Prepare an idle control opened, scrolled to that control's block.
  */
 @Composable
-private fun Panel(m: RollModel, modifier: Modifier) {
+private fun Panel(m: RollModel, list: LazyListState, modifier: Modifier, lead: (@Composable () -> Unit)?) {
     val blocks = ordered(m)
-    val list = rememberLazyListState()
     LaunchedEffect(m.returnTo, blocks) {
         val id = m.returnTo ?: return@LaunchedEffect
         val at = blocks.indexOfFirst { b -> b.controls.any { it.id() == id } }
-        if (at >= 0) list.animateScrollToItem(at)
+        if (at >= 0) list.animateScrollToItem(at + if (lead != null) 1 else 0)
         m.returnTo = null
     }
     Column(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
+            if (lead != null) item(key = 0) {
+                Box(Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after)) { lead() }
+            }
             items(blocks, key = { it.tab + it.name }) { block ->
                 val open = block.name !in m.folded
                 // The block's title folds it, as on the desktop: a long list keeps to the blocks a hand uses.
-                Column(Modifier.fillMaxWidth()) {
+                Column(gliding().fillMaxWidth()) {
                     Divider()
-                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset)) { m.fold(block.name) }
-                    if (open) Column(
-                        Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),
-                        verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
-                    ) {
-                        // A block idle whole for one reason says it once, under its title.
-                        val notes = idleNotes(block.controls)
-                        notes.block?.let { IdleNote(m, it, block.controls.first().id()) }
-                        block.controls.forEachIndexed { i, c -> ControlRow(m, c, if (i in notes.rows) c.why() else null) }
+                    // Folded, the head says what the block holds, so a hand need not open it to know.
+                    val told = teased(block)
+                    BlockHead(block.name, open, Modifier.padding(horizontal = DS.SectionStyle.inset), told.line, told.faint, told.said) { m.fold(block.name) }
+                    Fold(open) {
+                        Column(
+                            Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),
+                            verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
+                        ) {
+                            // A block idle whole for one reason says it once, under its title.
+                            val notes = idleNotes(block.controls)
+                            notes.block?.let { IdleNote(m, it, block.controls.first().id()) }
+                            block.controls.forEachIndexed { i, c -> ControlRow(m, c, if (i in notes.rows) c.why() else null) }
+                        }
                     }
                 }
             }
             // The list runs on under the navigation bar, its last block scrolling clear of it.
-            item { Box(Modifier.safeBottom().height(DS.Space.l)) }
+            item(key = PANEL_FOOT) { Box(gliding().safeBottom().height(DS.Space.l)) }
         }
     }
 }
@@ -850,7 +847,8 @@ private fun ControlLine(m: RollModel, c: Control) {
             Slider(
                 c.label,
                 c.readout.text(),
-                c.position,
+                // The photo this panel was laid for: its change of frame glides the knob to the next one's value.
+                glided(c.position, remember(m.blocks) { m.photo?.index?.toInt() }),
                 object : SliderHand {
                     override fun grab() {
                         m.grab()
@@ -880,9 +878,12 @@ private fun ControlLine(m: RollModel, c: Control) {
             }
             // The option chosen dimmed while the photo shows without it.
             Box(Modifier.alpha(1f - (1f - DS.State.disabled) * without)) {
-                Choices(c.options.map { it.key to it.name }, c.chosen) { m.choose(c.id, it) }
+                ChoiceRow(c.options.map { it.name }, c.options.indexOfFirst { it.key == c.chosen }, departed = c.retouched, enabled = !c.idle && !m.busy) {
+                    m.choose(c.id, c.options[it].key)
+                }
             }
         }
+        // Its reason is said under it by the panel (`IdleNote`), not by the switch itself.
         is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle, peek = peek, peeked = peeked) { m.switch(c.id, it) }
         is Control.Keys -> Column(verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
             Label(c.label, tone = Tone.SECONDARY)
@@ -921,15 +922,6 @@ private fun Keys(m: RollModel, keys: List<Key>) {
     Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, enabled = !m.busy) { m.press(keys[it].id) }
 }
 
-/** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */
-private fun share(stage: Stage?): Float = when (stage) {
-    Stage.DECODING -> 0.1f
-    Stage.RENDERING -> 0.4f
-    Stage.ENCODING -> 0.8f
-    Stage.WRITING -> 0.95f
-    else -> 0f
-}
-
 private fun stageText(stage: Stage?): Int = when (stage) {
     Stage.DECODING -> R.string.stage_decoding
     Stage.RENDERING -> R.string.stage_rendering
@@ -941,6 +933,39 @@ private fun stageText(stage: Stage?): Int = when (stage) {
 /** A folder as the person finds it in their files: from the phone's shared storage, not the system's mount. */
 private fun shown(folder: String): String = folder.removePrefix("/storage/emulated/0/")
 
+/** What the last export wrote and where, so the person finds the files. */
+@Composable
+private fun Written(m: RollModel, e: Exported) {
+    val n = e.files.size
+    val written = pluralStringResource(R.plurals.files_written, n, n)
+    Label(if (e.stopped) stringResource(R.string.export_stopped, written) else written, role = TextRole.SECTION, wrap = true)
+    Label(shown(e.folder), role = TextRole.VALUE, tone = Tone.SECONDARY, wrap = true)
+    // Where the time went, summed over the photos: the next speed-up is aimed at the longest.
+    val s = e.seconds.map { decimal(it, 1) }
+    if (s.size == 4) Note(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]))
+    // What was written goes on at once: to another app, or to the Gallery to be seen whole.
+    val context = LocalContext.current
+    val files = e.files.map { java.io.File(it) }.filter { it.isFile }
+    if (files.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = DS.Space.xs), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        val unlent = stringResource(R.string.cannot_lend)
+        Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { if (!view(context, files.first())) m.tell(unlent) }
+        ShareKey(m, files, Modifier.weight(1f))
+    }
+}
+
+/**
+ * Export as a sheet under the photo, upright, the photo in view above it; a tap on the photo closes it, an export
+ * running on behind it, and nothing under it takes the touch.
+ */
+@Composable
+internal fun ExportSheet(m: RollModel, choice: ExportChoice, closed: () -> Unit) {
+    val away = Modifier.pointerInput(Unit) { detectTapGestures { closed() } }
+    Column(Modifier.fillMaxSize()) {
+        Box(away.fillMaxWidth().weight(1f))
+        Box(Modifier.fillMaxWidth().sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) { ExportBody(m, choice, closed = closed) }
+    }
+}
+
 /** Every photo of the scope exported as it stands: how many, and where. */
 @Composable
 private fun Current(m: RollModel, p: Plan) {
@@ -949,106 +974,107 @@ private fun Current(m: RollModel, p: Plan) {
 }
 
 /**
- * Export as the desktop's column lays it, a sheet under the photo: its head, the scope, the format and what is written,
- * Close and EXPORT at its foot; once the roll holds its files, only the photos changed are offered. Once an export ends,
- * its ending takes the choices' place (`EndingBlock`) until "Export differently" brings them back.
+ * Export as the desktop's column lays it: head, scope, format, what is written, Close and EXPORT; while the roll's
+ * export runs, how far it stands and Stop. Once the roll holds its files, only the photos changed are offered. Once an
+ * export ends, its ending takes the choices' place (`EndingBlock`) until "Export differently" brings them back. The
+ * sheet's body upright, the island's on its side, which titles it itself.
  */
 @Composable
-internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
-    var jpeg by remember { mutableStateOf(m.jpeg) }
-    var roll by remember { mutableStateOf(rollExported(m.marks, m.flat)) }
+internal fun ExportBody(m: RollModel, choice: ExportChoice, titled: Boolean = true, closed: () -> Unit) {
+    val ask = notifyAsk()
+    // The open photo's whole decode starts as Export opens, while the format is chosen, and both choices are weighed.
+    LaunchedEffect(Unit) {
+        m.readyExport()
+        m.weigh()
+    }
     // The choices asked back over an ending, until the next export begins.
     var again by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(m.exporting) { if (m.exporting) again = false }
-    // The open photo's whole decode starts as the sheet opens, while the format is chosen.
-    LaunchedEffect(Unit) { m.readyExport() }
     val open = m.photo?.index?.toInt()
-    val p = plan(m.marks, m.flat, open, roll, jpeg)
+    val p = plan(m.marks, m.flat, open, choice.roll, choice.jpeg)
+    val everything = scope(m.marks, m.flat, open, choice.roll)
     val ending = m.ending?.takeIf { !m.exporting && !again }
     // An ending already told as the sheet is laid stands at rest; one landing under the eyes counts up or fades in.
     val laid = remember { m.ending }
-    val everything = scope(m.marks, m.flat, open, roll)
+    if (ending != null) return Column(Modifier.fillMaxWidth().safeBottom()) {
+        if (titled) Divider()
+        EndingBlock(m, ending, ending != laid, !titled, { again = true }, closed)
+    }
     val note = when {
-        roll && p.partial && p.replaces -> R.string.export_replaces
-        roll && p.current -> R.string.export_current
+        choice.roll && p.partial && p.replaces -> R.string.export_replaces
+        choice.roll && p.current -> R.string.export_current
         else -> R.string.export_note
     }
-    val sheet = @Composable { side: Boolean ->
-        if (ending != null) Column(Modifier.fillMaxWidth().safeBottom()) {
-            Divider()
-            EndingBlock(m, ending, ending != laid, side, { again = true }, closed)
-        } else Column(Modifier.fillMaxWidth().safeBottom()) {
-            Divider()
-            Column(Modifier.padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-                Label(stringResource(R.string.export), role = TextRole.HEADING)
-                Note(stringResource(note))
-            }
+    Column(Modifier.fillMaxWidth().safeBottom()) {
+        if (titled) Divider()
+        val head = if (titled) Modifier.padding(DS.SectionStyle.inset) else Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.inset)
+        Column(head, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+            if (titled) Label(stringResource(R.string.export), role = TextRole.HEADING)
+            // A read-only roll's exports leave its folder: where they go is said under the choices.
+            if (m.readOnly == null) Note(stringResource(note))
+        }
+        // While the roll's export runs, how far it stands takes the choices' place: they were taken as it began.
+        if (!m.exporting) {
             Section(stringResource(R.string.export_as)) {
-                // While a file is written the choice stays legible and holds: a press then changes nothing.
-                Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (roll) 1 else 0) { if (!m.exporting) roll = it == 1 }
+                Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (choice.roll) 1 else 0) { choice.roll = it == 1 }
             }
             Section(stringResource(R.string.format)) {
-                Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
+                Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (choice.jpeg) 0 else 1) { choice.jpeg = it == 0 }
+                WeightLine(m, choice.roll, choice.jpeg)
             }
-            if (m.exporting) Section("") {
-                val progress = m.progress?.takeIf { it.running && it.total > 0u }
-                // A resumed export counts on from what its earlier runs wrote.
-                val total = m.exportNames.size
-                val at = (m.exportedBefore + (progress?.done?.toInt() ?: 0)).coerceAtMost(max(total - 1, 0))
-                Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Label(stringResource(stageText(progress?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
-                    Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            ExportsNote(m)
+        }
+        val job = m.exportJob
+        if (job != null && job.running) Section("") {
+            val progress = job.progress?.takeIf { it.running && it.total > 0u }
+            // A resumed export counts on from what its earlier runs wrote.
+            val total = m.exportedBefore + job.total
+            val at = (m.exportedBefore + (progress?.done?.toInt() ?: 0)).coerceAtMost(max(total - 1, 0))
+            Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Label(stringResource(stageText(progress?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
+                Label(duration(elapsed(job.began).toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
+            }
+            Progress(progress?.let { fraction(it, job.total) }, Modifier.fillMaxWidth())
+        } else if (job != null && m.ending == null) Section("") {
+            // An end this screen did not see begin: what was written, and what a photo or the folder refused.
+            job.ended?.let { Written(m, it) }
+            job.failed?.let { Note(it) }
+            Seen(job)
+        } else if (choice.roll && p.current) Section("") { Current(m, p) }
+        Divider()
+        Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            // One export at a time, of any roll; and none the phone has no room for, which waits for another choice.
+            val free = !Exports.running && !lacksRoom(m.weight(choice.roll, choice.jpeg), m.free)
+            val go = { which: List<Int> -> if (which.size > 1) ask { m.export(which, choice.jpeg) } else m.export(which, choice.jpeg) }
+            val close = @Composable { Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() } }
+            // The whole roll again, the quiet choice beside Close, its words on the keys' right edge.
+            val whole = @Composable {
+                TextKey(stringResource(R.string.export_all_again, p.all), Modifier.offset(x = DS.Space.s), enabled = free) { go(everything) }
+            }
+            when {
+                m.exporting -> Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stopExport() }
+                choice.roll && p.current -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    close()
+                    Box(Modifier.weight(1f))
+                    whole()
                 }
-                Progress(progress?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
-            } else if (roll && p.current) Section("") { Current(m, p) }
-            Divider()
-            Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-                val close = @Composable { Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() } }
-                // The whole roll again, the quiet choice beside Close, its words on the keys' right edge.
-                val again = @Composable {
-                    TextKey(stringResource(R.string.export_all_again, p.all), Modifier.offset(x = DS.Space.s)) { m.export(everything, jpeg) }
-                }
-                when {
-                    m.exporting -> Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
-                    roll && p.current -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Only the photos changed, the key whole on its own line, Close and the whole roll under it.
+                choice.roll && p.partial -> {
+                    Button(pluralStringResource(R.plurals.export_changed, p.changed, p.changed), Modifier.fillMaxWidth(), icon = Icons.export, kind = ButtonKind.ACCENT, enabled = free) {
+                        go(p.which)
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         close()
                         Box(Modifier.weight(1f))
-                        again()
-                    }
-                    // Only the photos changed, the key whole on its own line, Close and the whole roll under it.
-                    roll && p.partial -> {
-                        Button(pluralStringResource(R.plurals.export_changed, p.changed, p.changed), Modifier.fillMaxWidth(), icon = Icons.share, kind = ButtonKind.ACCENT) {
-                            m.export(p.which, jpeg)
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            close()
-                            Box(Modifier.weight(1f))
-                            again()
-                        }
-                    }
-                    else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-                        close()
-                        Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(p.which, jpeg) }
+                        whole()
                     }
                 }
+                else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                    close()
+                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.export, kind = ButtonKind.ACCENT, enabled = free) { go(p.which) }
+                }
             }
-        }
-    }
-    // Over the photo, a tap closes the sheet unless a file is being written; nothing under it takes the touch.
-    val away = Modifier.pointerInput(Unit) { detectTapGestures { if (!m.exporting) closed() } }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // On its side the sheet stands down the right edge, the photo in view beside it.
-        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
-            Box(away.weight(1f).fillMaxHeight())
-            // An ending is told from the column's top, the choices from theirs: each scrolls from its own start.
-            val scroll = remember(ending != null) { ScrollState(0) }
-            Box(Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide).sheetVeil(DS.Radius.none), contentAlignment = Alignment.TopStart) {
-                Box(Modifier.verticalScroll(scroll)) { sheet(true) }
-            }
-        } else Column(Modifier.fillMaxSize()) {
-            Box(away.fillMaxWidth().weight(1f))
-            Box(Modifier.fillMaxWidth().sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) { sheet(false) }
         }
     }
 }

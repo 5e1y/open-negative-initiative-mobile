@@ -68,9 +68,8 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     var scope: CoroutineScope? = null
     /** Animations off: the snapshot holds its pose, then crossfades. */
     var still = false
-    /** The surface the engine draws on, its snapshot's source; the pictures' framing when the surface is refused. */
+    /** The surface the engine draws on, its snapshot's source; with pictures, the tile stands in. */
     var surface: SurfaceView? = null
-    var framing: Framing? = null
 
     var print by mutableStateOf<Print?>(null)
         private set
@@ -98,9 +97,9 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     private fun tapped(rotate: Boolean) {
         val s = scope
         // Nothing laid to turn yet: the command goes alone, as it always went.
-        val bare = s == null || if (m.pictures) m.picture == null else m.displayed == null || m.waiting != null
+        val bare = s == null || m.displayed == null || m.waiting != null
         if (bare && job == null) {
-            send(rotate, m.displayed?.pose() ?: Pose(0, false))
+            send(rotate, m.displayed?.pose() ?: TurnPose(0, false))
             return
         }
         taps += rotate
@@ -108,7 +107,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     }
 
     /** One command for one tap, on `pose` as the engine will hold it; the pose it leaves. */
-    private fun send(rotate: Boolean, pose: Pose): Pose = if (rotate) {
+    private fun send(rotate: Boolean, pose: TurnPose): TurnPose = if (rotate) {
         val q = pose.clockwise
         last = m.rotate(q)
         pose.turned(q)
@@ -127,7 +126,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
             val taken = take()
             if (taken == null) {
                 // No snapshot to show: the commands go as they always went.
-                var pose = m.displayed?.pose() ?: Pose(0, false)
+                var pose = m.displayed?.pose() ?: TurnPose(0, false)
                 while (taps.isNotEmpty()) pose = send(taps.removeAt(0), pose)
                 return
             }
@@ -139,7 +138,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
                 // The photo opened elsewhere or shown otherwise mid-turn: the overlay goes at once.
                 val watch = launch { snapshotFlow { m.photo?.index to m.pictures }.first { it != open }; drop() }
                 // The pictures are told no geometry: their turn crossfades, from the pose the surface last told.
-                var pose = m.displayed?.pose() ?: Pose(0, false)
+                var pose = m.displayed?.pose() ?: TurnPose(0, false)
                 var turned = 0f
                 var flipped = 0f
                 var half = 0f
@@ -210,27 +209,13 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
 
     /** The photo as it stands, fitted first if zoomed; none where there is nothing to take. */
     private suspend fun take(): Print? {
-        if (m.pictures) {
-            val f = framing ?: return null
-            if (f.zoom != 1f || f.pan != Offset.Zero) {
-                val (z, p) = f.zoom to f.pan
-                Animatable(0f).animateTo(1f, spring(DS.Motion.revealDamping, DS.Motion.revealStiffness)) {
-                    f.zoom = z + (1f - z) * value
-                    f.pan = p * (1f - value)
-                }
-            }
-            val image = m.picture ?: return null
-            if (f.fitted.width <= 0f || f.box.width <= 0f) return null
-            val at = Offset((f.box.width - f.fitted.width) / 2, (f.box.height - f.fitted.height) / 2)
-            return Print(image, Rect(at, f.fitted), Rect(Offset.Zero, f.box))
-        }
         var d = m.displayed ?: return null
         if (!d.fitted) {
             fit(d)
             d = withTimeoutOrNull(DS.TurnStyle.giveUpMs) { snapshotFlow { m.displayed }.first { it?.fitted == true } } ?: return null
         }
         val from = d.photo.rect()
-        val image = copy(from) ?: m.photo?.index?.toInt()?.let { m.tiles[it] } ?: return null
+        val image = (if (m.pictures) null else copy(from)) ?: m.photo?.index?.toInt()?.let { m.tiles[it] } ?: return null
         return Print(image, from, d.stage.rect())
     }
 
@@ -266,9 +251,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     }
 }
 
-private fun uniffi.oni_mobile_ffi.Bounds.rect() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
-
-private fun Displayed.pose() = Pose(quarters.toInt(), mirrored)
+private fun Displayed.pose() = TurnPose(quarters.toInt(), mirrored)
 
 /** The turn's overlay over the stage, while one runs. */
 @Composable

@@ -1,7 +1,6 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,10 +27,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import fr.courtillon.onimobile.R
+import kotlin.math.roundToInt
 
 /**
- * `ds::switch`, its words after it: the slider's knob sliding on a lively spring in a slot sunk to the canvas, the slot
- * lit up to it while on, a lamp where it leaves while off; `on` null for photos standing apart, the knob halfway. With
+ * `ds::switch` at the end of its words' first line: the slider's knob in a slot sunk to the canvas, a lamp where it
+ * leaves; on, the slot a calm grey and the knob's face lit. `on` null for photos apart; idle, it says its `reason`. With
  * `peek`, a finger held still on it shows the photo without it; `peeked`, its words are struck, its knob on the other side.
  */
 @Composable
@@ -41,6 +53,7 @@ fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    reason: String? = null,
     peek: ((Boolean) -> Unit)? = null,
     peeked: Boolean = false,
     flipped: (Boolean) -> Unit,
@@ -50,39 +63,55 @@ fun Switch(
     val along by animateFloatAsState(
         // A switch is at rest on the side it does not stand on: without it, the knob crosses there.
         when (if (peeked) on?.not() else on) { true -> 1f; false -> 0f; null -> 0.5f },
-        spring(DS.Motion.lively, 500f, 0.001f),
+        PanelMotion.pop(0.001f).unless(reducedMotion()),
         label = "switch",
     )
+    // The slot's grey and the knob's face are inks: they fade as inks do, apart from the knob's spring.
+    val fill by animateFloatAsState(if (on == false) 0f else 1f, tween(DS.Motion.fadeInMs), label = "fill")
+    val face by animateFloatAsState(if (on == true) 1f else 0f, tween(DS.Motion.fadeInMs), label = "face")
     val deep by animateFloatAsState(if (enabled && pressed) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
     val state = when (on) { true -> ToggleableState.On; false -> ToggleableState.Off; null -> ToggleableState.Indeterminate }
-    Row(
+    val said = stringResource(if (on == true) R.string.switch_on else R.string.switch_off)
+    val dim = if (enabled) 1f else DS.State.disabled
+    Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = DS.Touch.target)
-            .alpha(if (enabled) 1f else DS.State.disabled)
+            .semantics { if (on != null) stateDescription = said }
             .triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
                 haptics.tick()
                 flipped(on != true)
             }
             .peekable(peek = peek),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        val knob = DS.SliderStyle.knobWidth
-        val travel = DS.SwitchStyle.travel
-        Box(Modifier.size(knob + travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
-            val well = SlotInks(this, size)
-            onDrawBehind { slot(well, along, deep) }
-        })
-        val without by animateFloatAsState(
-            if (peeked) 1f else 0f,
-            tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs),
-            label = "without",
-        )
-        Box(Modifier.weight(1f)) {
-            Label(label, Modifier.struck { without }, tone = if (peeked) Tone.TERTIARY else Tone.PRIMARY, wrap = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Column(Modifier.weight(1f).alignByBaseline()) {
+                val without by animateFloatAsState(
+                    if (peeked) 1f else 0f,
+                    tween(if (peeked) DS.Motion.strikeMs else DS.Motion.peekOutMs),
+                    label = "without",
+                )
+                Label(label, Modifier.alpha(dim).struck { without }, tone = if (peeked) Tone.TERTIARY else Tone.PRIMARY, wrap = true)
+                if (!enabled && !reason.isNullOrEmpty()) {
+                    BasicText(reason, style = textStyle(TextRole.CAPTION, Tone.SECONDARY), maxLines = SwitchFeel.reasonLines, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            val knob = DS.SliderStyle.knobWidth
+            val travel = DS.SwitchStyle.travel
+            Box(onFirstLine().alpha(dim).size(knob + travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
+                val well = SlotInks(this, size)
+                onDrawBehind { slot(well, along, fill, face, deep) }
+            })
         }
     }
+}
+
+/** A switch's place beside words standing on their baseline in a row: centred on their first line, half a capital up. */
+@Composable
+internal fun RowScope.onFirstLine(): Modifier {
+    val lift = with(LocalDensity.current) { (DS.Type.label.toPx() * SwitchFeel.capHalf).roundToInt() }
+    return Modifier.alignBy { it.measuredHeight / 2 + lift }
 }
 
 /** The slot's hollow and the lamp's ring, made once a size rather than at every frame drawn. */
@@ -92,16 +121,18 @@ private class SlotInks(density: Density, size: Size) {
     val well = density.hollow(Offset(0f, top), Size(size.width, tall), tall / 2, DS.HollowStyle.slot)
     val line = with(density) { DS.Stroke.hairline.toPx() }
     val ring = Stroke(line)
+    /** The layer the knob's lit face fades in on. */
+    val veil = Paint()
 }
 
-/** The slot, its lit stretch and its lamp under its rim, then the knob `along` its travel. */
-private fun DrawScope.slot(inks: SlotInks, along: Float, deep: Float) {
+/** The slot, its stretch lit by `fill` and its lamp under its rim, then the knob `along` its travel, its face lit by `face`. */
+private fun DrawScope.slot(inks: SlotInks, along: Float, fill: Float, face: Float, deep: Float) {
     val knob = DS.SliderStyle.knobWidth.toPx()
     val travel = DS.SwitchStyle.travel.toPx()
     val tall = inks.tall
     val x = knob / 2 + travel * along
     inks.well.under(this, DS.HollowStyle.slot.floor)
-    drawRoundRect(DS.Colour.latch, Offset(0f, inks.top), Size(x, tall), CornerRadius(tall / 2))
+    if (fill > 0f) drawRoundRect(SwitchFeel.on, Offset(0f, inks.top), Size(x, tall), CornerRadius(tall / 2), alpha = fill)
     // The lamp the knob uncovers as it leaves: dark on its glass, its ring in the secondary ink.
     val lamp = DS.ButtonStyle.lamp.toPx()
     val lampAt = Offset(knob + (travel - lamp) / 2 + lamp / 2, size.height / 2)
@@ -111,5 +142,15 @@ private fun DrawScope.slot(inks: SlotInks, along: Float, deep: Float) {
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
     val (w, h) = (knob + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
     val origin = Offset(x - w / 2, (size.height - h) / 2)
-    cap(DS.SliderStyle.knob, origin, Size(w, h), minOf(w, h) / 2, made = Size(knob, DS.SliderStyle.knobHeight.toPx()))
+    val box = Size(w, h)
+    val made = Size(knob, DS.SliderStyle.knobHeight.toPx())
+    // One keycap, in the knob's grey or the full ink; between the two the lit one fades in over the other.
+    if (face < 1f) cap(DS.SliderStyle.knob, origin, box, minOf(w, h) / 2, made = made)
+    if (face >= 1f) cap(SwitchFeel.knobOn, origin, box, minOf(w, h) / 2, made = made)
+    else if (face > 0f) drawIntoCanvas { canvas ->
+        inks.veil.alpha = face
+        canvas.saveLayer(Rect(origin, box), inks.veil)
+        cap(SwitchFeel.knobOn, origin, box, minOf(w, h) / 2, made = made)
+        canvas.restore()
+    }
 }
