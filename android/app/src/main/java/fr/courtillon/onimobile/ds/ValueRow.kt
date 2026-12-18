@@ -32,7 +32,8 @@ import fr.courtillon.onimobile.R
 
 /**
  * A value that opens its picker: the value in a control's hollow, a chevron at its right; under the finger the floor
- * lifts a step and a detent ticks, and a new value crossfades in. `title` names what the value is, for the screen reader.
+ * lifts a step and a detent ticks, and a new value crossfades in. `title` names what the value is, for the screen reader;
+ * `trailing` shows beside the chevron, a picture of the value.
  */
 @Composable
 fun ValueRow(
@@ -41,6 +42,7 @@ fun ValueRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    trailing: (@Composable () -> Unit)? = null,
     opened: () -> Unit,
 ) {
     val touched by interaction.collectIsPressedAsState()
@@ -76,6 +78,7 @@ fun ValueRow(
         Crossfade(value, Modifier.weight(1f), tween(DS.Motion.handoverMs, easing = LinearOutSlowInEasing), label = "value") {
             Label(it, Modifier.clearAndSetSemantics {}, weight = FontWeight.Medium)
         }
+        trailing?.invoke()
         Icon(Icons.chevronRight, Modifier.size(DS.ValueRowStyle.chevron), DS.Ink.secondary)
     }
 }

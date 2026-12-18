@@ -418,11 +418,29 @@ private fun InlineNotices() {
     }
 }
 
+/** Two panes: the film held on the left, the column on the right, its head, its body and its key at the foot. */
+@Composable
+private fun Panes() {
+    Shelf(R.string.specimen_panes, null) {
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 5)) {
+            TwoPane(
+                film = { Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON) },
+                column = {
+                    PaneColumn(
+                        head = { Label(stringResource(R.string.prepare_title), Modifier.gutters(), role = TextRole.SCREEN_WIDE) },
+                        foot = { Button(stringResource(R.string.continue_step), Modifier.fillMaxWidth().gutters(), kind = ButtonKind.PLAIN) {} },
+                    ) { Label(stringResource(R.string.film_type), Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.SECONDARY) }
+                },
+            )
+        }
+    }
+}
+
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
     { SheetShelf() }, { DialogShelf() }, { StepHeaders() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
-    { Counters() }, { InlineNotices() },
+    { Counters() }, { InlineNotices() }, { Panes() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

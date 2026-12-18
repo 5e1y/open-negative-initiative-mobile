@@ -88,4 +88,5 @@
     <string name="specimen_working">at work</string>
     <string name="specimen_step_header">Step header</string>
     <string name="specimen_inline_notice">Inline notice</string>
+    <string name="specimen_panes">Two panes</string>
 </resources>

@@ -544,6 +544,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         picture = null
         before = null
         frame = null
+        frameBy = null
+        flatGiven = false
         frameFailed = false
         measured.clear()
         roll = r
@@ -576,6 +578,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         asked = null
         flatUnread = false
         flatSent = false
+        // The film beside the first step is the roll's first photo, read now so the window step finds it in place.
+        shown = firstPhoto()
+        framing = viewModelScope.launch { loadFrame() }
         step = Step.FILM
         if (p.resume) toWindow()
     }
@@ -611,6 +616,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         asked = null
         if (prep.leave() == Step.HOME) return home()
         if (flatSent) launchBusy { call { it.setFlat(flat?.toUInt()) } }
+        flatGiven = false
         step = Step.EDITOR
     }
 
@@ -623,7 +629,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             brands = listed
             prep.film(f, listed, default)
             asked = null
+            if (step == Step.FILM) reframe()
         }
+    }
+
+    /** The shown frame read again for the film and flat-field now chosen, the last one held until it lands. */
+    private fun reframe() {
+        framing?.cancel()
+        framing = viewModelScope.launch { loadFrame() }
     }
 
     fun chooseStock(key: String) = prep.stock(key)
@@ -631,6 +644,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun chooseFlat(i: Int?) {
         flatUnread = false
         prep.flat(i)
+        // The film beside the step is never the flat-field.
+        if (shown == flat) {
+            shown = firstPhoto()
+            reframe()
+        }
     }
 
     /** The window laid by the hand, written once it rests. */
@@ -642,14 +660,24 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         flatUnread = !read
         if (!read) return@launchBusy
         flatSent = true
+        given = flat
+        flatGiven = true
         // The window in hand on this roll wins; else the one it was last prepared with, the last roll's, the default.
         if (!prep.windowLaid) windows.read(folder).let { (w, from) -> prep.opened(w); windowSource = from }
         prep.toWindow()
-        shown = firstPhoto()
+        if (shown == flat || roll?.photos?.indices?.contains(shown) != true) shown = firstPhoto()
         step = Step.WINDOW
-        framing?.cancel()
-        framing = viewModelScope.launch { loadFrame() }
+        // The frame already in place stays unless it was read through another film or flat-field.
+        if (frame == null || frameBy != Read(film, flat)) reframe()
     }
+
+    /** The film and the flat-field the engine read a frame through. */
+    private data class Read(val film: Film, val flat: Int?)
+    /** The flat-field last given to the engine, unknown until one is. */
+    private var given: Int? = null
+    private var flatGiven = false
+    /** What the shown frame was read through; none when the engine's flat-field was not known then. */
+    private var frameBy: Read? = null
 
     /** The stock roll `path` waits to be prepared on, as its last visit left it. */
     fun waitingOn(path: String): String? = Prepare.waitingOn(prefs, path)
@@ -671,15 +699,18 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The frame shown read, the last one kept on screen meanwhile; one read for a frame no longer shown is dropped. */
     private suspend fun loadFrame() {
         val index = shown
+        val f = film
+        val by = if (flatGiven) Read(f, given) else null
         frameLoading = true
         try {
             // A frame that cannot be read is said under it, not in a dialog: the last one read stays.
-            val read = call(said = false) { it.preparePicture(index.toUInt(), film, PREVIEW_SIDE) }?.image()
+            val read = call(said = false) { it.preparePicture(index.toUInt(), f, PREVIEW_SIDE) }?.image()
             if (index != shown) return
             frameFailed = read == null
             if (read != null) {
                 frame = read
                 frameAspect = read.width.toFloat() / read.height
+                frameBy = by
             }
         } finally {
             if (index == shown) frameLoading = false

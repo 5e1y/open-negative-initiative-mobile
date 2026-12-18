@@ -631,6 +631,36 @@ object DS {
         val scrollHeight = 360.dp
     }
 
+    /**
+     * Two panes on a phone on its side: the film on the left, held in place, and a column on the right whose words alone
+     * change with the step; the column a share of the width between its least and its most.
+     */
+    object PaneStyle {
+        val columnMin = 320.dp
+        val columnMax = 380.dp
+        const val columnFraction = 0.4f
+        val gap = Space.l
+        /** The column's line under the top of the screen, and the air under its title. */
+        val headTop = Space.sm
+        val titleBottom = Space.m
+        /** The widest the column's one key grows. */
+        val keyMax = PrepareStyle.pillMax
+        /** The fade over words scrolling under the foot. */
+        val fade = PrepareStyle.fade
+        /** The column's words leaving and coming: how far they slide, how long each takes, the wait before they come. */
+        val shift = Space.l
+        const val outMs = 160
+        const val inMs = 220
+        const val inDelayMs = 60
+        /** The window fading onto the film, and the film's tint turning to grey and back. */
+        const val windowMs = 200
+        const val tintMs = 220
+        /** The thumbnail at the flat-field row's end. */
+        val thumb = 32.dp
+        /** A frame not read yet stands at a 35 mm frame's shape. */
+        const val blankAspect = 1.5f
+    }
+
     /** The flat-field strip: square tiles of photos, the None tile dashed, one ring round the one chosen. */
     object FlatStyle {
         val tile = 88.dp

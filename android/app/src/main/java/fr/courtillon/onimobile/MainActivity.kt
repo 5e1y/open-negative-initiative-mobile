@@ -60,11 +60,10 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
-import fr.courtillon.onimobile.ui.FilmStep
+import fr.courtillon.onimobile.ui.PrepareStage
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.PreparingStep
-import fr.courtillon.onimobile.ui.WindowStep
 
 /** The folder a document tree names, on the device's own storage or a card. */
 fun pathOf(tree: Uri): String? {
@@ -179,8 +178,9 @@ class MainActivity : ComponentActivity() {
             Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
+                // Prepare's two steps are one screen: the film stays while only the step's words change.
                 AnimatedContent(
-                    roll.step,
+                    if (roll.step == Step.WINDOW) Step.FILM else roll.step,
                     Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                     transitionSpec = {
                         (fadeIn(tween(DS.Motion.screenMs)) + scaleIn(tween(DS.Motion.screenMs), DS.Motion.screenFrom)) togetherWith
@@ -191,8 +191,7 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
                             Step.HOME -> HomeScreen(roll, pick, resume, asking)
-                            Step.FILM -> FilmStep(roll)
-                            Step.WINDOW -> WindowStep(roll)
+                            Step.FILM, Step.WINDOW -> PrepareStage(roll)
                             Step.PREPARING -> PreparingStep(roll)
                             Step.EDITOR -> EditorScreen(roll)
                         }

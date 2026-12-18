@@ -113,6 +113,13 @@ internal class FlatGeometry(density: Density) {
     fun chosen(height: Int, u: Float) = height - 2 * room - u * number
 }
 
+/** The strip at its own height for `unfold`, where no page measures it: in a sheet, its found photo at its large side. */
+internal fun Modifier.ownHeight(unfold: Unfold): Modifier = layout { measurable, constraints ->
+    val h = FlatGeometry(this).height(DS.PrepareStyle.foundTile.toPx(), unfold.value).roundToInt()
+    val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+    layout(p.width, h) { p.place(0, 0) }
+}
+
 /** A held photo shown large, grown from where its tile lay in the window. */
 class Peek(val index: Int, val from: Rect)
 

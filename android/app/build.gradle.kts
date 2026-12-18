@@ -67,3 +67,6 @@ dependencies {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     if (name.endsWith("UnitTestKotlin")) compilerOptions.noJdk.set(false)
 }
+
+// The specimen on its side is one page thousands of pixels tall, written as an animated PNG: more than the default heap.
+tasks.withType<Test>().configureEach { maxHeapSize = "2g" }

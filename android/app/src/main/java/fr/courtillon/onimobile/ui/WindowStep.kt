@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +59,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import fr.courtillon.onimobile.ds.PaneColumn
+import fr.courtillon.onimobile.ds.centred
+import fr.courtillon.onimobile.ds.filmRect
+import fr.courtillon.onimobile.roll.Step
+import uniffi.oni_mobile_ffi.Film
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.platform.LocalContext
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -103,19 +114,19 @@ import kotlin.math.roundToInt
 /** What the line under the note says of the window: where it came from, that the hand changed it, or nothing. */
 internal enum class Line { ROLL, PREVIOUS, ADJUSTED, NONE }
 
+private fun said(source: WindowSource) = when (source) {
+    WindowSource.ROLL -> Line.ROLL
+    WindowSource.PREVIOUS -> Line.PREVIOUS
+    WindowSource.DEFAULT -> Line.NONE
+}
+
 /**
  * The window step's hand and words, shared by its stage and its column whatever their layout: the window's source line,
  * a reset and its undo, the grips. A glide of the window writes where it lands.
  */
 @Stable
 internal class WindowHand(val m: RollModel, val grips: WindowGrips, private val haptics: Grammar, private val scope: CoroutineScope, private val reduced: Boolean) {
-    var line by mutableStateOf(
-        when (m.windowSource) {
-            WindowSource.ROLL -> Line.ROLL
-            WindowSource.PREVIOUS -> Line.PREVIOUS
-            WindowSource.DEFAULT -> Line.NONE
-        },
-    )
+    var line by mutableStateOf(said(m.windowSource))
     /** The window a reset left, offered back for a while. */
     var undo by mutableStateOf<Window?>(null)
     /** Whether a failure's details show over the step. */
@@ -163,6 +174,8 @@ internal fun rememberWindowHand(m: RollModel): WindowHand {
     val reduced = reducedMotion()
     val hand = remember(m, grips) { WindowHand(m, grips, haptics, scope, reduced) }
     LaunchedEffect(hand) { snapshotFlow { grips.grip != null }.collect { if (it) hand.taken() } }
+    // A hand made on the first step learns where the window came from once the second opens it.
+    LaunchedEffect(hand, m.windowSource) { if (hand.undo == null && hand.line != Line.ADJUSTED) hand.line = said(m.windowSource) }
     LaunchedEffect(hand.undo) {
         if (hand.undo == null) return@LaunchedEffect
         delay(DS.WindowStyle.undoMs)
@@ -178,19 +191,22 @@ internal fun rememberWindowHand(m: RollModel): WindowHand {
  */
 @Composable
 fun WindowStep(m: RollModel, look: WindowLook? = null, detailed: Boolean = false) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On its side the film and the column are Prepare's two panes, the film held across both steps.
+        if (maxWidth > maxHeight) PrepareSide(m, look, detailed) else WindowPage(m, look, detailed)
+    }
+}
+
+/** The window step upright: its head, the frame under the window, the key at the foot. */
+@Composable
+internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolean = false) {
     val hand = rememberWindowHand(m)
     remember(hand) { hand.detailing = detailed }
     if (hand.detailing && m.ended == Ended.FAILED) EndDetails(m) { hand.detailing = false }
-    BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
-        // On its side the frame takes the height, the words and the key a column beside it.
-        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
-            WindowStage(hand, look, Modifier.weight(1f).fillMaxHeight())
-            WindowColumn(hand, Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight(), wide = true)
-        } else Column(Modifier.fillMaxSize()) {
-            WindowHead(hand, wide = false)
-            WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())
-            WindowCommit(m, Modifier.gutters().footKeys())
-        }
+    Column(Modifier.fillMaxSize().safeVertical()) {
+        WindowHead(hand, wide = false)
+        WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())
+        WindowCommit(m, Modifier.gutters().footKeys())
     }
 }
 
@@ -257,7 +273,7 @@ private fun EndNotice(hand: WindowHand) {
 
 /** A failure's details: the engine's own words, and its log to share; a stand-in for the trouble card. */
 @Composable
-private fun EndDetails(m: RollModel, closed: () -> Unit) {
+internal fun EndDetails(m: RollModel, closed: () -> Unit) {
     val context = LocalContext.current
     val title = stringResource(if (m.endedKind == PrepareFault.UNWRITTEN) R.string.prep_unwritten else R.string.prep_failed)
     Dialog(title, m.endedWhy, closed) {
@@ -266,19 +282,23 @@ private fun EndDetails(m: RollModel, closed: () -> Unit) {
     }
 }
 
-/** The step's words over its key, a column beside the frame on a phone on its side. */
+/** The step's words over its key, the column beside the film on a phone on its side. */
 @Composable
-internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier, wide: Boolean = true) {
-    Column(modifier) {
-        WindowHead(hand, wide)
-        Spacer(Modifier.weight(1f))
-        WindowCommit(hand.m, Modifier.gutters().footKeys())
-    }
+internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier) {
+    PaneColumn(
+        head = {},
+        foot = {
+            Box(Modifier.fillMaxWidth().gutters().footKeys(under = true), contentAlignment = Alignment.CenterEnd) {
+                WindowCommit(hand.m, Modifier.widthIn(max = DS.PaneStyle.keyMax))
+            }
+        },
+        modifier = modifier,
+    ) { WindowHead(hand, wide = true) }
 }
 
 /** The frame with the window over it, its counter under it, in the room given. */
 @Composable
-internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier = Modifier) {
+private fun FrameCounter(hand: WindowHand) {
     val m = hand.m
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(m.frameLoading) {
@@ -295,37 +315,64 @@ internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier
             else -> R.string.raw_preview
         },
     )
-    val counter = @Composable {
-        Counter(max(1, photos.indexOf(m.shown) + 1), max(1, photos.size), caption, { m.showFrame(it) })
-    }
-    Stage(m, hand.grips, look, hand::reset, modifier, counter)
+    Counter(max(1, photos.indexOf(m.shown) + 1), max(1, photos.size), caption, { m.showFrame(it) })
+}
+
+/** The window step's frame, its window and its counter, in the room given. */
+@Composable
+internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier = Modifier) {
+    FilmStage(hand, look, 1f, true, modifier) { FrameCounter(hand) }
 }
 
 /**
- * The frame and its counter centred as one in the room given, the frame as large as the room allows at its shape; the
- * window over it, taken anywhere in the room, so a handle on the frame's edge is reached whole.
+ * Prepare's film on a phone on its side, alive across both steps: the frame stays where it is, the window fading onto
+ * it on the second step, the roll's name and count under it on the first giving way to the counter.
  */
 @Composable
-private fun Stage(m: RollModel, grips: WindowGrips, look: WindowLook?, reset: () -> Unit, modifier: Modifier, counter: @Composable () -> Unit) {
+internal fun PrepareFilm(hand: WindowHand, look: WindowLook? = null, modifier: Modifier = Modifier) {
+    val m = hand.m
+    val onWindow = m.step != Step.FILM
+    val reduced = reducedMotion()
+    val shown by animateFloatAsState(if (onWindow) 1f else 0f, if (reduced) snap() else tween(DS.PaneStyle.windowMs), label = "window")
+    FilmStage(hand, look, shown, onWindow, modifier.fillMaxSize()) {
+        Crossfade(onWindow, animationSpec = if (reduced) snap() else Tweens.handover(), label = "band") { window ->
+            if (window) FrameCounter(hand) else RollLine(m)
+        }
+    }
+}
+
+/** The roll under its film on the first step: its folder's name, shortened first, and its count of photos kept. */
+@Composable
+private fun RollLine(m: RollModel) {
+    val roll = m.roll ?: return
+    val count = roll.photos.indices.count { it != m.flat }
+    Row(Modifier.gutters(), verticalAlignment = Alignment.CenterVertically) {
+        Label(roll.name, Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+        Label(stringResource(R.string.dot_between) + pluralStringResource(R.plurals.photos, count, count), role = TextRole.CAPTION, tone = Tone.SECONDARY)
+    }
+}
+
+/**
+ * The frame and its band centred as one in the room given, the frame as large as the room allows at its shape; the
+ * window over it at `window`'s opacity, taken anywhere in the room while `live`, so a handle on the edge is reached.
+ */
+@Composable
+private fun FilmStage(hand: WindowHand, look: WindowLook?, window: Float, live: Boolean, modifier: Modifier, band: @Composable () -> Unit) {
+    val m = hand.m
     val reduced = reducedMotion()
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val edge = with(density) { DS.Touch.edge.toPx() }
         val below = with(density) { (DS.Touch.edge + counterHeight()).toPx() }
-        val (bw, bh) = constraints.maxWidth.toFloat() to constraints.maxHeight.toFloat()
-        val roomW = max(1f, bw - 2 * edge)
-        val roomH = max(1f, bh - 2 * edge - below)
-        val aspect = m.frameAspect
-        val fit = if (roomW / roomH > aspect) Size(roomH * aspect, roomH) else Size(roomW, roomW / aspect)
+        val pane = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        val fit = filmRect(pane, m.frameAspect, 1f, edge, below).size
         val size by animateSizeAsState(fit, if (reduced) snap() else DS.Motion.REVEAL.spec(), label = "frame")
         // On whole pixels, so the frame, its veil and the window's border meet exactly.
-        val picture = Rect(
-            Offset(((bw - size.width) / 2).roundToInt().toFloat(), ((bh - size.height - below) / 2).roundToInt().toFloat()),
-            Size(size.width.roundToInt().toFloat(), size.height.roundToInt().toFloat()),
-        )
-        FrameStage(m.frame, Modifier.placed(picture))
-        WindowLayer(m, grips, look, picture, reset)
-        Box(Modifier.placed(Rect(0f, picture.bottom + edge, bw, picture.bottom + below)), contentAlignment = Alignment.Center) { counter() }
+        val picture = centred(pane, size, below)
+        val bw = pane.width
+        FrameStage(m.frame, m.film == Film.MONOCHROME, Modifier.placed(picture))
+        if (window > 0f) WindowLayer(m, hand.grips, look, picture, hand::reset, window, live)
+        Box(Modifier.placed(Rect(0f, picture.bottom + edge, bw, picture.bottom + below)), contentAlignment = Alignment.Center) { band() }
     }
 }
 
@@ -337,28 +384,29 @@ private fun Modifier.placed(r: Rect) = layout { measurable, _ ->
     layout(w, h) { p.place(r.left.roundToInt(), r.top.roundToInt()) }
 }
 
-/** The window over `picture`, the hand on it, and what it says to a screen reader with its three actions. */
+/**
+ * The window over `picture` at `shown`'s opacity and, while `live`, the hand on it and what it says to a screen reader
+ * with its three actions.
+ */
 @Composable
-private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, picture: Rect, reset: () -> Unit) {
+private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, picture: Rect, reset: () -> Unit, shown: Float, live: Boolean) {
     val paths = remember { WindowPaths() }
     val w = m.window
     val spoken = stringResource(R.string.window_desc, (w.width * 100).roundToInt(), (w.height * 100).roundToInt())
     val enlarge = stringResource(R.string.window_enlarge)
     val shrink = stringResource(R.string.window_shrink)
     val resetting = stringResource(R.string.window_reset)
-    Canvas(
-        Modifier
-            .fillMaxSize()
-            .windowGrips(grips, { m.window }, { picture }) { m.adjust(it) }
-            .semantics {
+    val hand = if (!live) Modifier else Modifier
+        .windowGrips(grips, { m.window }, { picture }) { m.adjust(it) }
+        .semantics {
                 contentDescription = spoken
                 customActions = listOf(
                     CustomAccessibilityAction(enlarge) { m.adjust(WindowGeometry.grown(m.window, DS.WindowStyle.nudge)); true },
                     CustomAccessibilityAction(shrink) { m.adjust(WindowGeometry.grown(m.window, -DS.WindowStyle.nudge)); true },
                     CustomAccessibilityAction(resetting) { reset(); true },
                 )
-            },
-    ) {
+            }
+    Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = shown }.then(hand)) {
         measuringWindow(picture, WindowGeometry.rect(picture, m.window), paths, look ?: grips.look)
     }
 }
@@ -368,8 +416,11 @@ private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, pic
  * frame is read, the raised ground at the frame's place.
  */
 @Composable
-private fun FrameStage(frame: ImageBitmap?, modifier: Modifier) {
+private fun FrameStage(frame: ImageBitmap?, grey: Boolean, modifier: Modifier) {
     val reduced = reducedMotion()
+    // A black-and-white film is felt at once: the frame loses its colour, and finds it again, the same in both steps.
+    val saturation by animateFloatAsState(if (grey) 0f else 1f, if (reduced) snap() else tween(DS.PaneStyle.tintMs), label = "tint")
+    val tint = if (saturation >= 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
     var shown by remember { mutableStateOf(frame) }
     var leaving by remember { mutableStateOf<ImageBitmap?>(null) }
     val arriving = remember { Animatable(1f) }
@@ -390,8 +441,8 @@ private fun FrameStage(frame: ImageBitmap?, modifier: Modifier) {
         if (now == null) {
             Box(Modifier.fillMaxSize().background(DS.Colour.raised))
         } else {
-            leaving?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
-            Image(now, null, Modifier.fillMaxSize().graphicsLayer { alpha = arriving.value }, contentScale = ContentScale.Fit)
+            leaving?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, colorFilter = tint) }
+            Image(now, null, Modifier.fillMaxSize().graphicsLayer { alpha = arriving.value }, contentScale = ContentScale.Fit, colorFilter = tint)
         }
     }
 }

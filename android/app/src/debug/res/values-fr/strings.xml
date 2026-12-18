@@ -88,4 +88,5 @@
     <string name="specimen_working">au travail</string>
     <string name="specimen_step_header">En-tête d’étape</string>
     <string name="specimen_inline_notice">Avis en ligne</string>
+    <string name="specimen_panes">Deux panneaux</string>
 </resources>

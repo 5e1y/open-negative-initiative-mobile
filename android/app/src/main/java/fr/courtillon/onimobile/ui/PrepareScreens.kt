@@ -63,6 +63,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import fr.courtillon.onimobile.ds.PaneColumn
+import fr.courtillon.onimobile.ds.TwoPane
+import fr.courtillon.onimobile.ds.WindowLook
+import fr.courtillon.onimobile.ds.footKeys
+import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.roll.Ended
+import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
@@ -123,11 +143,152 @@ private class PageScroll {
 private val unfoldSaver = Saver<Unfold, Float>({ it.value }, { Animatable(it) })
 
 /**
+ * Prepare's two steps as one screen: upright each step whole, exchanged; on its side two panes, the film held in place
+ * while only the column's words change.
+ */
+@Composable
+fun PrepareStage(m: RollModel) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) PrepareSide(m)
+        else StepExchange(m.step) { if (it == Step.FILM) FilmPage(m) else WindowPage(m) }
+    }
+}
+
+/** A step's content leaving one way as the next comes from the other, both fading; Back runs it the other way. */
+@Composable
+internal fun StepExchange(step: Step, modifier: Modifier = Modifier, content: @Composable (Step) -> Unit) {
+    val reduced = reducedMotion()
+    val shift = with(LocalDensity.current) { DS.PaneStyle.shift.roundToPx() }
+    val mirrored = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val s = DS.PaneStyle
+    AnimatedContent(
+        step,
+        modifier,
+        transitionSpec = {
+            if (reduced) EnterTransition.None togetherWith ExitTransition.None
+            else {
+                val on = mirrored * if (targetState.ordinal > initialState.ordinal) 1 else -1
+                (fadeIn(tween(s.inMs, s.inDelayMs)) + slideInHorizontally(tween(s.inMs, s.inDelayMs)) { on * shift }) togetherWith
+                    (fadeOut(tween(s.outMs)) + slideOutHorizontally(tween(s.outMs)) { -on * shift })
+            }
+        },
+        label = "step",
+    ) { content(it) }
+}
+
+/**
+ * Prepare on a phone on its side: the roll's photo on the left, alive across both steps, and the step's column on the
+ * right; the stock and the flat-field each open their sheet over both.
+ */
+@Composable
+internal fun PrepareSide(
+    m: RollModel,
+    look: WindowLook? = null,
+    detailed: Boolean = false,
+    stocksOpen: Boolean = false,
+    flatOpen: Boolean = false,
+    unfolded: Float? = null,
+) {
+    val hand = rememberWindowHand(m)
+    remember(hand) { hand.detailing = detailed }
+    var stocks by rememberSaveable { mutableStateOf(stocksOpen) }
+    var flats by rememberSaveable { mutableStateOf(flatOpen) }
+    val unfold = rememberSaveable(saver = unfoldSaver) { Animatable(unfolded ?: if (m.flat == null) 1f else 0f) }
+    val peeking = remember { Peeking() }
+    Box(Modifier.fillMaxSize().safeVertical()) {
+        TwoPane(
+            film = { PrepareFilm(hand, look) },
+            column = {
+                StepExchange(m.step) { if (it == Step.FILM) FilmColumn(m, { stocks = true }, { flats = true }) else WindowColumn(hand) }
+            },
+        )
+    }
+    StockSheet(m, stocks) { stocks = false }
+    FlatSheet(m, flats, unfold, peeking) { flats = false }
+    PeekLayer(m, peeking)
+    if (hand.detailing && m.ended == Ended.FAILED) EndDetails(m) { hand.detailing = false }
+}
+
+/**
+ * Step one's column: Back and the step, the title, then the film type, its stock and the flat-field each in a row,
+ * Continue at the foot; the rows scroll only when large words leave them no room.
+ */
+@Composable
+private fun FilmColumn(m: RollModel, openStocks: () -> Unit, openFlat: () -> Unit) {
+    val films = listOf(Film.COLOUR, Film.MONOCHROME)
+    val names = listOf(stringResource(R.string.colour_negative), stringResource(R.string.bw_negative))
+    PaneColumn(
+        head = {
+            StepHeader(1, 2, m::leaveFilm, Modifier.gutters())
+            Label(
+                stringResource(R.string.prepare_title),
+                Modifier.gutters().padding(bottom = DS.PaneStyle.titleBottom).semantics { heading() },
+                role = TextRole.SCREEN_WIDE,
+                lines = 2,
+            )
+        },
+        foot = {
+            Box(Modifier.fillMaxWidth().gutters().footKeys(under = true), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.widthIn(max = DS.PaneStyle.keyMax)) { Foot(m, openStocks) }
+            }
+        },
+    ) {
+        Stack(Modifier.gutters()) {
+            Field(stringResource(R.string.film_type)) {
+                Tabs(names, films.indexOf(m.asked ?: m.film)) { m.chooseFilm(films[it]) }
+            }
+            StockField(m, openStocks)
+            FlatField(m, openFlat)
+        }
+    }
+}
+
+/** The flat-field in the stock's row style: the file taken, or none, its photo small at the row's end. */
+@Composable
+private fun FlatField(m: RollModel, open: () -> Unit) {
+    val title = stringResource(R.string.flat_caption)
+    val flat = m.flat
+    val name = flat?.let { m.roll?.photos?.getOrNull(it) }?.let { bare(it) } ?: stringResource(R.string.flat_none_tile)
+    val tile = flat?.let { m.tiles[it] }
+    Field(title) {
+        ValueRow(title, name, trailing = tile?.let {
+            {
+                Image(
+                    it, null,
+                    Modifier.size(DS.PaneStyle.thumb).clip(RoundedCornerShape(DS.Corner.tile)).background(DS.FlatStyle.well),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }, opened = open)
+    }
+}
+
+/** The flat-field's choice in a sheet over both panes: what ONI found, unfolding into the roll's strip. */
+@Composable
+private fun FlatSheet(m: RollModel, open: Boolean, unfold: Unfold, peeking: Peeking, close: () -> Unit) {
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = (m.flat ?: -1) + 1)
+    Sheet(open, stringResource(R.string.flat_caption), close) {
+        FlatStrip(m, unfold, list, peeking, DS.SheetStyle.gutter, Modifier.fillMaxWidth().ownHeight(unfold))
+        FlatLine(m, unfold, Modifier.padding(horizontal = DS.SheetStyle.gutter))
+        Spacer(Modifier.height(DS.Space.m))
+    }
+}
+
+/**
  * Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field, on
- * one page that fits the window by measuring it; Back is the header's chevron, Continue the one key at its foot.
+ * one page that fits the window by measuring it; Back is the header's chevron, Continue the one key at its foot. On a
+ * phone on its side, the two panes.
  */
 @Composable
 fun FilmStep(m: RollModel, stocksOpen: Boolean = false, unfolded: Float? = null, fit: PageFit = remember { PageFit() }) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) PrepareSide(m, stocksOpen = stocksOpen, flatOpen = unfolded != null, unfolded = unfolded)
+        else FilmPage(m, stocksOpen, unfolded, fit)
+    }
+}
+
+@Composable
+private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, unfolded: Float? = null, fit: PageFit = remember { PageFit() }) {
     val roll = m.roll ?: return
     var stocks by rememberSaveable { mutableStateOf(stocksOpen) }
     val unfold = rememberSaveable(saver = unfoldSaver) { Animatable(unfolded ?: if (m.flat == null) 1f else 0f) }

@@ -22,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
@@ -533,10 +534,33 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("prepare_1_no_stock_landscape") { Screen { Cutout { FilmStep(m) } } }
     }
 
+    /** Black and white chosen: the same photo, its colour gone, in the same place. */
+    @Test
+    fun filmBw() {
+        val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { film = Film.MONOCHROME }
+        paparazzi.snapshot("prepare_1_film_bw_landscape") { Screen { Cutout { FilmStep(m) } } }
+    }
+
     @Test
     fun window() {
         val m = model(paparazzi.context, step = Step.WINDOW)
         paparazzi.snapshot("prepare_2_window_landscape") { Screen { WindowStep(m) } }
+    }
+
+    @Test
+    fun windowOnePhoto() {
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        m.roll = roll().copy(photos = frames.takeLast(2), prepared = listOf(true, true))
+        m.flat = 1
+        m.shown = 0
+        paparazzi.snapshot("prepare_2_window_one_photo_landscape") { Screen { WindowStep(m) } }
+    }
+
+    /** No frame read yet: the raised ground at the frame's place, never a bar. */
+    @Test
+    fun windowLoading() {
+        val m = model(paparazzi.context, step = Step.WINDOW).apply { frame = null }
+        paparazzi.snapshot("prepare_2_window_loading_landscape") { Screen { WindowStep(m) } }
     }
 
     @Test
@@ -607,23 +631,56 @@ class ScreensLandscapeTest {
     }
 }
 
-/** Prepare's first step on its side on a page tall enough to lay it whole: the flat-field's tiles run past the cutout. */
-class ScreensLandscapePageTest {
+/** Prepare on its side at 1.3 times the type: the rows scroll under a fade, the key stays whole. */
+class ScreensLandscapeFontScaleTest {
     @get:Rule
-    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(screenHeight = FILM_PAGE))
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(fontScale = 1.3f))
 
     @After
     fun after() = done()
 
     @Test
     fun film() {
-        val m = model(paparazzi.context, step = Step.FILM)
-        paparazzi.snapshot("prepare_1_film_landscape_page") { Screen { Cutout { FilmStep(m) } } }
+        val m = model(paparazzi.context, step = Step.FILM).allTiles()
+        paparazzi.snapshot("prepare_1_film_landscape_fontscale") { Screen { Cutout { FilmStep(m) } } }
+    }
+
+    @Test
+    fun window() {
+        val m = model(paparazzi.context, step = Step.WINDOW)
+        paparazzi.snapshot("prepare_2_window_landscape_fontscale") { Screen { WindowStep(m) } }
     }
 }
 
-/** Prepare's whole first step on its side, in pixels. */
-private const val FILM_PAGE = 1900
+/** The film beside both steps lies in the same place to the pixel: the step changes only the column. */
+class PaneParityTest {
+    private val capture = Capture()
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = phoneOnItsSide("fr"),
+        theme = "android:Theme.Material.NoActionBar",
+        snapshotHandler = capture,
+        useDeviceResolution = true,
+    )
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun theFilmHoldsItsPlace() {
+        val first = model(paparazzi.context, step = Step.FILM)
+        paparazzi.snapshot("parity_film") { Screen { FilmStep(first) } }
+        val film = capture.image!!
+        val second = model(paparazzi.context, step = Step.WINDOW)
+        paparazzi.snapshot("parity_window") { Screen { WindowStep(second) } }
+        val window = capture.image!!
+        // Inside the measuring window the photo is bare in both steps: the same pixels say it did not move.
+        val (x0, x1) = (film.width * 0.2).toInt() to (film.width * 0.4).toInt()
+        val (y0, y1) = (film.height * 0.3).toInt() to (film.height * 0.55).toInt()
+        for (y in y0 until y1) for (x in x0 until x1) assertEquals("($x, $y)", film.getRGB(x, y), window.getRGB(x, y))
+    }
+}
 
 /** A phone of 360 dp: the longest French question breaks before its words, never before its mark. */
 class ScreensNarrowTest {
