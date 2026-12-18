@@ -67,3 +67,8 @@ dependencies {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     if (name.endsWith("UnitTestKotlin")) compilerOptions.noJdk.set(false)
 }
+
+// The specimen's pages run to 9000 px on a phone on its side: Gradle's 512 MB for a test process cannot hold their frames.
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2g"
+}

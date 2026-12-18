@@ -682,8 +682,18 @@ object DS {
         /** The access card among rolls, at most this wide, and how far it swells as the key points at it. */
         val accessCardMax = 480.dp
         const val beat = 1.02f
-        /** The card coming in from this far under its place. */
+        /** The card coming in from this far under its place, and its air to the rolls under it. */
         val accessRise = 12.dp
+        val accessBelow = Rhythm.group
+        /** The leader's air to the title under it. */
+        val leaderBelow = Rhythm.title
+        /** The side column's end, a Stop's air over the key on its side and beside it upright, a band's under the key. */
+        val sideEnd = Rhythm.gutter
+        val stopGap = Rhythm.keys
+        val bandAbove = Rhythm.keys
+        /** A card's Stop in from its print's end; a card's lines under its print. */
+        val stopEnd = Space.s
+        val cardLines = Space.xxs
         /** The line saying how the last run ended: under the mark, at most this wide, its glyph. */
         val toldAbove = Space.m
         val toldMax = 480.dp
@@ -832,6 +842,10 @@ object DS {
         val picture = 52.dp
         val pictureRadius = Corner.well
         val pictureInset = 14.dp
+        /** A step's air above and under it, parting it from the next; the picture's over it, the sheet's keys' over them. */
+        val stepPad = Rhythm.row
+        val pictureAbove = Rhythm.row
+        val keysAbove = Rhythm.foot
         /** The sheet access lost rises in: at most this wide, its margins to the screen. */
         val sheetMax = 420.dp
         val sheetMargin = Space.m

@@ -551,7 +551,7 @@ private fun Rolls(
             return@LazyVerticalGrid
         }
         if (cards.carded) item(key = "access", span = whole) {
-            Moving { Compact(m.access, cards, Modifier.padding(bottom = DS.Rhythm.group)) }
+            Moving { Compact(m.access, cards, Modifier.padding(bottom = DS.HomeStyle.accessBelow)) }
         }
         val first = rolls.first()
         item(span = whole, key = "hero:$first") {
@@ -790,8 +790,8 @@ private fun Card(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
 @Composable
 private fun Empty(m: RollModel, wide: Boolean, cards: Cards) {
     // On its side the leader tops the pane as the hero would; upright it keeps the masthead's air.
-    Column(if (wide) Modifier else Modifier.padding(top = DS.HomeStyle.sideGap), verticalArrangement = Arrangement.spacedBy(DS.Rhythm.title)) {
-        Leader(cards.bleed, Modifier.padding(bottom = DS.Rhythm.title))
+    Column(if (wide) Modifier else Modifier.padding(top = DS.HomeStyle.sideGap), verticalArrangement = Arranged.titled) {
+        Leader(cards.bleed, Modifier.padding(bottom = DS.HomeStyle.leaderBelow))
         Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
         AccessCard(m.access, AccessForm.FULL, { cards.allow(null) })
     }

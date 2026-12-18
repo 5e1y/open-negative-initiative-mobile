@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,27 +88,25 @@ fun AccessCard(state: AccessState, form: AccessForm, allow: () -> Unit, modifier
                     }
                 }
                 AnimatedVisibility(refused, enter = fadeIn(tween(DS.Motion.fadeInMs)), exit = fadeOut(tween(DS.Motion.fadeOutMs))) {
-                    Picture(state.listed, allow, Modifier.padding(top = DS.Rhythm.row))
+                    Picture(state.listed, allow, Modifier.padding(top = DS.AccessStyle.pictureAbove))
                 }
-                Rule()
                 StepRow({ Badge(2, false) }, stringResource(R.string.step_pick)) { Note(stringResource(R.string.open_roll_note)) }
-                Rule()
                 StepRow({ Badge(3, false) }, stringResource(R.string.step_read)) { Note(stringResource(R.string.step_read_note)) }
             }
-            AccessForm.COMPACT -> Column(verticalArrangement = Arrangement.spacedBy(DS.Rhythm.row)) {
+            AccessForm.COMPACT -> Column(verticalArrangement = Arranged.steps) {
                 Label(stringResource(R.string.access_refused_title), role = TextRole.SECTION, wrap = true)
                 Note(stringResource(R.string.step_allow_note))
                 Picture(state.listed, allow)
-                Button(stringResource(R.string.open_settings), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { allow() }
+                // Under the sheet risen for a roll, the sheet's own key is the blue.
+                val kind = if (state.lost != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
+                Button(stringResource(R.string.open_settings), Modifier.fillMaxWidth(), kind = kind) { allow() }
             }
             AccessForm.SHEET -> Column {
                 StepRow(null, stringResource(R.string.access_lost_title)) { Note(stringResource(R.string.access_refused)) }
-                Picture(state.listed, allow, Modifier.padding(top = DS.Rhythm.row))
-                Rule(inset = false)
+                Picture(state.listed, allow, Modifier.padding(top = DS.AccessStyle.pictureAbove))
                 StepRow(null, stringResource(R.string.access_reads)) {}
-                Rule(inset = false)
                 StepRow(null, stringResource(R.string.access_writes)) {}
-                Column(Modifier.padding(top = DS.Rhythm.foot), verticalArrangement = Arrangement.spacedBy(DS.Rhythm.keys)) {
+                Column(Modifier.padding(top = DS.AccessStyle.keysAbove), verticalArrangement = Arranged.keys) {
                     Button(stringResource(R.string.open_settings), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { allow() }
                     Button(stringResource(R.string.not_now), Modifier.fillMaxWidth()) { later() }
                 }
@@ -122,8 +119,8 @@ fun AccessCard(state: AccessState, form: AccessForm, allow: () -> Unit, modifier
 @Composable
 private fun StepRow(badge: (@Composable () -> Unit)?, title: String, trailing: @Composable () -> Unit = {}, caption: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = DS.HomeStyle.stepMin).padding(vertical = DS.Rhythm.row),
-        horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.row),
+        Modifier.fillMaxWidth().heightIn(min = DS.HomeStyle.stepMin).padding(vertical = DS.AccessStyle.stepPad),
+        horizontalArrangement = Arranged.steps,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (badge != null) Box(Modifier.align(Alignment.Top)) { badge() }
@@ -133,13 +130,6 @@ private fun StepRow(badge: (@Composable () -> Unit)?, title: String, trailing: @
         }
         trailing()
     }
-}
-
-/** The hairline between two steps, inset past their badges unless the steps have none. */
-@Composable
-private fun Rule(inset: Boolean = true) {
-    val past = if (inset) Modifier.padding(start = DS.HomeStyle.badge + DS.Rhythm.row) else Modifier
-    Box(past.fillMaxWidth().height(DS.Stroke.hairline).background(DS.Colour.separator))
 }
 
 /**
