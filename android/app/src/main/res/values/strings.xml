@@ -148,6 +148,10 @@
     <string name="tile_edited">%1$s, edited</string>
     <string name="tile_exported">%1$s, exported</string>
     <string name="tile_stale">%1$s, changed since export</string>
+    <string name="tile_mark_edited">Retouched</string>
+    <string name="tile_mark_exported">Exported</string>
+    <string name="tile_mark_todo">To measure</string>
+    <string name="tile_mark_stale">Changed since export</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>
         <item quantity="other">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>

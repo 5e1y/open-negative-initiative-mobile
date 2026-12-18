@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -252,7 +253,11 @@ private fun Reason(reason: String, lines: Int) {
     val scroll = rememberScrollState()
     Box(
         Modifier
+            .padding(top = DS.Space.xs)
             .fillMaxWidth()
+            // A recessed well, so the log reads as the machine's words apart from the person's.
+            .background(DS.Colour.ground, RoundedCornerShape(DS.Corner.well))
+            .padding(DS.Space.sm)
             .heightIn(max = tall)
             .fades(scroll, DS.Space.none, DS.TroubleStyle.reasonFade)
             .verticalScroll(scroll),

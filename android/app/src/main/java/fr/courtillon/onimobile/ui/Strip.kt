@@ -8,7 +8,9 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
@@ -55,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -84,6 +87,7 @@ import fr.courtillon.onimobile.ds.Work
 import fr.courtillon.onimobile.ds.fadeEnds
 import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.roll.ExportMark
+import fr.courtillon.onimobile.ds.HoldCaption
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.work
 import kotlinx.coroutines.Job
@@ -201,6 +205,7 @@ private class Shapes(aspects: List<Float>) {
  * The roll as a contact sheet's row (direction §4.10), each frame over its number, the open one on a flat pad at the
  * middle; a tick per frame crossed, the photo changed once the roll settles or on a tap.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifier) {
     val roll = m.roll ?: return
@@ -263,23 +268,41 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         val written = (m.export.running && m.export.marks.getOrNull(i) == ExportMark.WRITTEN) || work == Work.CURRENT
         val said = number?.let { described(stringResource(R.string.strip_frame, it, count), work) }
         val (wide, tall) = if (vertical) across to length else length to across
-        val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else null
+        val worn = mark(todo && i != open, written, work)
+        val legend = legendOf(worn, work)
+        val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else if (worn == TileMark.WARNING) legend else null
+        var named by remember { mutableStateOf(false) }
+        LaunchedEffect(named) {
+            if (named) {
+                delay(DS.ButtonStyle.tipMs)
+                named = false
+            }
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Tile(
-                m, i,
-                rest = if (vertical) across to rest else rest to across,
-                todo,
-                { list.firstVisibleItemIndex },
-                Modifier.size(wide, tall).selectedRound(i == open).cornerMark(mark(todo && i != open, written, work))
-                    .semantics {
-                        if (said != null) contentDescription = said
-                        markSaid?.let { stateDescription = it }
-                    }
-                    .clickable(enabled = i != open && i != m.flat, onClickLabel = opens) {
-                        moved.value = false
-                        m.open(i)
-                    },
-            )
+            Box {
+                Tile(
+                    m, i,
+                    rest = if (vertical) across to rest else rest to across,
+                    todo,
+                    { list.firstVisibleItemIndex },
+                    Modifier.size(wide, tall).selectedRound(i == open).cornerMark(worn)
+                        .semantics {
+                            if (said != null) contentDescription = said
+                            markSaid?.let { stateDescription = it }
+                        }
+                        .combinedClickable(
+                            enabled = i != m.flat,
+                            onClickLabel = opens,
+                            onLongClickLabel = legend,
+                            onLongClick = if (legend == null) null else ({ named = true }),
+                        ) {
+                            if (i == open) return@combinedClickable
+                            moved.value = false
+                            m.open(i)
+                        },
+                )
+                if (legend != null) HoldCaption(legend, named)
+            }
             Box(Modifier.padding(top = s.under).width(wide).heightIn(min = line), contentAlignment = Alignment.Center) {
                 if (number != null) {
                     val here = i == gated
@@ -400,7 +423,14 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
                 shape = corners
                 clip = true
             }
-            .drawBehind { if (develop.value < 1f) drawRect(s.skeleton) },
+            .drawBehind {
+                // A frame not yet drawn: its outline over a faint film base, as an empty frame on the strip.
+                if (develop.value < 1f) {
+                    drawRect(s.skeleton)
+                    val w = s.skeletonEdgeWidth.toPx()
+                    drawRect(s.skeletonEdge, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), style = Stroke(w))
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (picture != null) Turning(m, i, picture, first) {
@@ -509,6 +539,15 @@ private fun along(list: LazyListState): Float {
     val inside = -first.offset.toFloat() / max(1, first.size)
     // Short of an end it never reads as on it: only the list's own ends are.
     return ((first.index + inside) / room).coerceIn(DS.HapticStyle.rearm, 1f - DS.HapticStyle.rearm)
+}
+
+/** A corner mark's name, shown on a long press: retouched, exported, to measure, or changed since its export. */
+@Composable
+private fun legendOf(mark: TileMark, work: Work): String? = when (mark) {
+    TileMark.NONE -> null
+    TileMark.WARNING -> stringResource(R.string.tile_mark_todo)
+    TileMark.EXPORTED -> stringResource(R.string.tile_mark_exported)
+    TileMark.EDITED -> stringResource(if (work == Work.STALE) R.string.tile_mark_stale else R.string.tile_mark_edited)
 }
 
 /** A tile's words: its frame, then whether it was retouched, exported, or changed since its export. */

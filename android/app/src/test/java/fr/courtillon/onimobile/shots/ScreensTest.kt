@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.shots
 
+import androidx.compose.foundation.background
 import fr.courtillon.onimobile.R
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
@@ -549,7 +550,7 @@ class ScreensTest {
     @Test
     fun endingDetails() {
         paparazzi.snapshot("ending_details") {
-            Screen { androidx.compose.foundation.layout.Box(Modifier.padding(DS.SectionStyle.inset)) { EndingBlock(m, failedRoll(12), side = false, open = true) } }
+            Screen { androidx.compose.foundation.layout.Box(Modifier.background(DS.Colour.surface).padding(DS.SectionStyle.inset)) { EndingBlock(m, failedRoll(12), side = false, open = true) } }
         }
     }
 
