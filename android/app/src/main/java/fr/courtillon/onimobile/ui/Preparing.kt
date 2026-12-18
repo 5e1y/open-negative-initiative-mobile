@@ -90,6 +90,7 @@ import fr.courtillon.onimobile.ds.holeX
 import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.safeVertical
+import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.roll.Band
 import fr.courtillon.onimobile.roll.Estimate
 import fr.courtillon.onimobile.roll.RunClock
@@ -236,7 +237,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val skip = if (finale != null) Modifier.pointerInput(finale) { detectTapGestures { skipToEnd() } } else Modifier
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical().then(skip)) {
         // On its side the frame holds the left pane where Prepare left it, the rest a column whose words scroll over Stop.
-        if (maxWidth > maxHeight) TwoPane(
+        if (sideBySide(maxWidth, maxHeight)) TwoPane(
             film = { hero(Modifier.fillMaxSize()) },
             column = {
                 PaneColumn(foot = foot, modifier = Modifier.cardLane()) {

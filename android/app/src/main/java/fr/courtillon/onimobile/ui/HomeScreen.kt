@@ -123,6 +123,7 @@ import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.flightSource
 import fr.courtillon.onimobile.ds.gutter
+import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.ds.noticeFloor
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.ds.pressDepth
@@ -207,7 +208,7 @@ fun HomeScreen(
     val side = gutter()
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth > maxHeight
+        val wide = sideBySide(maxWidth, maxHeight)
         val dock = rememberDockState()
         if (wide) Row(Modifier.fillMaxSize()) {
             // On its side the column holds the Mark, the roll left last and the key; the pane, every other roll.

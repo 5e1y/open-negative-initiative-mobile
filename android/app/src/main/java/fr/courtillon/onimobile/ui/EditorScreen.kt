@@ -83,6 +83,9 @@ import fr.courtillon.onimobile.ds.Overlay
 import fr.courtillon.onimobile.ds.SheetKind
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.max
+import fr.courtillon.onimobile.ds.editorColumn
+import fr.courtillon.onimobile.ds.sideBySide
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import fr.courtillon.onimobile.R
@@ -157,7 +160,7 @@ internal fun EditorScreen(
     val entered = { id: String -> menuing = false; exporting = false; entering = id }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val e = DS.EditorStyle
-        val side = maxWidth > maxHeight
+        val side = sideBySide(maxWidth, maxHeight)
         val staged = remember { Staged() }
         // The engine's one surface under the whole editor: the bands tell it what of it the chrome covers.
         Box(Modifier.fillMaxSize().safeVertical().onGloballyPositioned { staged.box(it) }) {
@@ -200,8 +203,8 @@ internal fun EditorScreen(
             val end = WindowInsets.safeDrawing.only(WindowInsetsSides.End).asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
             // A read-only roll's lock takes a key's room in the bar.
             val locked = if (m.readOnly != null) DS.Touch.target else DS.Space.none
-            val wide = (if (this@BoxWithConstraints.maxWidth < e.narrowWindow) e.columnNarrow else e.column) + locked
-            Box(Modifier.width(min(wide, e.columnMost) + end).fillMaxHeight().padding(end = end)) {
+            val column = editorColumn(this@BoxWithConstraints.maxWidth, this@BoxWithConstraints.maxHeight)
+            Box(Modifier.width(min(column + locked, max(column, e.columnMost)) + end).fillMaxHeight().padding(end = end)) {
                 Column(Modifier.fillMaxSize()) {
                     bar()
                     parameters(Modifier.weight(1f))
@@ -344,7 +347,7 @@ internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else 
 @Composable
 private fun Opening(m: RollModel) {
     val at = m.waiting ?: m.photo?.index?.toInt()
-    val waits = at != null && !m.pictured() && m.preview(at) == null && m.unmeasured == null
+    val waits = at != null && !m.pictured() && m.preview(at) == null && (!m.pictures || m.tiles[at] == null) && m.unmeasured == null
     // Said as Opening's wait is: only past `waitMs`, held `waitHeldMs` once shown, faded in and out.
     val asked by rememberUpdatedState(if (waits) Work.UNDER_WAY else Work.NONE)
     var on by remember { mutableStateOf(false) }
@@ -533,8 +536,8 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
         DevelopIn(m.develop, m::preview, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
-        val awaited = m.waiting?.let(m::preview)
-        // The photo's own preview (a RAW's embedded JPEG) drawn until its picture comes, which it then fades under.
+        // The photo's own preview (a RAW's embedded JPEG), else its tile, drawn until its picture comes, then faded under.
+        val awaited = m.waiting?.let { m.preview(it) ?: m.tiles[it] }
         var stand by remember { mutableStateOf<ImageBitmap?>(null) }
         if (awaited != null && shown == null) stand = awaited
         val standing by animateFloatAsState(if (shown == null) 1f else 0f, tween(DevelopStyle.surfaceMs), label = "stand") { if (it == 0f) stand = null }

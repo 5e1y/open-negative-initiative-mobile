@@ -140,7 +140,12 @@ private const val ZOOM_SAID_MS = 1200L
 
 /** The tiles a roll's cover keeps, and their JPEG quality. */
 const val COVER_TILES = 3
+
 private const val COVER_QUALITY = 85
+
+/** How long the hand rests before often changed settings are written; nothing stands for a setting removed. */
+private const val REST_MS = 800L
+private val NONE = Any()
 /** The side the open photo's cover is rendered at: the home screen's wide cover shows it at about this size. */
 private const val COVER_SIDE = 1024
 /** The strip's tiles a snapshot keeps round the open photo, from two before it: what the strip shows of it first. */
@@ -545,7 +550,35 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun preview(i: Int): ImageBitmap? = previews[i].takeIf { previewed == generation }
 
     /** The photo roll `path` was left on, as kept when it was opened. */
-    fun leftOn(path: String): Int? = prefs.getInt("photo:$path", -1).takeIf { it >= 0 }
+    fun leftOn(path: String): Int? = storedPhoto(path).takeIf { it >= 0 }
+
+    private fun storedPhoto(path: String): Int = (unwritten["photo:$path"] as? Int) ?: prefs.getInt("photo:$path", -1)
+
+    /** Settings a hand changes often (the photo, the dial, the folds), written together once the hand rests. */
+    private val unwritten = mutableMapOf<String, Any>()
+    private var writing: Job? = null
+
+    private fun keepSetting(key: String, value: Any?) {
+        unwritten[key] = value ?: NONE
+        writing?.cancel()
+        writing = viewModelScope.launch { delay(REST_MS); writing = null; writeKept() }
+    }
+
+    /** The kept settings written now: on rest, on leaving the roll and as the model ends. */
+    fun writeKept() {
+        if (unwritten.isEmpty()) return
+        val e = prefs.edit()
+        unwritten.forEach { (k, v) ->
+            when (v) {
+                is Int -> e.putInt(k, v)
+                is String -> e.putString(k, v)
+                is Set<*> -> e.putStringSet(k, v.filterIsInstance<String>().toSet())
+                else -> e.remove(k)
+            }
+        }
+        e.apply()
+        unwritten.clear()
+    }
 
     /** A picture flies to the photo's place: the photo's first frame waits under it until `touchdown`. */
     fun takeOff() {
@@ -1160,7 +1193,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The block is kept as last seen, so a panel without the control still opens at its block.
         dialBlock = blockOf(blocks, id)?.name ?: dialBlock.takeIf { id == dial }
         dial = id
-        prefs.edit().putString("dial", id).putString("dialBlock", dialBlock).apply()
+        keepSetting("dial", id)
+        keepSetting("dialBlock", dialBlock)
     }
 
     /** The block of the row the hand left lit unfolded, so the panel opens on it; it stays unfolded. */
@@ -1230,13 +1264,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun fold(block: String) {
         folded = if (block in folded) folded - block else folded + block
-        prefs.edit().putStringSet("folded", folded).apply()
+        keepSetting("folded", folded)
     }
 
     /** One block open at a time: every other block of `all` folded, or every one with none. */
     fun openOnly(block: String?, all: List<String>) {
         folded = all.filter { it != block }.toSet()
-        prefs.edit().putStringSet("folded", folded).apply()
+        keepSetting("folded", folded)
     }
 
     /** The view at rest rendered sharp; the scale a spring brought it to is said, one left as it was is not said twice. */
@@ -1605,7 +1639,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prep = Prepare(prefs, path, viewModelScope, lastStock).apply { open(r, ::exists) }
         export.close()
         export = session()
-        val last = (moved ?: prefs.getInt("photo:$path", -1)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        val last = (moved ?: storedPhoto(path)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         readMarks()
         // The wait lasts until the next screen is there: the photo open, or Prepare's first step. The last roll's photo
@@ -2068,7 +2102,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         live = true
         parked?.let { (surface, width, height) -> attach(surface, width, height) }
         fullSize = call { core -> runCatching { core.frameSizes().getOrNull(index) }.getOrNull() }
-        prefs.edit().putInt("photo:$folder", index).apply()
+        keepSetting("photo:$folder", index)
         unweigh()
         laid = Laid(index, engine?.displayed())
         if (step == Step.PREPARING) readied++
@@ -2133,7 +2167,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The loupe the engine kept from the frame left is said as this one lands; a fitted view says nothing.
         engine?.let { e -> e.zoom().let { if (it.fitted) zoom = it else told(e) } }
         laid = Laid(index, engine?.displayed())
-        prefs.edit().putInt("photo:$folder", index).apply()
+        keepSetting("photo:$folder", index)
         return true
     }
 
@@ -2164,7 +2198,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         laid = Laid(i, engine?.displayed())
         roll = roll?.let { r -> r.copy(prepared = r.prepared.mapIndexed { k, was -> was || k == i }) }
         unmeasured = null
-        prefs.edit().putInt("photo:$folder", i).apply()
+        keepSetting("photo:$folder", i)
         joined++
         blocks = call { it.panel() } ?: listOf()
         picture = null
@@ -2924,6 +2958,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      */
     fun home() {
         // A restored roll the engine has not opened yet has nothing to write: its snapshot stays as it was.
+        writeKept()
         if (!live) return abandon()
         keepMeta()
         finale = null
@@ -3024,6 +3059,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
     override fun onCleared() {
+        writeKept()
         engine?.let { e -> Thread { runCatching { e.flush() } }.start() }
         // The model's threads end with it; the engine, the process's own, stays for the next one.
         work.close()
