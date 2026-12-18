@@ -2350,13 +2350,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun choose(id: String, key: String?) = edited { it.choose(id, key) }
 
     /** Every control of `block` off its rest put back on it, in one gesture so it is one undo step. */
-    fun restBlock(block: Block) = edited { core ->
-        core.beginGesture()
-        try {
-            block.controls.filterNot { it.atRest() }.forEach { core.restControl(it.id()) }
-        } finally {
-            core.endGesture()
-        }
+    fun restBlock(block: Block) = viewModelScope.launch {
+        edited { core ->
+            core.beginGesture()
+            try {
+                block.controls.filterNot { it.atRest() }.forEach { core.restControl(it.id()) }
+            } finally {
+                core.endGesture()
+            }
+        }.join()
+        // Said by the block's own name, the engine's; the bar's Undo takes it back.
+        tell(getApplication<Application>().getString(R.string.block_restored, block.name), NoticeAction.Undo { undo() })
     }
 
     /**
@@ -2467,8 +2471,22 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val was = blocks
         var changes = emptyList<Change>()
         edited { changes = f(it) }.join()
-        told = told(changes, ordered(was), ordered(blocks), redo) ?: return@launch
+        val t = told(changes, ordered(was), ordered(blocks), redo) ?: return@launch
+        told = t
         toldSerial++
+        // Named by the engine's own label for the step, or the control it moved first.
+        val label = when (t) {
+            is Told.Named -> t.label
+            is Told.Moved -> ordered(blocks).flatMap { it.controls }.firstOrNull { it.id() == t.id }?.let {
+                when (it) {
+                    is Control.Slider -> it.label
+                    is Control.Choice -> it.label
+                    is Control.Switch -> it.label
+                    is Control.Keys -> it.label
+                }
+            } ?: return@launch
+        }
+        tell(getApplication<Application>().getString(if (redo) R.string.step_redone else R.string.step_undone, label))
     }
 
     /**

@@ -424,7 +424,7 @@
         <item quantity="one">%d changed</item>
         <item quantity="other">%d changed</item>
     </plurals>
-    <string name="block_reset">Return to the preparation</string>
+    <string name="block_reset">Restore prepared settings</string>
     <plurals name="block_moved">
         <item quantity="one">%d setting changed</item>
         <item quantity="other">%d settings changed</item>
@@ -456,4 +456,8 @@
     <string name="open_roll_unreadable">The folder can no longer be read.</string>
     <string name="open_roll_empty">No RAW, TIFF or JPEG file.</string>
     <string name="export_jpeg_instead">JPEG: %1$s</string>
+    <string name="block_restored">%1$s: prepared settings restored</string>
+    <string name="step_undone">Undone: %1$s</string>
+    <string name="step_redone">Redone: %1$s</string>
+    <string name="photo_opening">Opening the photo…</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -82,6 +83,10 @@ import fr.courtillon.onimobile.ds.HandoffStyle
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Tag
+import fr.courtillon.onimobile.ds.DevelopStyle
+import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.Progress
+import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightChrome
 import fr.courtillon.onimobile.ds.flightHidden
@@ -312,10 +317,28 @@ private fun Stage(m: RollModel, turning: Turning, modifier: Modifier, staged: St
             contentAlignment = Alignment.Center,
         ) {
             Viewer(m, turning, compare, loupe, staged)
+            Opening(m)
             Tags(m, origin = origin)
             // A split's tags take the Before tag's place.
             if (m.comparing && m.splitAt != null) SplitTags(m, compare, origin)
             Unmeasured(m, null)
+        }
+    }
+}
+
+/** Whether the stage holds a picture of the photo: the engine's picture, or a frame on its surface. */
+internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else presented != null || handoff != null
+
+/** While no picture and no preview of the photo is in, a quiet line centred on the stage and the wait under it. */
+@Composable
+private fun Opening(m: RollModel) {
+    val at = m.waiting ?: m.photo?.index?.toInt()
+    if (at == null || m.pictured() || m.preview(at) != null || m.unmeasured != null) return
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(stringResource(R.string.photo_opening), tone = Tone.INK2, centred = true)
+            Spacer(Modifier.height(DS.ProgressStyle.lineGap))
+            Progress(null)
         }
     }
 }
@@ -477,9 +500,14 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
         DevelopIn(m.develop, m::preview, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
         val awaited = m.waiting?.let(m::preview)
+        // The photo's own preview (a RAW's embedded JPEG) drawn until its picture comes, which it then fades under.
+        var stand by remember { mutableStateOf<ImageBitmap?>(null) }
+        if (awaited != null && shown == null) stand = awaited
+        val standing by animateFloatAsState(if (shown == null) 1f else 0f, tween(DevelopStyle.surfaceMs), label = "stand") { if (it == 0f) stand = null }
         if (shown == null) {
             // The photo's own preview stands for its picture until the engine has rendered it, where it will lie.
             if (awaited != null) PhotoPlace(m.displayed?.photo?.rect() ?: m.laid?.takeIf { it.photo == m.waiting }?.at?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
+            stand?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
             return@Box
         }
         // Only a picture shown whole has a place a flight can leave from.
@@ -510,6 +538,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
             Image(over, null, Modifier.fillMaxSize().graphicsLayer { laid(model, shown) }.drawWithContent { before(model) }, contentScale = ContentScale.FillBounds)
         }
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
+        stand?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = standing }, contentScale = ContentScale.Fit) }
         BaseLoupe(m)
         TurnOverlay(turning)
     }
