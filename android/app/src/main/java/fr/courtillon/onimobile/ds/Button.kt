@@ -199,10 +199,13 @@ fun Button(
             }
             Box(Modifier.padding(top = DS.ButtonStyle.travel * depth * (1f - sink) * 2)) { words() }
             if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
-            if (working != null) Progress(
-                null,
-                Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot),
-            )
+            // Laid over the key at its size, so the bar never widens it.
+            if (working != null) Box(Modifier.matchParentSize()) {
+                Progress(
+                    null,
+                    Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot),
+                )
+            }
         }
     }
 }
@@ -216,7 +219,8 @@ internal fun Quiet(text: String, icon: ImageVector?, tone: Tone = Tone.INK2, mod
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
-        if (text.isNotEmpty()) Label(text, role = TextRole.LABEL, tone = tone)
+        // Wrapped and centred when the room runs short, never cut.
+        if (text.isNotEmpty()) Label(text, Modifier.weight(1f, fill = false), role = TextRole.LABEL, tone = tone, centred = true, wrap = true)
     }
 }
 

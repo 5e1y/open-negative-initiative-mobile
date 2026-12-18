@@ -67,7 +67,7 @@ object Arranged {
     val linesCentred = Arrangement.spacedBy(DS.Rhythm.under, Alignment.CenterVertically)
     val tiles = Arrangement.spacedBy(DS.StripStyle.gap)
     val covers = Arrangement.spacedBy(DS.HomeStyle.gap)
-    /** A first roll's steps: a badge, its words and its key side by side; the access card's parts, one under the other. */
+    /** The access card's parts, one under the other. */
     val steps = Arrangement.spacedBy(DS.AccessStyle.stepPad)
     /** Home's grid columns, the hero's lines, a card's lines under its print, the rolls' count beside their title. */
     val columns = Arrangement.spacedBy(DS.HomeStyle.columnGap)
