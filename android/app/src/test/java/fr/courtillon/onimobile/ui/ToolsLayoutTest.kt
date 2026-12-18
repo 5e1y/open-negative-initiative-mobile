@@ -37,13 +37,14 @@ class ToolsLayoutTest {
     }
 
     @Test
-    fun theColumnOnItsSideHoldsTheRegularAnatomy() {
-        // 914 by 411 on its side: 380 between the insets, the bar 56 over the column.
-        val column = 380.dp - 56.dp
-        assertEquals(272.dp, ToolsStyle.columnLeast)
-        assertTrue(column >= ToolsStyle.columnLeast)
-        assertEquals(224.dp, ToolsStyle.sized(column < ToolsStyle.columnLeast, 1f).total)
-        // Twin: a column under its least takes the compact anatomy.
-        assertEquals(184.dp, ToolsStyle.sized(ToolsStyle.columnLeast - 1.dp < ToolsStyle.columnLeast, 1f).total)
+    fun theSideColumnAndRowHangOnTheFontScaleOnly() {
+        assertEquals(104.dp, ToolsStyle.sideColumn(1f))
+        assertEquals(120.dp, ToolsStyle.sideColumn(1.15f))
+        assertEquals(136.dp, ToolsStyle.sideColumn(1.3f))
+        assertEquals(160.dp, ToolsStyle.sideColumn(2f))
+        assertEquals(64.dp, ToolsStyle.sideRowOf(false, 1f))
+        assertEquals(56.dp, ToolsStyle.sideRowOf(true, 1f))
+        assertEquals(64.dp, ToolsStyle.sideRowOf(false, 1.3f))
+        assertEquals(76.dp, ToolsStyle.sideRowOf(false, 2f))
     }
 }

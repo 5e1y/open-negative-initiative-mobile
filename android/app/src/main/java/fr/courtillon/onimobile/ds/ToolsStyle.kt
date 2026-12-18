@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 
 /**
  * The editor's tools (r12): the open effect's section over its zone, and one row of every effect, the centred one open
@@ -23,8 +24,32 @@ object ToolsStyle {
     val rowFootCompact = DS.Space.s
     val tools = overline + zoneLine + zoneBand + carousel + rowFoot
     val toolsCompact = overline + zoneLine + zoneBandCompact + carouselCompact + rowFootCompact
-    /** The column on its side holds the regular anatomy from this height under its bar: the tools and 48 of ground. */
-    val columnLeast = tools + DS.Touch.target
+    // On its side (landscape §10)
+    /** Under this height between the insets the side tools take their compact anatomy. */
+    val sideCompactBelow = 400.dp
+    val sideColumnLeast = 104.dp
+    val sideColumnMost = 160.dp
+    /** The air under an item's name in the effects column. */
+    val sideItemFoot = DS.Space.s
+    /** The section head: its key box, its first line from the top, its solid ground and its melt. */
+    val headTall = DS.Touch.target
+    val headTop = DS.Space.s
+    val headSolid = 44.dp
+    val headFade = DS.Space.xl
+    /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */
+    val sideRow = zoneBand + DS.Space.s
+    val sideRowCompact = zoneBandCompact + DS.Space.s
+    val sideRowMost = 640.dp
+    /** Keys leave the row under this track. */
+    val sideTrackLeast = 160.dp
+    /** The plate on the photo: its fill, floor height, ends' air, inset from the corner, name to value. */
+    val plateFill = Color(0xCC0D0D0D)
+    val plateHeight = DS.Space.xl
+    val platePad = DS.Space.m
+    val plateInset = DS.Space.sm
+    val plateGap = DS.Space.sm
+    /** The plate's value stays this long (ms) after a release or an undo. */
+    const val plateHoldMs = 1200L
     /** Under this height between the insets the tools take their compact anatomy. */
     val compactBelow = 700.dp
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
@@ -86,6 +111,18 @@ object ToolsStyle {
     val bandKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
     /** The stepper's chevron under its name. */
     val stepperChevron = DS.Space.m
+
+    /** The effects column's width on its side: 104 grown by the font scale to a multiple of 8, at most 160. */
+    fun sideColumn(fontScale: Float): Dp {
+        val grown = ceil(sideColumnLeast.value * fontScale / DS.Space.s.value) * DS.Space.s.value
+        return grown.coerceIn(sideColumnLeast.value, sideColumnMost.value).dp
+    }
+
+    /** The row's height on its side: one Body line and its air, never under its floor. */
+    fun sideRowOf(compact: Boolean, fontScale: Float): Dp {
+        val line = ceil(DS.Type.body.lineHeight.value * fontScale).dp
+        return maxOf(if (compact) sideRowCompact else sideRow, line + DS.Space.l + DS.Space.s)
+    }
 
     /** The bands' heights for a window `compact` or not at `fontScale`: each a least, grown by its words' lines. */
     fun sized(compact: Boolean, fontScale: Float): ToolsSize {

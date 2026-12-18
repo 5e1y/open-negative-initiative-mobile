@@ -1,17 +1,22 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -54,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.*
@@ -77,24 +83,42 @@ internal fun gapBefore(effects: List<Effect>, i: Int): Dp {
     return if (prev.category != effects[i].category) ToolsStyle.groupGap else DS.EditorStyle.flush
 }
 
-/** How far past the row's middle an item laid from `start`, `size` long with `gap` of air first, has its body's middle. */
-internal fun pastMiddle(start: Int, size: Int, gap: Float, viewport: Int): Float = start + gap + (size - gap) / 2f - viewport / 2f
+/**
+ * How far past the list's middle an item laid from `start`, `size` long with `gap` of air first, has its anchor: `at` px
+ * into its body, its body's middle by default.
+ */
+internal fun pastMiddle(start: Int, size: Int, gap: Float, viewport: Int, at: Float? = null): Float =
+    start + gap + (at ?: ((size - gap) / 2f)) - viewport / 2f
 
-/** The item nearest the row's middle among `items` (index, start, size): the open one; none while nothing is laid. */
-internal fun centredOf(items: List<Triple<Int, Int, Int>>, gap: (Int) -> Float, viewport: Int): Int? =
-    items.minByOrNull { (i, start, size) -> abs(pastMiddle(start, size, gap(i), viewport)) }?.first
+/** Item `i`'s anchor in its body `size - gap` long, or none for its body's middle. */
+private fun anchorOf(anchor: ((Int, Int) -> Int)?, i: Int, size: Int, gap: Float): Float? =
+    anchor?.invoke(i, (size - gap).toInt())?.toFloat()
 
-/** The item under the row's fixed ring, read off the laid list. */
-internal fun LazyListState.centred(gap: (Int) -> Float): Int? {
+/** The item nearest the list's middle among `items` (index, start, size): the open one; none while nothing is laid. */
+internal fun centredOf(items: List<Triple<Int, Int, Int>>, gap: (Int) -> Float, viewport: Int, anchor: ((Int, Int) -> Int)? = null): Int? =
+    items.minByOrNull { (i, start, size) -> abs(pastMiddle(start, size, gap(i), viewport, anchorOf(anchor, i, size, gap(i)))) }?.first
+
+/** The viewport's length along the list's axis. */
+private fun LazyListLayoutInfo.along(): Int = if (orientation == Orientation.Vertical) viewportSize.height else viewportSize.width
+
+/** The item under the list's fixed ring, read off the laid list along its axis. */
+internal fun LazyListState.centred(gap: (Int) -> Float, anchor: ((Int, Int) -> Int)? = null): Int? {
     val info = layoutInfo
-    return centredOf(info.visibleItemsInfo.map { Triple(it.index, it.offset - info.viewportStartOffset, it.size) }, gap, info.viewportSize.width)
+    return centredOf(info.visibleItemsInfo.map { Triple(it.index, it.offset - info.viewportStartOffset, it.size) }, gap, info.along(), anchor)
 }
 
-/** The travel from item `key`'s middle to the row's, in px; none while the item is out of view. */
-internal fun LazyListState.toCentre(key: String, gap: (Int) -> Float): Float? {
+/** The travel from item `key`'s anchor to the list's middle, in px; none while the item is out of view. */
+internal fun LazyListState.toCentre(key: String, gap: (Int) -> Float, anchor: ((Int, Int) -> Int)? = null): Float? {
     val info = layoutInfo
     val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return null
-    return pastMiddle(item.offset - info.viewportStartOffset, item.size, gap(item.index), info.viewportSize.width)
+    val g = gap(item.index)
+    return pastMiddle(item.offset - info.viewportStartOffset, item.size, g, info.along(), anchorOf(anchor, item.index, item.size, g))
+}
+
+/** The standing column's anchor: an item's ring centre, `ringTop + ring / 2` below its body's top, in px. */
+internal fun ringAnchor(size: ToolsSize, density: Density): (Int, Int) -> Int {
+    val at = with(density) { (ToolsStyle.ringTop + size.ring / 2).roundToPx() }
+    return { _, _ -> at }
 }
 
 /** How much of a ground fade `wide` px at an end to draw when the row's content reaches `reach` px into it (0 to 1). */
@@ -181,7 +205,11 @@ internal fun Carousel(
     tapped: (Effect) -> Unit,
     stepped: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    vertical: Boolean = false,
+    across: Dp = Dp.Unspecified,
+    head: (@Composable () -> Unit)? = null,
 ) {
+    if (vertical) return StandingCarousel(m, effects, centred, list, size, tapped, stepped, modifier, across, head)
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
@@ -244,7 +272,7 @@ internal fun Carousel(
             state = list,
             contentPadding = PaddingValues(start = lead, end = trail),
             verticalAlignment = Alignment.Top,
-            flingBehavior = centreFling(list) { gaps.getOrElse(it) { 0 } },
+            flingBehavior = centreFling(list, { gaps.getOrElse(it) { 0 } }),
         ) {
             itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
                 val ink = when {
@@ -255,6 +283,128 @@ internal fun Carousel(
                 EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }) { if (i != centred) tapped(e) }
             }
         }
+    }
+}
+
+/** An item's name lines in the standing column: two up to a font scale of 1.3, three above. */
+private const val NAME_LINES_SCALE = 1.3f
+
+/**
+ * The effects standing (on its side): the same effects and state as the row, glyph over name, the ring fixed at the
+ * column's vertical middle; `head` lies over the column's top without taking height.
+ */
+@Composable
+private fun StandingCarousel(
+    m: RollModel,
+    effects: List<Effect>,
+    centred: Int?,
+    list: LazyListState,
+    size: ToolsSize,
+    tapped: (Effect) -> Unit,
+    stepped: (Int) -> Unit,
+    modifier: Modifier,
+    across: Dp,
+    head: (@Composable () -> Unit)?,
+) {
+    val density = LocalDensity.current
+    val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
+    val names = effects.map { nameOf(it) }
+    val section = centred?.let { effects.getOrNull(it) }?.category
+    val n = effects.size
+    val next = stringResource(R.string.effect_next)
+    val previous = stringResource(R.string.effect_previous)
+    val lines = if (density.fontScale <= NAME_LINES_SCALE) 2 else 3
+    val anchor = remember(size, density) { ringAnchor(size, density) }
+    val measurer = rememberTextMeasurer()
+    val style = textStyle(TextRole.CAPTION, emphasis = true)
+    EdgeFelt(list)
+    BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
+        val wide = maxWidth
+        val ringSide = size.ring
+        val ringAt = ToolsStyle.ringTop + ringSide / 2
+        // The last item's height, so the last effect reaches the ring as the first does.
+        val lastTall = names.lastOrNull()?.let { name ->
+            val inner = with(density) { (wide - ToolsStyle.labelPad * 2).roundToPx().coerceAtLeast(1) }
+            val text = with(density) { measurer.measure(name, style, maxLines = lines, constraints = Constraints(maxWidth = inner)).size.height.toDp() }
+            ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap + text + ToolsStyle.sideItemFoot
+        } ?: ringAt
+        val lead = (maxHeight / 2 - ringAt).coerceAtLeast(DS.EditorStyle.flush)
+        val trail = (maxHeight / 2 - (lastTall - ringAt)).coerceAtLeast(DS.EditorStyle.flush)
+        LazyColumn(
+            Modifier
+                .fillMaxSize()
+                .semantics {
+                    collectionInfo = CollectionInfo(n, 1)
+                    isTraversalGroup = true
+                    customActions = listOf(
+                        CustomAccessibilityAction(next) { stepped(1); true },
+                        CustomAccessibilityAction(previous) { stepped(-1); true },
+                    )
+                }
+                .drawWithContent {
+                    // The ring, fixed at the column's middle under the items.
+                    val stroke = ToolsStyle.ringStroke.toPx()
+                    val r = ringSide.toPx() / 2
+                    val middle = Offset(this.size.width / 2, (this.size.height.toInt() / 2).toFloat())
+                    drawCircle(DS.Colour.ink, r - stroke / 2, middle, style = Stroke(stroke))
+                    if (effects.isEmpty()) standingBlanks(ringSide, size.compact, middle.y)
+                    drawContent()
+                    val ground = DS.Colour.ground
+                    // The head's ground over the items: solid, then melting, so a label passing under never reads as a title.
+                    if (head != null) {
+                        val solid = ToolsStyle.headSolid.toPx()
+                        val to = solid + ToolsStyle.headFade.toPx()
+                        drawRect(
+                            Brush.verticalGradient(0f to ground, solid / to to ground, 1f to ground.copy(alpha = 0f), startY = 0f, endY = to),
+                            size = Size(this.size.width, to),
+                        )
+                    }
+                    // The foot's fade, only as far as content reaches into it.
+                    val tall = ToolsStyle.edgeFade.toPx()
+                    val info = list.layoutInfo
+                    val last = info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
+                    val endY = last?.let { (it.offset - info.viewportStartOffset + it.size).toFloat() } ?: (this.size.height + tall)
+                    val foot = fadeOf(endY - (this.size.height - tall), tall)
+                    if (foot > 0f) drawRect(
+                        Brush.verticalGradient(
+                            0f to ground.copy(alpha = 0f), 1f - ToolsStyle.edgeSolid to ground.copy(alpha = foot), 1f to ground.copy(alpha = foot),
+                            startY = this.size.height - tall, endY = this.size.height,
+                        ),
+                        Offset(0f, this.size.height - tall),
+                        Size(this.size.width, tall),
+                    )
+                },
+            state = list,
+            contentPadding = PaddingValues(top = lead, bottom = trail),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            flingBehavior = centreFling(list, { gaps.getOrElse(it) { 0 } }, anchor),
+        ) {
+            itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
+                val ink = when {
+                    i == centred -> Lit.OPEN
+                    e.category == section -> Lit.SECTION
+                    else -> Lit.DIM
+                }
+                EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines) { if (i != centred) tapped(e) }
+            }
+        }
+        if (head != null) Box(Modifier.matchParentSize()) { head() }
+    }
+}
+
+/** The column's skeleton: a glyph disc and a label bar at each item's place, one in the ring at `middle`. */
+private fun DrawScope.standingBlanks(ringSide: Dp, compact: Boolean, middle: Float) {
+    val caption = DS.Type.caption.lineHeight.toPx()
+    val step = (ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap + ToolsStyle.sideItemFoot).toPx() + caption
+    val glyph = (if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph).toPx()
+    val bar = DS.Space.s.toPx()
+    val below = ringSide.toPx() / 2 + ToolsStyle.labelGap.toPx() + caption / 2
+    val labelWide = size.width * BLANK_LABEL / 2
+    val reach = (size.height / 2 / step).toInt() + 1
+    for (k in -reach..reach) {
+        val y = middle + k * step
+        drawCircle(DS.Colour.surface, glyph / 2, Offset(size.width / 2, y))
+        drawRoundRect(DS.Colour.surface, Offset(size.width / 2 - labelWide / 2, y + below - bar / 2), Size(labelWide, bar), CornerRadius(bar / 2))
     }
 }
 
@@ -320,7 +470,9 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
  * off its rest, a lock while idle; `ink` and Medium while open, `ink2` in the open section, dim in the others.
  */
 @Composable
-private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, tapped: () -> Unit) {
+private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, tapped: () -> Unit) {
+    // `standing`: the name's most lines in the column on its side; 0 in the upright row.
+    val vertical = standing > 0
     val compact = size.compact
     val idle = e is Effect.IdleBlock || (e is Effect.Live && e.control.why() != null)
     val changed = when (e) {
@@ -347,15 +499,20 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
             .drawBehind {
                 if (gap.value <= 0f || i == 0) return@drawBehind
                 val tall = ToolsStyle.divider.toPx()
+                val hair = DS.Stroke.hairline.toPx()
+                if (vertical) {
+                    drawRect(ToolsStyle.dividerInk, Offset(this.size.width / 2 - tall / 2, gap.toPx() / 2), Size(tall, hair))
+                    return@drawBehind
+                }
                 val middle = ToolsStyle.ringTop.toPx() + ringSide.toPx() / 2
-                drawRect(ToolsStyle.dividerInk, Offset(gap.toPx() / 2, middle - tall / 2), Size(DS.Stroke.hairline.toPx(), tall))
+                drawRect(ToolsStyle.dividerInk, Offset(gap.toPx() / 2, middle - tall / 2), Size(hair, tall))
             }
-            .padding(start = gap),
+            .then(if (vertical) Modifier.padding(top = gap) else Modifier.padding(start = gap)),
     ) {
         Box(
             Modifier
                 .width(wide)
-                .height(size.carousel)
+                .then(if (vertical) Modifier else Modifier.height(size.carousel))
                 .drawWithContent {
                     val r = ringSide.toPx() / 2
                     val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
@@ -377,7 +534,7 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
                     role = Role.Tab
                     selected = lit == Lit.OPEN
                     contentDescription = description
-                    collectionItemInfo = CollectionItemInfo(0, 1, i, 1)
+                    collectionItemInfo = if (vertical) CollectionItemInfo(i, 1, 0, 1) else CollectionItemInfo(0, 1, i, 1)
                     onClick { tapped(); true }
                     if (e is Effect.Live && changed) customActions = listOf(CustomAccessibilityAction(reset) { m.rest(e.control.id()); true })
                 },
@@ -417,13 +574,14 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = { markInk }) }
             }
-            val lines = if (compact) 1 else 2
-            Box(Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad)) {
+            val lines = if (vertical) standing else if (compact) 1 else 2
+            val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
+            Box(Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot)) {
                 BasicText(
                     name,
                     style = textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN).copy(color = labelInk),
                     maxLines = lines,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = if (vertical) TextOverflow.Clip else TextOverflow.Ellipsis,
                 )
             }
         }
