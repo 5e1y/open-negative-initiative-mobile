@@ -261,12 +261,12 @@ internal fun EditorScreen(
                 // Down the rail a held key's caption lies beside it, over the photo, where under it the next key is.
                 Box(faded) { CompositionLocalProvider(LocalCaptionAside provides true) { Rail(m, exporting, settings) { exporting = true } } }
                 // A tap on the photo puts the island away, unless it is the base's pick.
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside)
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, true, place.aside)
                 Box(faded.under(place, mode != null)) { Strip(m, hand, vertical = true) }
             }
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Box(faded) { Bar(m, exporting, { list(Rest.OPEN) }) { exporting = true } }
-            Stage(m, hand, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null, narrow)
+            Stage(m, hand, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null, narrow, false)
             // Measured before the stage, which takes what is left: the photo is fitted above the sheet in one pass.
             Column(faded.onSizeChanged { under = it.height }) {
                 Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) }
@@ -283,7 +283,8 @@ internal fun EditorScreen(
 /**
  * The photo with what lies over it: the carousel, the dial's readout, the zoom, the hint; the hand takes every finger
  * on it. A tap closes the sheet, `close`, when one is open; all keeps clear of what the island covers, `aside`.
- * With `pill`, a read-only roll's lock lies at its head under Back, the bar too narrow to hold it.
+ * With `pill`, a read-only roll's lock lies at its head under Back, the bar too narrow to hold it; `wide`, the dials'
+ * column and readout keep to a stage on its side.
  */
 @Composable
 private fun Stage(
@@ -295,6 +296,7 @@ private fun Stage(
     settled: () -> Boolean,
     close: (() -> Unit)?,
     pill: Boolean,
+    wide: Boolean,
     aside: Aside? = null,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -325,8 +327,8 @@ private fun Stage(
             if (m.offer == null) Notice(m, notice)
             if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
             // The column comes at once under the finger and fades once it has lingered.
-            AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
-            Readout(hand, m, Modifier.align(Alignment.BottomCenter))
+            AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m, wide) }
+            Readout(hand, m, wide, Modifier.align(Alignment.BottomCenter))
             Unmeasured(m, close)
         }
     }

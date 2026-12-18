@@ -6,6 +6,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -23,6 +24,7 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +78,7 @@ import fr.courtillon.onimobile.ds.TurnMotion
 import fr.courtillon.onimobile.ds.railDrift
 import fr.courtillon.onimobile.ds.railOvershoot
 import fr.courtillon.onimobile.ds.Bound
+import fr.courtillon.onimobile.ds.CarouselFit
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Detent
 import fr.courtillon.onimobile.ds.Grammar
@@ -202,6 +206,8 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     var turning by mutableStateOf(false)
     var shown by mutableStateOf(false)
     var lifted by mutableIntStateOf(0)
+    /** The half of the stage the turning thumb is in, 1 its right and -1 its left, until the readout has faded. */
+    var turnSide by mutableIntStateOf(0)
 
     /** Where the turned slider stands under the finger, and the option or key a detent lights. */
     var live by mutableStateOf<Float?>(null)
@@ -377,7 +383,8 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         m.learnt()
     }
 
-    fun grab() {
+    /** A sideways drag takes the dial, at `x` across the photo where a finger on it began the turn. */
+    fun grab(x: Float = Float.NaN) {
         // A glide to its rest ends where it was going before another step begins.
         land()
         // A sideways drag over the lingering column turns the row it lit.
@@ -389,6 +396,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         dial = d
         turning = true
         shown = true
+        if (!x.isNaN()) turnSide = stageHalf(width, x)
         settled()
         easing?.cancel()
         drift = 0f
@@ -665,7 +673,7 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
                     0 -> if (travel.getDistance() > viewConfiguration.touchSlop && hand.free()) {
                         mode = if (abs(travel.y) > abs(travel.x)) 1 else 2
                         origin = travel
-                        if (mode == 1) hand.list() else hand.grab()
+                        if (mode == 1) hand.list() else hand.grab(c.position.x)
                         c.consume()
                     }
                     1 -> {
@@ -696,9 +704,12 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
     }
 }
 
-/** Every parameter in a column over the dimmed photo, the one the finger lights in the middle, its block above. */
+/**
+ * Every parameter in a column over the dimmed photo, the one the finger lights in the middle, its block above. On its
+ * side, `wide`, the column keeps to the rail and shows the odd count of rows the short stage holds.
+ */
 @Composable
-internal fun Carousel(hand: Hand, m: RollModel) {
+internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
     val all = hand.all()
     if (all.isEmpty()) return
     // Read once a row changes, not on every pixel the column glides: the rows' depth reads `at` in their layers.
@@ -710,9 +721,15 @@ internal fun Carousel(hand: Hand, m: RollModel) {
         pop.snapTo(DS.DialStyle.pop)
         pop.animateTo(1f, spring(DS.DialStyle.popDamping, DS.DialStyle.popStiffness))
     }
-    Box(Modifier.fillMaxSize().background(DS.DialStyle.scrim).clipToBounds(), contentAlignment = Alignment.Center) {
+    val lead = if (wide) Modifier.padding(start = CarouselFit.columnLead) else Modifier
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(DS.DialStyle.scrim).clipToBounds(),
+        contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center,
+    ) {
+        // Upright every row shows, fading with its distance; on its side, the rows the stage holds round the lens.
+        val window = if (wide) with(LocalDensity.current) { sideRows(constraints.maxHeight.toFloat()) } else 0
         Box(
-            Modifier.widthIn(max = DS.DialStyle.width).fillMaxWidth().padding(horizontal = DS.DialStyle.inset).height(DS.DialStyle.lens)
+            lead.widthIn(max = DS.DialStyle.width).fillMaxWidth().padding(horizontal = DS.DialStyle.inset).height(DS.DialStyle.lens)
                 .graphicsLayer {
                     scaleX = pop.value
                     scaleY = pop.value
@@ -720,7 +737,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                 .drawBehind { cap(DS.Colour.lifted, Offset.Zero, size, size.height / 2) },
         )
         Column(
-            Modifier
+            lead
                 .widthIn(max = DS.DialStyle.width)
                 .fillMaxWidth()
                 .wrapContentHeight(unbounded = true)
@@ -737,7 +754,7 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                         .graphicsLayer {
                             val off = i - hand.at
                             val far = abs(off)
-                            alpha = max(DS.DialStyle.floor, 1f - far * DS.DialStyle.fade)
+                            alpha = max(DS.DialStyle.floor, 1f - far * DS.DialStyle.fade) * if (window > 0) windowInk(far, window) else 1f
                             val shrink = max(DS.DialStyle.shrinkFloor, 1f - far * DS.DialStyle.shrink)
                             scaleX = shrink
                             scaleY = shrink
@@ -762,10 +779,12 @@ internal fun Carousel(hand: Hand, m: RollModel) {
                 }
             }
         }
+        // On its side the eyebrow stands over the column, not over the stage's middle.
+        val over = Modifier.align(Alignment.TopStart).then(lead).widthIn(max = DS.DialStyle.width).fillMaxWidth().wrapContentWidth()
         // The block's name, sliding to the next as the column crosses into it.
         AnimatedContent(
             all[lit].block,
-            Modifier.align(Alignment.TopCenter).padding(DS.Space.m),
+            (if (wide) over else Modifier.align(Alignment.TopCenter)).padding(DS.Space.m),
             transitionSpec = {
                 val down = all.indexOfFirst { it.block == targetState } > all.indexOfFirst { it.block == initialState }
                 (slideInVertically { if (down) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (down) -it else it } + fadeOut())
@@ -788,10 +807,11 @@ private fun Chips(keys: List<Key>, lit: Boolean, tone: Tone) {
 
 /**
  * The turned dial laid over the photo's foot: its name, its value and its own control, which a finger may take too (a
- * double tap rests a slider). It fades a moment after the hand lifts, and shakes at a push it refuses.
+ * double tap rests a slider). It fades a moment after the hand lifts, and shakes at a push it refuses; `wide`, it
+ * keeps off the foot and off the thumb.
  */
 @Composable
-internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
+internal fun Readout(hand: Hand, m: RollModel, wide: Boolean, modifier: Modifier) {
     LaunchedEffect(hand.lifted) {
         if (hand.turning) return@LaunchedEffect
         delay(DS.DialStyle.readoutMs)
@@ -809,14 +829,17 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
             for (k in 1 until stops.lastIndex) stops[k].value at ms * k / stops.lastIndex
         })
     }
-    AnimatedVisibility(hand.shown && !hand.listing && d != null, modifier, enter = fadeIn(), exit = fadeOut()) {
+    val showing = hand.shown && !hand.listing && d != null
+    val visible = remember { MutableTransitionState(showing) }
+    visible.targetState = showing
+    val side = thumbSide(hand, visible)
+    val foot = footFloor()
+    AnimatedVisibility(visible, modifier, enter = fadeIn(), exit = fadeOut()) {
         if (d == null) return@AnimatedVisibility
+        val upright = Modifier.widthIn(max = DS.DialStyle.readoutWidth).fillMaxWidth().padding(DS.Space.s)
         Box(
-            Modifier
-                .widthIn(max = DS.DialStyle.readoutWidth)
-                .fillMaxWidth()
+            (if (wide) Modifier.sideCapsule(foot, side) else upright)
                 .graphicsLayer { translationX = shake.value * density }
-                .padding(DS.Space.s)
                 .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Radius.card))
                 .padding(horizontal = DS.SectionStyle.inset, vertical = DS.Space.s),
         ) { Turned(hand, m, d) }
@@ -884,6 +907,7 @@ private fun Turned(hand: Hand, m: RollModel, d: Dial) {
                     turned = hand.turning,
                     caught = { hand.caught },
                     fine = { hand.fine },
+                    rolling = true,
                 ) {
                     // One height whatever rides the line, so a key coming or going moves nothing.
                     Row(Modifier.height(ChipStyle.keyHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {

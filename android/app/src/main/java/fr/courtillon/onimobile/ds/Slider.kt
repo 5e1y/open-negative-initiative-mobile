@@ -95,7 +95,8 @@ interface SliderHand {
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
  * stands as under the finger while a hand elsewhere moves it, which says when its rest has `caught` the knob and when
- * it moves `fine`; a value moved from elsewhere glides the knob to it. `lead` rides the label's line before the readout.
+ * it moves `fine`; a value moved from elsewhere glides the knob to it. `lead` rides the label's line before the readout;
+ * `rolling`, the readout's figures roll as they change.
  */
 @Composable
 fun Slider(
@@ -112,6 +113,7 @@ fun Slider(
     turned: Boolean = false,
     caught: () -> Boolean = { false },
     fine: () -> Boolean = { false },
+    rolling: Boolean = false,
     lead: @Composable RowScope.() -> Unit = {},
 ) {
     var held by remember { mutableStateOf(false) }
@@ -253,7 +255,8 @@ fun Slider(
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f))
             lead()
-            Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
+            val tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY
+            if (rolling) Odometer(readout, textStyle(TextRole.VALUE, tone)) else Label(readout, role = TextRole.VALUE, tone = tone)
         }
         val albedo = knobFace(knob)
         Box(
