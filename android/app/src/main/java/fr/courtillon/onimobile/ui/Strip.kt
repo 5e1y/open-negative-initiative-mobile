@@ -54,9 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -84,6 +82,7 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.UnmeasuredStyle
 import fr.courtillon.onimobile.ds.Work
 import fr.courtillon.onimobile.ds.fadeEnds
+import fr.courtillon.onimobile.ds.selectedRound
 import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.work
@@ -271,7 +270,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                 rest = if (vertical) across to rest else rest to across,
                 todo,
                 { list.firstVisibleItemIndex },
-                Modifier.size(wide, tall).cornerMark(todo && i != open, written)
+                Modifier.size(wide, tall).selectedRound(i == open).cornerMark(mark(todo && i != open, written, work))
                     .semantics {
                         if (said != null) contentDescription = said
                         markSaid?.let { stateDescription = it }
@@ -301,22 +300,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
     val top = if (vertical) s.columnSide else s.top
     val band = if (vertical) modifier.fillMaxHeight().width(s.column)
     else modifier.fillMaxWidth().height(s.top + s.tile + s.under + line + s.foot)
-    // The gate's pad, drawn once behind the roll: it never moves, and takes the length of the tile sliding through it.
-    val gate = Modifier.drawBehind {
-        val info = list.layoutInfo
-        val items = info.visibleItemsInfo
-        val span = gateSpan(items.map { lay.past(it, info) }, items.map { lay.tile(it).toFloat() }) ?: return@drawBehind
-        val rim = s.rim.roundToPx()
-        val along = span + 2 * rim
-        val wide = lay.across + 2f * rim
-        val viewport = if (vertical) size.height else size.width
-        val lead = viewport / 2f - along / 2f
-        val side = (if (vertical) ((size.width - lay.across) / 2f).roundToInt() else top.roundToPx()) - rim.toFloat()
-        val at = if (vertical) Offset(side, lead) else Offset(lead, side)
-        val box = if (vertical) Size(wide, along) else Size(along, wide)
-        drawRoundRect(s.padFace, at, box, CornerRadius(s.padRadius.toPx()))
-    }
-    BoxWithConstraints(band.then(gate)) {
+    BoxWithConstraints(band) {
         val viewport = if (vertical) constraints.maxHeight else constraints.maxWidth
         // Half the viewport less half its own tile at each end: the first frame and the last can rest in the gate too.
         val ends by remember(shapes, lay, roll) { derivedStateOf { lay.length(shapes[0]) to lay.length(shapes[roll.photos.lastIndex]) } }
@@ -348,24 +332,37 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
 private fun seen(info: LazyListLayoutInfo): IntRange =
     info.visibleItemsInfo.let { if (it.isEmpty()) IntRange.EMPTY else it.first().index..it.last().index }
 
+/** A tile's corner mark: one glyph family, weighed alike. */
+private enum class TileMark { NONE, EDITED, EXPORTED, WARNING }
+
+/** The mark a tile wears: to measure first, then written, then retouched. */
+private fun mark(todo: Boolean, written: Boolean, work: Work): TileMark = when {
+    todo -> TileMark.WARNING
+    written -> TileMark.EXPORTED
+    work == Work.EDITED || work == Work.STALE -> TileMark.EDITED
+    else -> TileMark.NONE
+}
+
 /**
- * A tile's state in its top-right corner, 4 inside (direction §4.10): a 6 dp `ink2` dot ringed in ground while its
- * photo is to measure, a 12 dp check once its file is written. Never in the number line, never a stroke round it.
+ * A tile's mark in its top-right corner, 4 inside (direction §4.10): a 12 dp `ink` disc ringed 1.5 dp in ground,
+ * its glyph in ground: a dot once retouched, a check once written, a '!' while its photo is to measure.
  */
-private fun Modifier.cornerMark(todo: Boolean, written: Boolean): Modifier = if (!todo && !written) this else drawWithContent {
+private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark.NONE) this else drawWithContent {
     drawContent()
     val s = DS.StripStyle
     val inset = s.markInset.toPx()
-    if (written) {
-        val r = s.check.toPx() / 2
-        val c = Offset(size.width - inset - r, inset + r)
-        drawCircle(DS.Colour.ground, r, c)
-        drawPath(checkIn(c, r), DS.Colour.ink, style = Stroke(s.checkStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-    } else {
-        val r = s.dot.toPx() / 2
-        val c = Offset(size.width - inset - r, inset + r)
-        drawCircle(DS.Colour.ground, r + s.dotRing.toPx(), c)
-        drawCircle(DS.Colour.ink2, r, c)
+    val r = s.markDisc.toPx() / 2
+    val c = Offset(size.width - inset - r, inset + r)
+    drawCircle(DS.Colour.ground, r + s.dotRing.toPx(), c)
+    drawCircle(s.markFace, r, c)
+    val line = Stroke(s.checkStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    when (mark) {
+        TileMark.EDITED -> drawCircle(DS.Colour.ground, s.dot.toPx() / 2, c)
+        TileMark.EXPORTED -> drawPath(checkIn(c, r), DS.Colour.ground, style = line)
+        else -> {
+            drawLine(DS.Colour.ground, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
+            drawCircle(DS.Colour.ground, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
+        }
     }
 }
 

@@ -845,11 +845,11 @@ object DS {
     object FlatStyle {
         val tile = 88.dp
         val gap = Space.s
-        val radius = Corner.tile
+        val radius = StripStyle.radius
         val well = Color(0xFF141414)
-        val ring = Stroke.emphasis
-        val ringGap = 3.dp
-        val ringInk = Color(0xEBFFFFFF)
+        val ring = StripStyle.ring
+        val ringGap = StripStyle.ringGap
+        val ringInk = StripStyle.ringInk
         /** A tile's number under it, and the line it takes. */
         val numberGap = Space.xs
         val numberLine = 14.sp
@@ -936,14 +936,17 @@ object DS {
         const val aspectMin = 0.66f
         const val aspectMax = 1.6f
         const val aspectUnknown = 1.5f
-        val radius = Corner.tile
+        /** Square-cornered like film frames. */
+        val radius = 2.dp
         /** The open frame's flat pad, 4 larger than its tile all round, radius 10. */
         val rim = Space.xs
         val padRadius = Corner.pad
         val padFace = DS.Colour.chosen
-        /** The state marks in a tile's top-right corner, 4 inside: the unmeasured dot ringed in ground, the exported check. */
+        /** A tile's mark, 4 inside its top-right corner: a 12 `ink` disc ringed 1.5 in ground, its glyph in ground. */
         val markInset = Space.xs
-        val dot = 6.dp
+        val markDisc = Space.sm
+        val markFace = Colour.ink
+        val dot = 4.dp
         val dotRing = 1.5.dp
         val check = Space.sm
         val checkStroke = 1.5.dp
@@ -964,12 +967,13 @@ object DS {
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
         val pickTile = 104.dp
         val pickHeight = pickTile * 2 / 3
-        val pickRing = Stroke.emphasis
-        val pickRingGap = Space.xs
-        val pickRingInk = Studio.Palette.text
+        /** One selection for every strip: a 2 `ink` ring outside the tile, a 1 ground gap between. */
         val ring = Stroke.emphasis
-        val ringGap = Space.xs
-        val ringInk = Studio.Palette.text
+        val ringGap = Stroke.hairline
+        val ringInk = Colour.ink
+        val pickRing = ring
+        val pickRingGap = ringGap
+        val pickRingInk = ringInk
         val hover = Studio.Sliders.marker
         /** The room kept round every tile for the chosen one's ring, and the ring's least air to anything past it. */
         val ringRoom = pickRingGap + pickRing
