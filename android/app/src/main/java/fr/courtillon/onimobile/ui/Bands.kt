@@ -37,9 +37,9 @@ internal class Staged {
         private set
     var stage by mutableStateOf(Rect.Zero)
         private set
-    /** What a sheet covers of the stage's foot, and whether it still moves. */
-    var covered by mutableFloatStateOf(0f)
-    var rising by mutableStateOf(false)
+    /** What a sheet covers of the stage's foot, and whether it rests, read as they move. */
+    var covered by mutableStateOf({ 0f })
+    var resting by mutableStateOf({ true })
     /** What the island covers of the stage's end, on a phone on its side, and whether the screen reads right to left. */
     var aside by mutableStateOf<Aside?>(null)
     var rtl = false
@@ -63,10 +63,10 @@ internal class Staged {
     }
 
     /** None until the surface and the stage are laid. */
-    val bands: Bands? get() = if (size.isEmpty() || stage.isEmpty) null else bands(Rect(Offset.Zero, size), stage, covered, aside?.px?.invoke() ?: 0f, rtl)
+    val bands: Bands? get() = if (size.isEmpty() || stage.isEmpty) null else bands(Rect(Offset.Zero, size), stage, covered(), aside?.px?.invoke() ?: 0f, rtl)
 
-    /** Whether the island, when there is one, stands still. */
-    val settled: Boolean get() = aside?.settled?.invoke() != false
+    /** Whether the sheet and the island, when there is one, stand still. */
+    val settled: Boolean get() = resting() && aside?.settled?.invoke() != false
 
     /** The stage's corner on the surface: a point of the stage is the engine's once moved by it. */
     val origin: Offset get() = stage.topLeft
@@ -75,6 +75,6 @@ internal class Staged {
     val free: Rect get() {
         val end = aside?.px?.invoke() ?: 0f
         val left = stage.left + if (rtl) end else 0f
-        return Rect(left, stage.top, max(left, stage.right - if (rtl) 0f else end), max(stage.top, stage.bottom - covered))
+        return Rect(left, stage.top, max(left, stage.right - if (rtl) 0f else end), max(stage.top, stage.bottom - covered()))
     }
 }

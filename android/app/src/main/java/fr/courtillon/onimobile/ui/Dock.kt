@@ -122,7 +122,7 @@ internal class DockPlace(open: Boolean, window: Dp, density: Density) {
     private val gap = with(density) { DockStyle.photoGap.toPx() }
     /** How far it slides: closed, its leading edge stands on the screen's end. */
     val travel = with(density) { (width + DockStyle.margin).toPx() }
-    val lift = Lift(if (open) Rest.OPEN else Rest.CLOSED, DockStyle.closeShare) { with(density) { DockStyle.closeFling.toPx() } }.apply {
+    val lift = Lift(if (open) Rest.OPEN else Rest.CLOSED, { with(density) { DockStyle.closeFling.toPx() } }, share = DockStyle.closeShare).apply {
         state.updateAnchors(DraggableAnchors {
             Rest.CLOSED at 0f
             Rest.OPEN at travel
