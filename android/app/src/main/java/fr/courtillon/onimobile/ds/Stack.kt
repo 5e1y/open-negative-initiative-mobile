@@ -20,17 +20,21 @@ import androidx.compose.ui.unit.Dp
 
 /**
  * What a child of a `Stack` is to the page: the air above and under it follows from it and its neighbour's. A SECTION
- * is a section's title, the head of a part of the page; a TITLE labels a control inside one.
+ * is a section's title, the head of a part of the page; a TITLE labels a control inside one; a HEAD is a folding
+ * block's head row, its own height its air.
  */
-enum class Part { SECTION, TITLE, CONTROL, ROW, GROUP, FOOT }
+enum class Part { SECTION, TITLE, CONTROL, ROW, GROUP, FOOT, HEAD }
 
 /**
- * The air between two children of a `Stack`, by their parts: a title holds to what it names, sections and groups stand
- * apart, rows and controls keep a row's gap, and a control leaves a foot's air before the next title or the keys.
+ * The air between two children of a `Stack`, by their parts: a title holds to what it names, sections, groups and
+ * block heads stand apart, rows and controls keep a row's gap, and a control leaves a foot's air before the next title.
  */
 fun between(above: Part, below: Part): Dp {
     val titled = above == Part.TITLE || above == Part.SECTION
     return when {
+        above == Part.HEAD && below == Part.HEAD -> DS.Rhythm.heads
+        above == Part.HEAD && below == Part.TITLE -> DS.Rhythm.lead
+        below == Part.HEAD -> DS.Rhythm.group
         titled && below == Part.GROUP -> DS.Rhythm.title
         below == Part.SECTION || above == Part.GROUP || below == Part.GROUP -> DS.Rhythm.group
         titled -> DS.Rhythm.label

@@ -25,6 +25,8 @@ object Icons {
     val redo = trinil(24f, 1.5f, "M21.75 8.24995V15.75M21.75 15.75H14.25M21.75 15.75L18 12C11.25 5.24999 3.90036 8.3985 2.25 15")
     // `chevron-right.svg` draws one unit at any size: its share of a 16-point glyph.
     val chevronRight = trinil(22f, 1.375f, "M6.1487 20.75L15.7926 11.1061C15.8513 11.0475 15.8513 10.9525 15.7926 10.8939L6.1487 1.25")
+    /** Everything back as it was: a ring turning back on itself, its head at the left pointing down. */
+    val restore = trinil(24f, 1.5f, "M3.75 12A8.25 8.25 0 1 1 7.875 19.145M3.75 12L1.5 9.75M3.75 12L6 9.75")
     /** `chevron-right.svg` mirrored, which the set lacks. */
     val chevronLeft = trinil(22f, 1.375f, "M15.8513 20.75L6.2074 11.1061C6.1487 11.0475 6.1487 10.9525 6.2074 10.8939L15.8513 1.25")
     val rotate = trinil(

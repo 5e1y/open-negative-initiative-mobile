@@ -288,6 +288,12 @@ private fun Blocks() {
     Shelf(R.string.specimen_blocks, null, shown = false) {
         BlockHead(title, open = false, folded = {})
         BlockHead(title, open = true, folded = {})
+        // The panel's end: a row that does one thing, at rest, under the finger and refused.
+        Group {
+            ActionRow(stringResource(R.string.reset_all), stringResource(R.string.reset_note), Icons.restore) {}
+            ActionRow(stringResource(R.string.prepare_again), stringResource(R.string.prepare_again_note), Icons.chevronRight, interaction = Held()) {}
+            ActionRow(stringResource(R.string.reset_all), stringResource(R.string.reset_none), Icons.restore, enabled = false) {}
+        }
         Stack(Modifier.fillMaxWidth()) {
             Section(title) { Note(stringResource(R.string.not_measured_note)) }
             Section(title, rows = true) {
@@ -321,7 +327,7 @@ private fun Sheets() {
                 Modifier.fillMaxSize(),
                 kind = SheetKind.SIDE,
                 closed = {},
-                actions = { Button(stringResource(R.string.reset), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP) {} },
+                subtitle = stringResource(R.string.settings_meta, 12, 36, stringResource(R.string.specimen_stock_value)),
             ) {
                 items(3) { BlockHead(block, open = false, folded = {}) }
             }

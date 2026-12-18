@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,7 +83,8 @@ interface SliderHand {
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
- * stands as under the finger while a hand elsewhere moves it.
+ * stands as under the finger while a hand elsewhere moves it. Told whether it is `rested`, its readout is bright once
+ * moved off its rest and dim on it, on the label's baseline.
  */
 @Composable
 fun Slider(
@@ -96,6 +99,7 @@ fun Slider(
     rest: Float? = null,
     notches: List<Float> = emptyList(),
     turned: Boolean = false,
+    rested: Boolean? = null,
 ) {
     var held by remember { mutableStateOf(false) }
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -176,9 +180,15 @@ fun Slider(
             },
         verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Label(label, Modifier.weight(1f))
-            Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            Label(label, Modifier.weight(1f).alignByBaseline())
+            val tone = when {
+                held || turned || rested == false -> Tone.PRIMARY
+                rested == true -> Tone.TERTIARY
+                else -> Tone.SECONDARY
+            }
+            val ink by animateColorAsState(ink(tone), tween(DS.Motion.fadeInMs), label = "readout")
+            BasicText(readout, Modifier.alignByBaseline(), textStyle(TextRole.VALUE).copy(color = ink), maxLines = 1)
         }
         val albedo = knobFace(knob)
         Box(

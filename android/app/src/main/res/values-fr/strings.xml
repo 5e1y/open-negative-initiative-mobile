@@ -54,7 +54,6 @@
     <string name="skip">Passer</string>
     <string name="undo">Annuler</string>
     <string name="redo">Rétablir</string>
-    <string name="reset">Réinitialiser</string>
     <string name="rotate">Pivoter</string>
     <string name="mirror">Miroir</string>
     <string name="export">Exporter</string>
@@ -110,4 +109,13 @@
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+    <string name="settings_meta">Photo %1$d\u00A0sur\u00A0%2$d · %3$s</string>
+    <string name="settings_meta_bare">Photo %1$d\u00A0sur\u00A0%2$d</string>
+    <string name="prepare_again_note">Film, pellicule, flat-field et fenêtre de mesure</string>
+    <string name="reset_all">Tout réinitialiser</string>
+    <string name="reset_note">Revenir à la photo telle que préparée</string>
+    <string name="reset_none">Déjà telle que préparée</string>
+    <string name="notice_reset">Réglages remis à zéro</string>
+    <string name="block_open">Ouvert</string>
+    <string name="block_folded">Replié</string>
 </resources>

@@ -1,5 +1,9 @@
 package fr.courtillon.onimobile.shots
 
+import fr.courtillon.onimobile.roll.NoticeAction
+import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.roll.id
+import fr.courtillon.onimobile.ui.LocalCueHeld
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
@@ -413,3 +417,20 @@ fun Leaving(m: RollModel) {
     LaunchedEffect(peek) { peek.seekTo(halfFaded(), targetState = false) }
     Screen { RollScene(m, rememberTransition(peek)) { HomeScreen(m, {}, {}) } }
 }
+
+/** The carousel left on `dial`, its block folded, as the Settings key finds it: the panel opens there. */
+fun litOn(m: RollModel, dial: String) = m.apply {
+    pick(dial)
+    folded = blocks.mapNotNull { b -> b.name.takeIf { b.controls.any { c -> c.id() == dial } } }.toSet()
+    unfoldLit()
+}
+
+/** Just reset, from the panel's end: every parameter on its rest, the notice offering to take it back. */
+fun reset(m: RollModel) = litOn(m, "profile").apply {
+    rested = true
+    notify(NoticeKind.RESET, NoticeAction.Undo {})
+}
+
+/** The panel's cue held whole, as it stands a moment after the panel opens. */
+@Composable
+fun Cued(content: @Composable () -> Unit) = CompositionLocalProvider(LocalCueHeld provides true, content = content)

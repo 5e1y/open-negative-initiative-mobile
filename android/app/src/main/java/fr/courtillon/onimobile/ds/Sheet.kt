@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,10 @@ fun Sheet(
     }
 }
 
-/** A sheet whose body is a lazy list at the gutters, for one too long to compose whole (see `Sheet`). */
+/**
+ * A sheet whose body is a lazy list at the gutters, for one too long to compose whole (see `Sheet`); its `subtitle`,
+ * if any, says under the title what the sheet is about.
+ */
 @Composable
 fun LazySheet(
     title: String,
@@ -80,10 +84,11 @@ fun LazySheet(
     closed: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
+    subtitle: String? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val side = gutter()
-    Frame(title, modifier, kind, closed, true, actions, null, state) { body ->
+    Frame(title, modifier, kind, closed, true, actions, null, state, subtitle) { body ->
         LazyColumn(body.clearsCutout(), state, PaddingValues(start = side, end = side, top = DS.SheetStyle.headFade)) {
             content()
             item { Spacer(Modifier.fillMaxWidth().then(end(kind, false))) }
@@ -126,6 +131,7 @@ private fun Frame(
     actions: (@Composable RowScope.() -> Unit)?,
     foot: (@Composable () -> Unit)?,
     scrolled: ScrollableState,
+    subtitle: String? = null,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
@@ -144,7 +150,10 @@ private fun Frame(
                     horizontalArrangement = Arranged.inline,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Label(title, Modifier.weight(1f), role = TextRole.HEADING, wrap = true)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+                        Label(title, role = TextRole.HEADING, wrap = true)
+                        if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                    }
                     if (closed != null) Button(
                         "",
                         help = stringResource(R.string.close),

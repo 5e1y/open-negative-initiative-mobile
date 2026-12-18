@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.roll
 
-import fr.courtillon.onimobile.ui.id
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.ActivityManager
 import android.app.Application
@@ -176,6 +175,27 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     var photo by mutableStateOf<Photo?>(null)
     var blocks by mutableStateOf(listOf<Block>())
+    /** Whether Reset would change nothing on the open photo, as the engine tells it. */
+    var rested by mutableStateOf(true)
+
+    /** The passing fact said now, if any, and a count that tells each apart. */
+    var notice by mutableStateOf<Notice?>(null)
+    private var noticed = 0
+
+    /** A notice said on the chrome's edge awhile, replacing the one said before it. */
+    fun notify(kind: NoticeKind, action: NoticeAction? = null, on: Step? = step) {
+        notice = Notice(kind, action, ++noticed, on)
+    }
+
+    /** Notice `n` gone, by its life or the hand; a newer one stays. */
+    fun noticeGone(n: Notice) {
+        if (notice?.id == n.id) notice = null
+    }
+
+    /** A notice of `kind` gone, as what it spoke of is put away. */
+    fun forget(kind: NoticeKind) {
+        if (notice?.kind == kind) notice = null
+    }
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     var comparing by mutableStateOf(false)
@@ -485,12 +505,23 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         zoomTold++
     }
 
-    /** The parameter a sideways drag on the photo turns, kept from one run to the next. */
+    /** The parameter a sideways drag on the photo turns, kept from one run to the next, and the block it lay in. */
     var dial by mutableStateOf(prefs.getString("dial", null))
+    var dialBlock by mutableStateOf(prefs.getString("dialBlock", null))
+        private set
 
     fun pick(id: String) {
+        // The block is kept as last seen, so a panel without the control still opens at its block.
+        dialBlock = blockOf(blocks, id)?.name ?: dialBlock.takeIf { id == dial }
         dial = id
-        prefs.edit().putString("dial", id).apply()
+        prefs.edit().putString("dial", id).putString("dialBlock", dialBlock).apply()
+    }
+
+    /** The block of the row the hand left lit unfolded, so the panel opens on it; it stays unfolded. */
+    fun unfoldLit() {
+        val lit = dial ?: return
+        val block = blockOf(blocks, lit)?.name ?: dialBlock ?: return
+        if (block in folded) fold(block)
     }
 
     /** Whether the hand has used the photo's gestures once, which lifts their hint for good. */
@@ -752,6 +783,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
         blocks = call { it.panel() } ?: listOf()
+        rested = call { it.rested() } ?: rested
         picture = null
         before = null
         redraw()
@@ -778,7 +810,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
         before = null
+        // A reset's offer to take it back lasts only until the next edit.
+        if (notice?.kind == NoticeKind.RESET) notice = null
         blocks = call { f(it); it.panel() } ?: return@launch
+        rested = call { it.rested() } ?: rested
         photo = call { it.photo() } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
@@ -825,7 +860,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun redo() = edited { it.redo() }
 
-    fun reset() = edited { it.reset() }
+    /**
+     * Every parameter back on its rest, Prepare's choices kept, at once: once it lands, a notice offers to take it back
+     * with the bar's own Undo.
+     */
+    fun reset() = viewModelScope.launch {
+        edited { it.reset() }.join()
+        notify(NoticeKind.RESET, NoticeAction.Undo { undo() })
+    }
 
     fun rotate(quarters: Int) = edited { it.rotate(quarters) }
 

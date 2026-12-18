@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.roll.KEYED
+import fr.courtillon.onimobile.roll.id
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -92,14 +94,11 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** A slider's keys as a dial of their own: its id is the slider's with this mark. */
-private const val KEYS = "#keys"
-
 private const val MS_PER_S = 1000f
 
 /** One thing a sideways drag on the photo turns: a control of the engine's panel, or the keys a slider carries. */
 internal data class Dial(val block: String, val control: Control, val keyed: Boolean = false) {
-    val id: String get() = control.id() + if (keyed) KEYS else ""
+    val id: String get() = control.id() + if (keyed) KEYED else ""
     val keys: List<Key>
         get() = when (control) {
             is Control.Slider -> control.keys
@@ -118,13 +117,6 @@ internal data class Dial(val block: String, val control: Control, val keyed: Boo
             is Control.Switch -> control.idle
             is Control.Keys -> false
         }
-}
-
-internal fun Control.id(): String = when (this) {
-    is Control.Slider -> id
-    is Control.Choice -> id
-    is Control.Switch -> id
-    is Control.Keys -> id
 }
 
 /** The engine's readout on one line: the end it leans to, then its figure, the unit held to it where the engine spaces it. */

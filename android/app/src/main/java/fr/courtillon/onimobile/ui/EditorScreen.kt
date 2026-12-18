@@ -1,5 +1,21 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import fr.courtillon.onimobile.ds.ActionRow
+import fr.courtillon.onimobile.ds.between
+import fr.courtillon.onimobile.roll.KEYED
+import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.roll.PanelItem
+import fr.courtillon.onimobile.roll.id
+import fr.courtillon.onimobile.roll.litOf
+import fr.courtillon.onimobile.roll.panelItems
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
@@ -177,7 +193,12 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Box {
-                    Ghosted(m.live) { Rail(m, exporting, { listing = !listing }) { exporting = true } }
+                    Ghosted(m.live) {
+                        Rail(m, exporting, {
+                            if (!listing) m.unfoldLit()
+                            listing = !listing
+                        }) { exporting = true }
+                    }
                     Waiting(m.waiting != null || m.busy, Modifier.align(Alignment.CenterEnd).padding(vertical = DS.BarStyle.ends), vertical = true)
                 }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null, shown)
@@ -187,7 +208,12 @@ internal fun EditorScreen(
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Box {
-                Ghosted(m.live) { Bar(m, exporting, { listing = true }) { exporting = true } }
+                Ghosted(m.live) {
+                    Bar(m, exporting, {
+                        m.unfoldLit()
+                        listing = true
+                    }) { exporting = true }
+                }
                 Waiting(m.waiting != null || m.busy, Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.BarStyle.inset))
             }
             Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null, shown)
@@ -645,29 +671,119 @@ private fun BaseBand(m: RollModel) {
     }
 }
 
+/** The panel's cue held whole, as a shot takes it: on the phone it comes, stays a moment and goes. */
+internal val LocalCueHeld = staticCompositionLocalOf { false }
+
 /**
- * Every parameter at once, as the desktop's panel lays them, in a sheet under its title and its close key, the two
- * ways back under the title: risen over the photo's foot upright, docked down its side on a phone on its side.
+ * Every parameter at once, as the desktop's panel lays them, in a sheet under its title, the photo's place in the roll
+ * and its close key: risen over the photo's foot upright, docked down its side on a phone on its side. It opens on the
+ * row the hand left lit, cued a moment; the ways to begin again rest in a card at its end.
  */
 @Composable
 private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, closed: () -> Unit) {
-    val blocks = ordered(m)
-    LazySheet(
-        stringResource(R.string.settings),
-        modifier,
-        kind = kind,
-        closed = closed,
-        actions = {
-            // The photo back on its imported state, in one step the bar's Undo takes back.
-            Button(stringResource(R.string.reset), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP, enabled = !m.busy) { m.reset() }
-            Button(stringResource(R.string.prepare_again), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP, enabled = !m.busy && !m.exporting) { m.startPrepare() }
-        },
-    ) {
-        // Blocks lie on air, no rule between them: a block's title folds it, as on the desktop, its controls a group.
-        stacked(blocks, key = { it.tab + it.name }, first = { Part.SECTION }, last = { if (it.name in m.folded) Part.SECTION else Part.GROUP }) { block ->
-            val open = block.name !in m.folded
-            BlockHead(block.name, open, Modifier.part(Part.SECTION)) { m.fold(block.name) }
-            if (open) Group(modifier = Modifier.part(Part.GROUP)) { for (c in block.controls) ControlRow(m, c) }
+    val items = panelItems(ordered(m), m.folded)
+    // The lit row is laid at the body's top from the first frame: no scroll is seen.
+    val lit = remember { litOf(items, m.dial, m.dialBlock) }
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = lit?.index ?: 0)
+    val cued = remember { lit?.takeIf { it.cued }?.let { panelKey(items[it.index]) } }
+    val held = LocalCueHeld.current
+    val cue = remember { Animatable(if (held) 1f else 0f) }
+    LaunchedEffect(cued) {
+        if (cued == null || held) return@LaunchedEffect
+        cue.animateTo(1f, tween(DS.Motion.fadeInMs, easing = LinearOutSlowInEasing))
+        delay(DS.PanelStyle.cueHoldMs)
+        cue.animateTo(0f, tween(DS.DialStyle.fadeMs, easing = FastOutSlowInEasing))
+    }
+    // A reset's offer to take it back goes with the panel.
+    DisposableEffect(m) { onDispose { m.forget(NoticeKind.RESET) } }
+    LazySheet(stringResource(R.string.settings), modifier, kind = kind, closed = closed, state = state, subtitle = whereIn(m)) {
+        stacked(items, key = ::panelKey, first = { if (it is PanelItem.Head) Part.HEAD else Part.TITLE }, last = ::lastPart) { item ->
+            when (item) {
+                is PanelItem.Head -> BlockHead(item.block.name, item.block.name !in m.folded) { m.fold(item.block.name) }
+                is PanelItem.Row -> {
+                    val here = panelKey(item) == cued
+                    Box(if (here) Modifier.cue { cue.value }.focused() else Modifier) { ControlRow(m, item.control) }
+                }
+            }
+        }
+        item(key = FOOTER) {
+            val above = items.lastOrNull()?.let { between(lastPart(it), Part.GROUP) }
+            Stack(Modifier.fillMaxWidth().then(if (above != null) Modifier.padding(top = above) else Modifier)) { Footer(m) }
+        }
+    }
+}
+
+private const val FOOTER = "footer"
+
+private fun panelKey(item: PanelItem): String = when (item) {
+    is PanelItem.Head -> "head:" + item.block.tab + item.block.name
+    is PanelItem.Row -> "row:" + item.control.id()
+}
+
+private fun lastPart(item: PanelItem): Part = if (item is PanelItem.Head) Part.HEAD else Part.CONTROL
+
+/** The open photo's place in the roll, its flat-field aside, and the stock it was prepared on; none before a photo. */
+@Composable
+private fun whereIn(m: RollModel): String? {
+    val r = m.roll ?: return null
+    val p = m.photo ?: return null
+    val shown = r.photos.indices.filter { it != m.flat }
+    val at = shown.indexOf(p.index.toInt()) + 1
+    val stock = r.stockName
+    return if (stock != null) stringResource(R.string.settings_meta, at, shown.size, stock)
+    else stringResource(R.string.settings_meta_bare, at, shown.size)
+}
+
+/** A bar the row's height a step inside the sheet's edge, at the opacity `shown` reads: the row the hand left lit. */
+@Composable
+private fun Modifier.cue(shown: () -> Float): Modifier {
+    val edge = gutter()
+    return drawBehind {
+        val a = shown()
+        if (a <= 0f) return@drawBehind
+        val width = DS.PanelStyle.cueWidth.toPx()
+        drawRoundRect(
+            DS.PanelStyle.cueInk.copy(alpha = DS.PanelStyle.cueInk.alpha * a),
+            topLeft = Offset((DS.PanelStyle.cueInset - edge).toPx(), 0f),
+            size = Size(width, size.height),
+            cornerRadius = CornerRadius(width / 2),
+        )
+    }
+}
+
+/** The lit row takes the focus as the panel opens, so a screen reader starts there. */
+@Composable
+private fun Modifier.focused(): Modifier {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { runCatching { focus.requestFocus() } }
+    return focusRequester(focus).focusable()
+}
+
+/**
+ * The card at the panel's end: Prepare again, and Reset all, which lays every parameter on its rest at once and offers
+ * to take it back; told when there is nothing to reset.
+ */
+@Composable
+private fun Footer(m: RollModel) {
+    val haptics = LocalHaptics.current
+    val scope = rememberCoroutineScope()
+    Group {
+        ActionRow(
+            stringResource(R.string.prepare_again),
+            stringResource(R.string.prepare_again_note),
+            Icons.chevronRight,
+            enabled = !m.busy && !m.exporting,
+        ) { m.startPrepare() }
+        ActionRow(
+            stringResource(R.string.reset_all),
+            stringResource(if (m.rested) R.string.reset_none else R.string.reset_note),
+            Icons.restore,
+            enabled = !m.busy && !m.rested,
+        ) {
+            scope.launch {
+                m.reset().join()
+                haptics.rest()
+            }
         }
     }
 }
@@ -678,7 +794,10 @@ internal fun ordered(m: RollModel): List<Block> {
     return m.blocks.sortedBy { -tabs.indexOf(it.tab) }
 }
 
-/** The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them. */
+/**
+ * One control of the panel, its name in the body's ink and only its value or state quieter; whatever the hand does
+ * on it makes it the lit row, which the carousel and the next sideways drag then take.
+ */
 @Composable
 private fun ControlRow(m: RollModel, c: Control) {
     when (c) {
@@ -689,6 +808,7 @@ private fun ControlRow(m: RollModel, c: Control) {
                 c.position,
                 object : SliderHand {
                     override fun grab() {
+                        m.pick(c.id)
                         m.grab()
                     }
                     override fun slide(position: Float) = m.slide(c.id, position)
@@ -696,6 +816,7 @@ private fun ControlRow(m: RollModel, c: Control) {
                         m.release()
                     }
                     override fun reset() {
+                        m.pick(c.id)
                         m.rest(c.id)
                     }
                 },
@@ -704,17 +825,24 @@ private fun ControlRow(m: RollModel, c: Control) {
                 enabled = !c.idle,
                 rest = c.rest,
                 notches = c.notches,
+                rested = c.readout.atRest,
             )
-            if (c.keys.isNotEmpty()) Keys(m, c.keys)
+            if (c.keys.isNotEmpty()) Keys(m, c.keys) { m.pick(c.id + KEYED) }
         }
         is Control.Choice -> Stack {
-            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
-            Choices(c.options.map { it.key to it.name }, c.chosen, Modifier.part(Part.CONTROL)) { m.choose(c.id, it) }
+            Label(c.label, Modifier.part(Part.TITLE))
+            Choices(c.options.map { it.key to it.name }, c.chosen, Modifier.part(Part.CONTROL)) {
+                m.pick(c.id)
+                m.choose(c.id, it)
+            }
         }
-        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { m.switch(c.id, it) }
+        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) {
+            m.pick(c.id)
+            m.switch(c.id, it)
+        }
         is Control.Keys -> Stack {
-            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
-            Keys(m, c.keys, Modifier.part(Part.CONTROL))
+            Label(c.label, Modifier.part(Part.TITLE))
+            Keys(m, c.keys, Modifier.part(Part.CONTROL)) { m.pick(c.id) }
         }
     }
 }
@@ -739,14 +867,20 @@ internal fun painted(lit: Lit): SliderFill = when (lit) {
     is Lit.Metal -> SliderFill.Metal
 }
 
-/** A block's keys as the desktop segments them, the one pressed lit; a lone key stays a key. */
+/** A block's keys as the desktop segments them, the one pressed lit; a lone key stays a key. `touched` before a press. */
 @Composable
-private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier) {
+private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier, touched: () -> Unit = {}) {
     if (keys.size == 1) {
         val k = keys[0]
-        return Button(k.label, modifier, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) { m.press(k.id) }
+        return Button(k.label, modifier, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) {
+            touched()
+            m.press(k.id)
+        }
     }
-    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, modifier, enabled = !m.busy) { m.press(keys[it].id) }
+    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, modifier, enabled = !m.busy) {
+        touched()
+        m.press(keys[it].id)
+    }
 }
 
 /** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */

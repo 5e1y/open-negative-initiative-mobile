@@ -113,6 +113,9 @@ object DS {
         val group = Space.xl
         /** A control's foot to the next title, and the last content to the keys at a foot. */
         val foot = Space.ml
+        /** A block's head to its first control's label, and one folded head to the next: the head's row is its air. */
+        val lead = Space.xs
+        val heads = 0.dp
         /** The least a key sits above the screen's foot, the system's gestures' inset if more. */
         val keyFoot = Space.l
         /** A screen's title under its top. */
@@ -306,8 +309,25 @@ object DS {
         val groove = Studio.Surfaces.groove
         val grooveLight = Studio.Surfaces.grooveLight
         val engrave = Studio.Surfaces.engrave.dp
-        /** The fold's chevron, before the title, and the row it lies in. */
-        val chevron = phone(Studio.Layout.chevronZone)
+    }
+
+    /** The settings panel: a block's head, its fold's chevron at the end, and the cue on the row the hand left lit. */
+    object PanelStyle {
+        val head = 52.dp
+        val chevron = 20.dp
+        /** A bar the row's height, a step inside the sheet's edge, in near white: never the accent. */
+        val cueWidth = 2.dp
+        val cueInset = 6.dp
+        val cueInk = Colour.white.copy(alpha = 0.85f)
+        const val cueHoldMs = 900L
+    }
+
+    /** A row that does one thing at a sheet's end: its title and note, a glyph at its end, a fill under the finger. */
+    object ActionRowStyle {
+        val height = 64.dp
+        val glyph = 20.dp
+        val pressFill = Colour.pressed
+        val pressRadius = Corner.well
     }
 
     object TabsStyle {

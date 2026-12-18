@@ -55,7 +55,6 @@
     <string name="skip">Skip</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
-    <string name="reset">Reset</string>
     <string name="rotate">Rotate</string>
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
@@ -111,4 +110,13 @@
     <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
+    <string name="settings_meta">Photo %1$d of %2$d · %3$s</string>
+    <string name="settings_meta_bare">Photo %1$d of %2$d</string>
+    <string name="prepare_again_note">Film, stock, flat-field and measuring window</string>
+    <string name="reset_all">Reset all</string>
+    <string name="reset_note">Back to the photo as prepared</string>
+    <string name="reset_none">Already as prepared</string>
+    <string name="notice_reset">Settings reset</string>
+    <string name="block_open">Open</string>
+    <string name="block_folded">Folded</string>
 </resources>

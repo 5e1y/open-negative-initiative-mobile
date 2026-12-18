@@ -209,6 +209,36 @@ class ScreensTest {
         paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m, sheet = true) } }
     }
 
+    /** The panel opened from the carousel's lit row: its block unfolded, the row at the body's top, its cue held. */
+    @Test
+    fun panelLit() {
+        litOn(m, "contrast")
+        paparazzi.snapshot("panel_lit") { Screen { Cued { EditorScreen(m, sheet = true) } } }
+    }
+
+    /** The panel's end: the card with Prepare again and Reset all, the photo off its rest. */
+    @Test
+    fun panelFooter() {
+        litOn(m, "profile")
+        m.rested = false
+        paparazzi.snapshot("panel_footer") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** Nothing to reset: the row refused, its note saying why. */
+    @Test
+    fun panelFooterRested() {
+        litOn(m, "profile")
+        m.rested = true
+        paparazzi.snapshot("panel_footer_rested") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** Just reset: the notice offering to take it back. */
+    @Test
+    fun panelResetNotice() {
+        reset(m)
+        paparazzi.snapshot("panel_reset_notice") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
     /** The photo on the engine's surface, its tile standing in: the Before badge and the zoom readout over it. */
     @Test
     fun editorBefore() {
@@ -459,6 +489,30 @@ class ScreensLandscapeTest {
     fun sheet() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    @Test
+    fun panelLit() {
+        val m = litOn(model(paparazzi.context), "contrast")
+        paparazzi.snapshot("panel_lit_landscape") { Screen { Cued { EditorScreen(m, sheet = true) } } }
+    }
+
+    @Test
+    fun panelFooter() {
+        val m = litOn(model(paparazzi.context), "profile").apply { rested = false }
+        paparazzi.snapshot("panel_footer_landscape") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    @Test
+    fun panelFooterRested() {
+        val m = litOn(model(paparazzi.context), "profile").apply { rested = true }
+        paparazzi.snapshot("panel_footer_rested_landscape") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    @Test
+    fun panelResetNotice() {
+        val m = reset(model(paparazzi.context))
+        paparazzi.snapshot("panel_reset_notice_landscape") { Screen { EditorScreen(m, sheet = true) } }
     }
 }
 
