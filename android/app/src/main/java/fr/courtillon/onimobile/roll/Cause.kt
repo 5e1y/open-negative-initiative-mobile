@@ -28,6 +28,12 @@ fun causeOf(reason: String?): Cause {
     }
 }
 
+/** The system's own line in `reason`, "No space left on device (os error 28)", without the engine's prose before it. */
+fun osLine(reason: String): String {
+    val at = osError.find(reason)?.range?.first ?: return reason
+    return reason.substring(reason.lastIndexOf(": ", at).let { if (it < 0) 0 else it + 2 })
+}
+
 private const val EPERM = 1
 private const val ENOENT = 2
 private const val EACCES = 13

@@ -442,4 +442,7 @@
     <string name="film_bw_full">Black and white negative</string>
     <string name="flat_none_value">None</string>
     <string name="prep_progress">Measuring · %1$d of %2$d</string>
+    <string name="open_roll_unreadable">The folder can no longer be read.</string>
+    <string name="open_roll_empty">No RAW, TIFF or JPEG file.</string>
+    <string name="export_jpeg_instead">JPEG: %1$s</string>
 </resources>

@@ -57,6 +57,7 @@ import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.causeOf
 import fr.courtillon.onimobile.roll.currentIn
+import fr.courtillon.onimobile.roll.osLine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -129,7 +130,8 @@ private fun Halted(m: RollModel, e: Ending, open: Boolean) {
         Label(kept(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, wrap = true)
         val times = times(e)
         val fault = e.how == How.FAILED && m.readOnly == null
-        if (e.reason != null || times != null) Details(e.reason.orEmpty(), Modifier.padding(top = DS.Space.s), open) {
+        // The log keeps the system's own line; the cause is said in the person's words above it.
+        if (e.reason != null || times != null) Details(e.reason?.let(::osLine).orEmpty(), Modifier.padding(top = DS.Space.s), open) {
             if (times != null) Label(times, Modifier.padding(top = DS.Space.s), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
             if (fault) {
                 val step = stringResource(R.string.export)

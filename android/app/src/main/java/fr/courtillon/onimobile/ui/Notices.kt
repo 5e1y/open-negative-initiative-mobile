@@ -26,6 +26,7 @@ import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.causeOf
+import fr.courtillon.onimobile.roll.osLine
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
 import uniffi.oni_mobile_ffi.Film
@@ -121,7 +122,8 @@ private fun words(t: Trouble): Words {
         // A folder with no photo is no fault: what it lacks is the whole of what is said.
         Trouble.Kind.OPEN_ROLL -> Words(
             stringResource(R.string.trouble_open_roll_title),
-            if (t.fault) stringResource(R.string.trouble_open_roll_kept) else t.reason,
+            // The cause in plain words first, the reassurance second.
+            if (t.fault) stringResource(R.string.open_roll_unreadable) + " " + stringResource(R.string.trouble_open_roll_kept) else stringResource(R.string.open_roll_empty),
             if (way) stringResource(R.string.trouble_open_roll_key) else null,
             if (t.fault) t.reason else "",
         )
@@ -137,13 +139,16 @@ private fun words(t: Trouble): Words {
             // The cause is the headline when the engine's words say it; its own way on then takes the blue.
             val cause = causeWords(causeOf(t.reason))
             val resume = if (way) stringResource(R.string.trouble_export_key, at, of) else null
+            // Beside a cause's own way, resuming reads as the sheet's ending says it: the photos left.
+            val left = (t.total - t.n).coerceAtLeast(1)
+            val rest = if (way) res.getQuantityString(R.plurals.export_resume, left, left) else null
             Words(
                 cause?.head ?: stringResource(R.string.trouble_export_title, at, of),
                 if (t.n == 0) stringResource(R.string.trouble_export_kept_none) else res.getQuantityString(R.plurals.trouble_export_kept, t.n, decimal(t.n.toDouble(), 0)),
                 cause?.way ?: resume,
-                t.reason,
+                if (cause != null) osLine(t.reason) else t.reason,
                 go = cause?.go,
-                second = resume.takeIf { cause?.way != null },
+                second = rest.takeIf { cause?.way != null },
             )
         }
         Trouble.Kind.KEEP -> Words(
