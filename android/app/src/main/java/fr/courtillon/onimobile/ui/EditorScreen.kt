@@ -410,18 +410,19 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
     compare.scope = rememberCoroutineScope()
     val origin = { if (model.pictures) Offset.Zero else staged.origin }
     // One recogniser owns the stage (pinch and pan, double tap, hold, swipe), so none steals another's events.
-    val framable = m.unmeasured == null && m.live
-    val hand = Modifier.pointerInput(pager, compare, loupe, framable) {
+    // Read as the gesture runs, never a key: an open landing mid-swipe must not restart the recogniser under the finger.
+    val framable = { model.unmeasured == null && model.live }
+    val hand = Modifier.pointerInput(pager, compare, loupe) {
         val fitted = { atFit(model.zoom?.fitted, model.magnified()) }
         stageHand(
             pager,
             compare,
-            zoomed = { framable && !fitted() },
+            zoomed = { framable() && !fitted() },
             pageable = { fitted() && !model.picking && !model.comparing && !model.veiled && model.roll != null },
             holdable = { !model.picking && !model.veiled },
             // Under a turn's snapshot the photo is not framed: it cannot be seen.
-            pinch = { zoom, at, pan -> if (framable && !model.veiled) loupe.pinch(zoom, surfaced(at), pan) },
-            released = { if (framable) loupe.release(it) },
+            pinch = { zoom, at, pan -> if (framable() && !model.veiled) loupe.pinch(zoom, surfaced(at), pan) },
+            released = { if (framable()) loupe.release(it) },
             doubleTap = { at -> if (!model.picking && !model.veiled) { loupe.toggle(surfaced(at)); haptics.tick() } },
             shift = { if (model.pictures) Offset.Zero else staged.origin },
         )

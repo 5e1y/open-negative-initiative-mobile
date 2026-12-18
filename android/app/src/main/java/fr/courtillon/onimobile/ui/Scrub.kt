@@ -56,6 +56,13 @@ internal fun atFit(fitted: Boolean?, magnified: Double?): Boolean =
 /** Whether a run of `dx` along and `dy` down, past the slop, is a page rather than nothing. */
 internal fun pages(dx: Float, dy: Float): Boolean = abs(dx) >= abs(dy) * DS.EditorStyle.pageLean
 
+/**
+ * Whether the neighbour a swipe opened (`next`) gives the stage up: its stand-in covers it, or its ask is over (landed,
+ * refused, unmeasured or overtaken) and no first frame of it is awaited, its picture in if it is the photo open.
+ */
+internal fun handedOver(covered: Boolean, asked: Int?, waiting: Int?, open: Int?, pictured: Boolean, next: Int): Boolean =
+    covered || (asked != next && waiting != next && (open != next || pictured))
+
 /** Whether a photo moved `offset` along of `room`, let go at `speed`, goes to its neighbour (`exists`) or springs back. */
 internal fun commits(offset: Float, speed: Float, room: Float, fling: Float, exists: Boolean): Boolean {
     if (!exists || offset == 0f) return false
@@ -102,8 +109,8 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     // Every frame of the roll pages, measured or not: its open says what it is.
     private fun openable(i: Int): Boolean = i in 0 until count()
 
-    /** The photo on the stage now: the one asked to open, else the one open. */
-    private fun current(): Int? = opened ?: m.askedPhoto ?: m.waiting ?: m.photo?.index?.toInt()
+    /** The photo on the stage now: the one asked to open, else the unmeasured one shown, else the one open. */
+    private fun current(): Int? = opened ?: m.askedPhoto ?: m.unmeasured ?: m.waiting ?: m.photo?.index?.toInt()
 
     /** Whether the stage shows the current photo's own render, nothing awaited. */
     private fun landed(at: Int): Boolean =
@@ -194,11 +201,12 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
             m.scrub(null)
             opened = next
             m.open(next)
-            // The neighbour holds the stage till the open has laid its own stand-in or its frame, then fades away.
-            withTimeoutOrNull(DS.EditorStyle.pageHandMs) {
-                snapshotFlow { (m.develop.photo == next && m.develop.phase.covers) || (m.photo?.index?.toInt() == next && m.pictured()) }.first { it }
+            try {
+                // The neighbour holds the stage till this ask's own stand-in or frame is laid, or the ask has ended.
+                snapshotFlow { handedOver(m.develop.photo == next && m.develop.phase.covers, m.askedPhoto, m.waiting, m.photo?.index?.toInt(), m.pictured(), next) }.first { it }
+            } finally {
+                opened = null
             }
-            opened = null
             if (reduced) alpha = 0f else letGo(DS.Motion.fadeOutMs) { alpha = it }
             if (from == at) reset()
         }

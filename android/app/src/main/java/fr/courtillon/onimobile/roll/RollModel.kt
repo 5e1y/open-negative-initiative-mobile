@@ -2317,20 +2317,22 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         landedOn = null
         readPreview(index)
+        // Its neighbours read now, the hand free to chain on; the photo left waits for this open to write its sidecar.
+        ahead(index, ask, but = left)
         blend = 0f
         engine?.compare(0.0)
         zoom = null
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
-        val p = attempt { it.openPhoto(index.toUInt()) }.getOrElse { e ->
+        // An open still queued when another photo is asked never reaches the engine: only the latest ask opens.
+        val p = attempt { core -> asks.whileCurrent(ask) { core.openPhoto(index.toUInt()) } }.getOrElse { e ->
             if (t == ticket && asks.current(ask)) refusedPhoto(index, reasonOf(e), again)
             null
         }
         if (t != ticket) return
-        val latest = asks.current(ask)
-        if (latest) askedPhoto = null
-        // A stale refusal says nothing: the photo asked since speaks for itself.
-        if (p == null && !latest) return
+        // A superseded open lands nothing, refusal or photo: the photo asked since owns the stage and its open follows.
+        if (!asks.current(ask)) return
+        askedPhoto = null
         if (p == null) {
             waiting = null
             // The last roll's photo is not this roll's to edit.
@@ -2346,7 +2348,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Read from the file's header, never decoded; a file unread leaves the pictures' own size to stand for it.
         live = true
         parked?.let { (surface, width, height) -> attach(surface, width, height) }
-        fullSize = call { core -> runCatching { core.frameSizes().getOrNull(index) }.getOrNull() }
+        // Off the open's thread: the next photo's open never queues behind the roll's headers.
+        fullSize = attempt(reading) { it.frameSizes().getOrNull(index) }.getOrNull()
         if (t != ticket) return
         keepSetting("photo:$folder", index)
         unweigh()
@@ -2366,7 +2369,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         redraw()
         readMarks()
         if (left != null && left != index) tile(left, true)
-        ahead(index)
+        ahead(index, ask)
     }
 
     /**
@@ -2389,15 +2392,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** The open photo's neighbours read ahead once its open has written the photo left, the next first; the rest let go. */
-    private fun ahead(index: Int) {
+    /** Photo `index`'s neighbours read ahead while its ask is the latest, the next first, `but` not yet; the rest let go. */
+    private fun ahead(index: Int, ask: Int, but: Int? = null) {
         val near = listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat }
         previews.keys.filter { it != index && it !in near }.forEach { previews.remove(it) }
         val g = generation
         viewModelScope.launch {
             for (i in near) {
-                if (photo?.index?.toInt() != index || g != generation) return@launch
-                if (previews[i] != null) continue
+                if (!asks.current(ask) || g != generation) return@launch
+                if (i == but || previews[i] != null) continue
                 attempt(reading) { it.photoPreview(i.toUInt(), previewSide().toUInt()) }.getOrNull()?.image()?.let { if (g == generation) previews[i] = it }
             }
         }

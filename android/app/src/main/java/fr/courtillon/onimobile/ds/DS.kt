@@ -1064,8 +1064,6 @@ object DS {
         val pageFling = 600.dp
         const val pageBand = 0.3f
         const val pageEndAt = 0.08f
-        /** At most this long the neighbour holds the stage while its open lays its own picture. */
-        const val pageHandMs = 1500L
         /** A drag pages once its run along is this share of its run down; a view this near fit counts as fitted. */
         const val pageLean = 0.6f
         const val pageFitSlack = 0.01
