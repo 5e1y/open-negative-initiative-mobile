@@ -196,7 +196,7 @@
     <string name="skip_photo">Skip photo %1$d</string>
     <string name="try_again">Try again</string>
     <string name="export_change">Change format or photos</string>
-    <string name="export_to_pictures">Export to Pictures/ONI</string>
+    <string name="export_to_pictures">To Pictures/ONI</string>
     <plurals name="ending_short">
         <item quantity="one">About %1$s was missing; %2$d photo of %3$d is written.</item>
         <item quantity="other">About %1$s was missing; %2$d photos of %3$d are written.</item>
@@ -373,8 +373,8 @@
     <string name="export_one">Export this photo</string>
     <string name="export_again">Export again</string>
     <plurals name="export_awaiting">
-        <item quantity="one">%d photo still needs you to touch its bare film</item>
-        <item quantity="other">%d photos still need you to touch their bare film</item>
+        <item quantity="one">%d photo will come out in estimated colours: its bare film isn’t touched yet</item>
+        <item quantity="other">%d photos will come out in estimated colours: their bare film isn’t touched yet</item>
     </plurals>
     <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
     <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
@@ -523,4 +523,5 @@
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>
     <string name="menu_scope_roll">Whole roll</string>
+    <string name="export_show_first">Show the first</string>
 </resources>

@@ -523,7 +523,7 @@ class ScreensTest {
         paparazzi.snapshot(AccentGuard.FAILED) { Screen { EditorScreen(m, export = true) } }
     }
 
-    /** A read-only roll's folder refused before any photo: Exporter dans Pictures/ONI the one blue. */
+    /** A read-only roll's folder refused before any photo: Vers Pictures/ONI the one blue. */
     @Test
     fun exportFailedReadOnly() {
         readOnly(m)

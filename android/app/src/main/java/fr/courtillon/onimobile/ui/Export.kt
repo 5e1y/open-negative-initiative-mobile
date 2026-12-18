@@ -65,6 +65,7 @@ import fr.courtillon.onimobile.roll.Estimate
 import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.ExportSession
+import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.EXPORTS_HOME
@@ -91,7 +92,7 @@ internal fun ExportSheet(
     kind: SheetKind = SheetKind.RESTING,
     closed: () -> Unit,
 ) {
-    val parts = exportParts(m, side)
+    val parts = exportParts(m, side, titled = true)
     // On its side the room is short: the words come first and the keys scroll under them, never over them.
     val inline = side && kind == SheetKind.DOCKED
     // The details sheet, when asked, covers the export from above; the export stays docked at the foot.
@@ -105,7 +106,7 @@ internal fun ExportSheet(
             resting = resting,
             handle = resting?.vertical == true,
             pinned = pinned,
-            cut = true,
+            cut = parts.cut,
             foot = if (inline) null else parts.foot,
         ) {
             parts.body()
@@ -121,7 +122,7 @@ internal fun ExportSheet(
  */
 @Composable
 internal fun ExportPane(m: RollModel, modifier: Modifier, @Suppress("UNUSED_PARAMETER") closed: () -> Unit) {
-    val parts = exportParts(m, true)
+    val parts = exportParts(m, true, titled = false)
     Box(modifier) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).gutters()) { parts.body() }
@@ -132,10 +133,16 @@ internal fun ExportPane(m: RollModel, modifier: Modifier, @Suppress("UNUSED_PARA
 }
 
 /** What an export shows: its title, its body and its pinned keys, read from the session and the ending as they move. */
-private class ExportParts(val title: String, val body: @Composable () -> Unit, val foot: @Composable () -> Unit, val over: @Composable () -> Unit = {})
+private class ExportParts(
+    val title: String,
+    val body: @Composable () -> Unit,
+    val foot: @Composable () -> Unit,
+    val over: @Composable () -> Unit = {},
+    val cut: Boolean = true,
+)
 
 @Composable
-private fun exportParts(m: RollModel, side: Boolean): ExportParts {
+private fun exportParts(m: RollModel, side: Boolean, titled: Boolean): ExportParts {
     val session = m.export
     // The open photo's whole decode starts as the sheet opens, while the choices are read, and both are weighed.
     LaunchedEffect(session) {
@@ -146,14 +153,16 @@ private fun exportParts(m: RollModel, side: Boolean): ExportParts {
     // An end is told by its ending, the model's once read, else the session's; a lone photo's by a notice alone.
     val told = m.ending?.takeIf { shown.ended || (shown is ExportPhase.Idle && !session.again) }
     val ending = (told ?: shown.ending(session))?.takeIf { !it.lone }
-    // One title in every phase: the sheet is the export, whatever it says under it.
+    // The sheet is the export; a stop or a failure is its title instead, said whole, never over a second one.
     val title = stringResource(R.string.export_title)
     var details by rememberSaveable { mutableStateOf(false) }
+    val halted = titled && ending != null && ending.how != How.DONE
     if (ending != null) return ExportParts(
-        title,
-        body = { EndingBlock(m, ending, side) { details = true } },
+        if (halted) head(ending, m) else title,
+        body = { EndingBlock(m, ending, side, titled = halted) { details = true } },
         foot = { EndingKeys(m, ending) { session.reconsider() } },
         over = { if (details) EndingDetails(m, ending) { details = false } },
+        cut = !halted,
     )
     // A lone photo just written stays full until the notice takes over from the sheet.
     val phase = if (shown.ended) ExportPhase.Idle else shown
@@ -233,7 +242,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
                 val k = waiting.size
                 Label(pluralStringResource(R.plurals.export_awaiting, k, k), Modifier.weight(1f), tone = Tone.INK2, wrap = true)
-                TextKey(stringResource(R.string.export_show_photo)) {
+                TextKey(stringResource(if (k > 1) R.string.export_show_first else R.string.export_show_photo)) {
                     val first = waiting.firstOrNull() ?: return@TextKey
                     haptics.tick()
                     m.exportShown = false

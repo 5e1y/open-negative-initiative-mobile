@@ -86,13 +86,13 @@ internal val Ending.lone: Boolean get() = how == How.DONE && asked.size == 1
  * Stopped or failed: what happened, what is kept and where, a Details key opening their sheet.
  */
 @Composable
-internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, details: () -> Unit = {}) {
-    if (e.how == How.DONE) Developed(m, e, side) else Halted(m, e, details)
+internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, titled: Boolean = false, details: () -> Unit = {}) {
+    if (e.how == How.DONE) Developed(m, e, side) else Halted(m, e, titled, details)
 }
 
 /**
  * The roll developed: its pile of the photos written as the hero, the done disc on its top print's corner, the outcome
- * under it, centred; on its side the pile smaller, beside the words.
+ * under it, centred; on its side the pile smaller, the same stack in the sheet's narrow column.
  */
 @Composable
 private fun Developed(m: RollModel, e: Ending, side: Boolean) {
@@ -123,11 +123,7 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
             Label(stringResource(R.string.elsewhere_note), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = centred, wrap = true)
         }
     }
-    // On its side the keys follow at once: the disc's overhang and the keys' gap kept under the pile.
-    if (side) Row(Modifier.fillMaxWidth().padding(bottom = st.doneOut + DS.Rhythm.keys), horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.content), verticalAlignment = Alignment.CenterVertically) {
-        pile()
-        Column(Modifier.weight(1f)) { words(false) }
-    } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!short) {
             pile()
             Spacer(Modifier.height(DS.Rhythm.content))
@@ -148,11 +144,12 @@ private fun DoneBadge(modifier: Modifier) {
 
 /** An export stopped or refused: what happened, what is kept and where; the rest in the details sheet. */
 @Composable
-private fun Halted(m: RollModel, e: Ending, details: () -> Unit) {
+private fun Halted(m: RollModel, e: Ending, titled: Boolean, details: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Label(head(e, m), role = TextRole.TITLE, wrap = true)
-        Label(kept(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, wrap = true)
-        if (e.reason != null || times(e) != null) TextKey(stringResource(R.string.details), Modifier.padding(top = DS.Space.s), clicked = details)
+        if (!titled) Label(head(e, m), Modifier.padding(bottom = DS.Rhythm.under), role = TextRole.TITLE, wrap = true)
+        Label(kept(e), tone = Tone.INK2, wrap = true)
+        // The key's words on the text's own edge: its face pulled back by its inner padding.
+        if (e.reason != null || times(e) != null) TextKey(stringResource(R.string.details), Modifier.padding(top = DS.Space.s).offset(x = -DS.Rhythm.rowText), clicked = details)
     }
 }
 
@@ -195,7 +192,7 @@ private fun EndingFacts(m: RollModel, e: Ending) {
 
 /** What happened, in the person's words: the owner's "Roll developed" for a whole roll, else how it ended. */
 @Composable
-private fun head(e: Ending, m: RollModel): String {
+internal fun head(e: Ending, m: RollModel): String {
     val at = e.failedAt
     return when (e.how) {
         How.DONE -> stringResource(if (e.whole) R.string.ending_roll else R.string.ending_finished)
