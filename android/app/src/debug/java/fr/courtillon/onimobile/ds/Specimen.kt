@@ -31,6 +31,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.roll.Shown
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The accents the specimen shows: the accent key idle, pressed and on, and the accent keycap with its words. */
@@ -111,6 +116,12 @@ private fun Keys() {
             key(true, false)
             key(true, true)
             key(false, false)
+        }
+        // A quiet key at rest, bare words, and under a finger, sunk in the tabs' hollow.
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            Name(R.string.specimen_quiet, name)
+            Button(stringResource(R.string.stop), icon = Icons.cross, kind = ButtonKind.QUIET) {}
+            Button(stringResource(R.string.stop), icon = Icons.cross, kind = ButtonKind.QUIET, interaction = remember { Held() }) {}
         }
         KeyPlate(Modifier.fillMaxWidth().padding(top = DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) {}
@@ -195,6 +206,26 @@ private fun Hollows() {
         Box(Modifier.fillMaxWidth().height(DS.Touch.target).hollow(DS.Touch.target / 2, style = DS.HollowStyle.control))
         Name(R.string.specimen_depth_half)
         Box(Modifier.fillMaxWidth().height(DS.Touch.target * 2).hollow(DS.GroupStyle.radius, style = DS.HollowStyle.tray))
+    }
+}
+
+/** A negative's stand-in for the film: its warm base, a frame a shade apart from the last. */
+private fun negative(i: Int): ImageBitmap {
+    val image = ImageBitmap(DS.FilmStyle.frameWidth.value.toInt(), DS.FilmStyle.frameHeight.value.toInt())
+    val paint = Paint().apply { color = lerp(DS.Ramp.yellow, DS.Ramp.red, i / 6f) }
+    Canvas(image).drawRect(0f, 0f, image.width.toFloat(), image.height.toFloat(), paint)
+    return image
+}
+
+/** The film as Prepare fills it: a frame landed, one left out of the vote, the flat-field the gauge jumps, one pending. */
+@Composable
+private fun FilmShelf() {
+    val landed = remember { (0 until 2).associateWith { Shown(it, negative(it), it != 1) } }
+    Shelf(R.string.specimen_film, null, shown = false) {
+        Name(R.string.specimen_film_note)
+        for (colour in listOf(true, false)) {
+            FilmStrip(4, 2, { landed[it] }, colour = colour, scroll = remember { FilmScroll() }, description = "", pad = DS.Space.xxs)
+        }
     }
 }
 
@@ -368,7 +399,7 @@ private fun HapticsShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { FilmShelf() }, { Blocks() }, { Marks() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

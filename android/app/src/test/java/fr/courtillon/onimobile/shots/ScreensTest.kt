@@ -3,6 +3,11 @@ package fr.courtillon.onimobile.shots
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
+import fr.courtillon.onimobile.ds.FilmScroll
+import fr.courtillon.onimobile.roll.Estimate
+import fr.courtillon.onimobile.roll.FrameRun
+import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
@@ -119,6 +124,20 @@ class ScreensTest {
         paparazzi.snapshot(AccentGuard.STOP) { Screen { PreparingStep(m, asked = true) } }
     }
 
+    /** Before the engine has begun: the window's brackets dimmed, no beam, every frame pending. */
+    @Test
+    fun preparingBefore() {
+        waiting(m)
+        paparazzi.snapshot("prepare_3_preparing_before") { Screen { PreparingStep(m) } }
+    }
+
+    /** The film moved back to its start by the hand: the gauge runs off the screen's right edge, held to it. */
+    @Test
+    fun preparingScrolled() {
+        underWay(m)
+        paparazzi.snapshot("prepare_3_preparing_scrolled") { Screen { PreparingStep(m, scroll = handled()) } }
+    }
+
     @Test
     fun editor() {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
@@ -224,21 +243,36 @@ class ScreensTest {
     }
 }
 
-/** Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote. */
-private fun underWay(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+/**
+ * Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote,
+ * a frame every forty seconds, the finish `left` ms away.
+ */
+fun underWay(m: RollModel, left: Long = 70 * 60_000L) = m.apply {
     step = Step.PREPARING
-    prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
-    for (i in 0 until 9) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
-    progress = Progress(9u, 24u, true, true, Stage.WAITING, null)
+    val now = android.os.SystemClock.elapsedRealtime()
+    for (i in 0 until 9) measured.add(Shown(i, negative(480, 320, i), i != 6))
+    progress = Progress(9u, 23u, true, true, Stage.WAITING, null)
+    runs.value = FrameRun(23, 9, List(9) { now - (9 - it) * 40_000L }, begunAt = now - 400_000L)
+    readies.value = Estimate.Ready(now + left, left)
 }
 
 /** Prepare as its last photo lands, the film run out to the flat-field's frame. */
-private fun nearlyDone(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+private fun nearlyDone(m: RollModel) = m.apply {
     step = Step.PREPARING
-    prepareBegan = android.os.SystemClock.elapsedRealtime() - 41_000
-    for (i in 0 until 23) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
+    val now = android.os.SystemClock.elapsedRealtime()
+    for (i in 0 until 23) measured.add(Shown(i, negative(480, 320, i), i != 6))
     progress = Progress(23u, 23u, true, true, Stage.WAITING, null)
+    runs.value = FrameRun(23, 23, List(23) { now - (23 - it) * 1_700L }, begunAt = now - 41_000L)
 }
+
+/** Prepare asked, the engine not yet begun: the frame the window was laid on, nothing measured. */
+fun waiting(m: RollModel) = m.apply {
+    step = Step.PREPARING
+    runs.value = FrameRun(23)
+}
+
+/** The film a hand has just moved to its start: following waits for it. */
+fun handled() = FilmScroll(0f, android.os.SystemClock.uptimeMillis())
 
 /** The guard's failing twins: states it must refuse, rendered but kept from the report. */
 class AccentTwinsTest {
@@ -284,6 +318,36 @@ internal class Capture : SnapshotHandler {
     }
 
     override fun close() {}
+}
+
+/** Preparing at a large font scale: the time no longer fits beside the count and goes under it. */
+class ScreensLargeTextTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(fontScale = 1.5f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun preparing() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_large_text") { Screen { PreparingStep(m) } }
+    }
+}
+
+/** Preparing on its side at a large font scale. */
+class ScreensLargeTextLandscapeTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(fontScale = 1.5f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun preparing() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_large_text_landscape") { Screen { PreparingStep(m) } }
+    }
 }
 
 /** The screens whose words carry the most, in English, to judge its sentence case and its figures. */
@@ -371,6 +435,18 @@ class ScreensLandscapeTest {
     fun preparingStop() {
         val m = underWay(model(paparazzi.context))
         paparazzi.snapshot("${AccentGuard.STOP}_landscape") { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    @Test
+    fun preparingBefore() {
+        val m = waiting(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_before_landscape") { Screen { PreparingStep(m) } }
+    }
+
+    @Test
+    fun preparingScrolled() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_scrolled_landscape") { Screen { PreparingStep(m, scroll = handled()) } }
     }
 
     @Test

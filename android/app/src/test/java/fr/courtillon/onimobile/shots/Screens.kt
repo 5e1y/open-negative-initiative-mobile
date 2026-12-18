@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import fr.courtillon.onimobile.ui.LocalWall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -128,10 +129,18 @@ fun Screen(content: @Composable () -> Unit) {
     }
     // The words a screen would say are kept, never played.
     val haptics = remember { recording() }
-    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides back, LocalDialogInPlace provides true, LocalHaptics provides haptics) {
+    CompositionLocalProvider(
+        LocalOnBackPressedDispatcherOwner provides back,
+        LocalDialogInPlace provides true,
+        LocalHaptics provides haptics,
+        LocalWall provides { evening },
+    ) {
         Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }
+
+/** The shots' wall clock, 20:30 on a December evening: a run 70 min from its finish says 21 h 40. */
+val evening: Long = java.time.LocalDateTime.of(2026, 12, 17, 20, 30).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** A grey picture of `w` by `h` with a soft gradient and a darker frame line, standing in for a photo or a tile. */
 fun placeholder(w: Int, h: Int, grey: Int = 0x80, sky: Boolean = true): ImageBitmap {

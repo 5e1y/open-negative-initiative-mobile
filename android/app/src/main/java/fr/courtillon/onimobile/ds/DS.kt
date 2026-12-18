@@ -253,6 +253,10 @@ object DS {
         val pressInset = Studio.Keys.keyPressInset.dp
         /** The hollow a key that is on sinks into, concentric in its cap's place. */
         val sunk = 40.dp
+        /** A quiet key: its glyph, the gap to its word, and the margin its hollow keeps round them when pressed. */
+        val quietIcon = 14.dp
+        val quietGap = Space.s
+        val quietPadding = Rhythm.gutter
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
         const val holdMs = 140L
         /** A flat key that is on: its face lifted toward white, never the white of a selection. */
@@ -528,6 +532,13 @@ object DS {
         /** The film outside the window, dimmed flat so the window reads. */
         const val shade = 0.55f
         val veil = Color.Black.copy(alpha = shade)
+        /** A window decided: the canvas over what it leaves out, its edge a faint hairline, its corners alone bracketed. */
+        val decidedVeil = Colour.ground.copy(alpha = shade)
+        val decidedEdge = Ink.full.copy(alpha = 0.35f)
+        val bracket = Stroke.emphasis
+        val bracketInk = Ink.full
+        /** The brackets before the engine has begun. */
+        const val waiting = 0.6f
     }
 
     /**
@@ -545,18 +556,54 @@ object DS {
         val frameWidth = 108.dp
         val frameHeight = 72.dp
         val frameGap = 6.dp
-        val frameRadius = 2.dp
-        /** The band each side the perforations run in, a hole's size and the pitch between two. */
+        val frameRadius = Radius.track
+        /** The band each side the perforations run in, a hole's size and the pitch between two: eight a frame, as 35 mm. */
         val rail = 14.dp
         val holeWidth = 7.dp
         val holeHeight = 8.dp
         val holeRadius = 2.dp
-        val holePitch = 13.dp
+        val holePitch = (frameWidth + frameGap) / 8
+        /** A frame not yet measured: the base darkened by the canvas, ringed faintly in the edge print's ink. */
+        val pending = Colour.ground.copy(alpha = 0.6f)
+        const val pendingEdge = 0.12f
+        /** The flat-field's frame: a hollow ring this wide in the edge print's ink at this share. */
+        val flatMark = 10.dp
+        const val flatInk = 0.40f
+        /** The gauge under the film: its fill and track, their inks, and its gap under the film. */
+        val gauge = 2.dp
+        val gaugeTrack = 1.dp
+        val gaugeInk = Ink.full.copy(alpha = 0.85f)
+        val gaugeTrackInk = Ink.full.copy(alpha = 0.06f)
+        val gaugeGap = 6.dp
+        /** The film fades to the canvas over this much at either end. */
+        val fade = Space.m
+        /** A drag lets the film be read: its following waits this long after the hand leaves. */
+        const val followAfterMs = 4_000L
         /** A frame left out of the roll's measure is shown at this share. */
-        const val unvoted = 0.55f
+        const val unvoted = 0.80f
         /** A frame's negative growing in as it lands. */
         const val landMs = 420
         const val landFrom = 0.85f
+        /** The gap between two landing ticks: a burst read in one poll is felt once. */
+        const val landTickMs = 250L
+        /** The readout's words changing: the old rising out, the new fading in; how far a name and a time rise. */
+        const val readoutInMs = 220
+        const val readoutOutMs = 180
+        val nameRise = Space.s
+        val timeRise = 6.dp
+        /** The header's air under the screen's top and over the hero. */
+        val head = Rhythm.head
+        /** The readout's gaps: the name over the count, the count over the film, the film over Stop. */
+        val nameGap = Space.xs
+        val countGap = Space.m
+        val stopGap = Space.l
+        /** The leave hint: this far above Stop, once, so long after a Prepare began and only for a finish this far off, held so long. */
+        val hintGap = Space.s
+        const val leaveAfterMs = 30_000L
+        const val leaveOverMs = 3 * 60_000L
+        const val leaveHoldMs = 12_000L
+        /** Frames landed while the app was away grow in this far apart once it is back. */
+        const val catchUpMs = 40L
         /** The count, in the title face, and how high its figures slide as one turns. */
         val count = 64.sp
         val countLine = 64.sp

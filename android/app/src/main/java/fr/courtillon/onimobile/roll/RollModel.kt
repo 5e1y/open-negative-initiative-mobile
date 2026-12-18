@@ -33,7 +33,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -153,8 +157,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var frame by mutableStateOf<ImageBitmap?>(null)
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
-    /** When the running Prepare began, on the clock that never jumps. */
-    var prepareBegan by mutableStateOf(0L)
+    /** The Prepare under way or last run: its count and its pace, read alike by the screen and the notification. */
+    internal val runs = MutableStateFlow<FrameRun?>(null)
+    val run: StateFlow<FrameRun?> = runs
+    /** When it will be ready, steadied and read again by the model's own ticker, never by a screen's. */
+    internal val readies = MutableStateFlow<Estimate>(Estimate.Idle)
+    val readyBy: StateFlow<Estimate> = readies
+    /** The stop's question wanted on screen (the notification's Stop…), never a stop itself: the screen asks, then clears it. */
+    var askingStop by mutableStateOf(false)
     var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
 
     var photo by mutableStateOf<Photo?>(null)
@@ -188,6 +198,19 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     init {
         lastEnded(app)?.let { said = it }
         Engines.core?.let { listen(it) }
+        // The finish read again on each landing, then every 30 s, each second in the last minute.
+        viewModelScope.launch {
+            val clock = RunClock()
+            runs.collectLatest { r ->
+                while (true) {
+                    val now = SystemClock.elapsedRealtime()
+                    val said = r?.let { clock.next(it, now) } ?: Estimate.Idle
+                    readies.value = said
+                    if (r == null || r.over) break
+                    delay(clock.wait(r, said, now))
+                }
+            }
+        }
         viewModelScope.launch {
             for (id in aims) {
                 call { it.press(id) }
@@ -539,49 +562,63 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         frame = call { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
     }
 
-    /** A stop asked of the Prepare or export under way, and whether the engine has begun it, which then hears it. */
-    private var stopAsked = false
+    /** A stop the person confirmed for the Prepare or export under way, and whether the engine has begun it, which then hears it. */
+    private var stopWanted = false
+    /** Whether a stop was confirmed, for tests: the question on screen never sets it. */
+    internal val stopping: Boolean get() = stopWanted
     private var begun = false
 
     /** The engine's step seen begun: until then its counts are the last step's, and a stop would be cleared by it. */
     private fun seen(p: Progress?): Boolean {
         if (!begun && p?.running == true) {
             begun = true
-            if (stopAsked) engine?.stop()
+            if (stopWanted) engine?.stop()
         }
         return begun
     }
 
     fun prepare() = viewModelScope.launch {
         val chosen = stock ?: return@launch
-        stopAsked = false
+        stopWanted = false
+        askingStop = false
         begun = false
         measured.clear()
-        prepareBegan = SystemClock.elapsedRealtime()
+        runs.value = FrameRun(total = (roll?.photos?.size ?: 0) - if (flat != null) 1 else 0)
         step = Step.PREPARING
         val watch = launch {
             while (isActive) {
                 // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
                 val p = withContext(Dispatchers.Default) { engine?.progress() }
-                if (seen(p)) {
+                if (seen(p) && p != null) {
                     progress = p
                     val since = measured.size.toUInt()
-                    val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
-                    if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+                    val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }.orEmpty()
+                    measured.addAll(fresh)
+                    val now = SystemClock.elapsedRealtime()
+                    runs.update { r ->
+                        r?.copy(
+                            total = p.total.toInt().takeIf { it > 0 } ?: r.total,
+                            done = maxOf(measured.size, p.done.toInt()),
+                            landedAt = if (fresh.isEmpty()) r.landedAt else r.landedAt + List(fresh.size) { now },
+                            begunAt = r.begunAt ?: now,
+                        )
+                    }
                 }
                 delay(150)
             }
         }
-        val written = call { it.prepare(film, chosen, window) }
+        // Caught here, not by `call`: a failed Prepare lands on its window, the frame it was laid on kept.
+        val outcome = withContext(work) { runCatching { core().prepare(film, chosen, window) } }
         watch.cancel()
         progress = null
         val path = folder
-        if (written == null || path == null) {
-            // A stop the person asked is no fault: back to the window they laid.
-            if (stopAsked) {
-                said = null
-                step = Step.WINDOW
-            } else step = Step.FILM
+        // The run's end is told before the screen changes, so the notification reads it while the work is still held.
+        val ended = outcome.isSuccess && path != null
+        runs.update { it?.copy(finished = ended, stopped = !ended && stopWanted, failed = !ended && !stopWanted) }
+        if (!ended || path == null) {
+            // A stop the person asked is no fault; a failure is said over the window they laid.
+            outcome.exceptionOrNull()?.takeIf { !stopWanted }?.let { e -> said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString() }
+            step = Step.WINDOW
             return@launch
         }
         call { it.openRoll(path) }?.let { roll = it }
@@ -592,7 +629,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stop() {
-        stopAsked = true
+        stopWanted = true
         if (begun) engine?.stop()
     }
 
@@ -714,7 +751,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
         exported = null
         exporting = true
-        stopAsked = false
+        stopWanted = false
         begun = false
         val began = SystemClock.elapsedRealtime()
         val watch = launch {

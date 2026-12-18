@@ -43,11 +43,7 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
-    <string name="prep_reading">Reading the roll…</string>
-    <string name="prep_left">about %1$d\u202Fs left</string>
-    <string name="prep_left_minutes">about %1$d\u202Fmin left</string>
     <string name="prep_writing">Saving the roll…</string>
-    <string name="prep_flat">Flat</string>
     <string name="stop">Stop</string>
     <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then touch bare film on the photo.</string>
     <string name="pick_base">Pick the film base</string>
@@ -108,7 +104,38 @@
     <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
     <string name="stop_title">Stop preparing?</string>
-    <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
+    <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
+    <string name="ready_at">Ready around %1$s</string>
+    <string name="ready_tomorrow">Ready tomorrow around %1$s</string>
+    <string name="left_about">About %1$s left</string>
+    <string name="ready_in">Ready in %1$s</string>
+    <string name="estimating">Estimating…</string>
+    <string name="prep_slow_first">The first file takes the longest to read.</string>
+    <plurals name="strip_a11y">
+        <item quantity="one">%1$d of %2$d photos measured</item>
+        <item quantity="other">%1$d of %2$d photos measured</item>
+    </plurals>
+    <string name="notif_running">%1$d of %2$d · ready around %3$s</string>
+    <string name="notif_running_tomorrow">%1$d of %2$d · ready tomorrow around %3$s</string>
+    <string name="notif_count">%1$d of %2$d</string>
+    <string name="notif_stop_action">Stop…</string>
+    <plurals name="notif_ready">
+        <item quantity="one">Roll ready · %d photo</item>
+        <item quantity="other">Roll ready · %d photos</item>
+    </plurals>
+    <string name="notif_failed">Preparing failed</string>
+    <string name="notif_done_channel">Rolls ready</string>
+    <plurals name="prep_stop_note">
+        <item quantity="one">%1$d of %2$d photos measured, %3$s. The photo measured so far will be lost.</item>
+        <item quantity="other">%1$d of %2$d photos measured, %3$s. The photos measured so far will be lost.</item>
+    </plurals>
+    <plurals name="prep_stop_counted">
+        <item quantity="one">%1$d of %2$d photos measured. The photo measured so far will be lost.</item>
+        <item quantity="other">%1$d of %2$d photos measured. The photos measured so far will be lost.</item>
+    </plurals>
+    <string name="prep_stop_none">Nothing is measured yet.</string>
+    <string name="prep_stop_saving">Every photo is measured; the roll is being saved.</string>
+    <string name="prep_leave">You can leave the app, preparing carries on.</string>
 </resources>

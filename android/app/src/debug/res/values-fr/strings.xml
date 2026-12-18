@@ -83,4 +83,7 @@
     <string name="specimen_row">rangée</string>
     <string name="specimen_tile">vignette</string>
     <string name="specimen_sheets">Feuilles</string>
+    <string name="specimen_quiet">discret</string>
+    <string name="specimen_film">Pellicule</string>
+    <string name="specimen_film_note">mesurée, hors du vote, flat-field, en attente</string>
 </resources>

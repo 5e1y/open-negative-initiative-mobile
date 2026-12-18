@@ -43,8 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-/** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
-enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
+/**
+ * PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink;
+ * QUIET grey words on the bare ground that sink into the tabs' hollow under the finger.
+ */
+enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED, QUIET }
 /** REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's, its close key and its actions. */
 enum class ButtonSize { REGULAR, SMALL, COMPACT }
 
@@ -107,7 +110,7 @@ fun Button(
     val haptics = LocalHaptics.current
     var down by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
-        if (pressed && enabled && (kind == ButtonKind.KEYCAP || kind == ButtonKind.AWAITED)) haptics.tick()
+        if (pressed && enabled && (kind == ButtonKind.KEYCAP || kind == ButtonKind.AWAITED || kind == ButtonKind.QUIET)) haptics.tick()
         if (pressed) down = true else if (down) {
             delay(DS.ButtonStyle.holdMs)
             down = false
@@ -145,6 +148,16 @@ fun Button(
             if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
         }
     }
+    if (kind == ButtonKind.QUIET) {
+        // The hollow comes as fast as a press and leaves as slow as a release; at rest nothing is drawn round the words.
+        val sink by animateFloatAsState(if (enabled && (down || pressed)) 1f else 0f, tween(if (down || pressed) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "sink")
+        val inset = (height - DS.ButtonStyle.sunk) / 2
+        Box(base.alpha(if (enabled) 1f else DS.State.disabled), contentAlignment = Alignment.Center) {
+            if (sink > 0f) Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.padding(vertical = inset).hollow(DS.ButtonStyle.sunk / 2))
+            Quiet(text, icon)
+        }
+        return
+    }
     if (capped(kind)) {
         val depth by animateFloatAsState(if (enabled && (down || pressed || on)) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "press")
         val face = if (enabled) capFace(kind) else DS.Colour.lifted
@@ -167,6 +180,19 @@ fun Button(
     Box(base.alpha(if (enabled) 1f else DS.State.disabled).clip(shape).background(fill), contentAlignment = Alignment.Center) {
         words()
         if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
+    }
+}
+
+/** A quiet key's face: its glyph, then its word, in the secondary ink; the hollow keeps `quietPadding` round them. */
+@Composable
+internal fun Quiet(text: String, icon: ImageVector?, modifier: Modifier = Modifier) {
+    Row(
+        modifier.padding(horizontal = DS.ButtonStyle.quietPadding),
+        horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.quietGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) Icon(icon, Modifier.size(DS.ButtonStyle.quietIcon), ink(Tone.SECONDARY))
+        if (text.isNotEmpty()) Label(text, role = TextRole.VALUE, tone = Tone.SECONDARY)
     }
 }
 

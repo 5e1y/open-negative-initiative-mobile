@@ -42,11 +42,7 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
-    <string name="prep_reading">Lecture du rouleau…</string>
-    <string name="prep_left">environ %1$d\u202Fs restantes</string>
-    <string name="prep_left_minutes">environ %1$d\u202Fmin restantes</string>
     <string name="prep_writing">Écriture des réglages…</string>
-    <string name="prep_flat">Flat</string>
     <string name="stop">Arrêter</string>
     <string name="base_note">Pointez la base film pour des noirs plus justes sur tout le rouleau\u202F: appuyez sur la touche, puis touchez le film nu sur la photo.</string>
     <string name="pick_base">Pointer la base film</string>
@@ -107,7 +103,38 @@
     <string name="not_measured_note">Préparez à nouveau le rouleau pour la retoucher.</string>
     <string name="prepare_again">Préparer à nouveau</string>
     <string name="stop_title">Arrêter la préparation\u202F?</string>
-    <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+    <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
+    <string name="ready_at">Prêt vers %1$s</string>
+    <string name="ready_tomorrow">Prêt demain vers %1$s</string>
+    <string name="left_about">Encore environ %1$s</string>
+    <string name="ready_in">Prêt dans %1$s</string>
+    <string name="estimating">Estimation…</string>
+    <string name="prep_slow_first">Le premier fichier est le plus long à lire.</string>
+    <plurals name="strip_a11y">
+        <item quantity="one">%1$d photo sur %2$d mesurée</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées</item>
+    </plurals>
+    <string name="notif_running">%1$d sur %2$d · prêt vers %3$s</string>
+    <string name="notif_running_tomorrow">%1$d sur %2$d · prêt demain vers %3$s</string>
+    <string name="notif_count">%1$d sur %2$d</string>
+    <string name="notif_stop_action">Arrêter…</string>
+    <plurals name="notif_ready">
+        <item quantity="one">Rouleau prêt · %d photo</item>
+        <item quantity="other">Rouleau prêt · %d photos</item>
+    </plurals>
+    <string name="notif_failed">La préparation a échoué</string>
+    <string name="notif_done_channel">Rouleaux prêts</string>
+    <plurals name="prep_stop_note">
+        <item quantity="one">%1$d photo sur %2$d mesurée, %3$s. La photo déjà mesurée sera perdue.</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées, %3$s. Les photos déjà mesurées seront perdues.</item>
+    </plurals>
+    <plurals name="prep_stop_counted">
+        <item quantity="one">%1$d photo sur %2$d mesurée. La photo déjà mesurée sera perdue.</item>
+        <item quantity="other">%1$d photos sur %2$d mesurées. Les photos déjà mesurées seront perdues.</item>
+    </plurals>
+    <string name="prep_stop_none">Rien n’est encore mesuré.</string>
+    <string name="prep_stop_saving">Toutes les photos sont mesurées, le rouleau s’enregistre.</string>
+    <string name="prep_leave">Vous pouvez quitter l’app, la préparation continue.</string>
 </resources>

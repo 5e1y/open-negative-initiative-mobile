@@ -83,4 +83,7 @@
     <string name="specimen_row">row</string>
     <string name="specimen_tile">tile</string>
     <string name="specimen_sheets">Sheets</string>
+    <string name="specimen_quiet">quiet</string>
+    <string name="specimen_film">Film</string>
+    <string name="specimen_film_note">landed, left out, flat-field, pending</string>
 </resources>
