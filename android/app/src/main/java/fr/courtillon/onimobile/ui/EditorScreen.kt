@@ -166,13 +166,13 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null, wide = true)
                 if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
+            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null, wide = false)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
@@ -186,7 +186,7 @@ internal fun EditorScreen(
  * The hand takes every finger on it, over the readout too; a tap on it closes the sheet, `close`, when one is open.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?, wide: Boolean) {
     // The photo rises above the panel's sheet as it opens.
     val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
     val model by rememberUpdatedState(m)
@@ -212,8 +212,8 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
-        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
-        Readout(hand, m, Modifier.align(Alignment.BottomCenter))
+        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m, wide) }
+        Readout(hand, m, wide, Modifier.align(Alignment.BottomCenter))
     }
 }
 

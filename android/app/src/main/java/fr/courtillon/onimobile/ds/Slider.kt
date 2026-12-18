@@ -81,7 +81,7 @@ interface SliderHand {
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
- * stands as under the finger while a hand elsewhere moves it.
+ * stands as under the finger while a hand elsewhere moves it; `rolling`, its readout's figures roll as they change.
  */
 @Composable
 fun Slider(
@@ -96,6 +96,7 @@ fun Slider(
     rest: Float? = null,
     notches: List<Float> = emptyList(),
     turned: Boolean = false,
+    rolling: Boolean = false,
 ) {
     var held by remember { mutableStateOf(false) }
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -178,7 +179,8 @@ fun Slider(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f))
-            Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
+            val tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY
+            if (rolling) Odometer(readout, textStyle(TextRole.VALUE, tone)) else Label(readout, role = TextRole.VALUE, tone = tone)
         }
         val albedo = knobFace(knob)
         Box(
