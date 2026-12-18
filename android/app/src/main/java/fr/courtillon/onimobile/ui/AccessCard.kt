@@ -74,13 +74,12 @@ fun AccessCard(state: AccessState, form: AccessForm, allow: () -> Unit, modifier
         when (form) {
             AccessForm.FULL -> Column(Modifier.settleSize()) {
                 val granted = state.phase == Phase.GRANTED
-                StepRow({ Badge(1, granted) }, stringResource(R.string.step_allow), trailing = {
-                    // Grey: the docked key, which allows and opens at once, stays the one blue.
-                    if (!granted) Button(stringResource(R.string.allow), kind = ButtonKind.KEYCAP, size = ButtonSize.SMALL) { allow() }
-                }) {
+                StepRow({ Badge(1, granted) }, stringResource(R.string.step_allow)) {
                     Handover(refused) { told ->
                         Note(stringResource(if (told) R.string.access_refused else R.string.step_allow_note))
                     }
+                    // Under its words, which keep the whole line; grey: the docked key, which allows and opens, stays the blue.
+                    if (!granted) Button(stringResource(R.string.allow), Modifier.padding(top = DS.AccessStyle.keyAbove), kind = ButtonKind.KEYCAP, size = ButtonSize.SMALL) { allow() }
                 }
                 Appear(refused) {
                     Picture(state.listed, allow, Modifier.padding(top = DS.AccessStyle.pictureAbove))
@@ -110,9 +109,9 @@ fun AccessCard(state: AccessState, form: AccessForm, allow: () -> Unit, modifier
     }
 }
 
-/** A step: its `badge`, its title over its `caption`, what it offers `trailing` at its end; never under a finger's row. */
+/** A step: its `badge`, its title over its `caption`; never under a finger's row. */
 @Composable
-private fun StepRow(badge: (@Composable () -> Unit)?, title: String, trailing: @Composable () -> Unit = {}, caption: @Composable () -> Unit) {
+private fun StepRow(badge: (@Composable () -> Unit)?, title: String, caption: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = DS.HomeStyle.stepMin).padding(vertical = DS.AccessStyle.stepPad),
         horizontalArrangement = Arranged.steps,
@@ -123,7 +122,6 @@ private fun StepRow(badge: (@Composable () -> Unit)?, title: String, trailing: @
             Label(title, role = TextRole.BODY, emphasis = true, wrap = true)
             caption()
         }
-        trailing()
     }
 }
 

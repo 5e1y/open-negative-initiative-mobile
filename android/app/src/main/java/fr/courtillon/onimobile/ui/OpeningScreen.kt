@@ -36,7 +36,7 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
     val name = m.roll?.name.orEmpty()
     Layout(
         content = {
-            Label(name, role = TextRole.CAPTION, tone = Tone.TERTIARY)
+            Label(name, role = TextRole.BODY, tone = Tone.SECONDARY)
             Progress(null, Modifier.width(DS.OpeningStyle.sweep))
         },
         modifier = Modifier.fillMaxSize().alpha(shown),

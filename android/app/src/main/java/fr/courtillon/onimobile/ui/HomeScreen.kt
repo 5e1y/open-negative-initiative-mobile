@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -261,9 +262,11 @@ fun HomeScreen(
     val side = gutter()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val narrow = maxWidth < DS.HomeStyle.compactFrom
+        val across = maxWidth
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare)
+                // Wide enough for the key's longest words, whatever state it is in, so the rolls never shift aside.
+                Modifier.fillMaxHeight().width(maxOf(across * DS.HomeStyle.sideShare, minOf(DS.HomeStyle.sideColumn, across * DS.HomeStyle.sideMost)))
                     .padding(start = side, end = DS.HomeStyle.sideEnd, top = top, bottom = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar)),
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -291,7 +294,7 @@ fun HomeScreen(
                     Moving {
                         Column {
                             Handover(compact, Modifier.alpha(dim)) { signature ->
-                                Masthead(signature, narrow, Modifier.padding(top = if (signature) DS.HomeStyle.compactTop else DS.HomeStyle.markTop, bottom = DS.Space.s))
+                                Masthead(signature, narrow, Modifier.padding(top = if (signature) DS.HomeStyle.compactTop else DS.HomeStyle.markTop, bottom = DS.HomeStyle.mastBelow))
                             }
                             line(Modifier.padding(top = DS.HomeStyle.toldUnderMark, bottom = DS.HomeStyle.toldBelow))
                         }
@@ -827,7 +830,7 @@ private fun Hero(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
                 Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = worded }.padding(DS.HomeStyle.heroPad),
                 verticalArrangement = Arranged.heroLines,
             ) {
-                Label(eyebrow, role = TextRole.CAPTION, tone = Tone.SECONDARY, emphasis = true)
+                // The name leads; what a tap does shares the grey line under it.
                 BasicText(
                     name,
                     Modifier.alpha(ghostDim(gone, RollStyle.ghostName)),
@@ -835,8 +838,13 @@ private fun Hero(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (gone != null || m.locked(path)) GhostMeta(gone, line, TextRole.CAPTION, Tone.SECONDARY, m.locked(path))
-                else Said(line, if (mine && wait!!.phase >= WaitPhase.WORDS) reading(m, path) else null, TextRole.CAPTION, Tone.SECONDARY)
+                if (gone != null || m.locked(path)) {
+                    GhostMeta(gone, line, TextRole.CAPTION, Tone.SECONDARY, m.locked(path))
+                    Label(eyebrow, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                } else {
+                    val promised = if (line.isEmpty()) eyebrow else stringResource(R.string.roll_said, eyebrow, line)
+                    Said(promised, if (mine && wait!!.phase >= WaitPhase.WORDS) reading(m, path) else null, TextRole.CAPTION, Tone.SECONDARY)
+                }
                 if (gone == null) Pill(exported(m, path), Modifier.padding(top = DS.Space.xs))
                 if (twin != null) Label(stringResource(R.string.roll_twin, twin), role = TextRole.CAPTION, tone = Tone.TERTIARY)
             }
@@ -945,7 +953,7 @@ private fun Mosaic(
 ) {
     // A ghost never seen is an empty sleeve, not a film: no base, its holes in the sleeve's own line.
     val empty = sleeve && tiles.isEmpty()
-    val ground = if (empty) Modifier.sleeve(DS.HomeStyle.cardRadius) else Modifier.background(DS.FilmStyle.base)
+    val ground = if (empty) Modifier.sleeve(DS.HomeStyle.cardRadius) else Modifier.background(if (tiles.isEmpty()) DS.HomeStyle.blank else DS.FilmStyle.base)
     Box(modifier.clip(RoundedCornerShape(DS.HomeStyle.cardRadius)).then(ground).drawBehind { if (tiles.isNotEmpty() && develop.wet) perforations() }) {
         when {
             tiles.isEmpty() -> Box(Modifier.fillMaxSize().drawBehind { perforations(if (empty) RollStyle.sleeve else DS.FilmStyle.hole) })

@@ -874,6 +874,8 @@ object DS {
         /** Label to its control; the header's line under the top. */
         val label = Space.s
         val top = Space.s
+        /** The header's line to the title under it, on both steps. */
+        val headGap = Space.s
         /** The commit key's line above the screen's foot. */
         val foot = Space.m
         /** Under this font scale or above this window height the page never scrolls. */
@@ -1541,7 +1543,9 @@ object DS {
         val wideMarkTrack = (-1.5).sp
         /** The mark's air under the status bar, alone and as a signature; the signature's row. */
         val markTop = Space.xl + Space.s
-        val compactTop = Space.m
+        val compactTop = Space.l
+        /** The masthead's air to the first roll under it. */
+        val mastBelow = Space.m
         val compactRow = 56.dp
         /** The tagline beside the signature, and under the mark; under this width the signature stands alone. */
         val taglineGap = 12.dp
@@ -1560,11 +1564,17 @@ object DS {
         val pinnedAfter = 56.dp
         val heroRadius = Corner.sheet
         val cardRadius = Corner.card
+        /** A roll never seen and the first run's leader: bare film in a neutral base, never a brown placeholder. */
+        val blank = FilmStyle.monoBase
+        val blankPrint = FilmStyle.monoEdgeInk
         const val coverRatio = 1.5f
         const val heroRatio = 1.25f
         /** On a phone on its side: the hero a wide band, the mark's column under a third of the width. */
         const val heroWideRatio = 2.2f
         const val sideShare = 0.30f
+        const val sideMost = 0.42f
+        /** The column's width that holds the open key's longest words ("Autoriser et ouvrir un rouleau"). */
+        val sideColumn = 360.dp
         val sideGap = 32.dp
         val sideKey = 320.dp
         /** The hero's roll name in the title face, upright and on its side, and its words' inset. */
@@ -1572,7 +1582,7 @@ object DS {
         val heroNameLine = 32.sp
         val heroWideName = 26.sp
         val heroWideNameLine = 30.sp
-        val heroPad = 20.dp
+        val heroPad = Space.l
         val heroLines = Space.xs
         /** A card's roll name and the air between its print and its words. */
         val cardName = 15.sp
@@ -1729,6 +1739,8 @@ object DS {
         val stepPad = Rhythm.row
         val pictureAbove = Rhythm.row
         val keysAbove = Rhythm.foot
+        /** A step's own key under its words. */
+        val keyAbove = Rhythm.row
         /** The sheet access lost rises in: at most this wide, its margins to the screen. */
         val sheetMax = 420.dp
         val sheetMargin = Space.m
