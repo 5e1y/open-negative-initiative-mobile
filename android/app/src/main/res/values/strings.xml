@@ -89,6 +89,9 @@
     <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
+    <string name="panel_open">Panel open</string>
+    <string name="panel_closed">Panel closed</string>
+    <string name="sheet_open">open</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="hint_choose">Drag up or down to choose a setting</string>

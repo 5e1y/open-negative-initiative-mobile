@@ -88,6 +88,9 @@
     <string name="last_run_ended">Le téléphone a fermé ONI la dernière fois. Vos retouches sont gardées.</string>
     <string name="working">Travail sur le rouleau…</string>
     <string name="settings">Réglages</string>
+    <string name="panel_open">Panneau ouvert</string>
+    <string name="panel_closed">Panneau fermé</string>
+    <string name="sheet_open">ouvert</string>
     <string name="switch_on">Activé</string>
     <string name="switch_off">Désactivé</string>
     <string name="hint_choose">Glissez vers le haut ou le bas pour choisir un\u00A0réglage</string>

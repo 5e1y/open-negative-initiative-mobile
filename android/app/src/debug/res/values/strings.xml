@@ -54,6 +54,7 @@
     <string name="specimen_awaited">awaited</string>
     <string name="specimen_destructive">destructive</string>
     <string name="specimen_glyph">glyph</string>
+    <string name="specimen_toggle">toggle</string>
 
     <string name="specimen_stock_value">Portra 400</string>
     <string name="specimen_zero">0.00</string>

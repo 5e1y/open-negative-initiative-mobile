@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -90,7 +91,8 @@ private fun Color.compositeOver(under: Color): Color {
 
 /**
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
- * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds.
+ * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds,
+ * and `state`, if given, is what TalkBack says it holds.
  */
 @Composable
 fun Button(
@@ -105,6 +107,7 @@ fun Button(
     lamp: Boolean? = null,
     iconAfter: Boolean = false,
     sunk: Boolean = false,
+    state: String? = null,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
@@ -139,7 +142,10 @@ fun Button(
             if (kind == ButtonKind.ACCENT) haptics.commit()
             clicked()
         }
-        .semantics { contentDescription = help }
+        .semantics {
+            contentDescription = help
+            if (state != null) stateDescription = state
+        }
     val words: @Composable () -> Unit = {
         Row(
             Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad),

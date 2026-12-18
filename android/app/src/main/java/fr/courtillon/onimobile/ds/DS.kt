@@ -268,6 +268,8 @@ object DS {
         val pressInset = Studio.Keys.keyPressInset.dp
         /** The hollow a key that is on sinks into, concentric in its cap's place. */
         val sunk = 40.dp
+        /** How far a lit toggle's glyph sits lower in its well. */
+        val litDrop = 0.5.dp
         /** `KEY_HOLD`: the shortest time a cap stays down, so a tap is seen. */
         const val holdMs = 140L
         /** A flat key that is on: its face lifted toward white, never the white of a selection. */

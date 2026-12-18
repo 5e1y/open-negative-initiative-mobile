@@ -13,8 +13,10 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
@@ -44,7 +46,8 @@ private class Run(val ms: Int, val easing: Easing) {
     fun <T> spec(): TweenSpec<T> = tween(ms, easing = easing)
 }
 
-// The view and what is caught on a place, critically.
+// A release, a chosen pill, a switch's knob; the view and what is caught on a place, critically.
+private val POP = Physics.of(Tokens.Motion.liftResponse, Tokens.Motion.liftDamping)
 private val REVEAL = Physics.of(Tokens.Motion.revealResponse, Tokens.Motion.revealDamping)
 
 private val FADE_IN = Run(DS.Motion.fadeInMs, LinearOutSlowInEasing)
@@ -126,4 +129,19 @@ suspend fun LazyListState.glideTo(px: Float) {
         return
     }
     withContext(Motion.Driven) { animateScrollBy(px, REVEAL.spec(FLOAT)) }
+}
+
+/** A toggle's motion: how deep its well is pressed, and how far its glyph's parts have traded places, both 0 to 1. */
+class Toggled internal constructor(val depth: State<Float>, val swap: State<Float>)
+
+/**
+ * A toggle `on`, one transition: its well presses in on FADE_IN and lifts on FADE_OUT (a depth is shading), its glyph
+ * trades on POP. It starts at its target, so a toggle composed on (after a turn) is lit with nothing replayed.
+ */
+@Composable
+fun toggled(on: Boolean): Toggled {
+    val lit = updateTransition(on, label = "toggle")
+    val depth = lit.animateFloat({ if (targetState) FADE_IN.spec() else FADE_OUT.spec() }, label = "depth") { if (it) 1f else 0f }
+    val swap = lit.animateFloat({ POP.spec(FLOAT) }, label = "swap") { if (it) 1f else 0f }
+    return remember(depth, swap) { Toggled(depth, swap) }
 }

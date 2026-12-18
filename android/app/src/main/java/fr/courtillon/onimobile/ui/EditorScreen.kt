@@ -117,6 +117,8 @@ import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.IconButton
 import fr.courtillon.onimobile.ds.ChromeKeys
 import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.ToggleGlyph
+import fr.courtillon.onimobile.ds.ToggleKey
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Progress
@@ -183,14 +185,14 @@ internal fun EditorScreen(
         // between them its whole height, still in the hand.
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, exporting, { listing = !listing }) { exporting = true }
+                Rail(m, listing, { listing = it }, exporting) { exporting = m.exporting || !exporting }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
                 if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
                 else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
-            Bar(m, exporting, { listing = true }) { exporting = true }
+            Bar(m, listing, { listing = it }, exporting) { exporting = m.exporting || !exporting }
             Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
@@ -260,11 +262,11 @@ private class ZoomFelt(private val haptics: Grammar) {
  * arrow and Export's face as far from either side, the groups' air given up first, Export's word next, never a key.
  */
 @Composable
-private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
+private fun Bar(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit, exporting: Boolean, export: () -> Unit) {
     // The work signal runs along the bar's foot, never over the photo.
     Box(Modifier.fillMaxWidth().workEdge(m.signalling, WorkEdge.BOTTOM).padding(vertical = DS.BarStyle.lift)) {
         ChromeKeys(
-            Orientation.Horizontal, barKeys(m, list), exportKey(exporting, export), stringResource(R.string.export),
+            Orientation.Horizontal, barKeys(m, listing, listed), exportKey(exporting, export), stringResource(R.string.export),
             DS.Touch.edge, DS.Touch.edge, Modifier.fillMaxWidth(),
         )
     }
@@ -272,18 +274,18 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
 
 /** The bar down the photo's left on a phone on its side, in the bar's order: Back at its top, Export at its foot. */
 @Composable
-private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
+private fun Rail(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit, exporting: Boolean, export: () -> Unit) {
     // Its foot clear of the system's gestures; the work signal runs down its inner edge.
     val gestures = with(LocalDensity.current) { WindowInsets.mandatorySystemGestures.getBottom(this).toDp() }
     ChromeKeys(
-        Orientation.Vertical, barKeys(m, list), exportKey(exporting, export), stringResource(R.string.export),
+        Orientation.Vertical, barKeys(m, listing, listed), exportKey(exporting, export), stringResource(R.string.export),
         DS.BarStyle.railTop, max(DS.BarStyle.railFoot, gestures),
         Modifier.width(DS.BarStyle.rail).fillMaxHeight().workEdge(m.signalling, WorkEdge.END),
     )
 }
 
 /** The bar's keys by group: Back; Undo and Redo; Rotate and Mirror; Settings. */
-private fun barKeys(m: RollModel, list: () -> Unit): List<List<@Composable () -> Unit>> = listOf(
+private fun barKeys(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit): List<List<@Composable () -> Unit>> = listOf(
     listOf({ IconButton(Icons.arrowLeft, stringResource(R.string.back)) { m.home() } }),
     listOf(
         { IconButton(Icons.undo, stringResource(R.string.undo), enabled = m.photo?.canUndo == true) { m.undo() } },
@@ -293,14 +295,29 @@ private fun barKeys(m: RollModel, list: () -> Unit): List<List<@Composable () ->
         { IconButton(Icons.rotate, stringResource(R.string.rotate)) { m.rotate(1) } },
         { IconButton(Icons.mirror, stringResource(R.string.mirror)) { m.mirror() } },
     ),
-    listOf({ IconButton(Icons.sliders, stringResource(R.string.settings)) { list() } }),
+    listOf({ Settings(listing, listed) }),
 )
 
-/** Export, sunk while its sheet is open: the sheet's own Export is then the one blue. */
+/** Export, sunk while its sheet is open, which it toggles: the sheet's own Export is then the one blue. */
 private fun exportKey(exporting: Boolean, export: () -> Unit): @Composable (Boolean) -> Unit = { worded ->
     val word = stringResource(R.string.export)
-    Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.BAR, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+    Button(
+        if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.BAR, kind = ButtonKind.ACCENT, sunk = exporting,
+        state = opened(exporting),
+    ) { export() }
 }
+
+/** The panel's key, lit while the panel is open; it opens and closes it alike. */
+@Composable
+private fun Settings(listing: Boolean, listed: (Boolean) -> Unit) {
+    ToggleKey(
+        listing, stringResource(R.string.settings), stringResource(R.string.panel_open), stringResource(R.string.panel_closed), ToggleGlyph.Sliders,
+    ) { listed(it) }
+}
+
+/** What Export's key says of its sheet while it is open. */
+@Composable
+private fun opened(exporting: Boolean): String? = if (exporting) stringResource(R.string.sheet_open) else null
 
 /**
  * The photo, drawn by the engine straight on a texture: one finger edits it (see `hands`), two pinch and pan it, the

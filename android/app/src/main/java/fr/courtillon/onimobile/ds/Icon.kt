@@ -11,6 +11,11 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 
 /** A glyph tinted by an ink, square at the size it is given; its words are its owner's. */
@@ -75,4 +80,62 @@ object Icons {
                 strokeLineJoin = StrokeJoin.Round,
             )
             .build()
+}
+
+/**
+ * A glyph whose parts a toggle moves, drawn from its `Icons` twin's geometry so they can travel: at `swap` 0 it is
+ * that vector's pixels, at 1 its parts have traded places.
+ */
+enum class ToggleGlyph {
+    /** `Icons.sliders`: two lines, each broken by a knob, the knobs trading ends as the panel opens. */
+    Sliders {
+        override fun outline(swap: Float, into: Path) {
+            into.reset()
+            rail(into, TOP, LATE + (EARLY - LATE) * swap)
+            rail(into, FOOT, EARLY + (LATE - EARLY) * swap)
+        }
+
+        /** A line at `y` broken by its knob at `x`, in the set's order: the right stretch, the knob's halves, the left. */
+        private fun rail(p: Path, y: Float, x: Float) {
+            p.moveTo(x + KNOB, y)
+            p.lineTo(SIDE - END, y)
+            half(p, x, y, 1f)
+            half(p, x, y, -1f)
+            p.moveTo(x - KNOB, y)
+            p.lineTo(END, y)
+        }
+
+        /** The knob's lower half (`side` 1) or upper (-1), two quarter arcs from its right to its left. */
+        private fun half(p: Path, x: Float, y: Float, side: Float) {
+            p.moveTo(x + KNOB, y)
+            p.cubicTo(x + KNOB, y + side * ARM, x + ARM, y + side * KNOB, x, y + side * KNOB)
+            p.cubicTo(x - ARM, y + side * KNOB, x - KNOB, y + side * ARM, x - KNOB, y)
+        }
+    };
+
+    /** The glyph's outline in its 24-unit square, its parts `swap` of the way to their traded places, laid `into`. */
+    abstract fun outline(swap: Float, into: Path)
+
+    /** `outline` stroked in `ink`, filling the scope's square at the vector's scale, so the two rasterise alike. */
+    fun DrawScope.draw(outline: Path, ink: Color) {
+        val unit = size.minDimension / SIDE
+        withTransform({
+            translate((size.width - SIDE * unit) / 2, (size.height - SIDE * unit) / 2)
+            scale(unit, unit, Offset.Zero)
+        }) { drawPath(outline, ink, style = line) }
+    }
+
+    private companion object {
+        // `Icons.sliders` in its 24-unit viewport: lines at 6.75 and 17.25 from 2.25 to 21.75, knobs of 2.25 at 15 and 9.
+        const val SIDE = 24f
+        const val END = 2.25f
+        const val TOP = 6.75f
+        const val FOOT = 17.25f
+        const val KNOB = 2.25f
+        /** A quarter arc's control arm, as the set's knob is drawn. */
+        const val ARM = 1.24264f
+        const val LATE = 15f
+        const val EARLY = 9f
+        val line = Stroke(1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    }
 }

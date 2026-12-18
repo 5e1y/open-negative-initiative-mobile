@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.items
@@ -120,30 +121,47 @@ private fun Keys() {
     }
 }
 
-/** The editor's bar at rest. */
+/** The editor's bar at rest and with both its sheets open, then the Settings toggle held still at three depths. */
 @Composable
 private fun BarShelf() {
     Shelf(R.string.specimen_bar, null, shown = false) {
         Name(R.string.specimen_rest)
-        SpecimenBar()
+        SpecimenBar(lit = false)
+        Name(R.string.specimen_on)
+        SpecimenBar(lit = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            Name(R.string.specimen_toggle, Modifier.width(DS.Touch.target * 2 - DS.Space.m))
+            val help = stringResource(R.string.settings)
+            val (lit, unlit) = stringResource(R.string.panel_open) to stringResource(R.string.panel_closed)
+            for ((depth, state) in listOf(0f to R.string.specimen_idle, 0.5f to R.string.specimen_half, 1f to R.string.specimen_on)) {
+                Column(Modifier.width(DS.Touch.target + DS.Space.s), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ToggleKey(depth == 1f, help, lit, unlit, ToggleGlyph.Sliders, Modifier.size(DS.Touch.target), depth = depth) {}
+                    Name(state, Modifier.wrapContentWidth(unbounded = true))
+                }
+            }
+        }
     }
 }
 
-/** The editor's bar across the shelf as `chrome` lays it, Back's ink and Export's face as far in from its ends. */
+/**
+ * The editor's bar across the shelf as `chrome` lays it, Back's ink and Export's face as far in from its ends; `lit`,
+ * Settings lit and Export sunk, as with their sheets open.
+ */
 @Composable
-private fun SpecimenBar() {
+private fun SpecimenBar(lit: Boolean) {
     val bar = DS.BarStyle
+    val (open, closed) = stringResource(R.string.panel_open) to stringResource(R.string.panel_closed)
     ChromeKeys(
         Orientation.Horizontal,
         listOf(
             listOf { IconButton(Icons.arrowLeft, stringResource(R.string.back)) {} },
             listOf({ IconButton(Icons.undo, stringResource(R.string.undo)) {} }, { IconButton(Icons.redo, stringResource(R.string.redo), enabled = false) {} }),
             listOf({ IconButton(Icons.rotate, stringResource(R.string.rotate)) {} }, { IconButton(Icons.mirror, stringResource(R.string.mirror)) {} }),
-            listOf { IconButton(Icons.sliders, stringResource(R.string.settings)) {} },
+            listOf { ToggleKey(lit, stringResource(R.string.settings), open, closed, ToggleGlyph.Sliders) {} },
         ),
         { worded ->
             val word = stringResource(R.string.export)
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.BAR, kind = ButtonKind.ACCENT) {}
+            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.BAR, kind = ButtonKind.ACCENT, sunk = lit) {}
         },
         stringResource(R.string.export),
         (bar.key - bar.backInk) / 2,

@@ -254,17 +254,17 @@ class Hollow(density: Density, private val at: Offset, private val box: Size, r:
         }
     }
 
-    /** Its lip under its foot and its `floor`. */
-    fun under(scope: DrawScope, floor: Color) = with(scope) {
-        if (lipInk == null) drawRoundRect(lip, lipAt, lipSize, lipRadius) else drawRoundRect(lipInk, lipAt, lipSize, lipRadius)
-        drawRoundRect(floor, at, box, radius)
+    /** Its lip under its foot and its `floor`, both at `depth` of their opacity: a well pressing in from nothing. */
+    fun under(scope: DrawScope, floor: Color, depth: Float = 1f) = with(scope) {
+        if (lipInk == null) drawRoundRect(lip, lipAt, lipSize, lipRadius, alpha = depth) else drawRoundRect(lipInk, lipAt, lipSize, lipRadius, alpha = depth)
+        drawRoundRect(floor, at, box, radius, alpha = depth)
     }
 
-    /** Its shade, at `strength` of its opacity, and its edge over what it holds. */
-    fun over(scope: DrawScope, strength: Float = 1f) = with(scope) {
+    /** Its shade, at `strength` of its opacity, and its edge, at `depth` of its own, over what it holds. */
+    fun over(scope: DrawScope, strength: Float = 1f, depth: Float = 1f) = with(scope) {
         if (shade != null) shade.draw(this, at, strength)
         if (shadeInk != null) drawRoundRect(shadeInk, at, box, radius, alpha = strength)
-        if (stroke != null) drawRoundRect(edge, edgeAt, edgeSize, radius, style = stroke)
+        if (stroke != null) drawRoundRect(edge, edgeAt, edgeSize, radius, style = stroke, alpha = depth)
     }
 }
 
