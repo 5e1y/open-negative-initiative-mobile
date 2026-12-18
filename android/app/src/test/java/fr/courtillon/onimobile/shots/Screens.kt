@@ -535,7 +535,7 @@ fun blocks(french: Boolean): List<Block> {
                     "balance",
                     t("Balance", "Balance"),
                     listOf(
-                        Key("original", t("Original", "Original"), false, false),
+                        Key("original", t("Tel quel", "Original"), false, false),
                         Key("neutral", t("Neutre", "Neutral"), true, true),
                         Key("soft", t("Doux", "Soft"), false, false),
                         Key("warm", t("Chaud", "Warm"), false, false),
@@ -573,7 +573,7 @@ fun idleBlocks(french: Boolean): List<Block> {
         val shown = if (french) value.replace('.', ',') else value
         return Readout(null, shown, unit, unit.isNotEmpty() && (unit != "%" || french), shown, shown.all { it == '0' || it == '.' || it == ',' })
     }
-    val flat = Idle(t("Disponible avec un flat-field", "Available with a flat-field"), PrepareStep.FLAT_FIELD)
+    val flat = Idle(t("Disponible avec une photo de la lumière seule", "Available with a flat-field"), PrepareStep.FLAT_FIELD)
     val sheet = Idle(t("Pas sur une planche contact", "Not on a contact sheet"), null)
     val tab = t("Pellicule", "Roll")
     fun idle(id: String, label: String, why: Idle, lit: Lit = Lit.Level) =
@@ -581,8 +581,8 @@ fun idleBlocks(french: Boolean): List<Block> {
     return listOf(
         Block(
             tab,
-            t("Flat-field", "Flat-field"),
-            t("FLAT-FIELD", "FLAT-FIELD"),
+            t("Photo de la lumière seule", "Flat-Field"),
+            t("PHOTO DE LA LUMIÈRE SEULE", "FLAT-FIELD"),
             listOf(
                 idle("flat.amount", t("Quantité", "Amount"), flat),
                 idle("flat.temperature", t("Température", "Temperature"), flat, Lit.Bipolar(Ink.BLUE, Ink.YELLOW)),

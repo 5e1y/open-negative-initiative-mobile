@@ -104,7 +104,7 @@ private fun Parts() {
         Label("Profil de sortie", tone = Tone.INK2)
         ChoiceRow(listOf("Standard", "Adouci", "Contrasté"), 0) {}
         Label("Balance", tone = Tone.INK2)
-        ChoiceRow(listOf("Original", "Neutre", "Doux", "Chaud", "Froid"), 1, departed = true) {}
+        ChoiceRow(listOf("Tel quel", "Neutre", "Doux", "Chaud", "Froid"), 1, departed = true) {}
         Label("Pellicule", tone = Tone.INK2)
         ChoiceRow(listOf("Portra 160", "Portra 400", "Ektar 100", "Gold 200", "Superia X-TRA 400", "Pro 400H"), 3) {}
         ChoiceRow(listOf("Portra 160", "Portra 400", "Ektar 100", "Gold 200", "Superia X-TRA 400", "Pro 400H"), 0) {}

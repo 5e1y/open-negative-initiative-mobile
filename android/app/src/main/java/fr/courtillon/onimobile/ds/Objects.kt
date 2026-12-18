@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -129,7 +130,8 @@ fun EntrySheet(
 
 /**
  * The roll object (direction §4.11): a sleeve, `prints` fanned out of its top (none: blank cards), its front `frost`
- * under white 8 %; under it the `name` and a pill. `missing` dims it with `why`; `foot` lies along its foot.
+ * under white 8 %; under it the `name` and a pill. `missing` dims it with `why`; `foot` lies along its foot. `blank`
+ * holds no roll at all: two plain cards, no negative.
  */
 @Composable
 fun RollObject(
@@ -144,6 +146,7 @@ fun RollObject(
     frost: ImageBitmap? = null,
     lead: Modifier = Modifier,
     labelled: Boolean = true,
+    blank: Boolean = false,
     foot: @Composable BoxScope.() -> Unit = {},
 ) {
     val s = DS.RollObjectStyle
@@ -160,7 +163,7 @@ fun RollObject(
             Box(Modifier.fillMaxSize()) {
                 // The back, lower than the prints, so they rise out of the sleeve's top.
                 Box(Modifier.fillMaxSize().padding(top = side * s.back).clip(shape).background(s.body))
-                Fan(prints, side, lead)
+                Fan(prints, side, lead, blank)
                 // The front face: the lead print blurred through white 8 %, its top edge lit.
                 Box(
                     Modifier.fillMaxWidth().height(side * (1f - s.front)).align(Alignment.BottomCenter).clip(shape)
@@ -169,7 +172,9 @@ fun RollObject(
                             val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
                             onDrawBehind {
                                 if (frost != null) drawImage(frost, dstSize = whole, alpha = s.frostAlpha)
-                                else if (prints == null) drawRect(s.mask, alpha = s.maskThrough)
+                                else if (prints == null && !blank) drawRect(s.mask, alpha = s.maskThrough)
+                                // Glassine: a soft sheen lit at the top, fading down the face.
+                                drawRect(Brush.verticalGradient(listOf(s.sheenTop, s.sheenFoot)))
                                 drawRect(s.frontFill)
                                 drawLine(DS.Colour.lit, Offset(0f, 0f), Offset(size.width, 0f), DS.Stroke.hairline.toPx())
                             }
@@ -211,7 +216,7 @@ private fun DrawScope.negative() {
 
 /** Up to three prints fanned from the sleeve's top, the first in the middle and over the others; blank cards for none. */
 @Composable
-private fun Fan(prints: List<ImageBitmap>?, side: Dp, lead: Modifier) {
+private fun Fan(prints: List<ImageBitmap>?, side: Dp, lead: Modifier, blank: Boolean) {
     val s = DS.RollObjectStyle
     val wide = side * s.printWide
     val tall = side * s.printTall
@@ -235,7 +240,7 @@ private fun Fan(prints: List<ImageBitmap>?, side: Dp, lead: Modifier) {
                 .rotate(s.fan[place])
                 .shadow(s.printBlur, shape, ambientColor = s.printShadow, spotColor = s.printShadow)
                 .clip(shape)
-                .then(if (print == null) Modifier.drawBehind { negative() } else Modifier.background(s.printEdge)),
+                .then(if (print != null) Modifier.background(s.printEdge) else if (blank) Modifier.background(s.blank) else Modifier.drawBehind { negative() }),
         ) {
             if (print != null) Image(
                 print,
