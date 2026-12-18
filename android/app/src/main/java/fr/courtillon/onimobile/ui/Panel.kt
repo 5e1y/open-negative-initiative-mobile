@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.cardFill
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
@@ -135,20 +136,29 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
             is PanelLine.Head -> {
                 val head: @Composable () -> Unit = {
                     val told = teased(line.block)
-                    BlockHead(line.block.name, line.open, Modifier.background(DS.Colour.ground), told.moved, told.said) {
-                        m.openOnly(if (line.open) null else line.block.name, names)
+                    BlockHead(line.block.name, line.open, Modifier.background(DS.Colour.ground), told.moved, told.said, joined = true) {
+                        // The tapped head stays under the finger while the rows above it fold and its own open.
+                        val to = if (line.open) null else line.block.name
+                        val off = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == line.key }?.offset
+                        m.openOnly(to, names)
+                        val at = lines(blocks, to, base).indexOfFirst { it.key == line.key }
+                        if (off != null && at >= 0) list.requestScrollToItem(at, -off)
                     }
                 }
-                if (line.open) stickyHeader(line.key) { head() } else item(line.key) { head() }
+                if (line.open) stickyHeader(line.key) { head() } else item(line.key) { Box(gliding()) { head() } }
             }
             is PanelLine.Said -> item(line.key) {
-                IdleNote(m, line.idle, line.block.controls.first().id(), Modifier.gutters().padding(top = DS.EditorStyle.openGap))
+                Box(gliding().cardFill({ 1f }, DS.PanelStyle.pressFill, top = false, bottom = false)) {
+                    IdleNote(m, line.idle, line.block.controls.first().id(), Modifier.gutters().padding(top = DS.EditorStyle.openGap))
+                }
             }
             is PanelLine.Row -> item(line.key) {
                 val top = if (line.first) DS.EditorStyle.openGap else DS.SectionStyle.gap
                 // A value row's words already stand at the gutter: it bleeds to the panel's edge as the heads do.
                 val bottom = if (line.last) DS.EditorStyle.openGap else DS.EditorStyle.flush
-                Box((if (line.control.listed()) Modifier else Modifier.gutters()).padding(top = top, bottom = bottom)) {
+                // The open block's rows and its head are one card.
+                val card = gliding().cardFill({ 1f }, DS.PanelStyle.pressFill, top = false, bottom = line.last)
+                Box(card.then(if (line.control.listed()) Modifier else Modifier.gutters()).padding(top = top, bottom = bottom)) {
                     ControlRow(m, line.control, line.why, entered)
                 }
             }

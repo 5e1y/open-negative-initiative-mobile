@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Density
 import kotlin.math.ceil
 import kotlin.math.floor
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
@@ -350,10 +351,13 @@ internal fun Rail(
     ) {
         if (above != null) above(held)
         val albedo = knobFace(knob)
+        // Under words, the band rises into their line's air: the knob 8 under them, its 48 target kept whole.
+        val lift = if (above == null) 0.dp else (DS.SliderStyle.labelGap + (tall - DS.SliderStyle.knobHeight) / 2 - DS.SliderStyle.railAir).coerceAtLeast(0.dp)
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(tall)
+                .rise(lift)
                 .alpha(if (enabled) 1f else DS.State.disabled)
                 .drawWithCache {
                     val inks = RailInks(fill, size, DS.SliderStyle.track.toPx(), rest)
@@ -372,6 +376,13 @@ internal fun Rail(
                 },
         )
     }
+}
+
+/** Laid `by` higher than its slot, which shrinks as much: the touch keeps its height, the gap above it closes. */
+private fun Modifier.rise(by: Dp): Modifier = if (by <= 0.dp) this else layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    val up = by.roundToPx().coerceAtMost(p.height)
+    layout(p.width, p.height - up) { p.place(0, -up) }
 }
 
 /**

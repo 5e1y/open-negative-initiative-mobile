@@ -384,6 +384,8 @@ object DS {
         val notchTick = phone(Studio.Sliders.ticks.second)
         val notchInk = Studio.Sliders.notchInk
         val labelGap = Space.xs
+        /** Under its words, the knob's top this far below their line; the row's air below it stays the band's. */
+        val railAir = Space.s
         /** Held this long on a control's first line without moving, the photo shows without it; its knob's ghost there. */
         const val holdMs = 350L
         const val ghost = 0.4f
