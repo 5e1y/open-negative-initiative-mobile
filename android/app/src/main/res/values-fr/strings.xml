@@ -91,9 +91,13 @@
     <string name="sheet_open">ouvert</string>
     <string name="switch_on">Activé</string>
     <string name="switch_off">Désactivé</string>
-    <string name="hint_choose">Glissez vers le haut ou le bas pour choisir un\u00A0réglage</string>
-    <string name="hint_turn">Glissez de côté pour l’ajuster</string>
-    <string name="hint_more">Deux\u00A0doigts\u202F: zoom · appui\u00A0long\u202F: avant · double\u00A0appui\u202F: 100\u202F%</string>
+    <string name="lesson_walk">Glissez pour choisir un\u00A0réglage</string>
+    <string name="lesson_turn">Glissez pour régler %1$s</string>
+    <string name="lesson_walk_said">Glissez vers le haut ou le bas pour choisir un\u00A0réglage</string>
+    <string name="lesson_turn_said">Glissez vers la gauche ou la droite pour régler %1$s</string>
+    <string name="whisper_before">Maintenez la photo pour voir l’avant</string>
+    <string name="whisper_full">Touchez deux fois pour 100\u202F%</string>
+    <string name="gestures_all">Deux\u00A0doigts\u202F: zoom · appui\u00A0long\u202F: avant · double\u00A0appui\u202F: 100\u202F%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="carry_on">Reprendre</string>
     <string name="rolls">Rouleaux</string>

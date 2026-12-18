@@ -37,6 +37,8 @@ import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.roll.Whisper
+import fr.courtillon.onimobile.ui.Hand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -192,8 +194,16 @@ fun brands() = listOf(
     Brand("Cinestill", listOf(Stock("800t", "800T"))),
 )
 
-private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false) =
-    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, null, keys, lits[id] ?: Lit.Level, null, position != 0.5f)
+/** A slider resting at its track's middle, `departed` from that rest on this frame as the engine tells it. */
+private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false, departed: Boolean = position != 0.5f) =
+    Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, idle, null, keys, lits[id] ?: Lit.Level, null, departed)
+
+/** A choice of `options`, `departed` when the one chosen is not the one a fresh frame holds. */
+private fun choice(id: String, label: String, options: List<Entry>, chosen: String, departed: Boolean = false) =
+    Control.Choice(id, label, options, chosen, false, null, !departed, departed)
+
+/** A switch, `departed` when it stands otherwise than on a fresh frame. */
+private fun switch(id: String, label: String, on: Boolean, departed: Boolean = false) = Control.Switch(id, label, on, false, null, !departed, departed)
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */
 private val lits = mapOf(
@@ -221,7 +231,7 @@ fun blocks(french: Boolean): List<Block> {
             t("FILTRATION", "FILTRATION"),
             listOf(
                 slider("filtration.red", t("Rouge ↔ Cyan", "Red ↔ Cyan"), 0.56f, r("+0.06", "EV")),
-                slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.47f, r("−0.03", "EV")),
+                slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.5f, r("0.00", "EV")),
                 slider("filtration.blue", t("Bleu ↔ Jaune", "Blue ↔ Yellow"), 0.5f, r("0.00", "EV")),
             ),
         ),
@@ -230,16 +240,13 @@ fun blocks(french: Boolean): List<Block> {
             t("Conversion", "Conversion"),
             t("CONVERSION", "CONVERSION"),
             listOf(
-                Control.Switch("camera_matrix", t("Matrice couleur de l’appareil", "Camera colour matrix"), true, false, null, true, false),
-                Control.Choice(
+                // Switched off on this frame: a change that is no slider's still reads as touched.
+                switch("camera_matrix", t("Matrice couleur de l’appareil", "Camera colour matrix"), false, departed = true),
+                choice(
                     "profile",
                     t("Profil de sortie", "Output profile"),
                     listOf(Entry("standard", t("Standard", "Standard"), ""), Entry("soft", t("Doux", "Soft"), ""), Entry("punchy", t("Contrasté", "Punchy"), "")),
                     "standard",
-                    false,
-                    null,
-                    true,
-                    false,
                 ),
             ),
         ),
@@ -253,12 +260,12 @@ fun blocks(french: Boolean): List<Block> {
                     t("Balance", "Balance"),
                     listOf(
                         Key("original", t("Original", "Original"), false, false),
-                        Key("neutral", t("Neutre", "Neutral"), true, false),
+                        Key("neutral", t("Neutre", "Neutral"), true, true),
                         Key("soft", t("Doux", "Soft"), false, false),
                         Key("warm", t("Chaud", "Warm"), false, false),
                         Key("cool", t("Froid", "Cool"), false, false),
                     ),
-                    false,
+                    true,
                 ),
                 slider("temperature", t("Température", "Temperature"), 0.38f, r("−0.48", lean = t("Froid", "Cool"))),
                 slider("tint", t("Teinte", "Tint"), 0.53f, r("+0.06", lean = t("Magenta", "Magenta"))),
@@ -271,7 +278,7 @@ fun blocks(french: Boolean): List<Block> {
             t("LUMIÈRE", "LIGHTING"),
             listOf(
                 slider("exposure", t("Exposition", "Exposure"), 0.58f, r("+0.35", "EV"), listOf(Key("auto_exposure", t("Auto", "Auto"), true, false))),
-                slider("contrast", t("Contraste", "Contrast"), 0.55f, r("+10", "%")),
+                slider("contrast", t("Contraste", "Contrast"), 0.5f, r("0", "%")),
                 slider("highlights", t("Hautes lumières", "Highlights"), 0.32f, r("−36", "%")),
                 slider("shadows", t("Ombres", "Shadows"), 0.66f, r("+32", "%")),
             ),
@@ -280,11 +287,11 @@ fun blocks(french: Boolean): List<Block> {
 }
 
 /**
- * A model whose state is laid by hand. Its coroutines go to a main dispatcher no one runs, and the engine, built
- * lazily on the first call, is never asked for: nothing loads the native library.
+ * A model whose state is laid by hand, `learnt` of the photo's two lessons learnt. Its coroutines go to a main
+ * dispatcher no one runs, and the engine, built lazily on the first call, is never asked for: no native library loads.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): RollModel {
+fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR, learnt: Int = 2): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
     val app = FakeApp(context)
     // What each roll held when it was left, as its cover kept it: the last one still to prepare.
@@ -301,8 +308,9 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
         stock = "portra400"
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false)
         blocks = blocks(french)
-        // The gestures' hint shows only until they are used: its own shot lays it.
-        taught = true
+        // The gestures' lessons show only until they are learnt, `learnt` of the two: their own shots lay them.
+        if (learnt > 0) walked()
+        if (learnt > 1) turned()
         // The photo is shown as pictures, never on a SurfaceView the engine draws on.
         pictures = true
         picture = placeholder(900, 600)
@@ -376,4 +384,13 @@ fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> 
             )
         }
     }
+}
+
+/** A hand whose lesson pill stands shown, as it does once its wait after the first frame has passed. */
+internal fun telling(m: RollModel) = Hand(m, recording()).apply { told = true }
+
+/** The whisper said over the photo, as the model says it once. */
+fun whispering(m: RollModel, w: Whisper = Whisper.BEFORE) = m.apply {
+    waiting = null
+    whisper(w)
 }

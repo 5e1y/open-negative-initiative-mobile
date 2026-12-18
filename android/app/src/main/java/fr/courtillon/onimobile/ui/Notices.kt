@@ -56,6 +56,8 @@ private fun words(kind: NoticeKind): Pair<Int, ImageVector> = when (kind) {
     NoticeKind.RESTORED -> R.string.notice_restored to Icons.check
     NoticeKind.CLOSED_MEMORY -> R.string.notice_closed_memory to Icons.info
     NoticeKind.CLOSED_CRASH -> R.string.notice_closed_crash to Icons.info
+    NoticeKind.WHISPER_BEFORE -> R.string.whisper_before to Icons.info
+    NoticeKind.WHISPER_FULL -> R.string.whisper_full to Icons.info
 }
 
 /** The notice for the screen shown coming down into its place, a newer one taking its place. */

@@ -54,6 +54,11 @@ object DS {
         val black = Studio.Sliders.black
         /** A resting sheet's handle, a grip a thumb finds without a word. */
         val handle = Color(0x3DFFFFFF)
+        /**
+         * The carousel's lens: direction 1.1's one documented exception to the stack, a grey darker than the keycap's
+         * so the lens is never the brightest thing over the dimmed photo.
+         */
+        val lens = Color(0xFF1C1C1C)
     }
 
     /** The words' and glyphs' inks, from the most read down; `full` is the measure's white. */
@@ -736,7 +741,53 @@ object DS {
         const val tableInk = 0.28f
     }
 
-    /** A word over the photo: `marks::tag`, on black at 60 %. */
+    /**
+     * The turned dial's readout over the photo's foot: one height for every kind of control, its padding, line and
+     * control each a token, so the photo's foot never jumps.
+     */
+    object ReadoutStyle {
+        val padTop = 10.dp
+        val line = 20.dp
+        val control = 44.dp
+        val padBottom = 8.dp
+        val height = padTop + line + control + padBottom
+        val pad = 18.dp
+        /** A well on the control's line, inset at its sides as the line is at its foot: concentric with the capsule. */
+        val wellPad = padBottom
+        val radius = Corner.sheet
+        /** Its width: the photo's less `margin`, at most `widthMax`; below `narrow`, less `narrowMargin`. */
+        val widthMax = 360.dp
+        val margin = 32.dp
+        val narrow = 320.dp
+        val narrowMargin = 24.dp
+        /** Its foot above the photo area's, upright and on its side. */
+        val lift = 24.dp
+        val liftSide = 16.dp
+        /** How far it rises as it comes, sinks as it goes, and its content slides as another dial takes it. */
+        val enter = 12.dp
+        val exit = 6.dp
+        val swap = 6.dp
+        /** A rail's hues at this share of their chroma, whole `reveal` past the knob's sides, feathered over `feather`. */
+        const val chroma = 0.55f
+        val reveal = 12.dp
+        val feather = 8.dp
+        /** How long it stays once a turn ends or a finger leaves it, after a pick with no turn, and after an undo. */
+        const val afterTurnMs = 2500L
+        const val afterPickMs = 1000L
+        const val afterUndoMs = 1200L
+    }
+
+    /** The band behind the carousel: its alpha near the lens and far from it, its reach in rows and its feathers. */
+    object DimStyle {
+        const val near = 0.72f
+        const val far = 0.15f
+        const val nearRows = 2.5f
+        val feather = 96.dp
+        /** On its side: held whole this far past the column, then faded across `sideFeather`. */
+        val sideHold = 48.dp
+        val sideFeather = 120.dp
+    }
+
     /**
      * The photo's own gestures: the carousel a vertical drag walks, its rows and the travel a row takes, the detent a
      * sideways drag crosses for an option, and the readout laid over the photo while a value turns.
@@ -746,14 +797,34 @@ object DS {
         val step = phone(22f)
         val detent = phone(36f)
         val width = 340.dp
-        val inset = Space.m
-        val scrim = Color(0xB3000000)
-        /** A row's ink lost per row away from the one lit, and the least it keeps. */
-        const val fade = 0.16f
-        const val floor = 0.1f
-        /** The lens the lit row lies in, a breath taller than a row, and how it swells as a row lands. */
-        val lens = phone(40f)
-        const val pop = 1.045f
+        /** A row's ink by its distance in rows from the lens, met linearly between, none from the table's end. */
+        val ink = floatArrayOf(1f, 0.62f, 0.34f, 0.14f)
+        /** The rows the window shows, those composed past each of its ends, and the share each end dissolves over. */
+        const val window = 7
+        const val spare = 1
+        const val maskShare = 0.25f
+        /** The block's caption above the window and the rise it swaps in by; on its side, the column's lead from the rail. */
+        val captionGap = Space.sm
+        val captionRise = Space.xs
+        val columnLead = Space.l
+        /** The lens the lit row lies in, a breath taller than a row, as wide as the column. */
+        val lens = item + Space.xs
+        /** The words' inset from the lens's ends, so label and value stand on two straight verticals. */
+        val textInset = Rhythm.gutter
+        /** A parameter changed on this frame: a dot of primary ink this far left of its label. */
+        val dot = 4.dp
+        val dotGap = Space.s
+        /** The least air between a label and its value. */
+        val labelGap = Space.m
+        /** The lit words' x-height midline stands this far above the lens's middle: its optical centre. */
+        val lift = 1.dp
+        /** A slow step swells the lens a breath; a landing squashes it once, wider and lower, then lets it go. */
+        const val swell = 1.015f
+        const val landX = 1.03f
+        const val landY = 0.97f
+        const val landInMs = 60
+        /** Above this pace, in rows a second, the column glides and the lens holds still. */
+        const val glideRows = 3f
         /** The drum: a row's lean per row away and its most, its shrink per row and its least, the eye's distance. */
         const val tilt = 11f
         const val tiltMax = 55f
@@ -770,20 +841,12 @@ object DS {
         const val magnetOff = 0.02f
         /** How far past a detent's half the finger goes before it is crossed, in detents, either way. */
         const val detentHold = 0.15f
-        const val readoutMs = 1000L
         /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay. */
         const val friction = 1f
         const val flingFloor = 1.5f
         const val lingerMs = 450L
-        val readoutWidth = 420.dp
         /** The full panel docked beside a photo on its side. */
         val sheetSide = 380.dp
-        /** The readout's margin round its veil and its words' inset from the veil's top and foot; the hint's margin. */
-        val readoutMargin = Space.s
-        val readoutInset = Space.s
-        val hintMargin = Space.l
-        /** The block's name over the carousel, in from the photo's top. */
-        val blockMargin = Space.m
     }
 
     /**
@@ -840,6 +903,37 @@ object DS {
         const val shadeFrom = 0.45f
     }
 
+    /** The photo's lessons and whispers: one capsule in the notice's veil, over the photo's foot or under the bar. */
+    object LessonStyle {
+        /** The glyph's air before the words, as a notice's; above the photo's foot, and the rise it comes in by. */
+        val gap = Space.s
+        val lift = 16.dp
+        val rise = 8.dp
+        /** The ghost fingertip: a disc of ink, its halo fading to nothing past its edge. */
+        val ghost = 28.dp
+        val halo = 10.dp
+        val ghostInk = Ink.primary.copy(alpha = 0.22f)
+        /** The ghost's legs, out then through the centre to the far side, for a walk and for a turn. */
+        val travelWalk = 64.dp
+        val travelWalkBack = 128.dp
+        val travelTurn = 56.dp
+        val travelTurnBack = 112.dp
+        /** The demonstration's tempo: the ghost's whole run, its fade, and the wait before its one replay over an untouched photo. */
+        const val legMs = 1000
+        const val ghostFadeMs = 150
+        const val replayMs = 5000L
+        /** The pill's wait after the editor's first frame, after what hid it goes; its check's trace and hold. */
+        const val appearMs = 600L
+        const val returnMs = 300L
+        const val checkMs = 240
+        const val doneHoldMs = 600L
+        /** A slider's share moved that counts as a turn; the zoom past which 100 % is whispered; edits before Before is. */
+        const val turnShare = 0.01f
+        const val zoomWhisper = 1.5
+        const val beforeEdits = 3
+    }
+
+    /** A word over the photo: `marks::tag`, on black at 60 %. */
     object TagStyle {
         val fill = Color(0x99000000)
         val height = phone(20f)

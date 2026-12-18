@@ -9,6 +9,7 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
 import fr.courtillon.onimobile.ui.Over
+import fr.courtillon.onimobile.roll.Whisper
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ds.Rest
 import fr.courtillon.onimobile.ui.EditorScreen
@@ -27,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Zoom
@@ -152,12 +154,26 @@ class ScreensTest {
         paparazzi.snapshot("editor_single") { Screen { EditorScreen(m) } }
     }
 
-    /** The gestures said over the photo, the first time it opens. */
+    /** The first lesson over the photo's foot, the first time it opens: a vertical slide picks a setting. */
     @Test
-    fun editorHint() {
-        m.taught = false
-        m.waiting = null
-        paparazzi.snapshot("editor_hint") { Screen { EditorScreen(m) } }
+    fun editorLessonWalk() {
+        val m = model(paparazzi.context, learnt = 0).apply { waiting = null }
+        paparazzi.snapshot("editor_lesson_walk") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    /** The second lesson, once the carousel was walked: a sideways slide turns the dial it took, named. */
+    @Test
+    fun editorLessonTurn() {
+        val m = model(paparazzi.context, learnt = 1).apply { waiting = null }
+        m.pick("temperature")
+        paparazzi.snapshot("editor_lesson_turn") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    /** A whisper under the bar after a few edits on a photo never held: hold it to see before. */
+    @Test
+    fun editorWhisper() {
+        whispering(m)
+        paparazzi.snapshot("editor_whisper") { Screen { EditorScreen(m) } }
     }
 
     /** A vertical drag held between two rows: every parameter over the dimmed photo, Contrast lit. */
@@ -170,7 +186,71 @@ class ScreensTest {
         paparazzi.snapshot("editor_carousel") { Screen { EditorScreen(m, hand) } }
     }
 
-    /** A sideways drag turning Temperature: its own rail over the photo, in its hues. */
+    /** The column at the roll's first row: the window's upper slots simply empty, the mask still on. */
+    @Test
+    fun editorCarouselEnd() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 0f
+        }
+        paparazzi.snapshot("editor_carousel_end") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** The column at the roll's last row: its lower slots empty. */
+    @Test
+    fun editorCarouselLast() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().lastIndex.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_last") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** An upright photo: past the band round the lens, its top and bottom seen through the floor alone. */
+    @Test
+    fun editorCarouselUpright() {
+        m.picture = placeholder(600, 900)
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 7.2f
+        }
+        paparazzi.snapshot("editor_carousel_upright") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** Temperature in the lens, read bare with its lean as the engine writes it in French, never in EV. */
+    @Test
+    fun editorCarouselColour() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().indexOfFirst { it.id == "temperature" }.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_colour") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** The column caught mid-glide, a row split cleanly at the lens's edge: lit inside it, quiet outside. */
+    @Test
+    fun editorCarouselGlide() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 7.4f
+        }
+        paparazzi.snapshot("editor_carousel_glide") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A long label ellipsized before the value's column, the spine kept straight. */
+    @Test
+    fun editorCarouselLong() {
+        m.blocks = m.blocks.map { b ->
+            b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "highlights") c.copy(label = "Récupération des hautes lumières du négatif") else c })
+        }
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().indexOfFirst { it.id == "highlights" }.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_long") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A sideways drag turning Temperature: its rail in a capsule over the photo, its hues whole only round the knob. */
     @Test
     fun editorTurningSlider() {
         m.pick("temperature")
@@ -180,6 +260,30 @@ class ScreensTest {
             live = 0.31f
         }
         paparazzi.snapshot("editor_turning_slider") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A sideways drag on the camera matrix: a bare switch in the capsule, of the slider's height. */
+    @Test
+    fun editorTurningSwitch() {
+        m.pick("camera_matrix")
+        val hand = Hand(m, recording()).apply {
+            turning = true
+            shown = true
+            aimed = 1
+        }
+        paparazzi.snapshot("editor_turning_switch") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A sideways drag along the balance's keys, Soft lit by a detent. */
+    @Test
+    fun editorTurningKeys() {
+        m.pick("balance")
+        val hand = Hand(m, recording()).apply {
+            turning = true
+            shown = true
+            aimed = 2
+        }
+        paparazzi.snapshot("editor_turning_keys") { Screen { EditorScreen(m, hand) } }
     }
 
     /** A sideways drag through a choice's options, the next one lit by a detent. */
@@ -494,6 +598,17 @@ class ScreensEnglishTest {
         paparazzi.snapshot("home_en") { Screen { HomeScreen(m, {}, {}) } }
     }
 
+    /** Temperature in the lens as the engine writes it in English: its lean and a point for the decimal mark. */
+    @Test
+    fun carouselColour() {
+        val m = model(paparazzi.context, french = false)
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().indexOfFirst { it.id == "temperature" }.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_colour_en") { Screen { EditorScreen(m, hand) } }
+    }
+
     @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
@@ -514,6 +629,52 @@ class ScreensLandscapeTest {
     fun editor() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    /** The column on its side: led from the rail, the band held to it, the photo's right nearly bare. */
+    @Test
+    fun carousel() {
+        val m = model(paparazzi.context)
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 7.2f
+        }
+        paparazzi.snapshot("editor_carousel_landscape") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** Each kind of dial turned on a phone on its side: the capsule centred over the photo area, one height. */
+    @Test
+    fun editorTurning() {
+        for ((id, name, aim) in listOf(Triple("temperature", "slider", -1), Triple("profile", "choice", 1), Triple("camera_matrix", "switch", 1), Triple("balance", "keys", 2))) {
+            val m = model(paparazzi.context)
+            m.pick(id)
+            val hand = Hand(m, recording()).apply {
+                turning = true
+                shown = true
+                if (aim >= 0) aimed = aim else live = 0.31f
+            }
+            paparazzi.snapshot("editor_turning_${name}_landscape") { Screen { EditorScreen(m, hand) } }
+        }
+    }
+
+    @Test
+    fun editorLessonWalk() {
+        val m = model(paparazzi.context, learnt = 0).apply { waiting = null }
+        paparazzi.snapshot("editor_lesson_walk_landscape") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    @Test
+    fun editorLessonTurn() {
+        // A dial whose own name holds an arrow: only the lesson's is drawn.
+        val m = model(paparazzi.context, learnt = 1).apply { waiting = null }
+        m.pick("filtration.red")
+        paparazzi.snapshot("editor_lesson_turn_landscape") { Screen { EditorScreen(m, telling(m)) } }
+    }
+
+    @Test
+    fun editorWhisper() {
+        val m = whispering(model(paparazzi.context), Whisper.FULL)
+        paparazzi.snapshot("editor_whisper_landscape") { Screen { EditorScreen(m) } }
     }
 
     @Test

@@ -66,6 +66,11 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.composed
 
 /** A spring from the desktop's pair: `response` the seconds of one swing, so its stiffness is (2π / response)². */
 private class Physics(val damping: Float, val stiffness: Float) {
@@ -537,3 +542,115 @@ fun stillness(moves: () -> Any?): State<Float> {
     }
     return alpha.asState()
 }
+
+/** 0 to 1 once, from the first frame it is composed: on FADE_IN, or on HANDOVER for what `follows` it in. */
+@Composable
+fun arrive(follows: Boolean = false): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val share = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { share.fadeTo(1f, if (follows) HANDOVER else FADE_IN, reduced) }
+    return share.asState()
+}
+
+/** A band behind what comes at once and lingers: in on FADE_IN, out on DISSOLVE. */
+@Composable
+fun band(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, DISSOLVE)
+
+/** A stroke drawn in from 0 to 1 on POP from the first frame it is composed; whole at once if `whole` or motion is off. */
+@Composable
+fun trace(whole: Boolean): State<Float> {
+    val still = whole || LocalMotion.current.reduced
+    val share = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { share.animateTo(1f, POP.spec(FLOAT)) }
+    return share.asState()
+}
+
+/**
+ * `content` floating in while `shown`: on FADE_IN, risen `from` pixels (negative from above) on SETTLE; gone on
+ * DISSOLVE, sunk `to` pixels on SETTLE. Opacity alone when animations are off.
+ */
+@Composable
+fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, content: @Composable () -> Unit) {
+    val reduced = LocalMotion.current.reduced
+    val alpha = remember { Animatable(if (shown) 1f else 0f) }
+    val shift = remember { Animatable(0f) }
+    LaunchedEffect(shown) {
+        coroutineScope {
+            if (shown) {
+                if (alpha.value == 0f && !reduced) shift.snapTo(from.toFloat())
+                launch { alpha.fadeTo(1f, FADE_IN, reduced) }
+                launch { shift.animateTo(0f, SETTLE.spec(FLOAT)) }
+            } else {
+                launch { alpha.fadeTo(0f, DISSOLVE, reduced) }
+                if (!reduced) launch { shift.animateTo(to.toFloat(), SETTLE.spec(FLOAT)) }
+            }
+        }
+    }
+    val there by remember { derivedStateOf { alpha.value > 0f } }
+    if (!shown && !there) return
+    Box(
+        modifier.graphicsLayer {
+            this.alpha = alpha.value
+            translationY = shift.value
+        },
+        propagateMinConstraints = true,
+    ) { content() }
+}
+
+/** Its size following its content's on SETTLE: a capsule growing with its words. */
+fun Modifier.settleSize(): Modifier = composed { animateContentSize(SETTLE.spec(IntSize.VisibilityThreshold)) }
+
+/** A lens's scale across and down: a breath swelled on POP as a row is stepped to, squashed once as one lands. */
+class Catch internal constructor(val x: State<Float>, val y: State<Float>)
+
+/**
+ * The lens's catch: each new `steps` swells it to `swell` and lets it go on POP, each new `lands` squashes it to `landX`
+ * by `landY` over `landMs` and lets it go on POP. Counts reached before it is composed are not caught; still when
+ * animations are off.
+ */
+@Composable
+fun animateCatch(steps: Int, lands: Int, swell: Float, landX: Float, landY: Float, landMs: Int): Catch {
+    val still = LocalMotion.current.reduced
+    val x = remember { Animatable(1f) }
+    val y = remember { Animatable(1f) }
+    val stepped = remember { steps }
+    val landed = remember { lands }
+    suspend fun to(ax: Float, ay: Float, spec: androidx.compose.animation.core.AnimationSpec<Float>) = coroutineScope {
+        launch { x.animateTo(ax, spec) }
+        launch { y.animateTo(ay, spec) }
+    }
+    LaunchedEffect(steps) {
+        if (still || steps == stepped) return@LaunchedEffect
+        x.snapTo(swell)
+        y.snapTo(swell)
+        to(1f, 1f, POP.spec(FLOAT))
+    }
+    LaunchedEffect(lands) {
+        if (still || lands == landed) return@LaunchedEffect
+        to(landX, landY, Run(landMs, FastOutSlowInEasing).spec())
+        to(1f, 1f, POP.spec(FLOAT))
+    }
+    return remember(x, y) { Catch(x.asState(), y.asState()) }
+}
+
+/** A ghost fingertip showing a gesture: where it lies off its start, and its opacity. */
+class Ghost internal constructor() {
+    private val place = Animatable(Offset.Zero, Offset.VectorConverter)
+    private val seen = Animatable(0f)
+    val at: Offset get() = place.value
+    val alpha: Float get() = seen.value
+
+    /** One run: in over `fadeMs`, out to `out`, through to `back`, home, out of sight; the legs a quarter, a half and a quarter of `legMs`. */
+    suspend fun show(out: Offset, back: Offset, legMs: Int, fadeMs: Int) {
+        val leg = { ms: Int -> Run(ms, FastOutSlowInEasing).spec<Offset>() }
+        place.snapTo(Offset.Zero)
+        seen.animateTo(1f, Run(fadeMs, LinearEasing).spec())
+        place.animateTo(out, leg(legMs / 4))
+        place.animateTo(back, leg(legMs / 2))
+        place.animateTo(Offset.Zero, leg(legMs / 4))
+        seen.animateTo(0f, Run(fadeMs, LinearEasing).spec())
+    }
+}
+
+@Composable
+fun rememberGhost(): Ghost = remember { Ghost() }

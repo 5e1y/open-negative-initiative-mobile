@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 
+/** The check's stroke on a 24-point grid, drawn whole by `Icons.check` or traced by a lesson as it is learnt. */
+const val CHECK = "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25"
+
 /** A glyph tinted by an ink, square at the size it is given; its words are its owner's. */
 @Composable
 fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Ink.secondary) {
@@ -75,7 +78,10 @@ object Icons {
         "M12 21.75C17.3848 21.75 21.75 17.3848 21.75 12C21.75 6.61522 17.3848 2.25 12 2.25C6.61522 2.25 2.25 6.61522 2.25 12C2.25 17.3848 6.61522 21.75 12 21.75Z" +
             "M12 16.5V11.25M12 7.51V7.5",
     )
-    val check = trinil(24f, 1.5f, "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25")
+    val check = trinil(24f, 1.5f, CHECK)
+    /** The two ways a finger slides on the photo: along the carousel, and across a value. */
+    val slideVertical = trinil(24f, 1.5f, "M12 2.25V21.75M12 2.25L7.5 6.75M12 2.25L16.5 6.75M12 21.75L7.5 17.25M12 21.75L16.5 17.25")
+    val slideHorizontal = trinil(24f, 1.5f, "M2.25 12H21.75M2.25 12L6.75 7.5M2.25 12L6.75 16.5M21.75 12L17.25 7.5M21.75 12L17.25 16.5")
 
     private fun trinil(side: Float, stroke: Float, path: String, mirrors: Boolean = false): ImageVector =
         ImageVector.Builder(defaultWidth = side.dp, defaultHeight = side.dp, viewportWidth = side, viewportHeight = side, autoMirror = mirrors)

@@ -187,6 +187,63 @@ class HandHapticsTest {
             assertEquals(0f, m.share)
         }
     }
+
+    /** A slow walk swells the lens at each row; a quick one, three rows a second or more, steps nothing. */
+    @Test
+    fun onlyASlowStepSwellsTheLens() = alone {
+        val hand = Hand(m, recording(heard, time))
+        hand.list()
+        val row = DS.DialStyle.step.value * hand.density
+        val slow = (2000 / DS.DialStyle.glideRows).toLong()
+        for (i in 1..3) {
+            time.advance(slow)
+            hand.walk(-i * row)
+        }
+        assertEquals(3, hand.stepped)
+        // Twin: a row every 100 ms is ten rows a second, a glide the lens holds still for.
+        for (i in 4..6) {
+            time.advance(100)
+            hand.walk(-i * row)
+        }
+        assertEquals(3, hand.stepped)
+    }
+
+    /** The lens catches exactly when the grammar says LAND; a flick's glide crosses rows without one slow step. */
+    @Test
+    fun theLensCatchesExactlyWhenTheLandingIsFelt() = alone {
+        runTest(Frames()) {
+            val hand = Hand(m, recording(heard, time))
+            hand.scope = this
+            hand.list()
+            val row = DS.DialStyle.step.value * hand.density
+            for (i in 1..DS.HapticStyle.landRows) {
+                time.advance(250)
+                hand.walk(-i * row)
+            }
+            time.advance(250)
+            hand.chosen(0f)
+            advanceTimeBy(DS.DialStyle.lingerMs / 2)
+            assertEquals(1, heard.words.count { it == Word.LAND })
+            assertEquals(1, hand.landed)
+            advanceUntilIdle()
+            // Twin: a nudge of one row lands nowhere, and the lens is still.
+            hand.list()
+            time.advance(250)
+            hand.walk(-row)
+            time.advance(250)
+            hand.chosen(0f)
+            advanceUntilIdle()
+            assertEquals(1, heard.words.count { it == Word.LAND })
+            assertEquals(1, hand.landed)
+            // A flick: its glide passes rows, none of them a step.
+            val steps = hand.stepped
+            hand.list()
+            time.advance(250)
+            hand.chosen(row * 12f)
+            advanceUntilIdle()
+            assertEquals(steps, hand.stepped)
+        }
+    }
 }
 
 /** Frames a sixtieth of a second apart, on the test's own clock. */

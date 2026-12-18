@@ -92,9 +92,13 @@
     <string name="sheet_open">open</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
-    <string name="hint_choose">Drag up or down to choose a setting</string>
-    <string name="hint_turn">Drag sideways to adjust it</string>
-    <string name="hint_more">Two fingers: zoom · hold: before · double tap: 100%</string>
+    <string name="lesson_walk">Slide to pick a setting</string>
+    <string name="lesson_turn">Slide to adjust %1$s</string>
+    <string name="lesson_walk_said">Slide up or down to pick a setting</string>
+    <string name="lesson_turn_said">Slide left or right to adjust %1$s</string>
+    <string name="whisper_before">Hold the photo to see before</string>
+    <string name="whisper_full">Double-tap for 100%</string>
+    <string name="gestures_all">Two fingers: zoom · hold: before · double tap: 100%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="carry_on">Continue</string>
     <string name="rolls">Rolls</string>

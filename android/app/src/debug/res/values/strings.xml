@@ -7,12 +7,15 @@
     <string name="specimen_slider">Slider</string>
     <string name="specimen_value_row">Value row</string>
     <string name="specimen_hollow">Hollow</string>
+    <string name="specimen_readout">Readout</string>
     <string name="specimen_veil">Veil</string>
     <string name="specimen_dialog">Dialog</string>
     <string name="specimen_group">Group</string>
     <string name="specimen_text_field">Text field</string>
     <string name="specimen_progress">Progress and status</string>
     <string name="specimen_blocks">Blocks</string>
+    <string name="specimen_dial_rows">Carousel rows</string>
+    <string name="specimen_lessons">Lessons</string>
     <string name="specimen_marks">Marks and signals</string>
     <string name="specimen_bar">Bar</string>
 

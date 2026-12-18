@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.ui.id
+import fr.courtillon.onimobile.ds.DS
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.ActivityManager
 import android.app.Application
@@ -58,13 +59,18 @@ import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Window
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.roll.Trouble.Kind.EXPORT
 import fr.courtillon.onimobile.roll.Trouble.Kind.KEEP
 import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_PHOTO
 import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_ROLL
 import fr.courtillon.onimobile.roll.Trouble.Kind.OTHER
 import fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY
+
+/** A gesture told once over the photo, each under its own preference: Before by holding it, 100 % by a double tap. */
+enum class Whisper(val key: String, val kind: NoticeKind) {
+    BEFORE("whisper.before", NoticeKind.WHISPER_BEFORE),
+    FULL("whisper.full", NoticeKind.WHISPER_FULL),
+}
 
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
 enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
@@ -486,12 +492,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** A pinch and a drag on the photo, in screen pixels. */
     fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float) {
         val e = engine ?: return
+        // Untold, the view stands fitted: its scale then is what a pinch is measured against.
+        if (this.zoom == null) e.zoom().let { if (it.fitted) fit = it.scale }
         e.gesture(zoom.toDouble(), x.toDouble(), y.toDouble(), dx.toDouble(), dy.toDouble())
         if (zoom != 1f) told(e)
     }
 
     private fun told(e: Core) {
-        zoom = e.zoom()
+        val z = e.zoom()
+        if (z.fitted) fit = z.scale
+        zoom = z
         zoomTold++
     }
 
@@ -512,6 +522,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun mat(mat: Mat) {
         engine?.mat(mat)
     }
+    /** The scale of the view fitted, as last told. */
+    private var fit = 0.0
 
     /** The parameter a sideways drag on the photo turns, kept from one run to the next. */
     var dial by mutableStateOf(prefs.getString("dial", null))
@@ -521,13 +533,62 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("dial", id).apply()
     }
 
-    /** Whether the hand has used the photo's gestures once, which lifts their hint for good. */
-    var taught by mutableStateOf(prefs.getBoolean("taught", false))
+    init {
+        // A hand taught by the one hint of earlier runs has walked; its turn is taught once more.
+        if (prefs.getBoolean("taught", false) && !prefs.contains("walked")) {
+            prefs.edit().putBoolean("walked", true).remove("taught").apply()
+        }
+    }
 
-    fun learnt() {
-        if (taught) return
-        taught = true
-        prefs.edit().putBoolean("taught", true).apply()
+    /** Whether the hand has walked the carousel onto another row, and turned a value by its own travel: each lesson's end. */
+    var walked by mutableStateOf(prefs.getBoolean("walked", false))
+        private set
+    var turned by mutableStateOf(prefs.getBoolean("turned", false))
+        private set
+
+    fun walked() {
+        if (walked) return
+        walked = true
+        prefs.edit().putBoolean("walked", true).apply()
+    }
+
+    fun turned() {
+        if (turned) return
+        turned = true
+        prefs.edit().putBoolean("turned", true).apply()
+    }
+
+    /** Whether the photo was ever held to show it before its edits. */
+    var held by mutableStateOf(prefs.getBoolean("held", false))
+        private set
+
+    /** The edits made on the open frame, counted afresh as another opens. */
+    var editsOn by mutableIntStateOf(0)
+        private set
+
+    /** An edit lifted on the open frame: past a few, a hand that never held the photo is told it can. */
+    fun edited() {
+        editsOn++
+        if (editsOn == DS.LessonStyle.beforeEdits && !held) whisper(Whisper.BEFORE)
+    }
+
+    private var whisperedNow = false
+
+    /**
+     * A gesture whispered once ever, one a run, as a notice under the bar; never over a notice already shown, which
+     * leaves it for a later turn.
+     */
+    fun whisper(w: Whisper) {
+        if (whisperedNow || prefs.getBoolean(w.key, false) || notice.let { it != null && (it.on == null || it.on == step) }) return
+        whisperedNow = true
+        prefs.edit().putBoolean(w.key, true).apply()
+        notify(w.kind, on = Step.EDITOR)
+    }
+
+    /** The view's scale against the photo fitted, once a pinch has told it; none while it stands fitted. */
+    fun magnified(): Double? {
+        val z = zoom ?: return null
+        return if (z.fitted || fit <= 0.0) null else z.scale / fit
     }
 
     fun fold(block: String) {
@@ -750,6 +811,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Photo `index` opened; `again` when the person asked for it after it refused. */
     private fun open(index: Int, again: Boolean) = viewModelScope.launch {
         val left = photo?.index?.toInt()
+        if (left != index) editsOn = 0
         picking = false
         comparing = false
         share = 0f
@@ -880,6 +942,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Before asked or let go; as pictures, the photo before any edit is rendered once asked, then laid by `compareAt`. */
     fun compare(on: Boolean) {
         comparing = on
+        if (on && !held) {
+            held = true
+            prefs.edit().putBoolean("held", true).apply()
+        }
         if (on && pictures && before == null) viewModelScope.launch { before = call(OTHER) { it.render(SHARP.toUInt(), true) }?.image() }
     }
 

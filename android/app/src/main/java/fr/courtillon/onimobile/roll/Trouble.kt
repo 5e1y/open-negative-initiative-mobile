@@ -21,7 +21,7 @@ data class Trouble(
 /** A passing fact, said a moment on the chrome's edge; `on` is the screen it belongs to, any screen if none. */
 data class Notice(val kind: NoticeKind, val action: NoticeAction? = null, val id: Int = 0, val on: Step? = null)
 
-enum class NoticeKind { FALLBACK, UNLENT, BASE_SET, EXPORTS_SKIPPED, RESTORED, CLOSED_MEMORY, CLOSED_CRASH }
+enum class NoticeKind { FALLBACK, UNLENT, BASE_SET, EXPORTS_SKIPPED, RESTORED, CLOSED_MEMORY, CLOSED_CRASH, WHISPER_BEFORE, WHISPER_FULL }
 
 /** The one thing a notice offers: taking back what was just done, or the words behind it. */
 sealed class NoticeAction {

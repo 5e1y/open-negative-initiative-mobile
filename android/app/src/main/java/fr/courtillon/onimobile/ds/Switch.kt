@@ -39,31 +39,58 @@ fun Switch(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     flipped: (Boolean) -> Unit,
 ) {
-    val pressed by interaction.collectIsPressedAsState()
-    val haptics = LocalHaptics.current
-    val along by animatePop(when (on) { true -> 1f; false -> 0f; null -> 0.5f })
-    val deep by pressDepth(enabled && pressed)
-    val state = when (on) { true -> ToggleableState.On; false -> ToggleableState.Off; null -> ToggleableState.Indeterminate }
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = DS.Touch.target)
             .alpha(if (enabled) 1f else DS.State.disabled)
-            .triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
-                haptics.tick()
-                flipped(on != true)
-            },
+            .toggles(on, enabled, interaction, flipped),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
     ) {
-        val knob = DS.SliderStyle.knobWidth
-        val travel = DS.SwitchStyle.travel
-        Box(Modifier.size(knob + travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
-            val well = SlotInks(this, size)
-            onDrawBehind { slot(well, along, deep) }
-        })
+        Slot(on, enabled, interaction)
         Label(label, Modifier.weight(1f), wrap = true)
     }
+}
+
+/** The switch bare, for a place whose own words name it: the whole of `modifier` takes the finger, the slot at its centre. */
+@Composable
+fun Switch(
+    on: Boolean?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    flipped: (Boolean) -> Unit,
+) {
+    Box(
+        modifier.alpha(if (enabled) 1f else DS.State.disabled).toggles(on, enabled, interaction, flipped),
+        contentAlignment = Alignment.Center,
+    ) { Slot(on, enabled, interaction) }
+}
+
+/** A switch's toggle on `on`'s three states, a tick as it flips. */
+@Composable
+private fun Modifier.toggles(on: Boolean?, enabled: Boolean, interaction: MutableInteractionSource, flipped: (Boolean) -> Unit): Modifier {
+    val haptics = LocalHaptics.current
+    val state = when (on) { true -> ToggleableState.On; false -> ToggleableState.Off; null -> ToggleableState.Indeterminate }
+    return triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
+        haptics.tick()
+        flipped(on != true)
+    }
+}
+
+/** The slot and its knob, `along` its travel on POP, growing as the finger presses it. */
+@Composable
+private fun Slot(on: Boolean?, enabled: Boolean, interaction: MutableInteractionSource) {
+    val pressed by interaction.collectIsPressedAsState()
+    val along by animatePop(when (on) { true -> 1f; false -> 0f; null -> 0.5f })
+    val deep by pressDepth(enabled && pressed)
+    val knob = DS.SliderStyle.knobWidth
+    val travel = DS.SwitchStyle.travel
+    Box(Modifier.size(knob + travel, DS.SliderStyle.knobHeight + DS.SliderStyle.knobGrow * 2).drawWithCache {
+        val well = SlotInks(this, size)
+        onDrawBehind { slot(well, along, deep) }
+    })
 }
 
 /** The slot's hollow and the lamp's ring, made once a size rather than at every frame drawn. */

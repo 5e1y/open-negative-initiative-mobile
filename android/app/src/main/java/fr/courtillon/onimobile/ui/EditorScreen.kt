@@ -5,6 +5,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Dissolve
 import fr.courtillon.onimobile.ds.animateSheet
+import fr.courtillon.onimobile.ds.band
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -135,6 +136,9 @@ import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.between
+import fr.courtillon.onimobile.ds.DimSpan
+import fr.courtillon.onimobile.ds.dim
 import kotlin.math.abs
 import fr.courtillon.onimobile.ds.ChromeKeys
 import fr.courtillon.onimobile.ds.ToggleGlyph
@@ -153,6 +157,7 @@ import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.NoticeKind
 import kotlinx.coroutines.flow.drop
+import fr.courtillon.onimobile.roll.Whisper
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Bounds
 import uniffi.oni_mobile_ffi.Control
@@ -182,6 +187,8 @@ private const val ZOOM_SAID_MS = 1200L
 
 /** The longest an export's time is given room for, its widest words: under an hour. */
 private const val LONGEST_S = 3599.0
+/** The carousel's window stands at the stage's middle, and the band about it. */
+private const val CENTRE = 0.5f
 
 /**
  * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
@@ -406,20 +413,36 @@ private fun Stage(
                 val now = model.zoom?.scale
                 if (zoom != 1f && was != null && now != null) felt.pinched(was, zoom, now)
             }
-        }) { if (!model.pictures) model.settle() }
+        }) {
+            if (!model.pictures) model.settle()
+            // A pinch that settles well past the photo fitted is told the double tap that goes to 100 %.
+            val magnified = if (model.pictures) framing.displayed()?.let { it.scale / it.fit } else model.magnified()
+            if (magnified != null && magnified > DS.LessonStyle.zoomWhisper) model.whisper(Whisper.FULL)
+        }
     }
     val compare = stringResource(R.string.compare_original)
     val spoken = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(compare) { hand.spoken(); true }) }
     val line = stillness { where()?.photo }
+    val wide = edge != Edge.BOTTOM
+    val banded by band(hand.listing)
     Surface(modifier.then(hands).then(spoken), ground = Ground.GROUND) {
         Viewer(m, framing, glide, close)
         // A dark frame keeps its edge: a line just outside the print, while it holds still.
         Box(Modifier.fillMaxSize().drawBehind { where()?.let { hairline(it, line.value) } })
         BeforeTag(hand, where, Modifier.align(Alignment.TopStart))
-        if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
-        // The column comes at once under the finger and fades once it has lingered.
-        Dissolve(hand.listing) { Carousel(hand, m) }
-        Readout(hand, m, Modifier.align(Alignment.BottomCenter))
+        Lessons(hand, m, close != null)
+        // The band's own fade, carried in its paint so it stays one draw; the column is live at once.
+        if (banded > 0f) Box(Modifier.fillMaxSize().dim(CENTRE, if (wide) DimSpan(DS.DialStyle.columnLead, DS.DialStyle.width) else null, banded))
+        // The column comes at once under the finger and dissolves once it has lingered.
+        Dissolve(hand.listing) { Carousel(hand, m, wide) }
+        // Above a sheet over the photo's foot; beside one over its side, centred on the photo left in view.
+        val beside = with(LocalDensity.current) { inset().toDp() }
+        val aside = when {
+            !wide -> Modifier
+            edge == Edge.LEFT -> Modifier.padding(start = beside)
+            else -> Modifier.padding(end = beside)
+        }
+        Readout(hand, m, wide, if (wide) 0f else inset(), Modifier.align(Alignment.BottomCenter).then(aside))
     }
 }
 
@@ -851,6 +874,17 @@ private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, restin
             val open = block.name !in m.folded
             BlockHead(block.name, open, Modifier.part(Part.SECTION)) { m.fold(block.name) }
             if (open) Group(modifier = Modifier.part(Part.GROUP)) { for (c in block.controls) ControlRow(m, c) }
+        }
+        // Every gesture of the photo, said for good at the panel's foot.
+        item(key = "gestures") {
+            Label(
+                stringResource(R.string.gestures_all),
+                Modifier.fillMaxWidth().padding(top = between(Part.GROUP, Part.FOOT)),
+                role = TextRole.CAPTION,
+                tone = Tone.SECONDARY,
+                centred = true,
+                wrap = true,
+            )
         }
     }
 }

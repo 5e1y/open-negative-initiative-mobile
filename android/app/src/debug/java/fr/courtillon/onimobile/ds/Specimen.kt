@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -43,7 +45,6 @@ import uniffi.oni_mobile_ffi.Readout
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import fr.courtillon.onimobile.ui.decimal
-import androidx.compose.foundation.layout.widthIn
 
 /** The accents the specimen shows: the accent key idle, pressed and on, the accent keycap, the bar's Export. */
 const val SPECIMEN_ACCENTS = 5
@@ -292,6 +293,44 @@ private fun Veils() {
     }
 }
 
+/** The readout's capsule over a photo: a rail's hues muted save round its knob, and a bare switch, of one height. */
+@Composable
+private fun Readouts() {
+    Shelf(R.string.specimen_readout, DS.Material.VEIL) {
+        Column(
+            Modifier.fillMaxWidth().background(photo).padding(DS.Space.m),
+            verticalArrangement = Arrangement.spacedBy(DS.Space.m),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ReadoutCapsule(stringResource(R.string.specimen_bipolar), stringResource(R.string.specimen_minus), Modifier.fillMaxWidth()) {
+                Rail(
+                    null, null, 0.31f, Still, Modifier.fillMaxWidth(), fill = SliderFill.Bipolar(DS.Ramp.blue, DS.Ramp.yellow), rest = 0.5f,
+                    turned = true, chroma = DS.ReadoutStyle.chroma, reveal = DS.ReadoutStyle.reveal, tall = DS.ReadoutStyle.control,
+                )
+            }
+            ReadoutCapsule(stringResource(R.string.specimen_switch), stringResource(R.string.specimen_lit), Modifier.fillMaxWidth()) {
+                Switch(true, Modifier.fillMaxWidth()) {}
+            }
+        }
+    }
+}
+
+/** The carousel's rows: one at rest, one changed on this frame with its dot, and one lit in the lens. */
+@Composable
+private fun DialRows() {
+    Shelf(R.string.specimen_dial_rows, DS.Material.KEYCAP) {
+        Column(Modifier.widthIn(max = DS.DialStyle.width).fillMaxWidth()) {
+            val name = stringResource(R.string.specimen_bipolar)
+            val value = stringResource(R.string.specimen_minus)
+            DialRow(name, value, dialFaces(idle = false, departed = false), lit = false, departed = false, off = { -1f })
+            Box(Modifier.fillMaxWidth().height(DS.DialStyle.lens).drawBehind { cap(DS.Colour.lens, Offset.Zero, size, size.height / 2) }, contentAlignment = Alignment.Center) {
+                DialRow(name, value, dialFaces(idle = false, departed = true), lit = true, departed = true, off = { 0f })
+            }
+            DialRow(name, value, dialFaces(idle = false, departed = true), lit = false, departed = true, off = { 1f })
+        }
+    }
+}
+
 /** A question on the card's chrome over the ground it dims, its keys stacked, laid in place as the shots lay it. */
 @Composable
 private fun DialogShelf() {
@@ -431,6 +470,18 @@ private fun Marks() {
             Name(R.string.specimen_dark)
         }
         WarningBand(stringResource(R.string.not_measured))
+    }
+}
+
+/** The photo's lessons in the notice's veil: a slide to learn, one learnt; the ghost fingertip over the photo. */
+@Composable
+private fun Lessons() {
+    Shelf(R.string.specimen_lessons, DS.Material.VEIL) {
+        val walk = stringResource(R.string.lesson_walk)
+        val walkSaid = stringResource(R.string.lesson_walk_said)
+        Lesson(walk, walkSaid, Icons.slideVertical)
+        Lesson(walk, walkSaid, Icons.slideVertical, checked = true)
+        Box(Modifier.width(DS.Touch.target).height(DS.Touch.target).drawBehind { ghost(center, 1f) })
     }
 }
 
@@ -606,7 +657,8 @@ private fun MotionShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { TypeShelf() }, { Keys() }, { BarShelf() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() }, { MotionShelf() },
+    { Readouts() }, { DialRows() }, { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { Lessons() }, { MotionShelf() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },
