@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.MotionDurationScale
@@ -404,6 +405,27 @@ fun <T : Any> Arrive(target: T?, modifier: Modifier = Modifier, align: Alignment
 fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
     Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, null, null, content)
 
+/**
+ * One effect's control passing to the next (the editor's zone): the last fades out sliding the other way as the
+ * newcomer, `lagMs` later, fades in from `toward` of the box's width on that side, both on CHROME.
+ */
+@Composable
+fun <T> Pass(target: T, modifier: Modifier = Modifier, toward: (from: T, to: T) -> Float, content: @Composable (T) -> Unit) =
+    Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, toward, null, content, horizontal = true, lagMs = ToolsStyle.zoneLag)
+
+/**
+ * A tile of a lazy row making room on CHROME and fading out as it goes. No fade in: a row brought far at once lays its
+ * tiles as new ones, and they would show blank for a fade.
+ */
+fun LazyItemScope.passing(reduced: Boolean): Modifier =
+    if (reduced) Modifier
+    else Modifier.animateItem(fadeInSpec = null, placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = FADE_OUT.spec())
+
+/** A share moved to `target` on CHROME, or laid there at once under reduced motion: a ring, an underline travelling. */
+suspend fun Share.travelTo(target: Float, reduced: Boolean) {
+    if (reduced) snapTo(target) else animateTo(target, CHROME.spec(FLOAT))
+}
+
 @Composable
 private fun <T> Exchange(
     target: T,
@@ -415,6 +437,8 @@ private fun <T> Exchange(
     grow: Float?,
     content: @Composable (T) -> Unit,
     clip: Boolean = true,
+    horizontal: Boolean = false,
+    lagMs: Int = 0,
 ) {
     val reduced = LocalMotion.current.reduced
     // The contents held, the newest last; one leaves the list once it has faded.
@@ -440,7 +464,10 @@ private fun <T> Exchange(
             LaunchedEffect(leaving) {
                 coroutineScope {
                     if (!leaving) {
-                        launch { h.alpha.fadeTo(1f, rise, reduced) }
+                        launch {
+                            if (lagMs > 0 && !reduced && h.alpha.value == 0f) delay(lagMs.toLong())
+                            h.alpha.fadeTo(1f, rise, reduced)
+                        }
                         launch { h.shift.animateTo(0f, travel.spec(FLOAT)) }
                     } else {
                         launch { h.alpha.fadeTo(0f, FADE_OUT, reduced) }
@@ -459,6 +486,8 @@ private fun <T> Exchange(
                         val s = 1f - h.shift.value * (1f - grow)
                         scaleX = s
                         scaleY = s
+                    } else if (horizontal) {
+                        translationX = h.shift.value * h.reach * size.width
                     } else {
                         translationY = h.shift.value * h.reach * size.height
                     }

@@ -6,8 +6,8 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.GateStyle
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.EditorScreen
-import fr.courtillon.onimobile.ui.majority
 import fr.courtillon.onimobile.ui.stageHeight
+import fr.courtillon.onimobile.ui.toolsHeight
 import androidx.compose.ui.unit.dp
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -76,7 +76,7 @@ abstract class StripGate(private val device: DeviceConfig, private val vertical:
         val e = DS.EditorStyle
         val (wide, tall) = image.width / density to image.height / density
         val column = if (wide.dp < e.narrowWindow) e.columnNarrow else e.column
-        val stage = stageHeight(wide.dp, tall.dp, majority(m.aspects)).value
+        val stage = stageHeight(tall.dp, toolsHeight(tall.dp, 1f)).value
         val x = if (vertical) image.width - px(column.value + s.column.value / 2) else image.width / 2
         val y = if (vertical) image.height / 2 else px(e.bar.value + stage + s.top.value + s.tile.value / 2)
         val own = grey(image, x, y)

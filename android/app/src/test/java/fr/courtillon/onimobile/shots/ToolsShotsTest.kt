@@ -1,0 +1,276 @@
+package fr.courtillon.onimobile.shots
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
+import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.roll.categoryKey
+import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.LocalLaidBands
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Key
+
+/** The editor's tools (r11) in their states, on the reference phone. */
+class ToolsShotsTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr")
+
+    private val m by lazy { model(paparazzi.context) }
+
+    @After
+    fun after() = done()
+
+    private fun shot(name: String, listing: String? = null, blockOf: String? = null) =
+        paparazzi.snapshot(name) { Screen { EditorScreen(m, listing = listing, blockOf = blockOf) } }
+
+    /** Couleur › Température, off its rest: the ring on its tile, ↺ live. */
+    @Test
+    fun slider() {
+        m.pick("temperature")
+        shot("tools_slider")
+    }
+
+    /** Contraste at its prepared value: ↺ `inkOff`, the value in `ink2`. */
+    @Test
+    fun sliderAtRest() {
+        m.pick("contrast")
+        shot("tools_slider_at_rest")
+    }
+
+    /** Exposition with its Auto key latched on the zone's line. */
+    @Test
+    fun sliderAuto() {
+        m.blocks = m.blocks.map { b ->
+            b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "exposure") c.copy(keys = listOf(Key("auto_exposure", "Auto", true, true))) else c })
+        }
+        m.pick("exposure")
+        shot("tools_slider_auto")
+    }
+
+    /** A choice of three: one row of tabs. */
+    @Test
+    fun tabs() {
+        m.pick("profile")
+        shot("tools_tabs")
+    }
+
+    /** Balance's five keys, one row at 411. */
+    @Test
+    fun keys() {
+        m.pick("balance")
+        shot("tools_keys")
+    }
+
+    /** The switch and its state word. */
+    @Test
+    fun switch() {
+        m.pick("camera_matrix")
+        shot("tools_switch")
+    }
+
+    /** A film stock of more than twenty in groups: the stepper. */
+    @Test
+    fun stepper() {
+        m.blocks = listOf(stockBlock(true)) + m.blocks
+        m.pick("film.stock")
+        shot("tools_stepper")
+    }
+
+    /** The stepper's list sheet, open on the current stock. */
+    @Test
+    fun listSheet() {
+        m.blocks = listOf(stockBlock(true)) + m.blocks
+        m.pick("film.stock")
+        shot("tools_list_sheet", listing = "film.stock")
+    }
+
+    /** An idle slider beside live ones: its reason and Préparer à nouveau. */
+    @Test
+    fun idle() {
+        m.blocks = idleBlocks(true)
+        m.pick("flat.falloff")
+        shot("tools_idle")
+    }
+
+    /** The flat-field block idle as a whole: one flat tile, its category kept. */
+    @Test
+    fun idleBlock() {
+        m.blocks = idleBlocks(true)
+        m.pick("flat.amount")
+        shot("tools_idle_block")
+    }
+
+    /** The film base asked: its tile first and open. */
+    @Test
+    fun base() {
+        m.photo = m.photo?.copy(awaitingBase = true)
+        shot("tools_base")
+    }
+
+    /** A finger picking the film base. */
+    @Test
+    fun basePicking() {
+        m.photo = m.photo?.copy(awaitingBase = true)
+        m.picking = true
+        shot("tools_base_picking")
+    }
+
+    /** The carousel and the rail at their far end: the last group open. */
+    @Test
+    fun farCategory() {
+        m.pick("shadows")
+        shot("tools_far_category")
+    }
+
+    /** A category's block menu, docked at the foot. */
+    @Test
+    fun blockMenu() {
+        m.pick("saturation")
+        shot("tools_block_menu", blockOf = categoryKey(m.blocks.first { it.name == "Couleur" }))
+    }
+
+    /** A restored roll before its blocks: the bands kept, empty. */
+    @Test
+    fun waiting() {
+        m.blocks = emptyList()
+        shot("tools_waiting")
+    }
+
+    /**
+     * Nothing moves: opening a near and a far tile, a category, an idle effect, the base asked, an undo and another
+     * frame leave the stage, the strip and every band of the tools on the very same pixels.
+     */
+    @Test
+    fun nothingMoves() {
+        val laid = mutableListOf<Map<String, Rect>>()
+        fun lay(name: String, setup: RollModel.() -> Unit) {
+            m.setup()
+            val rects = mutableMapOf<String, Rect>()
+            paparazzi.snapshot(name) {
+                CompositionLocalProvider(LocalLaidBands provides { k, r -> rects[k] = r }) { Screen { EditorScreen(m) } }
+            }
+            laid += rects.toMap()
+        }
+        lay("tools_still_first") { pick("temperature") }
+        lay("tools_still_near") { pick("tint") }
+        lay("tools_still_far") { pick("shadows") }
+        lay("tools_still_category") { pick("filtration.red") }
+        lay("tools_still_idle") { blocks = idleBlocks(true); pick("flat.amount") }
+        lay("tools_still_base") { blocks = blocks(true); photo = photo?.copy(awaitingBase = true) }
+        lay("tools_still_undo") {
+            photo = photo?.copy(awaitingBase = false)
+            undone(this, "temperature")
+        }
+        lay("tools_still_frame") { opened(7) }
+        val first = laid.first()
+        assertTrue("every band told", setOf("stage", "strip", "zone", "carousel", "rail").all { it in first })
+        for (rects in laid.drop(1)) assertEquals(first, rects)
+    }
+}
+
+/** The tools on a small phone, 360 by 640: the compact anatomy; Balance there is the stepper. */
+class ToolsCompactTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = 945, screenHeight = 1680))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun compact() {
+        val m = model(paparazzi.context)
+        m.pick("temperature")
+        paparazzi.snapshot("tools_compact") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun keysNarrow() {
+        val m = model(paparazzi.context)
+        m.pick("balance")
+        paparazzi.snapshot("tools_keys_narrow") { Screen { EditorScreen(m) } }
+    }
+}
+
+/** The tools in English. */
+class ToolsEnglishTest {
+    @get:Rule
+    val paparazzi = paparazzi("en")
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun slider() {
+        val m = model(paparazzi.context, french = false)
+        m.pick("temperature")
+        paparazzi.snapshot("tools_slider_en") { Screen { EditorScreen(m) } }
+    }
+}
+
+/** The tools at the foot of the column, on a phone on its side. */
+class ToolsLandscapeTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr"))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun landscape() {
+        val m = model(paparazzi.context)
+        m.pick("temperature")
+        paparazzi.snapshot("tools_landscape") { Screen { EditorScreen(m) } }
+    }
+}
+
+/** The tools at 1.3 times the type. */
+class ToolsFont13Test {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(fontScale = 1.3f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun font() {
+        val m = model(paparazzi.context)
+        m.pick("temperature")
+        paparazzi.snapshot("tools_font_13") { Screen { EditorScreen(m) } }
+    }
+}
+
+/** The tools at twice the type, on the reference phone and on the small one. */
+class ToolsFont20Test {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(fontScale = 2f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun font() {
+        val m = model(paparazzi.context)
+        m.pick("temperature")
+        paparazzi.snapshot("tools_font_20") { Screen { EditorScreen(m) } }
+    }
+}
+
+class ToolsFont20CompactTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = 945, screenHeight = 1680, fontScale = 2f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun font() {
+        val m = model(paparazzi.context)
+        m.pick("balance")
+        paparazzi.snapshot("tools_font_20_compact") { Screen { EditorScreen(m) } }
+    }
+}

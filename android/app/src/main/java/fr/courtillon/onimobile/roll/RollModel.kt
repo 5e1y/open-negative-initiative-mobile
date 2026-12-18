@@ -641,13 +641,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var displayed by mutableStateOf<Displayed?>(null)
     /** A turn's snapshot covers the photo: the stage takes no gesture, so nothing edits a photo that cannot be seen. */
     var veiled by mutableStateOf(false)
-    /** The Settings panel laid over the photo, kept across Prepare so an idle control's way back lands on it. */
-    var panelOpen by mutableStateOf(false)
-    /** The control a Prepare opened from its idle reason comes back on, and the Prepare step it opened at. */
+    /** The effect a Prepare opened from its idle reason comes back on, and the Prepare step it opened at. */
     var returnTo by mutableStateOf<String?>(null)
     var prepareAt by mutableStateOf<PrepareStep?>(null)
-    /** The panel's blocks folded by the hand, remembered by title as the desktop does. */
-    var folded by mutableStateOf(prefs.getStringSet("folded", emptySet())!!.toSet())
+    /** The rolls whose film base request has opened by itself once: later it opens only on a tap. */
+    var baseShown by mutableStateOf(prefs.getStringSet("baseShown", emptySet())!!.toSet())
+        private set
+
+    fun baseShown(path: String) {
+        if (path in baseShown) return
+        baseShown = baseShown + path
+        keepSetting("baseShown", baseShown)
+    }
     /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
     var pictures by mutableStateOf(false)
     var picture by mutableStateOf<ImageBitmap?>(null)
@@ -1244,13 +1249,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         keepSetting("dialBlock", dialBlock)
     }
 
-    /** The block of the row the hand left lit unfolded, so the panel opens on it; it stays unfolded. */
-    fun unfoldLit() {
-        val lit = dial ?: return
-        val block = blockOf(blocks, lit)?.name ?: dialBlock ?: return
-        if (block in folded) fold(block)
-    }
-
     init {
         // A hand taught by the one hint of earlier runs has walked; its turn is taught once more.
         if (prefs.getBoolean("taught", false) && !prefs.contains("walked")) {
@@ -1307,17 +1305,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun magnified(): Double? {
         val z = zoom ?: return null
         return if (z.fitted || fit <= 0.0) null else z.scale / fit
-    }
-
-    fun fold(block: String) {
-        folded = if (block in folded) folded - block else folded + block
-        keepSetting("folded", folded)
-    }
-
-    /** One block open at a time: every other block of `all` folded, or every one with none. */
-    fun openOnly(block: String?, all: List<String>) {
-        folded = all.filter { it != block }.toSet()
-        keepSetting("folded", folded)
     }
 
     /** The view at rest rendered sharp; the scale a spring brought it to is said, one left as it was is not said twice. */
@@ -1732,13 +1719,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
-    /** The editor shown again, its panel open on the control a Prepare was opened for, that control's block unfolded. */
+    /** The editor shown again, the effect a Prepare was opened for open in its tools. */
     private fun toEditor() {
         step = Step.EDITOR
         prepareAt = null
-        val id = returnTo ?: return
-        panelOpen = true
-        blocks.firstOrNull { b -> b.controls.any { it.id() == id } }?.name?.let { if (it in folded) fold(it) }
+        returnTo?.let(::pick)
     }
 
     /**
@@ -1750,8 +1735,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun startPrepare(anew: Boolean = false, at: PrepareStep? = null, back: String? = null): Job {
         prepareAt = at
         returnTo = back
-        // Opened for no control, the editor comes back as it always did, its panel closed.
-        if (back == null) panelOpen = false
         return launchBusy {
             // The engine counts one long step at a time: a Prepare waits for the export under way, of any roll.
             if (Exports.running) {
@@ -3040,7 +3023,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         finale = null
         returnTo = null
         prepareAt = null
-        panelOpen = false
         settled()
         step = Step.HOME
         exportShown = false

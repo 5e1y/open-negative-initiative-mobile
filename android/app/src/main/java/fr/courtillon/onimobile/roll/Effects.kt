@@ -1,0 +1,149 @@
+package fr.courtillon.onimobile.roll
+
+import uniffi.oni_mobile_ffi.Block
+import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Idle
+
+/** A slider's keys as an effect of their own: its id is the slider's with this mark. */
+const val KEYED = "#keys"
+
+/** Whether the control stands at its rest. */
+fun Control.atRest(): Boolean = when (this) {
+    is Control.Slider -> atRest
+    is Control.Choice -> atRest
+    is Control.Switch -> atRest
+    is Control.Keys -> atRest
+}
+
+fun Control.id(): String = when (this) {
+    is Control.Slider -> id
+    is Control.Choice -> id
+    is Control.Switch -> id
+    is Control.Keys -> id
+}
+
+/** The control an effect turns: a slider's keys are its slider's. */
+fun controlOf(dial: String): String = dial.removeSuffix(KEYED)
+
+/** The blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
+fun ordered(blocks: List<Block>): List<Block> {
+    val tabs = blocks.map { it.tab }.distinct()
+    return blocks.sortedBy { -tabs.indexOf(it.tab) }
+}
+
+/** The block holding the control `dial` turns, if the engine lays it. */
+fun blockOf(blocks: List<Block>, dial: String?): Block? {
+    val id = dial?.let(::controlOf) ?: return null
+    return blocks.firstOrNull { b -> b.controls.any { it.id() == id } }
+}
+
+/** A block's category: its tab and name, so two tabs' blocks of one name stay two. */
+fun categoryKey(block: Block): String = block.tab + block.name
+
+/** Why the control stands idle on this photo, when the engine says; none for a live control or a row of keys. */
+fun Control.idleWhy(): Idle? = when (this) {
+    is Control.Slider -> idleReason.takeIf { idle }
+    is Control.Choice -> idleReason.takeIf { idle }
+    is Control.Switch -> idleReason.takeIf { idle }
+    is Control.Keys -> null
+}
+
+/** One tile of the tools' carousel: a control, a slider's keys, a block idle as a whole, or the film base asked. */
+sealed interface Effect {
+    val key: String
+    /** Its category's key; none for the film base, which stands under no category. */
+    val category: String?
+    val block: Block?
+
+    data class Live(override val block: Block, val control: Control) : Effect {
+        override val key get() = control.id()
+        override val category get() = categoryKey(block)
+    }
+
+    data class KeysOf(override val block: Block, val slider: Control.Slider) : Effect {
+        override val key get() = slider.id + KEYED
+        override val category get() = categoryKey(block)
+    }
+
+    data class IdleBlock(override val block: Block, val idle: Idle) : Effect {
+        override val key get() = "block:" + block.tab + block.name
+        override val category get() = categoryKey(block)
+    }
+
+    data object Base : Effect {
+        override val key get() = "base"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+}
+
+/**
+ * The carousel's tiles, `blocks` in their order: the film base first while asked, then each block's controls, a
+ * slider's keys after it where `sibling` says they leave its line; a block idle for one reason is one tile.
+ */
+fun effects(blocks: List<Block>, base: Boolean, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+    if (base) add(Effect.Base)
+    for (b in blocks) {
+        if (b.controls.isEmpty()) continue
+        val whys = b.controls.map { it.idleWhy() }
+        val first = whys.first()
+        if (first != null && whys.all { it == first }) {
+            add(Effect.IdleBlock(b, first))
+            continue
+        }
+        for (c in b.controls) {
+            add(Effect.Live(b, c))
+            if (c is Control.Slider && c.keys.isNotEmpty() && sibling(c)) add(Effect.KeysOf(b, c))
+        }
+    }
+}
+
+/** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
+fun Effect.holds(id: String): Boolean = when (this) {
+    is Effect.Live -> control.id() == id
+    is Effect.KeysOf -> slider.id == id
+    is Effect.IdleBlock -> block.controls.any { it.id() == id }
+    Effect.Base -> false
+}
+
+/**
+ * The effect open: `dial` itself, else the tile holding its control, else the last one opened in its block
+ * (`dialBlock`, as last seen) by `lastIn`, else that block's first, else the first of all; -1 with none.
+ */
+fun openOf(effects: List<Effect>, dial: String?, dialBlock: String?, lastIn: Map<String, String>): Int {
+    if (effects.isEmpty()) return -1
+    if (dial != null) {
+        effects.indexOfFirst { it.key == dial }.takeIf { it >= 0 }?.let { return it }
+        val id = controlOf(dial)
+        effects.indexOfFirst { it.holds(id) }.takeIf { it >= 0 }?.let { return it }
+    }
+    val category = effects.firstOrNull { it.block?.name == dialBlock }?.category
+    if (category != null) {
+        lastIn[category]?.let { last -> effects.indexOfFirst { it.key == last }.takeIf { it >= 0 }?.let { return it } }
+        return effects.indexOfFirst { it.category == category }
+    }
+    return effects.indexOfFirst { it !is Effect.Base }.takeIf { it >= 0 } ?: 0
+}
+
+/** The words a value borrows: a switch on and off, keys none of which is pressed. */
+class ValueWords(val on: String, val off: String, val byHand: String)
+
+/** What a control holds, in words: a slider's lean and readout, the option chosen, the switch's state, the key pressed. */
+fun valueOf(control: Control, words: ValueWords): String? = when (control) {
+    is Control.Slider -> control.readout.let { r ->
+        listOfNotNull(r.lean, r.value + (if (r.spaced) "\u202F" else "") + r.unit).joinToString(" ")
+    }
+    is Control.Choice -> control.options.firstOrNull { it.key == control.chosen }?.name
+    is Control.Switch -> if (control.on) words.on else words.off
+    is Control.Keys -> control.keys.firstOrNull { it.pressed }?.label ?: words.byHand
+}
+
+/** A readout's figure as a number, its locale's comma, minus and plus read; none for a value that is no number. */
+fun figureOf(r: uniffi.oni_mobile_ffi.Readout): Double? =
+    r.value.replace('\u2212', '-').replace(',', '.').filter { it.isDigit() || it == '-' || it == '.' }.toDoubleOrNull()
+
+/** One step of a readout as it is shown: a unit of its last decimal place. */
+fun stepOf(r: uniffi.oni_mobile_ffi.Readout): Double {
+    val places = r.value.substringAfterLast(',', "").ifEmpty { r.value.substringAfterLast('.', "") }.count { it.isDigit() }
+    return Math.pow(10.0, -places.toDouble())
+}

@@ -57,7 +57,6 @@ fun BlockHead(
     moved: Int = 0,
     said: String? = null,
     fill: Color = DS.PanelStyle.pressFill,
-    joined: Boolean = false,
     role: TextRole = TextRole.LABEL,
     reset: (() -> Unit)? = null,
     folded: () -> Unit,
@@ -73,11 +72,7 @@ fun BlockHead(
         modifier
             .fillMaxWidth()
             .heightIn(min = st.head)
-            .then(
-                // Open and `joined`, its fill is the top of one card with its rows under it.
-                if (joined && open) Modifier.cardFill({ lit }, fill, top = true, bottom = false)
-                else Modifier.rowFill({ lit }, fill, st.pressRadius + DS.Rhythm.rowInset),
-            )
+            .rowFill({ lit }, fill, st.pressRadius + DS.Rhythm.rowInset)
             .semantics {
                 stateDescription = listOfNotNull(state, count).joinToString(", ")
                 if (!open && said != null) contentDescription = said
@@ -103,21 +98,4 @@ fun BlockHead(
         }
         Icon(Icons.chevronRight, Modifier.size(st.chevron).graphicsLayer { rotationZ = 90f + turn.value }, DS.Colour.ink2)
     }
-}
-
-/** A share of one card laid across list rows, inset as the row fill: its `top` and `bottom` corners rounded. */
-internal fun Modifier.cardFill(lit: () -> Float, fill: Color, top: Boolean, bottom: Boolean): Modifier = drawBehind {
-    val shown = lit()
-    if (shown <= 0f) return@drawBehind
-    val inset = DS.Rhythm.rowInset.toPx()
-    val r = CornerRadius(DS.PanelStyle.pressRadius.toPx())
-    val box = Rect(inset, 0f, size.width - inset, size.height)
-    val shape = RoundRect(
-        box,
-        topLeft = if (top) r else CornerRadius.Zero,
-        topRight = if (top) r else CornerRadius.Zero,
-        bottomRight = if (bottom) r else CornerRadius.Zero,
-        bottomLeft = if (bottom) r else CornerRadius.Zero,
-    )
-    drawPath(Path().apply { addRoundRect(shape) }, fill, alpha = shown)
 }

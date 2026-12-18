@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,6 +120,14 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Block
+import fr.courtillon.onimobile.ds.ChoiceList
+import fr.courtillon.onimobile.ds.LazySheet
+import fr.courtillon.onimobile.ds.Listed
+import fr.courtillon.onimobile.ds.Note
+import fr.courtillon.onimobile.ds.ToolsSize
+import fr.courtillon.onimobile.ds.ToolsStyle
+import fr.courtillon.onimobile.roll.categoryKey
+import fr.courtillon.onimobile.roll.controlOf
 import uniffi.oni_mobile_ffi.Control
 
 /**
@@ -135,6 +142,8 @@ internal fun EditorScreen(
     entry: String? = null,
     held: Float? = null,
     shown: Boolean = true,
+    listing: String? = null,
+    blockOf: String? = null,
 ) {
     // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
     remember(m) { if (export) m.exportShown = true }
@@ -142,8 +151,12 @@ internal fun EditorScreen(
     var menuing by rememberSaveable { mutableStateOf(menu) }
     // The slider whose figure is being typed, by its control's id.
     var entering by rememberSaveable { mutableStateOf(entry) }
-    // The panel's scroll is the roll's: it outlives a change of frame and of orientation.
-    val panel = rememberSaveable(m.folder, saver = LazyListState.Saver) { LazyListState() }
+    // The tools' scrolls are the roll's: they outlive a change of frame and of orientation.
+    val tools = rememberToolsState(m.folder)
+    // A choice's list, the film base's why and a category's block menu, each over the tools.
+    var choosing by rememberSaveable { mutableStateOf(listing) }
+    var baseWhy by rememberSaveable { mutableStateOf(false) }
+    var blockMenu by rememberSaveable { mutableStateOf(blockOf) }
     val haptics = LocalHaptics.current
     // Rotate and Mirror from the menu: the photo crossfades into its new pose, no print flies.
     val turning = remember(m, haptics) { Turning(m, haptics) }
@@ -156,8 +169,13 @@ internal fun EditorScreen(
     LaunchedEffect(exporting) { if (exporting) m.export.open(m.photo?.index?.toInt()) }
     val flight = LocalFlight.current
     val key = flightKey(m.folder)
-    val exportTapped = { menuing = false; entering = null; exporting = !exporting }
-    val entered = { id: String -> menuing = false; exporting = false; entering = id }
+    val others = { menuing = false; exporting = false; entering = null; choosing = null; baseWhy = false; blockMenu = null }
+    val exportTapped = { val was = exporting; others(); exporting = !was }
+    val entered = { id: String -> others(); entering = id }
+    val asks = ToolsAsks(
+        ZoneAsks(entered, { id -> others(); choosing = id }, { others(); baseWhy = true }),
+    ) { key -> others(); blockMenu = key }
+    val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val e = DS.EditorStyle
         val side = sideBySide(maxWidth, maxHeight)
@@ -184,18 +202,20 @@ internal fun EditorScreen(
         // The chrome comes just after a cover's picture has left for the photo's place, and after a turn; it takes no
         // touch while Before is held or a restored roll waits.
         // Under a sheet, what lies behind it is hidden from TalkBack, so a swipe never leaves the sheet.
-        val behind = if (exporting || entering != null || menuing) Modifier.clearAndSetSemantics {} else Modifier
+        val sheeted = exporting || entering != null || menuing || choosing != null || baseWhy || blockMenu != null
+        val behind = if (sheeted) Modifier.clearAndSetSemantics {} else Modifier
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
         val bar = @Composable {
-            Box(faded) { EditorBar(m, exporting || entering != null, { entering = null; exporting = false; menuing = !menuing }, exportTapped) }
+            Box(faded) { EditorBar(m, exporting || entering != null || choosing != null, { val was = menuing; others(); menuing = !was }, exportTapped) }
         }
         // On its side a notice keeps to the column, off the photo; upright it lies at the screen's foot.
-        val parameters = @Composable { modifier: Modifier ->
-            Panel(m, panel, entered, faded.then(modifier).then(if (shown && side) Modifier.noticeLane() else Modifier))
+        val parameters = @Composable { size: ToolsSize ->
+            Tools(m, tools, size, asks, faded.then(if (shown && side) Modifier.noticeLane() else Modifier))
         }
         // What lies over the parameters: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp ->
             Sheets(m, top, side, shown, exporting, entering, menuing, turning, { exporting = false }, { entering = null }, { menuing = false })
+            ToolSheets(m, top, side, shown, choosing, baseWhy, blockMenu, { choosing = null }, { baseWhy = false }, { blockMenu = null })
         }
         if (side) Row(Modifier.fillMaxSize().safeVertical()) {
             Stage(m, turning, Modifier.weight(1f).fillMaxHeight().zIndex(1f).then(behind), staged)
@@ -207,21 +227,25 @@ internal fun EditorScreen(
             Box(Modifier.width(min(column + locked, max(column, e.columnMost)) + end).fillMaxHeight().padding(end = end)) {
                 Column(Modifier.fillMaxSize()) {
                     bar()
-                    parameters(Modifier.weight(1f))
+                    // The tools anchored at the column's foot, at the thumb; compact where the column holds less.
+                    val high = this@BoxWithConstraints.maxHeight - verticalInsets()
+                    Spacer(Modifier.weight(1f))
+                    parameters(ToolsStyle.sized(high - e.bar < ToolsStyle.tools + ToolsStyle.rail, fontScale))
                 }
                 sheets(e.bar)
             }
         } else {
-            val density = LocalDensity.current
-            val insets = WindowInsets.safeDrawing
-            val tall = maxHeight - with(density) { (insets.getTop(density) + insets.getBottom(density)).toDp() }
-            val stage = stageHeight(maxWidth, tall, majority(m.aspects))
+            val tall = maxHeight - verticalInsets()
+            // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
+            val size = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale)
+            val stage = stageHeight(tall, size.total)
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the strip, so the base's loupe near the photo's foot is seen whole.
-                Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f).then(behind), staged)
-                Box(faded) { Strip(m, vertical = false) }
-                parameters(Modifier.weight(1f))
+                Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f).then(behind).laid("stage"), staged)
+                Box(faded.laid("strip")) { Strip(m, vertical = false) }
+                Spacer(Modifier.weight(1f))
+                parameters(size)
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage) }
@@ -229,25 +253,63 @@ internal fun EditorScreen(
     }
 }
 
-/** The display aspect most of the roll's photos share; a 3:2 frame before any is known. */
-internal fun majority(aspects: List<Float>): Float {
-    val shared = aspects.filter { it > 0f }.groupingBy { (it * ASPECT_GRAIN).roundToInt() }.eachCount().maxByOrNull { it.value }?.key
-    return shared?.let { it / ASPECT_GRAIN } ?: DEFAULT_ASPECT
+/** The height the system's bars take above and below the window's content. */
+@Composable
+private fun verticalInsets(): Dp {
+    val density = LocalDensity.current
+    val insets = WindowInsets.safeDrawing
+    return with(density) { (insets.getTop(density) + insets.getBottom(density)).toDp() }
 }
 
-private const val ASPECT_GRAIN = 20f
-private const val DEFAULT_ASPECT = 1.5f
-
-/**
- * The stage's height upright (direction §3): the roll's majority frame fitted across the width 8 in from each side,
- * no more than its share of the height, and never so tall the parameters keep less than their least.
- */
-internal fun stageHeight(width: Dp, height: Dp, aspect: Float): Dp {
-    val e = DS.EditorStyle
-    val inset = e.stageInset * 2
-    val fit = (width - inset) / aspect + inset
-    val room = height - e.bar - e.strip - e.panelLeast
-    return minOf(fit, height * e.stageShare, room).coerceAtLeast(e.flush)
+/** The tools' sheets over the tools, a tap above them closing them: a choice's list, the film base's why, a block menu. */
+@Composable
+private fun ToolSheets(
+    m: RollModel,
+    top: Dp,
+    side: Boolean,
+    live: Boolean,
+    choosing: String?,
+    baseWhy: Boolean,
+    blockMenu: String?,
+    chose: () -> Unit,
+    whyClosed: () -> Unit,
+    menued: () -> Unit,
+) {
+    val controls = m.blocks.flatMap(Block::controls)
+    val control = choosing?.let { id -> controls.firstOrNull { it.id() == controlOf(id) } }
+    // A slider's keys listed as its own effect, or a choice's options, or a keys control's keys.
+    val listed: Triple<String, List<Listed>, Int>? = when (control) {
+        is Control.Choice -> Triple(control.label, control.options.map { Listed(it.group, it.name) }, control.options.indexOfFirst { it.key == control.chosen })
+        is Control.Keys -> Triple(control.label, control.keys.map { Listed("", it.label) }, control.keys.indexOfFirst { it.pressed })
+        is Control.Slider -> Triple(control.label, control.keys.map { Listed("", it.label) }, control.keys.indexOfFirst { it.pressed })
+        else -> null
+    }
+    val shownList = remember { mutableStateOf<Triple<String, List<Listed>, Int>?>(null) }
+    if (listed != null) shownList.value = listed
+    Overlay(listed != null, shownList.value?.first.orEmpty(), chose, top = top, back = live, whole = side) {
+        shownList.value?.let { (title, options, current) ->
+            ChoiceList(title, options, current, { i ->
+                when (control) {
+                    is Control.Choice -> m.choose(control.id, control.options[i].key)
+                    is Control.Keys -> m.press(control.keys[i].id)
+                    is Control.Slider -> m.press(control.keys[i].id)
+                    else -> Unit
+                }
+                chose()
+            }, chose, Modifier.fillMaxWidth())
+        }
+    }
+    Overlay(baseWhy, stringResource(R.string.flat_why), whyClosed, top = top, back = live, whole = side) {
+        LazySheet(stringResource(R.string.flat_why), Modifier.fillMaxWidth().height(IntrinsicSize.Min), kind = SheetKind.DOCKED, closed = whyClosed) {
+            for (paragraph in listOf(R.string.base_why_1, R.string.base_why_2)) item { Note(stringResource(paragraph)) }
+        }
+    }
+    val block = blockMenu?.let { key -> m.blocks.firstOrNull { categoryKey(it) == key } }
+    val menuBlock = remember { mutableStateOf<Block?>(null) }
+    if (block != null) menuBlock.value = block
+    Overlay(block != null, menuBlock.value?.name.orEmpty(), menued, top = top, back = live, whole = side) {
+        menuBlock.value?.let { BlockMenu(m, it, menued) }
+    }
 }
 
 /** Export's sheet, the figure's entry and the menu under a scrim from `top`, the photo in view; a tap outside or Back

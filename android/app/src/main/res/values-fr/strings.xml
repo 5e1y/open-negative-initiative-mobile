@@ -64,7 +64,6 @@
     </plurals>
     <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
-    <string name="base_note">Touchez une zone de film nu, entre deux photos ou sur le bord, pour des noirs plus justes sur tout le rouleau.</string>
     <string name="pick_base">Toucher le film nu</string>
     <string name="picking_base">Appuyez sur le film nu, relâchez pour le prendre</string>
     <string name="base_uneven">Zone irrégulière\u202F: grain ou poussière</string>
@@ -207,11 +206,6 @@
 
 
     <string name="block_at_rest">au repos</string>
-    <string name="block_folded_rest">%1$s, replié, au repos</string>
-    <plurals name="block_folded_changed">
-        <item quantity="one">%1$s, replié, %2$d réglage modifié</item>
-        <item quantity="other">%1$s, replié, %2$d réglages modifiés</item>
-    </plurals>
     <string name="modified">modifié</string>
     <string name="choice_retouched">%1$s · avec vos retouches</string>
 
@@ -494,4 +488,19 @@
     <string name="copy_log">Copier</string>
     <string name="log_copied">Journal copié</string>
     <string name="ending_more">Plus</string>
+
+    <!-- The editor's tools: the open effect, its tiles and its categories. -->
+    <string name="effect_reset">Revenir à la valeur préparée</string>
+    <string name="effect_at_rest">Déjà à la valeur préparée</string>
+    <string name="effect_reset_said">Valeur préparée\u202F: %1$s %2$s</string>
+    <string name="effect_entry">Saisir une valeur</string>
+    <string name="effect_modified">réglage modifié</string>
+    <string name="effect_idle">indisponible</string>
+    <string name="effect_position">%1$d sur %2$d</string>
+    <string name="keys_by_hand">À la main</string>
+    <string name="choice_previous">Option précédente</string>
+    <string name="choice_next">Option suivante</string>
+    <string name="choice_all">Toutes les options</string>
+    <string name="base_tile">Film nu</string>
+    <string name="base_note_short">Touchez le film nu, entre deux photos ou au bord, pour des noirs justes.</string>
 </resources>

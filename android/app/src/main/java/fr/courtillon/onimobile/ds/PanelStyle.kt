@@ -28,7 +28,3 @@ object SwitchFeel {
     const val reasonLines = 2
 }
 
-/** A block's controls opening under its head: their fade waits this long for the room to open. */
-object FoldStyle {
-    const val fadeLagMs = 40
-}

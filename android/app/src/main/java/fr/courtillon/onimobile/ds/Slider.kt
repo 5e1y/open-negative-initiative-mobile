@@ -190,9 +190,12 @@ internal fun Rail(
     fine: () -> Boolean = { false },
     peek: ((Boolean) -> Unit)? = null,
     peeked: Boolean = false,
+    arriving: Boolean = false,
     above: (@Composable (held: Boolean) -> Unit)? = null,
 ) {
     var held by remember { mutableStateOf(false) }
+    // Arriving, the track draws out from its rest and the knob leaves the rest for its value (an effect opening).
+    val drawn = trace(whole = !arriving || rest == null)
     val without = animateFloatAsState(
         if (peeked && rest != null) 1f else 0f,
         tween(if (peeked) DS.Motion.fadeInMs else DS.Motion.fadeOutMs),
@@ -204,7 +207,7 @@ internal fun Rail(
     val resting by rememberUpdatedState(fraction)
     // Read where it is drawn, so a drag or the well deepening redraws the rail and not the whole row.
     // The knob's place while no hand moves it: a value changed elsewhere (Undo, Reset, a preset) glides it there.
-    val glide = remember(label) { mutableFloatStateOf(fraction) }
+    val glide = remember(label) { mutableFloatStateOf(if (arriving && rest != null) rest else fraction) }
     val at = { (if (held) dragged else if (turned) resting else glide.floatValue).coerceIn(0f, 1f) }
     val owner by rememberUpdatedState(hand)
     // A notch crossed under the finger ticks, the rest crossed or landed on is its own word.
@@ -368,7 +371,14 @@ internal fun Rail(
                         val shown = if (rest != null) now + (rest - now) * away else now
                         // The rest's mark lights as the knob crosses its rest or is caught there; the knob may pop
                         // past rest, but the rail's inks are shares, so they stop at it.
-                        drawRail(fill, inks, shown, notches, deep.value.coerceIn(0f, 1f), knobWidth.toPx(), max(glow.value, lit.value), ruled.value)
+                        val t = drawn.value
+                        if (t >= 1f || rest == null) drawRail(fill, inks, shown, notches, deep.value.coerceIn(0f, 1f), knobWidth.toPx(), max(glow.value, lit.value), ruled.value)
+                        else {
+                            val r = knobWidth.toPx() / 2 + (size.width - knobWidth.toPx()) * rest
+                            clipRect(left = r - t * r, right = r + t * (size.width - r)) {
+                                drawRail(fill, inks, shown, notches, deep.value.coerceIn(0f, 1f), knobWidth.toPx(), max(glow.value, lit.value), ruled.value)
+                            }
+                        }
                         if (away > 0f) drawKnob(albedo, now, deep.value, knobWidth.toPx(), 0f, 0f, DS.SliderStyle.ghost * away)
                         // The stretch reaches the way the knob left its rest, which is the finger's.
                         drawKnob(albedo, shown, deep.value, knobWidth.toPx(), sink.value, pull.value * sign(shown - (rest ?: shown)))
