@@ -68,7 +68,8 @@ internal fun Tags(m: RollModel, modifier: Modifier = Modifier, origin: () -> Off
     val zoom = m.zoom
     Box(modifier.fillMaxSize().onSizeChanged { stage = it.toSize() }) {
         Pinned(stringResource(R.string.tag_before), m.comparing && m.splitAt == null, Corner.TOP_LEFT, seat)
-        if (zoom != null) {
+        // No figure for a photo whose picture is not in yet.
+        if (zoom != null && m.pictured()) {
             val figure = if (zoom.fitted) stringResource(R.string.tag_fit) else stringResource(R.string.percent, (zoom.scale * 100).roundToInt())
             Pinned(figure, m.zoomSaid && !(crowded && m.comparing), Corner.TOP_RIGHT, seat)
         }

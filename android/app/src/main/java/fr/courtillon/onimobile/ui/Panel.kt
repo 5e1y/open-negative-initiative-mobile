@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import fr.courtillon.onimobile.ds.cueing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -169,7 +174,9 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
                 val bottom = if (line.last) DS.EditorStyle.openGap else DS.EditorStyle.flush
                 // The open block's rows and its head are one card.
                 val card = gliding().cardFill({ 1f }, DS.PanelStyle.pressFill, top = false, bottom = line.last)
-                Box(card.then(if (line.control.listed()) Modifier else Modifier.gutters()).padding(top = top, bottom = bottom)) {
+                // An undo or a redo that moved this row marks it a moment, in view or brought there.
+                val cue = key(m.toldSerial) { cueing((m.told as? Told.Moved)?.id == line.control.id(), held = false) }
+                Box(card.cued(cue).then(if (line.control.listed()) Modifier else Modifier.gutters()).padding(top = top, bottom = bottom)) {
                     ControlRow(m, line.control, line.why, entered)
                 }
             }
@@ -189,6 +196,14 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
         // The last block scrolls clear of the navigation bar.
         item("foot") { Box(Modifier.safeBottom().height(DS.Space.s)) }
     }
+}
+
+/** The row the hand left lit: a line its height a step inside the edge, in `ink`, at `share` of its opacity. */
+private fun Modifier.cued(share: State<Float>): Modifier = drawBehind {
+    val a = share.value
+    if (a <= 0f) return@drawBehind
+    val x = DS.PanelStyle.cueInset.toPx()
+    drawLine(DS.PanelStyle.cueInk.copy(alpha = a), Offset(x, 0f), Offset(x, size.height), DS.PanelStyle.cueWidth.toPx())
 }
 
 /** One control, and under it `why` it stands idle, read as one by TalkBack. */

@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.shots
 
+import fr.courtillon.onimobile.R
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
@@ -305,6 +306,13 @@ class ScreensTest {
     }
 
 
+
+    /** An undo said under the bar by the step's own label. */
+    @Test
+    fun editorUndone() {
+        m.tell(paparazzi.context.getString(R.string.step_undone, "Rotation"))
+        paparazzi.snapshot("editor_undone") { Screen { Over(m) { EditorScreen(m) } } }
+    }
 
     /** A whisper under the bar after a few edits on a photo never held: hold it to see before. */
     @Test

@@ -423,7 +423,7 @@
         <item quantity="one">%d modifié</item>
         <item quantity="other">%d modifiés</item>
     </plurals>
-    <string name="block_reset">Revenir à la préparation</string>
+    <string name="block_reset">Rétablir les réglages préparés</string>
     <plurals name="block_moved">
         <item quantity="one">%d réglage modifié</item>
         <item quantity="other">%d réglages modifiés</item>
@@ -455,4 +455,8 @@
     <string name="open_roll_unreadable">Le dossier n’est plus lisible.</string>
     <string name="open_roll_empty">Aucun fichier RAW, TIFF ou JPEG.</string>
     <string name="export_jpeg_instead">JPEG\u202F: %1$s</string>
+    <string name="block_restored">%1$s\u202F: réglages préparés rétablis</string>
+    <string name="step_undone">Annulé\u202F: %1$s</string>
+    <string name="step_redone">Rétabli\u202F: %1$s</string>
+    <string name="photo_opening">Ouverture de la photo…</string>
 </resources>
