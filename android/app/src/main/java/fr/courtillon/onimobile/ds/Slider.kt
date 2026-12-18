@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +27,8 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -54,6 +59,11 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.sign
 
 /** How the rail fills up to the knob: the track's fill, a tint's ramp, two ends' gradient, or metal. */
 sealed interface SliderFill {
@@ -81,7 +91,8 @@ interface SliderHand {
 /**
  * `rail::row`: the label and its readout over a rail sunk in the panel, the knob a small keycap; label and rail alike
  * grab. A drag moves the knob by the finger's travel, never jumping to the touch; a double tap rests it. `turned`, it
- * stands as under the finger while a hand elsewhere moves it.
+ * stands as under the finger while a hand elsewhere moves it, which says when its rest has `caught` the knob and when
+ * it moves `fine`; `lead` rides the label's line just before the readout.
  */
 @Composable
 fun Slider(
@@ -96,6 +107,9 @@ fun Slider(
     rest: Float? = null,
     notches: List<Float> = emptyList(),
     turned: Boolean = false,
+    caught: () -> Boolean = { false },
+    fine: () -> Boolean = { false },
+    lead: @Composable RowScope.() -> Unit = {},
 ) {
     var held by remember { mutableStateOf(false) }
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -111,6 +125,32 @@ fun Slider(
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
     val deep = animateFloatAsState(if (held || turned) 1f else 0f, tween(DS.Motion.riseMs.toInt()), label = "deep")
     val knobWidth = DS.SliderStyle.knobWidth
+    // The rest catching the knob sinks it and lights the socket's ridge; pulled out, the knob stretches after the finger.
+    val sink = remember { Animatable(0f) }
+    val glow = remember { Animatable(0f) }
+    val pull = remember { Animatable(0f) }
+    val grip = caught()
+    // Only a catch under the hand is played: one the hand finds as it comes, or the panel lays, is no event.
+    val live = held || turned
+    val came = remember { booleanArrayOf(false) }
+    val fresh = live && !came[0]
+    SideEffect { came[0] = live }
+    LaunchedEffect(grip) {
+        if (fresh || !live) return@LaunchedEffect
+        val pop = spring<Float>(TurnMotion.popDamping, TurnMotion.popStiffness)
+        if (grip) {
+            launch {
+                glow.animateTo(1f, tween(RestStyle.glowMs))
+                glow.animateTo(0f, tween(RestStyle.glowMs))
+            }
+            sink.animateTo(1f, tween(DS.Motion.riseMs.toInt()))
+            sink.animateTo(0f, pop)
+        } else {
+            pull.animateTo(1f, tween(RestStyle.pullMs))
+            pull.animateTo(0f, pop)
+        }
+    }
+    val ruled = animateFloatAsState(if (fine()) 1f else 0f, tween(FineStyle.fadeMs), label = "ruler")
 
     Column(
         modifier
@@ -178,6 +218,7 @@ fun Slider(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(label, Modifier.weight(1f))
+            lead()
             Label(readout, role = TextRole.VALUE, tone = if (held || turned) Tone.PRIMARY else Tone.SECONDARY)
         }
         val albedo = knobFace(knob)
@@ -186,11 +227,12 @@ fun Slider(
                 .fillMaxWidth()
                 .height(DS.SliderStyle.row)
                 .drawWithCache {
-                    val inks = RailInks(this, fill, size, DS.SliderStyle.track.toPx())
+                    val inks = RailInks(this, fill, size, DS.SliderStyle.track.toPx(), rest, knobWidth.toPx())
                     onDrawBehind {
                         val now = at()
-                        drawRail(fill, inks, now, rest, notches, deep.value, knobWidth.toPx())
-                        drawKnob(albedo, now, deep.value, knobWidth.toPx())
+                        drawRail(fill, inks, now, notches, deep.value, knobWidth.toPx(), glow.value, ruled.value)
+                        // The stretch reaches the way the knob left its rest, which is the finger's.
+                        drawKnob(albedo, now, deep.value, knobWidth.toPx(), sink.value, pull.value * sign(now - (rest ?: now)))
                     }
                 },
         )
@@ -201,17 +243,28 @@ fun Slider(
 private fun relief(deep: Float) = DS.State.relief + (1f - DS.State.relief) * deep
 
 /** The rail's gradients that hang on its size alone, made once for it rather than at every frame drawn. */
-private class RailInks(density: Density, fill: SliderFill, size: Size, thick: Float) {
+private class RailInks(density: Density, fill: SliderFill, size: Size, thick: Float, val rest: Float?, knob: Float) {
     val top = (size.height - thick) / 2
     val well = density.hollow(Offset(0f, top), Size(size.width, thick), thick / 2, DS.HollowStyle.rail)
+    /** The rest's socket, centred where the knob rests, flush with the track's end where the rest is one. */
+    val socketSize = with(density) { Size(RestStyle.socketWidth.toPx(), RestStyle.socketHeight.toPx()) }
+    val socketAt = rest?.let {
+        val left = knob / 2 + (size.width - knob) * it - socketSize.width / 2
+        Offset(if (it <= 0f) 0f else if (it >= 1f) size.width - socketSize.width else left, (size.height - socketSize.height) / 2)
+    }
+    val socket = socketAt?.let { density.hollow(it, socketSize, socketSize.height / 2, RestStyle.socket) }
+    val ridgeDrop = with(density) { RestStyle.socket.lipRise.toPx() }
     val metal = Brush.verticalGradient(
         0f to DS.SliderStyle.metalDark, 1f / 3 to DS.SliderStyle.metalLight, 2f / 3 to DS.SliderStyle.metalLight, 1f to DS.SliderStyle.metalDark, startY = top, endY = top + thick,
     )
     val plain = (fill as? SliderFill.Bipolar)?.let { Brush.horizontalGradient(listOf(it.low, it.high)) }
 }
 
-/** `rail::well` and `rail::lit`: the rail's hollow, its floor and the stretch lit up to the knob under its rim, then the ticks. */
-private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest: Float?, notches: List<Float>, deep: Float, knob: Float) {
+/**
+ * `rail::well` and `rail::lit`: the rail's hollow, its floor and the stretch lit up to the knob under its rim, then the
+ * ticks, the rest's socket, its ridge lit by `glow` as it catches, and the fine ruler at `ruled` of its ink.
+ */
+private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, notches: List<Float>, deep: Float, knob: Float, glow: Float, ruled: Float) {
     val thick = DS.SliderStyle.track.toPx()
     val round = CornerRadius(thick / 2)
     val ends = DS.SliderStyle.hueRest + (1f - DS.SliderStyle.hueRest) * deep
@@ -253,18 +306,51 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, rest
         val cx = knob / 2 + (size.width - knob) * x
         drawRect(ink, Offset(cx - 0.5.dp.toPx(), (size.height - tall) / 2), Size(1.dp.toPx(), tall))
     }
-    for (n in notches) tick(n, DS.SliderStyle.notchTick.toPx(), DS.SliderStyle.notchInk)
-    if (rest != null) tick(rest, DS.SliderStyle.restTick.toPx(), DS.Ink.secondary)
+    // A notch on the rest is the socket's to mark.
+    for (n in notches) if (n != inks.rest) tick(n, DS.SliderStyle.notchTick.toPx(), DS.SliderStyle.notchInk)
+    val socket = inks.socket
+    if (socket != null && inks.socketAt != null) {
+        val ridge = Color.White.copy(alpha = (RestStyle.ridgeLit - RestStyle.ridge) * glow)
+        if (glow > 0f) drawRoundRect(ridge, inks.socketAt + Offset(0f, inks.ridgeDrop), inks.socketSize, CornerRadius(inks.socketSize.height / 2))
+        socket.under(this, RestStyle.socket.floor)
+        socket.over(this)
+    }
+    if (ruled > 0f) drawRuler(at, knob, ruled)
 }
 
-/** The rail's handle: a keycap of `albedo` growing under the finger, its two grips. */
-private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Float) {
+/**
+ * The fine ruler either side of the knob: its ticks stand on the value's own scale magnified, so they run past the
+ * knob while it crawls, fading out toward the window's ends.
+ */
+private fun DrawScope.drawRuler(at: Float, knob: Float, ruled: Float) {
+    val st = FineStyle
+    val cx = knob / 2 + (size.width - knob) * at
+    val (pitch, reach, line) = Triple(st.pitch.toPx(), st.reach.toPx(), st.line.toPx())
+    val phase = (size.width - knob) * at * st.magnify
+    for (k in ceil((phase - reach) / pitch).toInt()..floor((phase + reach) / pitch).toInt()) {
+        val off = k * pitch - phase
+        val x = cx + off
+        if (x < 0f || x > size.width) continue
+        val tall = (if (k % st.major == 0) st.tall else st.tick).toPx()
+        val ink = st.ink.copy(alpha = st.ink.alpha * ruled * ((1f - abs(off) / reach) / st.edge).coerceIn(0f, 1f))
+        drawRect(ink, Offset(x - line / 2, (size.height - tall) / 2), Size(line, tall))
+    }
+}
+
+/**
+ * The rail's handle: a keycap of `albedo` growing under the finger, its two grips. Caught by its rest it sinks by `sink`,
+ * pressed and a little smaller; `pull` stretches it the way of its sign.
+ */
+private fun DrawScope.drawKnob(albedo: Color, at: Float, deep: Float, width: Float, sink: Float, pull: Float) {
     val grow = DS.SliderStyle.knobGrow.toPx() * deep
-    val (w, h) = (width + 2 * grow) to (DS.SliderStyle.knobHeight.toPx() + 2 * grow)
-    val cx = width / 2 + (size.width - width) * at
+    val squeeze = 1f - (1f - RestStyle.catchScale) * sink
+    val unstretched = (width + 2 * grow) * squeeze
+    val w = unstretched * (1f + (RestStyle.pullScale - 1f) * abs(pull))
+    val h = (DS.SliderStyle.knobHeight.toPx() + 2 * grow) * squeeze
+    val cx = width / 2 + (size.width - width) * at + sign(pull) * (w - unstretched) / 2
     val origin = Offset(cx - w / 2, (size.height - h) / 2)
     val rest = Size(width, DS.SliderStyle.knobHeight.toPx())
-    cap(albedo, origin, Size(w, h), minOf(w, h) / 2, made = rest)
+    cap(albedo, origin, Size(w, h), minOf(w, h) / 2, sink.coerceIn(0f, 1f), rest)
     val grip = if (lightness(albedo) > Studio.Sliders.gripTurn) Studio.Sliders.gripInk.second else Studio.Sliders.gripInk.first
     val tall = DS.SliderStyle.grip.toPx()
     val gap = DS.SliderStyle.gripGap.toPx()
