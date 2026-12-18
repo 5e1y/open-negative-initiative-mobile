@@ -167,6 +167,8 @@ object Motion {
     fun <T> sheet(threshold: T? = null): SpringSpec<T> = CHROME.spec(threshold)
     fun <T> fadeIn(): TweenSpec<T> = FADE_IN.spec()
     fun <T> fadeOut(): TweenSpec<T> = FADE_OUT.spec()
+    /** The leaving fade over `ms` alone: what is left of a fade already part run. */
+    fun <T> fadeOut(ms: Int): TweenSpec<T> = Run(ms, FADE_OUT.easing).spec()
 
     val springs: List<Named> = listOf(
         "PRESS" to PRESS, "CHROME" to CHROME, "RELEASE" to RELEASE,

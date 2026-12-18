@@ -168,11 +168,19 @@ private fun Flight.copied(at: Rect, done: (ImageBitmap?) -> Unit) {
         (at.left - box.left).roundToInt(), (at.top - box.top).roundToInt(), (at.right - box.left).roundToInt(), (at.bottom - box.top).roundToInt(),
     )
     if (!src.intersect(0, 0, view.width, view.height)) return done(null)
-    val copy = Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888)
-    val read = PixelCopy.OnPixelCopyFinishedListener { result -> done(copy.takeIf { result == PixelCopy.SUCCESS }?.asImageBitmap()) }
+    // A refused copy's picture is kept for the next flight of its size: a stage-sized one is megabytes made on main.
+    val copy = spareCopy?.takeIf { it.width == src.width() && it.height == src.height() && !it.isRecycled }?.also { spareCopy = null }
+        ?: Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888)
+    val read = PixelCopy.OnPixelCopyFinishedListener { result ->
+        if (result != PixelCopy.SUCCESS) spareCopy = copy
+        done(copy.takeIf { result == PixelCopy.SUCCESS }?.asImageBitmap())
+    }
     // A surface let go between the press and the copy refuses it: no flight then.
-    runCatching { PixelCopy.request(view, src, copy, read, Handler(Looper.getMainLooper())) }.onFailure { done(null) }
+    runCatching { PixelCopy.request(view, src, copy, read, Handler(Looper.getMainLooper())) }.onFailure { spareCopy = copy; done(null) }
 }
+
+/** The picture a refused copy left, filled again by the next flight of its size; touched on the main thread only. */
+private var spareCopy: Bitmap? = null
 
 /** The photo's rect in a box of these constraints: `at` once the engine has told it, else `aspect` fitted whole. */
 private fun Modifier.laid(at: Rect?, aspect: Float) = layout { measurable, constraints ->

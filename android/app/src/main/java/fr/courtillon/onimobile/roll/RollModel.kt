@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Motion
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.Application
 import fr.courtillon.onimobile.R
@@ -35,12 +36,11 @@ import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import android.os.Trace
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.CancellationException
@@ -356,7 +356,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val preparing = engineThread("oni-prepare", batch = true)
     /** Surfaces are built here, off the main thread: a frame being shown holds the engine's canvas meanwhile. */
     private val surfacing = engineThread("oni-surface")
-    /** Held across a build and a detach, so a surface is never built after Android has destroyed it. */
+    /** Held only to read `surfaceAsk` with a window taken or a build dropped, never across a build. */
     private val surfaceLock = Any()
     /** Bumped on the main thread by each attach and detach: a build asked before the latest one is dropped. */
     @Volatile private var surfaceAsk = 0
@@ -974,10 +974,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         bare = true
         viewModelScope.launch {
             val failed = withContext(surfacing) {
-                synchronized(surfaceLock) {
-                    if (ask != surfaceAsk) null
-                    else runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.exceptionOrNull() ?: DONE
+                // Only the window's reference is taken under the lock: the build runs outside it, so a detach never waits on it.
+                val window = synchronized(surfaceLock) { if (ask != surfaceAsk) 0L else Native.window(surface) }
+                if (window == 0L) return@withContext null
+                Trace.beginSection("oni.attach")
+                val built = try {
+                    runCatching { e.attach(window.toULong(), width.toUInt(), height.toUInt()) }.exceptionOrNull() ?: DONE
+                } finally {
+                    Trace.endSection()
                 }
+                // A surface destroyed or replaced during the build: what was built on it goes before any frame is laid there.
+                synchronized(surfaceLock) { if (ask != surfaceAsk && built === DONE) e.detach() }
+                built
             }
             if (failed == null || ask != surfaceAsk) return@launch
             if (failed !== DONE) {
@@ -1269,9 +1277,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         presented = null
         bare = true
         parked = null
-        surfaceAsk++
-        // Android destroys the window once this returns: a build under way ends first, then the swapchain goes.
-        synchronized(surfaceLock) { engine?.detach() }
+        // Bumped under the lock: a build not yet begun is dropped, one under way drops itself when it ends.
+        synchronized(surfaceLock) { surfaceAsk++ }
+        // Android destroys the window once this returns: the swapchain goes now, waiting at most for a frame being laid.
+        Trace.beginSection("oni.detach")
+        try { engine?.detach() } finally { Trace.endSection() }
         // Where the photo lay was this surface's: the next one tells its own.
         displayed = null
     }
@@ -2909,7 +2919,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Frame by frame, on the clock the screen draws by.
         peeked = viewModelScope.launch(AndroidUiDispatcher.Main) {
             if (id == null) {
-                if (blend > 0f) animate(blend, 0f, animationSpec = tween((DS.Motion.fadeOutMs * blend).toInt(), easing = LinearEasing)) { v, _ -> without(v) }
+                if (blend > 0f) animate(blend, 0f, animationSpec = Motion.fadeOut((DS.Motion.fadeOutMs * blend).toInt())) { v, _ -> without(v) }
                 // The reference made the photo before any edit again, whatever a hold left in flight.
                 if (!pictures) call { it.compareWithout(null) }
                 if (mine == peeks) {
@@ -2925,7 +2935,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             if (mine != peeks) return@launch
             if (!shown) return@launch rested(id)
             peeking = id
-            animate(0f, 1f, animationSpec = tween(DS.Motion.fadeInMs, easing = LinearEasing)) { v, _ -> if (mine == peeks) without(v) }
+            animate(0f, 1f, animationSpec = Motion.fadeIn()) { v, _ -> if (mine == peeks) without(v) }
         }
     }
 

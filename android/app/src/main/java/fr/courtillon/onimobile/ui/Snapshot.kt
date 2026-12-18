@@ -38,13 +38,21 @@ internal fun scaledTo(width: Int, height: Int, side: Int): Pair<Int, Int> {
 internal suspend fun snapshot(view: SurfaceView, rect: Rect, side: Int): Bitmap? {
     if (rect.isEmpty || !view.holder.surface.isValid) return null
     val (w, h) = scaledTo(rect.width(), rect.height(), side)
-    val into = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    return suspendCancellableCoroutine { next ->
-        val heard = PixelCopy.OnPixelCopyFinishedListener { result -> if (next.isActive) next.resume(into.takeIf { result == PixelCopy.SUCCESS }) }
+    // Made off the main thread: a stage-sized picture is megabytes, and the copy that fills it is asynchronous anyway.
+    val into = spare?.takeIf { it.width == w && it.height == h && !it.isRecycled }?.also { spare = null }
+        ?: withContext(Dispatchers.Default) { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }
+    val copied = suspendCancellableCoroutine { next ->
+        val heard = PixelCopy.OnPixelCopyFinishedListener { result -> if (next.isActive) next.resume(result == PixelCopy.SUCCESS) }
         // A surface let go between the check and the copy refuses it: no picture, as any failed copy.
-        runCatching { PixelCopy.request(view, rect, into, heard, Handler(Looper.getMainLooper())) }.onFailure { if (next.isActive) next.resume(null) }
+        runCatching { PixelCopy.request(view, rect, into, heard, Handler(Looper.getMainLooper())) }.onFailure { if (next.isActive) next.resume(false) }
     }
+    // A refused copy's picture is no one's: the next copy of its size fills it again.
+    if (!copied) spare = into
+    return into.takeIf { copied }
 }
+
+/** The picture a refused copy left, reused by the next one of its size; touched on the main thread only. */
+private var spare: Bitmap? = null
 
 /**
  * The open photo's tile kept as the edit leaves it: a moment after the last edit of the same photo, the photo the screen
