@@ -922,13 +922,13 @@ object DS {
      * its middle, the edge print under them; and Prepare's flat-field picker, its tiles alike and the chosen one ringed.
      */
     object StripStyle {
-        /** Direction §4.10. Upright: 8 over the tiles, tiles 52 tall, 6, the number line, 6: 88 at font scale 1. */
+        /** Direction §4.10. Upright: 8 over the tiles, tiles 52 tall, 4, the caption's line, 8: 88 at font scale 1. */
         val band = 88.dp
         val top = Space.s
         val tile = 52.dp
-        val under = 6.dp
+        val under = Space.xs
         val numberLine = Space.m
-        val foot = 6.dp
+        val foot = Space.s
         val gap = Space.xs
         /** On its side: 12 each side of tiles 64 wide, frames 8 apart, each number under its tile. */
         val column = 88.dp
@@ -945,14 +945,14 @@ object DS {
         val rim = Space.xs
         val padRadius = Corner.pad
         val padFace = DS.Colour.chosen
-        /** A tile's mark, 4 inside its top-right corner: a 12 `ink` disc ringed 1.5 in ground, its glyph in ground. */
+        /** A tile's mark, 4 inside its top-right corner: a 16 `ink` disc ringed 1.5 in ground, its glyph in ground. */
         val markInset = Space.xs
-        val markDisc = Space.sm
+        val markDisc = Space.m
         val markFace = Colour.ink
-        val dot = 4.dp
+        val dot = 5.dp
         val dotRing = 1.5.dp
-        val check = Space.sm
-        val checkStroke = 1.5.dp
+        val check = Space.m
+        val checkStroke = Stroke.emphasis
         /** How far the tiles dissolve into the ground at an end with more to scroll. */
         val fade = Space.l
         /** A release slower than this, a second, is no flick: the nearest frame takes the gate. */

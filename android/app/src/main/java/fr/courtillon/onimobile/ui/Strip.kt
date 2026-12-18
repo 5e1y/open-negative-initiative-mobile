@@ -295,8 +295,9 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
             else list.canScrollBackward to list.canScrollForward
         }
     }
-    val behind by animateFloatAsState(if (more.first) 1f else 0f, tween(DS.Motion.fadeInMs), label = "behind")
-    val ahead by animateFloatAsState(if (more.second) 1f else 0f, tween(DS.Motion.fadeInMs), label = "ahead")
+    // On its side the column runs the window's height, so both its ends always fade.
+    val behind by animateFloatAsState(if (vertical || more.first) 1f else 0f, tween(DS.Motion.fadeInMs), label = "behind")
+    val ahead by animateFloatAsState(if (vertical || more.second) 1f else 0f, tween(DS.Motion.fadeInMs), label = "ahead")
     val top = if (vertical) s.columnSide else s.top
     val band = if (vertical) modifier.fillMaxHeight().width(s.column)
     else modifier.fillMaxWidth().height(s.top + s.tile + s.under + line + s.foot)
@@ -344,7 +345,7 @@ private fun mark(todo: Boolean, written: Boolean, work: Work): TileMark = when {
 }
 
 /**
- * A tile's mark in its top-right corner, 4 inside (direction §4.10): a 12 dp `ink` disc ringed 1.5 dp in ground,
+ * A tile's mark in its top-right corner, 4 inside (direction §4.10): a 16 dp `ink` disc ringed 1.5 dp in ground,
  * its glyph in ground: a dot once retouched, a check once written, a '!' while its photo is to measure.
  */
 private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark.NONE) this else drawWithContent {
