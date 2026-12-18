@@ -228,7 +228,7 @@ private fun DialogShelf() {
     Shelf(R.string.specimen_dialog, DS.Material.VEIL) {
         Box(Modifier.height(IntrinsicSize.Min)) {
             CompositionLocalProvider(LocalDialogInPlace provides true) {
-                Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), {}) {
+                Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), {}) {
                     Button(stringResource(R.string.close)) {}
                     Button(stringResource(R.string.got_it), kind = ButtonKind.KEYCAP) {}
                 }
@@ -287,7 +287,7 @@ private fun Blocks() {
         BlockHead(title, open = false, folded = {})
         BlockHead(title, open = true, folded = {})
         Name(R.string.specimen_pending)
-        Section(title) { Note(stringResource(R.string.not_measured_note)) }
+        Section(title) { Note(stringResource(R.string.export_note)) }
         Divider()
     }
 }
@@ -302,7 +302,7 @@ private fun Marks() {
             Lamp(false)
             Name(R.string.specimen_dark)
         }
-        WarningBand(stringResource(R.string.not_measured))
+        WarningBand(stringResource(R.string.last_run_ended))
     }
 }
 

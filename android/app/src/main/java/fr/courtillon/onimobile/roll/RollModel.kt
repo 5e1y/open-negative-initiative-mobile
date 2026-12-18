@@ -161,6 +161,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var blocks by mutableStateOf(listOf<Block>())
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
+    /** The photo on show that its roll never measured, its tile on the stage; the engine keeps the photo left, its donor. */
+    var unmeasured by mutableStateOf<Int?>(null)
+    /** Whether that photo is being given the roll's preparation, and a count bumped each time one has joined its roll. */
+    var measuring by mutableStateOf(false)
+        private set
+    var joined by mutableIntStateOf(0)
+        private set
     var comparing by mutableStateOf(false)
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
@@ -482,6 +489,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         measured.clear()
         roll = r
         photo = null
+        unmeasured = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
@@ -604,6 +612,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         picking = false
         comparing = false
         zoom = null
+        // A photo never measured is shown as it stands, the engine not asked: its key in the editor measures it.
+        if (roll?.prepared?.getOrNull(index) == false && index != flat) {
+            unmeasured = index
+            if (step == Step.PREPARING) step = Step.EDITOR
+            return@launch
+        }
+        unmeasured = null
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
         val p = call { it.openPhoto(index.toUInt()) }
@@ -622,6 +637,35 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         before = null
         redraw()
         if (left != null && left != index) tile(left, true)
+    }
+
+    /**
+     * The unmeasured photo on show joins its roll: the engine lays the roll's preparation on it and opens it, outside
+     * its undo, and its tile is drawn again as it now stands.
+     */
+    fun measure() = viewModelScope.launch {
+        val i = unmeasured ?: return@launch
+        if (measuring) return@launch
+        val left = photo?.index?.toInt()
+        measuring = true
+        // As an open does: the pictures stand in for the surface, which lands no first frame to lift the wait.
+        waiting = if (pictures) null else i
+        val p = try { call { it.measurePhoto(i.toUInt()) } } finally { measuring = false }
+        if (p == null) {
+            waiting = null
+            return@launch
+        }
+        photo = p
+        roll = roll?.let { r -> r.copy(prepared = r.prepared.mapIndexed { k, was -> was || k == i }) }
+        unmeasured = null
+        prefs.edit().putInt("photo:$folder", i).apply()
+        joined++
+        blocks = call { it.panel() } ?: listOf()
+        picture = null
+        before = null
+        redraw()
+        tile(i, true)
+        if (left != null && left != i) tile(left, true)
     }
 
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */

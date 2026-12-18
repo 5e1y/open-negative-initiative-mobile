@@ -103,8 +103,6 @@
     <string name="share_log">Partager le journal</string>
     <string name="percent">%1$d\u202F%%</string>
     <string name="cannot_lend">Aucune app ne sait ouvrir ce fichier ici.</string>
-    <string name="not_measured">Cette photo n’a pas encore été mesurée.</string>
-    <string name="not_measured_note">Préparez à nouveau le rouleau pour la retoucher.</string>
     <string name="prepare_again">Préparer à nouveau</string>
     <string name="stop_title">Arrêter la préparation\u202F?</string>
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>

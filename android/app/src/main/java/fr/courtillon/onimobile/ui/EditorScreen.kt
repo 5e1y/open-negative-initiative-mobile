@@ -169,12 +169,12 @@ internal fun EditorScreen(
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
                 if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
             }
-            if (m.photo?.awaitingBase == true) BaseBand(m)
+            if (m.photo?.awaitingBase == true && m.unmeasured == null) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, exporting, { listing = true }) { exporting = true }
             Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
             Strip(m, hand, vertical = false)
-            if (m.photo?.awaitingBase == true) BaseBand(m)
+            if (m.photo?.awaitingBase == true && m.unmeasured == null) BaseBand(m)
         }
         if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
         if (exporting) ExportSheet(m) { exporting = false }
@@ -193,7 +193,8 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
     val felt = remember(haptics) { ZoomFelt(haptics) }
-    val hands = Modifier.pointerInput(Unit) {
+    // An unmeasured photo on show takes no gesture of the hand: `Unmeasured` refuses a drag itself.
+    val hands = if (m.unmeasured != null) Modifier else Modifier.pointerInput(Unit) {
         hands(hand, { zoom, at, pan ->
             if (model.pictures) {
                 val was = framing.zoom
@@ -214,6 +215,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         // The column comes at once under the finger and fades once it has lingered.
         AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
         Readout(hand, m, Modifier.align(Alignment.BottomCenter))
+        Unmeasured(m, close)
     }
 }
 
@@ -240,6 +242,8 @@ private class ZoomFelt(private val haptics: Grammar) {
 @Composable
 private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    // Nothing acts on an unmeasured photo on show: its band's key is then the one blue.
+    val live = m.unmeasured == null
     val word = stringResource(R.string.export)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -252,16 +256,16 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
             Box(Modifier.weight(1f))
-            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
+            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL, enabled = live) { m.rotate(1) }
+            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL, enabled = live) { m.mirror() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+            IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
             // Sunk while its sheet is open: the sheet's own Export is the one blue.
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, enabled = live, sunk = exporting) { export() }
         }
     }
 }
@@ -270,22 +274,23 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
 @Composable
 private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -> Unit) {
     val p = m.photo
+    val live = m.unmeasured == null
     Column(
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
         Box(Modifier.weight(1f))
-        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true) { m.undo() }
+        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true) { m.redo() }
         Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL, enabled = live) { m.rotate(1) }
+        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL, enabled = live) { m.mirror() }
         Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
+        IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
         Box(Modifier.weight(1f))
         val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, enabled = live, sunk = exporting) { export() }
     }
 }
 
@@ -483,32 +488,24 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
 @Composable
 private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     val roll = m.roll ?: return
-    val open = m.photo?.index?.toInt()
+    // The ring is on the photo on show, measured or not.
+    val open = m.unmeasured ?: m.photo?.index?.toInt()
     val list = rememberLazyListState()
     LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
     StripEnds(list)
     // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
     val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring
-    // A frame the roll has not measured, tapped: what it lacks and the way to it.
-    var unmeasured by remember { mutableStateOf(false) }
-    if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
-        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { unmeasured = false }
-        Button(stringResource(R.string.prepare_again), kind = ButtonKind.KEYCAP) {
-            unmeasured = false
-            m.startPrepare()
-        }
-    }
     val cell: @Composable (Int) -> Unit = { i ->
         LaunchedEffect(i) { m.load(i) }
         val tile = m.tiles[i]
-        // A photo its roll has not measured opens nothing, and says so by its dimmed tile and, tapped, in words.
-        val ready = roll.prepared[i] && i != m.flat
+        // A photo its roll never measured stands grey over a hollow dot and opens as it is; the flat-field opens nothing.
+        val todo = !roll.prepared[i] && i != m.flat
         Box(
-            Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height).selectedRound(i == open).tile()
-                .alpha(if (ready) 1f else DS.State.disabled)
-                .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
+            Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height).selectedRound(i == open).unmeasuredDot(vertical, dotShown(todo, i == open)).tile()
+                .alpha(if (i != m.flat) 1f else DS.State.disabled)
+                .clickable(enabled = i != open && i != m.flat && !hand.turning) { m.open(i) },
         ) {
-            if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            if (tile != null) StripPicture(tile, todo, i)
             else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
         }
     }
