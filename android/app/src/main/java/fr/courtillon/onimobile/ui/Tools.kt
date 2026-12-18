@@ -149,7 +149,7 @@ internal fun toolsHeight(tall: Dp, fontScale: Float): Dp = ToolsStyle.sized(tall
 
 /** The stage upright: what the bar, the strip at `fontScale` and the tools leave of `tall`; never the roll's. */
 internal fun stageHeight(tall: Dp, tools: Dp, fontScale: Float = 1f): Dp =
-    (tall - DS.EditorStyle.bar - DS.StripStyle.bandOf(fontScale) - tools).coerceAtLeast(DS.EditorStyle.flush)
+    (tall - DS.EditorStyle.bar - tools - DS.EditorStyle.tierAir * 4).coerceAtLeast(DS.EditorStyle.flush)
 
 /** Whether a slider's keys leave its line for a tile of their own: past the line's room with a track kept usable. */
 @Composable
@@ -323,11 +323,12 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
     // From a medium width the row and its zone keep a phone's measure under the photo, the ground still full.
-    BoxWithConstraints(modifier.fillMaxWidth().height(size.total).background(DS.Colour.ground).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(size.total + DS.EditorStyle.tierAir * 2).background(DS.Colour.ground).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
             Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
-            Spacer(Modifier.height(size.rise))
+            // The open control ruled off from the effects, in air (owner, 2026-12-18).
+            Box(Modifier.fillMaxWidth().height(size.rise + DS.EditorStyle.tierAir * 2).tierRule(side = false, middle = true))
             Carousel(m, logic.list, logic.centred, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"), held = held(asks))
         }
     }

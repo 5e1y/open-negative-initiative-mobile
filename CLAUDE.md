@@ -9,14 +9,14 @@ interface over it (UniFFI).
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
   Prepare is full-screen steps (film type, stock and flat-field, then the measuring window); the editor is the photo
-  nearly whole and the strip under it (beside it on a phone on its side). Every screen follows the phone's turn,
+  nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18). Every screen follows the phone's turn,
   the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on; on its
   side the system's bars hide and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
-  window alone, then the tools, then the roll's strip at the screen's foot (owner's call, 2026-12-18), nothing of it
+  window alone, then the open control, then the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
   ever moving. The parameters are one row of bare icons run like the strip: the centred one is the open one, framed
   by the strip's own gate (no ring), every tap retargeting the row at once even mid-glide (owner's list 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
@@ -25,14 +25,14 @@ interface over it (UniFFI).
   first item and set apart by a short hairline: the one roll-wide setting in it, as on the desktop (owner's call,
   2026-12-18); the roll's other settings (the engine's `Block::roll`: the Roll tab, the film's stock) are out of it for
   now, and Pivoter (a quarter left or right) and Miroir close it as
-  their own group. A discreet one-pixel hairline runs edge to edge between the tiers: upright under the photo and over
-  the strip, on its side between rail, photo, effects and strip (owner's calls, 2026-12-18). On its side, left to right:
+  their own group. A discreet one-pixel hairline runs edge to edge between the tiers: upright between photo, control and
+  effects with 12 of air each side, on its side between rail, photo and effects (owner's calls, 2026-12-18). On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control, nothing drawn
-  on it, the effects standing, the strip at the far right (owner's call, 2026-12-18). No name or section is shown over
+  on it, the effects standing (owner's call, 2026-12-18). No name or section is shown over
   the control or the effects, upright or on its side (owner's list, 2026-12-18). No typed entry: − and + step one fine notch, held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
-  edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by the strip
-  alone, its centre a fixed gate of corner brackets round the open frame. More, at the screen's foot, holds the copy
+  edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by a swipe of
+  the photo at fit, the neighbour's preview sliding in beside it, the roll's ends a rubber band with a tick. More, at the screen's foot, holds the copy
   and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again. A hand's sweep
   through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
@@ -56,8 +56,8 @@ interface over it (UniFFI).
   no inversion, no tile, no grey shape, the bare canvas until it is read. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
   does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
-  While a finger scrubs the strip (owner's list, 2026-12-18) the stage shows the preview of each frame passing the
-  gate, live, crossfaded 120 ms (a cut under reduced motion); only the frame the roll rests on is opened (settings,
+  While a finger swipes the photo (owner's list, 2026-12-18) the neighbour's preview slides in beside it; only the
+  photo landed on is opened (settings,
   RAW, render). The photo last asked owns the selection: an earlier open ending late never moves the strip or stage.
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one sheet says it, and "Rouleau
