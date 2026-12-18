@@ -1,0 +1,136 @@
+package fr.courtillon.onimobile.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.BackKey
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.roll.RollModel
+import java.io.File
+import kotlin.math.max
+
+/** A grid tile's corner mark: retouched, or a picture never read. */
+private enum class GridMark { NONE, EDITED, UNREAD }
+
+/**
+ * The open roll's photos as the Photos app lays them: square tiles edge to edge under its name and Back; a tap opens
+ * that photo in the editor. Tiles are the strip's own, drawn by its worker; no RAW is read for one.
+ */
+@Composable
+internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
+    val s = DS.GridStyle
+    val roll = m.roll
+    val frames = remember(roll, m.flat) { roll?.photos?.indices?.filter { it != m.flat } ?: emptyList() }
+    val at = m.photo?.index?.toInt()
+    val state = rememberLazyGridState(initialFirstVisibleItemIndex = max(0, frames.indexOf(at)))
+    // Back on the grid, the open photo stands in its middle; the tiles in sight are drawn first.
+    LaunchedEffect(state) {
+        val i = frames.indexOf(at)
+        if (i > 0) {
+            val info = state.layoutInfo
+            val cell = info.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
+            state.scrollToItem(i, -(info.viewportSize.height - cell) / 2)
+        }
+    }
+    LaunchedEffect(state, frames) {
+        snapshotFlow { state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index to v.lastOrNull()?.index } }.collect { (a, b) ->
+            if (a == null || b == null || frames.isEmpty()) return@collect
+            val seen = frames[a.coerceIn(frames.indices)]..frames[b.coerceIn(frames.indices)]
+            m.want(seen.first, seen)
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = s.bar).padding(horizontal = s.barEdge), verticalAlignment = Alignment.CenterVertically) {
+            BackKey(back)
+            Label(m.folder?.let { File(it).name }.orEmpty(), Modifier.weight(1f).padding(start = DS.StepHeadStyle.titleGap), role = TextRole.TITLE)
+        }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val columns = max(s.columnsLeast, (maxWidth / s.cellMost).toInt())
+            LazyVerticalGrid(
+                GridCells.Fixed(columns),
+                Modifier.fillMaxSize(),
+                state = state,
+                contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+                horizontalArrangement = Arrangement.spacedBy(s.gap),
+                verticalArrangement = Arrangement.spacedBy(s.gap),
+            ) {
+                items(frames, key = { it }) { i -> GridTile(m, i, open) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridTile(m: RollModel, i: Int, open: (Int) -> Unit) {
+    val tile = m.tiles[i]
+    val mark = when {
+        i in m.failed -> GridMark.UNREAD
+        m.marks.getOrNull(i)?.edited == true -> GridMark.EDITED
+        else -> GridMark.NONE
+    }
+    val number = frameNumber(i, m.flat) ?: (i + 1)
+    val said = listOfNotNull(
+        stringResource(R.string.grid_frame, number),
+        when (mark) {
+            GridMark.UNREAD -> stringResource(R.string.tile_mark_unread)
+            GridMark.EDITED -> stringResource(R.string.tile_mark_edited)
+            GridMark.NONE -> null
+        },
+    ).joinToString(", ")
+    val base = Modifier.fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
+        .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
+    if (tile != null) Image(tile, null, base.gridMark(mark), contentScale = ContentScale.Crop)
+    else Box(base.gridMark(mark))
+}
+
+/** The strip's corner badge, small in the tile's top-right corner: a dot retouched, '!' unread. */
+private fun Modifier.gridMark(mark: GridMark): Modifier = if (mark == GridMark.NONE) this else drawWithContent {
+    drawContent()
+    val st = DS.StripStyle
+    val r = st.markDisc.toPx() / 2
+    val inset = DS.GridStyle.markInset.toPx()
+    val c = Offset(size.width - inset - r, inset + r)
+    drawCircle(st.markRimInk, r + st.markRim.toPx(), c)
+    drawCircle(st.markFace, r, c)
+    if (mark == GridMark.EDITED) drawCircle(st.markGlyph, st.dot.toPx() / 2, c)
+    else {
+        val w = st.checkStroke.toPx()
+        drawLine(st.markUnread, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), w, StrokeCap.Round)
+        drawCircle(st.markUnread, w * 0.6f, Offset(c.x, c.y + r * 0.5f))
+    }
+}
