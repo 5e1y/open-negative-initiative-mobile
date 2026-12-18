@@ -23,6 +23,6 @@ fun ReadOnlyChip(reason: String?, modifier: Modifier = Modifier, bare: Boolean =
     val words = stringResource(R.string.read_only)
     Chip(Icons.lock, if (bare) "" else words, modifier, help = words) { telling = true }
     if (telling) Dialog(stringResource(R.string.read_only_title), stringResource(R.string.read_only_note), { telling = false }) {
-        Key(stringResource(R.string.got_it)) { telling = false }
+        Key(stringResource(R.string.close)) { telling = false }
     }
 }

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -194,8 +196,9 @@ private fun times(e: Ending): String? {
 private const val SEPARATOR = " · "
 
 /**
- * The ending's keys at the sheet's foot. Done: Voir and Partager side by side, Partager the one blue, Details under
- * them. Stopped or failed: the way on as the one blue, Voir and Partager neutral once files stand, then the choices.
+ * The ending's keys at the sheet's foot, one primary key first.
+ * Done: Partager the one blue. Stopped or failed: the way on as the one blue. Then, in one row of text keys,
+ * Voir · Partager · Exporter autrement where they apply; Details under them.
  */
 @Composable
 internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
@@ -208,15 +211,15 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
     val view = { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
     if (e.how == How.DONE) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            EqualKeys {
-                ShareKey(m, files, ButtonKind.ACCENT)
-                Button(stringResource(R.string.view), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { view() }
+            ShareKey(m, files, ButtonKind.ACCENT, Modifier.fillMaxWidth())
+            FootKeys(Modifier.padding(top = DS.Space.xs)) {
+                TextKey(stringResource(R.string.view)) { view() }
+                TextKey(stringResource(R.string.export_differently)) { again() }
             }
             Details("", Modifier.padding(top = DS.Space.s)) {
                 Column(Modifier.fillMaxWidth()) {
                     FolderRow(m, e.folder)
                     times(e)?.let { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true) }
-                    TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs)) { again() }
                 }
             }
         }
@@ -241,12 +244,20 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
                 Button(words, Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = kind) { if (e.offersSkip) m.skip() else m.resume() }
             }
         }
-        if (n > 0) EqualKeys(Modifier.padding(top = if (commits) DS.Rhythm.keys else DS.Space.none)) {
-            ShareKey(m, files, ButtonKind.NEUTRAL)
-            Button(stringResource(R.string.view), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { view() }
+        // The text keys in one row, in the order every sheet keeps: View, Share, Export differently.
+        FootKeys(Modifier.padding(top = DS.Space.xs)) {
+            if (n > 0) TextKey(stringResource(R.string.view)) { view() }
+            if (n > 0) ShareKey(m, files, ButtonKind.NEUTRAL, text = true)
+            TextKey(stringResource(R.string.export_differently)) { again() }
         }
-        TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs)) { again() }
     }
+}
+
+/** A sheet's text keys side by side, centred, wrapping onto a second line where the window is narrow. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FootKeys(modifier: Modifier = Modifier, keys: @Composable () -> Unit) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) { keys() }
 }
 
 /** Where the files lie, by their last two folders; a tap opens it in Files, else its path is copied. */

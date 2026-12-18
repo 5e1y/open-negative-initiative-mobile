@@ -1502,7 +1502,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val again = chooseAgain?.let { choose -> { choose(path) } }
         val way = route(path, ::look, { p ->
             withContext(work) { runCatching { reader(p) } }.getOrElse { e ->
-                raise(Trouble(OPEN_ROLL, reasonOf(e), fault = true, recover = again))
+                raise(Trouble(OPEN_ROLL, reasonOf(e), fault = true, recover = again, retry = { openRoll(path, from, keep, prepare) }))
                 null
             }
         }) { it.photos.size }

@@ -14,6 +14,8 @@ data class Trouble(
     val recover: (() -> Unit)? = null,
     /** The way on moves to the next photo rather than trying this one again. */
     val onward: Boolean = false,
+    /** The same thing asked once more, beside the way on. */
+    val retry: (() -> Unit)? = null,
 ) {
     enum class Kind { OPEN_ROLL, READ_ONLY, OPEN_PHOTO, EXPORT, KEEP, MEASURE, OTHER }
 }

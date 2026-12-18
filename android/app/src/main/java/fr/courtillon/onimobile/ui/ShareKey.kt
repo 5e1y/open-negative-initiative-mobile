@@ -18,6 +18,7 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Menu
 import fr.courtillon.onimobile.ds.MenuRow
+import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.roll.RollModel
 import java.io.File
 
@@ -33,7 +34,7 @@ private fun tiff(path: String) = File(path).extension.lowercase().let { it == "t
  * menu card: as they are, or as JPEG copies the engine makes in the cache, the key working while they are made.
  */
 @Composable
-internal fun ShareKey(m: RollModel, paths: List<String>, kind: ButtonKind, modifier: Modifier = Modifier) {
+internal fun ShareKey(m: RollModel, paths: List<String>, kind: ButtonKind, modifier: Modifier = Modifier, text: Boolean = false) {
     // The app's own context: the copies may land after the sheet that asked for them has closed.
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
@@ -45,9 +46,10 @@ internal fun ShareKey(m: RollModel, paths: List<String>, kind: ButtonKind, modif
     val copying = m.copying
     val working = copying?.let { (done, of) -> stringResource(R.string.share_copying, done, of) }
     Box(modifier) {
-        Button(stringResource(R.string.share), Modifier.fillMaxWidth(), icon = Icons.share, kind = kind, working = working) {
-            if (paths.any(::tiff)) asked = true else hand(paths)
-        }
+        val share: () -> Unit = { if (paths.any(::tiff)) asked = true else hand(paths) }
+        // As a text key in a sheet's foot row, its copies' count said in its words while they are made.
+        if (text) TextKey(working ?: stringResource(R.string.share), icon = Icons.share) { share() }
+        else Button(stringResource(R.string.share), Modifier.fillMaxWidth(), icon = Icons.share, kind = kind, working = working) { share() }
         if (asked) Menu({ asked = false }) {
             MenuRow(stringResource(R.string.share_tiffs)) {
                 asked = false

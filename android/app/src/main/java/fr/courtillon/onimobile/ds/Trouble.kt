@@ -171,8 +171,8 @@ internal fun CardWords(words: String, modifier: Modifier = Modifier) {
 
 /**
  * What went wrong, said whole: its `title`, what is `kept`, then the engine's `reason` folded under Details (open if
- * `details`), the way on as the card's one blue key (`keyLabel`, a neutral Got it when there is none), a `second` way
- * neutral under it, Close, and the log's share for a fault (`onShare`) with what it sends.
+ * `details`), the way on as the card's one blue key (`keyLabel`, if any), a `second` way neutral under it, then one row:
+ * the log's share for a fault (`onShare`), Close at its end; what the share sends under it.
  */
 @Composable
 fun TroubleCard(
@@ -198,15 +198,16 @@ fun TroubleCard(
         val key = Modifier.fillMaxWidth()
         Spacer(Modifier.height(DS.TroubleStyle.keyGap))
         if (keyLabel != null) Button(keyLabel, key, kind = ButtonKind.ACCENT) { leave(onKey) }
-        else Button(stringResource(R.string.got_it), key, kind = ButtonKind.NEUTRAL) { leave(onClose) }
-        if (second != null) Button(second, key.padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { leave(onSecond) }
-        if (keyLabel != null || onShare != null) Row(
+        val apart = if (keyLabel != null) DS.Rhythm.keys else DS.Space.none
+        if (second != null) Button(second, key.padding(top = apart), kind = ButtonKind.NEUTRAL) { leave(onSecond) }
+        // Every card ends alike: its text keys in one row, then Close, the one closing word.
+        Row(
             Modifier.fillMaxWidth().height(DS.TroubleStyle.foot),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (keyLabel != null) TextKey(stringResource(R.string.close)) { leave(onClose) }
-            Spacer(Modifier.weight(1f))
             if (onShare != null) TextKey(stringResource(R.string.share_the_log), icon = Icons.share) { onShare() }
+            Spacer(Modifier.weight(1f))
+            TextKey(stringResource(R.string.close)) { leave(onClose) }
         }
         if (onShare != null && !short) Privacy()
     }

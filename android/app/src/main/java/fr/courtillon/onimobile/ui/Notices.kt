@@ -112,7 +112,15 @@ private fun NoticeShown(m: RollModel) {
  * The card's words for `t` by where it came from: its title, what is kept, its way on, the reason shown under Details;
  * `go` the act of a way that fits a known cause, `second` the way on it leaves neutral beside it.
  */
-private data class Words(val title: String, val kept: String, val key: String?, val reason: String, val go: (() -> Unit)? = null, val second: String? = null)
+private data class Words(
+    val title: String,
+    val kept: String,
+    val key: String?,
+    val reason: String,
+    val go: (() -> Unit)? = null,
+    val second: String? = null,
+    val secondGo: (() -> Unit)? = null,
+)
 
 @Composable
 private fun words(t: Trouble): Words {
@@ -126,6 +134,9 @@ private fun words(t: Trouble): Words {
             if (t.fault) stringResource(R.string.open_roll_unreadable) + " " + stringResource(R.string.trouble_open_roll_kept) else stringResource(R.string.open_roll_empty),
             if (way) stringResource(R.string.trouble_open_roll_key) else null,
             if (t.fault) t.reason else "",
+            // The same folder opened once more, beside another one chosen.
+            second = if (t.fault && t.retry != null) stringResource(R.string.try_again) else null,
+            secondGo = t.retry,
         )
         Trouble.Kind.READ_ONLY -> Words(stringResource(R.string.trouble_read_only_title), stringResource(R.string.trouble_read_only_kept), null, t.reason)
         Trouble.Kind.OPEN_PHOTO -> Words(
@@ -190,7 +201,7 @@ private fun TroubleShown(m: RollModel, t: Trouble, details: Boolean) {
         second = w.second,
         onSecond = {
             m.closeTrouble()
-            t.recover?.invoke()
+            (w.secondGo ?: t.recover)?.invoke()
         },
         onClose = { m.closeTrouble() },
         onShare = if (t.fault) ({ shareLog(context, w.title, logText(step, film, stock, t.reason, versionOf(context))) }) else null,
