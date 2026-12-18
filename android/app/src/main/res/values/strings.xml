@@ -200,6 +200,7 @@
     <!-- What the strip says of a tile: which photo it is, what a tap does, and why it does nothing while a dial turns. -->
     <string name="strip_frame">Photo %1$d</string>
     <string name="strip_open">Open</string>
+    <string name="strip_opened">Photo %1$d open</string>
 
 
 

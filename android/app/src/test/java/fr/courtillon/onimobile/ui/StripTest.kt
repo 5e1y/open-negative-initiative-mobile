@@ -4,8 +4,13 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.roll.aspectOf
 import fr.courtillon.onimobile.roll.nextTile
 import fr.courtillon.onimobile.roll.revealAt
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Extent
 
@@ -125,5 +130,60 @@ class StripTest {
         assertEquals(171 to 256, scaledTo(1200, 1800, 256))
         // Twin: a sliver keeps a pixel.
         assertEquals(256 to 1, scaledTo(4000, 2, 256))
+    }
+
+    /** A row 400 px wide laid with tiles of these lengths, 8 apart, the first starting `first` px in. */
+    private fun laid(first: Int, lengths: List<Int>): LazyListLayoutInfo {
+        var at = first
+        val items = lengths.mapIndexed { k, size ->
+            val offset = at
+            at += size + 8
+            object : LazyListItemInfo {
+                override val index = k
+                override val key: Any = k
+                override val offset = offset
+                override val size = size
+            }
+        }
+        return object : LazyListLayoutInfo {
+            override val visibleItemsInfo = items
+            override val viewportStartOffset = 0
+            override val viewportEndOffset = 400
+            override val totalItemsCount = items.size
+            override val viewportSize = IntSize(400, 88)
+        }
+    }
+
+    @Test
+    fun gateSpanOfMatchesGateSpan() {
+        val lay = Laying(vertical = false, across = 52, extra = 0)
+        val lengths = listOf(78, 34, 78)
+        fun both(first: Int): Pair<Float?, Float?> {
+            val info = laid(first, lengths)
+            val ref = gateSpan(info.visibleItemsInfo.map { it.offset + it.size / 2f - 200f }, lengths.map(Int::toFloat))
+            return ref to gateSpanOf(info, lay)
+        }
+        // At rest on the upright: its own length.
+        val rest = both(200 - 17 - 8 - 78)
+        assertEquals(34f, rest.second!!, 0f)
+        assertEquals(rest.first!!, rest.second!!, 1e-4f)
+        // 40 % of the way from the 3:2 before it to the upright.
+        val between = both(200 - 39 - 8 - 78 + (0.6f * 64).toInt())
+        assertEquals(between.first!!, between.second!!, 1e-4f)
+        assertTrue(between.second!! in 34f..78f)
+        // Past the last frame: the last tile's.
+        val past = both(-300)
+        assertEquals(78f, past.second!!, 0f)
+        assertEquals(past.first!!, past.second!!, 1e-4f)
+        assertNull(gateSpanOf(laid(0, emptyList()), lay))
+    }
+
+    @Test
+    fun gateLocksOnlyStillAndOnStage() {
+        assertTrue(gateLocked(moving = false, gated = 3, stage = 3))
+        // Twin: the same frame while the roll moves is loose.
+        assertFalse(gateLocked(moving = true, gated = 3, stage = 3))
+        assertFalse(gateLocked(moving = false, gated = 3, stage = null))
+        assertFalse(gateLocked(moving = false, gated = 3, stage = 4))
     }
 }

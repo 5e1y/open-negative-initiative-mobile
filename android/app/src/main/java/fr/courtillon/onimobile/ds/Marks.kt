@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,16 +53,36 @@ fun Tag(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
 fun Modifier.tile(): Modifier = clip(RoundedCornerShape(DS.StripStyle.radius)).background(DS.Colour.ground)
 
 /**
- * `marks::selected_round`: the open photo's ring on the ground a step out from its tile, covering none of the photo,
- * in the ground's own ink so it reads apart from a scan's white border; the tile's parent keeps `ringGap` free round it.
+ * The strip's gate (`GateStyle`): four corner brackets round `tile`, `clear` outside it, on a ground halo; `lock` 1 long
+ * and in `ink`, 0 short and in `ink2`. `path` is the caller's own, rewound here: no allocation per frame.
  */
-fun Modifier.selectedRound(on: Boolean = true): Modifier = drawWithContent {
-    drawContent()
-    if (!on) return@drawWithContent
-    val (gap, line) = DS.StripStyle.pickRingGap.toPx() to DS.StripStyle.pickRing.toPx()
-    val out = gap + line / 2
-    val r = DS.StripStyle.radius.toPx() + out
-    drawRoundRect(DS.StripStyle.pickRingInk, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(r), style = Stroke(line))
+fun DrawScope.gate(tile: Rect, lock: Float, path: Path) {
+    val g = GateStyle
+    val box = tile.inflate((g.clear + g.stroke / 2).toPx())
+    // Arms never join on a small frame: each stops a dp short of its side's middle.
+    val reach = min(lerp(g.armLoose, g.arm, lock).toPx(), min(box.width, box.height) / 2 - DS.Stroke.hairline.toPx())
+    val r = min(g.radius.toPx(), reach)
+    val (l, t, rt, b) = box
+    path.rewind()
+    path.moveTo(l, t + reach)
+    path.lineTo(l, t + r)
+    path.arcTo(Rect(l, t, l + 2 * r, t + 2 * r), 180f, 90f, false)
+    path.lineTo(l + reach, t)
+    path.moveTo(rt - reach, t)
+    path.lineTo(rt - r, t)
+    path.arcTo(Rect(rt - 2 * r, t, rt, t + 2 * r), 270f, 90f, false)
+    path.lineTo(rt, t + reach)
+    path.moveTo(rt, b - reach)
+    path.lineTo(rt, b - r)
+    path.arcTo(Rect(rt - 2 * r, b - 2 * r, rt, b), 0f, 90f, false)
+    path.lineTo(rt - reach, b)
+    path.moveTo(l + reach, b)
+    path.lineTo(l + r, b)
+    path.arcTo(Rect(l, b - 2 * r, l + 2 * r, b), 90f, 90f, false)
+    path.lineTo(l, b - reach)
+    val line = g.stroke.toPx()
+    drawPath(path, g.haloInk, style = Stroke(line + 2 * g.halo.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, lerp(g.looseInk, g.ink, lock.coerceIn(0f, 1f)), style = Stroke(line, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 /**
