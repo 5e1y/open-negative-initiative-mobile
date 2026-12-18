@@ -77,7 +77,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import android.os.SystemClock
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.roll.Work
@@ -234,9 +236,10 @@ internal fun EditorScreen(
             val logic = rememberToolsLogic(m, tools, min(left - DS.Rhythm.gutterWide * 2, ToolsStyle.sideRowMost), side = true)
             var stageAt by remember { mutableStateOf<Rect?>(null) }
             // Left to right: the rail, the photo over its open control, the effects standing, the strip at the far right.
-            Row(Modifier.fillMaxSize().safeVertical()) {
-                Box(faded.laid("rail")) { EditorRail(m, sunk, menuTapped, exportTapped) }
-                Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier)) {
+            // TalkBack reads the rail, the photo and its control, the effects, then the strip.
+            Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
+                Box(faded.laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { EditorRail(m, sunk, menuTapped, exportTapped) }
+                Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
                         SidePlate(
@@ -247,8 +250,8 @@ internal fun EditorScreen(
                     }
                     SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier))
                 }
-                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.width(across).fillMaxHeight().laid("carousel"))
-                Box(faded.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("strip")) {
+                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.width(across).fillMaxHeight().laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
+                Box(faded.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("strip").semantics { isTraversalGroup = true; traversalIndex = 3f }) {
                     Strip(m, vertical = true, Modifier.fillMaxHeight())
                 }
             }
