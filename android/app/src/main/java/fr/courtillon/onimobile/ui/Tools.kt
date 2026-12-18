@@ -144,7 +144,7 @@ internal fun toolsHeight(tall: Dp, fontScale: Float): Dp = ToolsStyle.sized(tall
 
 /** The stage upright: what the bar, the strip at `fontScale` and the tools leave of `tall`; never the roll's. */
 internal fun stageHeight(tall: Dp, tools: Dp, fontScale: Float = 1f): Dp =
-    (tall - DS.EditorStyle.bar - tools - DS.EditorStyle.tierAir * 4).coerceAtLeast(DS.EditorStyle.flush)
+    (tall - DS.EditorStyle.bar - tools - DS.EditorStyle.tierAir * 4 - DS.EditorStyle.toolsFoot).coerceAtLeast(DS.EditorStyle.flush)
 
 /** Whether a slider's keys leave its line for a tile of their own: past the line's room with a track kept usable. */
 @Composable
@@ -273,7 +273,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
     // From a medium width the row and its zone keep a phone's measure under the photo, the ground still full.
-    BoxWithConstraints(modifier.fillMaxWidth().height(size.total + DS.EditorStyle.tierAir * 2).background(DS.Colour.ground).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
+    // No ground (owner, 2026-12-18): a zoomed photo shows under the tools; no foot under the row either.
+    BoxWithConstraints(modifier.fillMaxWidth().height(size.total - size.foot + DS.EditorStyle.tierAir * 2).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
             Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
@@ -291,7 +292,7 @@ private fun held(asks: ToolsAsks): (Effect) -> Unit = { e -> e.block?.let { asks
 @Composable
 internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
     val size = ToolsStyle.sized(false, LocalDensity.current.fontScale)
-    Box(modifier.fillMaxWidth().height(height).background(DS.Colour.ground).semantics { isTraversalGroup = true }) {
+    Box(modifier.fillMaxWidth().height(height).semantics { isTraversalGroup = true }) {
         Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
     }
 }
