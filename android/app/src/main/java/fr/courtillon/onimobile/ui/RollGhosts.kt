@@ -18,21 +18,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -47,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,24 +50,20 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import android.os.SystemClock
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -84,6 +72,8 @@ import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.MenuCard
+import fr.courtillon.onimobile.ds.MenuRow
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.TextRole
@@ -101,7 +91,6 @@ import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** A roll's own actions the system does for the home screen: prepared again, looked for again, shown in Files. */
@@ -277,12 +266,11 @@ internal fun Modifier.place(m: RollModel, held: RollHold, path: String): Modifie
  * undo of a roll taken off, kept as the screen is left.
  */
 @Composable
-internal fun RollLayers(m: RollModel, held: RollHold, acts: RollActs, wide: Boolean) {
+internal fun RollLayers(m: RollModel, held: RollHold, acts: RollActs) {
     DisposableEffect(m) { onDispose { m.keepRemoval() } }
     // A ghost come back while its sheet is up needs no finding.
     val asked = held.sheet
     LaunchedEffect(asked, asked?.let { m.gone(it) }) { if (asked != null && m.gone(asked) == null) held.close() }
-    RemovedNotice(m, wide)
     RollMenu(m, held, acts)
     GoneSheet(m, held, acts)
 }
@@ -314,17 +302,20 @@ private fun RollMenu(m: RollModel, held: RollHold, acts: RollActs) {
     val safe = WindowInsets.safeDrawing
     Layout(
         {
-            MenuCard(
-                rows,
+            Box(
                 Modifier.graphicsLayer {
                     transformOrigin = TransformOrigin(0f, if (above) 1f else 0f)
                     scaleX = scale.value
                     scaleY = scale.value
                     this.alpha = alpha.value
                 },
-            ) { row ->
-                held.drop()
-                row.act()
+            ) {
+                MenuCard {
+                    for (row in rows) MenuRow(row.label, row.glyph) {
+                        held.drop()
+                        row.act()
+                    }
+                }
             }
         },
         Modifier.fillMaxSize(),
@@ -341,29 +332,6 @@ private fun RollMenu(m: RollModel, held: RollHold, acts: RollActs) {
             val y = if (above) box.top.roundToInt() - gap - card.height else under
             val x = box.left.roundToInt().coerceIn(edge, max(edge, constraints.maxWidth - card.width - edge))
             card.place(x, y.coerceIn(top, max(top, foot - edge - card.height)))
-        }
-    }
-}
-
-@Composable
-private fun MenuCard(rows: List<RollRow>, modifier: Modifier, chosen: (RollRow) -> Unit) {
-    Column(modifier.width(RollStyle.menuWidth).veil(RollStyle.menuRadius).padding(RollStyle.menuPadding)) {
-        for (row in rows) {
-            val touch = remember(row.label) { MutableInteractionSource() }
-            val down by touch.collectIsPressedAsState()
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(RollStyle.row)
-                    .background(if (down) RollStyle.rowPressed else Color.Transparent, RoundedCornerShape(RollStyle.rowRadius))
-                    .clickable(touch, null, role = Role.Button) { chosen(row) }
-                    .padding(horizontal = RollStyle.rowInset),
-                horizontalArrangement = Arrangement.spacedBy(RollStyle.rowGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(row.glyph, Modifier.size(RollStyle.rowGlyph), DS.Colour.ink)
-                Label(row.label)
-            }
         }
     }
 }
@@ -418,77 +386,6 @@ private fun GoneSheet(m: RollModel, held: RollHold, acts: RollActs) {
                     tone = Tone.INK2,
                     centred = true,
                 )
-            }
-        }
-    }
-}
-
-/** How often the undo's time is counted down: a finger on it stops the count within this. */
-private const val COUNT_MS = 100L
-
-/**
- * A roll taken off, and its undo in reach awhile: a capsule at the screen's foot, under the rolls on a phone `wide`.
- * A finger on it holds the time, a swipe up sends it away; no accent, the open key keeps the one blue.
- */
-@Composable
-private fun RemovedNotice(m: RollModel, wide: Boolean) {
-    val removed = m.removed
-    var touched by remember { mutableStateOf(false) }
-    var pull by remember { mutableFloatStateOf(0f) }
-    val left = remember(removed) { longArrayOf(RollStyle.undoMs) }
-    // Each capsule starts at rest, wherever a swipe sent the last one.
-    LaunchedEffect(removed) { if (removed != null) pull = 0f }
-    LaunchedEffect(removed, touched) {
-        if (removed == null || touched) return@LaunchedEffect
-        while (left[0] > 0) {
-            val began = SystemClock.uptimeMillis()
-            delay(min(left[0], COUNT_MS))
-            left[0] -= SystemClock.uptimeMillis() - began
-        }
-        m.keepRemoval()
-    }
-    val seen = remember { MutableTransitionState(removed != null) }.apply { targetState = removed != null }
-    Row(Modifier.fillMaxSize()) {
-        if (wide) Spacer(Modifier.fillMaxWidth(DS.HomeStyle.sideShare))
-        Box(Modifier.weight(1f).fillMaxHeight().safeBottom().padding(bottom = RollStyle.noticeGap), contentAlignment = Alignment.BottomCenter) {
-            val rise = with(LocalDensity.current) { RollStyle.noticeRise.roundToPx() }
-            androidx.compose.animation.AnimatedVisibility(
-                seen,
-                enter = fadeIn(tween(DS.Motion.fadeInMs.toInt())) + slideInVertically(tween(DS.Motion.fadeInMs.toInt())) { rise },
-                exit = fadeOut(tween(DS.Motion.fadeOutMs)),
-            ) {
-                Row(
-                    Modifier
-                        .offset { IntOffset(0, pull.roundToInt()) }
-                        .heightIn(min = RollStyle.noticeHeight)
-                        .veil(RollStyle.noticeHeight / 2)
-                        .pointerInput(Unit) {
-                            awaitEachGesture {
-                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                touched = true
-                                while (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) Unit
-                                touched = false
-                            }
-                        }
-                        .pointerInput(Unit) {
-                            detectVerticalDragGestures(onDragCancel = { pull = 0f }, onDragEnd = { if (pull < 0f) m.keepRemoval() }) { _, by ->
-                                pull = min(0f, pull + by)
-                            }
-                        }
-                        .padding(start = RollStyle.noticePadding),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Label(stringResource(R.string.removed_home))
-                    Label(
-                        stringResource(R.string.undo),
-                        Modifier
-                            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { m.undoRemove() }
-                            .heightIn(min = RollStyle.noticeHeight)
-                            .wrapContentHeight()
-                            .padding(horizontal = RollStyle.noticePadding),
-                        emphasis = true,
-                    )
-                }
             }
         }
     }

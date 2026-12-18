@@ -36,7 +36,6 @@ import fr.courtillon.onimobile.ds.Flight
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightKey
-import fr.courtillon.onimobile.ds.flightSource
 import fr.courtillon.onimobile.ds.flightTarget
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -85,13 +84,8 @@ internal fun Flight.exchange(m: RollModel): ContentTransform? {
         fadeOut(tween(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing))
 }
 
-/** The corners a cover's first tile wears: the card's on its left with two more tiles beside it, the card's all round alone. */
-internal fun coverCorners(tiles: Int) = if (tiles < 3) Corners(DS.HomeStyle.cardRadius) else Corners.left(DS.HomeStyle.cardRadius)
-
-/** A cover's first tile, where roll `path`'s photo flies from and back; plain for a cover that names no roll. */
-@Composable
-internal fun Modifier.coverSource(path: String?, tiles: Int, shade: Brush?): Modifier =
-    if (path == null) this else flightSource(flightKey(path), coverCorners(tiles), shade)
+/** The corners a cover's lead print wears, where its roll's photo flies from and back. */
+internal fun coverCorners(@Suppress("UNUSED_PARAMETER") tiles: Int) = Corners(DS.RollObjectStyle.printRadius - DS.RollObjectStyle.printBorder)
 
 /**
  * Arms the flight of roll `path`'s cover, `tiles` as shown under `shade`, to the photo it was left on; a cover not
