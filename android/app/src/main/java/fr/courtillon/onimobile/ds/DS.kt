@@ -1553,6 +1553,17 @@ object DS {
         val captionBlur = 4f
     }
 
+    /** The film base's point on the photo: a light ring on a dark rim round a dot, read on any film; `reach` its touch. */
+    object BasePointStyle {
+        val ring = 11.dp
+        val stroke = 2.dp
+        val rim = 1.dp
+        val dot = 2.dp
+        val reach = 28.dp
+        val ink = Color(0xFFFFFFFF)
+        val rimInk = Color(0x99000000)
+    }
+
     /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
     object AccessStyle {
         val picture = 52.dp

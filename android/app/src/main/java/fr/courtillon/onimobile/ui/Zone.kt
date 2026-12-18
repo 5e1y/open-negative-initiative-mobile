@@ -222,23 +222,23 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
     }
 }
 
-/** The film base asked: Why?, what to do (the photo armed for it), Skip saying what it does. */
+/** The film base: a point on the photo dragged to bare film, then Validate; once set, Reposition brings it back. */
 @Composable
 private fun RowBase(m: RollModel, asks: ZoneAsks) {
-    ArmBase(m)
+    val awaiting = m.photo?.awaitingBase == true
+    LaunchedEffect(m.photo?.index, awaiting) { if (awaiting) m.placePoint() else m.cancelPoint() }
+    DisposableEffect(m) { onDispose { m.cancelPoint() } }
+    val placing = m.basePoint != null
     Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
-        Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        // Skip while the base is still asked; once picked or skipped, a touch on the photo picks it again.
-        if (m.photo?.awaitingBase == true) Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
+        Label(stringResource(if (placing || awaiting) R.string.base_note_short else R.string.notice_base_set), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        when {
+            !placing -> Button(stringResource(R.string.base_reposition), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.placePoint() }
+            awaiting -> Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint(); m.skipBase() }
+            else -> Button(stringResource(R.string.base_cancel), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint() }
+        }
+        if (placing) Button(stringResource(R.string.base_validate), kind = ButtonKind.ACCENT, size = ButtonSize.SMALL) { m.validatePoint() }
     }
-}
-
-/** The photo armed for the base's touch as the question shows: an instruction, not a key, asks for it. */
-@Composable
-private fun ArmBase(m: RollModel) {
-    LaunchedEffect(m.photo?.index, m.basePicked) { m.picking = true }
-    DisposableEffect(m) { onDispose { m.picking = false } }
 }
 
 /** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */

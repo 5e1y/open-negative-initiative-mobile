@@ -23,6 +23,7 @@ interface over it (UniFFI).
   call, 2026-12-18 list); a slider's value sits centred over −, track, +, no ↺ (owner, r24: a double tap on the track
   or the block's menu resets); a long press on an icon offers its block's menu; notices on the photo have no fade.
   The row's whole state (scroll, taps, drag, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
+  Film nu open lays a point on the photo (photo space), dragged within its reach with the loupe over it; nothing is picked until Valider, and a set base shows Repositionner, then Valider or Annuler (owner, 2026-12-18).
   The row holds the photo's effects, led on a negative roll by the film base's pick (`Photo::has_base`), always its
   first item and set apart by a short hairline: the one roll-wide setting in it, as on the desktop (owner's call,
   2026-12-18); the roll's other settings (the engine's `Block::roll`: the Roll tab, the film's stock) are out of it for

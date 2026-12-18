@@ -113,6 +113,7 @@ internal suspend fun PointerInputScope.pressToPick(haptics: Grammar, at: (Offset
  *  the photo's rect in this box, which the loupe keeps inside; the whole box while unknown. */
 @Composable
 internal fun BaseLoupe(m: RollModel, image: () -> Rect? = { null }) {
+    BasePoint(m, image)
     // A loupe already up as the stage is laid stands at rest; each press after it comes in.
     val laid = remember { m.loupe?.press }
     val l = m.loupe ?: return

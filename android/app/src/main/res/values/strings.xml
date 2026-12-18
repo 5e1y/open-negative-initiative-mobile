@@ -514,8 +514,11 @@
     <string name="choice_previous">Previous option</string>
     <string name="choice_next">Next option</string>
     <string name="choice_all">All options</string>
+    <string name="base_reposition">Reposition</string>
+    <string name="base_validate">Validate</string>
+    <string name="base_cancel">Cancel</string>
     <string name="base_tile">Bare film</string>
-    <string name="base_note_short">Touch bare film, between two photos.</string>
+    <string name="base_note_short">Drag the point onto bare film, between two photos.</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>

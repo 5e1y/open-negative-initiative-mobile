@@ -760,6 +760,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var picking by mutableStateOf(false)
     /** The film base's loupe while a finger presses the photo to pick it; null otherwise. */
     var loupe by mutableStateOf<Loupe?>(null)
+    /** The film base's point on the photo, its place from 0 to 1 across, while it is placed; null when none stands. */
+    var basePoint by mutableStateOf<Offset?>(null)
+    /** Where each photo's base was picked here, so Reposition brings the point back there. */
+    private val basePlaces = HashMap<Int, Offset>()
     private val aimed = MutableStateFlow<Aim?>(null)
     private var presses = 0
     /** How many photos earlier runs of a resumed export wrote. */
@@ -3001,6 +3005,34 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun skipBase() = edited { it.skipBase() }
 
+    /** The base's point laid on the open photo: where its base was picked here, else at its centre. */
+    fun placePoint() {
+        basePoint = photo?.index?.toInt()?.let { basePlaces[it] } ?: Offset(0.5f, 0.5f)
+    }
+
+    /** The point dragged to `at` on the photo, its loupe over it at `finger`, the photo `shown` that large. */
+    fun dragPoint(at: Offset, finger: Offset, shown: Size) {
+        basePoint = at
+        if (!veiled) aim(finger, at.x.toDouble(), at.y.toDouble(), shown, if (pictures) picture else null)
+    }
+
+    /** The point let go: its loupe leaves, nothing picked. */
+    fun dropPoint() = loupeLift(false)
+
+    /** Validate: the base picked under the point, which goes. */
+    fun validatePoint() {
+        val at = basePoint ?: return
+        cancelPoint()
+        photo?.index?.toInt()?.let { basePlaces[it] = at }
+        pickAt(at.x.toDouble(), at.y.toDouble())
+    }
+
+    /** The point taken away, the base as it stood: nothing sent. */
+    fun cancelPoint() {
+        basePoint = null
+        loupeLift(false)
+    }
+
     fun pickAt(x: Double, y: Double) {
         picking = false
         launchBusy {
@@ -3119,8 +3151,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Photo `i` opened for its film base to be picked, as the export's note sends the hand there. */
     fun pickBase(i: Int) = viewModelScope.launch {
+        // The film base's control, open on it, lays the point to drag.
         open(i).join()
-        if (photo?.index?.toInt() == i && photo?.awaitingBase == true) picking = true
     }
 
     /** The open photo's weight forgotten as it changes, a weighing in flight with it; the roll's kept, its other photos unchanged. */
