@@ -68,6 +68,7 @@ import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.PrepareStep
 import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
@@ -275,6 +276,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var zoomTold by mutableStateOf(0)
     /** Where the screen last laid the photo, its stage and its scale, as the engine told it. */
     var displayed by mutableStateOf<Displayed?>(null)
+    /** The Settings panel laid over the photo, kept across Prepare so an idle control's way back lands on it. */
+    var panelOpen by mutableStateOf(false)
+    /** The control a Prepare opened from its idle reason comes back on, and the Prepare step it opened at. */
+    var returnTo by mutableStateOf<String?>(null)
+    var prepareAt by mutableStateOf<PrepareStep?>(null)
     /** The panel's blocks folded by the hand, remembered by title as the desktop does. */
     var folded by mutableStateOf(prefs.getStringSet("folded", emptySet())!!.toSet())
     /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
@@ -679,14 +685,33 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
-    /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
-    fun startPrepare() = launchBusy {
-        framing?.cancel()
-        // A roll prepared before starts again from its own film and stock.
-        roll?.film?.let { film = it }
-        brands = call { it.stocks(film) } ?: listOf()
-        stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
-        step = Step.FILM
+    /**
+     * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. `at`
+     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends.
+     */
+    fun startPrepare(at: PrepareStep? = null, back: String? = null): Job {
+        prepareAt = at
+        returnTo = back
+        // Opened for no control, the editor comes back as it always did, its panel closed.
+        if (back == null) panelOpen = false
+        return launchBusy {
+            framing?.cancel()
+            // A roll prepared before starts again from its own film and stock.
+            roll?.film?.let { film = it }
+            brands = call { it.stocks(film) } ?: listOf()
+            stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call { it.defaultStock(film) }
+            step = Step.FILM
+            if (at == PrepareStep.WINDOW) toWindowNow()
+        }
+    }
+
+    /** The editor shown again, its panel open on the control a Prepare was opened for, that control's block unfolded. */
+    private fun toEditor() {
+        step = Step.EDITOR
+        prepareAt = null
+        val id = returnTo ?: return
+        panelOpen = true
+        blocks.firstOrNull { b -> b.controls.any { it.id() == id } }?.name?.let { if (it in folded) fold(it) }
     }
 
     /** Back from the window to the film's step, the stock chosen there kept. */
@@ -697,7 +722,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** Back from the film's step: to the photo still open, else home. */
     fun leaveFilm() {
-        if (photo != null) step = Step.EDITOR else home()
+        if (photo != null) toEditor() else home()
     }
 
     fun chooseFilm(f: Film) = launchBusy {
@@ -706,8 +731,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         stock = call { it.defaultStock(f) }
     }
 
-    fun toWindow() = launchBusy {
-        call { it.setFlat(flat?.toUInt()) } ?: return@launchBusy
+    fun toWindow() = launchBusy { toWindowNow() }
+
+    private suspend fun toWindowNow() {
+        call { it.setFlat(flat?.toUInt()) } ?: return
         shown = firstPhoto()
         step = Step.WINDOW
         loadFrame()
@@ -845,10 +872,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             handing = null
             if (!opened) {
                 // A refused open leaves no photo behind it: the progress screen is not the place to stay.
-                step = if (photo != null) Step.EDITOR else Step.HOME
+                if (photo != null) toEditor() else step = Step.HOME
                 return@launch
             }
-            step = Step.EDITOR
+            toEditor()
             redraw()
         }
     }
@@ -1091,6 +1118,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun home() {
         keepMeta()
         finale = null
+        returnTo = null
+        prepareAt = null
+        panelOpen = false
         step = Step.HOME
         // No first frame is coming once the editor is left: a tile asked from now waits for none.
         waiting = null

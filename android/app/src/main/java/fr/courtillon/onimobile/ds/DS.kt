@@ -706,6 +706,13 @@ object DS {
         val captionBlur = 4f
     }
 
+    /** A panel's idle control: its reason's gap under it, the key to Prepare's chevron and its touch height. */
+    object PanelStyle {
+        val reasonGap = 6.dp
+        val chevron = 16.dp
+        val reasonKey = 40.dp
+    }
+
     object TagStyle {
         val fill = Color(0x99000000)
         val height = phone(20f)

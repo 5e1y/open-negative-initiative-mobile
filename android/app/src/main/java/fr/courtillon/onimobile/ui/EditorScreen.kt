@@ -153,6 +153,7 @@ import androidx.compose.foundation.text.BasicText
 import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Idle
 import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Stage
@@ -176,7 +177,9 @@ internal fun EditorScreen(
     export: Boolean = false,
 ) {
     var exporting by remember { mutableStateOf(export) }
-    var listing by remember { mutableStateOf(sheet) }
+    // The panel's state is the model's, so a Prepare opened from an idle control comes back on it.
+    remember(m) { if (sheet) m.panelOpen = true }
+    var listing by m::panelOpen
     hand.scope = rememberCoroutineScope()
     // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
     BackHandler(exporting) { if (!m.exporting) exporting = false }
@@ -757,12 +760,22 @@ internal fun ordered(m: RollModel): List<Block> {
     return m.blocks.sortedBy { -tabs.indexOf(it.tab) }
 }
 
-/** The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them. */
+/**
+ * The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them; back
+ * from a Prepare an idle control opened, scrolled to that control's block.
+ */
 @Composable
 private fun Panel(m: RollModel, modifier: Modifier) {
     val blocks = ordered(m)
+    val list = rememberLazyListState()
+    LaunchedEffect(m.returnTo, blocks) {
+        val id = m.returnTo ?: return@LaunchedEffect
+        val at = blocks.indexOfFirst { b -> b.controls.any { it.id() == id } }
+        if (at >= 0) list.animateScrollToItem(at)
+        m.returnTo = null
+    }
     Column(modifier.fillMaxWidth()) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = list) {
             items(blocks, key = { it.tab + it.name }) { block ->
                 val open = block.name !in m.folded
                 // The block's title folds it, as on the desktop: a long list keeps to the blocks a hand uses.
@@ -773,7 +786,10 @@ private fun Panel(m: RollModel, modifier: Modifier) {
                         Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after),
                         verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
                     ) {
-                        for (c in block.controls) ControlRow(m, c)
+                        // A block idle whole for one reason says it once, under its title.
+                        val notes = idleNotes(block.controls)
+                        notes.block?.let { IdleNote(m, it, block.controls.first().id()) }
+                        block.controls.forEachIndexed { i, c -> ControlRow(m, c, if (i in notes.rows) c.why() else null) }
                     }
                 }
             }
@@ -783,8 +799,21 @@ private fun Panel(m: RollModel, modifier: Modifier) {
     }
 }
 
+/**
+ * One control of the panel, and under it `why` it stands idle when that is said here, its row and its reason read as
+ * one by TalkBack.
+ */
 @Composable
-private fun ControlRow(m: RollModel, c: Control) {
+private fun ControlRow(m: RollModel, c: Control, why: Idle? = null) {
+    if (why == null) return ControlLine(m, c)
+    Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(DS.PanelStyle.reasonGap)) {
+        ControlLine(m, c)
+        IdleNote(m, why, c.id())
+    }
+}
+
+@Composable
+private fun ControlLine(m: RollModel, c: Control) {
     // Held still on its first line, the photo above the sheet shows without this control until the finger lifts.
     val peek = { on: Boolean -> m.peek(if (on) c.id() else null) }
     val peeked = m.peeking == c.id()

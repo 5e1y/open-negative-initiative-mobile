@@ -46,6 +46,8 @@ import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Lit
 import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.Idle
+import uniffi.oni_mobile_ffi.PrepareStep
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Readout
 import uniffi.oni_mobile_ffi.Roll
@@ -283,6 +285,47 @@ fun blocks(french: Boolean): List<Block> {
                 slider("contrast", t("Contraste", "Contrast"), 0.55f, r("+10", "%")),
                 slider("highlights", t("Hautes lumières", "Highlights"), 0.32f, r("−36", "%")),
                 slider("shadows", t("Ombres", "Shadows"), 0.66f, r("+32", "%")),
+            ),
+        ),
+    )
+}
+
+/**
+ * Blocks whose controls stand idle on the photo, each with the engine's reason: the flat-field's three for one same
+ * reason, an idle slider Prepare can bring in beside a live one, an idle switch no Prepare changes.
+ */
+fun idleBlocks(french: Boolean): List<Block> {
+    fun t(fr: String, en: String) = if (french) fr else en
+    fun r(value: String, unit: String = "") = Readout(null, if (french) value.replace('.', ',') else value, unit, unit.isNotEmpty() && (unit != "%" || french))
+    val flat = Idle(t("Disponible avec un flat-field", "Available with a flat-field"), PrepareStep.FLAT_FIELD)
+    val sheet = Idle(t("Pas sur une planche contact", "Not on a contact sheet"), null)
+    val tab = t("Pellicule", "Roll")
+    fun idle(id: String, label: String, why: Idle, lit: Lit = Lit.Level) =
+        Control.Slider(id, label, 0.5f, 0.5f, listOf(0.5f), r("0.00"), true, why, listOf(), lit, null)
+    return listOf(
+        Block(
+            tab,
+            t("Flat-field", "Flat-field"),
+            listOf(
+                idle("flat.amount", t("Quantité", "Amount"), flat),
+                idle("flat.temperature", t("Température", "Temperature"), flat, Lit.Bipolar(Ink.BLUE, Ink.YELLOW)),
+                idle("flat.tint", t("Teinte", "Tint"), flat, Lit.Bipolar(Ink.GREEN, Ink.MAGENTA)),
+            ),
+        ),
+        Block(
+            tab,
+            t("Correction", "Correction"),
+            listOf(
+                slider("density", t("Densité", "Density"), 0.58f, r("+0.12", "EV")),
+                idle("flat.falloff", t("Vignetage", "Falloff"), flat),
+            ),
+        ),
+        Block(
+            tab,
+            t("Détails", "Details"),
+            listOf(
+                slider("sharpness", t("Netteté", "Sharpness"), 0.62f, r("+24", "%")),
+                Control.Switch("grain", t("Grain du film", "Film grain"), false, true, sheet),
             ),
         ),
     )

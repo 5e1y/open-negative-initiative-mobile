@@ -230,6 +230,16 @@ class ScreensTest {
         paparazzi.snapshot("editor_sheet") { Screen { EditorScreen(m, sheet = true) } }
     }
 
+    /**
+     * Idle controls in the sheet: the flat-field's said once under its title with Préparer à nouveau, an idle slider
+     * beside a live one with its own reason, an idle switch whose reason no Prepare changes.
+     */
+    @Test
+    fun editorSheetIdle() {
+        m.blocks = idleBlocks(french = true)
+        paparazzi.snapshot("editor_sheet_idle") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
     /** The sheet with the colour's blocks folded, so the roll's (Filtration, the camera matrix switch, a choice) come up. */
     @Test
     fun editorSheetFilmBlocks() {
@@ -676,5 +686,12 @@ class ScreensLandscapeTest {
     fun sheet() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** The docked panel's idle controls on its side, each block's reasons where they are said. */
+    @Test
+    fun sheetIdle() {
+        val m = model(paparazzi.context).apply { blocks = idleBlocks(french = true) }
+        paparazzi.snapshot("editor_landscape_sheet_idle") { Screen { EditorScreen(m, sheet = true) } }
     }
 }
