@@ -45,6 +45,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.capped
+import fr.courtillon.onimobile.ds.windowWidth
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
@@ -93,7 +95,8 @@ fun PrepareStage(m: RollModel) {
         // An idle control's way to Prepare opens it on the flat-field.
         val flat = m.prepareAt == PrepareStep.FLAT_FIELD
         if (maxWidth > maxHeight) PrepareSide(m, flatOpen = flat)
-        else StepExchange(m.step) { if (it == Step.FILM) FilmPage(m, flatOpen = flat) else WindowPage(m) }
+        // From a medium width the form keeps a phone's measure at the middle.
+        else StepExchange(m.step, Modifier.capped(maxWidth, DS.HomeStyle.formMost)) { if (it == Step.FILM) FilmPage(m, flatOpen = flat) else WindowPage(m) }
     }
 }
 
@@ -165,7 +168,7 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = fals
 private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = false, whyOpen: Boolean = false) {
     val sheets = rememberFilmSheets(stocksOpen, flatOpen, whyOpen)
     val hand = rememberWindowHand(m)
-    Box(Modifier.fillMaxSize().safeVertical()) { FilmColumn(m, sheets, wide = false, hand) }
+    Box(Modifier.fillMaxSize().capped(windowWidth(), DS.HomeStyle.formMost).safeVertical()) { FilmColumn(m, sheets, wide = false, hand) }
     FilmSheetsShown(m, sheets)
 }
 

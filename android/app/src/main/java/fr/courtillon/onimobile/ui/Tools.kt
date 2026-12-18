@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.platform.LocalConfiguration
+import fr.courtillon.onimobile.ds.capped
+import fr.courtillon.onimobile.ds.windowWidth
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -299,7 +301,8 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
  */
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxWidth().height(size.total).background(DS.Colour.ground)) {
+    // From a medium width the row and its zone keep a phone's measure under the photo, the ground still full.
+    BoxWithConstraints(modifier.fillMaxWidth().height(size.total).background(DS.Colour.ground).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         val room = maxWidth - gutter() * 2 - DS.Touch.target - ToolsStyle.lineGap
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {

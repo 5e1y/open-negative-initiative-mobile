@@ -1,5 +1,11 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -31,3 +37,11 @@ fun sidePaneOf(width: Dp, height: Dp, room: Dp = width, photo: Dp? = null): Dp {
 }
 
 private val paneMost = 400.dp
+
+/** The window's width, for what only caps itself from a medium width on. */
+@Composable
+fun windowWidth(): Dp = LocalConfiguration.current.screenWidthDp.dp
+
+/** From a medium `window` on, `most` wide at the middle of the full width; a compact window untouched. */
+fun Modifier.capped(window: Dp, most: Dp): Modifier =
+    if (WindowClass.of(window) == WindowClass.COMPACT) this else fillMaxWidth().wrapContentWidth().widthIn(max = most)
