@@ -353,9 +353,9 @@
         <item quantity="other">%d photos still await their film base</item>
     </plurals>
     <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
-    <string name="export_pictures">Pictures › %1$s</string>
+    <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
     <string name="export_about">about\u00A0%1$s</string>
-    <string name="export_folder">%1$s › exports</string>
+    <string name="export_folder">%1$s\u00A0›\u00A0exports</string>
     <string name="mark_written">written</string>
     <string name="mark_writing">being written</string>
     <string name="mark_waiting">waiting</string>

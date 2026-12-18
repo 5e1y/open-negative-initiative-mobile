@@ -303,8 +303,13 @@ private fun Frame(
         SheetKind.FLOATING -> Modifier.veil(radius)
         SheetKind.SIDE -> Modifier.veil(radius, docked = true)
     }
-    // Docked down the end, a sheet lies away from a cutout at the start: only the one on its own side is kept.
-    val away = if (kind == SheetKind.SIDE) Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Start)) else Modifier
+    // Docked down the end, a sheet lies away from a cutout at the start; a floating card stands clear of both, so its
+    // head and rows keep one edge.
+    val away = when (kind) {
+        SheetKind.SIDE -> Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Start))
+        SheetKind.FLOATING -> Modifier.consumeWindowInsets(cutout().only(WindowInsetsSides.Horizontal))
+        SheetKind.RESTING -> Modifier
+    }
     // Nothing under a sheet takes a touch that lands on it.
     Column(modifier.then(surface).then(away).pointerInput(Unit) { detectTapGestures { } }) {
         // Its wells round alike whether it rises or docks: at a sheet's corner less the narrowest gutter.

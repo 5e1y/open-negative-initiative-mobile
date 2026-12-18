@@ -187,7 +187,7 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
             if (maxHeight >= DS.Touch.target * 2) PrepareFilm(hand)
         }
         Column(beside.fillMaxWidth().padding(top = if (wide) DS.PrepareStyle.choiceTopWide else DS.PrepareStyle.choiceTop, bottom = if (wide) DS.Space.none else DS.PrepareStyle.choiceFoot)) {
-            FilmChoice(m, named = !wide)
+            FilmChoice(m)
             Column(Modifier.clearsCutout().padding(top = if (wide) DS.PrepareStyle.rowsTopWide else DS.PrepareStyle.rowsTop)) {
                 StockValue(m) { sheets.stocks.value = true }
                 FlatRow(m) { sheets.flat.value = true }
@@ -196,24 +196,15 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
     }
 }
 
-/**
- * The film type: its head in Body Medium `ink` (a section, above the rows' quieter labels), the two choices, and
- * `named`, the choice named in full under them.
- */
+/** The film type: its head in Body Medium `ink` (a section, above the rows' quieter labels), then the two choices. */
 @Composable
-private fun FilmChoice(m: RollModel, named: Boolean) {
+private fun FilmChoice(m: RollModel) {
     val films = listOf(Film.COLOUR, Film.MONOCHROME)
     // A second switch while the first one's stocks are asked takes over: the choice never waits.
     val picked = m.asked ?: m.film
     Column(Modifier.gutters(), verticalArrangement = Arranged.headed) {
         Label(stringResource(R.string.film_type), emphasis = true)
         Tabs(listOf(stringResource(R.string.film_colour), stringResource(R.string.film_bw)), films.indexOf(picked)) { m.chooseFilm(films[it]) }
-        if (named) Label(
-            stringResource(if (picked == Film.MONOCHROME) R.string.film_bw_full else R.string.film_colour_full),
-            role = TextRole.CAPTION,
-            tone = Tone.INK2,
-            wrap = true,
-        )
     }
 }
 
@@ -226,19 +217,22 @@ private fun StockValue(m: RollModel, open: () -> Unit) {
 }
 
 /**
- * The flat-field in a value row laid as the stock's: its name over the file taken or none, its photo small before the
- * chevron; a file unread says so under it.
+ * The flat-field in a value row laid as the stock's: its name over the file taken or None, the file's photo small
+ * before the chevron (none taken, no picture); a file unread says so under it.
  */
 @Composable
 private fun FlatRow(m: RollModel, open: () -> Unit) {
     val flat = m.flat
     val name = flat?.let { m.roll?.photos?.getOrNull(it) }?.let { bare(it) } ?: stringResource(R.string.flat_none_value)
     val tile = flat?.let { m.tiles[it] }
-    ValueRow(stringResource(R.string.flat_caption), name, stacked = true, trailing = {
-        Box(Modifier.size(DS.PrepareStyle.thumb).clip(RoundedCornerShape(DS.Corner.tile)).background(DS.Colour.control)) {
-            if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    val thumb: (@Composable () -> Unit)? = if (flat == null) null else {
+        {
+            Box(Modifier.size(DS.PrepareStyle.thumb).clip(RoundedCornerShape(DS.Corner.tile)).background(DS.Colour.control)) {
+                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
         }
-    }, opened = open)
+    }
+    ValueRow(stringResource(R.string.flat_caption), name, stacked = true, trailing = thumb, opened = open)
     if (m.flatUnread) Reason(stringResource(R.string.flat_unread))
 }
 
