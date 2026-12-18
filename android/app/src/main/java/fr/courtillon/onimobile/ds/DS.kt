@@ -220,6 +220,8 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        const val dissolveMs = 220
+        const val handoverMs = 160
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -571,6 +573,19 @@ object DS {
     }
 
     /** A word over the photo: `marks::tag`, on black at 60 %. */
+    /** The band behind the carousel: its alpha near the lens and far from it, its reach in rows, feathers and fades. */
+    object DimStyle {
+        const val near = 0.72f
+        const val far = 0.15f
+        const val nearRows = 2.5f
+        val feather = 96.dp
+        /** On its side: held whole this far past the column, then faded across `sideFeather`. */
+        val sideHold = 48.dp
+        val sideFeather = 120.dp
+        const val inMs = Motion.fadeInMs
+        const val outMs = Motion.dissolveMs
+    }
+
     /**
      * The photo's own gestures: the carousel a vertical drag walks, its rows and the travel a row takes, the detent a
      * sideways drag crosses for an option, and the readout laid over the photo while a value turns.
@@ -581,10 +596,21 @@ object DS {
         val detent = phone(36f)
         val width = 340.dp
         val inset = Space.m
-        val scrim = Color(0xB3000000)
-        /** A row's ink lost per row away from the one lit, and the least it keeps. */
-        const val fade = 0.16f
-        const val floor = 0.1f
+        /** The readout's and the hint's capsule over the photo. */
+        val readoutScrim = Color(0xB3000000)
+        /** A row's ink by its distance in rows from the lens, met linearly between, none from the table's end. */
+        val ink = floatArrayOf(1f, 0.62f, 0.34f, 0.14f)
+        /** The rows the window shows, those composed past each of its ends, and the share each end dissolves over. */
+        const val window = 7
+        const val spare = 1
+        const val maskShare = 0.25f
+        /** The block's caption above the window; on its side, the column's lead from the rail. */
+        val captionGap = Space.sm
+        val columnLead = Space.l
+        /** The caption's swap: the old one fades out, the new one fades in as it rises. */
+        const val captionOutMs = Motion.fadeOutMs
+        const val captionInMs = Motion.fadeInMs
+        val captionRise = Space.xs
         /** The lens the lit row lies in, a breath taller than a row, and how it swells as a row lands. */
         val lens = phone(40f)
         const val pop = 1.045f
@@ -608,11 +634,10 @@ object DS {
         /** How far past a detent's half the finger goes before it is crossed, in detents, either way. */
         const val detentHold = 0.15f
         const val readoutMs = 1000L
-        /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay and fade. */
+        /** A flick's glide: its friction and the least speed, in rows a second, that glides; the column's stay. */
         const val friction = 1f
         const val flingFloor = 1.5f
         const val lingerMs = 450L
-        const val fadeMs = 220
         val readoutWidth = 420.dp
         /** The full panel's sheet: its share of a portrait screen, its width beside a landscape photo. */
         const val sheetShare = 0.62f

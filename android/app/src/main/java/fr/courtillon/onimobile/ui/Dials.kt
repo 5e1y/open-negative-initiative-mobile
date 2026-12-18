@@ -4,8 +4,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import fr.courtillon.onimobile.ds.cap
@@ -26,9 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,6 +95,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** A slider's keys as a dial of their own: its id is the slider's with this mark. */
@@ -551,78 +557,126 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
     }
 }
 
-/** Every parameter in a column over the dimmed photo, the one the finger lights in the middle, its block above. */
+/** The rows a window lit at `lit` composes out of `size`: those it shows and `spare` past each end, none past the roll's. */
+internal fun composed(lit: Int, size: Int): IntRange {
+    val reach = DS.DialStyle.window / 2 + DS.DialStyle.spare
+    return max(0, lit - reach)..min(size - 1, lit + reach)
+}
+
+/** A row's ink `far` rows from the lens: the table's steps met linearly, none from one step past its last. */
+internal fun inkAt(far: Float): Float {
+    val table = DS.DialStyle.ink
+    val f = abs(far)
+    val i = f.toInt()
+    if (i >= table.size) return 0f
+    val next = table.getOrElse(i + 1) { 0f }
+    return table[i] + (next - table[i]) * (f - i)
+}
+
+/**
+ * Every parameter on a drum seen through a window of seven rows, the one the finger lights in the lens at its middle,
+ * its block named above. Only the rows near the window are composed; on its side the window leads from the rail.
+ */
 @Composable
-internal fun Carousel(hand: Hand, m: RollModel) {
+internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
     val all = hand.all()
     if (all.isEmpty()) return
+    val st = DS.DialStyle
     // Read once a row changes, not on every pixel the column glides: the rows' depth reads `at` in their layers.
     val lit by remember(all.size) { derivedStateOf { hand.at.roundToInt().coerceIn(0, all.lastIndex) } }
-    val item = with(LocalDensity.current) { DS.DialStyle.item.toPx() }
+    val screen = LocalDensity.current
+    val item = with(screen) { st.item.toPx() }
+    val gap = with(screen) { st.captionGap.roundToPx() }
+    val rise = with(screen) { st.captionRise.roundToPx() }
     // The lens swells a breath as each row lands in it, so a detent is seen as well as felt.
     val pop = remember { Animatable(1f) }
     LaunchedEffect(lit) {
-        pop.snapTo(DS.DialStyle.pop)
-        pop.animateTo(1f, spring(DS.DialStyle.popDamping, DS.DialStyle.popStiffness))
+        pop.snapTo(st.pop)
+        pop.animateTo(1f, spring(st.popDamping, st.popStiffness))
     }
-    Box(Modifier.fillMaxSize().background(DS.DialStyle.scrim).clipToBounds(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize(), contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center) {
+        // The window's frame: the caption above it, its centre the stage's.
         Box(
-            Modifier.widthIn(max = DS.DialStyle.width).fillMaxWidth().padding(horizontal = DS.DialStyle.inset).height(DS.DialStyle.lens)
-                .graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                }
-                .drawBehind { cap(DS.Colour.lifted, Offset.Zero, size, size.height / 2) },
-        )
-        Column(
             Modifier
-                .widthIn(max = DS.DialStyle.width)
+                .then(if (wide) Modifier.padding(start = st.columnLead) else Modifier)
+                .widthIn(max = st.width)
                 .fillMaxWidth()
-                .wrapContentHeight(unbounded = true)
-                .requiredHeight(DS.DialStyle.item * all.size)
-                .graphicsLayer { translationY = item * all.size / 2 - (hand.at + 0.5f) * item },
+                .height(st.item * st.window),
         ) {
-            all.forEachIndexed { i, d ->
-                val first = i > 0 && all[i - 1].block != d.block
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(DS.DialStyle.item)
-                        // Rows lean back and shrink as they leave the lens, as on a drum seen edge on.
-                        .graphicsLayer {
-                            val off = i - hand.at
-                            val far = abs(off)
-                            alpha = max(DS.DialStyle.floor, 1f - far * DS.DialStyle.fade)
-                            val shrink = max(DS.DialStyle.shrinkFloor, 1f - far * DS.DialStyle.shrink)
-                            scaleX = shrink
-                            scaleY = shrink
-                            rotationX = (-off * DS.DialStyle.tilt).coerceIn(-DS.DialStyle.tiltMax, DS.DialStyle.tiltMax)
-                            cameraDistance = DS.DialStyle.camera * density
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    // Each end dissolves over its share of the window, the mask in the window's own space.
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithCache {
+                        val mask = Brush.verticalGradient(
+                            0f to Color.Transparent, st.maskShare to Color.Black, 1f - st.maskShare to Color.Black, 1f to Color.Transparent,
+                        )
+                        onDrawWithContent {
+                            drawContent()
+                            drawRect(mask, blendMode = BlendMode.DstIn)
                         }
-                        .drawBehind { if (first) drawRect(DS.Colour.separator, Offset(size.width * 0.3f, 0f), size.copy(width = size.width * 0.4f, height = DS.Stroke.hairline.toPx())) }
-                        .padding(horizontal = DS.DialStyle.inset + DS.BarStyle.ends),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arranged.inline,
-                ) {
-                    val on = i == lit
-                    val tone = if (on) Tone.PRIMARY else Tone.SECONDARY
-                    Label(d.label, Modifier.weight(1f), tone = if (d.idle) Tone.TERTIARY else tone, weight = if (on) DS.Type.strong else null)
-                    Label(said(d), role = TextRole.VALUE, tone = if (on) Tone.SELECTED else tone)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = st.inset).height(st.lens)
+                        .graphicsLayer {
+                            scaleX = pop.value
+                            scaleY = pop.value
+                        }
+                        .drawBehind { cap(DS.Colour.lifted, Offset.Zero, size, size.height / 2) },
+                )
+                for (i in composed(lit, all.size)) key(i) {
+                    val d = all[i]
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(st.item)
+                            // Rows lean back and shrink as they leave the lens, as on a drum seen edge on.
+                            .graphicsLayer {
+                                val off = i - hand.at
+                                val far = abs(off)
+                                translationY = off * item
+                                alpha = inkAt(far)
+                                // The label and the value never overlap: their ink is faded as drawn, no layer a row.
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                                val shrink = max(st.shrinkFloor, 1f - far * st.shrink)
+                                scaleX = shrink
+                                scaleY = shrink
+                                rotationX = (-off * st.tilt).coerceIn(-st.tiltMax, st.tiltMax)
+                                cameraDistance = st.camera * density
+                            }
+                            .padding(horizontal = st.inset + DS.BarStyle.ends),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arranged.inline,
+                    ) {
+                        val on = i == lit
+                        val tone = if (on) Tone.PRIMARY else Tone.SECONDARY
+                        Label(d.label, Modifier.weight(1f), tone = if (d.idle) Tone.TERTIARY else tone, weight = if (on) DS.Type.strong else null)
+                        Label(said(d), role = TextRole.VALUE, tone = if (on) Tone.SELECTED else tone)
+                    }
                 }
             }
-        }
-        // The block's name, sliding to the next as the column crosses into it.
-        AnimatedContent(
-            all[lit].block,
-            Modifier.align(Alignment.TopCenter).padding(DS.DialStyle.blockMargin),
-            transitionSpec = {
-                val down = all.indexOfFirst { it.block == targetState } > all.indexOfFirst { it.block == initialState }
-                (slideInVertically { if (down) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (down) -it else it } + fadeOut())
-            },
-            label = "block",
-        ) { block ->
-            // The one caps site: the carousel's eyebrow names the engine's block over a moving column.
-            Label(block.uppercase(), role = TextRole.CAPTION, tone = Tone.SECONDARY, tracking = DS.DialStyle.blockTrack)
+            // The block's name a gap above the window's top row, the next one rising into its place.
+            Box(
+                Modifier.align(Alignment.TopCenter).layout { measurable, constraints ->
+                    val p = measurable.measure(constraints)
+                    layout(p.width, p.height) { p.place(0, -p.height - gap) }
+                },
+            ) {
+                AnimatedContent(
+                    all[lit].block,
+                    transitionSpec = {
+                        (fadeIn(tween(st.captionInMs)) + slideInVertically(tween(st.captionInMs)) { rise }) togetherWith
+                            fadeOut(tween(st.captionOutMs)) using SizeTransform(clip = false)
+                    },
+                    contentAlignment = Alignment.Center,
+                    label = "block",
+                ) { block ->
+                    Label(block.uppercase(), role = TextRole.CAPTION, tone = Tone.TERTIARY, tracking = st.blockTrack)
+                }
+            }
         }
     }
 }
@@ -647,7 +701,7 @@ internal fun Readout(hand: Hand, m: RollModel, modifier: Modifier) {
                 .widthIn(max = DS.DialStyle.readoutWidth)
                 .fillMaxWidth()
                 .padding(DS.DialStyle.readoutMargin)
-                .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Corner.card))
+                .background(DS.DialStyle.readoutScrim, RoundedCornerShape(DS.Corner.card))
                 .padding(horizontal = DS.Touch.edge, vertical = DS.DialStyle.readoutInset),
         ) { Turned(hand, m, d) }
     }
@@ -723,7 +777,7 @@ internal fun Hint(modifier: Modifier) {
         modifier
             .padding(DS.DialStyle.hintMargin)
             .widthIn(max = DS.DialStyle.readoutWidth)
-            .background(DS.DialStyle.scrim, RoundedCornerShape(DS.Corner.card))
+            .background(DS.DialStyle.readoutScrim, RoundedCornerShape(DS.Corner.card))
             .padding(DS.Touch.edge),
         verticalArrangement = Arranged.lines,
         horizontalAlignment = Alignment.CenterHorizontally,

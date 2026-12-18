@@ -142,6 +142,37 @@ class ScreensTest {
         paparazzi.snapshot("editor_carousel") { Screen { EditorScreen(m, hand) } }
     }
 
+    /** The column at the roll's first row: the window's upper slots simply empty, the mask still on. */
+    @Test
+    fun editorCarouselEnd() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 0f
+        }
+        paparazzi.snapshot("editor_carousel_end") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** The column at the roll's last row: its lower slots empty. */
+    @Test
+    fun editorCarouselLast() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().lastIndex.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_last") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** An upright photo: past the band round the lens, its top and bottom seen through the floor alone. */
+    @Test
+    fun editorCarouselUpright() {
+        m.picture = placeholder(600, 900)
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 7.2f
+        }
+        paparazzi.snapshot("editor_carousel_upright") { Screen { EditorScreen(m, hand) } }
+    }
+
     /** A sideways drag turning Temperature: its own rail over the photo, in its hues. */
     @Test
     fun editorTurningSlider() {
@@ -326,6 +357,17 @@ class ScreensLandscapeTest {
     fun editor() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    /** The column on its side: led from the rail, the band held to it, the photo's right nearly bare. */
+    @Test
+    fun carousel() {
+        val m = model(paparazzi.context)
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 7.2f
+        }
+        paparazzi.snapshot("editor_carousel_landscape") { Screen { EditorScreen(m, hand) } }
     }
 
     @Test

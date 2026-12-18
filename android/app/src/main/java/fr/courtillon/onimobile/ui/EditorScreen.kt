@@ -3,7 +3,10 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -98,6 +101,8 @@ import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.part
+import fr.courtillon.onimobile.ds.DimSpan
+import fr.courtillon.onimobile.ds.dim
 import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tag
@@ -138,6 +143,9 @@ import kotlin.math.roundToInt
 /** How long the zoom's readout stays after the hand's last change. */
 private const val ZOOM_SAID_MS = 1200L
 
+/** The carousel's window stands at the stage's middle, and the band about it. */
+private const val CENTRE = 0.5f
+
 /**
  * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
  * brings the carousel, a sideways one turns what it lit; the bar's Settings key lays the whole panel in a sheet.
@@ -169,14 +177,14 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null, wide = true)
                 if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
                 else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
+            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null, wide = false)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
@@ -189,11 +197,11 @@ internal fun EditorScreen(
 }
 
 /**
- * The photo with what lies over it: the carousel, the turned dial's readout, the zoom, the hint until it is learnt.
- * The hand takes every finger on it, over the readout too; a tap on it closes the sheet, `close`, when one is open.
+ * The photo and what lies over it, bar to strip upright, rail to strip on its side: the band, the carousel, the readout,
+ * the zoom, the hint until learnt. The hand takes every finger on it; a tap closes the sheet, `close`, when one is open.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?, wide: Boolean) {
     // The photo rises above the panel's sheet as it opens.
     val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
     val model by rememberUpdatedState(m)
@@ -218,8 +226,16 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         Viewer(m, framing, inset, inset == covered, close)
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
+        // The band's own fade, carried in its paint so it stays one draw and kept until it ends; the column is live at once.
+        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = ExitTransition.None) {
+            val shown by transition.animateFloat(
+                { tween(if (targetState == EnterExitState.Visible) DS.DimStyle.inMs else DS.DimStyle.outMs) },
+                label = "dim",
+            ) { if (it == EnterExitState.Visible) 1f else 0f }
+            Box(Modifier.fillMaxSize().dim(CENTRE, if (wide) DimSpan(DS.DialStyle.columnLead, DS.DialStyle.width) else null, shown))
+        }
         // The column comes at once under the finger and fades once it has lingered.
-        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
+        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.Motion.dissolveMs))) { Carousel(hand, m, wide) }
         Readout(hand, m, Modifier.align(Alignment.BottomCenter))
     }
 }
