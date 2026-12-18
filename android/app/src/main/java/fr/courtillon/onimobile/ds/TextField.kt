@@ -5,8 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * `DSTextField`: the field on the canvas's dark, its edge lit while it holds the focus (`interaction`'s), at the
@@ -34,6 +36,8 @@ fun TextField(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    centred: Boolean = false,
+    caption: String? = null,
     edited: (String) -> Unit,
 ) {
     val focused by interaction.collectIsFocusedAsState()
@@ -43,7 +47,7 @@ fun TextField(
         onValueChange = edited,
         enabled = enabled,
         singleLine = true,
-        textStyle = textStyle(TextRole.BODY, figures = true),
+        textStyle = textStyle(TextRole.BODY, figures = true).let { if (centred) it.copy(textAlign = TextAlign.Center) else it },
         cursorBrush = SolidColor(DS.Colour.ink),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
@@ -52,7 +56,7 @@ fun TextField(
         decorationBox = { field ->
             Box(
                 Modifier
-                    .height(DS.FieldStyle.height)
+                    .heightIn(min = DS.FieldStyle.height)
                     .background(DS.Colour.ground, shape)
                     .border(
                         DS.Stroke.hairline,
@@ -60,10 +64,16 @@ fun TextField(
                         shape,
                     )
                     .padding(horizontal = DS.FieldStyle.padding),
-                contentAlignment = Alignment.CenterStart,
+                contentAlignment = if (centred) Alignment.Center else Alignment.CenterStart,
             ) {
-                if (value.isEmpty() && !focused) Label(placeholder, tone = Tone.INK2)
-                field()
+                // A `caption` stands under the figure, inside the field.
+                Column(horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = if (centred) Alignment.Center else Alignment.CenterStart) {
+                        if (value.isEmpty() && !focused) Label(placeholder, tone = Tone.INK2)
+                        field()
+                    }
+                    caption?.let { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, centred = centred) }
+                }
             }
         },
     )

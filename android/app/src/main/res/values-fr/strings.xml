@@ -121,7 +121,7 @@
     <string name="fold_shown">Déplié</string>
     <string name="fold_hidden">Replié</string>
     <string name="share">Partager</string>
-    <string name="view">Voir</string>
+    <string name="view">Ouvrir l’image</string>
     <string name="percent">%1$d\u202F%%</string>
     <string name="cannot_lend">Aucune app ne sait ouvrir ce fichier ici.</string>
     <string name="not_measured">Cette photo n’a pas encore été mesurée.</string>
@@ -229,7 +229,7 @@
         <item quantity="one">%d photo tournée</item>
         <item quantity="other">%d photos tournées</item>
     </plurals>
-    <string name="orient_undone">Annulé · %1$s</string>
+    <string name="orient_undone">Annulé\u202F: %1$s</string>
     <string name="orient_apply">Appliquer</string>
 
     <!-- An export in the background: its notifications, its ring on the key, what a waiting Prepare is told. -->
@@ -310,7 +310,7 @@
     <string name="log_step_prepare">Préparation</string>
     <string name="log_step_edit">Retouche</string>
     <string name="log_step_export">Export</string>
-    <string name="notice_fallback">Aperçu allégé sur ce téléphone</string>
+    <string name="notice_fallback">Aperçu allégé sur ce téléphone · l’export reste en pleine qualité</string>
     <string name="notice_unlent">Aucune app ne sait ouvrir ce fichier ici</string>
     <string name="notice_base_set">Base film pointée</string>
     <string name="notice_exports_skipped">Ouvert\u202F: le rouleau, pas ses exports</string>
@@ -497,7 +497,7 @@
     <string name="ending_technical">Texte technique</string>
     <string name="copy_log">Copier</string>
     <string name="log_copied">Journal copié</string>
-    <string name="ending_more">Plus</string>
+    <string name="ending_more">Plus d’options</string>
 
     <!-- The editor's tools: the open effect, its tiles and its categories. -->
     <string name="effect_reset">Revenir à la valeur préparée</string>
@@ -516,4 +516,6 @@
     <string name="choice_all">Toutes les options</string>
     <string name="base_tile">Film nu</string>
     <string name="base_note_short">Touchez le film nu, entre deux photos ou au bord, pour des noirs justes.</string>
+    <string name="menu_title">Photo et rouleau</string>
+    <string name="export_show_photo">Voir la photo</string>
 </resources>

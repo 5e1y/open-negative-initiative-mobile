@@ -112,7 +112,9 @@ internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
                     haptics.rest()
                 }
             }
-            MenuRow(stringResource(R.string.prepare_again), enabled = !m.busy && !m.exporting) {
+            // The roll's own step, ruled off the open photo's rows, what it measures again under it.
+            MenuRule()
+            MenuRow(stringResource(R.string.prepare_again), trailing = stringResource(R.string.prepare_again_note), enabled = !m.busy && !m.exporting) {
                 closed()
                 m.startPrepare()
             }

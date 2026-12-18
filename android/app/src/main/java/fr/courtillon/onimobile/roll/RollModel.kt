@@ -2618,7 +2618,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 }
             } ?: return@launch
         }
-        tell(getApplication<Application>().getString(if (redo) R.string.step_redone else R.string.step_undone, label))
+        // Each step offers its way back: an undo Redo, a redo Undo.
+        val back = if (redo) NoticeAction.Act(R.string.undo) { undo() } else NoticeAction.Act(R.string.redo) { redo() }
+        tell(getApplication<Application>().getString(if (redo) R.string.step_redone else R.string.step_undone, label), back)
     }
 
     /**

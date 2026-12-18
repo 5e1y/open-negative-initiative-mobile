@@ -233,7 +233,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
                 val k = waiting.size
                 Label(pluralStringResource(R.plurals.export_awaiting, k, k), Modifier.weight(1f), tone = Tone.INK2, wrap = true)
-                TextKey(stringResource(R.string.view)) {
+                TextKey(stringResource(R.string.export_show_photo)) {
                     val first = waiting.firstOrNull() ?: return@TextKey
                     haptics.tick()
                     m.exportShown = false
