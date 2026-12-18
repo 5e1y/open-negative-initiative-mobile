@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
@@ -161,6 +162,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var blocks by mutableStateOf(listOf<Block>())
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
+    /** The photo's still held over a surface made again, and the size of the surface on show once its first frame is. */
+    var handoff by mutableStateOf<Handoff?>(null)
+    var presented by mutableStateOf<IntSize?>(null)
+        private set
     var comparing by mutableStateOf(false)
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
@@ -256,7 +261,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
         }
 
-        override fun presented(width: UInt, height: UInt) = Unit
+        override fun presented(width: UInt, height: UInt) {
+            viewModelScope.launch(Dispatchers.Main) { presented = IntSize(width.toInt(), height.toInt()) }
+        }
 
         override fun displayed(at: Displayed) {
             viewModelScope.launch(Dispatchers.Main) { this@RollModel.displayed = at }
@@ -267,6 +274,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                 if (reason.contains("surface") && !pictures) {
                     pictures = true
                     waiting = null
+                    handoff = null
                     redraw()
                 }
                 said = reason
@@ -292,20 +300,33 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The screen's surface drawn on from now, `width` by `height` pixels. */
     fun attach(surface: Surface, width: Int, height: Int) {
+        surfaced(width, height)
         val e = engine ?: return
-        // A surface laid over a photo already open draws it anew: its tile stands in until that first frame lands.
-        if (!pictures) photo?.let { waiting = it.index.toInt() }
         runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure {
             said = (it as? OniException.Failed)?.reason ?: it.message
             pictures = true
             waiting = null
+            handoff = null
             redraw()
         }
+    }
+
+    /**
+     * A surface of `width` by `height` takes the photo: a new surface is not a new photo, so `waiting` is left alone and
+     * only the surface's own first frame is awaited, a still held over it until then.
+     */
+    internal fun surfaced(width: Int, height: Int) {
+        presented = null
+        val size = IntSize(width, height)
+        // Made again under a photo already shown with no still taken (the app back on screen), its tile holds its place.
+        val tile = photo?.index?.toInt()?.takeIf { waiting == null && !pictures }?.let { tiles[it] }
+        handoff = handoff?.copy(size = size) ?: tile?.let { Handoff(it, null, SystemClock.uptimeMillis(), size) }
     }
 
     /** The photo drawn on the surface, or as pictures where a phone's surface misbehaves. */
     fun togglePictures() {
         pictures = !pictures
+        handoff = null
         // Pictures never land on the surface, so no first frame is left to wait for.
         if (pictures) waiting = null
         picture = null
@@ -383,6 +404,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The surface let go before it is destroyed. */
     fun detach() {
+        presented = null
         engine?.detach()
     }
 
@@ -671,9 +693,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The interface covers the photo's foot by `bottom` pixels: the photo is laid above it, sharp once `settled`. */
-    fun inset(bottom: Float, settled: Boolean) {
-        engine?.inset(Bands(0.0, 0.0, 0.0, bottom.toDouble()), settled)
+    /** The interface covers the surface's edges by `bands`: the photo is laid in what they leave, sharp once `settled`. */
+    fun inset(bands: Bands, settled: Boolean) {
+        engine?.inset(bands, settled)
     }
 
     fun rest(id: String) = edited { it.restSlider(id) }

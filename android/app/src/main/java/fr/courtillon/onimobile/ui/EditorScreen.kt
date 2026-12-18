@@ -4,7 +4,15 @@ import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.key
+import fr.courtillon.onimobile.ds.HandoffStyle
+import uniffi.oni_mobile_ffi.Bands
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -146,6 +154,7 @@ internal fun EditorScreen(
     hand: Hand = LocalHaptics.current.let { haptics -> remember(m, haptics) { Hand(m, haptics) } },
     sheet: Boolean = false,
     export: Boolean = false,
+    held: Float? = null,
 ) {
     var exporting by remember { mutableStateOf(export) }
     var listing by remember { mutableStateOf(sheet) }
@@ -161,19 +170,41 @@ internal fun EditorScreen(
         var sheetTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
         val covered = if (listing && !wide) max(0f, stageFoot - sheetTop) else 0f
         val foot = Modifier.onGloballyPositioned { stageFoot = it.boundsInRoot().bottom }
+        val staged = remember { Staged() }
+        // The docked column's share, at rest as the phone turns: only the Settings key moves it.
+        val dock = key(wide) { animateSheet(if (listing && wide) 1f else 0f) }
+        val docked by remember(dock) { derivedStateOf { dock.value > 0f } }
+        // The engine's one surface under the whole editor, the same size through a dock: the bar, the strip and the
+        // column lie over it, and a turn's still between them.
+        Box(Modifier.fillMaxSize().safeVertical().onGloballyPositioned { staged.box(it) }) {
+            if (!m.pictures) Live(m, staged) { dock.value == if (listing && wide) 1f else 0f }
+            Handoff(m, staged, held)
+        }
+        val chrome = turned(wide)
+        val faded = Modifier.graphicsLayer { alpha = chrome() }
         // On its side the bar is a rail down the photo's left and the panel lies in the strip's place, the photo
         // between them its whole height, still in the hand.
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
+            // The strip goes under the column sooner than it comes back.
+            val strip by animateFloatAsState(
+                if (listing) 0f else 1f,
+                if (listing) tween(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing) else tween(DS.Motion.fadeInMs, easing = LinearOutSlowInEasing),
+                label = "strip",
+            )
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
-                if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
+                Box(faded) { Rail(m, exporting, { listing = !listing }) { exporting = true } }
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), staged, 0f, null)
+                // Under the column the strip keeps its place, unseen and unread.
+                val under = if (listing) Modifier.clearAndSetSemantics { } else Modifier
+                Dock({ dock.value }, strip = { Box(under.graphicsLayer { alpha = chrome() * strip }) { Strip(m, hand, vertical = true) } }) {
+                    if (listing || docked) Docked(m) { listing = false }
+                }
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
-            Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
-            Strip(m, hand, vertical = false)
+            Box(faded) { Bar(m, exporting, { listing = true }) { exporting = true } }
+            Stage(m, hand, foot.fillMaxWidth().weight(1f), staged, covered, if (listing) ({ listing = false }) else null)
+            Box(faded) { Strip(m, hand, vertical = false) }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
         if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
@@ -186,9 +217,13 @@ internal fun EditorScreen(
  * The hand takes every finger on it, over the readout too; a tap on it closes the sheet, `close`, when one is open.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, staged: Staged, covered: Float, close: (() -> Unit)?) {
     // The photo rises above the panel's sheet as it opens.
     val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
+    SideEffect {
+        staged.covered = inset
+        staged.rising = inset != covered
+    }
     val model by rememberUpdatedState(m)
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
@@ -201,14 +236,17 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
                 felt.pinched(was.toDouble(), zoom, framing.zoom.toDouble())
             } else {
                 val was = model.zoom?.scale
-                model.gesture(zoom, at.x, at.y, pan.x, pan.y)
+                // The engine's points are the surface's: the stage's own, moved by its corner.
+                val on = at + staged.origin
+                model.gesture(zoom, on.x, on.y, pan.x, pan.y)
                 val now = model.zoom?.scale
                 if (zoom != 1f && was != null && now != null) felt.pinched(was, zoom, now)
             }
         }) { if (!model.pictures) model.settle() }
     }
-    Surface(modifier.then(hands), ground = Ground.GROUND) {
-        Viewer(m, framing, inset, inset == covered, close)
+    // A clear region over the surface: its place there is the bands the engine is told.
+    Box(modifier.onGloballyPositioned { staged.stage(it) }.then(hands), contentAlignment = Alignment.Center) {
+        Viewer(m, framing, staged, inset, close)
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
@@ -296,37 +334,13 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, framing: Framing, staged: Staged, inset: Float, close: (() -> Unit)?) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
     if (m.pictures) return Box(above) { Pictures(m, framing, close) }
-    // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
-    var told by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(inset, settled) {
-        if (inset == 0f && told == 0f) return@LaunchedEffect
-        told = inset
-        model.inset(inset, settled)
-    }
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AndroidView(
-            factory = { context ->
-                SurfaceView(context).apply {
-                    // The compositor takes every frame the engine presents, whether or not the interface draws.
-                    holder.addCallback(object : SurfaceHolder.Callback {
-                        override fun surfaceCreated(holder: SurfaceHolder) {}
-                        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-                            model.attach(holder.surface, width, height)
-                        }
-                        override fun surfaceDestroyed(holder: SurfaceHolder) {
-                            model.detach()
-                        }
-                    })
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
         val waiting = m.waiting
         val standIn = waiting?.let { m.tiles[it] }
         if (standIn != null) Image(standIn, null, above.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -338,7 +352,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                     detectTapGestures(
                         onDoubleTap = { at ->
                             // Fitted or at 100 %: either is a detent the view lands in.
-                            model.toggleZoom(at.x, at.y)
+                            model.toggleZoom(at.x + staged.origin.x, at.y + staged.origin.y)
                             haptics.tick()
                         },
                         onLongPress = {
@@ -353,7 +367,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                         },
                         onTap = { at ->
                             val sheet = closing
-                            if (sheet != null) sheet() else model.tapped(at.x, at.y)
+                            if (sheet != null) sheet() else model.tapped(at.x + staged.origin.x, at.y + staged.origin.y)
                         },
                     )
                 },
@@ -361,6 +375,63 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
         ZoomReadout(m, Modifier.align(Alignment.TopEnd))
         if (waiting != null || m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(DS.Space.s))
     }
+}
+
+/**
+ * The surface the engine draws the photo on, the editor's whole box. The bands tell the engine what lies over it, each
+ * frame they move and sharp once `rest` says they stand, so a sheet or a docking column never makes the surface again.
+ */
+@Composable
+private fun Live(m: RollModel, staged: Staged, rest: () -> Boolean) {
+    val model by rememberUpdatedState(m)
+    val resting by rememberUpdatedState(rest)
+    val shutter = LocalShutter.current
+    LaunchedEffect(staged) {
+        var told = false
+        snapshotFlow { staged.bands to (!staged.rising && resting()) }.collect { (bands, settled) ->
+            // A photo with no band over it, and none before, is drawn as it stands: no frame asked again.
+            if (bands == null || (!told && bands == Bands(0.0, 0.0, 0.0, 0.0))) return@collect
+            told = true
+            model.inset(bands, settled)
+        }
+    }
+    AndroidView(
+        factory = { context ->
+            SurfaceView(context).apply {
+                // The compositor takes every frame the engine presents, whether or not the interface draws.
+                holder.addCallback(object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: SurfaceHolder) {}
+                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                        model.attach(holder.surface, width, height)
+                    }
+                    override fun surfaceDestroyed(holder: SurfaceHolder) {
+                        model.detach()
+                    }
+                })
+                shutter?.lend(this, model)
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+        onRelease = { shutter?.back(it) },
+    )
+}
+
+/**
+ * The bar's and the strip's opacity as the phone turns: laid in their new places unseen, then in on FADE_IN once the
+ * photo's still has set off. No key flies.
+ */
+@Composable
+private fun turned(wide: Boolean): () -> Float {
+    val shown = remember { Animatable(1f) }
+    var faced by remember { mutableStateOf(wide) }
+    LaunchedEffect(wide) {
+        if (faced == wide) return@LaunchedEffect
+        shown.snapTo(0f)
+        faced = wide
+        delay(HandoffStyle.chromeDelayMs)
+        shown.animateTo(1f, tween(DS.Motion.fadeInMs, easing = LinearOutSlowInEasing))
+    }
+    return { if (faced == wide) shown.value else 0f }
 }
 
 /** A word laid over the photo's corner as the desktop tags it, so it reads over any picture. */
@@ -484,7 +555,8 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
 private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     val roll = m.roll ?: return
     val open = m.photo?.index?.toInt()
-    val list = rememberLazyListState()
+    // Laid on the open photo at once, so a strip made again as the phone turns does not run to it.
+    val list = rememberLazyListState(max(0, (open ?: 0) - 2))
     LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
     StripEnds(list)
     // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
