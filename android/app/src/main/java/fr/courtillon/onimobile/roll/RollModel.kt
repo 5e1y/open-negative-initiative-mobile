@@ -153,6 +153,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var frame by mutableStateOf<ImageBitmap?>(null)
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
+    /** The pace those frames land at, which the beam keeps time with. */
+    val pace = Pace()
     /** When the running Prepare began, on the clock that never jumps. */
     var prepareBegan by mutableStateOf(0L)
     var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
@@ -560,6 +562,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         stopAsked = false
         begun = false
         measured.clear()
+        pace.reset()
         prepareBegan = SystemClock.elapsedRealtime()
         step = Step.PREPARING
         val watch = launch {
@@ -570,6 +573,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
                     progress = p
                     val since = measured.size.toUInt()
                     val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
+                    if (!fresh.isNullOrEmpty()) pace.landed(SystemClock.elapsedRealtime(), fresh.size)
                     if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
                 }
                 delay(150)

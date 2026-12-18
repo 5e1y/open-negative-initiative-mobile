@@ -102,7 +102,7 @@ class ScreensTest {
     @Test
     fun preparing() {
         underWay(m)
-        paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m) } }
+        paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m, still = MID_PASS) } }
     }
 
     /** Prepare at its end: the film run out to the flat-field's frame, marked Flat. */
@@ -349,7 +349,7 @@ class ScreensLandscapeTest {
     @Test
     fun preparing() {
         val m = underWay(model(paparazzi.context))
-        paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m) } }
+        paparazzi.snapshot("prepare_3_preparing_landscape") { Screen { PreparingStep(m, still = MID_PASS) } }
     }
 
     /** The film base asked for on its side: the key's words beside the strip. */
