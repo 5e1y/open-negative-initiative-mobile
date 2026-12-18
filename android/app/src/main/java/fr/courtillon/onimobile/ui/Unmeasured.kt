@@ -222,7 +222,7 @@ private fun Spinner(modifier: Modifier) {
 }
 
 /**
- * The hollow dot of a photo still to measure, a step out from its tile: under it in the strip's row, on the photo's
+ * The hollow dot of a photo still to measure, a step out from its tile: under its end in the strip's row, on the photo's
  * side in its column, inside the room the strip keeps free. `shown` is its opacity as it comes and goes.
  */
 internal fun Modifier.unmeasuredDot(vertical: Boolean, shown: () -> Float): Modifier = drawWithContent {
@@ -231,7 +231,8 @@ internal fun Modifier.unmeasuredDot(vertical: Boolean, shown: () -> Float): Modi
     if (alpha <= 0f) return@drawWithContent
     val line = UnmeasuredStyle.dotRing.toPx()
     val out = UnmeasuredStyle.dotGap.toPx() + UnmeasuredStyle.dot.toPx() / 2
-    val centre = if (vertical) Offset(-out, size.height / 2) else Offset(size.width / 2, size.height + out)
+    // Upright at the print line's end, where a work mark lies, clear of the frame's number centred on it.
+    val centre = if (vertical) Offset(-out, size.height / 2) else Offset(size.width - UnmeasuredStyle.dot.toPx() / 2, size.height + out)
     drawCircle(UnmeasuredStyle.dotInk, (UnmeasuredStyle.dot.toPx() - line) / 2, centre, alpha, Stroke(line))
 }
 

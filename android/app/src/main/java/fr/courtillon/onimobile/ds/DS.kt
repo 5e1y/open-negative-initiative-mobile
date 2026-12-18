@@ -227,7 +227,7 @@ object DS {
         const val caps = "case"
 
         val micro = role(family, FontWeight.Medium, 11, 14)
-        val print = role(family, FontWeight.Medium, 10, 12, 0.04.em)
+        val print = role(family, FontWeight.Medium, 11, 14, 0.04.em)
         /** The Preparing rail's edge print, decorative, the film's own size. */
         val railPrint = role(family, FontWeight.Medium, 8, 10, 0.04.em)
         val caption = role(family, FontWeight.Normal, 13, 18)
@@ -1054,9 +1054,9 @@ object DS {
         const val beyond = 0.85f
         /** The air over the row, the edge print's line under it. */
         val air = Space.m
-        val printLine = 12.dp
-        val printInk = Ink.tertiary
-        val printFaint = Color(0x30FFFFFF)
+        val printLine = 14.dp
+        val printInk = Ink.secondary
+        val printFaint = Ink.tertiary
         val clear = Space.xs
         /** How far the tiles dissolve into the ground at an end with more to scroll. */
         val fade = Space.l
