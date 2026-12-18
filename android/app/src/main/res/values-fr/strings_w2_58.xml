@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
+<resources>
+    <string name="flat_caption">Photo de la lumière seule</string>
+    <string name="flat_tag">flat-field</string>
+    <string name="flat_optional">Facultatif.</string>
+    <string name="flat_why">Pourquoi\u202F?</string>
+    <string name="flat_why_title">Pourquoi une photo de la lumière\u202F?</string>
+    <string name="flat_why_1">Une source de lumière n’éclaire jamais tout à fait également\u202F: les coins reçoivent souvent un peu moins.</string>
+    <string name="flat_why_2">Photographiez-la seule, sans film, avec les mêmes réglages que vos scans\u202F: ONI mesure l’écart et le retire de chaque photo.</string>
+    <string name="flat_why_3">Facultatif\u202F: sans elle, tout fonctionne, les bords peuvent juste rester un peu plus sombres.</string>
+    <string name="flat_diagram">Avant, des coins plus sombres\u202F; après, une lumière égale.</string>
+    <string name="flat_diagram_none">Sans elle, les coins restent plus sombres.</string>
+</resources>

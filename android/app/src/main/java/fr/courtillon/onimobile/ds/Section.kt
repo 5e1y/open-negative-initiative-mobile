@@ -30,12 +30,17 @@ fun Divider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(DS.Stroke.line).background(DS.Colour.separator))
 }
 
-/** `block_frame`: a rule above the block, its engraved title, then its controls a step apart; 16 all round. */
+/**
+ * `block_frame`: a rule above the block, its engraved title, then its controls a step apart; 16 all round. A title of
+ * another `role` is set plain in the secondary ink, `end` beside it on its line.
+ */
 @Composable
 fun Section(
     title: String,
     modifier: Modifier = Modifier,
     separated: Boolean = true,
+    role: TextRole = TextRole.SECTION,
+    end: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -49,7 +54,13 @@ fun Section(
             ),
             verticalArrangement = Arrangement.spacedBy(DS.SectionStyle.gap),
         ) {
-            if (title.isNotEmpty()) Engraved(title)
+            val head: @Composable (Modifier) -> Unit = { m ->
+                if (role == TextRole.SECTION) Engraved(title, m) else Label(title, m, role = role, tone = Tone.SECONDARY)
+            }
+            if (end != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                head(Modifier)
+                end()
+            } else if (title.isNotEmpty()) head(Modifier)
             content()
         }
     }
