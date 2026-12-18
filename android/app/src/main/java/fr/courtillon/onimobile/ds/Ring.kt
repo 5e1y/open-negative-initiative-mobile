@@ -13,15 +13,16 @@ import kotlin.math.min
 enum class RingState { RUNNING, DONE, HALTED }
 
 /**
- * A keycap's export told on its face: a thin ring inside the face's own outline, a circle on a round key and a pill
- * on a worded one, filled clockwise from twelve o'clock to `fraction`. Drawn over the cap, which it never changes.
+ * A bar key's export told on its face: a thin ring inside the face's own outline, a circle on a round key and a pill
+ * on a worded one, filled clockwise from twelve o'clock to `fraction`, read as it draws. Drawn over the cap.
  */
-fun Modifier.exportRing(fraction: Float, state: RingState?): Modifier = if (state == null) this else drawWithCache {
+fun Modifier.exportRing(fraction: () -> Float, state: RingState?): Modifier = if (state == null) this else drawWithCache {
     val width = RingStyle.width.toPx()
-    // The stroke's centre line: the socket's ring, then the inset, then half the stroke, inside the key's box.
-    val inset = DS.ButtonStyle.ring.toPx() + RingStyle.inset.toPx() + width / 2
+    // The bar's face is `export` tall, centred in the key's box; the stroke's centre line lies `inset` inside it.
+    val face = (size.height - DS.BarStyle.export.toPx()) / 2
+    val inset = face + RingStyle.inset.toPx() + width / 2
     val box = Rect(inset, inset, size.width - inset, size.height - inset)
-    val radius = (DS.ButtonStyle.radius.toPx() - inset).coerceIn(0f, min(box.width, box.height) / 2)
+    val radius = min(box.width, box.height) / 2
     val outline = Path().apply {
         moveTo(box.center.x, box.top)
         lineTo(box.right - radius, box.top)
@@ -35,14 +36,20 @@ fun Modifier.exportRing(fraction: Float, state: RingState?): Modifier = if (stat
         close()
     }
     val measure = PathMeasure().apply { setPath(outline, false) }
-    val filled = fraction.coerceIn(0f, 1f)
-    val arc = Path().also { if (filled < 1f) measure.getSegment(0f, measure.length * filled, it, true) }
+    val arc = Path()
     val ink = if (state == RingState.HALTED) RingStyle.halted else RingStyle.arc
+    val track = Stroke(width)
+    val round = Stroke(width, cap = StrokeCap.Round)
     onDrawWithContent {
         drawContent()
         if (box.width <= 0f || box.height <= 0f) return@onDrawWithContent
-        drawPath(outline, RingStyle.track, style = Stroke(width))
-        if (filled >= 1f) drawPath(outline, ink, style = Stroke(width))
-        else if (filled > 0f) drawPath(arc, ink, style = Stroke(width, cap = StrokeCap.Round))
+        drawPath(outline, RingStyle.track, style = track)
+        val filled = fraction().coerceIn(0f, 1f)
+        if (filled >= 1f) drawPath(outline, ink, style = track)
+        else if (filled > 0f) {
+            arc.rewind()
+            measure.getSegment(0f, measure.length * filled, arc, true)
+            drawPath(arc, ink, style = round)
+        }
     }
 }

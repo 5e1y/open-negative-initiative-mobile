@@ -771,7 +771,7 @@ private fun Pictures(m: RollModel, hand: Hand, turning: Turning, compare: Compar
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         BaseLoupe(m)
         TurnOverlay(turning)
-        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.Touch.edge))
     }
 }
 
