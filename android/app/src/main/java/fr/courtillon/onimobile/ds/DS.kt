@@ -790,8 +790,6 @@ object DS {
         val footOver = Rhythm.content
         val footOverWide = Rhythm.keys
         val thumb = Touch.compact
-        /** The flat-field's thumb tone-mapped down to the panel's level, so the photo of the light never glares. */
-        const val thumbTone = 0.28f
         /** The air under a row's reason. */
         val reason = Rhythm.label
         /** The film choice's air under the head and over the foot, upright and on its side; then over the value rows. */
@@ -898,8 +896,9 @@ object DS {
         /** The done sheet's roll object: 160, gone upright in a window under `heroRoom` tall. */
         val hero = 160.dp
         val heroRoom = 700.dp
-        /** On its side the object stands beside the words, this wide. */
+        /** On its side the object stands beside the words, this wide, in a sheet at least `heroRoomSide` tall. */
         val heroSide = 88.dp
+        val heroRoomSide = 480.dp
         /** The done badge on the sleeve's foot corner: an `ink` disc with the check in `ground`, ringed in the sheet's grey. */
         val done = 32.dp
         val doneGlyph = 20.dp

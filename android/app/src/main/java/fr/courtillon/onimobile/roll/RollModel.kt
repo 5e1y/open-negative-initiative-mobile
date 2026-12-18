@@ -358,6 +358,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val surfacing = engineThread("oni-surface")
     /** Held only to read `surfaceAsk` with a window taken or a build dropped, never across a build. */
     private val surfaceLock = Any()
+    /** Held from a build's window taken to its engine build ended: a detach waits it out, so none builds on a dead window. */
+    private val buildLock = Any()
     /** Bumped on the main thread by each attach and detach: a build asked before the latest one is dropped. */
     @Volatile private var surfaceAsk = 0
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
@@ -974,14 +976,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         bare = true
         viewModelScope.launch {
             val failed = withContext(surfacing) {
-                // Only the window's reference is taken under the lock: the build runs outside it, so a detach never waits on it.
-                val window = synchronized(surfaceLock) { if (ask != surfaceAsk) 0L else Native.window(surface) }
-                if (window == 0L) return@withContext null
-                Trace.beginSection("oni.attach")
-                val built = try {
-                    runCatching { e.attach(window.toULong(), width.toUInt(), height.toUInt()) }.exceptionOrNull() ?: DONE
-                } finally {
-                    Trace.endSection()
+                // The ask is read under its lock alone; a detach waits only for a build that already took its window.
+                val built = synchronized(buildLock) {
+                    val window = synchronized(surfaceLock) { if (ask != surfaceAsk) 0L else Native.window(surface) }
+                    if (window == 0L) return@withContext null
+                    Trace.beginSection("oni.attach")
+                    try {
+                        runCatching { e.attach(window.toULong(), width.toUInt(), height.toUInt()) }.exceptionOrNull() ?: DONE
+                    } finally {
+                        Trace.endSection()
+                    }
                 }
                 // A surface destroyed or replaced during the build: what was built on it goes before any frame is laid there.
                 synchronized(surfaceLock) { if (ask != surfaceAsk && built === DONE) e.detach() }
@@ -1279,9 +1283,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         parked = null
         // Bumped under the lock: a build not yet begun is dropped, one under way drops itself when it ends.
         synchronized(surfaceLock) { surfaceAsk++ }
-        // Android destroys the window once this returns: the swapchain goes now, waiting at most for a frame being laid.
+        // Android destroys the window once this returns: a build under way ends first, then the swapchain goes.
         Trace.beginSection("oni.detach")
-        try { engine?.detach() } finally { Trace.endSection() }
+        try { synchronized(buildLock) { engine?.detach() } } finally { Trace.endSection() }
         // Where the photo lay was this surface's: the next one tells its own.
         displayed = null
     }

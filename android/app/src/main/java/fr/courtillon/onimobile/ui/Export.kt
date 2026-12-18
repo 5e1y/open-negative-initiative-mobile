@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,7 @@ import fr.courtillon.onimobile.ds.SheetKind
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.clearsGestures
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.runTo
@@ -92,11 +94,12 @@ internal fun ExportSheet(
     kind: SheetKind = SheetKind.RESTING,
     closed: () -> Unit,
 ) {
-    val parts = exportParts(m, side, titled = true)
-    // On its side the room is short: the words come first and the keys scroll under them, never over them.
-    val inline = side && kind == SheetKind.DOCKED
     // The details sheet, when asked, covers the export from above; the export stays docked at the foot.
-    Box(contentAlignment = Alignment.BottomCenter) {
+    BoxWithConstraints(contentAlignment = Alignment.BottomCenter) {
+        // On its side the pile goes first from a sheet measured too low for it; the words then scroll over pinned keys.
+        val parts = exportParts(m, side, titled = true, short = side && maxHeight < DS.ExportStyle.heroRoomSide)
+        // A run on its side is one group, its progress and its Stop held in the middle of the sheet's height.
+        val inline = side && parts.running
         // Upright it stands as tall as what it says, up to its most; past it the body scrolls under a fade.
         Sheet(
             parts.title,
@@ -105,9 +108,10 @@ internal fun ExportSheet(
             closed = closed,
             resting = resting,
             handle = resting?.vertical == true,
-            pinned = pinned,
+            pinned = pinned || side,
             cut = parts.cut,
-            foot = if (inline) null else parts.foot,
+            centred = inline,
+            foot = if (inline) null else ({ Box(if (side) Modifier.clearsGestures() else Modifier) { parts.foot() } }),
         ) {
             parts.body()
             if (inline) parts.foot()
@@ -139,10 +143,12 @@ private class ExportParts(
     val foot: @Composable () -> Unit,
     val over: @Composable () -> Unit = {},
     val cut: Boolean = true,
+    val running: Boolean = false,
 )
 
+/** On its side a done ending's quiet keys scroll with its words, its two keys pinned; `short`, its pile is dropped. */
 @Composable
-private fun exportParts(m: RollModel, side: Boolean, titled: Boolean): ExportParts {
+private fun exportParts(m: RollModel, side: Boolean, titled: Boolean, short: Boolean = false): ExportParts {
     val session = m.export
     // The open photo's whole decode starts as the sheet opens, while the choices are read, and both are weighed.
     LaunchedEffect(session) {
@@ -159,8 +165,11 @@ private fun exportParts(m: RollModel, side: Boolean, titled: Boolean): ExportPar
     val halted = titled && ending != null && ending.how != How.DONE
     if (ending != null) return ExportParts(
         if (halted) head(ending, m) else title,
-        body = { EndingBlock(m, ending, side, titled = halted) { details = true } },
-        foot = { EndingKeys(m, ending) { session.reconsider() } },
+        body = {
+            EndingBlock(m, ending, side, titled = halted, short = short) { details = true }
+            if (side && titled) EndingKeys(m, ending, EndKeys.REST) { session.reconsider() }
+        },
+        foot = { EndingKeys(m, ending, if (side && titled) EndKeys.MAIN else EndKeys.ALL) { session.reconsider() } },
         over = { if (details) EndingDetails(m, ending) { details = false } },
         cut = !halted,
     )
@@ -171,6 +180,7 @@ private fun exportParts(m: RollModel, side: Boolean, titled: Boolean): ExportPar
         title,
         body = { if (running != null) Running(session, running) else Choices(m, session) },
         foot = { if (running != null) StopKey(session) else Foot(m, session) },
+        running = running != null,
     )
 }
 

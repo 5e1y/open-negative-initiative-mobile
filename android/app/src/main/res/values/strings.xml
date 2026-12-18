@@ -40,7 +40,7 @@
     <string name="back_where">Back to rolls, %1$s, photo %2$d of %3$d</string>
     <string name="back_roll">Back to rolls, %1$s</string>
     <string name="window_title">Measuring window</string>
-    <string name="window_note">Frame the image only, not the film border.</string>
+    <string name="window_note">Crop to the photo alone, without the film border.</string>
     <string name="prep_head">Preparing · %1$s · %2$s</string>
     <string name="film_colour">Colour</string>
     <string name="film_bw">B&amp;W</string>
@@ -484,8 +484,6 @@
         <item quantity="one">%1$d photo of %2$d is in %3$s.</item>
         <item quantity="other">%1$d photos of %2$d are in %3$s.</item>
     </plurals>
-    <string name="film_colour_full">Colour negative</string>
-    <string name="film_bw_full">Black and white negative</string>
     <string name="flat_none_value">None</string>
     <string name="prep_progress">Measuring · %1$d of %2$d</string>
     <string name="open_roll_unreadable">The folder can no longer be read.</string>

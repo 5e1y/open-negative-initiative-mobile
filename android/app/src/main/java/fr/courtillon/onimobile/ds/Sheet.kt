@@ -89,8 +89,8 @@ enum class SheetKind { RESTING, SIDE, FLOATING, DOCKED }
 /**
  * A sheet: its title beside the close keycap (if `closed`, held while not `closable`), its `actions` under it, then its
  * body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it (at its own foot if
- * `pinned`). A `resting` one is dragged by its head, its handle shown if `handle`. A `cut` title stays on one line,
- * its middle given up when too long.
+ * `pinned`, the body then `centred` in its room if asked). A `resting` one is dragged by its head, its handle shown if
+ * `handle`. A `cut` title stays on one line, its middle given up when too long.
  */
 @Composable
 fun Sheet(
@@ -105,12 +105,21 @@ fun Sheet(
     handle: Boolean = false,
     pinned: Boolean = false,
     cut: Boolean = false,
+    centred: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
     Frame(title, modifier, kind, closed, closable, actions, foot, scroll, resting, handle, pinned, cut = cut) { body ->
-        Stack(body.verticalScroll(scroll).gutters().padding(top = DS.SheetStyle.headFade).then(end(kind, foot != null))) { content() }
+        val middle = if (centred) Modifier.centredIn() else Modifier
+        Stack(body.verticalScroll(scroll).gutters().padding(top = DS.SheetStyle.headFade).then(end(kind, foot != null)).then(middle)) { content() }
     }
+}
+
+/** Laid in the middle of the least height it is given, as tall as itself where it is taller. */
+private fun Modifier.centredIn(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+    val tall = maxOf(placeable.height, constraints.minHeight)
+    layout(placeable.width, tall) { placeable.place(0, (tall - placeable.height) / 2) }
 }
 
 /** Where a lifted sheet rests: up over the screen, or gone under its foot. */

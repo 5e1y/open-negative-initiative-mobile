@@ -129,9 +129,6 @@ internal fun ringAnchor(size: ToolsSize, density: Density): (Int, Int) -> Int {
     return { _, _ -> at }
 }
 
-/** How much of a ground fade `wide` px at an end to draw when the row's content reaches `reach` px into it (0 to 1). */
-internal fun fadeOf(reach: Float, wide: Float): Float = if (wide <= 0f) 0f else (reach / wide).coerceIn(0f, 1f)
-
 /**
  * Whether the open control follows the centred item at once: the row at rest, or a finger dragging slowly (the last
  * item crossed `crossed` ms ago or more). A fling, or a fast drag, waits for the row to rest on one.

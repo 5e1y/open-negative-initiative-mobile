@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -28,6 +29,10 @@ fun Modifier.safeVertical(): Modifier = windowInsetsPadding(WindowInsets.safeDra
 /** A sheet's content kept above the navigation bar, its ground running on under the bar. */
 @Composable
 fun Modifier.safeBottom(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+
+/** Keys kept off the system's bottom gesture band too, past the navigation bar a parent has already kept. */
+@Composable
+fun Modifier.clearsGestures(): Modifier = windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Bottom))
 
 /** The display's cutout, the window's own unless a specimen lays one of its own. */
 val LocalCutout = staticCompositionLocalOf<WindowInsets?> { null }

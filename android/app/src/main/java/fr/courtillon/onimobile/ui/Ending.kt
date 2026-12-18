@@ -89,20 +89,20 @@ internal val Ending.lone: Boolean get() = how == How.DONE && asked.size == 1
  * Stopped or failed: what happened, what is kept and where, a Details key opening their sheet.
  */
 @Composable
-internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, titled: Boolean = false, details: () -> Unit = {}) {
-    if (e.how == How.DONE) Developed(m, e, side) else Halted(m, e, titled, details)
+internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, titled: Boolean = false, short: Boolean = false, details: () -> Unit = {}) {
+    if (e.how == How.DONE) Developed(m, e, side, short) else Halted(m, e, titled, details)
 }
 
 /**
  * The roll exported: its pile of the photos written as the hero, the done disc on its top print's corner, the outcome
- * under it, centred; on its side the pile smaller, the same stack in the sheet's narrow column.
+ * under it, centred; on its side the pile smaller, gone first from a sheet too `short` for it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Developed(m: RollModel, e: Ending, side: Boolean) {
+private fun Developed(m: RollModel, e: Ending, side: Boolean, cramped: Boolean) {
     val st = DS.ExportStyle
-    // On a short screen upright the pile gives way, never the words.
-    val short = LocalConfiguration.current.screenHeightDp.dp < st.heroRoom && !side
+    // On a short screen, or a side sheet measured short, the pile gives way, never the words.
+    val short = if (side) cramped else LocalConfiguration.current.screenHeightDp.dp < st.heroRoom
     // The prints its Home object shows, else the strip's tiles of the photos written.
     val covered = m.folder?.let { cover(m, it) }.orEmpty()
     val prints = covered.ifEmpty { e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] } }.take(4)
@@ -255,13 +255,16 @@ private fun times(e: Ending): String? {
 /** The dot the voice sets between two facts of a line. */
 private const val SEPARATOR = " · "
 
+/** Which of a done ending's keys: all of them, the two pinned at a side sheet's foot, or the quiet rest under its words. */
+internal enum class EndKeys { ALL, MAIN, REST }
+
 /**
  * The ending's keys at the sheet's foot, one primary key first.
  * Done: Partager the one blue. Stopped or failed: the way on as the one blue, one secondary beside it, and
  * Voir · Partager · Changer de format behind "Plus".
  */
 @Composable
-internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
+internal fun EndingKeys(m: RollModel, e: Ending, keys: EndKeys = EndKeys.ALL, again: () -> Unit) {
     val n = e.written.size
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -270,9 +273,13 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
     val files = e.asked.mapNotNull { e.written[it] }
     val view = { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
     if (e.how == How.DONE) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            ShareKey(m, files, ButtonKind.ACCENT, Modifier.fillMaxWidth())
-            Button(stringResource(R.string.view), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { view() }
+        val under = if (keys == EndKeys.REST) Modifier.padding(top = DS.Rhythm.content) else Modifier
+        Column(Modifier.fillMaxWidth().then(under), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (keys != EndKeys.REST) {
+                ShareKey(m, files, ButtonKind.ACCENT, Modifier.fillMaxWidth())
+                Button(stringResource(R.string.view), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { view() }
+            }
+            if (keys == EndKeys.MAIN) return@Column
             // Where the files land, in the person's words; the gallery lists them once scanned (Exports.ended).
             val inRoll = m.folder?.let { e.elsewhere(it) } != true
             val where = if (inRoll) stringResource(R.string.ending_where_roll, e.folder.trimEnd('/').substringAfterLast('/')) else stringResource(R.string.ending_where_pictures)
@@ -288,6 +295,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
         }
         return
     }
+    if (keys == EndKeys.REST) return
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         val left = e.left { m.marks.getOrNull(it)?.currentIn(e.jpeg) == true }.size
         val at = e.failedAt

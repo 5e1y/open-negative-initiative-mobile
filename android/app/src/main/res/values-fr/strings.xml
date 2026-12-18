@@ -483,8 +483,6 @@
         <item quantity="one">%1$d photo sur %2$d est dans %3$s.</item>
         <item quantity="other">%1$d photos sur %2$d sont dans %3$s.</item>
     </plurals>
-    <string name="film_colour_full">Négatif couleur</string>
-    <string name="film_bw_full">Négatif noir et blanc</string>
     <string name="flat_none_value">Aucune</string>
     <string name="prep_progress">Mesure · %1$d sur %2$d</string>
     <string name="open_roll_unreadable">Le dossier n’est plus lisible.</string>
