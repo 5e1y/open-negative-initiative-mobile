@@ -67,10 +67,9 @@ object ToolsStyle {
     val itemMost = 128.dp
     val itemStep = DS.Space.s
     val itemLeastCompact = DS.Space.xxl + DS.Space.m
-    /** The open ring's and the press veil's diameter, fixed at the row's middle. */
+    /** The open item's glyph box, framed by the strip's gate fixed at the row's middle, and the press veil's side. */
     val ring = DS.Touch.bar
     val ringCompact = DS.Space.xl + DS.Space.xs
-    val ringStroke = 1.5.dp
     val ringTop = DS.Space.xs
     val labelGap = DS.Space.xs
     val itemBottom = DS.Space.xs

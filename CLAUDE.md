@@ -17,7 +17,8 @@ interface over it (UniFFI).
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Before, Undo, Redo and More, then Export), the photo centred on a stage that depends on the
   window alone, then the tools, then the roll's strip at the screen's foot (owner's call, 2026-12-18), nothing of it
-  ever moving. The parameters are one row of bare icons run like the strip: the centred one is the open one, its
+  ever moving. The parameters are one row of bare icons run like the strip: the centred one is the open one, framed
+  by the strip's own gate (no ring), every tap retargeting the row at once even mid-glide (owner's list 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list); a slider's line is −, track, +, value, ↺; a long press on an icon offers its block's menu. On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control with the open

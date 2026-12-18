@@ -33,6 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.animation.core.animate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,7 +81,6 @@ import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.settleBy
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
@@ -109,6 +111,9 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var onBase by mutableStateOf(false)
     /** Whether the row was brought to its open item once since it was laid. */
     var laid = false
+    /** Taps on the row's items, and the last one its glide answered: each tap glides again, from wherever the row is. */
+    var taps by mutableIntStateOf(0)
+    var tapsSeen = 0
     /** Whether a finger moved the row since the last tap: only then does it tick and open what it centres. */
     var fingered by mutableStateOf(false)
     /** A finger holds the open slider (set by the zone's slider hand). */
@@ -173,7 +178,12 @@ private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (I
     if (index < 0) return
     if (toCentre(key, gap, anchor) == null) scrollToItem(index)
     val by = snapshotFlow { toCentre(key, gap, anchor) }.filterNotNull().first()
-    if (glide) settleBy(by) else scrollBy(by)
+    // Over a hand's own scroll: a tap's glide takes the row from the fling its touch began.
+    scroll(MutatePriority.UserInput) {
+        if (!glide) { scrollBy(by); return@scroll }
+        var was = 0f
+        animate(0f, by, animationSpec = DS.Spring.chrome) { v, _ -> scrollBy(v - was); was = v }
+    }
 }
 
 /** What the tools ask of the editor's sheets: a choice's list, the base's why, a block's menu (an item held). */
@@ -217,7 +227,10 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
     val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
     val gap = { i: Int -> gaps.getOrElse(i) { 0f } }
     val row = state.carousel
-    val centred by remember(list, gaps, side) { derivedStateOf { row.centred(gap, anchor) } }
+    // Keyed on the row itself: a roll opened anew brings a new row, never read through the last one's.
+    val gapNow by rememberUpdatedState(gap)
+    val anchorNow by rememberUpdatedState(anchor)
+    val centred by remember(row) { derivedStateOf { row.centred(gapNow, anchorNow) } }
     val dragged by row.interactionSource.collectIsDraggedAsState()
     // An effect opened: the zone passes to it in place, the model keeps it.
     val opening = { e: Effect, arriving: Boolean ->
@@ -227,10 +240,14 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
         e.category?.let { state.lastIn[it] = e.key }
         if (e !is Effect.Base) m.pick(e.key)
     }
+    // The newest tap wins at once, mid-glide or mid-fling: it opens its item and glides the row there from where it is.
     val tapped = { e: Effect ->
         state.fingered = false
-        opening(e, true)
-        haptics.tick()
+        if (e.key != open?.key) {
+            opening(e, true)
+            haptics.tick()
+        }
+        state.taps++
         Unit
     }
     val stepped = { by: Int ->
@@ -267,9 +284,11 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
     }
     // The open effect brought under the ring: laid there with no motion on entering, else glided on CHROME; a
     // finger on the row leads it.
-    LaunchedEffect(open?.key, side) {
+    LaunchedEffect(open?.key, side, state.taps) {
         val key = open?.key ?: return@LaunchedEffect
-        if (dragged || (state.fingered && row.isScrollInProgress)) return@LaunchedEffect
+        val tap = state.taps != state.tapsSeen
+        state.tapsSeen = state.taps
+        if (!tap && (dragged || (state.fingered && row.isScrollInProgress))) return@LaunchedEffect
         val glide = state.laid && !reduced
         state.laid = true
         row.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide, anchor)
