@@ -40,19 +40,19 @@ const val UNIT_SPACE = "\u202F"
  * as `widest` reads, so neither edge moves as it turns.
  */
 @Composable
-fun Figure(readout: Readout, modifier: Modifier = Modifier, role: FigureRole = FigureRole.BODY) {
+fun Figure(readout: Readout, modifier: Modifier = Modifier, role: FigureRole = FigureRole.BODY, centred: Boolean = false) {
     val lit by animateArrival(if (readout.atRest) 0f else 1f)
     val number = lerp(ink(Tone.INK2), ink(Tone.INK), lit)
     val style = figureStyle(role)
     val joiner = if (readout.spaced) UNIT_SPACE else ""
     val unit = ink(Tone.INK2)
-    Boxed(readout.widest + joiner + readout.unit, style, modifier) {
+    Boxed(readout.widest + joiner + readout.unit, style, modifier, centred) {
         BasicText(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = number)) { append(readout.value) }
                 withStyle(SpanStyle(color = unit)) { append(joiner + readout.unit) }
             },
-            style = style.copy(textAlign = TextAlign.End),
+            style = style.copy(textAlign = if (centred) TextAlign.Center else TextAlign.End),
             maxLines = 1,
             softWrap = false,
         )
@@ -73,12 +73,12 @@ fun Figure(text: String, widest: String, modifier: Modifier = Modifier, role: Fi
 
 /** `content` at the end of a box measured once from `widest` in `style`, so its edges hold from the first frame on. */
 @Composable
-private fun Boxed(widest: String, style: TextStyle, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Boxed(widest: String, style: TextStyle, modifier: Modifier = Modifier, centred: Boolean = false, content: @Composable () -> Unit) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val locale = LocalConfiguration.current.locales[0]
     val wide = remember(widest, style, density, locale) {
         with(density) { measurer.measure(widest, style, maxLines = 1, softWrap = false).size.width.toDp() }
     }
-    Box(modifier.widthIn(min = wide), contentAlignment = Alignment.CenterEnd) { content() }
+    Box(modifier.widthIn(min = wide), contentAlignment = if (centred) Alignment.Center else Alignment.CenterEnd) { content() }
 }

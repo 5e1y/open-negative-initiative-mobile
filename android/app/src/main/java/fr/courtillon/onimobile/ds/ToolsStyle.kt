@@ -12,9 +12,9 @@ import kotlin.math.ceil
  */
 object ToolsStyle {
     // Bands
-    /** The zone: one line, the control and its keys (no name over it, r23). */
-    val zoneBand = DS.Space.xxl + DS.Space.s
-    val zoneBandCompact = DS.Touch.target
+    /** The zone: a slider's value over its line of − track + (r24), or one band; no name over it. */
+    val zoneBand = DS.Touch.target + DS.Space.ml
+    val zoneBandCompact = DS.Touch.target + DS.Space.m
     val carousel = 88.dp
     val carouselCompact = DS.Space.xxl + DS.Space.xl
     /** The air from the control down to the row, taken from the row's foot: control and row read as one group. */
@@ -129,7 +129,7 @@ object ToolsStyle {
     fun sized(compact: Boolean, fontScale: Float): ToolsSize {
         val body = DS.Type.body.lineHeight.value * fontScale
         val caption = DS.Type.caption.lineHeight.value * fontScale
-        val band = maxOf(if (compact) zoneBandCompact else zoneBand, (body + 2 * DS.Space.s.value).dp)
+        val band = maxOf(if (compact) zoneBandCompact else zoneBand, (caption + DS.Touch.target.value).dp)
         val ringSide = if (compact) ringCompact else ring
         // Labels take two lines while both fit the row's least, else one: larger type never takes the photo's room.
         val least = if (compact) carouselCompact else carousel

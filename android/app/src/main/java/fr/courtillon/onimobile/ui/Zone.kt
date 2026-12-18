@@ -1,7 +1,6 @@
 package fr.courtillon.onimobile.ui
 
 import kotlin.math.sign
-import androidx.compose.ui.platform.LocalView
 import android.os.SystemClock
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -51,6 +50,7 @@ import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.ChoiceStepper
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Knob
@@ -88,8 +88,8 @@ import uniffi.oni_mobile_ffi.Lit
 internal class ZoneAsks(val listed: (String) -> Unit, val why: () -> Unit)
 
 /**
- * The open effect (owner, r23): one line under nothing, upright or on its side: a slider's − track + value ↺, a
- * choice's or a switch's band and ↺, keys, or the idle reason; no name over it (the row says it). Another passes in.
+ * The open effect (owner, r24): a slider's value centred over its − track +, a choice's or a switch's band, keys, or
+ * the idle reason; no ↺ (a double tap on the track or the block's menu resets), no name. Another passes in.
  */
 @Composable
 internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier, row: Boolean = false) {
@@ -128,29 +128,6 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
     }
 }
 
-/** ↺, always there (G2): `inkOff` and still while the effect stands at its prepared value. */
-@Composable
-private fun ResetKey(atRest: Boolean, reset: () -> Unit) {
-    val haptics = LocalHaptics.current
-    GlyphKey(Icons.restore, stringResource(if (atRest) R.string.effect_at_rest else R.string.effect_reset), enabled = !atRest) {
-        haptics.rest()
-        reset()
-    }
-}
-
-/** After ↺, once the engine lays the prepared value, TalkBack says it. */
-@Composable
-private fun ResetSaid(c: Control.Slider, rested: Boolean, said: () -> Unit) {
-    val view = LocalView.current
-    val back = stringResource(R.string.effect_reset_said, c.readout.lean.orEmpty(), c.readout.text()).replace("  ", " ")
-    LaunchedEffect(rested, c.atRest) {
-        if (rested && c.atRest) {
-            view.announceForAccessibility(back)
-            said()
-        }
-    }
-}
-
 /** The name the zone's live region says for `e`. */
 @Composable
 private fun rowName(e: Effect): String = when (e) {
@@ -161,27 +138,25 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.Geometry -> geometryName(e.mirror)
 }
 
-/** One control open: its band weighted, then (a slider) + and its value, then ↺ at the far right. */
+/** One control open: its band weighted; a slider's value centred over its − track +. */
 @Composable
 private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arriving: Boolean, asks: ZoneAsks, keysOnLine: Boolean) {
     val why = c.why()
     if (why != null) return RowIdle(m, why, c.id())
     val size = ToolsStyle.sized(false, 1f)
     when (c) {
-        is Control.Slider -> {
-            var rested by remember(c.id) { mutableStateOf(false) }
-            if (keysOnLine) c.keys.forEach { k ->
-                LineKey(m, k)
-                Spacer(Modifier.width(ToolsStyle.lineGap))
+        is Control.Slider -> Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.CAPTION, centred = true)
+            Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                if (keysOnLine) c.keys.forEach { k ->
+                    LineKey(m, k)
+                    Spacer(Modifier.width(ToolsStyle.lineGap))
+                }
+                val stepper = rememberStepper(m, c)
+                StepKey(Icons.minus, stringResource(R.string.effect_less), stepper.able, stepper.hand(-1))
+                SliderBand(m, c, state, arriving, Modifier.weight(1f).fillMaxHeight())
+                StepKey(Icons.plus, stringResource(R.string.effect_more), stepper.able, stepper.hand(1))
             }
-            val stepper = rememberStepper(m, c)
-            StepKey(Icons.minus, stringResource(R.string.effect_less), stepper.able, stepper.hand(-1))
-            SliderBand(m, c, state, arriving, Modifier.weight(1f).fillMaxHeight())
-            StepKey(Icons.plus, stringResource(R.string.effect_more), stepper.able, stepper.hand(1))
-            Figure(c.readout, Modifier.clearAndSetSemantics {})
-            Spacer(Modifier.width(ToolsStyle.lineGap))
-            ResetKey(c.atRest) { m.rest(c.id); rested = true }
-            ResetSaid(c, rested) { rested = false }
         }
         is Control.Choice -> {
             Options(
@@ -194,14 +169,10 @@ private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arrivi
                 c.id,
                 Modifier.weight(1f).fillMaxHeight(),
             ) { m.choose(c.id, c.options[it].key) }
-            Spacer(Modifier.width(ToolsStyle.lineGap))
-            ResetKey(c.atRest) { m.rest(c.id) }
         }
         is Control.Switch -> {
             val word = stringResource(if (c.on) R.string.switch_on else R.string.switch_off)
             Switch(word, c.on, Modifier.weight(1f).semantics { contentDescription = c.label }) { m.switch(c.id, it) }
-            Spacer(Modifier.width(ToolsStyle.lineGap))
-            ResetKey(c.atRest) { m.rest(c.id) }
         }
         is Control.Keys -> KeysBand(m, c.label, c.keys, size, asks, c.id, Modifier.weight(1f).fillMaxHeight())
     }
@@ -242,14 +213,13 @@ private class Stepper(val m: RollModel, var c: Control.Slider) {
 @Composable
 private fun rememberStepper(m: RollModel, c: Control.Slider): Stepper = remember(m, c.id) { Stepper(m, c) }.also { it.c = c }
 
-/** An idle effect: its reason (and "Prepare again") weighted, 48 of air where ↺ stands; a touch is refused. */
+/** An idle effect: its reason (and "Prepare again") across the line; a touch is refused. */
 @Composable
 private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, back: String) {
     val haptics = LocalHaptics.current
     Box(Modifier.weight(1f).fillMaxHeight().pointerInput(Unit) { detectTapGestures { haptics.refuse() } }, contentAlignment = Alignment.CenterStart) {
         IdleNote(m, idle, back, Modifier.fillMaxWidth())
     }
-    Spacer(Modifier.width(ToolsStyle.lineGap + DS.Touch.target))
 }
 
 /** The film base asked: Why?, what to do (the photo armed for it), Skip saying what it does. */

@@ -650,8 +650,6 @@ object DS {
         val glyph = Touch.chevron
         val minWidth = 160.dp
         val maxWidth = Tokens.Control.noticeWidth
-        /** The ground fade behind it, past each edge. */
-        val fade = Space.l
         /** Its words wrap, never an ellipsis. */
         const val lines = Int.MAX_VALUE
         val paddingV = Space.sm

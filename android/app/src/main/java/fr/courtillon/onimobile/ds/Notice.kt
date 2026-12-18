@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -140,9 +137,8 @@ fun NoticeCapsule(
                     gone()
                 } else pulled.release(0f, speed)
             })
-            // Full width inside the gutter, over a ground fade so it never sits raw on live rows.
+            // Full width inside the gutter, its own plate alone (owner, r24: no fade behind it).
             .fillMaxWidth()
-            .drawBehind { groundFade(DS.NoticeStyle.fade.toPx()) }
             .heightIn(min = DS.NoticeStyle.height)
             .background(DS.NoticeStyle.fill, RoundedCornerShape(DS.NoticeStyle.radius))
             // Where it offers one thing the whole pill is its key, in no accent.
@@ -237,19 +233,6 @@ fun Modifier.inCardLane(): Modifier {
         val p = measurable.measure(c.copy(minWidth = 0, maxWidth = w))
         layout(c.maxWidth, p.height) { p.place(lane.first.roundToInt() + (w - p.width) / 2, 0) }
     }
-}
-
-/** The ground spread `f` past every edge of what is drawn, fading to nothing at its outer rim. */
-private fun DrawScope.groundFade(f: Float) {
-    val ground = DS.Colour.ground
-    val clear = ground.copy(alpha = 0f)
-    val tall = size.height + 2 * f
-    val edge = f / tall
-    drawRect(
-        Brush.verticalGradient(0f to clear, edge to ground, 1f - edge to ground, 1f to clear, startY = -f, endY = size.height + f),
-        topLeft = Offset(-f, -f),
-        size = Size(size.width + 2 * f, tall),
-    )
 }
 
 /**
