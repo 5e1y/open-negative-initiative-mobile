@@ -3,6 +3,10 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.ui.unit.times
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -146,37 +150,48 @@ internal fun EditorScreen(
     hand: Hand = LocalHaptics.current.let { haptics -> remember(m, haptics) { Hand(m, haptics) } },
     sheet: Boolean = false,
     export: Boolean = false,
+    pull: Float? = null,
 ) {
     var exporting by remember { mutableStateOf(export) }
-    var listing by remember { mutableStateOf(sheet) }
+    // The panel's sheet is where its lift stands: a key springs it to a rest, the strip pulled draws it by hand.
+    val lift = rememberLift(if (sheet || pull != null) Rest.OPEN else Rest.CLOSED, pull)
+    val listing = lift.shown
+    val lifts = rememberCoroutineScope()
+    val list = { rest: Rest -> lifts.launch { lift.go(rest) } }
     hand.scope = rememberCoroutineScope()
     // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
     BackHandler(exporting) { if (!m.exporting) exporting = false }
-    BackHandler(listing) { listing = false }
+    BackHandler(listing) { list(Rest.CLOSED) }
     BackHandler(m.picking) { m.picking = false }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
-        // Where the photo's stage ends and the sheet begins, in the screen's pixels: what of the stage the sheet covers.
-        var stageFoot by remember { mutableFloatStateOf(0f) }
-        var sheetTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-        val covered = if (listing && !wide) max(0f, stageFoot - sheetTop) else 0f
-        val foot = Modifier.onGloballyPositioned { stageFoot = it.boundsInRoot().bottom }
+        // The sheet is this tall, its lift's whole way up; on its side no sheet rises and the lift lands at once.
+        val span = (constraints.maxHeight * DS.DialStyle.sheetShare).roundToInt().toFloat()
+        SideEffect { lift.span(if (wide) null else span) }
+        // What lies under the photo's stage, the navigation bar too: the sheet covers the stage past it.
+        var under by remember { mutableIntStateOf(0) }
+        val bar = WindowInsets.safeDrawing.getBottom(LocalDensity.current)
+        val covered = { max(0f, lift.offset - under - bar) }
         // On its side the bar is a rail down the photo's left and the panel lies in the strip's place, the photo
         // between them its whole height, still in the hand.
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
-                if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
+                Rail(m, exporting, { list(if (listing) Rest.CLOSED else Rest.OPEN) }) { exporting = true }
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), { 0f }, { true }, null)
+                if (listing) Docked(m) { list(Rest.CLOSED) } else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
-            Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
-            Strip(m, hand, vertical = false)
-            if (m.photo?.awaitingBase == true) BaseBand(m)
+            Bar(m, exporting, { list(Rest.OPEN) }) { exporting = true }
+            Stage(m, hand, Modifier.fillMaxWidth().weight(1f), covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null)
+            // Measured before the stage, which takes what is left: the photo is fitted above the sheet in one pass.
+            Column(Modifier.onSizeChanged { under = it.height }) {
+                Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) }
+                if (m.photo?.awaitingBase == true) BaseBand(m)
+            }
         }
-        if (listing && !wide) PanelSheet(m, Modifier.onGloballyPositioned { sheetTop = it.boundsInRoot().top }) { listing = false }
+        // The sheet stands under the screen's foot by what its lift has yet to rise, read as it is drawn.
+        if (listing && !wide) PanelSheet(m, Modifier.graphicsLayer { translationY = size.height - lift.offset }) { list(Rest.CLOSED) }
         if (exporting) ExportSheet(m) { exporting = false }
     }
 }
@@ -186,9 +201,7 @@ internal fun EditorScreen(
  * The hand takes every finger on it, over the readout too; a tap on it closes the sheet, `close`, when one is open.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
-    // The photo rises above the panel's sheet as it opens.
-    val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: () -> Float, settled: () -> Boolean, close: (() -> Unit)?) {
     val model by rememberUpdatedState(m)
     val framing = remember { Framing() }
     val haptics = LocalHaptics.current
@@ -208,7 +221,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         }) { if (!model.pictures) model.settle() }
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
-        Viewer(m, framing, inset, inset == covered, close)
+        Viewer(m, framing, covered, settled, close)
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
@@ -296,17 +309,22 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, framing: Framing, inset: () -> Float, settled: () -> Boolean, close: (() -> Unit)?) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
-    val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
+    val covered by rememberUpdatedState(inset)
+    val still by rememberUpdatedState(settled)
+    // The photo rises above the sheet as the sheet moves, on the sheet's own spring.
+    val above = remember { Modifier.above { covered() } }
     if (m.pictures) return Box(above) { Pictures(m, framing, close) }
-    // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
-    var told by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(inset, settled) {
-        if (inset == 0f && told == 0f) return@LaunchedEffect
-        told = inset
-        model.inset(inset, settled)
+    LaunchedEffect(Unit) {
+        // A photo with nothing over its foot, and none before, is drawn as it stands: no frame asked again.
+        var told = 0f
+        snapshotFlow { covered() to still() }.collect { (foot, rests) ->
+            if (foot == 0f && told == 0f) return@collect
+            told = foot
+            model.inset(foot, rests)
+        }
     }
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
