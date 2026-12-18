@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -9,6 +10,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
+import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /**
@@ -173,6 +175,19 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+    }
+
+    /**
+     * Springs by what they do, from the studio's responses and dampings: `reveal` brings a thing to its place and never
+     * overshoots, `grab` swells a thing held, `pop` lets one go.
+     */
+    object Spring {
+        val reveal = spring<Float>(Tokens.Motion.revealDamping, stiffness(Tokens.Motion.revealResponse))
+        val grab = spring<Float>(Tokens.Motion.grabDamping, stiffness(Tokens.Motion.grabResponse))
+        val pop = spring<Float>(Tokens.Motion.liftDamping, stiffness(Tokens.Motion.liftResponse))
+
+        /** A spring's stiffness for a response in seconds, its mass one: (2π / response)². */
+        private fun stiffness(response: Float): Float = (2 * PI.toFloat() / response).let { it * it }
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -446,17 +461,69 @@ object DS {
         val gap = Space.m
     }
 
-    /** The roll's strip under the photo: tiles a thumb picks, the open one ringed on the ground round it. */
+    /**
+     * The roll's strip under the photo: tiles of each frame's own shape sliding through the gate, a keycap pad fixed in
+     * its middle, the edge print under them; and Prepare's flat-field picker, its tiles alike and the chosen one ringed.
+     */
     object StripStyle {
-        val tile = 104.dp
-        /** Three by two, as the desktop's strip: a 3:2 frame fills its tile and the ring stands even round it. */
-        val height = tile * 2 / 3
+        /** A tile's side across the roll's run: its height in the row, its width in the column beside a photo on its side. */
+        val cross = 72.dp
+        val column = 88.dp
+        /** A frame's width over its height as a tile shows it, held between an upright and a wide frame; 3:2 unread. */
+        const val aspectMin = 0.66f
+        const val aspectMax = 1.6f
+        const val aspectUnknown = 1.5f
         val gap = Space.s
-        val radius = Radius.badge
-        val ring = Stroke.emphasis
-        val ringGap = Space.xs
-        val ringInk = Studio.Palette.text
+        val radius = 6.dp
+        /** How far the gate's pad reaches past the tile it holds, and its corners, the tile's a rim further out. */
+        val rim = 6.dp
+        val padRadius = radius + rim
+        val padFace = Colour.raised
+        /** The pad while the roll moves under it, and how far it swells as a frame opens. */
+        const val padMoving = 0.7f
+        const val breath = 1.025f
+        /** A tile more than one frame from the gate. */
+        const val beyond = 0.85f
+        /** The air over the row, the edge print's line under it. */
+        val air = Space.m
+        val printLine = 12.dp
+        val printInk = Ink.tertiary
+        val printFaint = Color(0x30FFFFFF)
+        val clear = Space.xs
+        /** How far the tiles dissolve into the ground at an end with more to scroll. */
+        val fade = Space.l
+        /** The air under the strip upright, and each side of its column on its side. */
+        val margin = Space.s + Space.xs
+        val columnWidth = column + margin * 2
+        /** A release slower than this, a second, is no flick: the nearest frame takes the gate. */
+        val flick = 400.dp
+        /** How long the roll rests on a frame before it opens. */
+        const val restMs = 250L
+        /** Tiles landing within the window come up this far apart, each over `developMs` from `developBlur`. */
+        const val revealStaggerMs = 40L
+        const val revealWindowMs = 100L
+        const val developMs = 220
+        val developBlur = 6.dp
+        /** A stand-in giving way to the picture it stood for. */
+        const val handoverMs = 160
+        /** A skeleton's breath, from `Colour.skeleton` to this and back. */
+        val skeletonLit = Color(0x18FFFFFF)
+        const val breathMs = 1600
+        /** The strip stepped back while a dial turns or Before shows: its share, its shift, how long it stays after. */
+        const val back = 0.30f
+        val backShift = Space.xs
+        const val backOutMs = 160
+        const val backInMs = 220
+        const val backHoldMs = 400L
+        /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
+        val pickTile = 104.dp
+        val pickHeight = pickTile * 2 / 3
+        val pickRing = Stroke.emphasis
+        val pickRingGap = Space.xs
+        val pickRingInk = Studio.Palette.text
         val hover = Studio.Sliders.marker
+        /** The room kept round every tile for the chosen one's ring, and the ring's least air to anything past it. */
+        val ringRoom = pickRingGap + pickRing
     }
 
     /** Prepare's measuring window in white: the film it leaves out veiled, its corners and edges bars a finger finds. */

@@ -14,7 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 
 /** What a word is: its face and size. SECTION is a block's title, TITLE a screen's, HEADING a mode's in the display face. */
-enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NOTE }
+enum class TextRole { LABEL, VALUE, CAPTION, TITLE, SECTION, HEADING, BUTTON, NOTE, PRINT }
 
 /** Its ink. */
 enum class Tone { PRIMARY, SECONDARY, TERTIARY, ON_FILL, ON_LIGHT, ON_WARNING, SELECTED, WARNING, DESTRUCTIVE }
@@ -37,6 +37,7 @@ fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = fals
     fontWeight = when (role) {
         TextRole.HEADING -> FontWeight.Black
         TextRole.BUTTON, TextRole.SECTION, TextRole.TITLE -> DS.Type.strong
+        TextRole.PRINT -> PrintStyle.weight
         else -> DS.Type.regular
     },
     fontSize = when (role) {
@@ -45,12 +46,14 @@ fun textStyle(role: TextRole, tone: Tone = Tone.PRIMARY, centred: Boolean = fals
         TextRole.SECTION -> DS.Type.section
         TextRole.HEADING -> DS.Type.heading
         TextRole.LABEL, TextRole.BUTTON, TextRole.NOTE -> DS.Type.label
+        TextRole.PRINT -> PrintStyle.size
     },
     lineHeight = when (role) {
         TextRole.VALUE, TextRole.CAPTION -> DS.Type.captionLine
         TextRole.SECTION -> DS.Type.sectionLine
         TextRole.HEADING -> DS.Type.headingLine
         TextRole.NOTE -> DS.Type.noteLine
+        TextRole.PRINT -> PrintStyle.line
         else -> TextUnit.Unspecified
     },
     textAlign = if (centred) TextAlign.Center else TextAlign.Start,

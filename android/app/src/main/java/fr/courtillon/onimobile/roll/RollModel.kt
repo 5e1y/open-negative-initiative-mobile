@@ -58,7 +58,8 @@ import uniffi.oni_mobile_ffi.Window
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
 enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
 
-private const val TILE = 256
+/** A strip tile's long side in pixels. */
+internal const val TILE = 256
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
 
@@ -119,6 +120,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         (prefs.getString("rolls", null)?.split('\n') ?: listOfNotNull(folder)).filter { it.isNotEmpty() },
     )
     val tiles = mutableStateMapOf<Int, ImageBitmap>()
+    /** Each photo's shape as its tile shows it, its width over its height. */
+    val aspects = mutableStateListOf<Float>()
+    /** The tiles that could not be drawn, and the quarter turns a tile's picture lags its photo by until it is drawn again. */
+    val failed = mutableStateListOf<Int>()
+    val lagging = mutableStateMapOf<Int, Int>()
+    /** The tiles the strip has shown once, which come at once from then on, and when each landed may first show. */
+    val revealed = mutableSetOf<Int>()
+    val shownAt = mutableMapOf<Int, Long>()
     /** Bumped as the tiles are cleared for another roll or a new Prepare: a tile drawn for the last one is dropped. */
     private var generation = 0
     private var saying by mutableStateOf<String?>(null)
@@ -474,6 +483,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         tiles.clear()
         generation++
+        undeveloped()
         exported = null
         exportNames = emptyList()
         picture = null
@@ -482,6 +492,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         measured.clear()
         roll = r
         photo = null
+        // Each frame's shape from its file's header, before the strip lays a tile: no pixel is read for it.
+        val sizes = quiet { it.frameSizes() }
+        unread.clear()
+        unread.addAll(r.photos.indices.filter { sizes?.getOrNull(it) == null })
+        aspects.clear()
+        aspects.addAll(r.photos.indices.map { aspectOf(sizes?.getOrNull(it)) })
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
@@ -590,6 +606,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         call { it.openRoll(path) }?.let { roll = it }
         tiles.clear()
         generation++
+        undeveloped()
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
         open(roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto())
     }
@@ -624,10 +641,96 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (left != null && left != index) tile(left, true)
     }
 
-    /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
+    /** Tile `i` of the strip, drawn before any other once the open photo has landed; again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
         if (!fresh && tiles.containsKey(i)) return
-        viewModelScope.launch { load(i, fresh) }
+        if (i !in asked) asked.add(0, i)
+        develop()
+    }
+
+    /** `f` on the strip's thread, a refusal answering none without a word: the tile it was for says so itself. */
+    private suspend fun <T> quiet(f: (Core) -> T): T? = withContext(strip) { runCatching { f(core()) }.getOrNull() }
+
+    /** The tiles asked first, the frame in the strip's gate and the tiles in sight, and the frames whose shape no header gave. */
+    private val asked = mutableStateListOf<Int>()
+    private var wanted by mutableStateOf(0 to IntRange.EMPTY)
+    private val unread = mutableSetOf<Int>()
+    /** The one worker drawing the roll's tiles, and when the last one landed. */
+    private var developing: Job? = null
+    private var landedAt: Long? = null
+
+    /** The frame in the strip's gate and the tiles in sight: the tiles are drawn outward from it, those in sight first. */
+    fun want(gate: Int, seen: IntRange = gate - 2..gate + 2) {
+        wanted = gate to seen
+        develop()
+    }
+
+    /** What the strip kept of the tiles just cleared goes with them, their worker too. */
+    private fun undeveloped() {
+        developing?.cancel()
+        developing = null
+        failed.clear()
+        lagging.clear()
+        revealed.clear()
+        shownAt.clear()
+        asked.clear()
+        landedAt = null
+    }
+
+    /** The worker started, if none draws this roll's tiles. */
+    private fun develop() {
+        if (developing?.isActive == true) return
+        val g = generation
+        developing = viewModelScope.launch {
+            while (isActive) {
+                // One tile at a time, chosen as it starts: a gate moved while one is drawn changes the next, never this one.
+                val i = snapshotFlow { nextWanted() }.first { it != null } ?: return@launch
+                // Only under the editor, once its photo has landed: a tile drawn then takes nothing from either.
+                snapshotFlow { waiting == null && step == Step.EDITOR }.first { it }
+                asked.remove(i)
+                val lag = lagging[i]
+                val tile = quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image()
+                if (g != generation) return@launch
+                // A photo turned while its tile was drawn is asked again: this picture may be either side of the turn.
+                if (tile == null) { if (i !in failed) failed.add(i) } else if (lagging[i] == lag) landed(i, tile)
+            }
+        }
+    }
+
+    private fun nextWanted(): Int? {
+        val count = roll?.photos?.size ?: return null
+        val (gate, seen) = wanted
+        return asked.firstOrNull() ?: nextTile(count, gate, seen) { tiles.containsKey(it) || it in failed }
+    }
+
+    /** Tile `i` drawn: shown in its turn among those landing with it, its shape its own where no header gave one. */
+    private fun landed(i: Int, tile: ImageBitmap) {
+        val now = SystemClock.uptimeMillis()
+        if (!tiles.containsKey(i)) shownAt[i] = revealAt(now, landedAt, shownAt.values.maxOrNull())
+        landedAt = now
+        if (unread.remove(i) && i in aspects.indices && tile.height > 0) aspects[i] = tile.width.toFloat() / tile.height
+        failed.remove(i)
+        lagging.remove(i)
+        tiles[i] = tile
+    }
+
+    /** The open photo's tile taken from what the screen shows of it, with no render asked. */
+    fun retile(i: Int, tile: ImageBitmap) {
+        if (photo?.index?.toInt() != i) return
+        failed.remove(i)
+        lagging.remove(i)
+        tiles[i] = tile
+    }
+
+    /** The open photo turned or mirrored: its tile's shape at once, its old picture turned with it until the new one lands. */
+    private fun turned(core: Core, quarters: Int) {
+        val i = photo?.index?.toInt() ?: return
+        val shape = runCatching { core.extent() }.getOrNull()
+        viewModelScope.launch(Dispatchers.Main) {
+            if (shape != null && i in aspects.indices) aspects[i] = aspectOf(shape)
+            if (quarters != 0 && tiles.containsKey(i)) lagging[i] = (lagging[i] ?: 0) + quarters
+            tile(i, true)
+        }
     }
 
     /** Tile `i` drawn on the caller's own scope, so a cell scrolled away before its turn drops its tile; the old one shown until then. */
@@ -659,6 +762,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         aims.trySend(id)
     }
 
+    /** The last step a lifted hand ended, done once its photo is the one shown. */
+    var releasing: Job? = null
+        private set
+
     /** The value or key still waiting lands before the step ends, never after it as a step of its own; done once it lands. */
     fun release(): Job {
         val last = slides.tryReceive().getOrNull()
@@ -668,7 +775,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             // A key that finds nothing to read still lets the hand go.
             if (key != null) runCatching { it.press(key) }.onFailure { e -> said = (e as? OniException.Failed)?.reason ?: e.message }
             it.endGesture()
-        }
+        }.also { releasing = it }
     }
 
     /** The interface covers the photo's foot by `bottom` pixels: the photo is laid above it, sharp once `settled`. */
@@ -690,9 +797,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun reset() = edited { it.reset() }
 
-    fun rotate(quarters: Int) = edited { it.rotate(quarters) }
+    fun rotate(quarters: Int) = edited { it.rotate(quarters); turned(it, quarters) }
 
-    fun mirror() = edited { it.mirror() }
+    fun mirror() = edited { it.mirror(); turned(it, 0) }
 
     fun skipBase() = edited { it.skipBase() }
 

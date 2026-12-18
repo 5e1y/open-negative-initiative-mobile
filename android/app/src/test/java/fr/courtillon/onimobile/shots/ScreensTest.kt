@@ -124,6 +124,27 @@ class ScreensTest {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
     }
 
+    /** The roll's first frame open: it rests in the strip's gate, nothing faded before it. */
+    @Test
+    fun editorFirst() {
+        m.opened(0)
+        paparazzi.snapshot("editor_first") { Screen { EditorScreen(m) } }
+    }
+
+    /** The roll's last frame open: in the gate too, nothing faded past it. */
+    @Test
+    fun editorLast() {
+        m.opened(frames.lastIndex)
+        paparazzi.snapshot("editor_last") { Screen { EditorScreen(m) } }
+    }
+
+    /** A roll of one photo: one tile in the middle, no fade. */
+    @Test
+    fun editorSingle() {
+        m.single()
+        paparazzi.snapshot("editor_single") { Screen { EditorScreen(m) } }
+    }
+
     /** The gestures said over the photo, the first time it opens. */
     @Test
     fun editorHint() {
@@ -326,6 +347,24 @@ class ScreensLandscapeTest {
     fun editor() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun editorFirst() {
+        val m = model(paparazzi.context).opened(0)
+        paparazzi.snapshot("editor_landscape_first") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun editorLast() {
+        val m = model(paparazzi.context).opened(frames.lastIndex)
+        paparazzi.snapshot("editor_landscape_last") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun editorSingle() {
+        val m = model(paparazzi.context).single()
+        paparazzi.snapshot("editor_landscape_single") { Screen { EditorScreen(m) } }
     }
 
     @Test

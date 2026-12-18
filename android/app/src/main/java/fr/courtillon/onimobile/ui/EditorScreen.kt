@@ -150,6 +150,9 @@ internal fun EditorScreen(
     var exporting by remember { mutableStateOf(export) }
     var listing by remember { mutableStateOf(sheet) }
     hand.scope = rememberCoroutineScope()
+    // The photo's surface, which the open photo's tile is copied from as an edit lands.
+    val glass = remember { Glass() }
+    Retile(m, hand, glass)
     // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
     BackHandler(exporting) { if (!m.exporting) exporting = false }
     BackHandler(listing) { listing = false }
@@ -166,13 +169,13 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null, glass)
                 if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
+            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null, glass)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
@@ -186,7 +189,7 @@ internal fun EditorScreen(
  * The hand takes every finger on it, over the readout too; a tap on it closes the sheet, `close`, when one is open.
  */
 @Composable
-private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?) {
+private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, close: (() -> Unit)?, glass: Glass) {
     // The photo rises above the panel's sheet as it opens.
     val inset by animateFloatAsState(covered, tween(DS.Motion.slideMs.toInt()), label = "inset")
     val model by rememberUpdatedState(m)
@@ -208,7 +211,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
         }) { if (!model.pictures) model.settle() }
     }
     Surface(modifier.then(hands), ground = Ground.GROUND) {
-        Viewer(m, framing, inset, inset == covered, close)
+        Viewer(m, framing, inset, inset == covered, close, glass)
         if (m.comparing) Badge(stringResource(R.string.before), Modifier.align(Alignment.TopStart))
         if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
         // The column comes at once under the finger and fades once it has lingered.
@@ -296,7 +299,7 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
  * its tile stands in for it.
  */
 @Composable
-private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolean, close: (() -> Unit)?, glass: Glass) {
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
     val above = with(LocalDensity.current) { Modifier.padding(bottom = inset.toDp()) }
@@ -313,6 +316,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
         AndroidView(
             factory = { context ->
                 SurfaceView(context).apply {
+                    glass.view = this
                     // The compositor takes every frame the engine presents, whether or not the interface draws.
                     holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {}
@@ -326,6 +330,7 @@ private fun Viewer(m: RollModel, framing: Framing, inset: Float, settled: Boolea
                 }
             },
             modifier = Modifier.fillMaxSize(),
+            onRelease = { glass.view = null },
         )
         val waiting = m.waiting
         val standIn = waiting?.let { m.tiles[it] }
@@ -474,83 +479,6 @@ private fun Pictures(m: RollModel, framing: Framing, close: (() -> Unit)?) {
         )
         if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     }
-}
-
-/**
- * The roll's photos in a row, or a column beside a photo on its side, the open one ringed; a tap opens one, not while
- * the hand turns a dial, which would go on writing the last photo's value onto the next.
- */
-@Composable
-private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
-    val roll = m.roll ?: return
-    val open = m.photo?.index?.toInt()
-    val list = rememberLazyListState()
-    LaunchedEffect(open) { if (open != null) list.animateScrollToItem(max(0, open - 2)) }
-    StripEnds(list)
-    // The open photo's ring lies a step out from its tile: the strip keeps that room free round every tile.
-    val ringRoom = DS.StripStyle.ringGap + DS.StripStyle.ring
-    // A frame the roll has not measured, tapped: what it lacks and the way to it.
-    var unmeasured by remember { mutableStateOf(false) }
-    if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
-        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { unmeasured = false }
-        Button(stringResource(R.string.prepare_again), kind = ButtonKind.KEYCAP) {
-            unmeasured = false
-            m.startPrepare()
-        }
-    }
-    val cell: @Composable (Int) -> Unit = { i ->
-        LaunchedEffect(i) { m.load(i) }
-        val tile = m.tiles[i]
-        // A photo its roll has not measured opens nothing, and says so by its dimmed tile and, tapped, in words.
-        val ready = roll.prepared[i] && i != m.flat
-        Box(
-            Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height).selectedRound(i == open).tile()
-                .alpha(if (ready) 1f else DS.State.disabled)
-                .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
-        ) {
-            if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
-        }
-    }
-    // Its tiles keep the screen's margin from the glass's edge and rounded corners, the ring's room inside it.
-    if (vertical) LazyColumn(
-        Modifier.fillMaxHeight().width(DS.StripStyle.tile + 2 * ringRoom + DS.Space.xs + DS.Touch.edge),
-        state = list,
-        contentPadding = PaddingValues(start = ringRoom + DS.Space.xs, end = ringRoom + DS.Touch.edge, top = DS.Space.l, bottom = DS.Space.l),
-        verticalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
-    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
-    else LazyRow(
-        Modifier.fillMaxWidth().height(DS.StripStyle.height + 2 * ringRoom + DS.Space.s),
-        state = list,
-        contentPadding = PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = ringRoom, bottom = ringRoom + DS.Space.s),
-        horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
-    ) { itemsIndexed(roll.photos) { i, _ -> cell(i) } }
-}
-
-/** The strip's ends, felt as a drag or its fling runs into the roll's first or last photo, not as it follows a pick. */
-@Composable
-private fun StripEnds(list: LazyListState) {
-    val haptics = LocalHaptics.current
-    val end = remember(haptics) { Bound(haptics) }
-    var handled by remember { mutableStateOf(false) }
-    LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) handled = true } }
-    LaunchedEffect(list) {
-        snapshotFlow { if (list.isScrollInProgress) along(list) else null }.collect { at ->
-            if (at == null) handled = false else if (handled) end.within(at, 0f, 1f)
-        }
-    }
-}
-
-/** How far along the roll the strip stands, 0 at its first photo, 1 at its last. */
-private fun along(list: LazyListState): Float {
-    if (!list.canScrollBackward) return 0f
-    if (!list.canScrollForward) return 1f
-    val info = list.layoutInfo
-    val first = info.visibleItemsInfo.firstOrNull() ?: return 0f
-    val room = max(1, info.totalItemsCount - info.visibleItemsInfo.size)
-    val inside = -first.offset.toFloat() / max(1, first.size)
-    // Short of an end it never reads as on it: only the list's own ends are.
-    return ((first.index + inside) / room).coerceIn(DS.HapticStyle.rearm, 1f - DS.HapticStyle.rearm)
 }
 
 /** The film base asked: what it is for, PICK FILM BASE and Skip. */

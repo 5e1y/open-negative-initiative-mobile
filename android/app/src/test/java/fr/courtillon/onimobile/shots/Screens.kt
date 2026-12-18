@@ -300,10 +300,39 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
         pictures = true
         picture = placeholder(900, 600)
         frame = placeholder(900, 600)
-        // The first frames' tiles are drawn, the rest still loading: their load waits on a frame that never lands.
-        for (i in 0 until 9) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+        // The frames' own shapes: wide, upright, square and a panorama the strip holds to its widest tile.
+        aspects.addAll(frames.indices.map { shapes[it % shapes.size] })
+        // The first frames' tiles are drawn and were shown before; one is still to draw, one failed, the rest loading.
+        for (i in 0 until 9) tiles[i] = placeholder((64 * aspects[i]).toInt(), 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+        tiles.remove(STRIP_UNDRAWN)
+        tiles.remove(STRIP_FAILED)
+        failed.add(STRIP_FAILED)
+        revealed.addAll(tiles.keys)
+        // One frame the roll has not measured.
+        roll = roll().let { it.copy(prepared = it.prepared.mapIndexed { i, p -> p && i != STRIP_UNMEASURED }) }
         waiting = -1
     }
+}
+
+/** The shapes the roll's frames take in turn: 3:2, 2:3, 1:1, and a 2.7 the strip holds to its widest tile. */
+private val shapes = listOf(1.5f, 2f / 3f, 1f, 1.5f, 2.7f)
+
+/** The frames of the screens' roll that failed to draw, that the roll has not measured, and whose tile is still to draw. */
+internal const val STRIP_FAILED = 1
+internal const val STRIP_UNMEASURED = 2
+internal const val STRIP_UNDRAWN = 5
+
+/** The model with its `i`th frame open; at the roll's end, its flat-field set aside so that frame is the strip's last. */
+fun RollModel.opened(i: Int) = apply {
+    if (i == frames.lastIndex) flat = null
+    photo = Photo(i.toUInt(), frames[i], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false)
+}
+
+/** The model on a roll of one photo, open. */
+fun RollModel.single() = apply {
+    roll = Roll("2024-12 Portra 400", frames.take(1), listOf(true), null, Film.COLOUR, "portra400", "Portra 400")
+    flat = null
+    opened(0)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -301,6 +301,7 @@ private fun Marks() {
             Name(R.string.specimen_lit)
             Lamp(false)
             Name(R.string.specimen_dark)
+            Print(stringResource(R.string.strip_count, 12, 36))
         }
         WarningBand(stringResource(R.string.not_measured))
     }

@@ -141,7 +141,7 @@ private fun FlatPicker(m: RollModel, count: Int) {
         val list = rememberLazyListState()
         // The flat-field chosen stays in sight, wherever in the roll it lies.
         LaunchedEffect(Unit) { m.flat?.let { list.scrollToItem(max(0, it - 1)) } }
-        val room = DS.StripStyle.ringGap + DS.StripStyle.ring
+        val room = DS.StripStyle.ringRoom
         // The row runs out under the section's margins to the screen's edges, its first tile in line with the words.
         LazyRow(
             Modifier.layout { row, c ->
@@ -149,7 +149,7 @@ private fun FlatPicker(m: RollModel, count: Int) {
                 val wide = c.maxWidth + 2 * e
                 val p = row.measure(c.copy(minWidth = wide, maxWidth = wide))
                 layout(c.maxWidth, p.height) { p.place(-e, 0) }
-            }.height(DS.StripStyle.height + 2 * room),
+            }.height(DS.StripStyle.pickHeight + 2 * room),
             state = list,
             contentPadding = PaddingValues(horizontal = DS.SectionStyle.inset, vertical = room),
             horizontalArrangement = Arrangement.spacedBy(DS.StripStyle.gap),
@@ -157,7 +157,7 @@ private fun FlatPicker(m: RollModel, count: Int) {
             items(count) { i ->
                 LaunchedEffect(i) { m.load(i) }
                 val tile = m.tiles[i]
-                Box(Modifier.fillMaxHeight().width(DS.StripStyle.tile).selectedRound(i == m.flat).tile().clickable { m.flat = i }) {
+                Box(Modifier.fillMaxHeight().width(DS.StripStyle.pickTile).selectedRound(i == m.flat).tile().clickable { m.flat = i }) {
                     if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
                 }
