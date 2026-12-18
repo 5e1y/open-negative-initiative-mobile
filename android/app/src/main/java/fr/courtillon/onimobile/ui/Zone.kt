@@ -297,7 +297,6 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
             override fun slide(position: Float) = m.slide(c.id, position)
             override fun release() {
                 state.sliding = false
-                state.heldUntil = SystemClock.uptimeMillis() + ToolsStyle.plateHoldMs
                 m.release()
             }
             override fun reset() {

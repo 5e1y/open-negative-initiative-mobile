@@ -1,11 +1,9 @@
 package fr.courtillon.onimobile.ui
 
-import android.os.SystemClock
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.platform.LocalConfiguration
 import fr.courtillon.onimobile.ds.capped
 import fr.courtillon.onimobile.ds.windowWidth
@@ -35,7 +33,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.MutatePriority
-import androidx.compose.animation.core.animate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +55,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -69,6 +65,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.glideBy
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
@@ -120,8 +117,6 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var fingered by mutableStateOf(false)
     /** A finger holds the open slider (set by the zone's slider hand). */
     var sliding by mutableStateOf(false)
-    /** Uptime ms until which the plate shows the value, after a release or an undo. */
-    var heldUntil by mutableLongStateOf(0L)
     /** The side the row was last laid on; a turn lays it again. */
     var side: Boolean? = null
 }
@@ -183,8 +178,7 @@ private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (I
     // Over a hand's own scroll: a tap's glide takes the row from the fling its touch began.
     scroll(MutatePriority.UserInput) {
         if (!glide) { scrollBy(by); return@scroll }
-        var was = 0f
-        animate(0f, by, animationSpec = DS.Spring.chrome) { v, _ -> scrollBy(v - was); was = v }
+        glideBy(by) { scrollBy(it) }
     }
 }
 
@@ -298,12 +292,11 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
         state.laid = true
         row.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide, anchor)
     }
-    // An undo or a redo opens the effect it moved; a slider moved keeps its value on the plate a while.
+    // An undo or a redo opens the effect it moved.
     LaunchedEffect(m.toldSerial) {
         val moved = m.told as? Told.Moved ?: return@LaunchedEffect
         val e = list.firstOrNull { it.key == moved.dial } ?: list.firstOrNull { it.holds(controlOf(moved.dial)) } ?: return@LaunchedEffect
         state.fingered = false
-        if ((e as? Effect.Live)?.control is Control.Slider) state.heldUntil = SystemClock.uptimeMillis() + ToolsStyle.plateHoldMs
         if (e.key != open?.key) opening(e, false)
     }
     // Back from a Prepare an idle effect opened, that effect opens (the model already holds it).

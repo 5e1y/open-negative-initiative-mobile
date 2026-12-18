@@ -262,11 +262,6 @@ internal fun EditorScreen(
                 Column(Modifier.weight(1f).fillMaxHeight().tierRule(side = true).then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
-                        SidePlate(
-                            m, logic, tools, sheeted,
-                            // In the photo's own box, the stage's less its inset, as the stage lays the photo.
-                            Modifier.fillMaxSize().zIndex(2f).graphicsLayer { alpha = chrome() }.flightChrome(flight).padding(DS.EditorStyle.stageInset),
-                        ) { if (m.pictures) Offset.Zero else staged.origin }
                     }
                     CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
                         .background(DS.Colour.ground).onGloballyPositioned { rowAt = it.boundsInWindow() }

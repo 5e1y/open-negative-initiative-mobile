@@ -226,7 +226,6 @@
 
     <string name="block_at_rest">at rest</string>
     <string name="modified">modified</string>
-    <string name="choice_retouched">%1$s · with your edits</string>
 
 
     <plurals name="orient_offer">
@@ -466,9 +465,6 @@
     <string name="effect_more">More</string>
     <string name="more_options">More options</string>
     <string name="menu_rotate">Rotate</string>
-    <string name="degrees">%1$d°</string>
-    <string name="yes">Yes</string>
-    <string name="no">No</string>
     <string name="orient_roll">Orientation for the whole roll</string>
     <string name="reset_photo">Reset this photo</string>
     <string name="reset_photo_none">No edits of its own on this photo</string>
@@ -520,7 +516,7 @@
     <string name="choice_next">Next option</string>
     <string name="choice_all">All options</string>
     <string name="base_tile">Bare film</string>
-    <string name="base_note_short">Touch the photo on bare film, between two photos, for true blacks.</string>
+    <string name="base_note_short">Touch bare film, between two photos.</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>

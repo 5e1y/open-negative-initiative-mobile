@@ -225,7 +225,6 @@
 
     <string name="block_at_rest">au repos</string>
     <string name="modified">modifié</string>
-    <string name="choice_retouched">%1$s · avec vos retouches</string>
 
 
     <plurals name="orient_offer">
@@ -465,9 +464,6 @@
     <string name="effect_more">Plus</string>
     <string name="more_options">Plus d’options</string>
     <string name="menu_rotate">Pivoter</string>
-    <string name="degrees">%1$d°</string>
-    <string name="yes">Oui</string>
-    <string name="no">Non</string>
     <string name="orient_roll">Orientation pour tout le rouleau</string>
     <string name="reset_photo">Réinitialiser cette photo</string>
     <string name="reset_photo_none">Aucune retouche propre à cette photo</string>
@@ -519,7 +515,7 @@
     <string name="choice_next">Option suivante</string>
     <string name="choice_all">Toutes les options</string>
     <string name="base_tile">Film nu</string>
-    <string name="base_note_short">Touchez la photo sur le film nu, entre deux photos, pour des noirs justes.</string>
+    <string name="base_note_short">Touchez le film nu, entre deux photos.</string>
     <string name="menu_title">Photo et rouleau</string>
     <string name="export_show_photo">Voir la photo</string>
     <string name="menu_scope_photo">Cette photo</string>

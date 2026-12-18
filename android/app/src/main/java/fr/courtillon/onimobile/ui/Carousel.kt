@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.rememberUpdatedState
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,10 +33,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -76,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
@@ -223,10 +217,9 @@ internal fun Carousel(
     modifier: Modifier = Modifier,
     vertical: Boolean = false,
     across: Dp = Dp.Unspecified,
-    head: (@Composable () -> Unit)? = null,
     held: ((Effect) -> Unit)? = null,
 ) {
-    if (vertical) return StandingCarousel(m, effects, centred, list, size, tapped, stepped, modifier, across, head, held)
+    if (vertical) return StandingCarousel(m, effects, centred, list, size, tapped, stepped, modifier, across, held)
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
@@ -326,7 +319,7 @@ internal fun Modifier.retargets(list: LazyListState, vertical: Boolean, tapped: 
 
 /**
  * The effects standing (on its side): the same effects and state as the row, glyph over name, the ring fixed at the
- * column's vertical middle; `head` lies over the column's top without taking height.
+ * column's vertical middle; nothing is drawn over the column's top.
  */
 @Composable
 private fun StandingCarousel(
@@ -339,7 +332,6 @@ private fun StandingCarousel(
     stepped: (Int) -> Unit,
     modifier: Modifier,
     across: Dp,
-    head: (@Composable () -> Unit)?,
     held: ((Effect) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -351,23 +343,12 @@ private fun StandingCarousel(
     val previous = stringResource(R.string.effect_previous)
     val lines = 1
     val anchor = remember(size, density) { ringAnchor(size, density) }
-    val headSolidPx = with(density) { ToolsStyle.headSolid.toPx() }
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.CAPTION, emphasis = true)
     val gatePath = remember { Path() }
     // Locked while the row rests, loose while it moves, as the strip's gate.
     val lock = fade(!list.isScrollInProgress)
     EdgeFelt(list)
-    // The head's laid height: its ground stays solid under every line it takes (two at most).
-    var headTall by remember { mutableIntStateOf(0) }
-    // The head rides just over the first effect while that shows, and rests at the column's top once it leaves.
-    val headAt by remember(list) {
-        derivedStateOf {
-            val info = list.layoutInfo
-            val first = info.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }
-            first?.let { (it.offset - info.viewportStartOffset - headTall).coerceAtLeast(0) } ?: 0
-        }
-    }
     BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
         val wide = maxWidth
         val ringSide = size.ring
@@ -399,8 +380,6 @@ private fun StandingCarousel(
                     gate(Rect(middle, r), lock.value, gatePath)
                     if (effects.isEmpty()) standingBlanks(ringSide, size.compact, middle.y)
                     drawContent()
-                    // The head's ground over the items, solid: an item passing under fades whole before it reaches it.
-                    if (head != null) drawRect(DS.Colour.ground, size = Size(this.size.width, headAt + maxOf(ToolsStyle.headSolid.toPx(), headTall.toFloat())))
                 },
             state = list,
             contentPadding = PaddingValues(top = lead, bottom = trail),
@@ -414,11 +393,10 @@ private fun StandingCarousel(
                     else -> Lit.DIM
                 }
                 EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines, shown = {
-                    list.shownAt(i, gaps, if (head != null) headAt + maxOf(headSolidPx, headTall.toFloat()) else 0f)
+                    list.shownAt(i, gaps)
                 }, held = held?.let { h -> { h(e) } }) { tapped(e) }
             }
         }
-        if (head != null) Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxWidth().offset { IntOffset(0, headAt) }.onSizeChanged { headTall = it.height }) { head() } }
     }
 }
 

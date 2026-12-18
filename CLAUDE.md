@@ -27,8 +27,9 @@ interface over it (UniFFI).
   now, and Pivoter (a quarter left or right) and Miroir close it as
   their own group. A discreet one-pixel hairline runs edge to edge between the tiers: upright under the photo and over
   the strip, on its side between rail, photo, effects and strip (owner's calls, 2026-12-18). On its side, left to right:
-  a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control with the open
-  effect's name on a plate at the photo's lower-left, the effects standing with no head over the column, the strip at the far right (owner's call, 2026-12-18). No typed entry: − and + step one fine notch, held they repeat
+  a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control, nothing drawn
+  on it, the effects standing, the strip at the far right (owner's call, 2026-12-18). No name or section is shown over
+  the control or the effects, upright or on its side (owner's list, 2026-12-18). No typed entry: − and + step one fine notch, held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
   edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by the strip
   alone, its centre a fixed gate of corner brackets round the open frame. More, at the screen's foot, holds the copy

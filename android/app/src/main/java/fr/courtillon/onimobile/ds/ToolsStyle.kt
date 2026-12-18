@@ -32,8 +32,6 @@ object ToolsStyle {
     val sideColumnMost = 160.dp
     /** The air under an item's name in the effects column. */
     val sideItemFoot = DS.Space.s
-    /** The column's ground over its first item. */
-    val headSolid = 44.dp
     /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */
     val sideRow = zoneBand + DS.Space.s
     val sideRowCompact = zoneBandCompact + DS.Space.s
@@ -42,16 +40,12 @@ object ToolsStyle {
     val sideRowGutter = DS.Rhythm.gutterWide
     /** Keys leave the row under this track. */
     val sideTrackLeast = 160.dp
-    /** The plate on the photo: its fill, floor height, ends' air, inset from the corner, name to value. */
+    /** The plate on the photo (tags): its fill, floor height, ends' air. */
     val plateFill = Color(0xCC0D0D0D)
     val plateHeight = DS.Space.xl
     val platePad = DS.Space.m
     /** The plate's text off its top and foot. */
     val plateLift = DS.Space.xs
-    val plateInset = DS.Space.sm
-    val plateGap = DS.Space.sm
-    /** The plate's value stays this long (ms) after a release or an undo. */
-    const val plateHoldMs = 1200L
     /** Under this height between the insets the tools take their compact anatomy. */
     val compactBelow = 700.dp
     /** The stage's least, a share of the height: checked, never enforced by clipping. */

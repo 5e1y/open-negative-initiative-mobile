@@ -273,6 +273,12 @@ suspend fun LazyListState.settleTo(index: Int, offset: Int = 0) {
     animateScrollBy((at.offset - offset).toFloat(), CHROME.spec(FLOAT))
 }
 
+/** A glide of `by` on CHROME at the system's pace, `each` handed each step's share; cut at once when animations are off. */
+suspend fun glideBy(by: Float, each: (Float) -> Unit) {
+    var was = 0f
+    animate(0f, by, animationSpec = CHROME.spec(FLOAT)) { v, _ -> each(v - was); was = v }
+}
+
 /** An opacity shown or not: FADE_IN as it comes, FADE_OUT as it goes. */
 @Composable
 fun fade(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, FADE_OUT)
