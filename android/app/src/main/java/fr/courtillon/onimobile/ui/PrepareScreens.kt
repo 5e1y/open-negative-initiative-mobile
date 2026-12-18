@@ -179,7 +179,7 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
     val beside = Modifier
     val photos = pluralStringResource(R.plurals.photos, count, count)
     val fact = m.roll?.name?.let { it + stringResource(R.string.dot_between) + photos } ?: photos
-    PaneColumn(foot = { Foot(m, beside) { sheets.stocks.value = true } }) {
+    PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
         StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
         if (hand != null) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = DS.PrepareStyle.choiceTop)) {
@@ -244,20 +244,21 @@ private fun Reason(words: String) {
     Label(words, Modifier.gutters().padding(bottom = DS.PrepareStyle.reason), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
 }
 
-/** A step's foot: its one key across the content's width, 16 above the screen's foot. */
+/** A step's foot: its one key across the content's width, 16 above the screen's foot; on its side 8 under the rows. */
 @Composable
-internal fun StepFoot(modifier: Modifier = Modifier, key: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().gutters().footKeys(under = true)) { key() }
+internal fun StepFoot(modifier: Modifier = Modifier, wide: Boolean = false, key: @Composable () -> Unit) {
+    val over = if (wide) DS.Rhythm.keys else DS.Rhythm.content
+    Box(modifier.fillMaxWidth().gutters().padding(top = over).footKeys(under = false)) { key() }
 }
 
 /** The one key: Continue, never greyed, at work a bar along its foot. With no stock it opens the stocks instead. */
 @Composable
-private fun Foot(m: RollModel, modifier: Modifier, choose: () -> Unit) {
+private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> Unit) {
     val none = m.stock == null
     // A roll that cannot keep its edits is prepared knowingly.
     val next = if (m.readOnly != null) R.string.prepare_anyway else R.string.continue_step
     val words = stringResource(if (none) R.string.choose_stock else next)
-    StepFoot(modifier) {
+    StepFoot(modifier, wide) {
         Button(
             words,
             Modifier.fillMaxWidth(),

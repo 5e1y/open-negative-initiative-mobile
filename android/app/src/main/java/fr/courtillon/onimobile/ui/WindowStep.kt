@@ -218,7 +218,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
 /** The step's words over its key, the column beside the film on a phone on its side. */
 @Composable
 internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier) {
-    PaneColumn(foot = { StepFoot { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = false) }
+    PaneColumn(foot = { StepFoot(wide = true) { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = false) }
 }
 
 /** The frame with the window over it, its counter under it, in the room given. */
