@@ -231,7 +231,7 @@ internal fun EditorScreen(
                     // The tools anchored at the column's foot, at the thumb; compact where the column holds less.
                     val high = this@BoxWithConstraints.maxHeight - verticalInsets()
                     Spacer(Modifier.weight(1f))
-                    parameters(ToolsStyle.sized(high - e.bar < ToolsStyle.tools + ToolsStyle.rail, fontScale))
+                    parameters(ToolsStyle.sized(high - e.bar < ToolsStyle.columnLeast, fontScale))
                 }
                 sheets(e.bar)
             }

@@ -1,6 +1,13 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,64 +16,85 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.MenuCard
+import fr.courtillon.onimobile.ds.MenuRow
 import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.gutter
+import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.overlined
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleBy
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.categoryKey
 import fr.courtillon.onimobile.roll.controlOf
 import fr.courtillon.onimobile.roll.effects
 import fr.courtillon.onimobile.roll.holds
+import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.openOf
 import fr.courtillon.onimobile.roll.ordered
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.foundation.gestures.scrollBy
+import kotlinx.coroutines.launch
+import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
-import kotlin.math.abs
-import kotlin.math.min
-import kotlin.math.sign
 
-/** The tools' memory for a roll: the carousel's and the rail's scrolls, the effect last opened in each category. */
+
+/** The tools' memory for a roll: the row's scroll, the effect last opened in each section. */
 @Stable
-internal class ToolsState(val carousel: LazyListState, val rail: LazyListState, val lastIn: SnapshotStateMap<String, String>) {
+internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotStateMap<String, String>) {
     /** The effect a hand just opened: its slider arrives, traced from its rest; none for an effect laid still. */
     var arriving by mutableStateOf<String?>(null)
-    /** Where the zone's newcomer comes from, a share of its width, signed by the side its tile lay. */
+    /** Where the zone's newcomer comes from, a share of its width, signed by the side its item lay. */
     var toward = 0f
-    /** The film base's tile open by the hand or by itself, over the effect the model keeps open. */
+    /** The film base's item open by the hand or by itself, over the effect the model keeps open. */
     var onBase by mutableStateOf(false)
-    /** Whether the carousel was brought to its open tile once since it was laid. */
+    /** Whether the row was brought to its open item once since it was laid. */
     var laid = false
+    /** Whether a finger moved the row since the last tap: only then does it tick and open what it centres. */
+    var fingered by mutableStateOf(false)
 }
 
 private val lastSaver = listSaver<SnapshotStateMap<String, String>, String>(
@@ -78,9 +106,8 @@ private val lastSaver = listSaver<SnapshotStateMap<String, String>, String>(
 @Composable
 internal fun rememberToolsState(folder: String?): ToolsState {
     val carousel = rememberSaveable(folder, saver = LazyListState.Saver) { LazyListState() }
-    val rail = rememberSaveable(folder, saver = LazyListState.Saver) { LazyListState() }
     val lastIn = rememberSaveable(folder, saver = lastSaver) { mutableStateMapOf() }
-    return remember(carousel, rail, lastIn) { ToolsState(carousel, rail, lastIn) }
+    return remember(carousel, lastIn) { ToolsState(carousel, lastIn) }
 }
 
 /** Where the editor's bands are laid, told by name to whoever asks (the tests that hold them still); none in the app. */
@@ -93,7 +120,7 @@ internal fun Modifier.laid(name: String): Modifier {
     return onGloballyPositioned { told(name, it.boundsInWindow()) }
 }
 
-/** The tools' height, `T`, for `tall` between the insets at `fontScale` (direction §3.1): 240, 208 under 700. */
+/** The tools' height, `T`, for `tall` between the insets at `fontScale` (direction §3.1): 224, 184 under 700. */
 internal fun toolsHeight(tall: Dp, fontScale: Float): Dp = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale).total
 
 /** The stage upright: what the bar, the strip and the tools leave of `tall`; the window's alone, never the roll's. */
@@ -118,7 +145,7 @@ private fun keysLeave(zone: Dp): (Control.Slider) -> Boolean {
     }
 }
 
-/** Tile `key` (at `index`) brought to the carousel's centre, gliding on CHROME or at once; a far one first jumps near. */
+/** Item `key` (at `index`) brought to the row's centre, gliding on CHROME or at once; a far one first jumps near. */
 private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (Int) -> Float, glide: Boolean) {
     if (index < 0) return
     if (toCentre(key, gap) == null) scrollToItem(index)
@@ -130,47 +157,67 @@ private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (I
 internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
 
 /**
- * The editor's tools (direction §4.9): the open effect's zone, the carousel of effect tiles and the category rail,
- * three fixed bands `size` tall whatever is open. One effect is open at a time; any is two taps away.
+ * The editor's tools (owner's one row): the open effect's section over its zone, the row of every effect under it, the
+ * centred item open. Fixed bands `size` tall whatever is open; scrolling the row is choosing.
  */
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val reduced = reducedMotion()
     val blocks = ordered(m.blocks)
     val base = m.photo?.awaitingBase == true && m.unmeasured == null
     BoxWithConstraints(modifier.fillMaxWidth().height(size.total).background(DS.Colour.ground)) {
         val zone = maxWidth - gutter() * 2
         val leave = keysLeave(zone)
         val list = effects(blocks, base, leave)
-        val categories = list.mapNotNull { it.block }.distinctBy(::categoryKey)
-        // Asked for the first time on this roll, the base's tile is open from the first frame.
+        // Asked for the first time on this roll, the base's item is open from the first frame.
         val asked = base && m.folder?.let { it !in m.baseShown } == true
         val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
             if (i < 0) -1 else i + (if (base) 1 else 0)
         }
         val open = list.getOrNull(at)
-        val gaps = list.indices.map { with(density) { gapBefore(list, it).toPx() } }
+        val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
         val gap = { i: Int -> gaps.getOrElse(i) { 0f } }
-        val zonePx = with(density) { zone.toPx() }
-        val most = with(density) { ToolsStyle.passMost.toPx() }
-        // An effect opened by the hand: the zone passes from its tile's side, the carousel brings it to the centre.
-        val opening = { e: Effect, travel: Float ->
-            state.toward = if (zonePx > 0f) sign(travel) * min(ToolsStyle.passShare * abs(travel), most) / zonePx else 0f
-            state.arriving = e.key
+        val row = state.carousel
+        val centred by remember(list, gaps) { derivedStateOf { row.centred(gap) } }
+        val dragged by row.interactionSource.collectIsDraggedAsState()
+        // An effect opened: the zone passes to it in place, the model keeps it.
+        val opening = { e: Effect, arriving: Boolean ->
+            state.toward = 0f
+            state.arriving = if (arriving) e.key else null
             state.onBase = e is Effect.Base
             e.category?.let { state.lastIn[it] = e.key }
             if (e !is Effect.Base) m.pick(e.key)
-            haptics.tick()
         }
         val tapped = { e: Effect ->
-            val travel = state.carousel.toCentre(e.key, gap) ?: 0f
-            opening(e, travel)
-            scope.launch { state.carousel.settleBy(travel) }
+            state.fingered = false
+            opening(e, true)
+            haptics.tick()
             Unit
         }
-        val centre: suspend (String) -> Unit = { key -> state.carousel.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide = true) }
+        val stepped = { by: Int ->
+            list.getOrNull(((centred ?: at) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
+            Unit
+        }
+        val now by rememberUpdatedState(list)
+        val shown by rememberUpdatedState(open?.key)
+        // The finger moving the row: a tick per effect crossed, the effect it centres opened at once while it drags,
+        // after a fling only once the row rests (the label follows meanwhile).
+        LaunchedEffect(row) {
+            row.interactionSource.interactions.collect { if (it is DragInteraction.Start) state.fingered = true }
+        }
+        LaunchedEffect(row, haptics) {
+            snapshotFlow { centred }.drop(1).collect { if (state.fingered && it != null) haptics.tick() }
+        }
+        LaunchedEffect(row) {
+            snapshotFlow { Triple(centred, dragged, row.isScrollInProgress) }.collect { (c, finger, moving) ->
+                if (!state.fingered || c == null || (moving && !finger)) return@collect
+                val e = now.getOrNull(c) ?: return@collect
+                if (e.key != shown) opening(e, !moving)
+            }
+        }
         // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
         LaunchedEffect(base, m.folder) {
             val folder = m.folder ?: return@LaunchedEffect
@@ -180,71 +227,100 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
                 state.onBase = true
             }
         }
-        // On entering, the open tile is brought to the centre with no motion.
-        LaunchedEffect(open?.key != null) {
+        // The open effect brought under the ring: laid there with no motion on entering, else glided on CHROME; a
+        // finger on the row leads it.
+        LaunchedEffect(open?.key) {
             val key = open?.key ?: return@LaunchedEffect
-            if (state.laid) return@LaunchedEffect
+            if (dragged || (state.fingered && row.isScrollInProgress)) return@LaunchedEffect
+            val glide = state.laid && !reduced
             state.laid = true
-            state.carousel.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide = false)
+            row.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide)
         }
-        // An undo or a redo opens the effect it moved, as a tap would.
+        // An undo or a redo opens the effect it moved.
         LaunchedEffect(m.toldSerial) {
             val moved = m.told as? Told.Moved ?: return@LaunchedEffect
             val e = list.firstOrNull { it.key == moved.dial } ?: list.firstOrNull { it.holds(controlOf(moved.dial)) } ?: return@LaunchedEffect
-            if (e.key != open?.key) opening(e, state.carousel.toCentre(e.key, gap) ?: 0f)
-            centre(e.key)
+            state.fingered = false
+            if (e.key != open?.key) opening(e, false)
         }
         // Back from a Prepare an idle effect opened, that effect opens (the model already holds it).
         LaunchedEffect(m.returnTo) {
             val id = m.returnTo ?: return@LaunchedEffect
             val e = list.firstOrNull { it.holds(controlOf(id)) } ?: list.firstOrNull { it.key == id }
             if (e != null) {
+                state.fingered = false
                 state.toward = 0f
                 state.arriving = e.key
-                centre(e.key)
+                row.bringToCentre(e.key, list.indexOfFirst { it.key == e.key }, gap, !reduced)
             }
             m.returnTo = null
         }
-        // The current category: the group under the carousel's centre, the first or last at its ends.
-        val current by remember(list) {
-            derivedStateOf {
-                val c = state.carousel
-                val info = c.layoutInfo
-                val seen = info.visibleItemsInfo
-                when {
-                    seen.isEmpty() -> null
-                    !c.canScrollBackward -> list.getOrNull(seen.first().index)?.category ?: list.firstNotNullOfOrNull { it.category }
-                    !c.canScrollForward -> list.getOrNull(seen.last().index)?.category
-                    else -> {
-                        val middle = info.viewportStartOffset + info.viewportSize.width / 2
-                        val item = seen.minByOrNull { abs(it.offset + it.size / 2 - middle) }
-                        item?.let { list.getOrNull(it.index)?.category }
-                    }
-                }
+        // While a fling passes, the overline follows the centred item; the zone keeps the open one until it rests.
+        val over = centred?.let { list.getOrNull(it) } ?: open
+        Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
+            Overline(over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"))
+            Zone(m, list, open, state, size, asks.zone, Modifier.laid("zone"))
+            Carousel(m, list, centred ?: at, row, size, tapped, stepped, Modifier.laid("carousel"))
+        }
+    }
+}
+
+/** The open effect's section over the zone, Caption Medium uppercase: a tap lists the sections, a hold too. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Overline(block: Block?, size: ToolsSize, asked: (Block) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = LocalHaptics.current
+    val sections = stringResource(R.string.sections)
+    val name = block?.name.orEmpty()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(size.overline)
+            .gutters()
+            .then(
+                if (block == null) Modifier else Modifier
+                    .combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { haptics.tick(); asked(block) }) { haptics.tick(); asked(block) }
+                    .clearAndSetSemantics {
+                        role = Role.Button
+                        contentDescription = name
+                        onClick(sections) { asked(block); true }
+                    },
+            ),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        Label(overlined(name), role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
+    }
+}
+
+/** How many of a block's controls stand off their rest. */
+internal fun moved(block: Block): Int = block.controls.count { !it.atRest() }
+
+/**
+ * The sections' list (G1), from the overline: a row per section jumping to it, the open one current, then a row putting
+ * every value of `block` back where Prepare laid it, one undo step.
+ */
+@Composable
+internal fun BlockMenu(m: RollModel, block: Block, closed: () -> Unit) {
+    val n = moved(block)
+    val sections = ordered(m.blocks).distinctBy(::categoryKey)
+    MenuCard(docked = true) {
+        for (b in sections) {
+            val k = moved(b)
+            MenuRow(b.name, trailing = if (k > 0) pluralStringResource(R.plurals.block_moved, k, k) else null, current = categoryKey(b) == categoryKey(block)) {
+                closed()
+                val first = b.controls.firstOrNull { it.why() == null } ?: b.controls.firstOrNull()
+                if (first != null) m.pick(first.id())
             }
         }
-        Column(Modifier.fillMaxWidth()) {
-            Column(Modifier.semantics { isTraversalGroup = true }) {
-                Zone(m, list, open, state, size, asks.zone, Modifier.laid("zone"))
-                Carousel(m, list, at, state.carousel, size, tapped, Modifier.laid("carousel"))
-            }
-            Categories(
-                m,
-                categories,
-                current,
-                state.rail,
-                size,
-                tapped = { b ->
-                    val key = categoryKey(b)
-                    val e = state.lastIn[key]?.let { k -> list.firstOrNull { it.key == k } } ?: list.firstOrNull { it.category == key }
-                    if (e != null) {
-                        if (e.key != open?.key) opening(e, 0f) else haptics.tick()
-                        scope.launch { centre(e.key) }
-                    }
-                },
-                held = { b -> asks.menu(categoryKey(b)) },
-                Modifier.laid("rail"),
-            )
+        MenuRow(
+            stringResource(R.string.block_reset),
+            Icons.restore,
+            trailing = if (n > 0) pluralStringResource(R.plurals.block_moved, n, n) else block.name,
+            enabled = n > 0,
+            why = if (n > 0) null else stringResource(R.string.block_at_rest),
+        ) {
+            closed()
+            m.restBlock(block)
         }
     }
 }

@@ -4,7 +4,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.categoryKey
+import fr.courtillon.onimobile.roll.effects
+import fr.courtillon.onimobile.roll.ordered
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.LocalLaidBands
 import org.junit.After
@@ -15,7 +18,7 @@ import org.junit.Test
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Key
 
-/** The editor's tools (r11) in their states, on the reference phone. */
+/** The editor's tools (one row) in their states, on the reference phone. */
 class ToolsShotsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")
@@ -120,18 +123,59 @@ class ToolsShotsTest {
         shot("tools_base_picking")
     }
 
-    /** The carousel and the rail at their far end: the last group open. */
+    /** The row toward its far end: a late section open. */
     @Test
     fun farCategory() {
         m.pick("shadows")
         shot("tools_far_category")
     }
 
-    /** A category's block menu, docked at the foot. */
+    /** The sections' list from the overline, docked at the foot, Couleur current, its reset last. */
     @Test
     fun blockMenu() {
         m.pick("saturation")
         shot("tools_block_menu", blockOf = categoryKey(m.blocks.first { it.name == "Couleur" }))
+    }
+
+    /** The Pellicule block open on its stock: the canister under the ring, the rangefinder beside it. */
+    @Test
+    fun film() {
+        m.blocks = listOf(stockBlock(true)) + m.blocks
+        m.pick("film.stock")
+        shot("tools_film")
+    }
+
+    /** A roll-wide effect open at the row's far sections, the flat-field block idle among them with its lock. */
+    @Test
+    fun rollTab() {
+        m.blocks = idleBlocks(true)
+        m.pick("filtration.red")
+        shot("tools_roll_tab")
+    }
+
+    /** The live effects in the row's order, the sections' first ones marked. */
+    private fun row(): List<Effect.Live> = effects(ordered(m.blocks), false).filterIsInstance<Effect.Live>()
+
+    /** The row at its start: the first effect under the ring, the row's left half empty ground. */
+    @Test
+    fun rowStart() {
+        m.pick(row().first().key)
+        shot("tools_row_start")
+    }
+
+    /** The row at a section's boundary: the second section's first effect open, the first section dim before the divider. */
+    @Test
+    fun rowBoundary() {
+        val live = row()
+        m.pick(live.first { it.category != live.first().category }.key)
+        shot("tools_row_boundary")
+    }
+
+    /** The row at its end: the last effect under the ring. */
+    @Test
+    fun rowEnd() {
+        m.pick(row().last().key)
+        shot("tools_row_end")
     }
 
     /** A restored roll before its blocks: the bands kept, empty. */
@@ -168,7 +212,7 @@ class ToolsShotsTest {
         }
         lay("tools_still_frame") { opened(7) }
         val first = laid.first()
-        assertTrue("every band told", setOf("stage", "strip", "zone", "carousel", "rail").all { it in first })
+        assertTrue("every band told", setOf("stage", "strip", "overline", "zone", "carousel").all { it in first })
         for (rects in laid.drop(1)) assertEquals(first, rects)
     }
 }

@@ -13,14 +13,17 @@ class ToolsLayoutTest {
     private val small = 568.dp
 
     @Test
-    fun theToolsAre240AndCompact208() {
-        assertEquals(240.dp, toolsHeight(tall, 1f))
-        assertEquals(208.dp, toolsHeight(small, 1f))
-        assertEquals(474.dp, stageHeight(tall, toolsHeight(tall, 1f)))
-        assertEquals(216.dp, stageHeight(small, toolsHeight(small, 1f)))
+    fun theToolsAre224AndCompact184() {
+        assertEquals(224.dp, toolsHeight(tall, 1f))
+        assertEquals(184.dp, toolsHeight(small, 1f))
+        assertEquals(88.dp, ToolsStyle.sized(false, 1f).carousel)
+        assertEquals(64.dp, ToolsStyle.sized(true, 1f).carousel)
+        assertEquals(16.dp, ToolsStyle.sized(false, 1f).overline)
+        assertEquals(490.dp, stageHeight(tall, toolsHeight(tall, 1f)))
+        assertEquals(240.dp, stageHeight(small, toolsHeight(small, 1f)))
         // Twin: just under 700 between the insets is compact, at 700 it is not.
-        assertEquals(208.dp, toolsHeight(699.dp, 1f))
-        assertEquals(240.dp, toolsHeight(700.dp, 1f))
+        assertEquals(184.dp, toolsHeight(699.dp, 1f))
+        assertEquals(224.dp, toolsHeight(700.dp, 1f))
     }
 
     @Test
@@ -37,7 +40,10 @@ class ToolsLayoutTest {
     fun theColumnOnItsSideHoldsTheRegularAnatomy() {
         // 914 by 411 on its side: 380 between the insets, the bar 56 over the column.
         val column = 380.dp - 56.dp
-        assertTrue(column >= ToolsStyle.tools + ToolsStyle.rail)
-        assertEquals(240.dp, ToolsStyle.sized(column < ToolsStyle.tools + ToolsStyle.rail, 1f).total)
+        assertEquals(272.dp, ToolsStyle.columnLeast)
+        assertTrue(column >= ToolsStyle.columnLeast)
+        assertEquals(224.dp, ToolsStyle.sized(column < ToolsStyle.columnLeast, 1f).total)
+        // Twin: a column under its least takes the compact anatomy.
+        assertEquals(184.dp, ToolsStyle.sized(ToolsStyle.columnLeast - 1.dp < ToolsStyle.columnLeast, 1f).total)
     }
 }

@@ -1,75 +1,69 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The editor's tools (r11): the zone holding the open effect's control, the carousel of effect tiles and the category
- * rail, three fixed bands under the strip; every height hangs on the window and the font scale, never on content.
+ * The editor's tools (r12): the open effect's section over its zone, and one row of every effect, the centred one open
+ * under a fixed ring; every height hangs on the window and the font scale, never on content.
  */
 object ToolsStyle {
     // Bands
+    /** The overline over the zone: the open effect's section, Caption Medium uppercase. */
+    val overline = DS.Space.m
     val zoneLine = DS.Touch.target
     val zoneBand = DS.Space.xxl + DS.Space.s
     val zoneBandCompact = DS.Touch.target
     val carousel = 88.dp
     val carouselCompact = DS.Space.xxl + DS.Space.m
-    val rail = DS.Touch.target
-    val tools = zoneLine + zoneBand + carousel + rail
-    val toolsCompact = zoneLine + zoneBandCompact + carouselCompact + rail
+    /** The ground under the row, down to the tools' foot. */
+    val rowFoot = DS.Space.m
+    val rowFootCompact = DS.Space.s
+    val tools = overline + zoneLine + zoneBand + carousel + rowFoot
+    val toolsCompact = overline + zoneLine + zoneBandCompact + carouselCompact + rowFootCompact
+    /** The column on its side holds the regular anatomy from this height under its bar: the tools and 48 of ground. */
+    val columnLeast = tools + DS.Touch.target
     /** Under this height between the insets the tools take their compact anatomy. */
     val compactBelow = 700.dp
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
     const val stageFloor = 0.25f
-    // Rail
-    val railPad = DS.Space.sm
-    val underline = DS.Stroke.emphasis
-    val underlineTop = DS.Space.xl + DS.Space.s
-    val dividerHeight = DS.Space.m
     val fade = DS.Space.l
-    // Tiles
-    val tile = 72.dp
-    val tileCompact = 56.dp
-    val tileLeast = 84.dp
-    val tileMost = 160.dp
-    val tileStep = DS.Space.s
-    val tileLeastCompact = 72.dp
-    val tileRadius = DS.Corner.band
+    // Effect items
+    val item = DS.Touch.target + DS.Space.xl
+    val itemMost = 128.dp
+    val itemStep = DS.Space.s
+    val itemLeastCompact = DS.Space.xxl + DS.Space.m
+    /** The open ring's and the press veil's diameter, fixed at the row's middle. */
+    val ring = DS.Touch.bar
+    val ringCompact = DS.Space.xl + DS.Space.xs
+    val ringStroke = 1.5.dp
+    val ringTop = DS.Space.xs
+    val labelGap = DS.Space.xs
+    val itemBottom = DS.Space.xs
     val glyph = DS.Touch.glyph
     val glyphCompact = DS.Touch.chevron
-    val glyphTop = 10.dp
+    /** A film stock's canister in the ring. */
+    val canister = 28.dp
+    val canisterCompact = DS.Touch.glyph
     /** A film stock's canister leading its row in the list sheet. */
     val canisterRow = 40.dp
-    val glyphTopCompact = DS.Space.s
-    val labelGap = 6.dp
-    val labelGapCompact = DS.Space.xs
-    /** A label's air either side inside its tile. */
+    /** A label's air either side inside its item. */
     val labelPad = DS.Space.s
-    val tileGap = DS.Space.sm
-    val groupGap = DS.Space.l
-    val tileTop = DS.Space.s
-    val tileTopCompact = DS.Space.xs
-    val ring = DS.Stroke.emphasis
-    val ringOutset = DS.Space.xs
-    val ringOutsetCompact = DS.Stroke.emphasis
+    /** Between two sections: the air holding their divider, 1 by 28 at 14 % white. */
+    val groupGap = 28.dp
+    val divider = 28.dp
+    val dividerInk = Color(0x24FFFFFF)
+    /** The items of the sections not open, and their dots. */
+    val dim = Color(0xFF555555)
     val mark = 6.dp
-    val markInset = 10.dp
-    val markInsetCompact = DS.Space.s
+    val markKeyline = 1.5.dp
     val lock = DS.Space.sm
-    val lockInset = DS.Space.s
-    /** The carousel's and the rail's sides: the first tile and label on the gutter. */
+    val lockDisc = DS.Space.m
+    const val markAngle = 45f
+    /** The row's sides when it cannot centre its ends (never in the app: the ends are padded to the middle). */
     val side = DS.Rhythm.gutter
-    // The live miniature a tile draws for its control until the engine names a glyph.
-    val miniStroke = 1.75.dp
-    val miniLine = DS.Space.ml
-    val miniTick = DS.Space.s
-    val miniDot = 6.dp
-    val miniBar = DS.Stroke.emphasis
-    val miniBarGap = DS.Space.xs
-    val miniPill = DS.Space.m
-    val miniPillTall = 10.dp
-    val miniKey = DS.Space.m
     // Zone
     /** Keys leave the zone's line for a tile of their own when they would leave its name less than this. */
     val nameLeast = 96.dp
@@ -83,25 +77,23 @@ object ToolsStyle {
     val bandKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
     /** The stepper's chevron under its name. */
     val stepperChevron = DS.Space.m
-    /** A rail label's changed dot: its centre past the label's end. */
-    val dotPast = DS.Space.xs - DS.Stroke.hairline
 
     /** The bands' heights for a window `compact` or not at `fontScale`: each a least, grown by its words' lines. */
     fun sized(compact: Boolean, fontScale: Float): ToolsSize {
         val body = DS.Type.body.lineHeight.value * fontScale
         val caption = DS.Type.caption.lineHeight.value * fontScale
+        val over = maxOf(overline, caption.dp)
         val line = maxOf(zoneLine, (2 * body).dp)
         val band = if (compact) zoneBandCompact else zoneBand
-        val tileTall = if (compact) maxOf(tileCompact, glyphTopCompact + glyphCompact + labelGapCompact + caption.dp + tileTopCompact)
-        else maxOf(tile, glyphTop + glyph + labelGap + (2 * caption).dp)
-        val carouselTall = tileTall + (if (compact) tileTopCompact else tileTop) * 2
-        val railTall = maxOf(rail, body.dp + DS.Space.xs)
-        return ToolsSize(compact, line, band, tileTall, carouselTall, railTall)
+        val ringSide = if (compact) ringCompact else ring
+        val lines = if (compact) 1 else 2
+        val row = maxOf(if (compact) carouselCompact else carousel, ringTop + ringSide + labelGap + (lines * caption).dp + itemBottom)
+        return ToolsSize(compact, over, line, band, ringSide, row, if (compact) rowFootCompact else rowFoot)
     }
 }
 
-/** The tools' bands as laid: the zone's line and band, a tile, the carousel and the rail. */
-data class ToolsSize(val compact: Boolean, val line: Dp, val band: Dp, val tile: Dp, val carousel: Dp, val rail: Dp) {
+/** The tools' bands as laid: the overline, the zone's line and band, the ring, the row and the ground under it. */
+data class ToolsSize(val compact: Boolean, val overline: Dp, val line: Dp, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp) {
     val zone: Dp get() = line + band
-    val total: Dp get() = line + band + carousel + rail
+    val total: Dp get() = overline + line + band + carousel + foot
 }
