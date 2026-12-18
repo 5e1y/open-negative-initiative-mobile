@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -257,7 +259,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
         // While a fling passes, the overline follows the centred item; the zone keeps the open one until it rests.
         val over = centred?.let { list.getOrNull(it) } ?: open
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
-            Overline(over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"))
+            Overline(over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"), blank = list.isEmpty())
             Zone(m, list, open, state, size, asks.zone, Modifier.laid("zone"))
             Carousel(m, list, centred ?: at, row, size, tapped, stepped, Modifier.laid("carousel"))
         }
@@ -267,8 +269,13 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
 /** The open effect's section over the zone, Caption Medium: a tap lists the sections, a hold too. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Overline(block: Block?, size: ToolsSize, asked: (Block) -> Unit, modifier: Modifier = Modifier) {
+private fun Overline(block: Block?, size: ToolsSize, asked: (Block) -> Unit, modifier: Modifier = Modifier, blank: Boolean = false) {
     val haptics = LocalHaptics.current
+    // Lowered to stand a hair over the name centred in the line under it: section and parameter read as one group.
+    val measurer = rememberTextMeasurer()
+    val nameStyle = textStyle(TextRole.LABEL)
+    val nameTall = remember(nameStyle) { measurer.measure("Ag", nameStyle, maxLines = 1).size.height }
+    val lowered = with(LocalDensity.current) { ((size.line - nameTall.toDp()) / 2 - DS.Space.xs).coerceAtLeast(DS.Space.none) }
     val sections = stringResource(R.string.sections)
     val name = block?.name.orEmpty()
     Box(
@@ -287,7 +294,8 @@ private fun Overline(block: Block?, size: ToolsSize, asked: (Block) -> Unit, mod
             ),
         contentAlignment = Alignment.BottomStart,
     ) {
-        Label(name, role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
+        if (blank) Box(Modifier.offset(y = lowered).fillMaxWidth(BLANK_NAME / 2).height(DS.Space.s).background(DS.Colour.surface, CircleShape))
+        else Label(name, Modifier.offset(y = lowered), role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
     }
 }
 

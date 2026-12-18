@@ -2,6 +2,9 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,6 +82,8 @@ internal class ZoneAsks(val entered: (String) -> Unit, val listed: (String) -> U
 @Composable
 internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier) {
     Pass(open?.key, modifier.fillMaxWidth().height(size.zone), toward = { _, _ -> state.toward }) { key ->
+        // No effects yet (a restored roll waiting for its engine): the zone's parts as quiet blanks in their places.
+        if (key == null && effects.isEmpty()) return@Pass Blank(size)
         val e = effects.firstOrNull { it.key == key } ?: return@Pass Spacer(Modifier.fillMaxWidth().height(size.zone))
         Column(Modifier.fillMaxWidth().height(size.zone).gutters()) {
             when (e) {
@@ -132,6 +137,20 @@ private fun Line(size: ToolsSize, name: String, idle: Boolean = false, trailing:
     }
 }
 
+/** The zone before its effects: a name's and a control's blanks in the line's and the band's places, still. */
+@Composable
+private fun Blank(size: ToolsSize) {
+    Column(Modifier.fillMaxWidth().height(size.zone).gutters().clearAndSetSemantics {}) {
+        Box(Modifier.fillMaxWidth().height(size.line), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.fillMaxWidth(BLANK_NAME).height(DS.Space.m).background(DS.Colour.surface, CircleShape))
+        }
+        Band(size) { Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape)) }
+    }
+}
+
+/** A blank name's share of the zone's width. */
+internal const val BLANK_NAME = 0.32f
+
 /** The band under the line, its whole height, its content centred. */
 @Composable
 private fun Band(size: ToolsSize, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -174,6 +193,8 @@ private fun Live(m: RollModel, c: Control, arriving: Boolean, size: ToolsSize, a
         is Control.Choice -> {
             val label = if (c.retouched) stringResource(R.string.choice_retouched, c.label) else c.label
             Line(size, label, idle = why != null) {
+                // The option chosen at the trailing edge, before the reset, as a slider's value stands.
+                c.options.firstOrNull { it.key == c.chosen }?.let { Label(it.name, tone = if (why != null) Tone.OFF else Tone.INK2) }
                 if (why == null) ResetKey(c.atRest) { m.rest(c.id) } else Spacer(Modifier.size(DS.Touch.target))
             }
             if (why != null) IdleBand(m, why, c.id, size)
@@ -199,9 +220,8 @@ private fun Live(m: RollModel, c: Control, arriving: Boolean, size: ToolsSize, a
         }
         is Control.Keys -> {
             Line(size, c.label) {
+                // Keys have no rest, so no reset: the value takes the trailing edge, never moving.
                 Label(c.keys.firstOrNull { it.pressed }?.label ?: stringResource(R.string.keys_by_hand), tone = Tone.INK2)
-                // Keys have no rest: the reset's room is kept, so the value holds its place.
-                Spacer(Modifier.size(DS.Touch.target))
             }
             KeysBand(m, c.label, c.keys, size, asks, c.id)
         }
