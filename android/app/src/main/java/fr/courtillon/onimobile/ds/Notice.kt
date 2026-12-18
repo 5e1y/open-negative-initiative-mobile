@@ -2,7 +2,6 @@ package fr.courtillon.onimobile.ds
 
 // stand-in for w1-09: its capsule as judged, with w2-46's `onTap` and `life`.
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -30,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -41,15 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.min
-
-/** Whether the phone asks for no motion, its animations turned off: things then only fade. */
-@Composable
-fun stillMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
-    }
-}
 
 /** How long a notice of `text` stays, in milliseconds: longer for a long line, longest with an action to reach. */
 fun noticeLife(text: String, action: Boolean): Long = when {

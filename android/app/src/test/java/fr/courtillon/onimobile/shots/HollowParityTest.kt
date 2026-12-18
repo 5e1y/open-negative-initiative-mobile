@@ -124,8 +124,8 @@ class HollowParityTest {
         )
         for (fill in fills) for (turned in listOf(false, true)) {
             val d = delta(
-                { Slider("", "", 0.38f, Still, fill = fill, rest = 0.5f, notches = listOf(0.25f), turned = turned) },
-                { FormerSlider(fill, 0.38f, 0.5f, listOf(0.25f), if (turned) 1f else 0f) },
+                { Slider("", "", 0.38f, Still, fill = fill, notches = listOf(0.25f), turned = turned) },
+                { FormerSlider(fill, 0.38f, null, listOf(0.25f), if (turned) 1f else 0f) },
             )
             assertTrue("the rail moved by $d, $fill, turned $turned", d <= 1)
         }
@@ -182,7 +182,7 @@ private fun DrawScope.formerSlot(along: Float) {
 }
 
 @Composable
-private fun FormerSlider(fill: SliderFill, at: Float, rest: Float, notches: List<Float>, deep: Float) {
+private fun FormerSlider(fill: SliderFill, at: Float, rest: Float?, notches: List<Float>, deep: Float) {
     Column(verticalArrangement = Arrangement.spacedBy(DS.SliderStyle.labelGap)) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label("", Modifier.weight(1f))

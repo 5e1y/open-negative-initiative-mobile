@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.reducedMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -64,7 +65,7 @@ internal fun teased(block: Block): Teased {
  */
 @Composable
 internal fun ColumnScope.Fold(open: Boolean, content: @Composable () -> Unit) {
-    val still = PanelMotion.reduced()
+    val still = reducedMotion()
     AnimatedVisibility(
         open,
         enter = if (still) EnterTransition.None
@@ -77,7 +78,7 @@ internal fun ColumnScope.Fold(open: Boolean, content: @Composable () -> Unit) {
 /** A row of the panel's list gliding to its place as a block comes or goes above it, and fading as it comes or goes itself. */
 @Composable
 internal fun LazyItemScope.gliding(): Modifier =
-    if (PanelMotion.reduced()) Modifier
+    if (reducedMotion()) Modifier
     else Modifier.animateItem(fadeInSpec = tween(DS.Motion.fadeInMs), placementSpec = PanelMotion.reveal(), fadeOutSpec = tween(DS.Motion.fadeOutMs))
 
 /** The key of the list's last row, the room under its last block. */

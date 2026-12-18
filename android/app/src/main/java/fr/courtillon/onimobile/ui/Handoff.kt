@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.fitted
 import android.graphics.Bitmap
 import android.os.Handler

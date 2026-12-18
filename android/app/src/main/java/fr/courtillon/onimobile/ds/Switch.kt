@@ -59,7 +59,7 @@ fun Switch(
     val haptics = LocalHaptics.current
     val along by animateFloatAsState(
         when (on) { true -> 1f; false -> 0f; null -> 0.5f },
-        PanelMotion.pop(0.001f).unless(PanelMotion.reduced()),
+        PanelMotion.pop(0.001f).unless(reducedMotion()),
         label = "switch",
     )
     // The slot's grey and the knob's face are inks: they fade as inks do, apart from the knob's spring.

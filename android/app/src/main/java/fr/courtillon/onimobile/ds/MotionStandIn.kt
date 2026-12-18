@@ -9,6 +9,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
 
 /** A timed run for what is not a place: an opacity, a colour. */
 class Fade(val ms: Int, val easing: Easing) {
@@ -28,4 +31,11 @@ object Motion {
 
     @Composable @ReadOnlyComposable
     fun <T> fadeOut(): FiniteAnimationSpec<T> = tween(DS.Motion.fadeOutMs, easing = FastOutLinearInEasing)
+}
+
+/** Whether the system's animations are off ("Remove animations" sets their scale to 0): moves then cut or crossfade. */
+@Composable
+fun reducedMotion(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) { runCatching { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false) }
 }

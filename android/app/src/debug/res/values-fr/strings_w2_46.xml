@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- stand-in for w1-09, whose specimen names this shelf. -->
-<resources>
-    <string name="specimen_notice">Notice</string>
-</resources>

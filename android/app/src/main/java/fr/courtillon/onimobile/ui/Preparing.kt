@@ -97,7 +97,7 @@ import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.RollingDigits
 import fr.courtillon.onimobile.ds.digitsOf
 import fr.courtillon.onimobile.ds.holeX
-import fr.courtillon.onimobile.ds.reducedMotionStandIn
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.WindowPaths
@@ -169,8 +169,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null) {
                 Modifier.alignBy(FirstBaseline).padding(start = PreparingStyle.totalGap).clearAndSetSemantics {},
                 style = textStyle(TextRole.HEADING, Tone.SECONDARY).copy(fontSize = PreparingStyle.total, lineHeight = PreparingStyle.total, fontFeatureSettings = "tnum"),
             )
-            Box(Modifier.weight(1f))
-            Column(Modifier.alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
+            // What is left takes the rest of the line, a gap from the total, so a long reading never meets it.
+            Column(Modifier.weight(1f).padding(start = DS.Space.s).alignBy(LastBaseline), horizontalAlignment = Alignment.End) {
                 Label(if (total > 0) stringResource(R.string.percent, (100f * done / total).roundToInt()) else "", role = TextRole.SECTION)
                 TimeLeft(m, done, total)
             }
@@ -261,7 +261,7 @@ private fun Count(done: Int, total: Int, modifier: Modifier = Modifier) {
 private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel, sweeping: Boolean, still: Float?) {
     val s = DS.FilmStyle
     val t = PreparingStyle
-    val reduced = reducedMotionStandIn()
+    val reduced = reducedMotion()
     // The beam's place down the window, its presence, its glow's ink and the whites' rise: a new frame resets none.
     val y = remember { Animatable(still ?: 0f) }
     val lit = remember { Animatable(if (still != null) 1f else 0f) }

@@ -69,6 +69,7 @@ import fr.courtillon.onimobile.ds.Chip
 import fr.courtillon.onimobile.ds.ChipStyle
 import fr.courtillon.onimobile.ds.Fine
 import fr.courtillon.onimobile.ds.FineStyle
+import fr.courtillon.onimobile.ds.BarKeyStyle
 import fr.courtillon.onimobile.ds.IdleStyle
 import fr.courtillon.onimobile.ds.OptionRail
 import fr.courtillon.onimobile.ds.RailStyle
@@ -822,11 +823,12 @@ internal fun Readout(hand: Hand, m: RollModel, wide: Boolean, modifier: Modifier
     val shake = remember { Animatable(0f) }
     LaunchedEffect(hand.shook) {
         if (hand.shook == 0) return@LaunchedEffect
-        val (stops, ms) = IdleStyle.shake to IdleStyle.shakeMs
-        shake.snapTo(stops.first().value)
-        shake.animateTo(stops.last().value, keyframes {
+        // A refusal shakes the readout as it shakes a bar key.
+        val (stops, ms) = BarKeyStyle.shake to BarKeyStyle.shakeMs
+        shake.snapTo(stops.first())
+        shake.animateTo(stops.last(), keyframes {
             durationMillis = ms
-            for (k in 1 until stops.lastIndex) stops[k].value at ms * k / stops.lastIndex
+            for (k in 1 until stops.lastIndex) stops[k] at ms * k / stops.lastIndex
         })
     }
     val showing = hand.shown && !hand.listing && d != null

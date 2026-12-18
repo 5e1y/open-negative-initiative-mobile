@@ -19,7 +19,4 @@ object RingStyle {
     const val returnMs = 220
     /** The check grows from this share of its size. */
     const val checkFrom = 0.6f
-    // stand-in for w1-06: the direction's POP spring, damping ratio and stiffness.
-    const val popDamping = 0.55f
-    const val popStiffness = 1542f
 }

@@ -14,9 +14,8 @@ class WindowPaths {
 }
 
 /**
- * The measuring window at `window` over a picture at `picture`, both in this layer's pixels: the film it leaves out
- * under one flat veil, its border and, unless `bare` as the loupe shows it, a bracket at each corner and a bar across
- * each edge in white, each bar on a dark halo. The whites are drawn at `bracketAlpha` of their ink.
+ * The measuring window at `window` over `picture`, in this layer's pixels: the film left out under a veil, its border,
+ * and unless `bare` (the loupe's) white corner brackets and edge bars on dark halos, at `bracketAlpha` of their ink.
  */
 fun DrawScope.measuringWindow(
     picture: Rect, window: Rect, paths: WindowPaths, held: Boolean = false, bracketAlpha: Float = 1f, bare: Boolean = false,

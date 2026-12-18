@@ -130,7 +130,7 @@ fun Slider(
     val marks by rememberUpdatedState(notches)
     val home by rememberUpdatedState(rest)
     val detents = remember(haptics) { Detents(haptics) }
-    val still = PanelMotion.reduced()
+    val still = reducedMotion()
     LaunchedEffect(glide, fraction, held, turned) {
         if (held) return@LaunchedEffect
         if (turned || still) glide.floatValue = fraction

@@ -25,7 +25,7 @@ object BarKeyStyle {
     /** The glyph's size while held, and how long its ink takes to change. */
     const val glyphHeld = 0.92f
     const val inkMs = 90
-    /** A refused tap: where the glyph stands at each even step of `shakeMs`, in dp. */
+    /** A refused tap, a bar key's or the readout's: where it stands at each even step of `shakeMs`, in dp. */
     val shake = listOf(0f, -6f, 6f, -4f, 4f, 0f)
     const val shakeMs = 320
 }

@@ -104,4 +104,117 @@
     <string name="stop_note">Les photos déjà mesurées sont abandonnées.</string>
     <string name="keep_going">Continuer</string>
     <string name="value_change">%1$s\u202F: %2$s, modifier</string>
+
+    <!-- The strip's edge print: a photo's number and the roll's count under the gate, the leader before the first photo, the tail past the last. -->
+    <string name="strip_count">%1$d\u202F/\u202F%2$d</string>
+    <string name="strip_leader">%1$s · %2$d</string>
+    <string name="strip_colour">NÉGATIF COULEUR</string>
+    <string name="strip_bw">NÉGATIF N&amp;B</string>
+    <string name="strip_end">FIN</string>
+    <!-- What the strip says of a tile: which photo it is, what a tap does, and why it does nothing while a dial turns. -->
+    <string name="strip_frame">Photo %1$d sur %2$d</string>
+    <string name="strip_open">Ouvrir</string>
+    <string name="strip_adjusting">Réglage en cours</string>
+
+    <string name="settings_pull">Réglages, glisser vers le haut</string>
+
+    <string name="base_title">Base du film</string>
+
+    <!-- The tags pinned on the print: capitals written here, never made by a transform. -->
+    <string name="tag_before">AVANT</string>
+    <string name="tag_fit">AJUSTÉ</string>
+
+    <string name="reset_rest">Revenir à la valeur neutre</string>
+    <string name="fine_mode">fin</string>
+    <string name="idle_fallback">Sans effet sur cette photo</string>
+    <string name="keys_more">+%d</string>
+
+    <string name="block_at_rest">au repos</string>
+    <string name="block_folded_rest">%1$s, replié, au repos</string>
+    <plurals name="block_folded_changed">
+        <item quantity="one">%1$s, replié, %2$d réglage modifié</item>
+        <item quantity="other">%1$s, replié, %2$d réglages modifiés</item>
+    </plurals>
+    <string name="choice_departed">%s\u00A0+</string>
+    <string name="modified">modifié</string>
+
+    <string name="rotated_by">Pivotée de %1$d°</string>
+    <string name="as_scanned">Comme scannée</string>
+    <string name="mirror_on">Miroir activé</string>
+    <string name="mirror_off">Miroir désactivé</string>
+    <string name="nothing_to_undo">Rien à annuler</string>
+    <string name="nothing_to_redo">Rien à rétablir</string>
+
+    <plurals name="orient_offer">
+        <item quantity="one">Même orientation pour %d autre photo</item>
+        <item quantity="other">Même orientation pour les %d autres photos</item>
+    </plurals>
+    <plurals name="orient_done">
+        <item quantity="one">%d photo tournée</item>
+        <item quantity="other">%d photos tournées</item>
+    </plurals>
+    <string name="orient_undone">Annulé · %1$s</string>
+
+    <!-- An export in the background: its notifications, its ring on the key, what a waiting Prepare is told. -->
+    <string name="work_channel">Travail en cours</string>
+    <string name="done_channel">Exports terminés</string>
+    <string name="roll_developed">Rouleau développé</string>
+    <string name="photo_developed">Photo développée</string>
+    <plurals name="photos_ready">
+        <item quantity="one">%d photo prête</item>
+        <item quantity="other">%d photos prêtes</item>
+    </plurals>
+    <string name="export_stopped_at">Export arrêté · %1$d sur %2$d</string>
+    <string name="export_failed_at">Export interrompu · %1$d sur %2$d</string>
+    <string name="exporting_help">Export en cours, %1$d sur %2$d</string>
+    <string name="export_share_said">Export à %1$d\u202F%%</string>
+    <string name="prepare_waits">Un export est en cours. La préparation attend qu’il se termine.</string>
+
+    <string name="export_purpose_jpeg">Léger, pour partager</string>
+    <string name="export_purpose_tiff">Sans perte, pour retoucher</string>
+    <string name="export_no_room">Pas assez de place\u202F: %1$s pour %2$s libres</string>
+    <string name="share_tiffs">Partager les TIFF</string>
+    <string name="share_as_jpeg">Partager en JPEG</string>
+
+    <!-- A roll out of reach on the home screen, a roll's own menu, and a roll taken off; ONI's voice as strings.xml holds it. -->
+    <string name="roll_card_out">Carte retirée</string>
+    <string name="roll_moved">Dossier introuvable</string>
+    <string name="roll_ghost_hint">Remettez la carte ou retrouvez le dossier</string>
+    <string name="roll_gone_title">Ce rouleau n’est plus là</string>
+    <string name="roll_gone_card">Sa carte a été retirée. Remettez-la\u202F: le rouleau revient tout seul.</string>
+    <string name="roll_gone_moved">Son dossier a été déplacé ou renommé.</string>
+    <string name="find_it">Le retrouver</string>
+    <string name="remove_home">Retirer de l’accueil</string>
+    <string name="removed_home">Retiré de l’accueil</string>
+    <string name="show_in_files">Afficher dans Fichiers</string>
+    <string name="relink_unlike">Ce dossier ne ressemble pas à «\u202F%1$s\u202F»</string>
+    <string name="open_anyway">L’ouvrir quand même</string>
+    <string name="choose_another">Choisir un autre dossier</string>
+
+    <string name="not_measured_yet">Pas encore mesurée</string>
+    <string name="measure_photo">Mesurer cette photo</string>
+    <string name="photo_unmeasured">Photo %1$d, pas encore mesurée</string>
+
+    <string name="prep_count">%1$d sur %2$d</string>
+
+    <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
+    <string name="readonly">Lecture seule</string>
+    <string name="readonly_title">Ce rouleau s’ouvre en lecture seule</string>
+    <string name="readonly_kept">Le téléphone ne peut pas écrire dans son dossier\u202F: vos retouches ne seront pas gardées. Les exports iront dans Images/ONI.</string>
+    <string name="readonly_details">Détails\u202F: %1$s</string>
+    <string name="roll_meta_readonly">%1$s · lecture seule</string>
+    <string name="export_readonly">Écrit dans Images/ONI/%1$s\u202F: le dossier du rouleau est en lecture seule.</string>
+    <string name="writing_restored">Écriture rétablie · retouches enregistrées</string>
+
+    <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
+    <string name="flat_caption">Photo de la lumière seule</string>
+    <string name="flat_tag">flat-field</string>
+    <string name="flat_optional">Facultatif.</string>
+    <string name="flat_why">Pourquoi\u202F?</string>
+    <string name="flat_why_title">Pourquoi une photo de la lumière\u202F?</string>
+    <string name="flat_why_1">Une source de lumière n’éclaire jamais tout à fait également\u202F: les coins reçoivent souvent un peu moins.</string>
+    <string name="flat_why_2">Photographiez-la seule, sans film, avec les mêmes réglages que vos scans\u202F: ONI mesure l’écart et le retire de chaque photo.</string>
+    <string name="flat_why_3">Facultatif\u202F: sans elle, tout fonctionne, les bords peuvent juste rester un peu plus sombres.</string>
+    <string name="flat_diagram">Avant, des coins plus sombres\u202F; après, une lumière égale.</string>
+    <string name="flat_diagram_none">Sans elle, les coins restent plus sombres.</string>
 </resources>

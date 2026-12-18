@@ -65,4 +65,17 @@ class AccentGuardTest {
         for (y in 0 until 20) for (x in 0 until 20) image.setRGB(x, y, accent)
         assertEquals(0, AccentGuard.regions(image, density).size)
     }
+
+    @Test
+    fun aRingDrawnOnAKeysFaceIsStillOneBlue() {
+        // A 40 dp accent face, a white line round it 4 px in parting its rim from its middle, each part a region.
+        val key = screen(0xFF0D0D0D.toInt())
+        val face = (40 * density).roundToInt()
+        for (y in 0 until face) for (x in 0 until face) {
+            val line = (x == 4 || x == face - 5 || y == 4 || y == face - 5) && x in 4..face - 5 && y in 4..face - 5
+            key.setRGB(x + 50, y + 50, if (line) 0xFFFFFFFF.toInt() else accent)
+        }
+        assertEquals(1, AccentGuard.regions(key, density).size)
+        assertNull(AccentGuard.overBudget("editor", key, density))
+    }
 }

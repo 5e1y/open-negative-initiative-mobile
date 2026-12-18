@@ -87,20 +87,26 @@ class VoiceTest {
         assertEquals(emptyList<String>(), (en + fr.mapKeys { "fr:${it.key}" }).filterValues { it.trim().equals("OK", true) }.keys.toList())
     }
 
-    /** What the person sees is a photo, in both languages. */
+    /** What the person sees is a photo, in both languages; the phone's own Pictures folder keeps its name. */
     private val otherWord = Regex("""\b(images?|vues?|frames?)\b""", RegexOption.IGNORE_CASE)
 
     @Test
     fun aFrameIsAlwaysAPhoto() {
-        val found = (en + fr.mapKeys { "fr:${it.key}" }).filterValues { otherWord.containsMatchIn(it) }.keys.toList()
+        val found = (en + fr.mapKeys { "fr:${it.key}" }).filterValues { otherWord.containsMatchIn(it.replace("Images/", "")) }.keys.toList()
         assertEquals(emptyList<String>(), found)
         // Twin: the words the voice left are found, the photo is not.
         assertTrue(otherWord.containsMatchIn("chaque image") && otherWord.containsMatchIn("every frame"))
         assertTrue(!otherWord.containsMatchIn("chaque photo"))
     }
 
-    /** The names English writes in capitals; every other word after a sentence's first is lower case. */
-    private val names = listOf("Open Negative Initiative", "ONI", "JPEG", "TIFF", "RAW", "sRGB", "B&W")
+    /**
+     * The names English writes in capitals, the phone's Files and Pictures among them; every other word after a
+     * sentence's first is lower case.
+     */
+    private val names = listOf("Open Negative Initiative", "ONI", "JPEG", "TIFF", "RAW", "sRGB", "B&W", "Files", "Pictures/")
+
+    /** The film's edge print, in capitals as film prints it. */
+    private val printed = setOf("strip_colour", "strip_bw")
 
     private fun titleCased(text: String): List<String> {
         var bare = words(text)
@@ -114,7 +120,7 @@ class VoiceTest {
 
     @Test
     fun englishIsInSentenceCase() {
-        val found = en.mapNotNull { (k, v) -> titleCased(v).takeIf { it.isNotEmpty() }?.let { "$k: $it" } }
+        val found = (en - printed).mapNotNull { (k, v) -> titleCased(v).takeIf { it.isNotEmpty() }?.let { "$k: $it" } }
         assertEquals(emptyList<String>(), found)
         // Twin: title case is found, a second sentence and the names are not.
         assertEquals(listOf("Roll"), titleCased("Open a Roll"))

@@ -246,6 +246,70 @@ private fun NoticeShelf() {
     }
 }
 
+/** A row's keys said beside its name, let go and pressed, and the key that brings a value back on its rest. */
+@Composable
+private fun Chips() {
+    Shelf(R.string.specimen_chips, DS.Material.HOLLOW) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Chip(stringResource(R.string.specimen_idle), false)
+            Chip(stringResource(R.string.specimen_pressed), true)
+            ResetKey(true, stringResource(R.string.specimen_rest)) {}
+        }
+    }
+}
+
+/** One choice among names of any length: one taken, one moved since it was laid, none to take. */
+@Composable
+private fun ChoiceRows() {
+    val names = listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll), stringResource(R.string.specimen_half))
+    Shelf(R.string.specimen_choice, DS.Material.HOLLOW) {
+        Name(R.string.specimen_first)
+        ChoiceRow(names, 0) {}
+        Name(R.string.specimen_departed)
+        ChoiceRow(names, 1, departed = true) {}
+        Name(R.string.specimen_disabled)
+        ChoiceRow(names, 0, enabled = false) {}
+    }
+}
+
+/** The picker over the photo's foot: a name in its well, then the well empty before the first. */
+@Composable
+private fun OptionRails() {
+    val names = listOf(stringResource(R.string.specimen_off), stringResource(R.string.specimen_on), stringResource(R.string.specimen_half))
+    Shelf(R.string.specimen_picker, DS.Material.HOLLOW) {
+        Name(R.string.specimen_first)
+        OptionRail(names, 0, { 0f }, { 0f }, true, {})
+        Name(R.string.specimen_none_chosen)
+        OptionRail(names, -1, { 0f }, { 0f }, true, {})
+    }
+}
+
+/** A value's figures as a counter turns them, and a film counter's, its leading zeros faint. */
+@Composable
+private fun Counters() {
+    Shelf(R.string.specimen_counters, null, shown = false) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.l), verticalAlignment = Alignment.CenterVertically) {
+            Odometer(stringResource(R.string.specimen_plus), textStyle(TextRole.VALUE))
+            RollingDigits(12, 3, textStyle(TextRole.VALUE), DS.State.disabled, idle = false)
+        }
+    }
+}
+
+/** A key's menu, laid in place above the key it rises from. */
+@Composable
+private fun MenuShelf() {
+    Shelf(R.string.specimen_menu, null, shown = false) {
+        Box(Modifier.fillMaxWidth().padding(top = MenuStyle.row * 2 + MenuStyle.gap).height(DS.Touch.target)) {
+            CompositionLocalProvider(LocalDialogInPlace provides true) {
+                Menu({}) {
+                    MenuRow(stringResource(R.string.share_tiffs)) {}
+                    MenuRow(stringResource(R.string.share_as_jpeg)) {}
+                }
+            }
+        }
+    }
+}
+
 /** A group on the ground, raised a step, and on a sheet, lifted a step. */
 @Composable
 private fun Groups() {
@@ -340,8 +404,9 @@ private fun HapticsShelf() {
 
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { Chips() }, { ChoiceRows() }, { OptionRails() },
+    { ValueRows() }, { Hollows() }, { Veils() }, { DialogShelf() }, { NoticeShelf() }, { MenuShelf() }, { Groups() }, { TextFields() },
+    { ProgressShelf() }, { Blocks() }, { Marks() }, { Counters() },
 )
 
 /**

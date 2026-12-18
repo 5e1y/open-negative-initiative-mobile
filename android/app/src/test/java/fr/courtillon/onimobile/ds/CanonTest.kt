@@ -16,8 +16,8 @@ class CanonTest {
         "Icon", "Engraved",
         // The desktop Lab's scanner keypad, kept for its screen: no screen of the phone lays it.
         "Keypad", "KeyRow", "Key", "LabScreen",
-        // The haptic grammar's provider, laid once at the root: nothing to see.
-        "ProvideHaptics",
+        // The haptic grammar's provider and the flight's layer, laid once at the root: nothing to see at rest.
+        "ProvideHaptics", "FlightLayer",
     )
 
     /** A public composable named as a component: a capital after `@Composable fun`, a receiver allowed, no visibility. */
@@ -39,8 +39,8 @@ class CanonTest {
         assertTrue(found.containsAll(listOf("Button", "Tabs", "ValueRow", "Group", "Dialog", "TextField", "WarningBand", "Key")))
         // An exemption names a component that still is one.
         assertTrue(found.containsAll(exempt))
-        // Twin: a new chip nobody shows is reported; a private or internal one is no component.
-        val fake = "@Composable\nfun Chip(text: String) {}\n@Composable\nprivate fun Hidden() {}\n@Composable\ninternal fun Kept() {}"
-        assertEquals(listOf("Chip.kt: Chip"), missing(mapOf("Chip.kt" to fake), shown))
+        // Twin: a new pebble nobody shows is reported; a private or internal one is no component.
+        val fake = "@Composable\nfun Pebble(text: String) {}\n@Composable\nprivate fun Hidden() {}\n@Composable\ninternal fun Kept() {}"
+        assertEquals(listOf("Pebble.kt: Pebble"), missing(mapOf("Pebble.kt" to fake), shown))
     }
 }

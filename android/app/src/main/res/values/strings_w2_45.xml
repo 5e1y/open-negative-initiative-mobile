@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="rotated_by">Rotated %1$d°</string>
-    <string name="as_scanned">As scanned</string>
-    <string name="mirror_on">Mirrored</string>
-    <string name="mirror_off">Not mirrored</string>
-    <string name="nothing_to_undo">Nothing to undo</string>
-    <string name="nothing_to_redo">Nothing to redo</string>
-</resources>

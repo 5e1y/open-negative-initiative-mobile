@@ -99,12 +99,9 @@ object FineStyle {
     const val edge = 1f / 3
 }
 
-/** A dial the photo does not use: its row's ink, its soft tick under the lens, the readout's shake at a push. */
+/** A dial the photo does not use: its row's ink, its soft tick under the lens; at a push its readout shakes as a key does. */
 object IdleStyle {
     /** The tertiary ink's share an idle row keeps. */
     const val ink = 0.6f
     const val tick = 0.35f
-    /** The refuse shake: where the readout stands, at even times over `shakeMs`. */
-    val shake = listOf(0.dp, (-6).dp, 6.dp, (-4).dp, 4.dp, 0.dp)
-    const val shakeMs = 320
 }

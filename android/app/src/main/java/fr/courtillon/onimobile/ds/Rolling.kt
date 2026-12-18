@@ -71,7 +71,7 @@ fun RollingDigits(value: Int, digits: Int, style: TextStyle, padAlpha: Float, id
     val density = LocalDensity.current
     val (wide, tall) = with(density) { boxes.maxOf { it.size.width }.toDp() to boxes[0].size.height.toDp() }
     val travel = with(density) { t.rollTravel.roundToPx() }
-    val still = reducedMotionStandIn()
+    val still = reducedMotion()
     val now = figures(value, digits)
     val last = remember { arrayOf(now) }
     val waits = cascade(last[0], now)

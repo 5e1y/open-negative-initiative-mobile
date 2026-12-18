@@ -77,4 +77,14 @@
     <string name="specimen_hold">Hold</string>
     <string name="specimen_commit">Commit</string>
     <string name="specimen_refuse">Refuse</string>
+
+    <string name="specimen_chips">Chips and reset</string>
+    <string name="specimen_choice">Choice row</string>
+    <string name="specimen_picker">Picker</string>
+    <string name="specimen_counters">Counters</string>
+    <string name="specimen_menu">Menu</string>
+    <string name="specimen_departed">moved since</string>
+
+    <!-- stand-in for w1-09, whose specimen names this shelf. -->
+    <string name="specimen_notice">Notice</string>
 </resources>

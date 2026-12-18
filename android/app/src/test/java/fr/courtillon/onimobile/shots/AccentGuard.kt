@@ -105,7 +105,8 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
                 }
                 if (area >= least) found += Rectangle(left, high, right - left + 1, low - high + 1)
             }
-            return found
+            // A region inside another's bounds is the same blue parted by a line drawn over it, a key's ring on its face.
+            return found.filter { r -> found.none { it !== r && it.contains(r) } }
         }
     }
 }

@@ -30,10 +30,11 @@ private enum class Cast(val sky: List<Int>, val soil: List<Int>) {
     COOL(listOf(150, 175, 205), listOf(80, 98, 118)),
 }
 
-/** A tile of `w` by `h` in `cast`: a sky over a ground, `dim` levels darker so a cover's three tiles differ. */
+/** A tile of `w` by `h` in `cast`: a sky over a ground, `dim` levels darker at white so a cover's three tiles differ. */
 private fun tile(w: Int, h: Int, cast: Cast, dim: Int = 0): IntArray = IntArray(w * h) { i ->
     val t = (i / w).toFloat() / (h - 1)
-    val (r, g, b) = cast.sky.zip(cast.soil) { sky, soil -> (sky + (soil - sky) * t - dim).roundToInt().coerceIn(0, 255) }
+    // Darker as a shorter exposure is, every channel scaled: its cast keeps its saturation and never reads as the accent.
+    val (r, g, b) = cast.sky.zip(cast.soil) { sky, soil -> ((sky + (soil - sky) * t) * (255 - dim) / 255).roundToInt().coerceIn(0, 255) }
     (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 }
 

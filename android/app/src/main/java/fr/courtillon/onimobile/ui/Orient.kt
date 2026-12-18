@@ -39,7 +39,7 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.NoticeCapsule
 import fr.courtillon.onimobile.ds.NoticeStyle
 import fr.courtillon.onimobile.ds.OrientStyle
-import fr.courtillon.onimobile.ds.stillMotion
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.roll.Offer
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Turn
@@ -72,7 +72,7 @@ internal fun OrientNotice(m: RollModel, modifier: Modifier = Modifier) {
     val haptics = LocalHaptics.current
     // The value it starts on is skipped, so a screen laid again never replays a turn already felt.
     LaunchedEffect(m, haptics) { snapshotFlow { m.offer?.turned }.drop(1).filterNotNull().collect { haptics.commit() } }
-    val still = stillMotion()
+    val still = reducedMotion()
     val (slide, exit) = with(LocalDensity.current) { DS.NoticeStyle.slide.roundToPx() to DS.NoticeStyle.exit.roundToPx() }
     AnimatedContent(
         m.offer,
@@ -143,7 +143,7 @@ internal fun Turning(m: RollModel, i: Int, tile: ImageBitmap, first: () -> Int, 
     var held by remember { mutableStateOf<Wave?>(null) }
     val turn = remember { Animatable(0f) }
     val cross = remember { Animatable(0f) }
-    val still = stillMotion()
+    val still = reducedMotion()
     // A wave let go by the model plays on to its end here: only a later one takes its place.
     LaunchedEffect(m, i) {
         snapshotFlow { m.wave }.filterNotNull().filter { it.serial != came }.collectLatest { wave ->

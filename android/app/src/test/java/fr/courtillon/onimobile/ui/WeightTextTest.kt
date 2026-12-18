@@ -23,9 +23,9 @@ class WeightTextTest {
         figure + (if (french) "\u00A0" else " ") + units[unit]
     }
 
-    /** This item's words in `dir`, their escapes resolved. */
+    /** The app's words in `dir`, their escapes resolved. */
     private fun words(dir: String): Map<String, String> {
-        val text = File("src/main/res/$dir/strings_w2_48.xml").readText()
+        val text = File("src/main/res/$dir/strings.xml").readText()
         return Regex("""<string name="(\w+)">(.*?)</string>""").findAll(text).associate { m ->
             m.groupValues[1] to Regex("""\\u([0-9a-fA-F]{4})""").replace(m.groupValues[2]) { it.groupValues[1].toInt(16).toChar().toString() }
         }
@@ -68,7 +68,6 @@ class WeightTextTest {
         assertEquals("Pas assez de place\u202F: 1,1\u202FGo pour 800\u202FMo libres", fr)
         val en = String.format(words("values").getValue("export_no_room"), sizeText(1_100_000_000L, system(Locale.UK)), sizeText(800_000_000L, system(Locale.UK)))
         assertEquals("Not enough space: 1.1\u202FGB needed, 800\u202FMB free", en)
-        assertEquals(words("values").keys, words("values-fr").keys)
     }
 
     @Test

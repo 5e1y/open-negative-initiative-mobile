@@ -82,7 +82,7 @@ fun ChoiceRow(
     picked: (Int) -> Unit,
 ) {
     val haptics = LocalHaptics.current
-    val still = PanelMotion.reduced()
+    val still = reducedMotion()
     val moved = stringResource(R.string.modified)
     val plus = stringResource(R.string.choice_departed, names.getOrElse(chosen) { "" })
     val shown = if (departed && chosen in names.indices) names.mapIndexed { i, name -> if (i == chosen) plus else name } else names

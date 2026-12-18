@@ -41,6 +41,7 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.IconStyle
 import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.ds.RingState
 import fr.courtillon.onimobile.ds.RingStyle
 import fr.courtillon.onimobile.ds.exportRing
@@ -133,7 +134,7 @@ private fun ExportGlyph(checked: Boolean, ink: Color) {
     // The check keeps its size while it fades away, and is small again only once gone.
     val scale by animateFloatAsState(
         if (checked) 1f else RingStyle.checkFrom,
-        if (checked) spring(RingStyle.popDamping, RingStyle.popStiffness) else snap(RingStyle.returnMs),
+        if (checked) Motion.pop() else snap(RingStyle.returnMs),
         label = "pop",
     )
     Box(Modifier.size(IconStyle.side)) {

@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -282,10 +283,8 @@ internal fun EditorScreen(
 }
 
 /**
- * The photo with what lies over it: the carousel, the dial's readout, the zoom, the hint; the hand takes every finger
- * on it. A tap closes the sheet, `close`, when one is open; all keeps clear of what the island covers, `aside`.
- * With `pill`, a read-only roll's lock lies at its head under Back, the bar too narrow to hold it; `wide`, the dials'
- * column and readout keep to a stage on its side.
+ * The photo with all over it, every finger the hand's: a tap closes the sheet (`close`), the island's `aside` is kept
+ * clear, `pill` lays a read-only roll's lock where the bar has no room, `wide` lays the dials for a phone on its side.
  */
 @Composable
 private fun Stage(
@@ -396,8 +395,8 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL, felt = null) { flight.back(m) }
         // A read-only roll's lock under Back takes the room of the gaps between the pairs: the rail keeps its height.
-        ReadOnlyPill(m, bare = true)
         val apart = m.readOnly == null
+        ReadOnlyPill(m, if (apart) Modifier else Modifier.height(DS.DialStyle.railGap * 2).wrapContentHeight(unbounded = true), bare = true)
         Box(Modifier.weight(1f))
         IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = live && p?.canUndo == true, state = nothing(p?.canUndo, R.string.nothing_to_undo)) { m.undo() }
         IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = live && p?.canRedo == true, state = nothing(p?.canRedo, R.string.nothing_to_redo)) { m.redo() }
@@ -813,9 +812,8 @@ internal fun ExportSheet(m: RollModel, choice: ExportChoice, closed: () -> Unit)
 }
 
 /**
- * Export as the desktop's column lays it: its head, the format and what is written, then Close and EXPORT at its foot;
- * while the roll's export runs, how far it stands and Stop. The sheet's body upright; the island's on its side, which
- * titles it itself.
+ * Export as the desktop's column lays it: head, format, what is written, Close and EXPORT; while the roll's export
+ * runs, how far it stands and Stop. The sheet's body upright, the island's on its side, which titles it itself.
  */
 @Composable
 internal fun ExportBody(m: RollModel, choice: ExportChoice, titled: Boolean = true, closed: () -> Unit) {
