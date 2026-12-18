@@ -243,7 +243,7 @@ fun HomeScreen(
                             Crossfade(compact, Modifier.alpha(dim), animationSpec = tween(DS.HomeStyle.mastheadMs), label = "masthead") { signature ->
                                 Masthead(signature, narrow, Modifier.padding(top = if (signature) DS.HomeStyle.compactTop else DS.HomeStyle.markTop, bottom = DS.Space.s))
                             }
-                            line(Modifier.padding(top = DS.HomeStyle.toldAbove - DS.Space.s, bottom = DS.Space.s))
+                            line(Modifier.padding(top = DS.HomeStyle.toldUnderMark, bottom = DS.HomeStyle.toldBelow))
                         }
                     }
                 }

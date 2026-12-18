@@ -698,6 +698,13 @@ object DS {
         val toldAbove = Space.m
         val toldMax = 480.dp
         val toldGlyph = 16.dp
+        /** The line upright: the mark's own foot taken from its air, and its air to what follows. */
+        val toldUnderMark = toldAbove - Space.s
+        val toldBelow = Space.s
+        /** The glyph set on the words' first line; the link under the words, its touch reaching past them. */
+        val toldGlyphTop = Space.xxs
+        val toldLinkInset = toldGlyph + Rhythm.inline
+        val toldLinkReach = Space.s
         /** The hero breathing once as the line shows, this long after it. */
         const val breathAfterMs = 400L
         const val breathMs = 300
@@ -862,6 +869,8 @@ object DS {
         val padY = Space.s
         /** Under a screen's bar, from the top of what is safe to draw. */
         val top = Touch.target + Space.s
+        /** Its key's touch reaching past its words. */
+        val actionReach = Space.s
         const val lifeMs = 3200L
         const val actionLifeMs = 4000L
     }
