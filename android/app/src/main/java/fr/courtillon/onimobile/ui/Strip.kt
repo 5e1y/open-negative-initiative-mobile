@@ -375,6 +375,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                     m, i,
                     rest = if (vertical) across to rest else rest to across,
                     todo,
+                    worn != TileMark.NONE,
                     { list.firstVisibleItemIndex },
                     Modifier.size(wide, tall).cornerMark(worn).indication(press, LocalIndication.current),
                 )
@@ -398,7 +399,11 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                                 onLongClickLabel = legend,
                                 onLongClick = if (legend == null) null else ({ named = true }),
                             ) {
-                                if (i == open) return@combinedClickable
+                                // The open tile tapped again says why it wears its mark.
+                                if (i == open) {
+                                    if (worn.warns && said != null) m.tell(said)
+                                    return@combinedClickable
+                                }
                                 moved.value = false
                                 asked = true
                                 m.open(i)
@@ -544,7 +549,7 @@ private fun DrawScope.checkIn(c: Offset, r: Float): Path = Path().apply {
  * until the new picture lands, and in a wave from the `first` tile in view as the roll turns.
  */
 @Composable
-private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first: () -> Int, modifier: Modifier) {
+private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, badged: Boolean, first: () -> Int, modifier: Modifier) {
     val s = DS.StripStyle
     val picture = m.tiles[i]
     // A photo still to measure is grey and faded, and so is its picture once measured, until its own tile lands over it.
@@ -572,7 +577,10 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
                     val w = s.skeletonEdgeWidth.toPx()
                     drawRect(s.skeletonEdge, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), style = Stroke(w))
                     val mark = Size(s.skeletonMarkWide.toPx(), s.skeletonMarkWide.toPx() * 2 / 3)
-                    drawRect(s.skeletonMark, Offset((size.width - mark.width) / 2, (size.height - mark.height) / 2), mark, style = Stroke(w))
+                    // Under a corner badge it sits clear below it, so a narrow tile shows both.
+                    val clear = if (badged) (s.markInset + s.markDisc + s.markRim + s.markInset).toPx() else 0f
+                    val top = max((size.height - mark.height) / 2, clear).coerceAtMost(size.height - mark.height)
+                    drawRect(s.skeletonMark, Offset((size.width - mark.width) / 2, top), mark, style = Stroke(w))
                 }
             },
         contentAlignment = Alignment.Center,

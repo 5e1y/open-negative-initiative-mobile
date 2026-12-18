@@ -29,7 +29,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+import kotlin.math.max
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -72,11 +79,35 @@ fun ResetKey(shown: Boolean, help: String, modifier: Modifier = Modifier, enable
         Box(
             Modifier
                 .size(RestStyle.key)
-                .clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked)
-                .semantics { contentDescription = help }
+                .reach(Modifier.clickable(interaction, null, enabled = enabled, role = Role.Button, onClick = clicked).semantics { contentDescription = help })
                 .drawBehind { cap(DS.Colour.control, Offset.Zero, size, size.minDimension / 2, depth) },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.reset, Modifier.size(RestStyle.glyph), DS.Colour.ink2) }
+    }
+}
+
+/** What the face draws, measured whole once per pass: `reach` reports it while its `touch` spans the target round it. */
+private class Face(var constraints: Constraints = Constraints(), var width: Int = 0, var height: Int = 0)
+
+/**
+ * The finger's box: `touch` takes at least `DS.Touch.target` each way, centred on the face drawn after it, while the
+ * layout keeps the face's own size, so no drawn pixel moves and the box spills over the padding round it.
+ */
+internal fun Modifier.reach(touch: Modifier): Modifier = composed {
+    val face = remember { Face() }
+    val target = with(LocalDensity.current) { DS.Touch.target.roundToPx() }
+    layout { measurable, c ->
+        face.constraints = c
+        val wide = Constraints(max(c.minWidth, target), max(c.maxWidth, target), max(c.minHeight, target), max(c.maxHeight, target))
+        val p = measurable.measure(wide)
+        layout(face.width, face.height) { p.place((face.width - p.width) / 2, (face.height - p.height) / 2) }
+    }.then(touch).layout { measurable, c ->
+        val p = measurable.measure(face.constraints)
+        face.width = p.width
+        face.height = p.height
+        val w = c.constrainWidth(max(p.width, target))
+        val h = c.constrainHeight(max(p.height, target))
+        layout(w, h) { p.place((w - p.width) / 2, (h - p.height) / 2) }
     }
 }
 
