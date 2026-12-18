@@ -562,7 +562,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             val hooked = gone == null && shown.positive
             RollPile(
                 shown.prints, path.hashCode(), shown.stock, shown.film, shown.developed,
-                Modifier.graphicsLayer { alpha = dim },
+                Modifier.pileDispersing(key).graphicsLayer { alpha = dim },
                 top = if (hooked) Modifier.flightSource(key, topPrint) else Modifier,
                 over = { can -> if (hooked) Modifier.flightCover(key, CoverLook(can.image, can.shadow, can.shadowOffset, PileStyle.canisterLean)) else Modifier },
             )

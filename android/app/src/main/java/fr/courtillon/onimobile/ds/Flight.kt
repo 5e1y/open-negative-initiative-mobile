@@ -396,6 +396,12 @@ class Flight(private val reduced: () -> Boolean) {
         scrub = p
     }
 
+    /** How far the picture in the air is, 0 to 1, as its look reads it: the one progress every screen around it follows. */
+    fun progress(): Float = frozen?.takeIf { flown?.out == false || armed != null } ?: if (peeking) FlightStyle.peekReach * scrub else share.value.coerceIn(0f, 1f)
+
+    /** The picture in the air (or held still for a shot): its key, and whether it leaves its pile. */
+    fun aloft(): Pair<String, Boolean>? = flown?.let { it.key to it.out } ?: armed?.takeIf { frozen != null }?.let { flightKey(it.path) to true }
+
     /** Where the photo left the stage as it flies back, in the root's pixels: the stage's own picture is covered there. */
     internal fun vacated(): Rect? = flown?.takeIf { !it.out && !it.from.isEmpty }?.from
 

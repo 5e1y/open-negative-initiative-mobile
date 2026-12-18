@@ -209,7 +209,7 @@ internal fun EditorScreen(
                 val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
                 val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
                 val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
-                PhotoPlace(at, aspect, key)
+                if (!m.grid) PhotoPlace(at, aspect, key)
                 TurnOverlay(turning)
             }
             Handoff(m, staged, held)
@@ -640,12 +640,12 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         SideEffect { if (standing == 0f) stand = null }
         if (shown == null) {
             // The photo's own preview stands for its picture until the engine has rendered it, where it will lie.
-            if (awaited != null) PhotoPlace(m.displayed?.photo?.rect() ?: m.laid?.takeIf { it.photo == m.waiting }?.at?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
+            if (awaited != null && !m.grid) PhotoPlace(m.displayed?.photo?.rect() ?: m.laid?.takeIf { it.photo == m.waiting }?.at?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
             stand?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
             return@Box
         }
         // Only a picture shown whole has a place a flight can leave from.
-        if (m.zoom?.fitted != false) PhotoPlace(m.displayed?.photo?.rect(), shown.width.toFloat() / shown.height, key)
+        if (m.zoom?.fitted != false && !m.grid) PhotoPlace(m.displayed?.photo?.rect(), shown.width.toFloat() / shown.height, key)
         Image(
             shown,
             null,
