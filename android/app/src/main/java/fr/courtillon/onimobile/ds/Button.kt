@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.layout.Layout
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -184,7 +186,7 @@ fun Button(
     // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
     val sink by fade(sunk)
     val hollowRadius = DS.ButtonStyle.sunk / 2
-    Box(target, contentAlignment = Alignment.Center) {
+    Seat(target) {
         Box(
             Modifier.heightIn(min = height).defaultMinSize(minWidth = height),
             contentAlignment = Alignment.Center,
@@ -205,6 +207,18 @@ fun Button(
             )
         }
     }
+}
+
+/**
+ * A key's face in its 48 dp target, centred: as wide as its words, or as wide as the key is made (a full-width or
+ * shared-width key) when that passes the target's own floor.
+ */
+@Composable
+private fun Seat(target: Modifier, face: @Composable () -> Unit) = Layout(face, target) { measurables, c ->
+    val wide = if (c.minWidth > DS.Touch.target.roundToPx()) c.minWidth else 0
+    val p = measurables.first().measure(c.copy(minWidth = wide, minHeight = 0))
+    val (w, h) = maxOf(p.width, c.minWidth) to maxOf(p.height, c.minHeight)
+    layout(w, h) { p.place((w - p.width) / 2, (h - p.height) / 2) }
 }
 
 /** A text key's face: its glyph, then its words, Body Medium in `tone`, 12 inside its press fill. */

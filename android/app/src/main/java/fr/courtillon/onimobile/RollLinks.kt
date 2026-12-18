@@ -9,9 +9,6 @@ import android.os.storage.StorageVolume
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -22,12 +19,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.launch
@@ -84,14 +78,11 @@ fun RelinkDoubt(roll: RollModel, relink: Relink) {
     val old = relink.old ?: return
     val found = relink.doubt ?: return
     Dialog(stringResource(R.string.relink_unlike, File(old).name), "", relink::done) {
-        // Two keys too long to stand side by side: stacked, the one that goes on first.
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Button(stringResource(R.string.open_anyway), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) {
-                relink.done()
-                roll.relink(old, found)
-            }
-            Button(stringResource(R.string.choose_another), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { relink.find(old) }
+        Key(stringResource(R.string.open_anyway), ButtonKind.ACCENT) {
+            relink.done()
+            roll.relink(old, found)
         }
+        Key(stringResource(R.string.choose_another)) { relink.find(old) }
     }
 }
 
