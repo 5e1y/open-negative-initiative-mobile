@@ -20,18 +20,14 @@ object PreparingStyle {
     val railTop = 14.dp
     val railHoleDrop = 3.dp
     val printGap = 2.dp
-    val printBand = 7.dp
+    val printBand = 9.dp
     val printMargin = 2.dp
     val railBottom = railHoleDrop + DS.FilmStyle.holeHeight + printGap + printBand + printMargin
     /** The edge print: its face, the face's cap height in ems, where its two words are centred. */
-    val printSize = 8.sp
+    val printSize = 10.sp
     val printTracking = 0.04.em
     const val printCap = 0.714f
     const val printFirst = 0.25f
-    /** The finale's key: Stop's words gone by `wordsOut` of its turn to blue, Open's in over `wordsIn` to `wordsInEnd`, crossing faint. */
-    const val wordsOut = 0.40f
-    const val wordsIn = 0.35f
-    const val wordsInEnd = 0.75f
     const val printSecond = 0.75f
     val print = TextStyle(color = DS.FilmStyle.print, fontFamily = DS.Type.family, fontWeight = FontWeight.Medium, fontSize = printSize, letterSpacing = printTracking, fontFeatureSettings = "tnum")
     /** The arrow before a frame's number. */

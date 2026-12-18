@@ -213,31 +213,21 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         Label(
             stringResource(R.string.prep_leave),
             Modifier.gutters().padding(top = PreparingStyle.leaveTop).graphicsLayer { alpha = if (finale == null) 1f else Timeline.marks(t()) },
-            role = TextRole.CAPTION,
+            role = TextRole.BODY,
             tone = Tone.INK2,
             wrap = true,
         )
     }
     val foot = @Composable {
         StepFoot {
-            // Once ready nothing is left to stop: the one key turns the roll's blue, Stop and Open crossing faint, never blank.
-            val open = { if (finale == null) 0f else if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t()) }
-            val gone = { (open() / PreparingStyle.wordsOut).coerceIn(0f, 1f) }
-            val come = { ((open() - PreparingStyle.wordsIn) / (PreparingStyle.wordsInEnd - PreparingStyle.wordsIn)).coerceIn(0f, 1f) }
+            // Once ready the key says Open, plainly idle until the hand-over can run, then lit blue in one step.
+            val lit = finale != null && (if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t())) >= 1f
             Button(
                 stringResource(if (finale == null) R.string.stop else R.string.finale_open),
                 Modifier.fillMaxWidth(),
                 wide = true,
-                kind = ButtonKind.NEUTRAL,
-                tint = { lerp(DS.ButtonStyle.neutral, DS.ButtonStyle.accent, open()) },
-                face = {
-                    Box(contentAlignment = Alignment.Center) {
-                        Label(stringResource(R.string.stop), Modifier.graphicsLayer { alpha = 1f - gone() }, role = TextRole.LABEL, tone = Tone.INK)
-                        if (finale != null) {
-                            Label(stringResource(R.string.finale_open), Modifier.graphicsLayer { alpha = come() }, role = TextRole.LABEL, tone = Tone.ON_ACCENT)
-                        }
-                    }
-                },
+                kind = if (lit) ButtonKind.ACCENT else ButtonKind.NEUTRAL,
+                enabled = finale == null || lit,
             ) { if (m.finale != null) skipToEnd() else stopping = true }
         }
     }
@@ -250,22 +240,20 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             film = { hero(Modifier.fillMaxSize()) },
             column = {
                 PaneColumn(foot = foot, modifier = Modifier.cardLane()) {
-                    head(true)
+                    head(false)
                     progress(Modifier.padding(top = PreparingStyle.progressTop))
-                    ContainedStrip(m, photos, latest, finish, Modifier.padding(top = PreparingStyle.stripTop))
                     leave()
+                    ContainedStrip(m, photos, latest, finish, Modifier.padding(top = PreparingStyle.stripTop))
                 }
             },
         ) else Column(Modifier.fillMaxSize()) {
             head(false)
-            // The photo at its own shape and the status under it, centred together in the room between head and Stop.
-            val shown = latest?.negative ?: m.frame
-            val aspect = shown?.let { if (it.width > 0 && it.height > 0) it.width.toFloat() / it.height else null }
-            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-                hero(if (aspect == null) Modifier.weight(1f).fillMaxWidth() else Modifier.weight(1f, fill = false).fillMaxWidth().aspectRatio(aspect))
+            // The photo fills the band between head and status; the leave line right under the progress.
+            Column(Modifier.weight(1f).fillMaxWidth()) {
+                hero(Modifier.weight(1f).fillMaxWidth())
                 progress(Modifier.padding(top = PreparingStyle.progressTop))
-                Strip(m, photos, latest, finish, modifier = Modifier.fillMaxWidth().padding(top = PreparingStyle.stripTop))
                 leave()
+                Strip(m, photos, latest, finish, modifier = Modifier.fillMaxWidth().padding(top = PreparingStyle.stripTop))
             }
             foot()
         }
