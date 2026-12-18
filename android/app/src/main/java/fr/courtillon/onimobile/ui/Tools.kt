@@ -1,5 +1,12 @@
 package fr.courtillon.onimobile.ui
 
+import android.os.SystemClock
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -23,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,7 +84,6 @@ import fr.courtillon.onimobile.roll.ordered
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 
@@ -96,6 +101,12 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var laid = false
     /** Whether a finger moved the row since the last tap: only then does it tick and open what it centres. */
     var fingered by mutableStateOf(false)
+    /** A finger holds the open slider (set by the zone's slider hand). */
+    var sliding by mutableStateOf(false)
+    /** Uptime ms until which the plate shows the value, after a release or an undo. */
+    var heldUntil by mutableLongStateOf(0L)
+    /** The side the row was last laid on; a turn lays it again. */
+    var side: Boolean? = null
 }
 
 private val lastSaver = listSaver<SnapshotStateMap<String, String>, String>(
@@ -130,7 +141,7 @@ internal fun stageHeight(tall: Dp, tools: Dp): Dp =
 
 /** Whether a slider's keys leave its line for a tile of their own: past the line's room with its name kept whole. */
 @Composable
-private fun keysLeave(zone: Dp): (Control.Slider) -> Boolean {
+private fun keysLeave(zone: Dp, side: Boolean): (Control.Slider) -> Boolean {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val key = textStyle(TextRole.CAPTION, emphasis = true)
@@ -140,22 +151,144 @@ private fun keysLeave(zone: Dp): (Control.Slider) -> Boolean {
             val keys = c.keys.sumOf { measurer.measure(it.label, key, maxLines = 1).size.width + (DS.ButtonStyle.smallPadding * 2).roundToPx() } +
                 (ToolsStyle.lineGap * c.keys.size).roundToPx()
             val shown = measurer.measure(listOfNotNull(c.readout.lean, c.readout.widest + c.readout.unit).joinToString(" "), value, maxLines = 1).size.width
-            val room = (zone - DS.Touch.target - ToolsStyle.nameLeast - ToolsStyle.lineGap * 2).roundToPx() - shown
+            // On its side the keys share the band's line: they leave a track under sideTrackLeast.
+            val room = if (side) (zone - DS.Touch.target - ToolsStyle.sideTrackLeast - ToolsStyle.plateGap - ToolsStyle.lineGap * (c.keys.size + 1)).roundToPx() - shown
+            else (zone - DS.Touch.target - ToolsStyle.nameLeast - ToolsStyle.lineGap * 2).roundToPx() - shown
             keys > room
         }
     }
 }
 
 /** Item `key` (at `index`) brought to the row's centre, gliding on CHROME or at once; a far one first jumps near. */
-private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (Int) -> Float, glide: Boolean) {
+private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (Int) -> Float, glide: Boolean, anchor: ((Int, Int) -> Int)? = null) {
     if (index < 0) return
-    if (toCentre(key, gap) == null) scrollToItem(index)
-    val by = snapshotFlow { toCentre(key, gap) }.filterNotNull().first()
+    if (toCentre(key, gap, anchor) == null) scrollToItem(index)
+    val by = snapshotFlow { toCentre(key, gap, anchor) }.filterNotNull().first()
     if (glide) settleBy(by) else scrollBy(by)
 }
 
 /** What the tools ask of the editor's sheets: a figure, a choice's list, the base's why, a category's menu. */
 internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
+
+/** What the tools share upright and on their side: the effects, the open one, the centred one and the hand's ways. */
+@Stable
+internal class ToolsLogic(
+    val list: List<Effect>, val open: Effect?, val centred: Int?, val over: Effect?,
+    val tapped: (Effect) -> Unit, val stepped: (Int) -> Unit, val gap: (Int) -> Float,
+)
+
+/**
+ * The tools' shared logic for a zone `zone` wide: the list, the open and centred effects, the settled opening, the base,
+ * undo and redo, the way back from Prepare. On its `side` the column centres each item's ring (`ringAnchor`).
+ */
+@Composable
+internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean): ToolsLogic {
+    val haptics = LocalHaptics.current
+    val density = LocalDensity.current
+    val reduced = reducedMotion()
+    // A turn lays the row again in its new place without gliding.
+    if (state.side != side) {
+        state.side = side
+        state.laid = false
+    }
+    val anchor = if (side) {
+        val tall = LocalConfiguration.current.screenHeightDp.toFloat()
+        ringAnchor(ToolsStyle.sized(tall < ToolsStyle.sideCompactBelow.value, density.fontScale), density)
+    } else null
+    val blocks = ordered(m.blocks)
+    val base = m.photo?.awaitingBase == true && m.unmeasured == null
+    val leave = keysLeave(zone, side)
+    val list = effects(blocks, base, leave)
+    // Asked for the first time on this roll, the base's item is open from the first frame.
+    val asked = base && m.folder?.let { it !in m.baseShown } == true
+    val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
+        if (i < 0) -1 else i + (if (base) 1 else 0)
+    }
+    val open = list.getOrNull(at)
+    val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
+    val gap = { i: Int -> gaps.getOrElse(i) { 0f } }
+    val row = state.carousel
+    val centred by remember(list, gaps, side) { derivedStateOf { row.centred(gap, anchor) } }
+    val dragged by row.interactionSource.collectIsDraggedAsState()
+    // An effect opened: the zone passes to it in place, the model keeps it.
+    val opening = { e: Effect, arriving: Boolean ->
+        state.toward = 0f
+        state.arriving = if (arriving) e.key else null
+        state.onBase = e is Effect.Base
+        e.category?.let { state.lastIn[it] = e.key }
+        if (e !is Effect.Base) m.pick(e.key)
+    }
+    val tapped = { e: Effect ->
+        state.fingered = false
+        opening(e, true)
+        haptics.tick()
+        Unit
+    }
+    val stepped = { by: Int ->
+        list.getOrNull(((centred ?: at) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
+        Unit
+    }
+    val now by rememberUpdatedState(list)
+    val shown by rememberUpdatedState(open?.key)
+    // The finger moving the row: a tick per effect crossed, the effect it centres opened at once while it drags,
+    // after a fling only once the row rests (the label follows meanwhile).
+    LaunchedEffect(row) {
+        row.interactionSource.interactions.collect { if (it is DragInteraction.Start) state.fingered = true }
+    }
+    LaunchedEffect(row, haptics) {
+        snapshotFlow { centred }.drop(1).collect { if (state.fingered && it != null) haptics.tick() }
+    }
+    // The control opens on the settled item (rememberSettled); the overline follows the centred one live.
+    val settled by rememberSettled(row) { centred }
+    LaunchedEffect(row) {
+        snapshotFlow { settled }.collect { c ->
+            if (!state.fingered || c == null) return@collect
+            val e = now.getOrNull(c) ?: return@collect
+            if (e.key != shown) opening(e, !row.isScrollInProgress)
+        }
+    }
+    // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
+    LaunchedEffect(base, m.folder) {
+        val folder = m.folder ?: return@LaunchedEffect
+        if (!base) state.onBase = false
+        else if (folder !in m.baseShown) {
+            m.baseShown(folder)
+            state.onBase = true
+        }
+    }
+    // The open effect brought under the ring: laid there with no motion on entering, else glided on CHROME; a
+    // finger on the row leads it.
+    LaunchedEffect(open?.key, side) {
+        val key = open?.key ?: return@LaunchedEffect
+        if (dragged || (state.fingered && row.isScrollInProgress)) return@LaunchedEffect
+        val glide = state.laid && !reduced
+        state.laid = true
+        row.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide, anchor)
+    }
+    // An undo or a redo opens the effect it moved; a slider moved keeps its value on the plate a while.
+    LaunchedEffect(m.toldSerial) {
+        val moved = m.told as? Told.Moved ?: return@LaunchedEffect
+        val e = list.firstOrNull { it.key == moved.dial } ?: list.firstOrNull { it.holds(controlOf(moved.dial)) } ?: return@LaunchedEffect
+        state.fingered = false
+        if ((e as? Effect.Live)?.control is Control.Slider) state.heldUntil = SystemClock.uptimeMillis() + ToolsStyle.plateHoldMs
+        if (e.key != open?.key) opening(e, false)
+    }
+    // Back from a Prepare an idle effect opened, that effect opens (the model already holds it).
+    LaunchedEffect(m.returnTo) {
+        val id = m.returnTo ?: return@LaunchedEffect
+        val e = list.firstOrNull { it.holds(controlOf(id)) } ?: list.firstOrNull { it.key == id }
+        if (e != null) {
+            state.fingered = false
+            state.toward = 0f
+            state.arriving = e.key
+            row.bringToCentre(e.key, list.indexOfFirst { it.key == e.key }, gap, !reduced, anchor)
+        }
+        m.returnTo = null
+    }
+    // While a fling passes, the overline follows the centred item; the zone keeps the open one until it rests.
+    val over = centred?.let { list.getOrNull(it) } ?: open
+    return ToolsLogic(list, open, centred ?: at, over, tapped, stepped, gap)
+}
 
 /**
  * The editor's tools (owner's one row): the open effect's section over its zone, the row of every effect under it, the
@@ -163,108 +296,61 @@ internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
  */
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
-    val haptics = LocalHaptics.current
-    val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
-    val reduced = reducedMotion()
-    val blocks = ordered(m.blocks)
-    val base = m.photo?.awaitingBase == true && m.unmeasured == null
     BoxWithConstraints(modifier.fillMaxWidth().height(size.total).background(DS.Colour.ground)) {
-        val zone = maxWidth - gutter() * 2
-        val leave = keysLeave(zone)
-        val list = effects(blocks, base, leave)
-        // Asked for the first time on this roll, the base's item is open from the first frame.
-        val asked = base && m.folder?.let { it !in m.baseShown } == true
-        val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
-            if (i < 0) -1 else i + (if (base) 1 else 0)
-        }
-        val open = list.getOrNull(at)
-        val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
-        val gap = { i: Int -> gaps.getOrElse(i) { 0f } }
-        val row = state.carousel
-        val centred by remember(list, gaps) { derivedStateOf { row.centred(gap) } }
-        val dragged by row.interactionSource.collectIsDraggedAsState()
-        // An effect opened: the zone passes to it in place, the model keeps it.
-        val opening = { e: Effect, arriving: Boolean ->
-            state.toward = 0f
-            state.arriving = if (arriving) e.key else null
-            state.onBase = e is Effect.Base
-            e.category?.let { state.lastIn[it] = e.key }
-            if (e !is Effect.Base) m.pick(e.key)
-        }
-        val tapped = { e: Effect ->
-            state.fingered = false
-            opening(e, true)
-            haptics.tick()
-            Unit
-        }
-        val stepped = { by: Int ->
-            list.getOrNull(((centred ?: at) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
-            Unit
-        }
-        val now by rememberUpdatedState(list)
-        val shown by rememberUpdatedState(open?.key)
-        // The finger moving the row: a tick per effect crossed, the effect it centres opened at once while it drags,
-        // after a fling only once the row rests (the label follows meanwhile).
-        LaunchedEffect(row) {
-            row.interactionSource.interactions.collect { if (it is DragInteraction.Start) state.fingered = true }
-        }
-        LaunchedEffect(row, haptics) {
-            snapshotFlow { centred }.drop(1).collect { if (state.fingered && it != null) haptics.tick() }
-        }
-        // The control opens on the settled item (rememberSettled); the overline follows the centred one live.
-        val settled by rememberSettled(row) { centred }
-        LaunchedEffect(row) {
-            snapshotFlow { settled }.collect { c ->
-                if (!state.fingered || c == null) return@collect
-                val e = now.getOrNull(c) ?: return@collect
-                if (e.key != shown) opening(e, !row.isScrollInProgress)
-            }
-        }
-        // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
-        LaunchedEffect(base, m.folder) {
-            val folder = m.folder ?: return@LaunchedEffect
-            if (!base) state.onBase = false
-            else if (folder !in m.baseShown) {
-                m.baseShown(folder)
-                state.onBase = true
-            }
-        }
-        // The open effect brought under the ring: laid there with no motion on entering, else glided on CHROME; a
-        // finger on the row leads it.
-        LaunchedEffect(open?.key) {
-            val key = open?.key ?: return@LaunchedEffect
-            if (dragged || (state.fingered && row.isScrollInProgress)) return@LaunchedEffect
-            val glide = state.laid && !reduced
-            state.laid = true
-            row.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide)
-        }
-        // An undo or a redo opens the effect it moved.
-        LaunchedEffect(m.toldSerial) {
-            val moved = m.told as? Told.Moved ?: return@LaunchedEffect
-            val e = list.firstOrNull { it.key == moved.dial } ?: list.firstOrNull { it.holds(controlOf(moved.dial)) } ?: return@LaunchedEffect
-            state.fingered = false
-            if (e.key != open?.key) opening(e, false)
-        }
-        // Back from a Prepare an idle effect opened, that effect opens (the model already holds it).
-        LaunchedEffect(m.returnTo) {
-            val id = m.returnTo ?: return@LaunchedEffect
-            val e = list.firstOrNull { it.holds(controlOf(id)) } ?: list.firstOrNull { it.key == id }
-            if (e != null) {
-                state.fingered = false
-                state.toward = 0f
-                state.arriving = e.key
-                row.bringToCentre(e.key, list.indexOfFirst { it.key == e.key }, gap, !reduced)
-            }
-            m.returnTo = null
-        }
-        // While a fling passes, the overline follows the centred item; the zone keeps the open one until it rests.
-        val over = centred?.let { list.getOrNull(it) } ?: open
+        val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
-            Overline(over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"), blank = list.isEmpty())
-            Zone(m, list, open, state, size, asks.zone, Modifier.laid("zone"))
-            Carousel(m, list, centred ?: at, row, size, tapped, stepped, Modifier.laid("carousel"))
+            Overline(logic.over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"), blank = logic.list.isEmpty())
+            Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
+            Carousel(m, logic.list, logic.centred, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"))
         }
+    }
+}
+
+/** The open effect's control on its side, under the photo: `height` tall whatever is open. */
+@Composable
+internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
+    val size = ToolsStyle.sized(false, LocalDensity.current.fontScale)
+    Box(modifier.fillMaxWidth().height(height).background(DS.Colour.ground).semantics { isTraversalGroup = true }) {
+        Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
+    }
+}
+
+/** The effects standing on its side, `across` wide: the column under its ring, the open section named at its top. */
+@Composable
+internal fun SideColumn(m: RollModel, logic: ToolsLogic, state: ToolsState, size: ToolsSize, across: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
+    Carousel(
+        m, logic.list, logic.centred, state.carousel, size, logic.tapped, logic.stepped, modifier,
+        vertical = true,
+        across = across,
+        head = { SideHead(logic.over?.block, { b -> asks.menu(categoryKey(b)) }, blank = logic.list.isEmpty()) },
+    )
+}
+
+/** The overline's side form (G1): the section's name centred at the column's top, a key listing the sections. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SideHead(block: Block?, asked: (Block) -> Unit, blank: Boolean) {
+    val haptics = LocalHaptics.current
+    val sections = stringResource(R.string.sections)
+    val name = block?.name.orEmpty()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ToolsStyle.headTall)
+            .then(
+                if (block == null) Modifier else Modifier
+                    .combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { haptics.tick(); asked(block) }) { haptics.tick(); asked(block) }
+                    .clearAndSetSemantics {
+                        role = Role.Button
+                        contentDescription = name
+                        onClick(sections) { asked(block); true }
+                    },
+            )
+            .padding(top = ToolsStyle.headTop, start = DS.Space.xs, end = DS.Space.xs),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        if (blank) Box(Modifier.width(DS.Space.xl + DS.Space.s).height(DS.Space.s).background(DS.Colour.surface, CircleShape))
+        else Label(name, Modifier.fillMaxWidth(), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, emphasis = true, lines = 2)
     }
 }
 
