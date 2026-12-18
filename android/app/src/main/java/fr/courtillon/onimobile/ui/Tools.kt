@@ -47,6 +47,9 @@ import fr.courtillon.onimobile.roll.holds
 import fr.courtillon.onimobile.roll.openOf
 import fr.courtillon.onimobile.roll.ordered
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.gestures.scrollBy
 import uniffi.oni_mobile_ffi.Control
 import kotlin.math.abs
@@ -115,6 +118,14 @@ private fun keysLeave(zone: Dp): (Control.Slider) -> Boolean {
     }
 }
 
+/** Tile `key` (at `index`) brought to the carousel's centre, gliding on CHROME or at once; a far one first jumps near. */
+private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (Int) -> Float, glide: Boolean) {
+    if (index < 0) return
+    if (toCentre(key, gap) == null) scrollToItem(index)
+    val by = snapshotFlow { toCentre(key, gap) }.filterNotNull().first()
+    if (glide) settleBy(by) else scrollBy(by)
+}
+
 /** What the tools ask of the editor's sheets: a figure, a choice's list, the base's why, a category's menu. */
 internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
 
@@ -134,7 +145,9 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
         val leave = keysLeave(zone)
         val list = effects(blocks, base, leave)
         val categories = list.mapNotNull { it.block }.distinctBy(::categoryKey)
-        val at = if (base && state.onBase) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
+        // Asked for the first time on this roll, the base's tile is open from the first frame.
+        val asked = base && m.folder?.let { it !in m.baseShown } == true
+        val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
             if (i < 0) -1 else i + (if (base) 1 else 0)
         }
         val open = list.getOrNull(at)
@@ -157,13 +170,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
             scope.launch { state.carousel.settleBy(travel) }
             Unit
         }
-        val centre: suspend (String) -> Unit = { key ->
-            val index = list.indexOfFirst { it.key == key }
-            if (index >= 0) {
-                if (state.carousel.toCentre(key, gap) == null) state.carousel.scrollToItem(index)
-                state.carousel.toCentre(key, gap)?.let { state.carousel.settleBy(it) }
-            }
-        }
+        val centre: suspend (String) -> Unit = { key -> state.carousel.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide = true) }
         // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
         LaunchedEffect(base, m.folder) {
             val folder = m.folder ?: return@LaunchedEffect
@@ -178,9 +185,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
             val key = open?.key ?: return@LaunchedEffect
             if (state.laid) return@LaunchedEffect
             state.laid = true
-            val index = list.indexOfFirst { it.key == key }
-            if (state.carousel.toCentre(key, gap) == null) state.carousel.scrollToItem(index)
-            state.carousel.toCentre(key, gap)?.let { state.carousel.scrollBy(it) }
+            state.carousel.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide = false)
         }
         // An undo or a redo opens the effect it moved, as a tap would.
         LaunchedEffect(m.toldSerial) {

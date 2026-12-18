@@ -21,6 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import fr.courtillon.onimobile.ds.textStyle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -92,18 +96,38 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
     }
 }
 
-/** The zone's line, 48 tall at least: the effect's `name` (a polite live region), then `trailing` holding the right gutter. */
+/**
+ * The zone's line, 48 tall at least: the effect's `name` (a polite live region), then `trailing` holding the right
+ * gutter; where a word of the name would be cut beside it (large type), the name stands over it instead.
+ */
 @Composable
 private fun Line(size: ToolsSize, name: String, idle: Boolean = false, trailing: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(size.line), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = ToolsStyle.lineParts) {
-        Label(
-            name,
-            Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            role = TextRole.LABEL,
-            tone = if (idle) Tone.INK2 else Tone.INK,
-            lines = 2,
-        )
-        trailing()
+    val measurer = rememberTextMeasurer()
+    val style = textStyle(TextRole.LABEL)
+    val widest = remember(name, style) { name.split(' ').maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } }
+    Layout(
+        {
+            Label(name, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, role = TextRole.LABEL, tone = if (idle) Tone.INK2 else Tone.INK, lines = 2)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = ToolsStyle.lineParts) { trailing() }
+        },
+        Modifier.fillMaxWidth().height(size.line),
+    ) { (label, tail), c ->
+        val h = c.maxHeight
+        val end = tail.measure(c.copy(minWidth = 0, minHeight = 0))
+        val room = c.maxWidth - end.width - ToolsStyle.lineGap.roundToPx()
+        if (widest <= room) {
+            val n = label.measure(Constraints(maxWidth = room.coerceAtLeast(0), maxHeight = h))
+            layout(c.maxWidth, h) {
+                n.place(0, (h - n.height) / 2)
+                end.place(c.maxWidth - end.width, (h - end.height) / 2)
+            }
+        } else {
+            val n = label.measure(Constraints(maxWidth = c.maxWidth, maxHeight = (h - end.height).coerceAtLeast(0)))
+            layout(c.maxWidth, h) {
+                n.place(0, 0)
+                end.place(c.maxWidth - end.width, h - end.height)
+            }
+        }
     }
 }
 

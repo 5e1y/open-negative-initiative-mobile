@@ -413,10 +413,13 @@ fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false
 fun <T> Pass(target: T, modifier: Modifier = Modifier, toward: (from: T, to: T) -> Float, content: @Composable (T) -> Unit) =
     Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, toward, null, content, horizontal = true, lagMs = ToolsStyle.zoneLag)
 
-/** A tile of a lazy row coming, going and making room on CHROME, fading in and out as it comes and goes. */
+/**
+ * A tile of a lazy row making room on CHROME and fading out as it goes. No fade in: a row brought far at once lays its
+ * tiles as new ones, and they would show blank for a fade.
+ */
 fun LazyItemScope.passing(reduced: Boolean): Modifier =
     if (reduced) Modifier
-    else Modifier.animateItem(fadeInSpec = FADE_IN.spec(), placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = FADE_OUT.spec())
+    else Modifier.animateItem(fadeInSpec = null, placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = FADE_OUT.spec())
 
 /** A share moved to `target` on CHROME, or laid there at once under reduced motion: a ring, an underline travelling. */
 suspend fun Share.travelTo(target: Float, reduced: Boolean) {
