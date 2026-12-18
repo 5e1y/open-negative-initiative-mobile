@@ -96,12 +96,6 @@ object Icons {
     /** More: three dots in a row, each a small ring. */
     val more = oni("M5 12A1 1 0 1 0 7 12A1 1 0 1 0 5 12ZM11 12A1 1 0 1 0 13 12A1 1 0 1 0 11 12ZM17 12A1 1 0 1 0 19 12A1 1 0 1 0 17 12Z")
 
-    /** Avant, the photo before its edits: a frame split down its middle, its left half filled. */
-    val before = oni {
-        line("M12 4.5V19.5H6A2 2 0 0 1 4 17.5V6.5A2 2 0 0 1 6 4.5H12Z", filled = true)
-        line("M12 4.5H18A2 2 0 0 1 20 6.5V17.5A2 2 0 0 1 18 19.5H12")
-    }
-
     /** Export, on every key that writes files: an arrow down into an open tray, never Share's arrow up out of a box. */
     val export = oni("M12 3.5V15M7.5 10.5L12 15L16.5 10.5M3.5 15.5V18.5A2 2 0 0 0 5.5 20.5H18.5A2 2 0 0 0 20.5 18.5V15.5")
     /** A Share row's alone: an arrow up out of a box. */

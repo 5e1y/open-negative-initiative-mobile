@@ -15,18 +15,22 @@ interface over it (UniFFI).
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
-  (Back, a capsule of Before, Undo, Redo and More, then Export), the photo centred on a stage that depends on the
+  (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
   window alone, then the tools, then the roll's strip at the screen's foot (owner's call, 2026-12-18), nothing of it
   ever moving. The parameters are one row of bare icons run like the strip: the centred one is the open one, its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, its section named over the zone (owner's
-  call, 2026-12-18); a long press on an icon offers its block's menu. On its side, left to right:
+  call, 2026-12-18); a long press on an icon offers its block's menu. The row holds the photo's effects alone: the
+  roll's own settings (the engine's `Block::roll`: the Roll tab, the film's stock, the film base) are out of it for
+  now, and Pivoter (a quarter left or right) and Miroir close it as their own group. A discreet one-pixel hairline runs
+  edge to edge between the tiers: upright under the photo and over the strip, on its side between rail, photo, effects
+  and strip (owner's calls, 2026-12-18). On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control with the open
   effect's name on a plate at the photo's lower-left, the effects standing with their section named at the column's
   top, the strip at the far right (owner's call, 2026-12-18). A tap on a value opens a small sheet to type it or step it with − and +;
   a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
   edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by the strip
-  alone, its centre a fixed gate of corner brackets round the open frame. More, at the screen's foot, holds Rotate and
-  Mirror, the roll's orientation, the open category's reset, the photo's reset and Prepare again. A hand's sweep
+  alone, its centre a fixed gate of corner brackets round the open frame. More, at the screen's foot, holds the copy
+  and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again. A hand's sweep
   through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
   on the canvas #0d0d0d, the status and navigation bars transparent with no contrast scrim, every screen laid inside

@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,23 +24,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -58,15 +50,14 @@ import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.LocalFlight
-import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.RollModel
 import kotlin.math.min
 
 /**
- * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of four glyph keys, Avant
- * (held), Undo, Redo and ⋯, then the worded Export pill. Nothing in it has an "on" state.
+ * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of three glyph keys, Undo, Redo
+ * and ⋯, then the worded Export pill; Before is a long press on the photo (owner, 2026-12-18). Nothing has an "on" state.
  */
 @Composable
 internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
@@ -85,7 +76,6 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
                 horizontalArrangement = e.capsuleKeys(tight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AvantKey(m, enabled = live && m.live)
                 GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { m.undo() }
                 GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { m.redo() }
                 GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
@@ -125,7 +115,7 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
         modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)).width(e.rail).fillMaxHeight().padding(vertical = e.railEnd),
     ) {
         val locked = m.readOnly != null
-        val keys = DS.Touch.target * 4 + e.capsulePad * 2
+        val keys = DS.Touch.target * 3 + e.capsulePad * 2
         val room = maxHeight - DS.Touch.target * 2 - DS.Space.m - (if (locked) DS.Touch.target + e.railGap else DS.Space.none)
         val tight = room < keys + e.railGap * 2
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -141,7 +131,6 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
                 verticalArrangement = e.capsuleKeys(tight),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AvantKey(m, enabled = live && m.live)
                 GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { m.undo() }
                 GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { m.redo() }
                 GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
@@ -209,53 +198,6 @@ private fun backSaid(m: RollModel): String {
     val name = m.folder?.takeIf { m.roll != null }?.let { java.io.File(it).name } ?: return stringResource(R.string.back)
     val where = m.where ?: return stringResource(R.string.back_roll, name)
     return stringResource(R.string.back_where, name, where.first, where.second)
-}
-
-/**
- * Avant: a tap leaves the photo before its edits until tapped again; a hold shows it only while held, as a long press
- * on the photo does. TalkBack's double tap turns it on and off, its state said.
- */
-@Composable
-private fun AvantKey(m: RollModel, enabled: Boolean) {
-    val model by rememberUpdatedState(m)
-    var held by remember { mutableStateOf(false) }
-    val haptics = LocalHaptics.current
-    val name = stringResource(R.string.before_hold)
-    val state = stringResource(if (m.comparing) R.string.switch_on else R.string.switch_off)
-    Box(
-        Modifier
-            .size(DS.Touch.target)
-            .pointerInput(enabled) {
-                if (!enabled) return@pointerInput
-                detectTapGestures(onPress = {
-                    // A tap leaves Before on or off; a hold past the long press only peeks, then goes back.
-                    val was = model.comparing
-                    val from = System.currentTimeMillis()
-                    held = true
-                    haptics.tick()
-                    model.compare(true)
-                    try {
-                        tryAwaitRelease()
-                    } finally {
-                        held = false
-                        val tap = System.currentTimeMillis() - from < viewConfiguration.longPressTimeoutMillis
-                        model.compare(if (tap) !was else was)
-                    }
-                })
-            }
-            .semantics {
-                contentDescription = name
-                stateDescription = state
-                role = Role.Button
-                if (enabled) onClick {
-                    model.compare(!model.comparing)
-                    true
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.before, Modifier.size(DS.Touch.glyph), if (!enabled) DS.Colour.inkOff else if (held || m.comparing) DS.Colour.ink else DS.Colour.ink2)
-    }
 }
 
 /**

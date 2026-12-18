@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -173,7 +174,7 @@ internal fun EditorScreen(
     var baseWhy by rememberSaveable { mutableStateOf(false) }
     var blockMenu by rememberSaveable { mutableStateOf(blockOf) }
     val haptics = LocalHaptics.current
-    // Rotate and Mirror from the menu: the photo crossfades into its new pose, no print flies.
+    // Pivoter and Miroir from the row: the photo crossfades into its new pose, no print flies.
     val turning = remember(m, haptics) { Turning(m, haptics) }
     turning.scope = rememberCoroutineScope()
     turning.still = true
@@ -226,10 +227,12 @@ internal fun EditorScreen(
         val sunk = exporting || entering != null || choosing != null
         val bar = @Composable { Box(faded) { EditorBar(m, sunk, menuTapped, exportTapped) } }
         // A notice always stands above the tools, never over them.
-        val parameters = @Composable { size: ToolsSize -> Tools(m, tools, size, asks, faded.noticeFloor()) }
+        val parameters = @Composable { size: ToolsSize ->
+            CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, faded.noticeFloor()) }
+        }
         // What lies over the parameters and the strip: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, clear: (() -> Rect?)? ->
-            Sheets(m, top, rise, side, shown, exporting, entering, menuing, turning, pane, clear, { exporting = false }, { entering = null }, { menuing = false })
+            Sheets(m, top, rise, side, shown, exporting, entering, menuing, pane, clear, { exporting = false }, { entering = null }, { menuing = false })
             ToolSheets(m, top, shown, choosing, baseWhy, blockMenu, pane, clear, { choosing = null }, { baseWhy = false }, { blockMenu = null })
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
@@ -262,7 +265,7 @@ internal fun EditorScreen(
             // TalkBack reads the rail, the photo and its control, the effects, then the strip.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
                 Box(faded.laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { EditorRail(m, sunk, menuTapped, exportTapped) }
-                Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
+                Column(Modifier.weight(1f).fillMaxHeight().tierRule(side = true).then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
                         SidePlate(
@@ -271,12 +274,12 @@ internal fun EditorScreen(
                             Modifier.fillMaxSize().zIndex(2f).graphicsLayer { alpha = chrome() }.flightChrome(flight).padding(DS.EditorStyle.stageInset),
                         ) { if (m.pictures) Offset.Zero else staged.origin }
                     }
-                    SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
+                    CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
                         .background(DS.Colour.ground).onGloballyPositioned { rowAt = it.boundsInWindow() }
-                        .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none))
+                        .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none)) }
                 }
-                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.width(across).fillMaxHeight().laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
-                Box(faded.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("strip").semantics { isTraversalGroup = true; traversalIndex = 3f }) {
+                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.width(across).fillMaxHeight().tierRule(side = true).laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
+                Box(faded.tierRule(side = true).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("strip").semantics { isTraversalGroup = true; traversalIndex = 3f }) {
                     Strip(m, vertical = true, Modifier.fillMaxHeight())
                 }
             }
@@ -302,9 +305,10 @@ internal fun EditorScreen(
                 Stage(m, turning, Modifier.fillMaxWidth().height(stage).zIndex(1f).then(behind).laid("stage"), staged)
                 Spacer(Modifier.weight(1f))
                 // The tools, then the strip at the foot: notices stand above both, the strip clear of the gesture bar.
-                Column(if (shown) Modifier.noticeFloor() else Modifier) {
+                // Each tier ruled off from the one above, edge to edge (owner, 2026-12-18).
+                Column((if (shown) Modifier.noticeFloor() else Modifier).tierRule(side = false)) {
                     parameters(size)
-                    Box(faded.windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)).laid("strip")) {
+                    Box(faded.tierRule(side = false).windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)).laid("strip")) {
                         Strip(m, vertical = false)
                     }
                 }
@@ -389,7 +393,6 @@ private fun Sheets(
     exporting: Boolean,
     entering: String?,
     menuing: Boolean,
-    turning: Turning,
     pane: Dp?,
     clear: (() -> Rect?)?,
     exported: () -> Unit,
@@ -407,7 +410,7 @@ private fun Sheets(
         typed.value?.let { Entry(m, it, entered, stacked = pane?.let(::entryStacks) == true) }
     }
     // In the side pane the menu is the pane's one surface, never a card inside it.
-    Overlay(menuing, stringResource(R.string.menu_title), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, turning, menued) }
+    Overlay(menuing, stringResource(R.string.menu_title), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, menued) }
 }
 
 /** A slider's figure typed (direction §4.9 c): − and + one shown step each, Appliquer sets what was typed. */
@@ -789,3 +792,9 @@ private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
     }
 }
 
+/** The tier's rule along its start edge, on its `side`, else along its top: one physical pixel, over its ground. */
+private fun Modifier.tierRule(side: Boolean): Modifier = drawWithContent {
+    drawContent()
+    if (side) drawRect(DS.EditorStyle.tierRule, Offset.Zero, Size(1f, size.height))
+    else drawRect(DS.EditorStyle.tierRule, Offset.Zero, Size(size.width, 1f))
+}

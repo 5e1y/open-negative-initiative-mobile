@@ -75,16 +75,24 @@ sealed interface Effect {
         override val category: String? get() = null
         override val block: Block? get() = null
     }
+
+    /** The photo's geometry, in its own trailing group: Pivoter, or Miroir where `mirror`. */
+    data class Geometry(val mirror: Boolean) : Effect {
+        override val key get() = if (mirror) "geometry:mirror" else "geometry:rotate"
+        override val category get() = "geometry"
+        override val block: Block? get() = null
+    }
 }
 
 /**
- * The carousel's tiles, `blocks` in their order: the film base first while asked, then each block's controls, a
- * slider's keys after it where `sibling` says they leave its line; a block idle for one reason is one tile.
+ * The carousel's tiles, `blocks` in their order: the film base first while asked, then each photo block's controls (the
+ * roll's own are left out), a slider's keys after it where `sibling` says; a block idle for one reason is one tile;
+ * Pivoter and Miroir last where `geometry`.
  */
-fun effects(blocks: List<Block>, base: Boolean, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (base) add(Effect.Base)
     for (b in blocks) {
-        if (b.controls.isEmpty()) continue
+        if (b.controls.isEmpty() || b.roll) continue
         val whys = b.controls.map { it.idleWhy() }
         val first = whys.first()
         if (first != null && whys.all { it == first }) {
@@ -96,6 +104,10 @@ fun effects(blocks: List<Block>, base: Boolean, sibling: (Control.Slider) -> Boo
             if (c is Control.Slider && c.keys.isNotEmpty() && sibling(c)) add(Effect.KeysOf(b, c))
         }
     }
+    if (geometry && isNotEmpty()) {
+        add(Effect.Geometry(mirror = false))
+        add(Effect.Geometry(mirror = true))
+    }
 }
 
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
@@ -103,7 +115,7 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.Live -> control.id() == id
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
-    Effect.Base -> false
+    Effect.Base, is Effect.Geometry -> false
 }
 
 /**
@@ -117,7 +129,7 @@ fun openOf(effects: List<Effect>, dial: String?, dialBlock: String?, lastIn: Map
         val id = controlOf(dial)
         effects.indexOfFirst { it.holds(id) }.takeIf { it >= 0 }?.let { return it }
     }
-    val category = effects.firstOrNull { it.block?.name == dialBlock }?.category
+    val category = dialBlock?.let { name -> effects.firstOrNull { it.block?.name == name }?.category }
     if (category != null) {
         lastIn[category]?.let { last -> effects.indexOfFirst { it.key == last }.takeIf { it >= 0 }?.let { return it } }
         return effects.indexOfFirst { it.category == category }

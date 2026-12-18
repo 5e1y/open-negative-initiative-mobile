@@ -22,6 +22,8 @@ USED = [
     "Mountain", "Cpu", "Scan", "SlidersHorizontal",
     # kinds, base, lock
     "SliderHorizontal", "List", "ToggleOn", "Keyboard", "Target", "LockLocked",
+    # geometry
+    "Rotate90", "Mirror", "ArrowRotateCcw", "ArrowRotateCw",
 ]
 
 ROOT = Path(__file__).resolve().parent.parent

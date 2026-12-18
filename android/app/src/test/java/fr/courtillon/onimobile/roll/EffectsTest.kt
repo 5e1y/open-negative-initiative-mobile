@@ -33,6 +33,16 @@ class EffectsTest {
     }
 
     @Test
+    fun theRollsOwnSettingsLeaveTheRowAndTheGeometryCloses() {
+        val roll = laid.first().copy(roll = true)
+        val e = effects(listOf(roll) + laid.drop(1), base = false, geometry = true)
+        assertTrue(e.none { it.block == roll })
+        assertEquals(listOf(Effect.Geometry(false), Effect.Geometry(true)), e.takeLast(2))
+        // Twin: no photo block, no geometry either.
+        assertTrue(effects(listOf(roll), base = false, geometry = true).isEmpty())
+    }
+
+    @Test
     fun aBlockIdleForOneReasonIsOneTile() {
         val e = effects(idleBlocks(true), base = false)
         val idle = e.filterIsInstance<Effect.IdleBlock>()
