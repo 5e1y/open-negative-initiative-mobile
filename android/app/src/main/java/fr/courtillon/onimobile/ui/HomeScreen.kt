@@ -56,6 +56,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.CompositionLocalProvider
+import fr.courtillon.onimobile.ds.LocalAccentHeld
+import fr.courtillon.onimobile.ds.animateSettle
+import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.pressDepth
 import fr.courtillon.onimobile.ds.Button
@@ -82,7 +88,7 @@ import java.io.File
 
 /**
  * ONI's mark over its one key, then the roll left last as a wide cover to go back into, the others in a grid of
- * covers, each one press away; a phone with no roll yet is told what a roll is. While access is `asking`, the key is grey.
+ * covers, each one press away; a phone with no roll yet is told what a roll is. While access is `asking`, the key is a cap.
  */
 @Composable
 fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking: Boolean = false) {
@@ -96,33 +102,48 @@ fun HomeScreen(m: RollModel, pick: () -> Unit, resume: (String) -> Unit, asking:
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val (top, bottom) = DS.HomeStyle.top + safe.calculateTopPadding() to DS.HomeStyle.foot + safe.calculateBottomPadding()
     val side = gutter()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // On its side the mark and its key hold the left, the rolls scroll on the right under the thumb.
-        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = side, top = top, bottom = bottom),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Masthead(stringResource(R.string.tagline), Modifier.padding(bottom = DS.HomeStyle.under))
-                Lead(m, pick, asking)
-            }
-            Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.weight(1f)) {}
-        } else {
-            Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.fillMaxSize()) {
-                item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Masthead(stringResource(R.string.tagline), Modifier.padding(bottom = DS.HomeStyle.under)) }
-                item(key = "lead", span = { GridItemSpan(maxLineSpan) }) { Lead(m, pick, asking) }
+    // A notice on Home lies between the mark and the key, an even air above and below it, the tagline giving way.
+    val noticed = m.noticeHere() != null
+    val room by animateSettle(if (noticed) DS.NoticeStyle.height + DS.NoticeStyle.below * 2 else DS.Space.none)
+    CompositionLocalProvider(LocalAccentHeld provides (LocalAccentHeld.current || asking)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // On its side the mark and its key hold the left, the rolls scroll on the right under the thumb.
+            if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = side, top = top, bottom = bottom),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Masthead(stringResource(R.string.tagline), Modifier.padding(bottom = DS.HomeStyle.under))
+                    Column {
+                        // Its notices at the key column's start, just above the key.
+                        Box(Modifier.fillMaxWidth().height(room).noticeRoom(middle = true, start = true))
+                        Lead(m, pick)
+                    }
+                }
+                Rolls(m, rolls, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.weight(1f)) {}
+            } else {
+                Rolls(m, rolls, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = side, end = side, top = top, bottom = bottom), Modifier.fillMaxSize()) {
+                    item(key = "lead", span = { GridItemSpan(maxLineSpan) }) {
+                        Column {
+                            // The room runs from the mark's foot to the key's top, at least the notice's height and its air.
+                            val under = DS.HomeStyle.under + DS.HomeStyle.gap
+                            val held = Modifier.noticeRoom(middle = true).padding(bottom = under).heightIn(min = (room - under).coerceAtLeast(DS.Space.none))
+                            Masthead(stringResource(R.string.tagline), quiet = noticed, room = held)
+                            Lead(m, pick)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-/** The one key that opens a roll, its progress under it while one opens; a keycap while access is `asking`. */
+/** The one key that opens a roll, its progress under it while one opens. */
 @Composable
-private fun Lead(m: RollModel, pick: () -> Unit, asking: Boolean) {
+private fun Lead(m: RollModel, pick: () -> Unit) {
     Stack {
-        // The access dialog's Autoriser is then the screen's one blue.
-        val kind = if (asking) ButtonKind.KEYCAP else ButtonKind.ACCENT
-        Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), icon = Icons.plus, kind = kind, enabled = !m.busy) { pick() }
+        // The access dialog's Autoriser, or a trouble card's key, is then the screen's one blue (see LocalAccentHeld).
+        Button(stringResource(R.string.open_roll), Modifier.fillMaxWidth(), icon = Icons.plus, kind = ButtonKind.ACCENT, enabled = !m.busy) { pick() }
         // Laid while idle too, so the column never jumps as a roll opens.
         Progress(null, Modifier.fillMaxWidth().alpha(if (m.busy) 1f else 0f))
     }
@@ -170,7 +191,7 @@ private fun Rolls(
 @Composable
 fun AccessDialog(dismissed: () -> Unit, allowed: () -> Unit) {
     Dialog(stringResource(R.string.access_title), stringResource(R.string.access_note), dismissed) {
-        Button(stringResource(R.string.allow), kind = ButtonKind.ACCENT) { allowed() }
+        Key(stringResource(R.string.allow), ButtonKind.ACCENT) { allowed() }
     }
 }
 

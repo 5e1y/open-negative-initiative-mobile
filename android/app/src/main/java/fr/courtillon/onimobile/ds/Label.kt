@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,13 +138,25 @@ fun Head(over: String, title: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** ONI's mark over its tagline in sentence case, a breath of air between its letters; `compact`, the mark smaller. */
+/**
+ * ONI's mark over its tagline in sentence case, a breath of air between its letters; `compact`, the mark smaller. The
+ * tagline lies in `room` under the mark, and fades out while `quiet`.
+ */
 @Composable
-fun Masthead(tagline: String, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun Masthead(tagline: String, modifier: Modifier = Modifier, compact: Boolean = false, quiet: Boolean = false, room: Modifier = Modifier) {
     val mark = DS.Type.clamped(if (compact) DS.Type.markCompact else DS.Type.mark)
+    val seen by fade(!quiet)
     Column(modifier) {
         BasicText(MARK, style = mark.copy(color = DS.Ink.primary), maxLines = 1)
-        BasicText(tagline, style = textStyle(TextRole.CAPTION, Tone.TERTIARY).copy(letterSpacing = DS.Type.taglineTrack), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(room) {
+            BasicText(
+                tagline,
+                Modifier.graphicsLayer { alpha = seen },
+                style = textStyle(TextRole.CAPTION, Tone.TERTIARY).copy(letterSpacing = DS.Type.taglineTrack),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

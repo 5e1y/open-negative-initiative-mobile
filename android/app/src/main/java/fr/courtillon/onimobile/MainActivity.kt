@@ -13,7 +13,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import fr.courtillon.onimobile.ui.shareLog
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.ProvideHaptics
 import fr.courtillon.onimobile.ds.LocalMotion
@@ -50,12 +49,8 @@ import java.io.File
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import fr.courtillon.onimobile.ds.Button
-import fr.courtillon.onimobile.ds.ButtonKind
-import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -65,6 +60,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.Over
 import fr.courtillon.onimobile.ui.WindowStep
 
 /** The folder a document tree names, on the device's own storage or a card. */
@@ -110,6 +106,14 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /** On its side the bars stay hidden: a card's own window, once closed, hands the focus back with them shown. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         roll.speak(newConfig.locales[0].language)
@@ -149,6 +153,11 @@ class MainActivity : ComponentActivity() {
             }
             // Rolls usually lie side by side: the picker opens beside the last one.
             val browse = { tree.launch(roll.folder?.let { File(it).parent }?.let(::documentOf)) }
+            // A roll that could not open offers the picker again, at its own folder.
+            DisposableEffect(tree) {
+                roll.chooseAgain = { path -> tree.launch(documentOf(path)) }
+                onDispose { roll.chooseAgain = null }
+            }
             val pick = {
                 if (Environment.isExternalStorageManager()) browse() else {
                     pending = PICK
@@ -203,14 +212,17 @@ class MainActivity : ComponentActivity() {
             Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
-                Screens(roll.step, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { step ->
-                    Box(Modifier.fillMaxSize()) {
-                        when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume, asking)
-                            Step.FILM -> FilmStep(roll)
-                            Step.WINDOW -> WindowStep(roll)
-                            Step.PREPARING -> PreparingStep(roll)
-                            Step.EDITOR -> EditorScreen(roll)
+                // The screen's notices and the trouble's one card at a time lie over them.
+                Over(roll) {
+                    Screens(roll.step, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { step ->
+                        Box(Modifier.fillMaxSize()) {
+                            when (step) {
+                                Step.HOME -> HomeScreen(roll, pick, resume, asking)
+                                Step.FILM -> FilmStep(roll)
+                                Step.WINDOW -> WindowStep(roll)
+                                Step.PREPARING -> PreparingStep(roll)
+                                Step.EDITOR -> EditorScreen(roll)
+                            }
                         }
                     }
                 }
@@ -224,13 +236,6 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
                     } catch (_: ActivityNotFoundException) {
                         startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                    }
-                }
-                roll.said?.let { said ->
-                    Dialog(said, "", { roll.said = null }) {
-                        // What went wrong is in the engine's log, which names nothing of the person's: it goes where it is read.
-                        if (roll.fault) Button(stringResource(R.string.share_log), kind = ButtonKind.KEYCAP) { shareLog(this@MainActivity) }
-                        Button(stringResource(R.string.got_it)) { roll.said = null }
                     }
                 }
             }

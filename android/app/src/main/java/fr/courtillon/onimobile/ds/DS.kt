@@ -94,6 +94,7 @@ object DS {
 
     /** The 4 dp scale, the studio's steps and the phone's own between them. */
     object Space {
+        val none = 0.dp
         val xxs = Studio.Layout.spaceXxs.dp
         val xs = Studio.Layout.spaceXs.dp
         val s = Studio.Layout.spaceSm.dp
@@ -392,8 +393,8 @@ object DS {
     }
 
     /**
-     * KEYCAP (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`Hollow`) holds: Tabs, the switch's slot, the
-     * rail, ValueRow, a sunk key. VEIL (`veil`) floats: Dialog, the sheets, the readout, Tag. Group is a surface step.
+     * KEYCAP (`cap`) acts: Button, the tabs' pill, the knobs. HOLLOW (`Hollow`) holds: Tabs, the switch's slot, the rail,
+     * ValueRow, a sunk key. VEIL (`veil`) floats: the trouble card, Dialog, the notice, the sheets, the readout, Tag.
      */
     enum class Material { KEYCAP, HOLLOW, VEIL }
 
@@ -555,13 +556,55 @@ object DS {
         val padding = Space.s + Space.xs
     }
 
-    /** A dialog's window: the screen under its card dimmed this much, as the platform's own dim. */
-    object DialogStyle {
-        const val dim = 0.6f
-        val veil = Color.Black.copy(alpha = dim)
-        /** The card's side margin, past a screen's gutter, and its widest on a phone on its side. */
-        val margin = Space.l
-        val width = 560.dp
+    /** A passing fact on the chrome's edge: a pill that floats in, stays its life and leaves, or is swiped away. */
+    object NoticeStyle {
+        val height = 44.dp
+        val padding = Space.m
+        val glyph = 16.dp
+        val minWidth = 160.dp
+        val maxWidth = Tokens.Control.noticeWidth
+        /** How far under its room's top it rests, and the least air it keeps above and below where it is centred. */
+        val below = Space.s
+        /** It comes down from this share of its height above its rest. */
+        const val from = 0.5f
+        /** Its life: a short line, a long one (past `long` characters), one with an action. */
+        const val life = 2400L
+        const val longLife = 3200L
+        const val actionLife = 4000L
+        const val long = 40
+        /** A swipe up past this, or any fling up, sends it away. */
+        val swipe = Space.m
+    }
+
+    /** A fault said whole: what happened, what is kept, what to do, the engine's words folded under Details. */
+    object TroubleStyle {
+        val margin = Space.m
+        val maxWidth = Tokens.Control.noticeWidth
+        val radius = Corner.sheet
+        val padding = Space.l
+        /** The screen under it, dimmed in the canvas's own grey, never the system's. */
+        val scrim = Colour.ground.copy(alpha = 0.6f)
+        /** Over the navigation bar. */
+        val lift = Space.sm
+        /** It rises from this share of its height below its rest. */
+        const val rise = 0.25f
+        val keptGap = Space.s
+        val detailsGap = Space.sm
+        val keyGap = Space.l
+        val keysGap = Space.s
+        val detailsRow = 40.dp
+        val chevron = 12.dp
+        /** The fade at the foot of the engine's words while more lies under it. */
+        val reasonFade = Space.sm
+        const val reasonLines = 6
+        const val shortReasonLines = 3
+        /** A window less tall than this folds the reason shorter and the privacy line into Details. */
+        val shortWindow = 360.dp
+        val key = 52.dp
+        val foot = Touch.target
+        val shareGlyph = 16.dp
+        /** The same reason again within this is not shown again. */
+        const val repeatMs = 10_000L
     }
 
     /**

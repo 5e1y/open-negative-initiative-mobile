@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+
+/** Whether the blue is held by a card or a question over the screen: provided at the root, and false again inside them. */
+val LocalAccentHeld = staticCompositionLocalOf { false }
 
 /** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
 enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
@@ -97,13 +101,15 @@ fun Button(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
+    // While a card or a question holds the screen's one blue, this screen's own accent stands as a neutral cap.
+    val drawn = if (kind == ButtonKind.ACCENT && LocalAccentHeld.current) ButtonKind.KEYCAP else kind
     val small = size != ButtonSize.REGULAR
     val pressed by interaction.collectIsPressedAsState()
     // A tap however short keeps the cap down `holdMs`, so the press is seen; a keycap is felt as it goes down.
     val haptics = LocalHaptics.current
     var down by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
-        if (pressed && enabled && (kind == ButtonKind.KEYCAP || kind == ButtonKind.AWAITED)) haptics.tick()
+        if (pressed && enabled && (drawn == ButtonKind.KEYCAP || drawn == ButtonKind.AWAITED)) haptics.tick()
         if (pressed) down = true else if (down) {
             delay(DS.ButtonStyle.holdMs)
             down = false
@@ -116,14 +122,14 @@ fun Button(
     }
     val pad = if (small) DS.ButtonStyle.smallPadding else DS.ButtonStyle.padding
     // A sunk key's words keep the bar's ink, never the white over a fill.
-    val tone = if (sunk) Tone.SELECTED else buttonInk(kind, on && !capped(kind))
+    val tone = if (sunk) Tone.SELECTED else buttonInk(drawn, on && !capped(drawn))
     val shape = RoundedCornerShape(height / 2)
     val base = modifier
         .height(height)
         .defaultMinSize(minWidth = height)
         // A commit is felt as it is let go, once it has been done; a flat key says nothing.
         .clickable(interaction, null, enabled = enabled, role = Role.Button) {
-            if (kind == ButtonKind.ACCENT) haptics.commit()
+            if (drawn == ButtonKind.ACCENT) haptics.commit()
             clicked()
         }
         .semantics { contentDescription = help }
@@ -141,9 +147,9 @@ fun Button(
             if (icon != null && iconAfter) Icon(icon, Modifier.size(DS.ButtonStyle.icon), ink(tone))
         }
     }
-    if (capped(kind)) {
+    if (capped(drawn)) {
         val depth by pressDepth(enabled && (down || pressed || on))
-        val face = if (enabled) capFace(kind) else DS.Colour.lifted
+        val face = if (enabled) capFace(drawn) else DS.Colour.lifted
         // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
         val sink by fade(sunk)
         Box(base, contentAlignment = Alignment.Center) {
@@ -159,7 +165,7 @@ fun Button(
         }
         return
     }
-    val fill = buttonFill(kind, on, enabled && (pressed || down))
+    val fill = buttonFill(drawn, on, enabled && (pressed || down))
     Box(base.alpha(if (enabled) 1f else DS.State.disabled).clip(shape).background(fill), contentAlignment = Alignment.Center) {
         words()
         if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))

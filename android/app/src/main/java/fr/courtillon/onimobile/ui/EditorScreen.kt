@@ -123,8 +123,10 @@ import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.NoticeKind
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Exported
@@ -170,14 +172,16 @@ internal fun EditorScreen(
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, exporting, { listing = !listing }) { exporting = true }
-                Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
+                // The notices at the photo's top, clear of the rail and the panel.
+                Stage(m, hand, Modifier.weight(1f).fillMaxHeight().noticeRoom(), 0f, null)
                 if (listing) PanelSheet(m, Modifier.fillMaxHeight().width(DS.DialStyle.sheetSide), SheetKind.SIDE) { listing = false }
                 else Strip(m, hand, vertical = true)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, exporting, { listing = true }) { exporting = true }
-            Stage(m, hand, foot.fillMaxWidth().weight(1f), covered, if (listing) ({ listing = false }) else null)
+            // The notices just under the bar, on the ground above the photo.
+            Stage(m, hand, foot.fillMaxWidth().weight(1f).noticeRoom(), covered, if (listing) ({ listing = false }) else null)
             Strip(m, hand, vertical = false)
             if (m.photo?.awaitingBase == true) BaseBand(m)
         }
@@ -500,11 +504,11 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean) {
     // A frame the roll has not measured, tapped: what it lacks and the way to it.
     var unmeasured by remember { mutableStateOf(false) }
     if (unmeasured) Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), { unmeasured = false }) {
-        Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { unmeasured = false }
-        Button(stringResource(R.string.prepare_again), kind = ButtonKind.KEYCAP) {
+        Key(stringResource(R.string.prepare_again)) {
             unmeasured = false
             m.startPrepare()
         }
+        Key(stringResource(R.string.close)) { unmeasured = false }
     }
     val cell: @Composable (Int) -> Unit = { i ->
         LaunchedEffect(i) { m.load(i) }
@@ -712,9 +716,8 @@ private fun Written(m: RollModel, e: Exported) {
     val context = LocalContext.current
     val files = e.files.map { java.io.File(it) }.filter { it.isFile }
     if (files.isNotEmpty()) KeyPlate(Modifier.fillMaxWidth()) {
-        val unlent = stringResource(R.string.cannot_lend)
-        Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { if (!view(context, files.first())) m.tell(unlent) }
-        Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { if (!share(context, files)) m.tell(unlent) }
+        Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { if (!view(context, files.first())) m.notify(NoticeKind.UNLENT) }
+        Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { if (!share(context, files)) m.notify(NoticeKind.UNLENT) }
     }
 }
 

@@ -241,16 +241,38 @@ private fun Veils() {
     }
 }
 
-/** A dialog's veil card over the ground it dims, laid in place as the shots lay it, as tall as the card it centres. */
+/** A question on the card's chrome over the ground it dims, its keys stacked, laid in place as the shots lay it. */
 @Composable
 private fun DialogShelf() {
     Shelf(R.string.specimen_dialog, DS.Material.VEIL) {
         Box(Modifier.height(IntrinsicSize.Min)) {
             CompositionLocalProvider(LocalDialogInPlace provides true) {
                 Dialog(stringResource(R.string.not_measured), stringResource(R.string.not_measured_note), {}) {
-                    Button(stringResource(R.string.close)) {}
-                    Button(stringResource(R.string.got_it), kind = ButtonKind.KEYCAP) {}
+                    Key(stringResource(R.string.prepare_again)) {}
+                    Key(stringResource(R.string.close)) {}
                 }
+            }
+        }
+    }
+}
+
+/** A passing fact's capsule, the engine's words under Details, then a fault's card over the ground it dims, laid in place. */
+@Composable
+private fun NoticeShelf() {
+    Shelf(R.string.specimen_notice, DS.Material.VEIL) {
+        NoticeCapsule(stringResource(R.string.notice_base_set), Icons.check, null, {}, {})
+        Details(stringResource(R.string.specimen_reason), open = true)
+        Box(Modifier.height(IntrinsicSize.Min)) {
+            CompositionLocalProvider(LocalDialogInPlace provides true) {
+                TroubleCard(
+                    stringResource(R.string.trouble_other_title),
+                    stringResource(R.string.trouble_other_kept),
+                    stringResource(R.string.specimen_reason),
+                    null,
+                    {},
+                    {},
+                    onShare = {},
+                )
             }
         }
     }
@@ -533,7 +555,7 @@ private fun MotionShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { TypeShelf() }, { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() }, { MotionShelf() },
+    { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() }, { MotionShelf() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

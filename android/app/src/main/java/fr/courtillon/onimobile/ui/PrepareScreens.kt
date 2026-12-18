@@ -48,6 +48,7 @@ import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.noticeRoom
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import fr.courtillon.onimobile.ds.Arranged
@@ -109,10 +110,13 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     }
 }
 
-/** A step's title and where it stands among Prepare's two. */
+/** A step's title and where it stands among Prepare's two, the step's notices just under it. */
 @Composable
 private fun StepTitle(title: String, step: Int) {
-    Head(stringResource(R.string.step_of, step, 2), title)
+    Column {
+        Head(stringResource(R.string.step_of, step, 2), title)
+        Box(Modifier.fillMaxWidth().noticeRoom())
+    }
 }
 
 /** The stock chosen, a value row; pressed, every stock under its maker's name, the chosen one lit. */

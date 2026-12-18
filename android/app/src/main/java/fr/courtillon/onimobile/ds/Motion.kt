@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -47,11 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
+import kotlin.math.roundToInt
 
 /** A spring from the desktop's pair: `response` the seconds of one swing, so its stiffness is (2π / response)². */
 private class Physics(val damping: Float, val stiffness: Float) {
@@ -193,9 +196,45 @@ fun animateSettle(target: Float): State<Float> = animateFloatAsState(target, SET
 @Composable
 fun animateSettle(target: Dp): State<Dp> = animateDpAsState(target, SETTLE.spec(Dp.VisibilityThreshold), label = "settle")
 
-/** A capsule let go by the finger: back to its place, or away by `to`, on SETTLE from the finger's `velocity` a second. */
-suspend fun Animatable<Float, AnimationVector1D>.release(to: Float, velocity: Float) {
-    animateTo(to, SETTLE.spec(FLOAT), velocity)
+/** Something the finger drags along one axis and lets go: it follows the finger at once, then settles on SETTLE. */
+@Stable
+class Pull internal constructor() {
+    private val at = Animatable(0f)
+
+    /** How far it lies from its place, in pixels. */
+    val value: Float get() = at.value
+
+    /** Moved to `to` at once, under the finger. */
+    suspend fun follow(to: Float) = at.snapTo(to)
+
+    /** Let go at `velocity` pixels a second: back to its place, or on to `to`, on SETTLE. */
+    suspend fun release(to: Float, velocity: Float) {
+        at.animateTo(to, SETTLE.spec(FLOAT), velocity)
+    }
+}
+
+@Composable
+fun rememberPull(): Pull = remember { Pull() }
+
+/**
+ * `content` folded open while `open`, its height unrolled and its opacity raised on SETTLE, rolled up again on the
+ * same; laid only while some of it shows.
+ */
+@Composable
+fun Fold(open: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val share by animateSettle(if (open) 1f else 0f)
+    val seen by fade(open)
+    if (!open && share <= 0f) return
+    Box(
+        modifier
+            .clipToBounds()
+            .layout { measurable, constraints ->
+                val placed = measurable.measure(constraints.copy(minHeight = 0))
+                val tall = (placed.height * share.coerceIn(0f, 1f)).roundToInt()
+                layout(placed.width, tall) { placed.place(0, 0) }
+            }
+            .graphicsLayer { alpha = seen },
+    ) { content() }
 }
 
 /** A list brought to `index`, `offset` past its start, on REVEAL at the system's pace; cut at once when animations are off. */
@@ -328,6 +367,14 @@ fun <T> Handover(
     content: @Composable (T) -> Unit,
 ) = Exchange(target, modifier, align, HANDOVER, REVEAL, rise, null, content)
 
+/**
+ * A passing fact handed to the next: the newcomer comes down from `from` of its height above its place on SETTLE as it
+ * fades in, pressing the last down as it fades; once none follows (`null`), the last goes up the way it came.
+ */
+@Composable
+fun <T : Any> Arrive(target: T?, modifier: Modifier = Modifier, align: Alignment = Alignment.TopCenter, from: Float, content: @Composable (T?) -> Unit) =
+    Exchange(target, modifier, align, FADE_IN, SETTLE, { _, to -> if (to == null) from else -from }, null, content, clip = false)
+
 /** The screens: each comes in over the last on FADE_IN, from `screenFrom` of its size on TRAVEL, the last fading out. */
 @Composable
 fun <T> Screens(target: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) =
@@ -343,6 +390,7 @@ private fun <T> Exchange(
     slide: ((T, T) -> Float)?,
     grow: Float?,
     content: @Composable (T) -> Unit,
+    clip: Boolean = true,
 ) {
     val reduced = LocalMotion.current.reduced
     // The contents held, the newest last; one leaves the list once it has faded.
@@ -360,7 +408,7 @@ private fun <T> Exchange(
         }
     }
     val laid = held.filter { it !== newest } + newest
-    val sliding = slide != null && laid.size > 1
+    val sliding = clip && slide != null && laid.size > 1
     // No size transform: the box takes the largest content held, so a leaving one never jumps as the newcomer lands.
     Box(if (sliding) modifier.clipToBounds() else modifier, contentAlignment = align) {
         for (h in laid) key(h.value) {

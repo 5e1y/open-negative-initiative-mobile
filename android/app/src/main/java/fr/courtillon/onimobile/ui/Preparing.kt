@@ -69,6 +69,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.times
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
@@ -111,7 +112,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
     var stopping by remember { mutableStateOf(asked) }
     BackHandler(m.step == Step.PREPARING) { stopping = true }
     val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
-    val head = @Composable { Head(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), m.roll?.name ?: "") }
+    val head = @Composable {
+        Head(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), m.roll?.name ?: "")
+        // Its notices just under it.
+        Box(Modifier.fillMaxWidth().noticeRoom())
+    }
     // Until the first frame lands, the frame the window was laid on stands in.
     val hero = @Composable { modifier: Modifier ->
         Box(modifier.padding(DS.Touch.edge), contentAlignment = Alignment.Center) { Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m) }
@@ -156,11 +161,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false) {
     }
     // Going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare.
     if (stopping) Dialog(stringResource(R.string.stop_title), stringResource(R.string.stop_note), { stopping = false }) {
-        Button(stringResource(R.string.stop), kind = ButtonKind.KEYCAP) {
+        Key(stringResource(R.string.keep_going), ButtonKind.ACCENT) { stopping = false }
+        Key(stringResource(R.string.stop)) {
             stopping = false
             m.stop()
         }
-        Button(stringResource(R.string.keep_going), kind = ButtonKind.ACCENT) { stopping = false }
     }
 }
 

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.R
 
@@ -175,7 +176,7 @@ private fun Frame(
  * foot while more lies under it, each coming and going over a fade's time.
  */
 @Composable
-private fun Modifier.fades(state: ScrollableState): Modifier {
+internal fun Modifier.fades(state: ScrollableState, headFade: Dp = DS.SheetStyle.headFade, footFade: Dp = DS.SheetStyle.footFade): Modifier {
     val back by remember(state) { derivedStateOf { state.canScrollBackward } }
     // A scroll not yet measured holds its most as unknown, not as more to come: the foot opens unfaded.
     val on by remember(state) { derivedStateOf { state.canScrollForward && (state as? ScrollState)?.maxValue != Int.MAX_VALUE } }
@@ -184,7 +185,7 @@ private fun Modifier.fades(state: ScrollableState): Modifier {
     return graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
         // What the content keeps is the mask's opacity: whole, but toward the faded edge.
-        val (h, f) = DS.SheetStyle.headFade.toPx() to DS.SheetStyle.footFade.toPx()
+        val (h, f) = headFade.toPx() to footFade.toPx()
         if (head > 0f) drawRect(
             Brush.verticalGradient(0f to Color.Black.copy(alpha = 1f - head), 1f to Color.Black, startY = 0f, endY = h),
             size = Size(size.width, h),

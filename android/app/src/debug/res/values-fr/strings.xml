@@ -108,4 +108,6 @@
     <string name="specimen_spring">%1$s / %2$s</string>
     <string name="specimen_run">%1$s · %2$s\u202Fms</string>
     <string name="specimen_ms">%1$s\u202Fms</string>
+    <string name="specimen_notice">Notice et carte d’incident</string>
+    <string name="specimen_reason">The surface texture was lost (wgpu validation error)</string>
 </resources>

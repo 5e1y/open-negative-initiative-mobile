@@ -3,7 +3,12 @@ package fr.courtillon.onimobile.shots
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
+import fr.courtillon.onimobile.roll.NoticeAction
+import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
+import fr.courtillon.onimobile.roll.Trouble
+import fr.courtillon.onimobile.ui.Over
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
@@ -52,10 +57,7 @@ class ScreensTest {
         paparazzi.snapshot("home_busy") { Screen { HomeScreen(m, {}, {}) } }
     }
 
-    /**
-     * All-files access asked for: Autoriser is the one blue. The dimmed "Rouleaux" lies under the card's foot: the card
-     * keeps a margin past the gutter, so its corner shows that heading's R whole, never a sliver of its stem.
-     */
+    /** All-files access asked for, on the trouble card's chrome at the foot: Autoriser is the one blue. */
     @Test
     fun homeAccess() {
         m.step = Step.HOME
@@ -222,6 +224,64 @@ class ScreensTest {
     fun dsColours() {
         paparazzi.snapshot("ds_colours") { Screen { Colours() } }
     }
+
+    @Test
+    fun troubleOpenRoll() = troubleOpenRoll(paparazzi, m, "trouble_open_roll")
+
+    @Test
+    fun troubleExportDetails() = troubleExportDetails(paparazzi, m, "trouble_export_details")
+
+    @Test
+    fun troubleReadOnly() = troubleReadOnly(paparazzi, m, "trouble_read_only")
+
+    @Test
+    fun noticeEditor() = noticeEditor(paparazzi, m, "notice_editor")
+
+    @Test
+    fun noticeEditorClosed() = noticeEditorClosed(paparazzi, m, "notice_editor_closed")
+
+    @Test
+    fun noticeHomeClosed() = noticeHomeClosed(paparazzi, m, "notice_home_closed")
+}
+
+/** A roll that could not open, over Home: Choose another folder is the one blue, the open key gone neutral under it. */
+private fun troubleOpenRoll(paparazzi: Paparazzi, m: RollModel, name: String) {
+    m.step = Step.HOME
+    m.raise(Trouble(Trouble.Kind.OPEN_ROLL, "Cannot list the folder: Permission denied (os error 13)", fault = true, recover = {}))
+    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, {}) } } }
+}
+
+/** An export stopped at its 13th photo of 23, Details open on the engine's words, Resume at 13 of 23 the one blue. */
+private fun troubleExportDetails(paparazzi: Paparazzi, m: RollModel, name: String) {
+    val reason = "IMG_0424.CR3 could not be written to /storage/emulated/0/DCIM/2024-11 Portra 400/exports/IMG_0424.jpg: " +
+        "No space left on device (os error 28). The encoder had written 18874368 of 24117248 bytes when the write failed."
+    m.raise(Trouble(Trouble.Kind.EXPORT, reason, fault = true, n = 12, total = 23, recover = {}))
+    paparazzi.snapshot(name) { Screen { Over(m, details = true) { EditorScreen(m) } } }
+}
+
+/** A roll its folder will not let ONI write, on its first open: no fault, so no log to share, Got it neutral. */
+private fun troubleReadOnly(paparazzi: Paparazzi, m: RollModel, name: String) {
+    m.raise(Trouble(Trouble.Kind.READ_ONLY, "Read-only file system (os error 30)", fault = false))
+    paparazzi.snapshot(name) { Screen { Over(m) { EditorScreen(m) } } }
+}
+
+/** The surface's fall back to pictures, said just under the bar. */
+private fun noticeEditor(paparazzi: Paparazzi, m: RollModel, name: String) {
+    m.notify(NoticeKind.FALLBACK)
+    paparazzi.snapshot(name) { Screen { Over(m) { EditorScreen(m) } } }
+}
+
+/** A cold launch that lands back in the editor after the phone closed ONI for memory: said there, under the bar. */
+private fun noticeEditorClosed(paparazzi: Paparazzi, m: RollModel, name: String) {
+    m.notify(NoticeKind.CLOSED_MEMORY, on = null)
+    paparazzi.snapshot(name) { Screen { Over(m) { EditorScreen(m) } } }
+}
+
+/** ONI closed unexpectedly last run, said on Home between the mark and the open key, its Details at its end. */
+private fun noticeHomeClosed(paparazzi: Paparazzi, m: RollModel, name: String) {
+    m.step = Step.HOME
+    m.notify(NoticeKind.CLOSED_CRASH, NoticeAction.Details("signal 11"), on = null)
+    paparazzi.snapshot(name) { Screen { Over(m) { HomeScreen(m, {}, {}) } } }
 }
 
 /** Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote. */
@@ -400,6 +460,24 @@ class ScreensLandscapeTest {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_landscape_sheet") { Screen { EditorScreen(m, sheet = true) } }
     }
+
+    @Test
+    fun troubleOpenRoll() = troubleOpenRoll(paparazzi, model(paparazzi.context), "trouble_open_roll_landscape")
+
+    @Test
+    fun troubleExportDetails() = troubleExportDetails(paparazzi, model(paparazzi.context), "trouble_export_details_landscape")
+
+    @Test
+    fun troubleReadOnly() = troubleReadOnly(paparazzi, model(paparazzi.context), "trouble_read_only_landscape")
+
+    @Test
+    fun noticeEditor() = noticeEditor(paparazzi, model(paparazzi.context), "notice_editor_landscape")
+
+    @Test
+    fun noticeEditorClosed() = noticeEditorClosed(paparazzi, model(paparazzi.context), "notice_editor_closed_landscape")
+
+    @Test
+    fun noticeHomeClosed() = noticeHomeClosed(paparazzi, model(paparazzi.context), "notice_home_closed_landscape")
 }
 
 /** Prepare's first step on its side on a page tall enough to lay it whole: the flat-field's tiles run past the cutout. */
