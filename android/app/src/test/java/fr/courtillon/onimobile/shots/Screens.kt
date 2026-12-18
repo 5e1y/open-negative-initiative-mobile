@@ -572,19 +572,20 @@ fun blocks(french: Boolean): List<Block> {
 
 /** The roll's film block: its stock, a choice of more than twenty in their makers' groups, laid first. */
 fun stockBlock(french: Boolean): Block {
+    // Keys as the engine's canisters name them, so each row with a fixture canister draws its own.
     val makers = listOf(
-        "Kodak" to listOf("Portra 160", "Portra 400", "Portra 800", "Ektar 100", "Gold 200", "Ultramax 400", "ColorPlus 200", "Pro Image 100"),
-        "Fujifilm" to listOf("Pro 400H", "Superia 400", "C200", "Velvia 50", "Provia 100F"),
-        "Ilford" to listOf("HP5 Plus", "FP4 Plus", "Delta 400", "XP2 Super"),
-        "Cinestill" to listOf("800T", "400D", "50D"),
-        "Lomography" to listOf("Color 100", "Color 400", "Color 800"),
+        "Kodak" to listOf("portra160" to "Portra 160", "portra400" to "Portra 400", "portra800" to "Portra 800", "ektar100" to "Ektar 100", "gold200" to "Gold 200", "ultramax400" to "Ultramax 400", "colorplus200" to "ColorPlus 200", "proimage100" to "Pro Image 100"),
+        "Fujifilm" to listOf("pro400h" to "Pro 400H", "superia-xtra400" to "Superia 400", "c200" to "C200", "velvia50" to "Velvia 50", "provia100f" to "Provia 100F"),
+        "Ilford" to listOf("hp5" to "HP5 Plus", "fp4" to "FP4 Plus", "delta400" to "Delta 400", "xp2" to "XP2 Super"),
+        "Cinestill" to listOf("800t" to "800T", "400d" to "400D", "50d" to "50D"),
+        "Lomography" to listOf("color100" to "Color 100", "color400" to "Color 400", "color800" to "Color 800"),
     )
-    val options = makers.flatMap { (maker, stocks) -> stocks.map { Entry(maker + it, it, maker) } }
+    val options = makers.flatMap { (maker, stocks) -> stocks.map { (key, name) -> Entry("${maker.lowercase()}-$key", name, maker) } }
     return Block(
         if (french) "Pellicule" else "Roll",
         if (french) "Film" else "Film",
         "FILM",
-        listOf(choice("film.stock", if (french) "Film" else "Film", options, "KodakPortra 400")),
+        listOf(choice("film.stock", if (french) "Film" else "Film", options, "kodak-portra400")),
     )
 }
 
