@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -77,6 +80,10 @@ import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.times
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -85,6 +92,7 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.PreparingStyle
+import fr.courtillon.onimobile.ds.OnItsSide
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.RollingDigits
 import fr.courtillon.onimobile.ds.digitsOf
@@ -93,6 +101,9 @@ import fr.courtillon.onimobile.ds.reducedMotionStandIn
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.WindowPaths
+import fr.courtillon.onimobile.ds.fadeEnds
+import fr.courtillon.onimobile.ds.filmRect
+import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.RollModel
@@ -105,7 +116,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Film
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -136,17 +146,19 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null) {
     var stopping by remember { mutableStateOf(asked) }
     BackHandler(m.step == Step.PREPARING) { stopping = true }
     val film = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
-    val head = @Composable {
+    val head = @Composable { wide: Boolean ->
         Column(Modifier.padding(horizontal = DS.Touch.edge, vertical = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
             Label(stringResource(R.string.prep_head, film, pluralStringResource(R.plurals.photos, total, total)), role = TextRole.VALUE, tone = Tone.SECONDARY)
-            Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
+            // On its side a long name keeps to its lines, so the count under it never leaves the screen.
+            if (wide) BasicText(m.roll?.name ?: "", style = textStyle(TextRole.HEADING), maxLines = OnItsSide.nameLines, overflow = TextOverflow.Ellipsis)
+            else Label(m.roll?.name ?: "", role = TextRole.HEADING, wrap = true)
         }
     }
     // Until the first frame lands, the frame the window was laid on stands in.
     val hero = @Composable { modifier: Modifier ->
-        Box(modifier.padding(DS.Touch.edge), contentAlignment = Alignment.Center) { Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m, sweeping, still) }
+        Box(modifier, contentAlignment = Alignment.Center) { Hero(latest?.negative ?: m.frame, latest?.photo ?: -1, m, sweeping, still) }
     }
-    val count = @Composable {
+    val count = @Composable { wide: Boolean ->
         val name = latest?.let { m.roll?.photos?.getOrNull(it.photo) }?.substringAfterLast('/') ?: ""
         Label(name, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge), role = TextRole.VALUE, tone = Tone.SECONDARY)
         // The total and the time left stand on the big count's baseline.
@@ -164,9 +176,11 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null) {
             }
         }
         Progress(if (total > 0) done.toFloat() / total else null, Modifier.fillMaxWidth().padding(horizontal = DS.Touch.edge, vertical = DS.Space.s))
-        Strip(m, photos, latest)
-        Box(Modifier.fillMaxWidth().padding(DS.Touch.edge)) {
-            Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { stopping = true }
+        // On its side the film stays in its column, and Stop hugs its word at the column's start, off the swipe zone.
+        if (wide) ContainedStrip(m, photos, latest) else Strip(m, photos, latest)
+        Box(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = DS.Touch.edge, end = DS.Touch.edge).footKeys()) {
+            val width = if (wide) Modifier.widthIn(min = OnItsSide.stopMin) else Modifier.fillMaxWidth()
+            Button(stringResource(R.string.stop), width, kind = ButtonKind.KEYCAP) { stopping = true }
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical()) {
@@ -174,14 +188,14 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null) {
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             hero(Modifier.weight(1f).fillMaxHeight())
             Column(Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight()) {
-                head()
+                head(true)
                 Box(Modifier.weight(1f))
-                count()
+                count(true)
             }
         } else Column(Modifier.fillMaxSize()) {
-            head()
+            head(false)
             hero(Modifier.weight(1f).fillMaxWidth())
-            count()
+            count(false)
         }
     }
     // Going on is the safe choice, so it is the dialog's blue; a stop discards the Prepare.
@@ -294,9 +308,9 @@ private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel, sweeping: Boolea
         if (shown == null) return@Crossfade Progress(null, Modifier.fillMaxWidth(0.5f))
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val density = LocalDensity.current
-            val (bw, bh) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
-            val scale = min(bw / shown.width, bh / shown.height)
-            val (w, h) = shown.width * scale to shown.height * scale
+            // Laid as the measuring step lays it, so the frame stays where that step left it.
+            val at = with(density) { filmRect(Size(maxWidth.toPx(), maxHeight.toPx()), IntSize(shown.width, shown.height), DS.Touch.edge.toPx()) }
+            val (w, h) = at.width to at.height
             val sized = with(density) { Modifier.size(w.toDp(), h.toDp()) }
             val r = m.window
             val window = Rect(Offset((r.x * w).toFloat(), (r.y * h).toFloat()), Size((r.width * w).toFloat(), (r.height * h).toFloat()))
@@ -342,13 +356,18 @@ private fun Hero(picture: ImageBitmap?, key: Int, m: RollModel, sweeping: Boolea
  * negative as it lands; the strip runs on to keep the last landed in view.
  */
 @Composable
-private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
+private fun Strip(
+    m: RollModel,
+    photos: Int,
+    latest: Shown?,
+    // The film stands where the roll is from its first frame, a turned phone's new layout included.
+    list: LazyListState = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1)),
+    modifier: Modifier = Modifier.fillMaxWidth(),
+) {
     val colour = m.film == Film.COLOUR
     val base = if (colour) DS.FilmStyle.base else DS.FilmStyle.monoBase
     val edge = (if (colour) DS.FilmStyle.edgeInk else DS.FilmStyle.monoEdgeInk).let { it.copy(alpha = it.alpha * PreparingStyle.printInk) }
     val landed = remember(m.measured.size) { m.measured.associateBy { it.photo } }
-    // The film stands where the roll is from its first frame, a turned phone's new layout included.
-    val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
     LaunchedEffect(latest?.photo) { latest?.let { list.animateScrollToItem(max(0, it.photo - 1)) } }
     val s = DS.FilmStyle
     val t = PreparingStyle
@@ -359,7 +378,7 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
     }
     val flat = stringResource(R.string.prep_flat)
     LazyRow(
-        Modifier.fillMaxWidth().height(tall).drawBehind {
+        modifier.height(tall).drawBehind {
             drawRect(base)
             // The perforations, drawn once under the whole film at the scroll's own phase, the canvas showing
             // through: no frame parts them, and each hole stands on whole pixels of the film.
@@ -415,6 +434,29 @@ private fun Strip(m: RollModel, photos: Int, latest: Shown?) {
                 Frame(landed[i], Modifier.padding(top = t.railTop))
             }
         }
+    }
+}
+
+/**
+ * The strip on a phone on its side: inside its column's margins, an end melting into the canvas while more of the roll
+ * lies past it, whole at the roll's own ends.
+ */
+@Composable
+private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?) {
+    val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = OnItsSide.gutterWide)) {
+        val cell = DS.FilmStyle.frameWidth + DS.FilmStyle.frameGap
+        // How far the film runs past its window: until the row is laid, where it was set down says which ends have more.
+        val past = cell * photos + DS.FilmStyle.frameGap - maxWidth
+        val more by remember(list, past) {
+            derivedStateOf {
+                if (list.layoutInfo.totalItemsCount == 0) (list.firstVisibleItemIndex > 0 && past > Dp(0f)) to (cell * list.firstVisibleItemIndex < past)
+                else list.canScrollBackward to list.canScrollForward
+            }
+        }
+        val back by animateFloatAsState(if (more.first) 1f else 0f, tween(if (more.first) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "back")
+        val ahead by animateFloatAsState(if (more.second) 1f else 0f, tween(if (more.second) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "ahead")
+        Strip(m, photos, latest, list, Modifier.fillMaxWidth().fadeEnds(vertical = false, back, ahead))
     }
 }
 

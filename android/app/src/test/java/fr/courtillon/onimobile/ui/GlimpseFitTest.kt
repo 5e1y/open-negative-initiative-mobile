@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.geometry.Size
 import fr.courtillon.onimobile.ds.GlimpseStyle
+import fr.courtillon.onimobile.ds.filmRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +21,7 @@ class GlimpseFitTest {
     @Test
     fun aPictureIsFittedWholeInsideTheMargin() {
         for ((bw, bh) in slots) {
-            val size = fitted(bw, bh, margin, frame)
+            val size = filmRect(Size(bw, bh), frame, margin / 2).size
             assertTrue(size.width <= bw - margin + 0.001f && size.height <= bh - margin + 0.001f)
             assertTrue(abs(size.width - (bw - margin)) < 0.001f || abs(size.height - (bh - margin)) < 0.001f)
             assertEquals(frame, size.width / size.height, 0.0001f)
@@ -29,7 +31,7 @@ class GlimpseFitTest {
     @Test
     fun aGlimpseAloneLiesWithinAPixelOfItsFrame() {
         for ((bw, bh) in slots) {
-            val (small, read) = fitted(bw, bh, margin, glimpse) to fitted(bw, bh, margin, frame)
+            val (small, read) = filmRect(Size(bw, bh), glimpse, margin / 2).size to filmRect(Size(bw, bh), frame, margin / 2).size
             assertTrue(abs(small.width - read.width) < 1f && abs(small.height - read.height) < 1f)
         }
     }

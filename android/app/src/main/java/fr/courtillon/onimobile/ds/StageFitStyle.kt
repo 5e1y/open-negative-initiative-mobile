@@ -7,8 +7,6 @@ object ReadoutFit {
     /** How far it slides toward the half the thumb is not in, and the gutter it keeps to the stage's edges. */
     val thumbSlide = 40.dp
     val sideGutter = 16.dp
-    /** The least it keeps above the screen's foot; the gesture zone's own height where that is taller. */
-    val floor = 24.dp
     // stand-in for w1-18: ReadoutStyle's widthMax, narrow, half its narrowMargin and liftSide
     val widest = 360.dp
     val narrow = 320.dp

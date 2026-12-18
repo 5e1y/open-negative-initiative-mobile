@@ -157,6 +157,7 @@ import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.roll.Exports
@@ -390,7 +391,7 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
     val flight = LocalFlight.current
     val live = m.unmeasured == null
     Column(
-        Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
+        Modifier.fillMaxHeight().padding(start = DS.Space.s, top = DS.Space.l, end = DS.Space.s).footKeys(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL, felt = null) { flight.back(m) }
@@ -600,7 +601,7 @@ private fun Pictures(m: RollModel, loupe: Loupe, close: (() -> Unit)?) {
 /** The film base asked: what it is for, PICK FILM BASE and Skip. */
 @Composable
 private fun BaseBand(m: RollModel) {
-    Column(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+    Column(Modifier.fillMaxWidth().padding(start = DS.SectionStyle.inset, top = DS.SectionStyle.inset, end = DS.SectionStyle.inset).footKeys(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.AWAITED, on = m.picking) { m.picking = !m.picking }

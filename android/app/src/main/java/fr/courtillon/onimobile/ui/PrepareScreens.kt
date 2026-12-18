@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.times
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,6 +57,8 @@ import fr.courtillon.onimobile.ds.Loupe
 import fr.courtillon.onimobile.ds.LoupeProbe
 import fr.courtillon.onimobile.ds.LoupeState
 import fr.courtillon.onimobile.ds.rememberLoupeState
+import fr.courtillon.onimobile.ds.filmRect
+import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.safeVertical
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -107,7 +110,7 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false, why: Boolean = false) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Row(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = DS.Touch.edge, end = DS.Touch.edge).footKeys(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.leaveFilm() }
             Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
@@ -213,20 +216,22 @@ fun WindowStep(m: RollModel, held: LoupeProbe? = null) {
             // The glimpse of the frame shown, never the last one's: it has Prepare's geometry, so the window lies true on it.
             val glimpse = m.glimpse?.takeIf { it.first == m.shown }?.second
             val rise by frameRise(frame)
-            val (bw, bh) = with(LocalDensity.current) { maxWidth.toPx() to maxHeight.toPx() }
-            val margin = with(LocalDensity.current) { DS.Touch.edge.toPx() * 2 }
+            val density = LocalDensity.current
+            val box = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+            val edge = with(density) { DS.Touch.edge.toPx() }
             // With neither, the slot keeps the last picture's shape.
             var last by remember { mutableFloatStateOf(GlimpseStyle.aspect) }
-            val aspect = (frame ?: glimpse)?.let { held(bw, bh, margin, it.width.toFloat() / it.height, last) } ?: last
+            val aspect = (frame ?: glimpse)?.let { held(box.width, box.height, 2 * edge, it.width.toFloat() / it.height, last) } ?: last
             SideEffect { last = aspect }
-            val (w, h) = fitted(bw, bh, margin, aspect)
-            val sized = with(LocalDensity.current) { Modifier.size(w.toDp(), h.toDp()) }
+            // Laid by the rule Preparing lays it by, so the frame does not move from one step to the next.
+            val at = filmRect(box, aspect, edge)
+            val sized = with(density) { Modifier.size(at.width.toDp(), at.height.toDp()) }
             // Under the frame until it has wholly landed: its glimpse, else a skeleton, never a bar on the film.
             if (frame == null || rise < 1f) {
                 if (glimpse != null) Glimpse(glimpse, sized) else Surface(sized, ground = Ground.SKELETON)
             }
             if (frame != null) Image(frame, null, sized.alpha(rise), contentScale = ContentScale.FillBounds)
-            if (frame != null || glimpse != null) WindowFrame(m.window, Offset((bw - w) / 2, (bh - h) / 2), w, h, loupe, held) { m.window = it }
+            if (frame != null || glimpse != null) WindowFrame(m.window, at.topLeft, at.width, at.height, loupe, held) { m.window = it }
         }
     }
     val haptics = LocalHaptics.current
@@ -242,7 +247,7 @@ fun WindowStep(m: RollModel, held: LoupeProbe? = null) {
                 m.showFrame(1)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(DS.Touch.edge), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+        Row(Modifier.fillMaxWidth().padding(start = DS.Touch.edge, top = DS.Touch.edge, end = DS.Touch.edge).footKeys(), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { m.backToFilm() }
             Button(stringResource(R.string.prepare_roll), Modifier.weight(2f), kind = ButtonKind.ACCENT, enabled = !m.busy && seen) { m.prepare() }
         }

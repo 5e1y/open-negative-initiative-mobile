@@ -19,22 +19,16 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import fr.courtillon.onimobile.ds.GlimpseStyle
+import fr.courtillon.onimobile.ds.filmRect
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-
-/** The size a picture `aspect` wide for one high takes, fitted whole in a slot of `bw` by `bh` pixels less `margin`. */
-internal fun fitted(bw: Float, bh: Float, margin: Float, aspect: Float): Size {
-    val w = max(0f, min(bw - margin, (bh - margin) * aspect))
-    return Size(w, w / aspect)
-}
 
 /**
  * The slot's shape for a picture `own` wide for one high after one `last`: the last's while the two lie within a
  * pixel, so the slot, and a hand on the window, hold as a frame lands on its glimpse.
  */
 internal fun held(bw: Float, bh: Float, margin: Float, own: Float, last: Float): Float {
-    val (now, before) = fitted(bw, bh, margin, own) to fitted(bw, bh, margin, last)
+    val box = Size(bw, bh)
+    val (now, before) = filmRect(box, own, margin / 2).size to filmRect(box, last, margin / 2).size
     return if (abs(now.width - before.width) < 1f && abs(now.height - before.height) < 1f) last else own
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -56,16 +57,16 @@ fun Modifier.selectedRound(on: Boolean = true): Modifier = drawWithContent {
 }
 
 /**
- * A list's two ends dissolved into what lies under it over `StripStyle.fade`, along its axis: `start` and `end` are each
- * end's strength, 0 drawing it whole, so an end with nothing more to scroll stays sharp.
+ * A list's two ends dissolved into what lies under it over `reach`, along its axis: `start` and `end` are each end's
+ * strength, 0 drawing it whole, so an end with nothing more to scroll stays sharp; the content is masked, not painted over.
  */
-fun Modifier.fadeEnds(vertical: Boolean, start: Float, end: Float): Modifier =
+fun Modifier.fadeEnds(vertical: Boolean, start: Float, end: Float, reach: Dp = DS.StripStyle.fade): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
-        val reach = DS.StripStyle.fade.toPx()
+        val far = reach.toPx()
         val length = if (vertical) size.height else size.width
-        fade(vertical, start, 0f, reach)
-        fade(vertical, end, length, length - reach)
+        fade(vertical, start, 0f, far)
+        fade(vertical, end, length, length - far)
     }
 
 /** One end's mask, from `from` (kept at `1 - strength`) to `to` (kept whole): the content's alpha times the brush's. */

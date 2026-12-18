@@ -30,9 +30,12 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -53,9 +56,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,11 +79,15 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.Note
+import fr.courtillon.onimobile.ds.OnItsSide
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.fadeEnds
+import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.roll.COVER_TILES
+import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.coverOf
 import kotlinx.coroutines.Dispatchers
@@ -98,29 +107,29 @@ fun HomeScreen(
     acts: RollActs = RollActs(),
     menu: String? = null,
     gone: String? = null,
+    grid: LazyGridState = rememberLazyGridState(),
 ) {
     // A roll whose folder is gone, moved or its card out, stays in its place as a ghost; looked at each time the app comes back.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.look() }
     val rolls = listed(m)
     // The cover whose menu is up and the ghost whose sheet is: `menu` and `gone` lay them from the start, for a shot.
     val held = remember { Held(menu, gone) }
-    // One scroll for both layouts, so turning the phone keeps the roll in view.
-    val grid = rememberLazyGridState()
     // The covers run on under the system's bars, the mark and the last cover kept clear of them.
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val (top, bottom) = DS.HomeStyle.top + safe.calculateTopPadding() to DS.Space.l + safe.calculateBottomPadding()
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // One `grid` scroll for both layouts, so turning the phone keeps the roll in view.
         // On its side the mark and its key hold the left, the rolls scroll on the right under the thumb.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = DS.Touch.edge, top = top, bottom = bottom),
+                Modifier.fillMaxHeight().fillMaxWidth(DS.HomeStyle.sideShare).padding(start = DS.Touch.edge, top = top).footKeys(),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Box(Modifier.dimmed(held)) { Masthead() }
                 // A ghost's sheet holds the one blue while it is up.
                 Box(Modifier.dimmed(held)) { Lead(m, pick, asking || held.sheet != null) }
             }
-            Rolls(m, rolls, held, acts, DS.HomeStyle.wideColumns, DS.HomeStyle.heroWideRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.weight(1f)) {}
+            WideRolls(m, rolls, held, acts, resume, grid, PaddingValues(start = OnItsSide.gutterWide, end = OnItsSide.gutterWide, top = top, bottom = bottom), Modifier.weight(1f))
         } else {
             Rolls(m, rolls, held, acts, DS.HomeStyle.columns, DS.HomeStyle.heroRatio, resume, grid, PaddingValues(start = DS.Touch.edge, end = DS.Touch.edge, top = top, bottom = bottom), Modifier.fillMaxSize()) {
                 item(key = "mast", span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.dimmed(held)) { Masthead() } }
@@ -156,11 +165,12 @@ private fun Rolls(
     state: LazyGridState,
     padding: PaddingValues,
     modifier: Modifier,
+    wide: Int? = null,
     head: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     val whole: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-    // A card is at most a column of the screen wide, in pixels: its cover is read no larger.
-    val card = with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp.dp / columns).roundToPx() }
+    // A card's cover is read no larger than the card: `wide` pixels where measured, else a column of the screen.
+    val card = wide ?: with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp.dp / columns).roundToPx() }
     // The hero's own cover lights the grid behind it; a ghost's sheds none.
     LazyVerticalGrid(
         GridCells.Fixed(columns),
@@ -182,7 +192,7 @@ private fun Rolls(
                 }
             }
             if (rolls.size > 1) item(key = "rolls", span = whole) {
-                Label(stringResource(R.string.rolls), Modifier.animateItem(placementSpec = RollStyle.place).dimmed(held).padding(top = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+                RollsHead(Modifier.animateItem(placementSpec = RollStyle.place).dimmed(held))
             }
             // The grid closes over a roll taken off, and opens again for it undone.
             items(rolls.drop(1), key = { it }) { path ->
@@ -191,6 +201,54 @@ private fun Rolls(
                 }
             }
         }
+    }
+}
+
+/** The heading over the other rolls' covers. */
+@Composable
+private fun RollsHead(modifier: Modifier = Modifier) {
+    Label(stringResource(R.string.rolls), modifier.padding(top = DS.Space.s), role = TextRole.SECTION, tone = Tone.SECONDARY)
+}
+
+/**
+ * The rolls on a phone on its side: the last roll a band measured to the room, so the first row of covers under it is
+ * whole at rest; once scrolled, the grid's ends melt into the canvas.
+ */
+@Composable
+private fun WideRolls(
+    m: RollModel, rolls: List<String>, held: Held, acts: RollActs, resume: (String) -> Unit, state: LazyGridState, padding: PaddingValues, modifier: Modifier,
+) {
+    if (rolls.isEmpty()) {
+        // What a roll is, in the middle of the pane's height; it scrolls only in a window too low to hold it.
+        Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.Center) {
+            Empty(OnItsSide.heroWideMax, Modifier)
+        }
+        return
+    }
+    val others = rolls.drop(1)
+    SubcomposeLayout(modifier) { constraints ->
+        val gap = DS.HomeStyle.gap.toPx()
+        val width = constraints.maxWidth - (padding.calculateLeftPadding(layoutDirection) + padding.calculateRightPadding(layoutDirection)).toPx()
+        val room = constraints.maxHeight - (padding.calculateTopPadding() + padding.calculateBottomPadding()).toPx()
+        val card = { columns: Int -> ((width - (columns - 1) * gap) / columns).toInt().coerceAtLeast(0) }
+        val header = if (others.isEmpty()) 0 else subcompose("header") { RollsHead() }.maxOf { it.measure(Constraints(maxWidth = width.toInt().coerceAtLeast(0))).height }
+        // The first row as its columns lay it, measured bare: a cover's tiles add nothing to its height.
+        val fit = homeFit(width, room, header.toFloat(), gap, OnItsSide.cardMinWide.toPx(), others.size) { columns ->
+            subcompose(columns) { for (path in others.take(columns)) CardFace(named(path, rolls), m.gone(path), said(m, path), m.locked(path), Modifier) { Mosaic(emptyList(), it) } }
+                .maxOf { it.measure(Constraints.fixedWidth(card(columns))).height }.toFloat()
+        }
+        val grid = subcompose("grid") {
+            // An end melts only while covers lie past it; until the grid is laid, the fit says whether any lie under.
+            val more by remember(state, fit, others.size) {
+                derivedStateOf { if (state.layoutInfo.totalItemsCount == 0) !fit.whole || others.size > fit.columns else state.canScrollForward }
+            }
+            val scrolled by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 } }
+            val above by animateFloatAsState(if (scrolled) 1f else 0f, tween(if (scrolled) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "above")
+            val below by animateFloatAsState(if (more) 1f else 0f, tween(if (more) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "below")
+            val ends = Modifier.fillMaxSize().fadeEnds(vertical = true, above, below, OnItsSide.homeFade)
+            Rolls(m, rolls, held, acts, fit.columns, fit.ratio, resume, state, padding, ends, card(fit.columns)) {}
+        }.first().measure(constraints)
+        layout(grid.width, grid.height) { grid.place(0, 0) }
     }
 }
 
@@ -391,23 +449,31 @@ private fun Card(m: RollModel, path: String, name: String, wide: Int, enabled: B
         if (gone == null) flight.arm(m, context, path, tiles, false, null)
         open()
     }
-    Column(Modifier.pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), entered), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+    val pressed = Modifier.pressable(enabled, held.menu == path, rollRows(m, path, gone != null, acts), holding(held, path), entered)
+    CardFace(name, gone, said(m, path), m.locked(path), pressed) { laid ->
+        Developed(m, path, tiles, laid.alpha(if (seen) ghostDim(gone) else 1f), develops = gone == null) { shown, inside, develop ->
+            Mosaic(shown, inside, sleeve = gone != null, source = path.takeIf { gone == null }, develop = develop)
+        }
+    }
+}
+
+/** A card's face: its `cover` over its name and what it holds, or why it is out of reach; as high with no tile as with them. */
+@Composable
+private fun CardFace(name: String, gone: Presence?, said: String, locked: Boolean, modifier: Modifier, cover: @Composable (Modifier) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
         Box {
-            Developed(m, path, tiles, Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio).alpha(if (seen) ghostDim(gone) else 1f), develops = gone == null) {
-                shown, laid, develop ->
-                Mosaic(shown, laid, sleeve = gone != null, source = path.takeIf { gone == null }, develop = develop)
-            }
+            cover(Modifier.fillMaxWidth().aspectRatio(DS.HomeStyle.coverRatio))
             GhostDisc(gone, Modifier.align(Alignment.TopEnd))
         }
         Label(name, Modifier.alpha(ghostDim(gone, RollStyle.ghostName)), role = TextRole.LABEL, weight = DS.Type.strong)
-        GhostMeta(gone, said(m, path), TextRole.CAPTION, Tone.TERTIARY, m.locked(path))
+        GhostMeta(gone, said, TextRole.CAPTION, Tone.TERTIARY, locked)
     }
 }
 
 /** No roll yet: a bare film, what a roll is and where to begin. */
 @Composable
-private fun Empty(ratio: Float) {
-    Column(Modifier.padding(top = DS.Space.l), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
+private fun Empty(ratio: Float, modifier: Modifier = Modifier.padding(top = DS.Space.l)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
         Mosaic(emptyList(), Modifier.fillMaxWidth().aspectRatio(ratio))
         Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
         Note(stringResource(R.string.empty_note))

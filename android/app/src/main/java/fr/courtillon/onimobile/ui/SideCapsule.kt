@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import fr.courtillon.onimobile.ds.CarouselFit
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.MotionStandIn
+import fr.courtillon.onimobile.ds.OnItsSide
 import fr.courtillon.onimobile.ds.ReadoutFit
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -23,10 +24,10 @@ import kotlin.math.roundToInt
 /** Where a share of the slide may stop. */
 private const val SETTLED = 0.001f
 
-/** The least a foot control keeps above the screen's foot, in pixels: the floor, the gesture zone where it is taller. */
+/** The least a foot control keeps above the screen's foot, in pixels: the foot keys' own, the gesture zone where it is taller. */
 @Composable
 internal fun footFloor(): Float = with(LocalDensity.current) {
-    gestureFloor(ReadoutFit.floor.toPx(), WindowInsets.mandatorySystemGestures.getBottom(this).toFloat())
+    gestureFloor(OnItsSide.keyFoot.toPx(), WindowInsets.mandatorySystemGestures.getBottom(this).toFloat())
 }
 
 /**
