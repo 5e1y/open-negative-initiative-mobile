@@ -398,7 +398,8 @@ private fun Overline(
         contentAlignment = Alignment.BottomStart,
     ) {
         if (blank) Box(Modifier.offset(y = lowered).fillMaxWidth(BLANK_NAME / 2).height(DS.Space.s).background(DS.Colour.surface, CircleShape))
-        else Label(name, Modifier.offset(y = lowered), role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
+        // A section named as its open effect would say it twice: the word goes, its room stays so nothing moves.
+        else if (name != title) Label(name, Modifier.offset(y = lowered), role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true)
     }
 }
 

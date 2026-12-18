@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,7 +63,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
@@ -162,24 +167,30 @@ internal fun rememberSettled(list: LazyListState, centred: () -> Int?): State<In
 private fun itemWidths(names: List<String>, compact: Boolean): List<Dp> {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = textStyle(TextRole.CAPTION, emphasis = true)
+    val style = rowLabel(textStyle(TextRole.CAPTION, emphasis = true))
     return remember(names, compact, density, style) {
         with(density) {
             val pad = ToolsStyle.labelPad * 2
             names.map { label ->
-                if (compact) {
-                    val w = measurer.measure(label, style, maxLines = 1, softWrap = false).size.width.toDp() + pad
-                    return@map maxOf(ToolsStyle.itemLeastCompact, w)
+                // Two balanced lines: grown in steps until the name and its longest word fit, ellipsized past the most.
+                val word = label.split(' ').maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() + pad
+                var w = if (compact) ToolsStyle.itemLeastCompact else ToolsStyle.item
+                while (w < ToolsStyle.itemMost) {
+                    val inner = (w - pad).roundToPx().coerceAtLeast(1)
+                    val fits = !measurer.measure(label, style, maxLines = ROW_LINES, constraints = Constraints(maxWidth = inner)).hasVisualOverflow
+                    if (fits && w >= word) break
+                    w += ToolsStyle.itemStep
                 }
-                // One line: grown in steps to the name's width, ellipsized past the most (the zone's title says it whole).
-                val line = measurer.measure(label, style, maxLines = 1, softWrap = false).size.width.toDp() + pad
-                var w = ToolsStyle.item
-                while (w < line && w < ToolsStyle.itemMost) w += ToolsStyle.itemStep
                 minOf(w, ToolsStyle.itemMost)
             }
         }
     }
 }
+
+/** A row label's lines: two, broken for balance, so a long name never reads as cut. */
+internal const val ROW_LINES = 2
+
+private fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading)
 
 /** An effect's name as its item reads it. */
 @Composable
@@ -223,6 +234,8 @@ internal fun Carousel(
         val lead = ((maxWidth - (widths.firstOrNull() ?: ToolsStyle.item)) / 2).coerceAtLeast(DS.EditorStyle.flush)
         val trail = ((maxWidth - (widths.lastOrNull() ?: ToolsStyle.item)) / 2).coerceAtLeast(DS.EditorStyle.flush)
         val ringSide = size.ring
+        // Each end's fade spans most of the widest item, so a part item there (glyph and label) dissolves whole.
+        val fadeWide = maxOf(ToolsStyle.rowFade, (widths.maxOrNull() ?: ToolsStyle.item) * ToolsStyle.rowFadeShare).coerceAtMost(maxWidth / 4)
         LazyRow(
             Modifier
                 .fillMaxWidth()
@@ -244,7 +257,7 @@ internal fun Carousel(
                     if (effects.isEmpty()) blanks(ringSide, size.compact)
                     drawContent()
                     // Ground fades at both ends, over the items, each only as far as content reaches into it: the start rests crisp.
-                    val wide = ToolsStyle.rowFade.toPx()
+                    val wide = fadeWide.toPx()
                     val info = list.layoutInfo
                     val items = info.visibleItemsInfo
                     val first = items.firstOrNull()?.takeIf { it.index == 0 }
@@ -254,7 +267,7 @@ internal fun Carousel(
                     val ground = DS.Colour.ground
                     val left = fadeOf(wide - startX, wide)
                     val right = fadeOf(endX - (this.size.width - wide), wide)
-                    val solid = ToolsStyle.edgeSolid
+                    val solid = ToolsStyle.rowSolid
                     if (left > 0f) drawRect(
                         Brush.horizontalGradient(0f to ground.copy(alpha = left), solid to ground.copy(alpha = left), 1f to ground.copy(alpha = 0f), startX = 0f, endX = wide),
                         size = Size(wide, this.size.height),
@@ -316,6 +329,14 @@ private fun StandingCarousel(
     EdgeFelt(list)
     // The head's laid height: its ground stays solid under every line it takes (two at most).
     var headTall by remember { mutableIntStateOf(0) }
+    // The head rides just over the first effect while that shows, and rests at the column's top once it leaves.
+    val headAt by remember(list) {
+        derivedStateOf {
+            val info = list.layoutInfo
+            val first = info.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }
+            first?.let { (it.offset - info.viewportStartOffset - headTall).coerceAtLeast(0) } ?: 0
+        }
+    }
     BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
         val wide = maxWidth
         val ringSide = size.ring
@@ -350,7 +371,7 @@ private fun StandingCarousel(
                     val ground = DS.Colour.ground
                     // The head's ground over the items: solid, then melting, so a label passing under never reads as a title.
                     if (head != null) {
-                        val solid = maxOf(ToolsStyle.headSolid.toPx(), headTall.toFloat())
+                        val solid = headAt + maxOf(ToolsStyle.headSolid.toPx(), headTall.toFloat())
                         val to = solid + ToolsStyle.headFade.toPx()
                         drawRect(
                             Brush.verticalGradient(0f to ground, solid / to to ground, 1f to ground.copy(alpha = 0f), startY = 0f, endY = to),
@@ -386,7 +407,7 @@ private fun StandingCarousel(
                 EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines) { if (i != centred) tapped(e) }
             }
         }
-        if (head != null) Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxWidth().onSizeChanged { headTall = it.height }) { head() } }
+        if (head != null) Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxWidth().offset { IntOffset(0, headAt) }.onSizeChanged { headTall = it.height }) { head() } }
     }
 }
 
@@ -574,14 +595,14 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = { markInk }) }
             }
-            val lines = 1
+            val lines = if (vertical) 1 else ROW_LINES
             val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
             Box(Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot)) {
                 BasicText(
                     name,
-                    style = textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN).copy(color = labelInk),
+                    style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN).copy(color = labelInk)),
                     maxLines = lines,
-                    softWrap = false,
+                    softWrap = !vertical,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
