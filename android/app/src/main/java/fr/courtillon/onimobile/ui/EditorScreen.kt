@@ -71,6 +71,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import android.os.SystemClock
+import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.roll.Work
+import fr.courtillon.onimobile.roll.signal
 import fr.courtillon.onimobile.ds.Overlay
 import fr.courtillon.onimobile.ds.SheetKind
 import androidx.compose.ui.unit.Dp
@@ -336,8 +344,14 @@ internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else 
 @Composable
 private fun Opening(m: RollModel) {
     val at = m.waiting ?: m.photo?.index?.toInt()
-    if (at == null || m.pictured() || m.preview(at) != null || m.unmeasured != null) return
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val waits = at != null && !m.pictured() && m.preview(at) == null && m.unmeasured == null
+    // Said as Opening's wait is: only past `waitMs`, held `waitHeldMs` once shown, faded in and out.
+    val asked by rememberUpdatedState(if (waits) Work.UNDER_WAY else Work.NONE)
+    var on by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { signal(snapshotFlow { asked }, SystemClock::uptimeMillis) { on = it } }
+    val shown = fade(on)
+    if (!on && shown.value == 0f) return
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentAlignment = Alignment.Center) {
         Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
             Label(stringResource(R.string.photo_opening), tone = Tone.INK2, centred = true)
             Spacer(Modifier.height(DS.ProgressStyle.lineGap))
@@ -393,7 +407,24 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
     val model by rememberUpdatedState(m)
     if (m.pictures) return Pictures(m, turning, compare, loupe)
     val haptics = LocalHaptics.current
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // TalkBack's way round the gestures: the photo named, 100 % or fitted, Before, and the base taken at the centre.
+    val named = stringResource(R.string.stage_photo, (m.photo?.index?.toInt() ?: 0) + 1, m.roll?.photos?.size ?: 0)
+    val zoomWord = stringResource(if (m.zoom?.fitted == false) R.string.stage_fit else R.string.stage_zoom)
+    val compareWord = stringResource(R.string.stage_compare)
+    val pickWord = stringResource(R.string.stage_pick)
+    val centre = { staged.stage.center }
+    val spoken = Modifier.semantics {
+        contentDescription = named
+        customActions = listOfNotNull(
+            CustomAccessibilityAction(zoomWord) { if (!model.veiled) loupe.toggle(centre()); true },
+            CustomAccessibilityAction(compareWord) { model.compare(!model.comparing); true },
+            if (m.picking) CustomAccessibilityAction(pickWord) {
+                val c = centre()
+                model.loupeAt(c.x, c.y, c - staged.origin).also { if (it) model.loupeLift(true) }
+            } else null,
+        )
+    }
+    Box(Modifier.fillMaxSize().then(spoken), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -411,7 +442,7 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                 }
                 .pointerInput(compare) { held(compare, { staged.origin }) { !model.picking && !model.veiled } },
         )
-        BaseLoupe(m)
+        BaseLoupe(m) { model.displayed?.photo?.rect()?.translate(-staged.origin) }
     }
 }
 

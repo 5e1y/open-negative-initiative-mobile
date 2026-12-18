@@ -65,8 +65,8 @@
     </plurals>
     <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
-    <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then press bare film on the photo.</string>
-    <string name="pick_base">Pick the film base</string>
+    <string name="base_note">Touch an area of film with no image, between two frames or at the edge, for truer blacks across the roll.</string>
+    <string name="pick_base">Touch bare film</string>
     <string name="picking_base">Press bare film, lift to pick</string>
     <string name="base_uneven">Uneven spot: grain or dust</string>
     <string name="skip">Skip</string>
@@ -364,8 +364,8 @@
     <string name="export_one">Export this photo</string>
     <string name="export_again">Export again</string>
     <plurals name="export_awaiting">
-        <item quantity="one">%d photo still awaits its film base</item>
-        <item quantity="other">%d photos still await their film base</item>
+        <item quantity="one">%d photo still needs you to touch its bare film</item>
+        <item quantity="other">%d photos still need you to touch their bare film</item>
     </plurals>
     <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
     <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
@@ -478,5 +478,12 @@
     <string name="block_restored">%1$s: prepared settings restored</string>
     <string name="step_undone">Undone: %1$s</string>
     <string name="step_redone">Redone: %1$s</string>
+    <string name="base_why_1">Bare film, with no image, carries the base’s orange tint. ONI measures it to know where black begins.</string>
+    <string name="base_why_2">Optional: without it ONI estimates it, and blacks may just keep a slight tint.</string>
+    <string name="stage_photo">Photo %1$d of %2$d</string>
+    <string name="stage_zoom">Zoom 100%</string>
+    <string name="stage_fit">Fit</string>
+    <string name="stage_compare">Compare</string>
+    <string name="stage_pick">Take bare film at the centre</string>
     <string name="photo_opening">Opening the photo…</string>
 </resources>

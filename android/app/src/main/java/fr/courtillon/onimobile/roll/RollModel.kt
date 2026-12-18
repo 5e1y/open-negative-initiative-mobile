@@ -1104,6 +1104,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The view set whole, frame by frame; `held` by a spring, it may pass where a hand's pull reaches. */
     fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean) {
+        // Takes only the engine's short view lock, never the core render lock (checked in the engine): safe per pinch frame.
         engine?.setView(scale, cx, cy, held)
     }
 

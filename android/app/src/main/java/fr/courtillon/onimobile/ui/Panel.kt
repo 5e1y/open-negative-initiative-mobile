@@ -54,6 +54,10 @@ import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.safeBottom
+import fr.courtillon.onimobile.ds.fades
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import fr.courtillon.onimobile.roll.KEYED
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
@@ -147,7 +151,12 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
         reveal(id)
         m.returnTo = null
     }
-    LazyColumn(modifier.background(DS.Colour.ground), state = list) {
+    // On its side the column runs on past its foot: a fade there says more lies under it.
+    LazyColumn(modifier.background(DS.Colour.ground).fades(list, headFade = DS.Space.none), state = list) {
+        // A restored photo still opening keeps the panel's frame where its blocks will stand, the strip unmoved above it.
+        if (blocks.isEmpty()) item("waiting") {
+            Box(Modifier.fillParentMaxSize().cardFill({ 1f }, DS.PanelStyle.pressFill, top = true, bottom = true))
+        }
         for (line in lines) when (line) {
             is PanelLine.Head -> {
                 val head: @Composable () -> Unit = {
@@ -169,7 +178,8 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
                 }
             }
             is PanelLine.Row -> item(line.key) {
-                val top = if (line.first) DS.EditorStyle.openGap else DS.SectionStyle.gap
+                // Between two controls clearly more room than from a label to its track.
+                val top = if (line.first) DS.EditorStyle.openGap else DS.Rhythm.content
                 // A value row's words already stand at the gutter: it bleeds to the panel's edge as the heads do.
                 val bottom = if (line.last) DS.EditorStyle.openGap else DS.EditorStyle.flush
                 // The open block's rows and its head are one card.
@@ -194,7 +204,7 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
             PanelLine.Base -> item(line.key) { BaseBand(m) }
         }
         // The last block scrolls clear of the navigation bar.
-        item("foot") { Box(Modifier.safeBottom().height(DS.Space.s)) }
+        item("foot") { Box(Modifier.safeBottom().windowInsetsPadding(WindowInsets.navigationBars).height(DS.Rhythm.section)) }
     }
 }
 
@@ -310,6 +320,10 @@ private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier, t
 private fun BaseBand(m: RollModel) {
     Column(Modifier.fillMaxWidth().gutters().padding(vertical = DS.EditorStyle.openGap), verticalArrangement = Arranged.keys) {
         Note(stringResource(if (m.picking) R.string.picking_base else R.string.base_note))
+        // Why the film's bare edge matters, folded as Prepare's flat field is.
+        var why by rememberSaveable { mutableStateOf(false) }
+        BlockHead(stringResource(R.string.flat_why), why, fill = DS.Colour.control) { why = !why }
+        if (why) for (paragraph in listOf(R.string.base_why_1, R.string.base_why_2)) Note(stringResource(paragraph))
         Row(horizontalArrangement = Arranged.keys) {
             Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.NEUTRAL, on = m.picking) { m.picking = !m.picking }
             Button(stringResource(R.string.skip), kind = ButtonKind.NEUTRAL) { m.skipBase() }
