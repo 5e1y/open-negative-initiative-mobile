@@ -138,9 +138,9 @@ internal fun Modifier.laid(name: String): Modifier {
 /** The tools' height, `T`, for `tall` between the insets at `fontScale` (direction §3.1): 224, 184 under 700. */
 internal fun toolsHeight(tall: Dp, fontScale: Float): Dp = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale).total
 
-/** The stage upright: what the bar, the strip and the tools leave of `tall`; the window's alone, never the roll's. */
-internal fun stageHeight(tall: Dp, tools: Dp): Dp =
-    (tall - DS.EditorStyle.bar - DS.EditorStyle.strip - tools).coerceAtLeast(DS.EditorStyle.flush)
+/** The stage upright: what the bar, the strip at `fontScale` and the tools leave of `tall`; never the roll's. */
+internal fun stageHeight(tall: Dp, tools: Dp, fontScale: Float = 1f): Dp =
+    (tall - DS.EditorStyle.bar - DS.StripStyle.bandOf(fontScale) - tools).coerceAtLeast(DS.EditorStyle.flush)
 
 /** Whether a slider's keys leave its line for a tile of their own: past the line's room with its name kept whole. */
 @Composable

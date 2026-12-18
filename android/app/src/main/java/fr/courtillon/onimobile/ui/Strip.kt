@@ -258,8 +258,8 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
     val opened by rememberUpdatedState(open)
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
-    // The number line grows with the font, never under 16.
-    val line = max(s.numberLine, with(density) { DS.Type.caption.lineHeight.toDp() })
+    // The number line grows with the font, never under 16; the stage above leaves it this height.
+    val line = s.numberLineOf(density.fontScale)
     val across = if (vertical) s.columnTile else s.tile
     val lay = remember(density, vertical, line) {
         with(density) { Laying(vertical, across.roundToPx(), if (vertical) (s.under + line).roundToPx() else 0) }
@@ -421,7 +421,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
     val ahead by animateFloatAsState(if (vertical || more.second) 1f else 0f, tween(DS.Motion.fadeInMs), label = "ahead")
     val top = if (vertical) s.columnSide else s.top
     val band = if (vertical) modifier.fillMaxHeight().width(s.column)
-    else modifier.fillMaxWidth().height(s.top + s.tile + s.under + line + s.foot)
+    else modifier.fillMaxWidth().height(s.bandOf(density.fontScale))
     // The roll's ends sit at the text's inset, never cut by the screen's edge.
     val inset = if (vertical) PaddingValues(vertical = DS.Rhythm.gutter) else PaddingValues(horizontal = DS.Rhythm.gutter)
     BoxWithConstraints(band.padding(inset)) {

@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.unit.dp
+import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.ToolsStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,9 +32,20 @@ class ToolsLayoutTest {
         for (h in listOf(tall, small, 380.dp + 56.dp + 240.dp)) for (scale in listOf(1f, 1.3f, 2f)) {
             val t = toolsHeight(h, scale)
             assertTrue(t >= toolsHeight(h, 1f))
-            if (h >= small) assertTrue("$h at $scale", stageHeight(h, t) >= h * ToolsStyle.stageFloor)
+            if (h >= small) assertTrue("$h at $scale", stageHeight(h, t, scale) >= h * ToolsStyle.stageFloor)
         }
         assertTrue(toolsHeight(tall, 2f) > toolsHeight(tall, 1.3f))
+    }
+
+    @Test
+    fun oneLabelLineKeepsTheRowAt88AndTheStripGrowsByItsNumbers() {
+        // One label line: the row holds its 88 up to font 2.0, the photo keeps the rest.
+        for (scale in listOf(1f, 1.3f, 2f)) assertEquals(88.dp, ToolsStyle.sized(false, scale).carousel)
+        assertEquals(280.dp, toolsHeight(tall, 2f))
+        assertEquals(88.dp, DS.StripStyle.bandOf(1f))
+        assertEquals(93.dp, DS.StripStyle.bandOf(1.3f))
+        assertEquals(104.dp, DS.StripStyle.bandOf(2f))
+        assertEquals(418.dp, stageHeight(tall, toolsHeight(tall, 2f), 2f))
     }
 
     @Test

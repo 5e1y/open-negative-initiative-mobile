@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import fr.courtillon.onimobile.R
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -943,6 +944,12 @@ object DS {
         val under = Space.xs
         val numberLine = Space.m
         val foot = Space.s
+
+        /** The number line at `fontScale`: one Caption line, never under 16, so a frame's number is never cut. */
+        fun numberLineOf(fontScale: Float): Dp = maxOf(numberLine, ceil(Type.caption.lineHeight.value * fontScale).dp)
+
+        /** The upright band at `fontScale`: 88 at 1.0, grown by the number line alone. */
+        fun bandOf(fontScale: Float): Dp = top + tile + under + numberLineOf(fontScale) + foot
         /** On its side: 12 each side of tiles 64 wide, frames 8 apart, each number under its tile. */
         val column = 88.dp
         val columnTile = 64.dp
