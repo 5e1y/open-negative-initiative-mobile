@@ -63,6 +63,8 @@ object ToolsStyle {
     val fade = DS.Space.l
     /** The ground fades at the row's two ends, over the items, so an item there dissolves rather than being cut. */
     val edgeFade = DS.Space.xl
+    /** The upright row's end fades, an item wide, so a half item there (glyph and label) dissolves whole. */
+    val rowFade = DS.Space.xxl
     /** The share of an end's fade that is whole ground, at the very edge. */
     const val edgeSolid = 0.25f
     /** Under a drag, items crossed faster than this (ms) apart leave the open control until the row rests or holds. */

@@ -171,14 +171,10 @@ private fun itemWidths(names: List<String>, compact: Boolean): List<Dp> {
                     val w = measurer.measure(label, style, maxLines = 1, softWrap = false).size.width.toDp() + pad
                     return@map maxOf(ToolsStyle.itemLeastCompact, w)
                 }
-                val words = label.split(' ').map { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }
+                // One line: grown in steps to the name's width, ellipsized past the most (the zone's title says it whole).
+                val line = measurer.measure(label, style, maxLines = 1, softWrap = false).size.width.toDp() + pad
                 var w = ToolsStyle.item
-                while (w < ToolsStyle.itemMost) {
-                    val inner = (w - pad).roundToPx()
-                    val laid = measurer.measure(label, style, constraints = Constraints(maxWidth = inner.coerceAtLeast(1)))
-                    if (words.all { it <= inner } && laid.lineCount <= 2) break
-                    w += ToolsStyle.itemStep
-                }
+                while (w < line && w < ToolsStyle.itemMost) w += ToolsStyle.itemStep
                 minOf(w, ToolsStyle.itemMost)
             }
         }
@@ -187,7 +183,7 @@ private fun itemWidths(names: List<String>, compact: Boolean): List<Dp> {
 
 /** An effect's name as its item reads it. */
 @Composable
-private fun nameOf(e: Effect): String = when (e) {
+internal fun nameOf(e: Effect): String = when (e) {
     is Effect.Live -> e.control.tileName()
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
@@ -240,7 +236,7 @@ internal fun Carousel(
                     )
                 }
                 .drawWithContent {
-                    // The ring, fixed at the middle under the items: an open item's dot keyline cuts it.
+                    // The ring, fixed at the middle under the items.
                     val stroke = ToolsStyle.ringStroke.toPx()
                     val r = ringSide.toPx() / 2
                     drawCircle(DS.Colour.ink, r - stroke / 2, Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r), style = Stroke(stroke))
@@ -248,7 +244,7 @@ internal fun Carousel(
                     if (effects.isEmpty()) blanks(ringSide, size.compact)
                     drawContent()
                     // Ground fades at both ends, over the items, each only as far as content reaches into it: the start rests crisp.
-                    val wide = ToolsStyle.edgeFade.toPx()
+                    val wide = ToolsStyle.rowFade.toPx()
                     val info = list.layoutInfo
                     val items = info.visibleItemsInfo
                     val first = items.firstOrNull()?.takeIf { it.index == 0 }
@@ -289,9 +285,6 @@ internal fun Carousel(
     }
 }
 
-/** An item's name lines in the standing column: two up to a font scale of 1.3, three above. */
-private const val NAME_LINES_SCALE = 1.3f
-
 /**
  * The effects standing (on its side): the same effects and state as the row, glyph over name, the ring fixed at the
  * column's vertical middle; `head` lies over the column's top without taking height.
@@ -316,7 +309,7 @@ private fun StandingCarousel(
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    val lines = if (density.fontScale <= NAME_LINES_SCALE) 2 else 3
+    val lines = 1
     val anchor = remember(size, density) { ringAnchor(size, density) }
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.CAPTION, emphasis = true)
@@ -476,7 +469,7 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
  */
 @Composable
 private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, tapped: () -> Unit) {
-    // `standing`: the name's most lines in the column on its side; 0 in the upright row.
+    // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
     val compact = size.compact
     val idle = e is Effect.IdleBlock || (e is Effect.Live && e.control.why() != null)
@@ -522,16 +515,18 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
                     val r = ringSide.toPx() / 2
                     val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
                     if (press.veil > 0f) drawCircle(BarKeyStyle.pressVeil.copy(alpha = BarKeyStyle.pressVeil.alpha * press.veil), r * press.grown, c)
-                    // The orbit mark on the ring's circle, up and right: a ground disc under the lock, or a keyline round a dot.
+                    // The lock on the ring's circle, up and right, on a ground disc; the dot at the glyph box's top-end corner.
                     val a = Math.toRadians(ToolsStyle.markAngle.toDouble())
                     val at = Offset(c.x + r * cos(a).toFloat(), c.y - r * sin(a).toFloat())
+                    val half = glyph.toPx() / 2
+                    val corner = Offset(c.x + half, c.y - half)
                     if (idle) drawCircle(DS.Colour.ground, ToolsStyle.lockDisc.toPx() / 2, at)
                     drawContent()
                     if (!idle && dot > 0f) {
                         val keyline = ToolsStyle.markKeyline.toPx()
                         val inner = ToolsStyle.mark.toPx() / 2
-                        drawCircle(DS.Colour.ground.copy(alpha = dot), inner + keyline, at)
-                        drawCircle(markInk.copy(alpha = dot), inner, at)
+                        drawCircle(DS.Colour.ground.copy(alpha = dot), inner + keyline, corner)
+                        drawCircle(markInk.copy(alpha = dot), inner, corner)
                     }
                 }
                 .clickable(interaction, null) { tapped() }
@@ -579,14 +574,15 @@ private fun EffectItem(m: RollModel, e: Effect, name: String, i: Int, n: Int, li
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = { markInk }) }
             }
-            val lines = if (vertical) standing else if (compact) 1 else 2
+            val lines = 1
             val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
             Box(Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot)) {
                 BasicText(
                     name,
                     style = textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN).copy(color = labelInk),
                     maxLines = lines,
-                    overflow = if (vertical) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

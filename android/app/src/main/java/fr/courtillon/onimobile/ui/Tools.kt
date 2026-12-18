@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
@@ -300,8 +301,10 @@ internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side:
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth().height(size.total).background(DS.Colour.ground)) {
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
+        val room = maxWidth - gutter() * 2 - DS.Touch.target - ToolsStyle.lineGap
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
-            Overline(logic.over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"), blank = logic.list.isEmpty())
+            val title = logic.over?.let { nameOf(it) }
+            Overline(logic.over?.block, size, { b -> asks.menu(categoryKey(b)) }, Modifier.laid("overline"), blank = logic.list.isEmpty(), title = title, room = room)
             Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
             Carousel(m, logic.list, logic.centred, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"))
         }
@@ -362,12 +365,19 @@ private fun SideHead(block: Block?, asked: (Block) -> Unit, blank: Boolean) {
 /** The open effect's section over the zone, Caption Medium: a tap lists the sections, a hold too. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Overline(block: Block?, size: ToolsSize, asked: (Block) -> Unit, modifier: Modifier = Modifier, blank: Boolean = false) {
+private fun Overline(
+    block: Block?, size: ToolsSize, asked: (Block) -> Unit, modifier: Modifier = Modifier, blank: Boolean = false, title: String? = null, room: Dp = Dp.Unspecified,
+) {
     val haptics = LocalHaptics.current
     // Lowered to stand a hair over the name centred in the line under it: section and parameter read as one group.
     val measurer = rememberTextMeasurer()
     val nameStyle = textStyle(TextRole.LABEL)
-    val nameTall = remember(nameStyle) { measurer.measure("Ag", nameStyle, maxLines = 1).size.height }
+    // The name's laid height: a name on two lines fills the line, and the overline stands right over it.
+    val density = LocalDensity.current
+    val nameTall = remember(nameStyle, title, room, density) {
+        val wide = if (room == Dp.Unspecified) Int.MAX_VALUE else with(density) { room.roundToPx().coerceAtLeast(1) }
+        measurer.measure(title?.takeIf { it.isNotEmpty() } ?: "Ag", nameStyle, maxLines = 2, constraints = Constraints(maxWidth = wide)).size.height
+    }
     val lowered = with(LocalDensity.current) { ((size.line - nameTall.toDp()) / 2 - DS.Space.xs).coerceAtLeast(DS.Space.none) }
     val sections = stringResource(R.string.sections)
     val name = block?.name.orEmpty()
