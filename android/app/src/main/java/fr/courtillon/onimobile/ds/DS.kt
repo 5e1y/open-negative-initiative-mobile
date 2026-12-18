@@ -785,6 +785,8 @@ object DS {
         val reason = Rhythm.label
         /** The film choice's air under the head and over the foot, upright and on its side; then over the value rows. */
         val choiceTop = Rhythm.content
+        /** Upright, the roll's photo right under the head. */
+        val pictureTop = Space.m
         /** The narrowest a frame is taken to be when sizing it, so a strip never grows past the screen. */
         const val leastAspect = 0.5f
         val choiceTopWide = Space.l

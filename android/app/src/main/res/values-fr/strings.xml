@@ -65,7 +65,7 @@
     </plurals>
     <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
-    <string name="pick_base">Toucher le film nu</string>
+    <string name="skip_base">Passer · noirs estimés</string>
     <string name="picking_base">Appuyez sur le film nu, relâchez pour le prendre</string>
     <string name="base_uneven">Zone irrégulière\u202F: grain ou poussière</string>
     <string name="skip">Passer</string>
@@ -418,7 +418,7 @@
     <string name="prepare_short">Préparer</string>
     <string name="frame_counter_desc">Photo %1$d sur %2$d, %3$s</string>
     <string name="counter_of">\u0020sur\u0020%1$d</string>
-    <string name="raw_preview">aperçu brut</string>
+    <string name="window_check">Changez de photo pour vérifier la fenêtre</string>
     <string name="reading">Chargement…</string>
     <string name="unreadable_frame">Photo illisible</string>
     <string name="frame_previous">Photo précédente</string>
@@ -518,7 +518,7 @@
     <string name="choice_next">Option suivante</string>
     <string name="choice_all">Toutes les options</string>
     <string name="base_tile">Film nu</string>
-    <string name="base_note_short">Touchez le film nu, entre deux photos ou au bord, pour des noirs justes.</string>
+    <string name="base_note_short">Touchez la photo sur le film nu, entre deux vues, pour des noirs justes.</string>
     <string name="menu_title">Photo et rouleau</string>
     <string name="export_show_photo">Voir la photo</string>
     <string name="menu_scope_photo">Cette photo</string>

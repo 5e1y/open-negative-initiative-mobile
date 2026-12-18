@@ -340,15 +340,21 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
     Spacer(Modifier.width(ToolsStyle.lineGap + DS.Touch.target))
 }
 
-/** The film base asked on the row: Why?, pick (weighted, on while picking), Skip. */
+/** The film base asked on the row: Why?, what to do (the photo armed for it), Skip saying what it does. */
 @Composable
 private fun RowBase(m: RollModel, asks: ZoneAsks) {
-    val note = stringResource(R.string.base_note_short)
-    Row(Modifier.fillMaxWidth().semantics { contentDescription = note }, horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
+    ArmBase(m)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
-        Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, on = m.picking) { m.picking = !m.picking }
-        Button(stringResource(R.string.skip), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
+        Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
     }
+}
+
+/** The photo armed for the base's touch as the question shows: an instruction, not a key, asks for it. */
+@Composable
+private fun ArmBase(m: RollModel) {
+    LaunchedEffect(m.photo?.index) { m.picking = true }
 }
 
 /** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */
@@ -448,17 +454,17 @@ private fun IdleBand(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, back: Strin
     }
 }
 
-/** The film base asked: its name (the picking words while a finger picks), Why? at its end, then pick and Skip. */
+/** The film base asked: its name, Why? at its end, then what to do (the photo armed for it) and Skip saying what it does. */
 @Composable
 private fun BaseZone(m: RollModel, size: ToolsSize, asks: ZoneAsks) {
-    val note = stringResource(R.string.base_note_short)
-    Line(size, stringResource(if (m.picking) R.string.picking_base else R.string.base_tile)) {
+    ArmBase(m)
+    Line(size, stringResource(R.string.base_tile)) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
     }
-    Band(size, Modifier.semantics { contentDescription = note }) {
+    Band(size) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
-            Button(stringResource(R.string.pick_base), Modifier.weight(1f), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, on = m.picking) { m.picking = !m.picking }
-            Button(stringResource(R.string.skip), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
+            Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+            Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.skipBase() }
         }
     }
 }

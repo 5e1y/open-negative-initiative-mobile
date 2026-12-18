@@ -233,13 +233,13 @@ private fun FrameCounter(hand: WindowHand) {
         slow = true
     }
     val photos = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
-    val caption = stringResource(
-        when {
-            m.frameFailed -> R.string.unreadable_frame
-            slow -> R.string.reading
-            else -> R.string.raw_preview
-        },
-    )
+    // With one photo there is nothing to change to: no caption.
+    val caption = when {
+        m.frameFailed -> stringResource(R.string.unreadable_frame)
+        slow -> stringResource(R.string.reading)
+        photos.size > 1 -> stringResource(R.string.window_check)
+        else -> ""
+    }
     Counter(max(1, photos.indexOf(m.shown) + 1), max(1, photos.size), caption, { m.showFrame(it) })
 }
 
