@@ -69,6 +69,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
@@ -270,7 +273,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         val todo = !roll.prepared.getOrElse(i) { true } && i != m.flat
         val work = m.marks.getOrNull(i)?.work() ?: Work.NONE
         val written = (m.export.running && m.export.marks.getOrNull(i) == ExportMark.WRITTEN) || work == Work.CURRENT
-        val said = number?.let { described(stringResource(R.string.strip_frame, it, count), work) }
+        val said = number?.let { described(stringResource(R.string.strip_frame, it), work) }
         val (wide, tall) = if (vertical) across to length else length to across
         val worn = mark(todo && i != open, i in m.failed, written, work)
         val legend = legendOf(worn, work)
@@ -282,6 +285,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                 named = false
             }
         }
+        val press = remember { MutableInteractionSource() }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box {
                 Tile(
@@ -289,26 +293,34 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                     rest = if (vertical) across to rest else rest to across,
                     todo,
                     { list.firstVisibleItemIndex },
-                    Modifier.size(wide, tall).selectedRound(i == open).cornerMark(worn)
-                        .semantics {
-                            if (said != null) contentDescription = said
-                            markSaid?.let { stateDescription = it }
-                            selected = i == open
-                            // Counted as the edge print counts: the flat-field takes no place.
-                            if (number != null) collectionItemInfo =
-                                if (vertical) CollectionItemInfo(number - 1, 1, 0, 1) else CollectionItemInfo(0, 1, number - 1, 1)
-                        }
-                        .combinedClickable(
-                            enabled = i != m.flat,
-                            onClickLabel = opens,
-                            onLongClickLabel = legend,
-                            onLongClick = if (legend == null) null else ({ named = true }),
-                        ) {
-                            if (i == open) return@combinedClickable
-                            moved.value = false
-                            m.open(i)
-                        },
+                    Modifier.size(wide, tall).selectedRound(i == open).cornerMark(worn).indication(press, LocalIndication.current),
                 )
+                // The finger's box: at least 48 each way round the drawn tile, spilling past it without moving it.
+                Box(Modifier.matchParentSize()) {
+                    Box(
+                        Modifier.align(Alignment.Center).requiredSize(max(wide, DS.Touch.target), max(tall, DS.Touch.target))
+                            .semantics {
+                                if (said != null) contentDescription = said
+                                markSaid?.let { stateDescription = it }
+                                selected = i == open
+                                // Counted as the edge print counts: the flat-field takes no place.
+                                if (number != null) collectionItemInfo =
+                                    if (vertical) CollectionItemInfo(number - 1, 1, 0, 1) else CollectionItemInfo(0, 1, number - 1, 1)
+                            }
+                            .combinedClickable(
+                                interactionSource = press,
+                                indication = null,
+                                enabled = i != m.flat,
+                                onClickLabel = opens,
+                                onLongClickLabel = legend,
+                                onLongClick = if (legend == null) null else ({ named = true }),
+                            ) {
+                                if (i == open) return@combinedClickable
+                                moved.value = false
+                                m.open(i)
+                            },
+                    )
+                }
                 if (legend != null) HoldCaption(legend, named)
             }
             Box(Modifier.padding(top = s.under).width(wide).heightIn(min = line), contentAlignment = Alignment.Center) {

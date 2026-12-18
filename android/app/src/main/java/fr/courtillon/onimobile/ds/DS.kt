@@ -1673,6 +1673,11 @@ object DS {
         /** How far the outer prints stand from the middle one, as a share of the side. */
         const val spread = 0.12f
         val frontFill = Colour.white.copy(alpha = 0.16f)
+        /** The glassine's sheen down the front: lit at its top, gone at its foot. */
+        val sheenTop = Colour.white.copy(alpha = 0.16f)
+        val sheenFoot = Colour.white.copy(alpha = 0f)
+        /** No roll at all: plain cards in the sleeve, neutral, no negative. */
+        val blank = Colour.surface
         /** A roll not prepared holds a negative strip: its orange mask, a frame denser, its holes and edge print. */
         val mask = Color(0xFFB8672E)
         val maskFrame = Color(0xFF8C461F)

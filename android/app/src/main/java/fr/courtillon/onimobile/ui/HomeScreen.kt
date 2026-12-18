@@ -307,7 +307,8 @@ private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean, wait: Wait
         words,
         (if (working) Modifier.told(wait!!.opening) else Modifier).noticeFloor(),
         icon = Icons.plusBold,
-        kind = if (neutral) ButtonKind.NEUTRAL else ButtonKind.ACCENT,
+        // While a roll opens the key steps back to a plain keycap: the Cancel beside it is the act on offer.
+        kind = if (neutral || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT,
         size = ButtonSize.DOCK,
         working = if (working) words else null,
     ) { if (m.opening == null) pick() }
@@ -627,7 +628,7 @@ private fun Empty(p: Parts, padding: PaddingValues) {
             if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.widthIn(max = s.emptyWords))
             else {
                 Box(Modifier.width(if (room < s.shortBelow) s.emptyObjectShort else s.emptyObject).clearAndSetSemantics {}) {
-                    RollObject("", 0, null, labelled = false)
+                    RollObject("", 0, null, labelled = false, blank = true)
                 }
                 Spacer(Modifier.height(s.stillGap))
                 Column(Modifier.widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
