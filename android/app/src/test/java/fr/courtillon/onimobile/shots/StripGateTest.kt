@@ -62,9 +62,11 @@ abstract class StripGate(private val device: DeviceConfig, private val vertical:
      */
     private fun read(image: BufferedImage): Read {
         val ground = DS.Colour.ground.toArgb() and 0xFF
-        // The gate along the roll's run; across it, the tile row as the band lays it from the glass's edge.
-        val x = if (vertical) image.width - px(s.margin.value + s.column.value / 2) else image.width / 2
-        val y = if (vertical) image.height / 2 else image.height - px(s.margin.value + s.printLine.value + s.rim.value + s.cross.value / 2)
+        // The gate along the roll's run; across it, the tile row as the band lays it, the tuner between it and the glass.
+        val t = DS.TunerStyle
+        val tuner = if (vertical) t.column.value else (t.lead + t.rail + t.between + DS.ReadoutStyle.height + t.foot).value
+        val x = if (vertical) image.width - px(tuner + s.margin.value + s.column.value / 2) else image.width / 2
+        val y = if (vertical) image.height / 2 else image.height - px(tuner + s.margin.value + s.printLine.value + s.rim.value + s.cross.value / 2)
         val own = grey(image, x, y)
         val steps = listOf(-1 to 0, 0 to -1, 1 to 0, 0 to 1)
         val tile = steps.map { (dx, dy) -> run(image, x, y, dx, dy) { abs(it - own) > 6 } }

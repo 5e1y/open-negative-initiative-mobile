@@ -74,6 +74,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -1018,167 +1019,41 @@ internal suspend fun PointerInputScope.hands(hand: Hand, pinch: (Float, Offset, 
     }
 }
 
-/** The rows a window lit at `lit` composes out of `size`: those it shows and `spare` past each end, none past the roll's. */
-internal fun composed(lit: Int, size: Int): IntRange {
-    val reach = DS.DialStyle.window / 2 + DS.DialStyle.spare
-    return max(0, lit - reach)..min(size - 1, lit + reach)
-}
-
-/** A row's ink `far` rows from the lens: the table's steps met linearly, none from one step past its last. */
-internal fun inkAt(far: Float): Float {
-    val table = DS.DialStyle.ink
-    val f = abs(far)
-    val i = f.toInt()
-    if (i >= table.size) return 0f
-    val next = table.getOrElse(i + 1) { 0f }
-    return table[i] + (next - table[i]) * (f - i)
-}
-
-/**
- * Every parameter on a drum seen through a window of seven rows, its block named above. The lens holds still at the
- * window's middle and the rows turn through it: inside its shape they are drawn again lit, so a row turns semibold and
- * white exactly as it crosses the lens's edge. Only the rows near the window are composed; on its side the window
- * leads from the rail. The lens arrives with the band, the rows just after.
- */
+/** The readout's life: a moment after the last lift it is put away, and an undo it said with it, never under a finger. */
 @Composable
-internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
-    val all = hand.all()
-    if (all.isEmpty()) return
-    val st = DS.DialStyle
-    // Read once a row changes, not on every pixel the column glides: the rows' depth reads `at` in their layers.
-    val lit by remember(all.size) { derivedStateOf { hand.at.roundToInt().coerceIn(0, all.lastIndex) } }
-    val screen = LocalDensity.current
-    val item = with(screen) { st.item.toPx() }
-    val lensHeight = with(screen) { st.lens.toPx() }
-    val gap = with(screen) { st.captionGap.roundToPx() }
-    // The caption rises its own rise into place: that rise as a share of its line.
-    val rise = with(screen) { st.captionRise.toPx() / textStyle(TextRole.MICRO).lineHeight.toPx() }
-    val lensIn by arrive()
-    val rowsIn by arrive(follows = true)
-    val squash = animateCatch(hand.stepped, hand.landed, st.swell, st.landX, st.landY, st.landInMs)
-    // Every row of both copies on the same whole pixel, so the lit words never shimmer apart from the rest.
-    val place = { i: Int -> Modifier.graphicsLayer { translationY = ((i - hand.at) * item).roundToInt().toFloat() } }
-    Box(Modifier.fillMaxSize(), contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center) {
-        // The window's frame: the caption above it, its centre the stage's.
-        Box(
-            Modifier
-                .then(if (wide) Modifier.padding(start = st.columnLead) else Modifier)
-                .widthIn(max = st.width)
-                .fillMaxWidth()
-                .height(st.item * st.window),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    // Each end dissolves over its share of the window, the mask in the window's own space.
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithCache {
-                        val mask = Brush.verticalGradient(
-                            0f to Color.Transparent, st.maskShare to Color.Black, 1f - st.maskShare to Color.Black, 1f to Color.Transparent,
-                        )
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(mask, blendMode = BlendMode.DstIn)
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                for (i in composed(lit, all.size)) key(i) {
-                    val d = all[i]
-                    DialRow(
-                        d.label,
-                        said(d),
-                        dialFaces(d.idle, d.departed),
-                        lit = false,
-                        departed = d.departed,
-                        off = { i - hand.at },
-                        modifier = place(i).graphicsLayer {
-                            alpha = inkAt(abs(i - hand.at)) * rowsIn
-                            // The label and the value never overlap: their ink is faded as drawn, no layer a row.
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        },
-                    )
-                }
-                // The lens, the owner's keycap, over the rows outside it; inside its shape the lit copies of the rows it holds.
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .graphicsLayer {
-                            alpha = lensIn
-                            scaleX = squash.x.value
-                            scaleY = squash.y.value
-                            shape = LensShape(lensHeight)
-                            clip = true
-                        }
-                        .drawBehind {
-                            val top = ((size.height - lensHeight) / 2).roundToInt().toFloat()
-                            val lens = Size(size.width, lensHeight)
-                            cap(DS.Colour.lens, Offset(0f, top), lens, lensHeight / 2)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    for (i in max(0, lit - 1)..min(all.lastIndex, lit + 1)) key(i) {
-                        val d = all[i]
-                        DialRow(d.label, said(d), dialFaces(d.idle, d.departed), lit = true, departed = d.departed, off = { i - hand.at }, modifier = place(i))
-                    }
-                }
-            }
-            // The block's name a gap above the window's top row, the next one rising into its place.
-            Box(
-                Modifier.align(Alignment.TopCenter).layout { measurable, constraints ->
-                    val p = measurable.measure(constraints)
-                    layout(p.width, p.height) { p.place(0, -p.height - gap) }
-                },
-            ) {
-                Handover(all[lit].block, align = Alignment.Center, rise = { _, _ -> rise }) { block ->
-                    // The one caps site: the carousel's eyebrow names the engine's block, its capitals the engine's.
-                    Label(all.first { it.block == block }.caps, role = TextRole.MICRO, tone = Tone.TERTIARY, caps = true)
-                }
-            }
-        }
-    }
-}
-
-/** The lens's shape inside the window: as wide as it, `tall` high about its middle on a whole pixel, fully rounded. */
-private class LensShape(private val tall: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val top = ((size.height - tall) / 2).roundToInt().toFloat()
-        return Outline.Rounded(RoundRect(0f, top, size.width, top + tall, CornerRadius(tall / 2)))
-    }
-}
-
-/**
- * The turned dial in a capsule over the photo's foot, above the `covered` pixels a sheet takes from it: its name, its
- * value and its own control, which a finger may take too (a double tap rests a slider). It fades a while after the
- * hand lifts, never while a finger rests on it, nor while the screen is explored by touch.
- */
-@Composable
-internal fun Readout(hand: Hand, m: RollModel, wide: Boolean, covered: Float, modifier: Modifier) {
-    val st = DS.ReadoutStyle
+internal fun Lingers(hand: Hand) {
     val exploring = exploring()
     LaunchedEffect(hand.lifted, hand.touched, exploring) {
         if (hand.turning || hand.touched || exploring) return@LaunchedEffect
         delay(hand.life)
-        if (!hand.turning && !hand.touched) hand.shown = false
+        if (hand.turning || hand.touched) return@LaunchedEffect
+        hand.shown = false
+        hand.told = null
     }
+}
+
+/**
+ * The tuner's capsule: the dial the hand turns, its block, its value and its own control, which a finger takes too (a
+ * double tap rests a slider); an undo or a redo said in its place until the readout's life ends.
+ */
+@Composable
+internal fun ReadoutBody(hand: Hand, m: RollModel, modifier: Modifier) {
     val all = hand.all()
-    val d = all.getOrNull(hand.current(all))
+    // While the hand walks, the dial it lights; else the one it turns.
+    val at by remember(all) { derivedStateOf { if (hand.listing && all.isNotEmpty()) hand.at.roundToInt().coerceIn(0, all.lastIndex) else hand.current(all) } }
+    val d = all.getOrNull(at)
     val told = hand.told
-    val (enter, exit, swap) = with(LocalDensity.current) { Triple(st.enter.roundToPx(), st.exit.roundToPx(), st.swap.toPx() / st.height.toPx()) }
-    val under = with(LocalDensity.current) { covered.toDp() }
-    BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = (if (wide) st.liftSide else st.lift) + under), contentAlignment = Alignment.BottomCenter) {
-        val width = if (maxWidth < st.narrow) maxWidth - st.narrowMargin else min(maxWidth - st.margin, st.widthMax)
-        // An undo is said as it lands, as a sighted hand reads it.
-        val said = Modifier.semantics { if (told != null) liveRegion = LiveRegionMode.Polite }
-        Rise(hand.shown && !hand.listing && (d != null || told is Told.Named), Modifier.width(width).pointerInput(hand) { touches(hand) }.then(said), from = enter, to = exit) {
-            // Another dial taking the capsule hands its content over, the old up and out, the new up from below; a
-            // second undo while the first is said takes its place.
-            Handover(if (told != null) told to m.toldSerial else d?.id, rise = { _, _ -> swap }) { key ->
-                when (val t = (key as? Pair<*, *>)?.first) {
-                    is Told.Named -> Named(t)
-                    is Told.Moved -> hand.all().firstOrNull { it.id == t.dial }?.let { Undone(hand, m, it, t, key.second as Int) }
-                    else -> hand.all().firstOrNull { it.id == key }?.let { Turned(hand, m, it) }
-                }
+    val swap = with(LocalDensity.current) { DS.ReadoutStyle.swap.toPx() / DS.ReadoutStyle.height.toPx() }
+    // An undo is said as it lands, as a sighted hand reads it.
+    val said = Modifier.semantics { if (told != null) liveRegion = LiveRegionMode.Polite }
+    Box(modifier.height(DS.ReadoutStyle.height).pointerInput(hand) { touches(hand) }.then(said)) {
+        if (d == null && told !is Told.Named) return@Box
+        // Another dial taking the capsule hands its content over, the old up and out, the new up from below.
+        Handover(if (told != null) told to m.toldSerial else d?.id, rise = { _, _ -> swap }) { key ->
+            when (val t = (key as? Pair<*, *>)?.first) {
+                is Told.Named -> Named(t)
+                is Told.Moved -> hand.all().firstOrNull { it.id == t.dial }?.let { Undone(hand, m, it, t, key.second as Int) }
+                else -> hand.all().firstOrNull { it.id == key }?.let { Turned(hand, m, it) }
             }
         }
     }
@@ -1267,7 +1142,7 @@ internal fun Turned(hand: Hand, m: RollModel, d: Dial, modifier: Modifier = Modi
         c is Control.Choice -> c.options.getOrNull(at)?.name ?: said(d)
         else -> said(d)
     }
-    ReadoutCapsule(d.label, value, modifier, well = welled(d)) { DialControl(hand, m, d) }
+    ReadoutCapsule(d.block, value, modifier, well = welled(d), said = d.label) { DialControl(hand, m, d) }
 }
 
 /** Whether `d`'s control is a row of keys, laid in a well. */
@@ -1300,8 +1175,10 @@ private fun DialControl(hand: Hand, m: RollModel, d: Dial, glided: Float? = null
     val lit = if (live) hand.aimed else keys.indexOfFirst { it.pressed }
     val at = chosenAt(hand, d)
     when {
-        d.keyed || c is Control.Keys -> {
+        d.keyed || c is Control.Keys -> BoxWithConstraints(contentAlignment = Alignment.Center) {
             if (keys.size == 1) Button(keys[0].label, Modifier.height(DS.ReadoutStyle.control), size = ButtonSize.SMALL, on = lit == 0, enabled = !m.busy) { m.press(keys[0].id) }
+            // A capsule too narrow for every key in its well steps through them as a choice does.
+            else if (maxWidth < DS.TunerStyle.keyWidth * keys.size) Steps(keys.map { it.label }, lit, true, !m.busy, line) { m.press(keys[it].id) }
             else Tabs(keys.map { it.label }, lit, Modifier.height(DS.ReadoutStyle.control), enabled = !m.busy) { m.press(keys[it].id) }
         }
         c is Control.Slider -> Rail(
@@ -1335,20 +1212,31 @@ private fun DialControl(hand: Hand, m: RollModel, d: Dial, glided: Float? = null
             tall = DS.ReadoutStyle.control,
         )
         c is Control.Choice -> {
-            // The options either side, a tap taking one: the list goes on under the finger as it goes on here.
-            Row(line, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arranged.inline) {
-                val side = @Composable { i: Int, mod: Modifier ->
-                    c.options.getOrNull(i)?.let { o ->
-                        Label(o.name, mod.clickable(enabled = !c.idle) { held(false); m.choose(c.id, o.key) }, tone = Tone.TERTIARY)
-                    } ?: Box(mod)
-                }
-                side(at - 1, Modifier.weight(1f))
-                val rested = c.atRest && c.options.getOrNull(at)?.key == c.chosen
-                Label(c.options.getOrNull(at)?.name ?: "—", role = TextRole.HEADING, tone = if (rested) Tone.TERTIARY else Tone.PRIMARY, centred = true)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { side(at + 1, Modifier) }
+            val rested = c.atRest && c.options.getOrNull(at)?.key == c.chosen
+            Steps(c.options.map { it.name }, at, !rested, !c.idle, line) {
+                held(false)
+                m.choose(c.id, c.options[it].key)
             }
         }
         c is Control.Switch -> Switch(c.on, line, enabled = !c.idle) { held(false); m.switch(c.id, it) }
+    }
+}
+
+/**
+ * The option at `at` named in the middle, `lit` in primary ink, its neighbours either side in grey, a tap taking one:
+ * the list goes on under the finger as it goes on here.
+ */
+@Composable
+private fun Steps(names: List<String>, at: Int, lit: Boolean, enabled: Boolean, modifier: Modifier, take: (Int) -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arranged.inline) {
+        // Each neighbour's whole half of the line is its target.
+        val side = @Composable { i: Int, align: Alignment ->
+            val half = Modifier.weight(1f).fillMaxHeight()
+            names.getOrNull(i)?.let { Box(half.clickable(enabled = enabled) { take(i) }, contentAlignment = align) { Label(it, tone = Tone.SECONDARY) } } ?: Box(half)
+        }
+        side(at - 1, Alignment.CenterStart)
+        Label(names.getOrNull(at) ?: "—", role = TextRole.HEADING, tone = if (lit) Tone.PRIMARY else Tone.TERTIARY, centred = true)
+        side(at + 1, Alignment.CenterEnd)
     }
 }
 

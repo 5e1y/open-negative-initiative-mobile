@@ -105,6 +105,8 @@
     <string name="panel_open">Panel open</string>
     <string name="panel_closed">Panel closed</string>
     <string name="sheet_open">open</string>
+    <!-- The keys of a slider on the tuner, after its name. -->
+    <string name="dial_keyed">%1$s · %2$s</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="lesson_walk">Slide to pick a setting</string>

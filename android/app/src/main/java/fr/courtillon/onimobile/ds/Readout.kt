@@ -17,9 +17,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 
 /**
- * A value read over the photo: a veil capsule of one height whatever it holds, `name` and `value` on its first line
+ * A value read under the photo: a veil capsule of one height whatever it holds, `name` and `value` on its first line
  * (`trailing` between them), its `control` on the second, a `well` inset at its sides as at its foot, concentric with it.
- * One node says it, its control's actions merged into it.
+ * One node says it, as `said`, its control's actions merged into it.
  */
 @Composable
 fun ReadoutCapsule(
@@ -28,6 +28,7 @@ fun ReadoutCapsule(
     modifier: Modifier = Modifier,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     well: Boolean = false,
+    said: String = name,
     control: @Composable BoxScope.() -> Unit,
 ) {
     val st = DS.ReadoutStyle
@@ -35,7 +36,7 @@ fun ReadoutCapsule(
         modifier
             .requiredHeight(st.height)
             .semantics(mergeDescendants = true) {
-                contentDescription = name
+                contentDescription = said
                 stateDescription = value
             }
             .veil(st.radius, over = true, float = true)

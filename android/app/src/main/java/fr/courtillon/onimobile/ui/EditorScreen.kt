@@ -198,8 +198,6 @@ import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.Figure
-import fr.courtillon.onimobile.ds.DimSpan
-import fr.courtillon.onimobile.ds.dim
 import kotlin.math.abs
 import fr.courtillon.onimobile.ds.ChromeKeys
 import fr.courtillon.onimobile.ds.ToggleGlyph
@@ -284,10 +282,10 @@ private const val LONGEST_S = 3599.0
 private const val CENTRE = 0.5f
 
 /**
- * The editor: the photo nearly whole, the roll's strip beside it, every parameter on the photo itself. A vertical drag
- * brings the carousel, a sideways one turns what it lit; the bar's Settings key lays the whole panel in a sheet.
- * Upright, the strip lies under the photo and a sheet rests over the photo's foot, the photo fitted whole above it;
- * on its side, the strip stands down the photo's right edge, the panel docked in its place, Export a card beside it.
+ * The editor: the photo, the roll's strip beside it, then the parameters in a tuner always in view. A vertical drag on
+ * the photo walks the tuner, a sideways one turns its dial; the bar's Settings key lays the whole panel in a sheet.
+ * Upright, the strip and the tuner lie under the photo and a sheet rests over the photo's foot, the photo fitted whole
+ * above it; on its side, the strip and the tuner stand down the photo's right, the panel docked over them.
  * Not `shown`, it lies still under Home.
  */
 @Composable
@@ -372,6 +370,8 @@ internal fun EditorScreen(
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }
             // It steps back while the photo is judged, and takes no touch while Before is held or a restored roll waits.
             .recede(hand.turning || m.comparing || !m.live, m.comparing || !m.live)
+        // The parameters stay while a value turns: they show it.
+        val tuned = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.recede(m.comparing || !m.live, m.comparing || !m.live)
         // On its side the bar is a rail down the photo's left, the strip down its right; Settings, Export and the film
         // base's request share one island over the stage's end, the row under it never laid again.
         if (wide) Box(Modifier.fillMaxSize().safeVertical()) {
@@ -398,17 +398,24 @@ internal fun EditorScreen(
                 // Down the rail a held key's caption lies beside it, over the photo, where under it the next key is.
                 Box(faded) { CompositionLocalProvider(LocalCaptionAside provides true) { Rail(m, turning, exporting, listing, settings) { exporting = !exporting } } }
                 // A tap on the photo puts the island away, unless it is the base's pick.
-                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, true, place.aside, shown)
-                Box(faded.under(place, mode != null)) { Strip(m, hand, vertical = true) }
+                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside, shown)
+                // The strip, then the parameters at the right thumb, both under the island while it is out.
+                Row(Modifier.fillMaxHeight().under(place, mode != null)) {
+                    Box(faded) { Strip(m, hand, vertical = true) }
+                    val side = DS.TunerStyle.columnSide
+                    Tuner(hand, m, vertical = true, tuned.width(DS.TunerStyle.column).fillMaxHeight().padding(top = side, bottom = side, end = side))
+                }
             }
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Box(faded) { Bar(m, turning, exporting, listing, { list(if (listing) Rest.CLOSED else Rest.OPEN) }) { exporting = !exporting } }
-            Stage(m, hand, turning, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null, false, false, shown = shown)
+            Stage(m, hand, turning, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null, false, shown = shown)
             // Measured before the stage, which takes what is left: the photo is fitted above the sheet in one pass.
-            Column(faded.onSizeChanged { under = it.height }) {
-                Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) }
+            Column(Modifier.onSizeChanged { under = it.height }) {
+                Box(faded) { Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) } }
                 // The base's request acts on the photo the engine holds: none while an unmeasured one is on show.
-                if (m.photo?.awaitingBase == true && m.unmeasured == null) BaseBand(m)
+                if (m.photo?.awaitingBase == true && m.unmeasured == null) Box(faded) { BaseBand(m) }
+                // The parameters under the thumb, in view while a value turns.
+                Tuner(hand, m, vertical = false, tuned.padding(top = DS.TunerStyle.lead, bottom = DS.TunerStyle.foot))
             }
         }
         // The sheet stands under the screen's foot by what its lift has yet to rise, read as it is drawn.
@@ -434,7 +441,7 @@ private fun uprightMat(): Mat = with(LocalDensity.current) {
 
 /**
  * The photo with all over it, every finger the hand's: a tap closes the sheet (`close`), the island's `aside` is kept
- * clear, `pill` lays a read-only roll's lock where the bar has no room, `wide` lays the dials for a phone on its side.
+ * clear, `pill` lays a read-only roll's lock where the bar has no room.
  */
 @Composable
 private fun Stage(
@@ -447,7 +454,6 @@ private fun Stage(
     settled: () -> Boolean,
     close: (() -> Unit)?,
     pill: Boolean,
-    wide: Boolean,
     aside: Aside? = null,
     shown: Boolean = true,
 ) {
@@ -494,9 +500,6 @@ private fun Stage(
             OrientNotice(m, notice)
 
             Lessons(hand, m, close != null || !shown || m.waiting != null)
-            // The column comes at once under the finger and fades once it has lingered.
-            AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m, wide) }
-            Readout(hand, m, wide, 0f, Modifier.align(Alignment.BottomCenter))
             Unmeasured(m, close)
         }
     }

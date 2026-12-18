@@ -76,6 +76,8 @@ object Arranged {
     val titled = Arrangement.spacedBy(DS.Rhythm.title)
     /** The thin seams between a contact print's tiles. */
     val seams = Arrangement.spacedBy(DS.Stroke.emphasis)
+    /** The tuner's rail over its capsule. */
+    val tuner = Arrangement.spacedBy(DS.TunerStyle.between)
 }
 
 private data class Played(val part: Part, val fill: Boolean) : ModifierNodeElement<PlayedNode>() {
