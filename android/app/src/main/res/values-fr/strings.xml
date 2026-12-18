@@ -513,8 +513,11 @@
     <string name="choice_previous">Option précédente</string>
     <string name="choice_next">Option suivante</string>
     <string name="choice_all">Toutes les options</string>
+    <string name="base_reposition">Repositionner</string>
+    <string name="base_validate">Valider</string>
+    <string name="base_cancel">Annuler</string>
     <string name="base_tile">Film nu</string>
-    <string name="base_note_short">Touchez le film nu, entre deux photos.</string>
+    <string name="base_note_short">Glissez le point sur le film nu, entre deux photos.</string>
     <string name="menu_title">Photo et rouleau</string>
     <string name="export_show_photo">Voir la photo</string>
     <string name="menu_scope_photo">Cette photo</string>
