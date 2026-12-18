@@ -46,6 +46,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Bands
+import uniffi.oni_mobile_ffi.Change
+import uniffi.oni_mobile_ffi.Orientation
+import fr.courtillon.onimobile.ds.OrientStyle
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Felt
 import uniffi.oni_mobile_ffi.View
@@ -898,6 +901,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun open(index: Int) = viewModelScope.launch {
+        closeOffer()
         val left = photo?.index?.toInt()
         picking = false
         comparing = false
@@ -1077,8 +1081,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (g == generation) tiles[i] = tile
     }
 
-    private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
+    private fun edited(keep: Boolean = false, f: (Core) -> Unit) = viewModelScope.launch {
         changed()
+        // Any other edit closes the roll's offer, so its Undo never takes back a later step.
+        if (!keep) closeOffer()
         before = null
         unweigh()
         blocks = call { f(it); it.panel() } ?: return@launch
@@ -1090,6 +1096,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun slide(id: String, at: Float) {
         changed()
+        closeOffer()
         slides.trySend(id to at)
     }
 
@@ -1103,6 +1110,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Key `id` pressed under the held hand, its photo shown at once; a detent crossed while one reads replaces it. */
     fun aim(id: String) {
         changed()
+        closeOffer()
         aims.trySend(id)
     }
 
@@ -1146,9 +1154,129 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun reset() = edited { it.reset() }
 
-    fun rotate(quarters: Int) = edited { it.rotate(quarters); turned(it, quarters) }
+    fun rotate(quarters: Int) = turn { it.rotate(quarters); turned(it, quarters) }
 
-    fun mirror() = edited { it.mirror(); turned(it, 0) }
+    fun mirror() = turn { it.mirror(); turned(it, 0) }
+
+    /** The roll's orientation offered, taken or taken back, as the notice under the bar says it. */
+    var offer by mutableStateOf<Offer?>(null)
+    /** The roll's turn the strip last played, its tiles as they stood. */
+    var wave by mutableStateOf<Wave?>(null)
+        private set
+    private var offering: Job? = null
+    private var offers = 0
+    private var waves = 0
+    /** How the open photo and the roll stood before the turns the offer follows. */
+    private var stood: Orientation? = null
+
+    /** Nothing of the roll's orientation is said or offered any more. */
+    private fun closeOffer() {
+        offering?.cancel()
+        offer = null
+        wave = null
+        stood = null
+    }
+
+    /** `notice` spent or swiped away, unless another has taken its place. */
+    fun dismiss(notice: Offer) {
+        if (offer == notice) closeOffer()
+    }
+
+    /** Whether this roll was offered an orientation once, which it never is again. */
+    private fun oriented(): Boolean = prefs.getBoolean("oriented:$folder", false)
+
+    /** A turn or a mirror of the open photo: the offer on screen follows it, one already taken closes. */
+    private fun turn(f: (Core) -> Unit) = viewModelScope.launch {
+        offering?.cancel()
+        val shown = offer
+        // The offer on screen stays through the turn, its life begun again; a roll already turned is done with.
+        if (shown?.pending == true) offer = shown.copy(serial = ++offers) else if (shown != null) closeOffer()
+        // Read before the first turn: where every other photo stood as this one, the strip's wave turns them as the hand did.
+        if (stood == null && !oriented()) stood = call { it.orientation() }
+        edited(keep = true, f).join()
+        offerSoon()
+    }
+
+    /** The offer said a moment after the hand's last turn, once a roll; one on screen takes the new orientation. */
+    private fun offerSoon() {
+        offering?.cancel()
+        offering = viewModelScope.launch {
+            delay(OrientStyle.afterMs)
+            val live = offer?.pending == true
+            if (!live && oriented()) return@launch
+            val now = call { it.orientation() } ?: return@launch
+            val frames = roll?.photos?.indices?.count { it != flat } ?: 0
+            if (!offered(now.apart.toInt(), frames)) {
+                offer = null
+                return@launch
+            }
+            prefs.edit().putBoolean("oriented:$folder", true).apply()
+            offer = Offer(now.apart.toInt(), now.quarterTurns, now.mirrored, serial = ++offers)
+        }
+    }
+
+    /** The offer taken: every other photo laid as the open one in one step of the engine, their tiles drawn again. */
+    fun orientRoll() {
+        val taken = offer?.takeIf { it.pending } ?: return
+        if (busy) return
+        launchBusy {
+            offering?.cancel()
+            changed()
+            unweigh(all = true)
+            val turned = call { it.orientRoll() }
+            if (turned == null) return@launchBusy closeOffer()
+            reshape()
+            val now = call { it.photo() }
+            photo = now ?: photo
+            // The wave turns each tile only where every photo stood as the open one did: its turn is then theirs.
+            val was = stood
+            val by = if (was == null || was.apart != 0u || now == null) null
+            else Turn.between(was.quarterTurns, was.mirrored, now.quarterTurns.toInt(), now.mirrored)
+            offer = taken.copy(turned = turned.toInt(), serial = ++offers)
+            retile(by, besides())
+        }
+    }
+
+    /** The roll's turn taken back from its notice: the engine's one step undone, every photo with it. */
+    fun unorient() {
+        val done = offer?.takeIf { it.turned != null && it.undone == null } ?: return
+        if (busy) return
+        launchBusy {
+            var took = listOf<Change>()
+            edited(keep = true) { took = it.undo() }.join()
+            val label = took.firstOrNull()?.label ?: return@launchBusy closeOffer()
+            reshape()
+            offer = done.copy(undone = label, serial = ++offers)
+            // Only the tiles drawn turned are turned back: one still as it stood has nothing to undo.
+            val last = wave
+            retile(last?.by?.back(), tiles.filter { (i, tile) -> last != null && i in last.old && last.old[i] !== tile })
+        }
+    }
+
+    /** Every frame's shape read again after the roll's turn, so the strip's cells stand as their photos now do. */
+    private suspend fun reshape() {
+        val sizes = quiet { it.frameSizes() } ?: return
+        for (i in aspects.indices) sizes.getOrNull(i)?.let { aspects[i] = aspectOf(it) }
+    }
+
+    /** Every strip tile but the open photo's and the flat-field's, as it stands. */
+    private fun besides(): Map<Int, ImageBitmap> {
+        val open = photo?.index?.toInt()
+        return tiles.filter { (i, _) -> i != open && i != flat }
+    }
+
+    /** The roll's tiles drawn again after its turn `by`, the nearest the open photo first; `old` those the wave turns. */
+    private fun retile(by: Turn?, old: Map<Int, ImageBitmap>) {
+        val serial = ++waves
+        wave = Wave(serial, by, old)
+        val open = photo?.index?.toInt() ?: 0
+        val g = generation
+        for (i in besides().keys.sortedBy { kotlin.math.abs(it - open) }) viewModelScope.launch {
+            val tile = call(strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return@launch
+            // A tile drawn for a turn since taken back is dropped: the later one draws it as it stands.
+            if (g == generation && serial == waves) tiles[i] = tile
+        }
+    }
 
     fun skipBase() = edited { it.skipBase() }
 

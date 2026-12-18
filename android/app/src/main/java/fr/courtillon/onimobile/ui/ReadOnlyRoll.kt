@@ -34,6 +34,7 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.NoticeCapsule
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LockPill
 import fr.courtillon.onimobile.ds.LockPillStyle
@@ -41,12 +42,7 @@ import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ink
-import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.RollModel
-import kotlinx.coroutines.delay
-
-/** How long a passing fact stays under the bar before it goes by itself. */
-private const val NOTICE_MS = 2400L
 
 /** Whether a bar `inner` wide holds the pill's round beside its seven keys; else the stage's head takes it. */
 internal fun barHoldsPill(inner: Dp): Boolean = 8 * DS.Touch.target <= inner
@@ -116,26 +112,17 @@ internal fun ReadOnlyCard(m: RollModel) {
     }
 }
 
-/** A passing fact said awhile on a veil at the stage's head, then gone by itself. */
-// stand-in for w1-09: its NoticeCapsule takes this place, fed by `RollModel.notice`.
+/** A passing fact said awhile in the notice's capsule at the stage's head, then gone by itself. */
+// stand-in for w1-09: its NoticeSlot takes this place, fed by `RollModel.notice`.
 @Composable
 internal fun Notice(m: RollModel, modifier: Modifier = Modifier) {
     val fact = m.notice
-    LaunchedEffect(fact) {
-        if (fact == null) return@LaunchedEffect
-        delay(NOTICE_MS)
-        m.notice = null
-    }
     // Its words stay while it fades, the fact itself already gone.
     val last = remember { mutableStateOf(fact) }
     SideEffect { if (fact != null) last.value = fact }
     val words = fact ?: last.value ?: return
     AnimatedVisibility(fact != null, modifier, enter = fadeIn(tween(DS.Motion.fadeInMs)), exit = fadeOut(tween(DS.Motion.fadeOutMs))) {
-        Label(
-            stringResource(words),
-            Modifier.padding(DS.Space.s).veil(DS.Radius.group, over = true, float = true).padding(horizontal = DS.Space.m, vertical = DS.Space.s),
-            role = TextRole.CAPTION,
-        )
+        NoticeCapsule(stringResource(words), Icons.check, null, {}, { if (m.notice == words) m.notice = null })
     }
 }
 

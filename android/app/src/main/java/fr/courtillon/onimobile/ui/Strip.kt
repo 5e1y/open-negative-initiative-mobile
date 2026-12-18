@@ -328,6 +328,7 @@ internal fun Strip(m: RollModel, hand: Hand, vertical: Boolean, look: StripLook 
                 rest = if (vertical) across to rest else rest to across,
                 dim = { (if (i != m.flat) 1f else DS.State.disabled) * (if (abs(i - gated) > 1) s.beyond else 1f) },
                 todo,
+                { list.firstVisibleItemIndex },
                 Modifier.size(wide, tall).unmeasuredDot(vertical, dotShown(todo, i == open))
                     .semantics {
                         if (said != null) contentDescription = said
@@ -468,10 +469,11 @@ private fun EdgeNumber(whole: String, gated: Boolean, rested: State<Float>) {
 
 /**
  * Photo `i`'s tile: its picture cut to the tile's shape, coming up once from a skeleton that breathes while it is
- * drawn, grey while it is `todo`. `rest` is the box it glides to; a picture its photo has turned past is turned with it until the new one lands.
+ * drawn, grey while it is `todo`. `rest` is the box it glides to; a picture its photo has turned past is turned with it
+ * until the new one lands, and the roll's turn turns it in a wave from the `first` tile in view.
  */
 @Composable
-private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>, dim: () -> Float, todo: Boolean, modifier: Modifier) {
+private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>, dim: () -> Float, todo: Boolean, first: () -> Int, modifier: Modifier) {
     val s = DS.StripStyle
     val picture = m.tiles[i]
     // A photo still to measure is grey and faded, and so is its picture once measured, until its own tile lands over it.
@@ -496,34 +498,36 @@ private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>
             .drawBehind { if (develop.value < 1f) drawRect(lerp(DS.Colour.skeleton, s.skeletonLit, breath?.value ?: 0f)) },
         contentAlignment = Alignment.Center,
     ) {
-        if (picture != null) Crossfade(
-            picture,
-            Modifier.fillMaxSize().graphicsLayer {
-                alpha = develop.value
-                val soft = s.developBlur.toPx() * (1f - develop.value)
-                renderEffect = if (soft > 0.5f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(soft, soft) else null
-            },
-            tween(s.handoverMs, easing = LinearOutSlowInEasing),
-            label = "tile",
-        ) { shown ->
-            // The picture leaving keeps the turn it had; the one landing is its photo as it stands.
-            val turns = remember(shown) { IntArray(1) }
-            if (shown === picture) turns[0] = lag
-            val turn by animateFloatAsState(90f * turns[0], DS.Spring.reveal, label = "turn")
-            // A quarter turn off, it is laid in the box it was drawn for, which the turn brings onto the tile's.
-            val laid = if (turns[0] % 2 != 0) Modifier.requiredSize(rest.second, rest.first) else Modifier.fillMaxSize()
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                val stale = todo || shown === unmeasured[0]
-                Image(
-                    shown,
-                    if (todo) stringResource(R.string.photo_unmeasured, i + 1) else null,
-                    laid.graphicsLayer {
-                        rotationZ = turn
-                        if (stale) alpha = UnmeasuredStyle.tileAlpha
-                    },
-                    contentScale = ContentScale.Crop,
-                    colorFilter = if (stale) greyed else null,
-                )
+        if (picture != null) Turning(m, i, picture, first) {
+            Crossfade(
+                picture,
+                Modifier.fillMaxSize().graphicsLayer {
+                    alpha = develop.value
+                    val soft = s.developBlur.toPx() * (1f - develop.value)
+                    renderEffect = if (soft > 0.5f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(soft, soft) else null
+                },
+                tween(s.handoverMs, easing = LinearOutSlowInEasing),
+                label = "tile",
+            ) { shown ->
+                // The picture leaving keeps the turn it had; the one landing is its photo as it stands.
+                val turns = remember(shown) { IntArray(1) }
+                if (shown === picture) turns[0] = lag
+                val turn by animateFloatAsState(90f * turns[0], DS.Spring.reveal, label = "turn")
+                // A quarter turn off, it is laid in the box it was drawn for, which the turn brings onto the tile's.
+                val laid = if (turns[0] % 2 != 0) Modifier.requiredSize(rest.second, rest.first) else Modifier.fillMaxSize()
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val stale = todo || shown === unmeasured[0]
+                    Image(
+                        shown,
+                        if (todo) stringResource(R.string.photo_unmeasured, i + 1) else null,
+                        laid.graphicsLayer {
+                            rotationZ = turn
+                            if (stale) alpha = UnmeasuredStyle.tileAlpha
+                        },
+                        contentScale = ContentScale.Crop,
+                        colorFilter = if (stale) greyed else null,
+                    )
+                }
             }
         } else if (i in m.failed) Print(FAILED)
     }

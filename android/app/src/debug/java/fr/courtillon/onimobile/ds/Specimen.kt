@@ -237,6 +237,15 @@ private fun DialogShelf() {
     }
 }
 
+// stand-in for w1-09, whose shelf lays the capsule beside the trouble card.
+/** A passing fact's capsule. */
+@Composable
+private fun NoticeShelf() {
+    Shelf(R.string.specimen_notice, DS.Material.VEIL) {
+        NoticeCapsule(stringResource(R.string.orient_undone, stringResource(R.string.rotate)), Icons.undo, null, {}, {})
+    }
+}
+
 /** A group on the ground, raised a step, and on a sheet, lifted a step. */
 @Composable
 private fun Groups() {
@@ -332,7 +341,7 @@ private fun HapticsShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
+    { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
 )
 
 /**

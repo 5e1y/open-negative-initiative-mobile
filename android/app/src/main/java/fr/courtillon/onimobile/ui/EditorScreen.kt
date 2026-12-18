@@ -147,6 +147,7 @@ import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LockPillStyle
 import fr.courtillon.onimobile.ds.Note
+import fr.courtillon.onimobile.ds.NoticeStyle
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Section
 import fr.courtillon.onimobile.ds.Slider
@@ -318,7 +319,10 @@ private fun Stage(
         Box(Modifier.fillMaxSize().clear(aside)) {
             Tags(m) { if (model.pictures) Offset.Zero else staged.origin }
             if (pill) ReadOnlyPill(m, Modifier.align(Alignment.TopStart).padding(start = DS.Space.s), bare = true)
-            Notice(m, Modifier.align(Alignment.TopCenter))
+            // One notice at a time at the stage's head, clear of the bar: the roll's orientation, else a passing fact.
+            val notice = Modifier.align(Alignment.TopCenter).padding(top = DS.NoticeStyle.below, start = DS.Touch.edge, end = DS.Touch.edge)
+            OrientNotice(m, notice)
+            if (m.offer == null) Notice(m, notice)
             if (!m.taught && !hand.listing && !hand.shown && m.waiting == null) Hint(Modifier.align(Alignment.Center))
             // The column comes at once under the finger and fades once it has lingered.
             AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.DialStyle.fadeMs))) { Carousel(hand, m) }
