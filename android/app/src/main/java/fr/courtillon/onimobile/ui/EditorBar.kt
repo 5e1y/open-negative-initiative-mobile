@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -48,6 +49,9 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
+import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icon
@@ -110,7 +114,7 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
 private enum class BarSlot { KEYS, TIGHT, WORD }
 
 /**
- * The editor's rail on its side (direction §3.2): Back at its top, the capsule standing in its middle, Export a round
+ * The editor's rail on its side (direction §3.2): Back at its top, the capsule standing in its middle, Export a round worded
  * accent key at its foot; padded past the start cutout. The capsule's keys stand 40 apart where the room is short.
  */
 @Composable
@@ -122,7 +126,7 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
     ) {
         val locked = m.readOnly != null
         val keys = DS.Touch.target * 4 + e.capsulePad * 2
-        val room = maxHeight - DS.Touch.target * 2 - (if (locked) DS.Touch.target + e.railGap else DS.Space.none)
+        val room = maxHeight - DS.Touch.target * 2 - DS.Space.m - (if (locked) DS.Touch.target + e.railGap else DS.Space.none)
         val tight = room < keys + e.railGap * 2
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             BackDisc(m)
@@ -148,29 +152,34 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
     }
 }
 
-/** Export as a 48 disc on the rail: its glyph on the one blue, sunk under its sheet or a run, the run at its foot. */
+/** Export as a 48 disc on the rail, its glyph on the one blue, worded under it; a run counted there in its place. */
 @Composable
 private fun ExportDisc(m: RollModel, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
     val run = m.export.phase as? ExportPhase.Running
     val word = stringResource(R.string.export)
     val n = run?.which?.size ?: 0
     val at = min(run?.done?.plus(1) ?: 0, n)
-    Box(Modifier.size(DS.Touch.target), contentAlignment = Alignment.Center) {
-        // Wordless, its glyph drawn at the key's size; TalkBack and the tooltip say Export, or the run's count.
-        Button(
-            "",
-            Modifier.size(DS.Touch.target),
-            icon = Icons.export,
-            help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
-            kind = ButtonKind.ACCENT,
-            size = ButtonSize.BAR,
-            enabled = enabled,
-            sunk = exporting || run != null,
-            clicked = export,
-        )
-        if (run != null) Box(Modifier.matchParentSize().padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot)) {
-            Progress(if (n > 1) run.done.toFloat() / n else null, Modifier.align(Alignment.BottomCenter))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(DS.Touch.target), contentAlignment = Alignment.Center) {
+            // TalkBack and the tooltip say Export, or the run's count, as the upright pill does.
+            Button(
+                "",
+                Modifier.size(DS.Touch.target),
+                icon = Icons.export,
+                help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
+                kind = ButtonKind.ACCENT,
+                size = ButtonSize.BAR,
+                enabled = enabled,
+                sunk = exporting || run != null,
+                clicked = export,
+            )
+            if (run != null) Box(Modifier.matchParentSize().padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot)) {
+                Progress(if (n > 1) run.done.toFloat() / n else null, Modifier.align(Alignment.BottomCenter))
+            }
         }
+        val caption = Modifier.clearAndSetSemantics { }
+        if (n > 1) Figure(stringResource(R.string.notif_count, at, n), stringResource(R.string.notif_count, n, n), caption, FigureRole.CAPTION, Tone.INK2)
+        else Label(word, caption, role = TextRole.CAPTION, tone = if (enabled) Tone.INK2 else Tone.OFF)
     }
 }
 

@@ -98,6 +98,7 @@
     <string name="lesson_walk_said">Slide up or down to pick a setting</string>
     <string name="whisper_before">Hold the photo to compare it without your edits</string>
     <string name="whisper_full">Double-tap for 100%</string>
+    <string name="whisper_marks">!: unreadable · ◎: to measure</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Continue</string>
     <string name="roll_at">Photo %1$d of %2$d</string>
