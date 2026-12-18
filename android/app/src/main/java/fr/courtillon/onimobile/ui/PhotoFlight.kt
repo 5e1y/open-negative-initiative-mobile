@@ -77,7 +77,7 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     /** Where the photo left the stage on its way back; empty on the way in. */
     private var from = Rect.Zero
     /** The pictures the photos left the editor as, their tiles' until the roll changes. */
-    val left = mutableStateMapOf<Int, ImageBitmap>()
+    var left: MutableMap<Int, ImageBitmap> = mutableStateMapOf()
     /** Each tile laid, in the grid's own unscaled box. */
     private val tiles = HashMap<Int, Rect>()
     private var gridBox: LayoutCoordinates? = null
@@ -252,6 +252,7 @@ internal fun rememberGridFlight(m: RollModel): GridFlight {
     gf.scope = rememberCoroutineScope()
     LocalGridPin.current?.let { pin -> remember(pin) { gf.pin(pin) } }
     remember(m.folder) { gf.forget() }
+    gf.left = m.leftEditor
     return gf
 }
 

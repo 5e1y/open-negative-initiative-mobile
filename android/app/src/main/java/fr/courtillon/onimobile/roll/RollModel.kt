@@ -1673,6 +1673,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * With `keep`, it opens over the snapshot restored on the screen: its tiles stay when the folder holds the same photos.
      */
     /** `prepare`: the roll goes to Prepare even when ready, as its card's Prepare again asks. */
+    /** The pictures this roll's photos left the editor as, with their edits: their grid tiles' and what flies to the pile. */
+    val leftEditor = mutableStateMapOf<Int, ImageBitmap>()
+
     fun openRoll(path: String, from: From = From.LAUNCH, keep: Boolean = false, prepare: Boolean = false): Job {
         // The engine prepares one roll at a time: another waits until it ends; its own roll returns to its screen.
         if (prepRunning) {
@@ -1683,6 +1686,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         keepRemoval()
         // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
         ticket = turns.open()
+        if (path != folder) leftEditor.clear()
         openJob?.cancel()
         negativesJob?.cancel()
         latest?.cancel()

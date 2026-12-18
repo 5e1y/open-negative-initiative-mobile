@@ -136,13 +136,13 @@ internal fun Modifier.gridCollapsing(m: RollModel): Modifier {
 internal fun Flight.homeOverGrid(m: RollModel): Float =
     if (!m.grid) 0f else between(flightKey(m.folder), out = false)?.let { ((it - GridFlightStyle.homeFrom) / GridFlightStyle.homeIn).coerceIn(0f, 1f) } ?: 0f
 
-/** The open photo's tile on the grid, its rect and picture (its preview, else the tile): what flies back to the pile. */
+/** The open photo's tile on the grid, its rect and picture (as it left the editor, else its preview, else the tile): what flies back to the pile. */
 private fun Flight.tileLeaving(m: RollModel): Triple<String, Rect, androidx.compose.ui.graphics.ImageBitmap>? {
     val key = flightKey(m.folder)
     val i = m.photo?.index?.toInt() ?: return null
     if (m.roll?.prepared?.getOrNull(i) != true || !able()) return null
     val at = target(key) ?: return null
-    val picture = m.preview(i) ?: m.tiles[i] ?: return null
+    val picture = m.leftEditor[i] ?: m.preview(i) ?: m.tiles[i] ?: return null
     return Triple(key, at, picture)
 }
 
