@@ -29,7 +29,10 @@ import java.util.concurrent.Executors
 import android.view.Surface
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -92,6 +95,12 @@ fun Picture.bitmap(): ImageBitmap {
 private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
 
 /** A frame Prepare has measured: its photo, its negative as read, and whether it voted for the roll's reference. */
+/** Where an open was asked: the key's folder picker, the hero or a card on the home screen, or the launch itself. */
+enum class From { KEY, HERO, CARD, LAUNCH }
+
+/** A roll opening at the person's ask: its folder, where it was asked, and when, on the clock that never jumps. */
+data class Opening(val path: String, val from: From, val since: Long)
+
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
 
 /** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
@@ -137,6 +146,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         fault = false
     }
     var busy by mutableStateOf(false)
+    /** The roll the person asked to open, until it opens, fails or is stopped; none for the launch's own. */
+    var opening by mutableStateOf<Opening?>(null)
+    private var openJob: Job? = null
+    /** The engine's read of a roll's folder, on the engine's thread; a test lays its own. */
+    internal var reader: (String) -> Roll = { core().openRoll(it) }
     var progress by mutableStateOf<Progress?>(null)
     /** Counts of the rolls made ready and the folders refused this run, each felt as it moves (`Moments`). */
     var readied by mutableIntStateOf(0)
@@ -442,12 +456,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** `f` on the engine's thread; what it refused is said on the screen and answers null. */
-    private suspend fun <T> call(on: kotlinx.coroutines.CoroutineDispatcher = work, f: (Core) -> T): T? {
-        val result = withContext(on) { runCatching { f(core()) } }
-        return result.getOrElse { e ->
-            said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
-            null
-        }
+    private suspend fun <T> call(on: kotlinx.coroutines.CoroutineDispatcher = work, f: (Core) -> T): T? =
+        withContext(on) { runCatching { f(core()) } }.orSaid()
+
+    /** The value, or null with what the engine refused said on the screen. */
+    private fun <T> Result<T>.orSaid(): T? = getOrElse { e ->
+        said = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
+        null
     }
 
     private fun launchBusy(f: suspend () -> Unit) = viewModelScope.launch {
@@ -455,14 +470,59 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         try { f() } finally { busy = false }
     }
 
-    fun openRoll(path: String) = launchBusy {
+    /**
+     * Roll `path` opened, on its photo left or into Prepare, its wait shown `from` where it was asked (none at launch); a
+     * later open or a stop drops its result, the engine's thread running on uninterrupted and the next open behind it.
+     */
+    fun openRoll(path: String, from: From = From.LAUNCH): Job {
+        openJob?.cancel()
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val left = folder to rolls
+            try {
+                opened(path)
+            } catch (e: CancellationException) {
+                // The engine has read this roll all the same: what was shown of the last one is no longer its.
+                roll = null
+                photo = null
+                if (folder != left.first) {
+                    folder = left.first
+                    rolls = left.second
+                    prefs.edit().putString("folder", folder).putString("rolls", rolls.joinToString("\n")).apply()
+                }
+                throw e
+            } finally {
+                if (openJob === coroutineContext[Job]) {
+                    openJob = null
+                    opening = null
+                    busy = false
+                }
+            }
+        }
+        openJob = job
+        opening = Opening(path, from, SystemClock.uptimeMillis()).takeIf { from != From.LAUNCH }
+        busy = true
+        job.start()
+        return job
+    }
+
+    /** The open under way stopped at once; its result, still to come from the engine, is dropped. */
+    fun cancelOpen() {
+        val job = openJob ?: return
+        openJob = null
+        opening = null
+        busy = false
+        job.cancel()
+    }
+
+    private suspend fun opened(path: String) {
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         waiting = null
-        val r = call { it.openRoll(path) } ?: return@launchBusy
+        val r = withContext(work) { runCatching { reader(path) } }.orSaid() ?: return
+        if (openJob !== coroutineContext[Job]) throw CancellationException()
         if (r.photos.isEmpty()) {
             refused++
             tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo))
-            return@launchBusy
+            return
         }
         // The system's own words go to the log, which the dialog then offers; the person is told what it means.
         r.refusal?.let {
@@ -486,13 +546,16 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
         val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
-        if (ready == null) startPrepare() else open(ready)
+        // The wait lasts until the next screen is there: the photo open, or Prepare's first step.
+        if (ready == null) toFilm() else shown(ready)
     }
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
     /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
-    fun startPrepare() = launchBusy {
+    fun startPrepare() = launchBusy { toFilm() }
+
+    private suspend fun toFilm() {
         framing?.cancel()
         // A roll prepared before starts again from its own film and stock.
         roll?.film?.let { film = it }
@@ -600,7 +663,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (begun) engine?.stop()
     }
 
-    fun open(index: Int) = viewModelScope.launch {
+    fun open(index: Int) = viewModelScope.launch { shown(index) }
+
+    private suspend fun shown(index: Int) {
         val left = photo?.index?.toInt()
         picking = false
         comparing = false
@@ -612,7 +677,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             waiting = null
             // A refused open leaves no photo behind it: the progress screen is not the place to stay.
             if (step == Step.PREPARING) step = if (photo != null) Step.EDITOR else Step.HOME
-            return@launch
+            return
         }
         photo = p
         prefs.edit().putInt("photo:$folder", index).apply()

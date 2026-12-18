@@ -1,10 +1,15 @@
 package fr.courtillon.onimobile.shots
 
+import android.os.SystemClock
+import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.roll.Opening
+import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 
 /** The home screen in each state, upright and on its side, in French and in English: `suffix` names the variant. */
 abstract class HomeShots(locale: String, landscape: Boolean, private val suffix: String) {
@@ -29,12 +34,25 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_empty$suffix") { Screen { Home(m) } }
     }
 
-    /** A roll opening: the key stays blue and its words stay, the covers wait. */
+    /** The hero held while its roll opens: its track running, the others dimmed, a Stop under the rail, its words read. */
     @Test
-    fun homeBusy() {
-        val m = model(paparazzi.context, french, Step.HOME)
-        m.busy = true
-        paparazzi.snapshot("home_busy$suffix") { Screen { Home(m) } }
+    fun homeOpeningCover() {
+        val m = opening(model(paparazzi.context, french, Step.HOME), From.HERO, 0)
+        paparazzi.snapshot("home_opening_cover$suffix") { Screen { Home(m) } }
+    }
+
+    /** A card held while its roll opens: the same signs on the card, the hero dimmed. */
+    @Test
+    fun homeOpeningCard() {
+        val m = opening(model(paparazzi.context, french, Step.HOME), From.CARD, 1)
+        paparazzi.snapshot("home_opening_card$suffix") { Screen { Home(m) } }
+    }
+
+    /** A folder the key picked opening: the key keeps its blue and reads it, a grey Stop rising beside it. */
+    @Test
+    fun homeOpeningKey() {
+        val m = opening(model(paparazzi.context, french, Step.HOME), From.KEY, null)
+        paparazzi.snapshot("home_opening_key$suffix") { Screen { Home(m) } }
     }
 
     /** All-files access asked for: Autoriser is the one blue, the open key a plain keycap under the dialog. */
@@ -62,6 +80,16 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         val m = statesModel(paparazzi.context, french)
         paparazzi.snapshot("home_states$suffix") { Screen { Home(m) } }
     }
+}
+
+/**
+ * A roll opening for two seconds, so every sign of its wait shows: from roll `at`'s print, or from a folder the key
+ * picked, never opened before, when `at` is null.
+ */
+internal fun opening(m: RollModel, from: From, at: Int?) = m.apply {
+    busy = true
+    val path = at?.let { rolls[it] } ?: File(File(rolls.first()).parentFile, "2025-01 Tri-X 400").path
+    opening = Opening(path, from, SystemClock.uptimeMillis() - 2_000)
 }
 
 class HomeFrenchTest : HomeShots("fr", false, "")

@@ -25,10 +25,11 @@ enum class PrintLayout { SINGLE, CONTACT }
 /**
  * A roll's cover as a print on the table: its `tiles` cropped to their places, its corners `radius`, lit by the
  * keycap's own walls so its edges fall softly into the ground, its middle untouched; a bare film when it has none.
- * `scrim` shades its foot for words laid over it. One node draws it all, its shapes made once a size.
+ * `scrim` shades its foot for words laid over it; a bare film's lower holes give way while `footFree`, for what runs
+ * there. One node draws it all, its shapes made once a size.
  */
 @Composable
-fun Print(tiles: List<ImageBitmap>, radius: Dp, layout: PrintLayout, scrim: Boolean, modifier: Modifier = Modifier) {
+fun Print(tiles: List<ImageBitmap>, radius: Dp, layout: PrintLayout, scrim: Boolean, modifier: Modifier = Modifier, footFree: Boolean = false) {
     Spacer(
         modifier.drawWithCache {
             val outer = RoundRect(size.toRect(), CornerRadius(radius.toPx()))
@@ -37,7 +38,7 @@ fun Print(tiles: List<ImageBitmap>, radius: Dp, layout: PrintLayout, scrim: Bool
             val cells = if (tiles.isEmpty()) emptyList() else cells(size, shown, radius.toPx(), DS.PrintStyle.tileRadius.toPx(), DS.PrintStyle.gap.roundToPx().toFloat())
             val laid = cells.zip(tiles).map { (cell, tile) -> Laid(cell, tile) }
             val paper = if (laid.isEmpty()) whole else Path().apply { laid.forEach { addPath(it.path) } }
-            val holes = if (tiles.isEmpty()) Film.perforations(size, radius.toPx(), this) else emptyList()
+            val holes = if (tiles.isEmpty()) Film.perforations(size, radius.toPx(), this).filter { !footFree || it.top < size.height / 2 } else emptyList()
             val shade = if (scrim && laid.isNotEmpty()) {
                 Brush.verticalGradient(*DS.PrintStyle.scrim.toTypedArray(), startY = size.height * DS.PrintStyle.scrimFrom, endY = size.height)
             } else null

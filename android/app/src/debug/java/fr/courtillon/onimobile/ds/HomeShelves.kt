@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -44,14 +46,22 @@ internal fun Prints() {
     }
 }
 
-/** The key docked at a screen's foot over the ground's fade, a list's foot kept clear of it by what it measured. */
+/**
+ * The key docked at a screen's foot over the ground's fade, a list's foot kept clear of it by what it measured; a key
+ * working, its face kept and its glyph a turning ring.
+ */
 @Composable
 internal fun DockShelf() {
     Shelf(R.string.specimen_dock, DS.Material.KEYCAP) {
         Box(Modifier.fillMaxWidth().height(DS.DockStyle.fade + DS.DockStyle.key)) {
-            Dock(rememberDockState(), working = true) {
+            Dock(rememberDockState()) {
                 Button(stringResource(R.string.open_roll), icon = Icons.plusBold, kind = ButtonKind.ACCENT, size = ButtonSize.DOCK) {}
             }
+        }
+        Name(R.string.specimen_working)
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.keys), verticalAlignment = Alignment.CenterVertically) {
+            Spinner(Modifier.size(DS.ButtonStyle.icon), DS.Ink.secondary)
+            Button(stringResource(R.string.open_roll), Modifier.weight(1f), icon = Icons.plus, kind = ButtonKind.KEYCAP, working = stringResource(R.string.prep_reading)) {}
         }
     }
 }

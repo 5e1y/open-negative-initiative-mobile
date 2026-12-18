@@ -57,6 +57,7 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
@@ -121,7 +122,7 @@ class MainActivity : ComponentActivity() {
             // What the person asked while access was missing, done once they come back with it.
             var pending by rememberSaveable { mutableStateOf<String?>(null) }
             val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-                uri?.let(::pathOf)?.let { roll.openRoll(it) }
+                uri?.let(::pathOf)?.let { roll.openRoll(it, From.KEY) }
             }
             // Rolls usually lie side by side: the picker opens beside the last one.
             val browse = { tree.launch(roll.folder?.let { File(it).parent }?.let(::documentOf)) }
@@ -131,8 +132,8 @@ class MainActivity : ComponentActivity() {
                     asking = true
                 }
             }
-            val resume: (String) -> Unit = { path ->
-                if (Environment.isExternalStorageManager()) roll.openRoll(path) else {
+            val resume: (String, From) -> Unit = { path, from ->
+                if (Environment.isExternalStorageManager()) roll.openRoll(path, from) else {
                     pending = path
                     asking = true
                 }
@@ -141,7 +142,7 @@ class MainActivity : ComponentActivity() {
                 val p = pending
                 if (p != null && Environment.isExternalStorageManager()) {
                     pending = null
-                    if (p == PICK) browse() else roll.openRoll(p)
+                    if (p == PICK) browse() else roll.openRoll(p, From.HERO)
                 }
             }
             // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them.

@@ -38,6 +38,7 @@ import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.Waits
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -350,8 +351,8 @@ private fun tilesOf(path: String): List<ImageBitmap> {
 
 /** The home screen as the shots lay it: the rolls' covers drawn at once, the grid scrolled to `scrolled`. */
 @Composable
-fun Home(m: RollModel, asking: Boolean = false, scrolled: Int = 0) {
-    HomeScreen(m, {}, {}, asking, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } })
+fun Home(m: RollModel, asking: Boolean = false, scrolled: Int = 0, waits: Waits = remember { Waits() }) {
+    HomeScreen(m, {}, { _, _ -> }, asking, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
 }
 
 /** The export sheet's states. */

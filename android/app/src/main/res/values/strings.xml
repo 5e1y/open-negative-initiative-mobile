@@ -108,6 +108,11 @@
     <string name="roll_told">%1$s, %2$s, %3$s</string>
     <string name="roll_twin">in %1$s</string>
     <string name="rolls_count">· %1$d</string>
+    <plurals name="opening_scans">
+        <item quantity="one">Reading %1$d scan…</item>
+        <item quantity="other">Reading %1$d scans…</item>
+    </plurals>
+    <string name="opening_named">Opening %1$s</string>
     <string name="rolls">Rolls</string>
     <string name="empty_title">Your first roll</string>
     <string name="empty_note">Open the folder of a roll’s scans. ONI recognises the film, then every photo is yours.</string>

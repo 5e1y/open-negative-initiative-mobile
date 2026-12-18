@@ -222,6 +222,22 @@ object DS {
         /** Only opacity tweens: in this fast, out faster. */
         const val fadeInMs = 120
         const val fadeOutMs = 90
+        /** `HANDOVER`: a label giving way to another, the old one fading as the new one comes. */
+        const val handoverMs = 160
+        /** A wait shows nothing for its grace, then holds its sign at least this long, so a quick end never flickers. */
+        const val waitMs = 300L
+        const val holdMs = 400L
+        /** An open's wait offers a Stop after this, then says what it reads. */
+        const val stopAfterMs = 1000L
+        const val wordsAfterMs = 1500L
+    }
+
+    /** A wait on a key: an ink arc turning in its glyph's box. */
+    object SpinnerStyle {
+        val size = 16.dp
+        val stroke = Stroke.emphasis
+        const val sweep = 270f
+        const val turnMs = 900
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -703,8 +719,28 @@ object DS {
         val sectionAbove = Space.l
         val sectionBelow = 12.dp
         val countGap = Space.s
-        /** A print shrinks this much under the finger. */
+        /** A print shrinks this much under the finger, and stays so while its roll opens. */
         const val pressed = 0.97f
+        /** While a roll opens, what was not pressed fades to this and takes no tap. */
+        const val dimmed = 0.45f
+        /**
+         * The opening print's track along its foot, in the band a film's lower perforations run in: sprocket dashes
+         * running on it at the film's pitch, right to left.
+         */
+        val trackHeight = 3.dp
+        val trackInset = Space.m
+        val trackFoot = (FilmStyle.rail - trackHeight) / 2
+        val track = Color(0x1FFFFFFF)
+        val dash = Color(0xB3FFFFFF)
+        val dashWidth = FilmStyle.holeWidth
+        /** A hole of the film shrunk to the track: its length the hole's, its corners the hole's at the track's scale. */
+        val dashRadius = FilmStyle.holeRadius * (trackHeight / FilmStyle.holeHeight)
+        val dashPitch = FilmStyle.holePitch
+        /** The dashes' run, in dp a second. */
+        const val dashSpeed = 24f
+        /** The Stop scaling in from this share of its size, under the film's top rail. */
+        const val stopFrom = 0.8f
+        val stopTop = FilmStyle.rail + Space.s
         const val columns = 2
         const val wideColumns = 3
         /** A twin's parent named by this many of its last folders. */
@@ -748,9 +784,6 @@ object DS {
         /** Its words changing: how far they slide and for how long. */
         val slide = Space.s
         const val slideMs = 180
-        /** The wait's line, this far over what the dock holds. */
-        val progress = 2.dp
-        val waitAbove = 12.dp
     }
 
     /** Home's springs by name until the motion verbs hold them: a press going down, a release coming back, a fold. */

@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
@@ -45,11 +43,11 @@ fun rememberDockState(): DockState = remember { DockState() }
 
 /**
  * The slot at a screen's foot that holds its commit within the thumb's reach: `content` stacked over the foot, the
- * system's bar and a key's air, on a fade of the ground that hides what scrolls under it; never a target itself. While
- * `working`, a line sweeps over it, as wide as it. Its measured top goes to `state`, whatever the content's height.
+ * system's bar and a key's air, on a fade of the ground that hides what scrolls under it; never a target itself. Its
+ * measured top goes to `state`, whatever the content's height.
  */
 @Composable
-fun BoxScope.Dock(state: DockState, modifier: Modifier = Modifier, working: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun BoxScope.Dock(state: DockState, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val density = LocalDensity.current
     val bar = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val foot = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar)
@@ -70,12 +68,10 @@ fun BoxScope.Dock(state: DockState, modifier: Modifier = Modifier, working: Bool
                 drawRect(fade, Offset(0f, top), Size(size.width, tall))
             },
     ) {
-        Box(Modifier.align(Alignment.Center).padding(start = DS.DockStyle.side, end = DS.DockStyle.side, bottom = foot)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)
-            // As wide as what the dock holds, over it: the wait belongs to the key pressed.
-            if (working) Box(Modifier.matchParentSize()) {
-                Progress(null, Modifier.align(Alignment.TopCenter).offset(y = -DS.DockStyle.waitAbove).height(DS.DockStyle.progress))
-            }
-        }
+        Column(
+            Modifier.align(Alignment.Center).padding(start = DS.DockStyle.side, end = DS.DockStyle.side, bottom = foot),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -96,6 +97,7 @@ private fun Color.compositeOver(under: Color): Color {
 /**
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
  * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds.
+ * A key `working` keeps its face, never greyed: a spinner in its glyph's place, `working`'s words in its own, no press.
  */
 @Composable
 fun Button(
@@ -110,6 +112,7 @@ fun Button(
     lamp: Boolean? = null,
     iconAfter: Boolean = false,
     sunk: Boolean = false,
+    working: String? = null,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     clicked: () -> Unit,
 ) {
@@ -147,10 +150,20 @@ fun Button(
         .defaultMinSize(minWidth = if (docked) DS.DockStyle.keyMin else height)
         // A commit is felt as it is let go, once it has been done; a flat key says nothing.
         .clickable(interaction, null, enabled = enabled, role = Role.Button) {
+            if (working != null) return@clickable
             if (kind == ButtonKind.ACCENT) haptics.commit()
             clicked()
         }
-        .semantics { contentDescription = help }
+        .semantics { contentDescription = working ?: help }
+    // The glyph hands over to the wait's ring, both laid while they cross.
+    val work by animateFloatAsState(if (working != null) 1f else 0f, tween(DS.Motion.handoverMs, easing = LinearOutSlowInEasing), label = "work")
+    val mark: @Composable () -> Unit = {
+        Box(Modifier.size(glyph), contentAlignment = Alignment.Center) {
+            if (icon != null && work < 1f) Icon(icon, Modifier.matchParentSize().alpha(1f - work), ink(tone))
+            if (work > 0f) Spinner(Modifier.matchParentSize().alpha(work), ink(tone))
+        }
+    }
+    val said = working ?: text
     val words: @Composable () -> Unit = {
         Row(
             Modifier.padding(horizontal = if (text.isEmpty()) 0.dp else pad, vertical = if (docked) DS.DockStyle.keyPadV else 0.dp),
@@ -158,13 +171,13 @@ fun Button(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
-            if (icon != null && !iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
+            if ((icon != null || work > 0f) && !iconAfter) mark()
             val weight = if (capped(kind)) FontWeight.SemiBold else null
-            if (text.isNotEmpty() && docked) {
+            if (said.isNotEmpty() && docked) {
                 val by = with(LocalDensity.current) { DS.DockStyle.slide.roundToPx() }
                 // The old words rise and fade as the new ones come up from under them.
                 AnimatedContent(
-                    text,
+                    said,
                     transitionSpec = {
                         val rise = tween<IntOffset>(DS.DockStyle.slideMs)
                         (slideInVertically(rise) { by } + fadeIn(tween(DS.DockStyle.slideMs))) togetherWith
@@ -172,10 +185,10 @@ fun Button(
                     },
                     label = "words",
                 ) { Label(it, role = TextRole.BUTTON, tone = tone, weight = weight) }
-            } else if (text.isNotEmpty()) {
-                Label(text, role = TextRole.BUTTON, tone = tone, weight = weight)
+            } else if (said.isNotEmpty()) {
+                Label(said, role = TextRole.BUTTON, tone = tone, weight = weight)
             }
-            if (icon != null && iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
+            if ((icon != null || work > 0f) && iconAfter) mark()
         }
     }
     if (capped(kind)) {
