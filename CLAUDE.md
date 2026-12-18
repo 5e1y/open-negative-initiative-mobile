@@ -17,12 +17,12 @@ interface over it (UniFFI).
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
   window alone, then the open control, then the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
-  ever moving. The parameters are one row of bare icons run like the strip: the centred one is the open one, framed
-  by the strip's own gate (no ring), every tap retargeting the row at once even mid-glide (owner's list 2026-12-18), its
+  ever moving. The parameters are one freely scrolling list of equal swatches (icon over a one-line name, no ground): a tap opens
+  one, the open one ringed all round, scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list); a slider's value sits centred over −, track, +, no ↺ (owner, r24: a double tap on the track
   or the block's menu resets); a long press on an icon offers its block's menu; notices on the photo have no fade.
-  The row's whole state (scroll, taps, drag, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
+  The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
   The row holds the photo's effects, led on a negative roll by the film base's pick (`Photo::has_base`), always its
   first item and set apart by a short hairline: the one roll-wide setting in it, as on the desktop (owner's call,
   2026-12-18); the roll's other settings (the engine's `Block::roll`: the Roll tab, the film's stock) are out of it for

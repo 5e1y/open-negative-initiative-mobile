@@ -110,11 +110,6 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var awaited = false
     /** Whether the row was brought to its open item once since it was laid. */
     var laid = false
-    /** Taps on the row's items, and the last one its glide answered: each tap glides again, from wherever the row is. */
-    var taps by mutableIntStateOf(0)
-    var tapsSeen = 0
-    /** Whether a finger moved the row since the last tap: only then does it tick and open what it centres. */
-    var fingered by mutableStateOf(false)
     /** A finger holds the open slider (set by the zone's slider hand). */
     var sliding by mutableStateOf(false)
     /** The side the row was last laid on; a turn lays it again. */
@@ -170,31 +165,19 @@ private fun keysLeave(zone: Dp, side: Boolean): (Control.Slider) -> Boolean {
     }
 }
 
-/** Item `key` (at `index`) brought to the row's centre, gliding on CHROME or at once; a far one first jumps near. */
-private suspend fun LazyListState.bringToCentre(key: String, index: Int, gap: (Int) -> Float, glide: Boolean, anchor: ((Int, Int) -> Int)? = null) {
-    if (index < 0) return
-    if (toCentre(key, gap, anchor) == null) scrollToItem(index)
-    val by = snapshotFlow { toCentre(key, gap, anchor) }.filterNotNull().first()
-    // Over a hand's own scroll: a tap's glide takes the row from the fling its touch began.
-    scroll(MutatePriority.UserInput) {
-        if (!glide) { scrollBy(by); return@scroll }
-        glideBy(by) { scrollBy(it) }
-    }
-}
-
 /** What the tools ask of the editor's sheets: a choice's list, the base's why, a block's menu (an item held). */
 internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
 
-/** What the tools share upright and on their side: the effects, the open one, the centred one and the hand's ways. */
+/** What the tools share upright and on their side: the effects, the open one and its place, the hand's ways. */
 @Stable
 internal class ToolsLogic(
-    val list: List<Effect>, val open: Effect?, val centred: Int?, val over: Effect?,
+    val list: List<Effect>, val open: Effect?, val at: Int?,
     val tapped: (Effect) -> Unit, val stepped: (Int) -> Unit, val gap: (Int) -> Float,
 )
 
 /**
- * The tools' shared logic for a zone `zone` wide: the list, the open and centred effects, the settled opening, the base,
- * undo and redo, the way back from Prepare. On its `side` the column centres each item's ring (`ringAnchor`).
+ * The tools' shared logic for a zone `zone` wide: the list, the open effect (a tap opens one), the base, undo and redo,
+ * the way back from Prepare; the open swatch kept in view.
  */
 @Composable
 internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean): ToolsLogic =
@@ -211,10 +194,6 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         state.side = side
         state.laid = false
     }
-    val anchor = if (side) {
-        val tall = LocalConfiguration.current.screenHeightDp.toFloat()
-        ringAnchor(ToolsStyle.sized(tall < ToolsStyle.sideCompactBelow.value, density.fontScale), density)
-    } else null
     val blocks = ordered(m.blocks)
     // The film base's pick, the one roll-wide setting in the row, always its first item where the roll has one (owner, 2026-12-18).
     val base = m.photo?.hasBase == true && m.unmeasured == null
@@ -230,11 +209,6 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
     val gap = { i: Int -> gaps.getOrElse(i) { 0f } }
     val row = state.carousel
-    // Keyed on the row itself: a roll opened anew brings a new row, never read through the last one's.
-    val gapNow by rememberUpdatedState(gap)
-    val anchorNow by rememberUpdatedState(anchor)
-    val centred by remember(row) { derivedStateOf { row.centred(gapNow, anchorNow) } }
-    val dragged by row.draggedNow()
     // An effect opened: the zone passes to it in place, the model keeps it.
     val opening = { e: Effect, arriving: Boolean ->
         state.toward = 0f
@@ -243,38 +217,17 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         e.category?.let { state.lastIn[it] = e.key }
         if (e !is Effect.Base) m.pick(e.key)
     }
-    // The newest tap wins at once, mid-glide or mid-fling: it opens its item and glides the row there from where it is.
+    // A tap opens its swatch at once; scrolling the list never opens anything.
     val tapped = { e: Effect ->
-        state.fingered = false
         if (e.key != open?.key) {
             opening(e, true)
             haptics.tick()
         }
-        state.taps++
         Unit
     }
     val stepped = { by: Int ->
-        list.getOrNull(((centred ?: at) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
+        list.getOrNull((at.coerceAtLeast(0) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
         Unit
-    }
-    val now by rememberUpdatedState(list)
-    val shown by rememberUpdatedState(open?.key)
-    // The finger moving the row: a tick per effect crossed, the effect it centres opened at once while it drags,
-    // after a fling only once the row rests (the label follows meanwhile).
-    LaunchedEffect(row) {
-        row.interactionSource.interactions.collect { if (it is DragInteraction.Start) state.fingered = true }
-    }
-    LaunchedEffect(row, haptics) {
-        snapshotFlow { centred }.drop(1).collect { if (state.fingered && it != null) haptics.tick() }
-    }
-    // The control opens on the settled item (rememberSettled); the overline follows the centred one live.
-    val settled by rememberSettled(row) { centred }
-    LaunchedEffect(row) {
-        snapshotFlow { settled }.collect { c ->
-            if (!state.fingered || c == null) return@collect
-            val e = now.getOrNull(c) ?: return@collect
-            if (e.key != shown) opening(e, !row.isScrollInProgress)
-        }
     }
     // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
     LaunchedEffect(base, awaiting, m.folder) {
@@ -286,22 +239,17 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         } else if (!awaiting && state.awaited) state.onBase = false
         state.awaited = awaiting
     }
-    // The open effect brought under the ring: laid there with no motion on entering, else glided on CHROME; a
-    // finger on the row leads it.
-    LaunchedEffect(row, open?.key, side, state.taps) {
+    // The open swatch kept in view, the list moved just enough: laid still on entering, else glided on CHROME.
+    LaunchedEffect(row, open?.key, side) {
         val key = open?.key ?: return@LaunchedEffect
-        val tap = state.taps != state.tapsSeen
-        state.tapsSeen = state.taps
-        if (!tap && (dragged || (state.fingered && row.isScrollInProgress))) return@LaunchedEffect
         val glide = state.laid && !reduced
         state.laid = true
-        row.bringToCentre(key, list.indexOfFirst { it.key == key }, gap, glide, anchor)
+        row.reveal(list.indexOfFirst { it.key == key }, glide)
     }
     // An undo or a redo opens the effect it moved.
     LaunchedEffect(m.toldSerial) {
         val moved = m.told as? Told.Moved ?: return@LaunchedEffect
         val e = list.firstOrNull { it.key == moved.dial } ?: list.firstOrNull { it.holds(controlOf(moved.dial)) } ?: return@LaunchedEffect
-        state.fingered = false
         if (e.key != open?.key) opening(e, false)
     }
     // Back from a Prepare an idle effect opened, that effect opens (the model already holds it).
@@ -309,21 +257,18 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         val id = m.returnTo ?: return@LaunchedEffect
         val e = list.firstOrNull { it.holds(controlOf(id)) } ?: list.firstOrNull { it.key == id }
         if (e != null) {
-            state.fingered = false
             state.toward = 0f
             state.arriving = e.key
-            row.bringToCentre(e.key, list.indexOfFirst { it.key == e.key }, gap, !reduced, anchor)
+            row.reveal(list.indexOfFirst { it.key == e.key }, !reduced)
         }
         m.returnTo = null
     }
-    // While a fling passes, the overline follows the centred item; the zone keeps the open one until it rests.
-    val over = centred?.let { list.getOrNull(it) } ?: open
-    return ToolsLogic(list, open, centred ?: at, over, tapped, stepped, gap)
+    return ToolsLogic(list, open, at.takeIf { it >= 0 }, tapped, stepped, gap)
 }
 
 /**
- * The editor's tools (owner's one row): the open effect's control, the row of every effect under it, the centred item
- * open; an item held offers its block's menu. Fixed bands `size` tall whatever is open; scrolling the row is choosing.
+ * The editor's tools: the open effect's control, the list of every effect's swatch under it, a tap opening one; a swatch
+ * held offers its block's menu. Fixed bands `size` tall whatever is open; scrolling the list never opens anything.
  */
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
@@ -334,7 +279,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
             Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
             // The open control ruled off from the effects, in air (owner, 2026-12-18).
             Box(Modifier.fillMaxWidth().height(size.rise + DS.EditorStyle.tierAir * 2).tierRule(side = false, middle = true))
-            Carousel(m, logic.list, logic.centred, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"), held = held(asks))
+            Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"), held = held(asks))
         }
     }
 }
@@ -351,10 +296,10 @@ internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height:
     }
 }
 
-/** The effects standing on its side, `across` wide: the column under its ring, no head over it. */
+/** The effects standing on its side, `across` wide: the same swatches in a column, no head over it. */
 @Composable
 internal fun SideColumn(m: RollModel, logic: ToolsLogic, state: ToolsState, size: ToolsSize, across: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
-    Carousel(m, logic.list, logic.centred, state.carousel, size, logic.tapped, logic.stepped, modifier, vertical = true, across = across, held = held(asks))
+    Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, modifier, vertical = true, across = across, held = held(asks))
 }
 
 /** How many of a block's controls stand off their rest. */
