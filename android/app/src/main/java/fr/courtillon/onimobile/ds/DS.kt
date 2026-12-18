@@ -1354,15 +1354,27 @@ object DS {
         const val afterUndoMs = 1200L
     }
 
-    /** The band behind the carousel: its alpha near the lens and far from it, its reach in rows and its feathers. */
-    object DimStyle {
-        const val near = 0.72f
-        const val far = 0.15f
-        const val nearRows = 2.5f
-        val feather = 96.dp
-        /** On its side: held whole this far past the column, then faded across `sideFeather`. */
-        val sideHold = 48.dp
-        val sideFeather = 120.dp
+    /**
+     * The parameters under the photo: the rail of dials a finger's height, its lens, each word's inset in it, the air
+     * a block keeps from the next, the ends' fade, a changed dial's dot; the capsule under it; on its side, a column.
+     */
+    object TunerStyle {
+        val rail = Touch.target
+        val lens = Touch.target - Space.s
+        val pad = Space.m
+        val blockGap = Space.m
+        val fade = Space.xl
+        val dot = 4.dp
+        val between = Space.xs
+        /** The air over the rail and under the capsule upright; on its side a row's height and the column's width and side air. */
+        val lead = Space.s
+        val foot = Space.s
+        val item = Touch.target
+        val column = 216.dp
+        val columnSide = Space.s
+        /** The most of the rail one word may take before it is cut; the least room a key of a well needs. */
+        const val widest = 0.5f
+        val keyWidth = 64.dp
     }
 
     /**
@@ -1386,15 +1398,7 @@ object DS {
         val step = phone(22f)
         val detent = phone(36f)
         val width = 340.dp
-        /** A row's ink by its distance in rows from the lens, met linearly between, none from the table's end. */
-        val ink = floatArrayOf(1f, 0.62f, 0.34f, 0.14f)
-        /** The rows the window shows, those composed past each of its ends, and the share each end dissolves over. */
-        const val window = 7
-        const val spare = 1
-        const val maskShare = 0.25f
-        /** The block's caption above the window and the rise it swaps in by; on its side, the column's lead from the rail. */
-        val captionGap = Space.sm
-        val captionRise = Space.xs
+        /** On its side, the column's lead from the rail. */
         val columnLead = Space.l
         /** The lens the lit row lies in, a breath taller than a row, as wide as the column. */
         val lens = item + Space.xs
