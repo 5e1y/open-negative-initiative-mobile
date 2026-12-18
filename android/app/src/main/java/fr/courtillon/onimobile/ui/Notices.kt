@@ -25,6 +25,7 @@ import fr.courtillon.onimobile.roll.Notice
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Cause
 import fr.courtillon.onimobile.roll.causeOf
 import fr.courtillon.onimobile.roll.osLine
 import fr.courtillon.onimobile.roll.Step
@@ -140,7 +141,21 @@ private fun words(t: Trouble): Words {
             second = if (t.fault && t.retry != null) stringResource(R.string.try_again) else null,
             secondGo = t.retry,
         )
-        Trouble.Kind.READ_ONLY -> Words(stringResource(R.string.trouble_read_only_title), stringResource(R.string.trouble_read_only_kept), null, t.reason)
+        Trouble.Kind.READ_ONLY -> {
+            // A refusal is healed in the access settings; any other cause by another folder.
+            val access = causeWords(Cause.REFUSED)?.go.takeIf { causeOf(t.reason) == Cause.REFUSED }
+            Words(
+                stringResource(R.string.trouble_read_only_title),
+                stringResource(R.string.trouble_read_only_kept) + " " + stringResource(R.string.trouble_read_only_exports),
+                when {
+                    access != null -> stringResource(R.string.allow_access)
+                    way -> stringResource(R.string.trouble_open_roll_key)
+                    else -> null
+                },
+                t.reason,
+                go = access,
+            )
+        }
         Trouble.Kind.OPEN_PHOTO -> Words(
             stringResource(R.string.trouble_open_photo_title),
             stringResource(R.string.trouble_open_photo_kept),

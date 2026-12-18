@@ -16,7 +16,6 @@ object UnmeasuredStyle {
     val dotRing = 1.5.dp
     val dotGap = 4.dp
     val dotInk = Color(0xFFBFBFBF)
-    const val dotOutMs = 200
     /** The measured photo's own tile crossfading over the grey one. */
     const val tileInMs = 160
 
@@ -36,14 +35,4 @@ object UnmeasuredStyle {
 
     /** The ring turning in the key once a measure has lasted this long. */
     const val spinnerAfterMs = 300L
-    val spinner = 16.dp
-    val spinnerStroke = 2.dp
-    const val spinnerSweep = 270f
-    const val spinnerTurnMs = 900
-
-    /** The direction's SETTLE and POP springs, a damping ratio and a stiffness each. */
-    const val settleDamping = DS.Motion.chromeDamping
-    val settleStiffness = DS.Motion.chromeStiffness
-    const val popDamping = Tokens.Motion.liftDamping
-    val popStiffness = ZoomStyle.stiffness(Tokens.Motion.liftResponse)
 }

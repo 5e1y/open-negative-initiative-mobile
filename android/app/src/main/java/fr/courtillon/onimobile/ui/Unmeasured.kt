@@ -1,18 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,7 +50,13 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.Rise
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.grabTo
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.revealTo
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.UnmeasuredStyle
 import fr.courtillon.onimobile.ds.veil
@@ -89,21 +80,17 @@ internal fun BoxScope.Unmeasured(m: RollModel, close: (() -> Unit)?) {
     val haptics = LocalHaptics.current
     // A photo that joined its roll is felt once, whichever way the band then leaves.
     LaunchedEffect(m, haptics) { snapshotFlow { m.joined }.drop(1).collect { haptics.tick() } }
-    val nudge = remember { Animatable(0f) }
+    val nudge = remember { motionShare(0f) }
     val scope = rememberCoroutineScope()
+    // A refusal lifts the band on the press verb; taps while it moves are not stacked on it.
     if (at != null) StandIn(m, at, close) {
-        scope.launch {
-            nudge.animateTo(-1f, tween(DS.Motion.fadeInMs.toInt()))
-            nudge.animateTo(0f, spring(UnmeasuredStyle.popDamping, UnmeasuredStyle.popStiffness))
+        if (!nudge.isRunning) scope.launch {
+            nudge.grabTo(-1f)
+            nudge.revealTo(0f)
         }
     }
     val rise = with(LocalDensity.current) { UnmeasuredStyle.rise.roundToPx() }
-    AnimatedVisibility(
-        at != null,
-        Modifier.align(Alignment.BottomCenter),
-        enter = fadeIn(tween(DS.Motion.fadeInMs)) + slideInVertically(spring(UnmeasuredStyle.settleDamping, UnmeasuredStyle.settleStiffness)) { rise },
-        exit = fadeOut(tween(DS.Motion.fadeOutMs)),
-    ) { Band(m) { nudge.value } }
+    Rise(at != null, Modifier.align(Alignment.BottomCenter), from = rise) { Band(m) { nudge.value } }
 }
 
 /**
@@ -196,29 +183,13 @@ private fun Band(m: RollModel, nudge: () -> Float) {
                 size = ButtonSize.SMALL,
             ) { if (donor) m.measure() else m.startPrepare() }
             // The ring turns in the glyph's place, the key's words unmoved beside it.
-            if (spinning) Spinner(Modifier.padding(start = DS.ButtonStyle.smallPadding + (DS.ButtonStyle.icon - UnmeasuredStyle.spinner) / 2))
+            if (spinning) Spinner(Modifier.padding(start = DS.ButtonStyle.smallPadding + (DS.ButtonStyle.icon - DS.SpinnerStyle.size) / 2), ink = DS.Colour.onAccent)
         }
     }
 }
 
 /** A glyph that draws nothing: it keeps a key's glyph room for the ring laid over it. */
 private val blank = ImageVector.Builder(defaultWidth = DS.ButtonStyle.icon, defaultHeight = DS.ButtonStyle.icon, viewportWidth = 1f, viewportHeight = 1f).build()
-
-/** An open ring turning while the engine measures, in the ink of a filled key's words. */
-@Composable
-private fun Spinner(modifier: Modifier) {
-    val turn by rememberInfiniteTransition(label = "measuring")
-        .animateFloat(0f, 360f, infiniteRepeatable(tween(UnmeasuredStyle.spinnerTurnMs, easing = LinearEasing)), label = "turn")
-    Canvas(modifier.size(UnmeasuredStyle.spinner)) {
-        val line = UnmeasuredStyle.spinnerStroke.toPx()
-        drawArc(
-            DS.Colour.onAccent, turn, UnmeasuredStyle.spinnerSweep, useCenter = false,
-            topLeft = Offset(line / 2, line / 2),
-            size = androidx.compose.ui.geometry.Size(size.width - line, size.height - line),
-            style = Stroke(line, cap = StrokeCap.Round),
-        )
-    }
-}
 
 /**
  * The hollow dot of a photo still to measure, a step out from its tile: under its end in the strip's row, on the photo's
@@ -238,6 +209,6 @@ internal fun Modifier.unmeasuredDot(vertical: Boolean, shown: () -> Float): Modi
 /** How much of its dot a strip tile shows: whole while its photo is to measure and not the one ringed, gone in a fade. */
 @Composable
 internal fun dotShown(todo: Boolean, ringed: Boolean): () -> Float {
-    val shown = animateFloatAsState(if (todo && !ringed) 1f else 0f, tween(UnmeasuredStyle.dotOutMs), label = "dot")
+    val shown = fade(todo && !ringed)
     return { shown.value }
 }

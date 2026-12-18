@@ -305,6 +305,8 @@
     <string name="details_action">Details</string>
     <string name="trouble_read_only_title">This roll opens read-only</string>
     <string name="trouble_read_only_kept">The phone can’t write in its folder: your edits won’t be kept.</string>
+    <string name="trouble_read_only_exports">Exports still go to Pictures/ONI.</string>
+    <string name="allow_access">Allow access</string>
     <string name="notice_closed_memory">The phone closed ONI to free memory.</string>
     <string name="notice_closed_crash">ONI closed unexpectedly.</string>
     <string name="sheet_handle">Panel handle</string>

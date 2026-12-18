@@ -1560,7 +1560,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             appendLog(getApplication(), "roll unwritable: $refusal")
             if (!prefs.getBoolean("readOnly:$path", false)) {
                 prefs.edit().putBoolean("readOnly:$path", true).apply()
-                raise(Trouble(READ_ONLY, refusal, fault = false))
+                raise(Trouble(READ_ONLY, refusal, fault = false, recover = chooseAgain?.let { choose -> { choose(path) } }))
             }
         }
         folder = path

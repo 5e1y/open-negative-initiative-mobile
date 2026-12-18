@@ -1,13 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +12,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import fr.courtillon.onimobile.ds.GlimpseStyle
 import fr.courtillon.onimobile.ds.filmRect
+import fr.courtillon.onimobile.ds.handTo
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.reducedMotion
 import kotlin.math.abs
 
 /**
@@ -47,9 +42,10 @@ internal fun Glimpse(picture: ImageBitmap, modifier: Modifier) {
  */
 @Composable
 internal fun frameRise(frame: ImageBitmap?): State<Float> {
-    val rise = remember { Animatable(if (frame == null) 0f else 1f) }
+    val rise = remember { motionShare(if (frame == null) 0f else 1f) }
+    val reduced = reducedMotion()
     LaunchedEffect(frame) {
-        if (frame == null) rise.snapTo(0f) else rise.animateTo(1f, tween(GlimpseStyle.handoverMs, easing = LinearOutSlowInEasing))
+        if (frame == null) rise.snapTo(0f) else rise.handTo(1f, reduced)
     }
     return rise.asState()
 }
