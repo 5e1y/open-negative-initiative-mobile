@@ -952,12 +952,14 @@ object DS {
         const val aspectUnknown = 1.5f
         /** Square-cornered like film frames. */
         val radius = 2.dp
-        /** A tile's mark, 4 inside its top-right corner: a 16 `ink` disc ringed 1.5 in ground, its glyph in ground. */
-        val markInset = Space.xs
-        val markDisc = Space.m
+        /** A tile's mark, 6 inside its top-right corner, clear of the gate: a 14 `ink` disc ringed 1.5 in ground. */
+        val markInset = 6.dp
+        val markDisc = 14.dp
         val markFace = Colour.ink
-        /** A warning's '!' in `ink2` on a ground disc, quieter than the white marks yet apart from them. */
+        /** A warning in `ink2` on a ground disc: '!' when unreadable, a small target while still to measure. */
         val markQuiet = Colour.ink2
+        val targetRing = 0.45f
+        val targetDot = 0.14f
         val dot = 5.dp
         val dotRing = 1.5.dp
         val check = Space.m
@@ -974,10 +976,14 @@ object DS {
         const val developMs = Motion.fadeInMs
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A tile still to draw: bare film base, still, never breathing, apart from a missing photo's grey. */
+        /** A tile still to draw: a frame on bare film, a dark window inside a film-base rebate; it shimmers only while work runs. */
         val skeleton = Colour.filmBase
         val skeletonEdge = Colour.hairline
         val skeletonEdgeWidth = Stroke.hairline
+        const val rebate = 0.14f
+        val window = Colour.ground.copy(alpha = 0.6f)
+        val shimmer = Colour.ink.copy(alpha = 0.06f)
+        const val shimmerMs = 1400
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
         val pickTile = 104.dp
         val pickHeight = pickTile * 2 / 3
