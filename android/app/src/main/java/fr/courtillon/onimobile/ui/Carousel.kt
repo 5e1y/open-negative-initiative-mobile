@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,6 +59,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -232,8 +232,6 @@ internal fun Carousel(
         val lead = ((maxWidth - (widths.firstOrNull() ?: ToolsStyle.item)) / 2).coerceAtLeast(DS.EditorStyle.flush)
         val trail = ((maxWidth - (widths.lastOrNull() ?: ToolsStyle.item)) / 2).coerceAtLeast(DS.EditorStyle.flush)
         val ringSide = size.ring
-        // Each end's fade spans most of the widest item, so a part item there (glyph and label) dissolves whole.
-        val fadeWide = maxOf(ToolsStyle.rowFade, (widths.maxOrNull() ?: ToolsStyle.item) * ToolsStyle.rowFadeShare).coerceAtMost(maxWidth / 4)
         LazyRow(
             Modifier
                 .fillMaxWidth()
@@ -254,30 +252,6 @@ internal fun Carousel(
                     // No effects yet (a restored roll): quiet glyph and label blanks at the items' places, as the zone's.
                     if (effects.isEmpty()) blanks(ringSide, size.compact)
                     drawContent()
-                    // Ground fades at both ends, over the items, each only as far as content reaches into it: the start rests crisp.
-                    val wide = fadeWide.toPx()
-                    val info = list.layoutInfo
-                    val items = info.visibleItemsInfo
-                    val first = items.firstOrNull()?.takeIf { it.index == 0 }
-                    val last = items.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
-                    val startX = first?.let { (it.offset - info.viewportStartOffset).toFloat() } ?: -wide
-                    val endX = last?.let { (it.offset - info.viewportStartOffset + it.size).toFloat() } ?: (this.size.width + wide)
-                    val ground = DS.Colour.ground
-                    val left = fadeOf(wide - startX, wide)
-                    val right = fadeOf(endX - (this.size.width - wide), wide)
-                    val solid = ToolsStyle.rowSolid
-                    if (left > 0f) drawRect(
-                        Brush.horizontalGradient(0f to ground.copy(alpha = left), solid to ground.copy(alpha = left), 1f to ground.copy(alpha = 0f), startX = 0f, endX = wide),
-                        size = Size(wide, this.size.height),
-                    )
-                    if (right > 0f) drawRect(
-                        Brush.horizontalGradient(
-                            0f to ground.copy(alpha = 0f), 1f - solid to ground.copy(alpha = right), 1f to ground.copy(alpha = right),
-                            startX = this.size.width - wide, endX = this.size.width,
-                        ),
-                        Offset(this.size.width - wide, 0f),
-                        Size(wide, this.size.height),
-                    )
                 },
             state = list,
             contentPadding = PaddingValues(start = lead, end = trail),
@@ -290,7 +264,7 @@ internal fun Carousel(
                     e.category == section -> Lit.SECTION
                     else -> Lit.DIM
                 }
-                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, label = { labelShown(list.placeAt(gaps), i) }) {
+                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, shown = { list.shownAt(i, gaps) }) {
                     if (i != centred) tapped(e)
                 }
             }
@@ -298,27 +272,19 @@ internal fun Carousel(
     }
 }
 
-/**
- * The row's place under the ring as a fractional index: between the two items whose middles stand either side of it,
- * by how far it lies from each; none before the row is laid.
- */
-internal fun LazyListState.placeAt(gaps: List<Int>): Float? {
-    val info = layoutInfo
-    val items = info.visibleItemsInfo
-    if (items.isEmpty()) return null
-    val middle = info.along() / 2f
-    val mids = items.map { it.index to (it.offset - info.viewportStartOffset + (gaps.getOrElse(it.index) { 0 } + it.size) / 2f) }
-    val after = mids.indexOfFirst { it.second >= middle }
-    if (after < 0) return mids.last().first.toFloat()
-    if (after == 0) return mids.first().first.toFloat()
-    val (a, ma) = mids[after - 1]
-    val (b, mb) = mids[after]
-    return a + (b - a) * ((middle - ma) / (mb - ma).coerceAtLeast(1f))
+/** How whole item `i` stands at an end: 1 inside `from` to `to` (px, the viewport's), gone once [ToolsStyle.edgeShare] of it is out. */
+internal fun shownIn(start: Float, end: Float, from: Float, to: Float): Float {
+    val out = maxOf(from - start, end - to, 0f)
+    return (1f - out / ((end - start) * ToolsStyle.edgeShare).coerceAtLeast(1f)).coerceIn(0f, 1f)
 }
 
-/** An item's label strength at `place`: whole on the ring and its neighbours, gone one place further, following the scroll. */
-internal fun labelShown(place: Float?, i: Int): Float =
-    if (place == null) 1f else (ToolsStyle.labelReach + 1f - abs(i - place)).coerceIn(0f, 1f)
+/** Item `i`'s strength read off the laid list (draw phase only): its body past its gap against the viewport, `head` px under its top. */
+internal fun LazyListState.shownAt(i: Int, gaps: List<Int>, head: Float = 0f): Float {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.index == i } ?: return 1f
+    val start = (item.offset - info.viewportStartOffset + gaps.getOrElse(i) { 0 }).toFloat()
+    return shownIn(start, (item.offset - info.viewportStartOffset + item.size).toFloat(), head, info.along().toFloat())
+}
 
 /**
  * The effects standing (on its side): the same effects and state as the row, glyph over name, the ring fixed at the
@@ -346,6 +312,7 @@ private fun StandingCarousel(
     val previous = stringResource(R.string.effect_previous)
     val lines = 1
     val anchor = remember(size, density) { ringAnchor(size, density) }
+    val headSolidPx = with(density) { ToolsStyle.headSolid.toPx() }
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.CAPTION, emphasis = true)
     EdgeFelt(list)
@@ -390,30 +357,8 @@ private fun StandingCarousel(
                     drawCircle(DS.Colour.ink, r - stroke / 2, middle, style = Stroke(stroke))
                     if (effects.isEmpty()) standingBlanks(ringSide, size.compact, middle.y)
                     drawContent()
-                    val ground = DS.Colour.ground
-                    // The head's ground over the items: solid, then melting, so a label passing under never reads as a title.
-                    if (head != null) {
-                        val solid = headAt + maxOf(ToolsStyle.headSolid.toPx(), headTall.toFloat())
-                        val to = solid + ToolsStyle.headFade.toPx()
-                        drawRect(
-                            Brush.verticalGradient(0f to ground, solid / to to ground, 1f to ground.copy(alpha = 0f), startY = 0f, endY = to),
-                            size = Size(this.size.width, to),
-                        )
-                    }
-                    // The foot's fade, only as far as content reaches into it.
-                    val tall = ToolsStyle.edgeFade.toPx()
-                    val info = list.layoutInfo
-                    val last = info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
-                    val endY = last?.let { (it.offset - info.viewportStartOffset + it.size).toFloat() } ?: (this.size.height + tall)
-                    val foot = fadeOf(endY - (this.size.height - tall), tall)
-                    if (foot > 0f) drawRect(
-                        Brush.verticalGradient(
-                            0f to ground.copy(alpha = 0f), 1f - ToolsStyle.edgeSolid to ground.copy(alpha = foot), 1f to ground.copy(alpha = foot),
-                            startY = this.size.height - tall, endY = this.size.height,
-                        ),
-                        Offset(0f, this.size.height - tall),
-                        Size(this.size.width, tall),
-                    )
+                    // The head's ground over the items, solid: an item passing under fades whole before it reaches it.
+                    if (head != null) drawRect(DS.Colour.ground, size = Size(this.size.width, headAt + maxOf(ToolsStyle.headSolid.toPx(), headTall.toFloat())))
                 },
             state = list,
             contentPadding = PaddingValues(top = lead, bottom = trail),
@@ -426,7 +371,9 @@ private fun StandingCarousel(
                     e.category == section -> Lit.SECTION
                     else -> Lit.DIM
                 }
-                EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines) { if (i != centred) tapped(e) }
+                EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines, shown = {
+                    list.shownAt(i, gaps, if (head != null) headAt + maxOf(headSolidPx, headTall.toFloat()) else 0f)
+                }) { if (i != centred) tapped(e) }
             }
         }
         if (head != null) Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxWidth().offset { IntOffset(0, headAt) }.onSizeChanged { headTall = it.height }) { head() } }
@@ -512,7 +459,7 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
  */
 @Composable
 private fun EffectItem(
-    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, label: () -> Float = { 1f }, tapped: () -> Unit,
+    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, shown: () -> Float = { 1f }, tapped: () -> Unit,
 ) {
     // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
@@ -524,12 +471,17 @@ private fun EffectItem(
         is Effect.IdleBlock -> false
         Effect.Base -> true
     }
-    val open by fade(lit == Lit.OPEN)
-    val near by fade(lit != Lit.DIM)
-    val dot by fade(changed)
-    val labelInk = lerp(lerp(ToolsStyle.dimLabel, DS.Colour.ink2, near), DS.Colour.ink, open)
-    val glyphInk = if (idle) lerp(ToolsStyle.dim, DS.Colour.inkOff, near) else lerp(lerp(ToolsStyle.dim, DS.Colour.ink2, near), DS.Colour.ink, open)
-    val markInk = lerp(ToolsStyle.dim, DS.Colour.ink, near)
+    val open = fade(lit == Lit.OPEN)
+    val near = fade(lit != Lit.DIM)
+    val dot = fade(changed)
+    // Inks resolved in the draw phase, so a fade redraws its item without recomposing it.
+    val labelInk = { if (idle) ToolsStyle.idleLabel else lerp(lerp(ToolsStyle.dimLabel, DS.Colour.ink2, near.value), DS.Colour.ink, open.value) }
+    val glyphInk = {
+        if (idle) lerp(ToolsStyle.dim, DS.Colour.inkOff, near.value).let { it.copy(alpha = it.alpha * ToolsStyle.idleGlyph) }
+        else lerp(lerp(ToolsStyle.dim, DS.Colour.ink2, near.value), DS.Colour.ink, open.value)
+    }
+    val markInk = { lerp(ToolsStyle.dim, DS.Colour.ink, near.value) }
+    val idleSaid = when (e) { is Effect.IdleBlock -> e.idle.said; is Effect.Live -> e.control.why()?.said; else -> null }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
@@ -550,7 +502,9 @@ private fun EffectItem(
                 val middle = ToolsStyle.ringTop.toPx() + ringSide.toPx() / 2
                 drawRect(ToolsStyle.dividerInk, Offset(gap.toPx() / 2, middle - tall / 2), Size(hair, tall))
             }
-            .then(if (vertical) Modifier.padding(top = gap) else Modifier.padding(start = gap)),
+            .then(if (vertical) Modifier.padding(top = gap) else Modifier.padding(start = gap))
+            // At an end the whole item fades as one, glyph and name: no half word, no nameless glyph.
+            .graphicsLayer { alpha = shown() },
     ) {
         Box(
             Modifier
@@ -567,11 +521,12 @@ private fun EffectItem(
                     val corner = Offset(c.x + half, c.y - half)
                     if (idle) drawCircle(DS.Colour.ground, ToolsStyle.lockDisc.toPx() / 2, at)
                     drawContent()
+                    val dot = dot.value
                     if (!idle && dot > 0f) {
                         val keyline = ToolsStyle.markKeyline.toPx()
                         val inner = ToolsStyle.mark.toPx() / 2
                         drawCircle(DS.Colour.ground.copy(alpha = dot), inner + keyline, corner)
-                        drawCircle(markInk.copy(alpha = dot), inner, corner)
+                        drawCircle(markInk().copy(alpha = dot), inner, corner)
                     }
                 }
                 .clickable(interaction, null) { tapped() }
@@ -579,6 +534,7 @@ private fun EffectItem(
                     role = Role.Tab
                     selected = lit == Lit.OPEN
                     contentDescription = description
+                    if (idleSaid != null) stateDescription = idleSaid
                     collectionItemInfo = if (vertical) CollectionItemInfo(i, 1, 0, 1) else CollectionItemInfo(0, 1, i, 1)
                     onClick { tapped(); true }
                     if (e is Effect.Live && changed) customActions = listOf(CustomAccessibilityAction(reset) { m.rest(e.control.id()); true })
@@ -605,7 +561,7 @@ private fun EffectItem(
                             e is Effect.Base -> baseIcon(glyph)
                             else -> named?.let(::effectIcon) ?: kindIcon(kindOf(control), glyph)
                         }
-                        Glyph(vector, Modifier.size(glyph), ink = { glyphInk })
+                        Glyph(vector, Modifier.size(glyph), ink = glyphInk)
                     }
                 }
             }
@@ -617,19 +573,19 @@ private fun EffectItem(
                         .align(Alignment.TopCenter)
                         .padding(start = off * 2, bottom = off * 2, top = ToolsStyle.ringTop + r - off - ToolsStyle.lock / 2)
                         .size(ToolsStyle.lock),
-                ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = { markInk }) }
+                ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = markInk) }
             }
             val lines = if (vertical) 1 else size.labelLines
             val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .graphicsLayer { alpha = label() }
                     .padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot),
             ) {
                 BasicText(
                     name,
-                    style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN).copy(color = labelInk)),
+                    style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN)),
+                    color = { labelInk() },
                     maxLines = lines,
                     softWrap = !vertical,
                     overflow = TextOverflow.Ellipsis,

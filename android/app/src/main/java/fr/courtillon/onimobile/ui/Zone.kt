@@ -111,17 +111,18 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
 }
 
 /**
- * The zone's line, 48 tall at least: the effect's `name` (a polite live region), then `trailing` holding the right
+ * The zone's line, 48 tall at least: the effect's `name` (heard in the head when `headed`), then `trailing` holding the right
  * gutter; where a word of the name would be cut beside it (large type), the name stands over it instead.
  */
 @Composable
-private fun Line(size: ToolsSize, name: String, idle: Boolean = false, trailing: @Composable () -> Unit) {
+private fun Line(size: ToolsSize, name: String, idle: Boolean = false, headed: Boolean = true, trailing: @Composable () -> Unit) {
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.LABEL)
     val widest = remember(name, style) { name.split(' ').maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } }
     Layout(
         {
-            Label(name, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, role = TextRole.LABEL, tone = if (idle) Tone.INK2 else Tone.INK, lines = 2)
+            // Under the head the name is heard in the head's one button; alone (the film base) it speaks as it changes.
+            Label(name, if (headed) Modifier.clearAndSetSemantics {} else Modifier.semantics { liveRegion = LiveRegionMode.Polite }, role = TextRole.LABEL, tone = if (idle) Tone.INK2 else Tone.INK, lines = 2)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = ToolsStyle.lineParts) { trailing() }
         },
         Modifier.fillMaxWidth().height(size.line),
@@ -458,7 +459,7 @@ private fun IdleBand(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, back: Strin
 @Composable
 private fun BaseZone(m: RollModel, size: ToolsSize, asks: ZoneAsks) {
     ArmBase(m)
-    Line(size, stringResource(R.string.base_tile)) {
+    Line(size, stringResource(R.string.base_tile), headed = false) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
     }
     Band(size) {

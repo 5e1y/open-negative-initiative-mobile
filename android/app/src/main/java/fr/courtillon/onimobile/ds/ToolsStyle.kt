@@ -40,7 +40,6 @@ object ToolsStyle {
     /** The head's text off the column's sides. */
     val headSide = DS.Space.xs
     val headSolid = 44.dp
-    val headFade = DS.Space.xl
     /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */
     val sideRow = zoneBand + DS.Space.s
     val sideRowCompact = zoneBandCompact + DS.Space.s
@@ -64,16 +63,8 @@ object ToolsStyle {
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
     const val stageFloor = 0.25f
     val fade = DS.Space.l
-    /** The ground fades at the row's two ends, over the items, so an item there dissolves rather than being cut. */
-    val edgeFade = DS.Space.xl
-    /** The upright row's end fades, an item wide, so a half item there (glyph and label) dissolves whole. */
-    val rowFade = DS.Space.xxl
-    /** The upright row's end fade as a share of its widest item, when that passes [rowFade]. */
-    const val rowFadeShare = 0.75f
-    /** The upright row's share of an end fade that is whole ground: half, so a part item never reads. */
-    const val rowSolid = 0.5f
-    /** The share of an end's fade that is whole ground, at the very edge. */
-    const val edgeSolid = 0.25f
+    /** An item crossing an end fades whole, glyph and name, gone once this share of it has left the row. */
+    const val edgeShare = 0.25f
     /** Under a drag, items crossed faster than this (ms) apart leave the open control until the row rests or holds. */
     const val crossSlow = 120L
     // Effect items
@@ -106,6 +97,9 @@ object ToolsStyle {
     val dim = Color(0xFF666666)
     /** The labels of the sections not open: 4.5:1 on the ground, a clear step under the open section's ink2. */
     val dimLabel = Color(0xFF7A7A7A)
+    /** An idle effect's name: 5.6:1 on the ground; its glyph, at [idleGlyph], carries the idle state. */
+    val idleLabel = Color(0xFF8C8C8C)
+    const val idleGlyph = 0.55f
     val mark = 6.dp
     val markKeyline = 1.5.dp
     val lock = DS.Space.sm
@@ -128,8 +122,6 @@ object ToolsStyle {
     val sectionChevron = DS.Space.sm
     /** Between the section's name and its chevron. */
     val sectionChevronGap = DS.Space.xs
-    /** The labels of items further than this many places from the ring fade out, so no half word is drawn at the ends. */
-    const val labelReach = 1f
     /** The stepper's chevron under its name. */
     val stepperChevron = DS.Space.m
 

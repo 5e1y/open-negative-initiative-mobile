@@ -362,7 +362,7 @@ private fun SideHead(block: Block?, asked: (Block) -> Unit, blank: Boolean) {
                     .combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { haptics.tick(); asked(block) }) { haptics.tick(); asked(block) }
                     .clearAndSetSemantics {
                         role = Role.Button
-                        contentDescription = name
+                        contentDescription = listOf(name, sections).joinToString(", ")
                         heading()
                         // Drawn over the items, it is heard before them.
                         traversalIndex = -1f
@@ -373,7 +373,11 @@ private fun SideHead(block: Block?, asked: (Block) -> Unit, blank: Boolean) {
         contentAlignment = Alignment.TopCenter,
     ) {
         if (blank) Box(Modifier.width(DS.Space.xl + DS.Space.s).height(DS.Space.s).background(DS.Colour.surface, CircleShape))
-        else Label(name, Modifier.fillMaxWidth(), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, emphasis = true, lines = 2)
+        // The section and its chevron, as upright: the head lists the sections.
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            Label(name, Modifier.weight(1f, fill = false), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, emphasis = true, lines = 2)
+            if (block != null) Icon(Icons.chevronRight, Modifier.padding(start = ToolsStyle.sectionChevronGap).size(ToolsStyle.sectionChevron).graphicsLayer { rotationZ = 90f }, DS.Colour.ink2)
+        }
     }
 }
 
@@ -420,7 +424,9 @@ private fun Head(block: Block?, title: String?, size: ToolsSize, room: Dp, asked
             val most = if (room == Dp.Unspecified) Int.MAX_VALUE else room.roundToPx().coerceAtLeast(1)
             val named = measurer.measure(title.orEmpty(), nameStyle, maxLines = 2, constraints = Constraints(maxWidth = most)).size.width
             val section = measurer.measure(block.name, sectionStyle, maxLines = 1).size.width + (DS.Space.xs + ToolsStyle.sectionChevron).roundToPx()
-            maxOf(named, section, DS.Touch.target.roundToPx()).toDp()
+            // Never past the room: a long section would lay the head's target over the reset key.
+            val cap = if (room == Dp.Unspecified) Int.MAX_VALUE else room.roundToPx().coerceAtLeast(DS.Touch.target.roundToPx())
+            maxOf(named, section, DS.Touch.target.roundToPx()).coerceAtMost(cap).toDp()
         }
     }
     val said = listOf(block.name, title.orEmpty(), sections).filter { it.isNotEmpty() }.distinct().joinToString(", ")
