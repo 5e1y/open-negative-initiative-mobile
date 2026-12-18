@@ -45,6 +45,11 @@ object DS {
         val scrim = Studio.Palette.sheetScrim
         val white = Studio.Sliders.white
         val black = Studio.Sliders.black
+        /**
+         * The carousel's lens: direction 1.1's one documented exception to the stack, a grey darker than the keycap's
+         * so the lens is never the brightest thing over the dimmed photo.
+         */
+        val lens = Color(0xFF1C1C1C)
     }
 
     /** The words' and glyphs' inks, from the most read down; `full` is the measure's white. */
@@ -634,7 +639,6 @@ object DS {
         val step = phone(22f)
         val detent = phone(36f)
         val width = 340.dp
-        val inset = Space.m
         /** The readout's and the hint's capsule over the photo. */
         val readoutScrim = Color(0xB3000000)
         /** A row's ink by its distance in rows from the lens, met linearly between, none from the table's end. */
@@ -650,11 +654,31 @@ object DS {
         const val captionOutMs = Motion.fadeOutMs
         const val captionInMs = Motion.fadeInMs
         val captionRise = Space.xs
-        /** The lens the lit row lies in, a breath taller than a row, and how it swells as a row lands. */
-        val lens = phone(40f)
-        const val pop = 1.045f
-        const val popDamping = 0.42f
-        const val popStiffness = 700f
+        /** The lens the lit row lies in, a breath taller than a row, as wide as the column. */
+        val lens = item + Space.xs
+        /** The words' inset from the lens's ends, so label and value stand on two straight verticals. */
+        val textInset = Rhythm.gutter
+        /** A parameter changed on this frame: a dot of primary ink this far left of its label. */
+        val dot = 4.dp
+        val dotGap = Space.s
+        /** The least air between a label and its value, and how much larger the lit value is than its label. */
+        val labelGap = Space.m
+        val litBoost = 1.sp
+        /** The lit words' x-height midline stands this far above the lens's middle: its optical centre. */
+        val lift = 1.dp
+        /** A slow step swells the lens a breath; a landing squashes it once, wider and lower, then lets it go. */
+        const val swell = 1.015f
+        const val landX = 1.03f
+        const val landY = 0.97f
+        const val landInMs = 60
+        /** Above this pace, in rows a second, the column glides and the lens holds still. */
+        const val glideRows = 3f
+        /** `motion::LIFT` as a spring (POP), the lens let go after a swell or a landing: stiffness (2π / response)². */
+        const val popDamping = Tokens.Motion.liftDamping
+        val popStiffness = (2 * Math.PI / Tokens.Motion.liftResponse).let { it * it }.toFloat()
+        /** As the column opens: the lens with the band, the rows handed over just after. */
+        const val lensInMs = Motion.fadeInMs
+        const val rowsInMs = Motion.handoverMs
         /** The drum: a row's lean per row away and its most, its shrink per row and its least, the eye's distance. */
         const val tilt = 11f
         const val tiltMax = 55f

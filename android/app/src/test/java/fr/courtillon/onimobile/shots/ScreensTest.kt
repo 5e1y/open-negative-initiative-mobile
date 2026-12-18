@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Zoom
@@ -171,6 +172,39 @@ class ScreensTest {
             at = 7.2f
         }
         paparazzi.snapshot("editor_carousel_upright") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** Temperature in the lens, read bare with its lean as the engine writes it in French, never in EV. */
+    @Test
+    fun editorCarouselColour() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().indexOfFirst { it.id == "temperature" }.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_colour") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** The column caught mid-glide, a row split cleanly at the lens's edge: lit inside it, quiet outside. */
+    @Test
+    fun editorCarouselGlide() {
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = 7.4f
+        }
+        paparazzi.snapshot("editor_carousel_glide") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A long label ellipsized before the value's column, the spine kept straight. */
+    @Test
+    fun editorCarouselLong() {
+        m.blocks = m.blocks.map { b ->
+            b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "highlights") c.copy(label = "Récupération des hautes lumières du négatif") else c })
+        }
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().indexOfFirst { it.id == "highlights" }.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_long") { Screen { EditorScreen(m, hand) } }
     }
 
     /** A sideways drag turning Temperature: its rail in a capsule over the photo, its hues whole only round the knob. */
@@ -359,6 +393,17 @@ class ScreensEnglishTest {
     fun home() {
         val m = model(paparazzi.context, french = false, step = Step.HOME)
         paparazzi.snapshot("home_en") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    /** Temperature in the lens as the engine writes it in English: its lean and a point for the decimal mark. */
+    @Test
+    fun carouselColour() {
+        val m = model(paparazzi.context, french = false)
+        val hand = Hand(m, recording()).apply {
+            listing = true
+            at = all().indexOfFirst { it.id == "temperature" }.toFloat()
+        }
+        paparazzi.snapshot("editor_carousel_colour_en") { Screen { EditorScreen(m, hand) } }
     }
 
     @Test

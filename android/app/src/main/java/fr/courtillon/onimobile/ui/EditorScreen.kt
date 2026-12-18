@@ -235,7 +235,7 @@ private fun Stage(m: RollModel, hand: Hand, modifier: Modifier, covered: Float, 
             Box(Modifier.fillMaxSize().dim(CENTRE, if (wide) DimSpan(DS.DialStyle.columnLead, DS.DialStyle.width) else null, shown))
         }
         // The column comes at once under the finger and fades once it has lingered.
-        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.Motion.dissolveMs))) { Carousel(hand, m, wide) }
+        AnimatedVisibility(hand.listing, enter = EnterTransition.None, exit = fadeOut(tween(DS.Motion.dissolveMs))) { Carousel(hand, m, wide, transition) }
         Readout(hand, m, wide, inset, Modifier.align(Alignment.BottomCenter))
     }
 }

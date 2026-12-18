@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -246,6 +247,22 @@ private fun Readouts() {
     }
 }
 
+/** The carousel's rows: one at rest, one changed on this frame with its dot, and one lit in the lens. */
+@Composable
+private fun DialRows() {
+    Shelf(R.string.specimen_dial_rows, DS.Material.KEYCAP) {
+        Column(Modifier.widthIn(max = DS.DialStyle.width).fillMaxWidth()) {
+            val name = stringResource(R.string.specimen_bipolar)
+            val value = stringResource(R.string.specimen_minus)
+            DialRow(name, value, dialFaces(idle = false, departed = false), lit = false, departed = false, off = { -1f })
+            Box(Modifier.fillMaxWidth().height(DS.DialStyle.lens).drawBehind { cap(DS.Colour.lens, Offset.Zero, size, size.height / 2) }, contentAlignment = Alignment.Center) {
+                DialRow(name, value, dialFaces(idle = false, departed = true), lit = true, departed = true, off = { 0f })
+            }
+            DialRow(name, value, dialFaces(idle = false, departed = true), lit = false, departed = true, off = { 1f })
+        }
+    }
+}
+
 /** A dialog's veil card over the ground it dims, laid in place as the shots lay it, as tall as the card it centres. */
 @Composable
 private fun DialogShelf() {
@@ -389,7 +406,7 @@ private fun HapticsShelf() {
 
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() }, { Readouts() },
+    { Keys() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() }, { Readouts() }, { DialRows() },
     { DialogShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },

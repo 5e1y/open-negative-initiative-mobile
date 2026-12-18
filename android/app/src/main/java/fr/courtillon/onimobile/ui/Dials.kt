@@ -1,6 +1,21 @@
 package fr.courtillon.onimobile.ui
 
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import fr.courtillon.onimobile.ds.DialRow
+import fr.courtillon.onimobile.ds.dialFaces
+import fr.courtillon.onimobile.ds.reducedMotion
+import kotlinx.coroutines.coroutineScope
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -139,6 +154,15 @@ internal data class Dial(val block: String, val control: Control, val keyed: Boo
             is Control.Switch -> control.idle
             is Control.Keys -> false
         }
+    /** Changed on this frame, as the engine tells each control and key against a fresh frame of the roll. */
+    val departed: Boolean
+        get() = when {
+            keyed || control is Control.Keys -> keys.any { it.departed }
+            control is Control.Slider -> control.departed
+            control is Control.Choice -> control.departed
+            control is Control.Switch -> control.departed
+            else -> false
+        }
 }
 
 internal fun Control.id(): String = when (this) {
@@ -201,6 +225,10 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     var turning by mutableStateOf(false)
     var shown by mutableStateOf(false)
     var lifted by mutableIntStateOf(0)
+    /** Each landing the column made and each slow step it took, counted so the lens is seen to catch them. */
+    var landed by mutableIntStateOf(0)
+    var stepped by mutableIntStateOf(0)
+
     /** How long the readout stays after the last lift, by what it was; a finger resting on it keeps it. */
     var life = DS.ReadoutStyle.afterPickMs
     var touched by mutableStateOf(false)
@@ -253,11 +281,12 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
 
     /**
      * The column moved from row `was` to `now`: a row's detent, a chapter where it enters another block, an edge where
-     * it arrives on either end.
+     * it arrives on either end; a step under a slow finger, `walking`, swells the lens.
      */
-    private fun crossed(was: Int, now: Int) {
+    private fun crossed(was: Int, now: Int, walking: Boolean) {
         val t = haptics.now()
         val rate = abs(now - was) * MS_PER_S / max(1L, t - crossedAt)
+        if (walking && rate <= DS.DialStyle.glideRows) stepped++
         crossedAt = t
         walked += abs(now - was)
         val all = all()
@@ -299,7 +328,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
     fun walk(dy: Float) {
         val was = at.roundToInt()
         at = (from - dy / row).coerceIn(0f, last)
-        if (at.roundToInt() != was) crossed(was, at.roundToInt())
+        if (at.roundToInt() != was) crossed(was, at.roundToInt(), walking = true)
         atEnds()
     }
 
@@ -321,7 +350,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
                 AnimationState(at, speed).animateDecay(exponentialDecay(st.friction)) {
                     at = value.coerceIn(0f, last)
                     if (at.roundToInt() != passed) {
-                        crossed(passed, at.roundToInt())
+                        crossed(passed, at.roundToInt(), walking = false)
                         passed = at.roundToInt()
                     }
                     if (value != at) {
@@ -333,7 +362,10 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
             }
             animate(at, at.roundToInt().toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> at = v }
             // The lens catches its row: felt after a glide or a walk of a few rows, not a nudge to the next.
-            if (!walled && (flung || walked >= DS.HapticStyle.landRows)) haptics.land()
+            if (!walled && (flung || walked >= DS.HapticStyle.landRows)) {
+                haptics.land()
+                landed++
+            }
             all().getOrNull(at.roundToInt())?.let { m.pick(it.id) }
             m.learnt()
             delay(st.lingerMs)
@@ -594,11 +626,13 @@ internal fun inkAt(far: Float): Float {
 }
 
 /**
- * Every parameter on a drum seen through a window of seven rows, the one the finger lights in the lens at its middle,
- * its block named above. Only the rows near the window are composed; on its side the window leads from the rail.
+ * Every parameter on a drum seen through a window of seven rows, its block named above. The lens holds still at the
+ * window's middle and the rows turn through it: inside its shape they are drawn again lit, so a row turns semibold and
+ * white exactly as it crosses the lens's edge. Only the rows near the window are composed; on its side the window
+ * leads from the rail. `shown` is the column's coming: the lens fades in with the band, the rows just after.
  */
 @Composable
-internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
+internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean, shown: Transition<EnterExitState>? = null) {
     val all = hand.all()
     if (all.isEmpty()) return
     val st = DS.DialStyle
@@ -606,14 +640,14 @@ internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
     val lit by remember(all.size) { derivedStateOf { hand.at.roundToInt().coerceIn(0, all.lastIndex) } }
     val screen = LocalDensity.current
     val item = with(screen) { st.item.toPx() }
+    val lensHeight = with(screen) { st.lens.toPx() }
     val gap = with(screen) { st.captionGap.roundToPx() }
     val rise = with(screen) { st.captionRise.roundToPx() }
-    // The lens swells a breath as each row lands in it, so a detent is seen as well as felt.
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(lit) {
-        pop.snapTo(st.pop)
-        pop.animateTo(1f, spring(st.popDamping, st.popStiffness))
-    }
+    val lensIn = shown?.animateFloat({ tween(st.lensInMs, easing = LinearOutSlowInEasing) }, label = "lens") { if (it == EnterExitState.PreEnter) 0f else 1f }
+    val rowsIn = shown?.animateFloat({ tween(st.rowsInMs, easing = LinearOutSlowInEasing) }, label = "rows") { if (it == EnterExitState.PreEnter) 0f else 1f }
+    val squash = lensMotion(hand)
+    // Every row of both copies on the same whole pixel, so the lit words never shimmer apart from the rest.
+    val place = { i: Int -> Modifier.graphicsLayer { translationY = ((i - hand.at) * item).roundToInt().toFloat() } }
     Box(Modifier.fillMaxSize(), contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center) {
         // The window's frame: the caption above it, its centre the stage's.
         Box(
@@ -639,42 +673,43 @@ internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier.fillMaxWidth().padding(horizontal = st.inset).height(st.lens)
-                        .graphicsLayer {
-                            scaleX = pop.value
-                            scaleY = pop.value
-                        }
-                        .drawBehind { cap(DS.Colour.lifted, Offset.Zero, size, size.height / 2) },
-                )
                 for (i in composed(lit, all.size)) key(i) {
                     val d = all[i]
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(st.item)
-                            // Rows lean back and shrink as they leave the lens, as on a drum seen edge on.
-                            .graphicsLayer {
-                                val off = i - hand.at
-                                val far = abs(off)
-                                translationY = off * item
-                                alpha = inkAt(far)
-                                // The label and the value never overlap: their ink is faded as drawn, no layer a row.
-                                compositingStrategy = CompositingStrategy.ModulateAlpha
-                                val shrink = max(st.shrinkFloor, 1f - far * st.shrink)
-                                scaleX = shrink
-                                scaleY = shrink
-                                rotationX = (-off * st.tilt).coerceIn(-st.tiltMax, st.tiltMax)
-                                cameraDistance = st.camera * density
-                            }
-                            .padding(horizontal = st.inset + DS.BarStyle.ends),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arranged.inline,
-                    ) {
-                        val on = i == lit
-                        val tone = if (on) Tone.PRIMARY else Tone.SECONDARY
-                        Label(d.label, Modifier.weight(1f), tone = if (d.idle) Tone.TERTIARY else tone, weight = if (on) DS.Type.strong else null)
-                        Label(said(d), role = TextRole.VALUE, tone = if (on) Tone.SELECTED else tone)
+                    DialRow(
+                        d.label,
+                        said(d),
+                        dialFaces(d.idle, d.departed),
+                        lit = false,
+                        departed = d.departed,
+                        off = { i - hand.at },
+                        modifier = place(i).graphicsLayer {
+                            alpha = inkAt(abs(i - hand.at)) * (rowsIn?.value ?: 1f)
+                            // The label and the value never overlap: their ink is faded as drawn, no layer a row.
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
+                    )
+                }
+                // The lens, the owner's keycap, over the rows outside it; inside its shape the lit copies of the rows it holds.
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            alpha = lensIn?.value ?: 1f
+                            scaleX = squash.first.value
+                            scaleY = squash.second.value
+                            shape = LensShape(lensHeight)
+                            clip = true
+                        }
+                        .drawBehind {
+                            val top = ((size.height - lensHeight) / 2).roundToInt().toFloat()
+                            val lens = Size(size.width, lensHeight)
+                            cap(DS.Colour.lens, Offset(0f, top), lens, lensHeight / 2)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    for (i in max(0, lit - 1)..min(all.lastIndex, lit + 1)) key(i) {
+                        val d = all[i]
+                        DialRow(d.label, said(d), dialFaces(d.idle, d.departed), lit = true, departed = d.departed, off = { i - hand.at }, modifier = place(i))
                     }
                 }
             }
@@ -699,6 +734,52 @@ internal fun Carousel(hand: Hand, m: RollModel, wide: Boolean) {
             }
         }
     }
+}
+
+/** The lens's shape inside the window: as wide as it, `tall` high about its middle on a whole pixel, fully rounded. */
+private class LensShape(private val tall: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val top = ((size.height - tall) / 2).roundToInt().toFloat()
+        return Outline.Rounded(RoundRect(0f, top, size.width, top + tall, CornerRadius(tall / 2)))
+    }
+}
+
+/**
+ * The lens's scale on each axis: a slow step swells it a breath, a landing squashes it once, wider and lower, each let
+ * go on POP. A glide moves only the rows; with animations off the lens never moves, the haptics kept.
+ */
+@Composable
+private fun lensMotion(hand: Hand): Pair<Animatable<Float, AnimationVector1D>, Animatable<Float, AnimationVector1D>> {
+    val st = DS.DialStyle
+    val x = remember { Animatable(1f) }
+    val y = remember { Animatable(1f) }
+    val still = reducedMotion()
+    val pop = spring<Float>(st.popDamping, st.popStiffness)
+    // Counts already reached when the column came are not caught again.
+    val steps = remember { hand.stepped }
+    val lands = remember { hand.landed }
+    LaunchedEffect(hand.stepped) {
+        if (still || hand.stepped == steps) return@LaunchedEffect
+        x.snapTo(st.swell)
+        y.snapTo(st.swell)
+        coroutineScope {
+            launch { x.animateTo(1f, pop) }
+            launch { y.animateTo(1f, pop) }
+        }
+    }
+    LaunchedEffect(hand.landed) {
+        if (still || hand.landed == lands) return@LaunchedEffect
+        val press = tween<Float>(st.landInMs, easing = FastOutSlowInEasing)
+        coroutineScope {
+            launch { x.animateTo(st.landX, press) }
+            launch { y.animateTo(st.landY, press) }
+        }
+        coroutineScope {
+            launch { x.animateTo(1f, pop) }
+            launch { y.animateTo(1f, pop) }
+        }
+    }
+    return x to y
 }
 
 /**
