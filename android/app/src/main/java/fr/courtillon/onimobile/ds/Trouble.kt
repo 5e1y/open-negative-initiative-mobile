@@ -204,11 +204,12 @@ fun TroubleCard(
     second: String? = null,
     onSecond: () -> Unit = {},
 ) {
-    val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.shortWindow
+    val high = LocalConfiguration.current.screenHeightDp.dp
+    val short = high < DS.TroubleStyle.shortWindow
     CardWindow(onClose) { leave ->
-        // Short of room, the words above the keys scroll as one: the log keeps its own lines, never a bare well.
-        val words = rememberScrollState()
-        Column(Modifier.weight(1f, fill = false).fades(words, DS.Space.none).verticalScroll(words)) {
+        // Short of room, the words above the keys scroll as one; low, an open log comes scrolled into view, faded above.
+        val words = rememberScrollState(if (details && reason.isNotEmpty() && high < DS.TroubleStyle.lowWindow) Int.MAX_VALUE else 0)
+        Column(Modifier.weight(1f, fill = false).fades(words, DS.TroubleStyle.reasonFade).verticalScroll(words)) {
             CardTitle(title)
             CardWords(kept, Modifier.padding(top = DS.TroubleStyle.keptGap))
             // The engine's own words, in its language, only ever inside the technical fold.
@@ -236,13 +237,13 @@ fun TroubleCard(
 
 /**
  * The one Details of every sheet and card: a disclosure row, its chevron turning as it opens (`open` at first), the
- * engine's own words (if any) unrolled under it with what `under` adds, a window under 360 dp tall giving them fewer lines.
+ * engine's own words (if any) unrolled under it with what `under` adds, a window under 480 dp tall giving them fewer lines.
  */
 @Composable
 fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, label: String? = null, under: @Composable () -> Unit = {}) {
     var opened by rememberSaveable { mutableStateOf(open) }
     val turn = animateChrome(if (opened) 180f else 0f)
-    val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.shortWindow
+    val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.lowWindow
     Column(modifier) {
         // The disclosure row's anatomy (direction §4.6), at the card's own text edge.
         Row(
