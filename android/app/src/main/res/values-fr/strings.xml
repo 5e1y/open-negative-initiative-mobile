@@ -98,9 +98,18 @@
     <string name="whisper_full">Touchez deux fois pour 100\u202F%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Reprendre</string>
-    <string name="roll_prepare">À préparer</string>
     <string name="roll_at">Photo %1$d sur %2$d</string>
     <string name="roll_ready">%1$d sur %2$d prêtes</string>
+    <plurals name="roll_prepare_count">
+        <item quantity="one">À préparer · %d photo</item>
+        <item quantity="other">À préparer · %d photos</item>
+    </plurals>
+    <string name="roll_day_today">aujourd’hui</string>
+    <string name="roll_day_yesterday">hier</string>
+    <string name="roll_prepare_action">Préparer</string>
+    <string name="a11y_pile">%1$s, pellicule %2$s, %3$s</string>
+    <string name="a11y_pile_no_stock">%1$s, pellicule pas encore choisie, %2$s</string>
+    <string name="a11y_opened_last">Ouvert en dernier</string>
     <string name="roll_said">%1$s · %2$s</string>
     <string name="roll_twin">dans %1$s</string>
     <string name="opening_named">Ouverture de %1$s</string>
@@ -425,7 +434,7 @@
     <string name="prep_unwritten_hint">Réessayez.</string>
     <string name="prep_reading">Ouverture du rouleau…</string>
     <string name="stop_reading">Annuler l’ouverture</string>
-    <string name="reading_count">Ouverture du rouleau… %1$d sur %2$d</string>
+    <string name="reading_count">Ouverture · %1$d sur %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Prêt · %d photo</item>
         <item quantity="other">Prêt · %d photos</item>

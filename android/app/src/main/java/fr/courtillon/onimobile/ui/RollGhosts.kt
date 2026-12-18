@@ -46,13 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -62,7 +56,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
@@ -217,19 +210,6 @@ internal fun GhostMeta(gone: Presence?, holds: String, role: TextRole, tone: Ton
             Presence.MOVED -> Label(stringResource(R.string.roll_moved), role = TextRole.CAPTION, tone = Tone.INK2)
         }
     }
-}
-
-/** An empty sleeve's dashed outline, corners `radius`: a ghost whose frames were never seen. */
-internal fun Modifier.sleeve(radius: Dp): Modifier = drawBehind {
-    val line = RollStyle.sleeveLine.toPx()
-    val dashes = PathEffect.dashPathEffect(floatArrayOf(RollStyle.sleeveDash.toPx(), RollStyle.sleeveGap.toPx()))
-    drawRoundRect(
-        RollStyle.sleeve,
-        Offset(line / 2, line / 2),
-        Size(size.width - line, size.height - line),
-        CornerRadius(radius.toPx() - line / 2),
-        style = Stroke(line, pathEffect = dashes),
-    )
 }
 
 /** How much light is left to what lies under a cover's menu while one is up; all of it to `path`'s own cover. */

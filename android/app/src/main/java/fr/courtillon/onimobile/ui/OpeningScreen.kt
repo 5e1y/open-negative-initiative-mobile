@@ -28,17 +28,19 @@ import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Progress
-import fr.courtillon.onimobile.ds.RollObject
+import fr.courtillon.onimobile.ds.PilePrint
+import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.pileDepth
 import kotlinx.coroutines.delay
 
 /**
- * A roll still to prepare, opened cold: the bare ground, then, once the wait outlasts its grace, the roll as an object
- * not yet prepared, its name, what is read, and the bar of a wait with no count, until Prepare's first step comes in.
+ * A roll still to prepare, opened cold: the bare ground, then, past its grace, the roll's pile of negatives under its
+ * grey can, its name, what is read, and the bar of a wait with no count, until Prepare's first step comes in.
  */
 @Composable
 internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
@@ -50,11 +52,16 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
     val shown = fade(late)
     val name = m.roll?.name.orEmpty()
     val count = m.roll?.photos?.size ?: 0
+    // The roll's own negatives once their previews are kept, else drawn ones, under its film's grey can.
+    val path = m.folder
+    val facts = pileFacts(m, path)
+    val tiles = path?.let { cover(m, it) }.orEmpty()
+    val prints = if (tiles.isNotEmpty()) tiles.take(4).map { PilePrint.Photo(it, true) } else List(if (count > 0) pileDepth(count) else PileStyle.unread) { PilePrint.Drawn }
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.padding(horizontal = gutter()), contentAlignment = Alignment.Center) {
         val side = if (maxHeight < s.shortBelow) s.emptyObjectShort else s.emptyObject
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.width(side).clearAndSetSemantics {}) { RollObject(name, count, null, labelled = false) }
+            Box(Modifier.width(side).clearAndSetSemantics {}) { RollPile(prints, path.hashCode(), facts?.stock, facts?.film, developed = false) }
             Spacer(Modifier.height(s.stillGap))
             Column(Modifier.widthIn(max = s.emptyWords).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arranged.lines) {
                 Label(name, role = TextRole.TITLE, centred = true, wrap = true)

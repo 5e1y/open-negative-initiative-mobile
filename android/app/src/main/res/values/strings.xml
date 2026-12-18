@@ -99,9 +99,18 @@
     <string name="whisper_full">Double-tap for 100%</string>
     <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Continue</string>
-    <string name="roll_prepare">To prepare</string>
     <string name="roll_at">Photo %1$d of %2$d</string>
     <string name="roll_ready">%1$d of %2$d ready</string>
+    <plurals name="roll_prepare_count">
+        <item quantity="one">To prepare · %d photo</item>
+        <item quantity="other">To prepare · %d photos</item>
+    </plurals>
+    <string name="roll_day_today">today</string>
+    <string name="roll_day_yesterday">yesterday</string>
+    <string name="roll_prepare_action">Prepare</string>
+    <string name="a11y_pile">%1$s, %2$s film, %3$s</string>
+    <string name="a11y_pile_no_stock">%1$s, film not chosen yet, %2$s</string>
+    <string name="a11y_opened_last">Opened last</string>
     <string name="roll_said">%1$s · %2$s</string>
     <string name="roll_twin">in %1$s</string>
     <string name="opening_named">Opening %1$s</string>
@@ -426,7 +435,7 @@
     <string name="prep_unwritten_hint">Try again.</string>
     <string name="prep_reading">Opening roll…</string>
     <string name="stop_reading">Cancel opening</string>
-    <string name="reading_count">Opening roll… %1$d of %2$d</string>
+    <string name="reading_count">Opening · %1$d of %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Ready · %d photo</item>
         <item quantity="other">Ready · %d photos</item>

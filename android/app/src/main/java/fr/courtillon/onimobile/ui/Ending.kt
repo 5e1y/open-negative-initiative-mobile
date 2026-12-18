@@ -7,6 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
 import android.text.format.Formatter
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.shape.CircleShape
@@ -55,7 +61,7 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Overlay
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.SheetKind
-import fr.courtillon.onimobile.ds.RollObject
+import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
@@ -76,7 +82,7 @@ import java.io.File
 internal val Ending.lone: Boolean get() = how == How.DONE && asked.size == 1
 
 /**
- * An export's end in its sheet (direction §3.7, §4.15). Done: the roll object, "Rouleau développé", one grey line.
+ * An export's end in its sheet (direction §3.7, §4.15). Done: the roll's pile, "Rouleau développé", one grey line.
  * Stopped or failed: what happened, what is kept and where, a Details key opening their sheet.
  */
 @Composable
@@ -85,8 +91,8 @@ internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, details: () -> 
 }
 
 /**
- * The roll developed: its object as the hero, the roll's own prints fanned from its sleeve under a done badge, the
- * outcome under it, centred; on its side the object smaller, beside the words.
+ * The roll developed: its pile of the photos written as the hero, the done disc on its top print's corner, the outcome
+ * under it, centred; on its side the pile smaller, beside the words.
  */
 @Composable
 private fun Developed(m: RollModel, e: Ending, side: Boolean) {
@@ -94,11 +100,19 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
     val short = LocalConfiguration.current.screenHeightDp.dp < st.heroRoom
     // The prints its Home object shows, else the strip's tiles of the photos written.
     val covered = m.folder?.let { cover(m, it) }.orEmpty()
-    val prints = covered.ifEmpty { e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] } }.takeIf { it.isNotEmpty() }
+    val prints = covered.ifEmpty { e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] } }.take(4)
     val width = if (side) st.heroSide else if (short) st.heroSmall else st.hero
-    val sleeve = @Composable {
-        RollObject(m.roll?.name.orEmpty(), e.written.size, prints, Modifier.width(width).clearAndSetSemantics {}, labelled = false) {
-            DoneBadge(Modifier.align(Alignment.BottomEnd).offset(x = st.doneOut, y = st.doneOut))
+    val pile = @Composable {
+        val shown = prints.map { PilePrint.Photo(it, false) }.ifEmpty { listOf(PilePrint.Drawn) }
+        RollPile(shown, m.folder.hashCode(), m.stock, m.film, developed = true, Modifier.width(width).clearAndSetSemantics {}) { laid ->
+            // The done disc centred on the top print's top-right corner, as it leans, pushed out by its overhang.
+            val top = laid.prints.first()
+            val turn = Math.toRadians(top.lean.toDouble())
+            val (hx, hy) = top.rect.width / 2 to -top.rect.height / 2
+            val corner = top.rect.center + Offset((hx * cos(turn) - hy * sin(turn)).toFloat(), (hx * sin(turn) + hy * cos(turn)).toFloat())
+            val half = with(LocalDensity.current) { (st.done / 2).toPx() }
+            val out = with(LocalDensity.current) { st.doneOut.toPx() }
+            DoneBadge(Modifier.offset { IntOffset((corner.x - half + out).roundToInt(), (corner.y - half - out).roundToInt()) })
         }
     }
     val words = @Composable { centred: Boolean ->
@@ -108,18 +122,18 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
             Label(stringResource(R.string.elsewhere_note), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = centred, wrap = true)
         }
     }
-    // On its side the keys follow at once: the badge's overhang and the keys' gap kept under the sleeve.
+    // On its side the keys follow at once: the disc's overhang and the keys' gap kept under the pile.
     if (side) Row(Modifier.fillMaxWidth().padding(bottom = st.doneOut + DS.Rhythm.keys), horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.content), verticalAlignment = Alignment.CenterVertically) {
-        sleeve()
+        pile()
         Column(Modifier.weight(1f)) { words(false) }
     } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        sleeve()
+        pile()
         Spacer(Modifier.height(DS.Rhythm.content))
         words(true)
     }
 }
 
-/** Done, on the sleeve: an `ink` disc holding the check in the ground's black, ringed in the sheet's grey. */
+/** Done, on the pile: an `ink` disc holding the check in the ground's black, ringed in the sheet's grey. */
 @Composable
 private fun DoneBadge(modifier: Modifier) {
     val st = DS.ExportStyle
