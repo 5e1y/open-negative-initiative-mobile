@@ -206,12 +206,15 @@ fun TroubleCard(
 ) {
     val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.shortWindow
     CardWindow(onClose) { leave ->
-        CardTitle(title)
-        CardWords(kept, Modifier.padding(top = DS.TroubleStyle.keptGap))
-        // The reason gives up its height first when the window is short of room, and scrolls.
-        // The engine's own words, in its language, only ever inside the technical fold.
-        if (reason.isNotEmpty()) Details(reason, Modifier.padding(top = DS.TroubleStyle.detailsGap).weight(1f, fill = false), details, stringResource(R.string.ending_technical)) {
-            if (short && onShare != null) Privacy(Modifier.padding(top = DS.TroubleStyle.keptGap))
+        // Short of room, the words above the keys scroll as one: the log keeps its own lines, never a bare well.
+        val words = rememberScrollState()
+        Column(Modifier.weight(1f, fill = false).fades(words, DS.Space.none).verticalScroll(words)) {
+            CardTitle(title)
+            CardWords(kept, Modifier.padding(top = DS.TroubleStyle.keptGap))
+            // The engine's own words, in its language, only ever inside the technical fold.
+            if (reason.isNotEmpty()) Details(reason, Modifier.padding(top = DS.TroubleStyle.detailsGap), details, stringResource(R.string.ending_technical)) {
+                if (short && onShare != null) Privacy(Modifier.padding(top = DS.TroubleStyle.keptGap))
+            }
         }
         val key = Modifier.fillMaxWidth()
         Spacer(Modifier.height(DS.TroubleStyle.keyGap))

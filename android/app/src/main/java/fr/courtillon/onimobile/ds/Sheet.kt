@@ -327,7 +327,8 @@ private fun Frame(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             // A sheet names itself in the display face, what it is about under it; a dialog asks in words.
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+                            // A title on several lines keeps air above and under it, as one line has in the head.
+                            Column(Modifier.weight(1f).padding(vertical = if (cut) DS.Space.none else DS.Space.s), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
                                 val role = TextRole.TITLE
                                 if (cut) CutLine(title, textStyle(role)) else Label(title, role = role, wrap = true)
                                 if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.INK2)
