@@ -22,6 +22,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import kotlin.math.max
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -96,7 +98,11 @@ internal fun ExportKey(m: RollModel, text: String, sunk: Boolean, enabled: Boole
     // Each export fills its own ring from empty: nothing of the last one's is animated back.
     key(job?.began) {
         val ring = ringOf(job)
-        val filled by animateFloatAsState(ring?.fraction ?: 0f, tween(RingStyle.fillMs, easing = LinearOutSlowInEasing), label = "ring")
+        // The arc only grows through a run: a stage read before its count moves is held, never drawn back.
+        val peak = remember { floatArrayOf(0f) }
+        peak[0] = max(peak[0], ring?.fraction ?: 0f)
+        val arc = animateFloatAsState(peak[0], tween(RingStyle.fillMs, easing = LinearOutSlowInEasing), label = "ring")
+        val closed by remember { derivedStateOf { arc.value >= 1f } }
         val done = ring?.state == RingState.DONE
         // The check holds a moment, then the key lets go of an end the person has now seen.
         LaunchedEffect(done) {
@@ -114,9 +120,9 @@ internal fun ExportKey(m: RollModel, text: String, sunk: Boolean, enabled: Boole
         }
         Box {
             Button(
-                text, Modifier.exportRing(filled, ring?.state), help = help, size = ButtonSize.BAR, kind = ButtonKind.ACCENT, enabled = enabled, sunk = sunk,
+                text, Modifier.exportRing({ arc.value }, ring?.state), help = help, size = ButtonSize.BAR, kind = ButtonKind.ACCENT, enabled = enabled, sunk = sunk,
                 // The arc closes first, then the check takes the glyph's place.
-                glyph = { ink -> ExportGlyph(done && filled >= 1f, ink) },
+                glyph = { ink -> ExportGlyph(done && closed, ink) },
             ) { clicked() }
             // A screen reader hears each quarter passed and the end, without the key being touched.
             if (said != null) Box(Modifier.size(Dp.Hairline).semantics {

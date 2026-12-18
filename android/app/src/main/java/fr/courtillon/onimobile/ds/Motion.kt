@@ -353,15 +353,15 @@ suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Un
     animate(from, to, velocity, REVEAL.spec(FLOAT)) { value, _ -> each(value) }
 }
 
-/** The one loop while real work runs, 0 to 1 and back on SWEEP: kept when animations are off, the work's only sign. */
+/** The one loop while real work runs, 0 to 1 on SWEEP and again, one way: kept when animations are off, the work's only sign. */
 @Composable
 fun sweep(): State<Float> {
     val phase = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         withContext(Motion.Driven) {
             while (true) {
+                phase.snapTo(0f)
                 phase.animateTo(1f, SWEEP.spec())
-                phase.animateTo(0f, SWEEP.spec())
             }
         }
     }

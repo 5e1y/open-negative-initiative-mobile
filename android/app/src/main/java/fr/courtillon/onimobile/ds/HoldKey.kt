@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,8 +31,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * A neutral keycap that acts only once held `HoldStyle.holdMs`: while held it sits pressed and a darker face sweeps
- * across it, inside the cap's own shape; let go early, the sweep drains; a plain tap says `hint` a moment in its place.
+ * A neutral keycap that acts only once held `HoldStyle.holdMs`: while held it sits pressed and a lit face sweeps across
+ * it, inside the cap's own shape, its words turning dark over it; let go early, the sweep drains; a tap says `hint`.
  * `shown` lays the sweep still, for the specimen.
  */
 @Composable
@@ -50,7 +51,6 @@ fun HoldKey(text: String, hint: String, modifier: Modifier = Modifier, shown: Fl
         }
     }
     val face = DS.Colour.lifted
-    val dark = Relief.lit(face, s.sweep)
     Box(
         modifier
             .height(s.height)
@@ -86,20 +86,28 @@ fun HoldKey(text: String, hint: String, modifier: Modifier = Modifier, shown: Fl
             .drawBehind {
                 val depth = if (down) 1f else 0f
                 cap(face, depth)
-                // The darker face laid in the same cap, cut at the sweep: one shape, its walls still its own.
+                // The lit face laid in the same cap, cut at the sweep: one shape, its walls still its own.
                 val f = sweep.value
-                if (f > 0f) clipRect(right = size.width * f) { cap(dark, depth) }
+                if (f > 0f) clipRect(right = size.width * f) { cap(s.fill, depth) }
             },
         contentAlignment = Alignment.Center,
     ) {
         Handover(hinting, align = Alignment.Center) { asking ->
-            Quietly(if (asking) hint else text)
+            Quietly(if (asking) hint else text, Tone.PRIMARY)
         }
+        // The same words dark, shown only where the lit face lies under them.
+        Box(
+            Modifier.matchParentSize().drawWithContent {
+                val f = sweep.value
+                if (f > 0f) clipRect(right = size.width * f) { this@drawWithContent.drawContent() }
+            },
+            contentAlignment = Alignment.Center,
+        ) { Quietly(text, Tone.ON_LIGHT) }
     }
 }
 
-/** A key's words as a keycap carries them. */
+/** A key's words as a keycap carries them, in `tone`. */
 @Composable
-private fun Quietly(text: String) {
-    Label(text, Modifier.padding(horizontal = DS.ButtonStyle.smallPadding), role = TextRole.KEY, tone = Tone.PRIMARY)
+private fun Quietly(text: String, tone: Tone) {
+    Label(text, Modifier.padding(horizontal = DS.ButtonStyle.smallPadding), role = TextRole.KEY, tone = tone)
 }

@@ -210,7 +210,6 @@ import fr.courtillon.onimobile.ds.rememberResting
 import fr.courtillon.onimobile.ds.restingBeside
 import fr.courtillon.onimobile.ds.restingIn
 import fr.courtillon.onimobile.ds.safeVertical
-import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.ds.stacked
 import fr.courtillon.onimobile.ds.stillness
 import fr.courtillon.onimobile.ds.textStyle
@@ -769,7 +768,7 @@ private fun Pictures(m: RollModel, hand: Hand, turning: Turning, compare: Compar
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         BaseLoupe(m)
         TurnOverlay(turning)
-        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+        if (m.busy) Progress(null, Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.Touch.edge))
     }
 }
 
@@ -1127,26 +1126,12 @@ private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier, t
     }
 }
 
-/** The panel under the island's title on a phone on its side: the two ways back, then every block, `lead` before them. */
-@Composable
-internal fun PanelBody(m: RollModel, list: LazyListState, modifier: Modifier, lead: (@Composable () -> Unit)? = null) {
-    Column(modifier) {
-        // The two ways back under the title, apart from it so it is never cut short.
-        Row(Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.Space.s), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            // The photo back on its imported state, in one step the bar's Undo takes back.
-            Button(stringResource(R.string.reset), size = ButtonSize.SMALL, enabled = !m.busy) { m.reset() }
-            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !Exports.running) { m.startPrepare() }
-        }
-        Panel(m, list, Modifier.weight(1f), lead)
-    }
-}
-
 /**
- * The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them; back
- * from a Prepare an idle control opened, scrolled to that control's block.
+ * The panel under the island's title on a phone on its side, in one list: `lead`, the colour's blocks, the film's, as
+ * the engine lays them, the ways back at its end; back from a Prepare an idle control opened, scrolled to its block.
  */
 @Composable
-private fun Panel(m: RollModel, list: LazyListState, modifier: Modifier, lead: (@Composable () -> Unit)?) {
+internal fun PanelBody(m: RollModel, list: LazyListState, modifier: Modifier, lead: (@Composable () -> Unit)? = null) {
     val blocks = ordered(m)
     LaunchedEffect(m.returnTo, blocks) {
         val id = m.returnTo ?: return@LaunchedEffect
@@ -1179,6 +1164,8 @@ private fun Panel(m: RollModel, list: LazyListState, modifier: Modifier, lead: (
                     }
                 }
             }
+            // The ways to begin again close the list, as upright: the parameters keep the island's height.
+            item(key = FOOTER) { Box(gliding().padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, top = DS.SectionStyle.after)) { Footer(m) } }
             // The list runs on under the navigation bar, its last block scrolling clear of it.
             item(key = PANEL_FOOT) { Box(gliding().safeBottom().height(DS.Space.l)) }
         }

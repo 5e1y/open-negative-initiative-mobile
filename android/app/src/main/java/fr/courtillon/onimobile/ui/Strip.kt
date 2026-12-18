@@ -508,7 +508,7 @@ private fun Tile(m: RollModel, i: Int, breath: State<Float>?, rest: Pair<Dp, Dp>
                 shape = corners
                 clip = true
             }
-            .drawBehind { if (develop.value < 1f) drawRect(lerp(DS.Colour.skeleton, s.skeletonLit, breath?.value ?: 0f)) },
+            .drawBehind { if (develop.value < 1f) drawRect(lerp(s.skeleton, s.skeletonLit, breath?.value ?: 0f)) },
         contentAlignment = Alignment.Center,
     ) {
         if (picture != null) Turning(m, i, picture, first) {

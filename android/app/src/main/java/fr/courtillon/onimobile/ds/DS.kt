@@ -372,6 +372,8 @@ object DS {
         val size = 16.dp
         val stroke = Stroke.emphasis
         const val sweep = 270f
+        /** The track's share of the arc's ink. */
+        const val track = 0.25f
         const val turnMs = 900
     }
 
@@ -384,7 +386,7 @@ object DS {
         val inset = Space.m
         val fade = Space.l
         const val segment = 0.25f
-        val ink = Colour.white.copy(alpha = 0.40f)
+        val ink = Colour.white.copy(alpha = 0.70f)
     }
 
     /**
@@ -504,8 +506,12 @@ object DS {
 
     /** The settings panel: a block's head, its fold's chevron at the end, and the cue on the row the hand left lit. */
     object PanelStyle {
-        val head = 52.dp
+        val head = 56.dp
         val chevron = 20.dp
+        /** A head's press: a pill a step past the gutters, in the pressed fill. */
+        val pressBleed = Space.s
+        val pressFill = Colour.pressed
+        val pressRadius = Corner.well
         /** A bar the row's height, a step inside the sheet's edge, in near white: never the accent. */
         val cueWidth = 2.dp
         val cueInset = 6.dp
@@ -993,10 +999,6 @@ object DS {
         const val singleMs = 650
         /** The key's number rolling as the choice changes. */
         val roll = Space.s
-        /** The groove and its fill's spring. */
-        val groove = 6.dp
-        const val fillDamping = 1f
-        const val fillStiffness = 200f
         val figure = 56.sp
         val figureLine = 56.sp
         val figureSide = 36.sp
@@ -1017,9 +1019,10 @@ object DS {
 
     /** A key held to act (`HoldKey`): how long, its sweep's shade of the face, its drain, its hint's time. */
     object HoldStyle {
-        val height = ButtonStyle.compact
+        val height = ButtonStyle.height
         const val holdMs = 600
-        const val sweep = 0.72f
+        /** The face that sweeps across while held: lit, the words over it dark. */
+        val fill = Colour.latch
         const val drainDamping = 1f
         const val drainStiffness = 400f
         const val hintMs = 1_500L
@@ -1074,8 +1077,9 @@ object DS {
         val developBlur = 6.dp
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A skeleton's breath, from `Colour.skeleton` to this and back. */
-        val skeletonLit = Color(0x18FFFFFF)
+        /** A tile still developing breathes from `skeleton` to `skeletonLit` and back, seen on the canvas and the film. */
+        val skeleton = Color(0x1FFFFFFF)
+        val skeletonLit = Color(0x3DFFFFFF)
         const val breathMs = 1600
         /** The strip stepped back while a dial turns or Before shows: its share, its shift, how long it stays after. */
         const val back = 0.30f
@@ -1816,11 +1820,12 @@ object DS {
         val margin = Space.s
     }
 
+    /** A progress: a fill near white on a track of white's sixth, legible on the canvas and on a sheet alike. */
     object ProgressStyle {
-        val height = Studio.Sliders.progressHeight.dp
+        val height = 6.dp
         const val segment = Studio.Sliders.progressSegment
-        /** A wait under a roll's name: the accent, held back. */
-        val waiting = Signal.accent.copy(alpha = 0.6f)
+        val track = Colour.white.copy(alpha = 0.16f)
+        val fill = Ink.full
     }
 
     /** A roll still to prepare opening cold: its name a little above the middle, a sweep under it. */

@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -148,7 +149,8 @@ internal fun ExportSheet(m: RollModel, modifier: Modifier, resting: Resting?, pi
 internal fun ExportPane(m: RollModel, modifier: Modifier, closed: () -> Unit) {
     val parts = exportParts(m, true, closed)
     Column(modifier) {
-        Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).gutters()) { Stack { parts.body() } }
+        // The keys stay at the island's foot in every phase, as the done phase lays them.
+        Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).gutters()) { Stack { parts.body() } }
         Box(Modifier.fillMaxWidth().gutters().padding(top = DS.Rhythm.keyFoot, bottom = DS.Rhythm.keyFoot)) { parts.foot() }
     }
 }
@@ -185,7 +187,7 @@ private fun exportParts(m: RollModel, side: Boolean, closed: () -> Unit): Export
 /** Whether an export's phase is one of its ends. */
 private val ExportPhase.ended: Boolean get() = this is ExportPhase.Done || this is ExportPhase.Stopped || this is ExportPhase.Failed
 
-/** The phase the sheet shows: the session's, but a single photo's groove is seen filling `singleMs` before it is done. */
+/** The phase the sheet shows: the session's, but a single photo's fill is seen growing `singleMs` before it is done. */
 @Composable
 private fun shownPhase(session: ExportSession): ExportPhase {
     var shown by remember(session) { mutableStateOf(session.phase) }
@@ -275,8 +277,8 @@ internal fun stageShare(stage: Stage?): Float = when (stage) {
 }
 
 /**
- * The run, folded to one grey summary: what is written and in which format, a groove filling, the count and the
- * finish by the runs' one clock, and a Stop that must be held. A single photo shows its groove alone.
+ * The run, folded to one grey summary: what is written and in which format, a fill growing, the count and the finish
+ * by the runs' one clock; its Stop is the foot's key. A single photo shows its fill alone.
  */
 @Composable
 private fun Running(session: ExportSession, p: ExportPhase.Running) {
@@ -296,11 +298,6 @@ private fun Running(session: ExportSession, p: ExportPhase.Running) {
                 Label(stringResource(R.string.of_count, p.done, n), Modifier.weight(1f), role = TextRole.CAPTION)
                 Label(time?.text.orEmpty(), role = TextRole.CAPTION, tone = Tone.SECONDARY)
             }
-            HoldKey(
-                stringResource(R.string.stop),
-                stringResource(R.string.hold_to_stop),
-                Modifier.fillMaxWidth().padding(top = DS.ExportStyle.choices),
-            ) { session.stop() }
         }
     }
 }
@@ -330,8 +327,7 @@ private fun Done(m: RollModel, p: ExportPhase.Done) {
             Label(pluralStringResource(R.plurals.developed_line, n, n, duration(e.total), size), role = TextRole.CAPTION, tone = Tone.SECONDARY, wrap = true)
         }
         Folder(m, e.folder)
-        Details(e.seconds)
-        Again(m)
+        Details(m, e.seconds)
     }
 }
 
@@ -393,13 +389,19 @@ private fun Folder(m: RollModel, folder: String) {
     }
 }
 
-/** The time each stage took, summed over the photos, folded until asked: the next speed-up is aimed at the longest. */
+/**
+ * Details and the way back to the choices, two quiet keys on one line; the time each stage took, summed over the
+ * photos, folds open under them: the next speed-up is aimed at the longest.
+ */
 @Composable
-private fun Details(seconds: List<Double>) {
-    if (seconds.size != 4) return
+private fun Details(m: RollModel, seconds: List<Double>) {
+    val timed = seconds.size == 4
     var open by remember { mutableStateOf(false) }
-    TextKey(stringResource(R.string.details), Modifier.padding(top = DS.ExportStyle.note)) { open = !open }
-    Fold(open) {
+    Row(Modifier.fillMaxWidth().padding(top = DS.ExportStyle.above), horizontalArrangement = Arrangement.SpaceBetween) {
+        if (timed) TextKey(stringResource(R.string.details)) { open = !open }
+        TextKey(stringResource(R.string.export_differently)) { m.export.reconsider() }
+    }
+    if (timed) Fold(open) {
         val s = seconds.map { decimal(it, 1) }
         Note(stringResource(R.string.export_stages, s[0], s[1], s[2], s[3]))
     }
@@ -425,8 +427,8 @@ private fun thumbnail(path: String): ImageBitmap? = runCatching {
 }.getOrNull()
 
 /**
- * The sheet's one accent key through every phase: it says what it will do (this photo, the roll's count, again),
- * holds its place unseen while the export runs, then becomes Share, View rising in beside it.
+ * The sheet's one key through every phase: it says what it will do (this photo, the roll's count, again), turns to
+ * a held Stop while a roll's export runs, then becomes Share, View rising in beside it.
  */
 @Composable
 private fun Foot(m: RollModel, session: ExportSession, shown: ExportPhase) {
@@ -453,8 +455,13 @@ private fun Foot(m: RollModel, session: ExportSession, shown: ExportPhase) {
         !session.roll -> stringResource(R.string.export_one)
         else -> pluralStringResource(R.plurals.export_n, count, count)
     }
-    // Unseen while it runs, its place kept, so nothing moves under the hand.
-    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (running) 0f else 1f }, verticalAlignment = Alignment.CenterVertically) {
+    // A roll's run holds Stop where its key was, so the foot is never empty; a single photo's keeps its key, at rest.
+    if (shown is ExportPhase.Running && shown.which.size > 1) return HoldKey(
+        stringResource(R.string.stop),
+        stringResource(R.string.hold_to_stop),
+        Modifier.fillMaxWidth(),
+    ) { session.stop() }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (t > 0f) Box(
             Modifier
                 .width((DS.ExportStyle.view + DS.CapStyle.gap) * t)

@@ -1,50 +1,60 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 
 /**
- * `ds::progress`: a groove pressed into the surface, the tabs' hollow, holding a keycap of the neutral face filled to
- * `fraction` as the work goes, or a short cap swinging while it is unknown. No blue: the hand-over is the next key's.
+ * `ds::progress`: a lit fill on a track of the ground's own light, filled to `fraction` as the work goes and never
+ * back while it runs; unknown, a lit stretch travels along it, one way. No blue: the hand-over is the next key's.
  */
 @Composable
 fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
-    val s = DS.ExportStyle
-    val swing by sweep()
-    val filled by animateSettle((fraction ?: 0f).coerceIn(0f, 1f))
-    val r = s.groove / 2
-    Box(
+    val s = DS.ProgressStyle
+    // The loop runs only while the work's length is unknown.
+    val swing = if (fraction == null) sweep() else null
+    val target = fraction?.coerceIn(0f, 1f)
+    // Laid where the work stands as it first shows; only what moves after is animated.
+    val filled = remember { motionShare(target ?: 0f) }
+    LaunchedEffect(target) {
+        when {
+            target == null -> filled.snapTo(0f)
+            // A stage read before its count moves would step back: held. Back at nought, a new run starts empty.
+            target < filled.targetValue && target > 0f -> Unit
+            target < filled.value -> filled.snapTo(target)
+            else -> filled.settleOn(target)
+        }
+    }
+    Spacer(
         modifier
             .fillMaxWidth()
-            .height(s.groove)
-            .hollow(r)
+            .height(s.height)
+            .semantics { progressBarRangeInfo = if (target == null) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(target, 0f..1f) }
             .drawBehind {
                 val h = size.height
-                // Never shorter than its own height, so a cap just begun is round, not a sliver.
-                val w = if (fraction != null) size.width * filled else size.width * DS.ProgressStyle.segment
-                if (fraction != null && filled <= 0f) return@drawBehind
-                val x = if (fraction != null) 0f else (size.width - w) * swing
-                fill(x, w.coerceAtLeast(h), r.toPx())
+                val r = CornerRadius(h / 2)
+                drawRoundRect(s.track, cornerRadius = r)
+                if (target != null) {
+                    // Never shorter than its own height, so a fill just begun is round, not a sliver.
+                    val w = size.width * filled.value
+                    if (w > 0f) drawRoundRect(s.fill, size = Size(w.coerceAtLeast(h), h), cornerRadius = r)
+                    return@drawBehind
+                }
+                val w = size.width * s.segment
+                val x = -w + (size.width + w) * (swing?.value ?: 0f)
+                clipRect { drawRoundRect(s.fill, Offset(x, 0f), Size(w, h), r) }
             },
     )
-}
-
-/**
- * A cap from `x`, `w` wide, made once at the groove's whole width and laid in two parts, its start and its end, so
- * it grows without being made again or stretched: its walls along the length are the same everywhere.
- */
-private fun DrawScope.fill(x: Float, w: Float, r: Float) {
-    val whole = Size(size.width, size.height)
-    val end = x + w - size.height / 2
-    clipRect(left = x, right = end) { cap(DS.Colour.lifted, Offset(x, 0f), whole, r) }
-    clipRect(left = end, right = x + w) { cap(DS.Colour.lifted, Offset(x + w - size.width, 0f), whole, r) }
 }
