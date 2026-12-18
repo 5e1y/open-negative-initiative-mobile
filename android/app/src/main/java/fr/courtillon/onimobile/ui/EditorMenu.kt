@@ -1,6 +1,17 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -28,6 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.MenuCard
@@ -37,6 +49,8 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.atRest
+import fr.courtillon.onimobile.roll.blockOf
 import kotlinx.coroutines.launch
 
 /**
@@ -58,35 +72,64 @@ internal fun EditorMenu(m: RollModel, turning: Turning, closed: () -> Unit) {
             HalfKey(stringResource(R.string.menu_rotate), stringResource(R.string.degrees, (p?.quarterTurns?.toInt() ?: 0) * QUARTER_DEGREES), live) { turning.rotate() }
             HalfKey(stringResource(R.string.mirror), stringResource(if (p?.mirrored == true) R.string.yes else R.string.no), live) { turning.mirror() }
         }
-        MenuRow(stringResource(R.string.orient_roll), enabled = live && m.readOnly == null) {
-            m.orientRoll()
-            closed()
-        }
-        MenuRule()
-        MenuRow(stringResource(R.string.copy_look), enabled = live && p != null) { m.copyLook() }
-        // The pastes only once a look is held: nothing to lay before.
-        if (m.copied != null) {
-            MenuRow(stringResource(R.string.paste_here), enabled = live && p != null && !m.busy) {
+        val scroll = rememberScrollState()
+        // The rest scrolls inside the card when the room under the stage is short, a fade at the edge it is cut at.
+        Column(Modifier.weight(1f, fill = false).cut(scroll).verticalScroll(scroll)) {
+            MenuRow(stringResource(R.string.orient_roll), enabled = live && m.readOnly == null) {
+                m.orientRoll()
                 closed()
-                m.pasteHere()
             }
-            MenuRow(stringResource(R.string.paste_roll), enabled = live && m.readOnly == null && !m.busy) {
+            MenuRule()
+            MenuRow(stringResource(R.string.copy_look), enabled = live && p != null) { m.copyLook() }
+            // The pastes only once a look is held: nothing to lay before.
+            if (m.copied != null) {
+                MenuRow(stringResource(R.string.paste_here), enabled = live && p != null && !m.busy) {
+                    closed()
+                    m.pasteHere()
+                }
+                MenuRow(stringResource(R.string.paste_roll), enabled = live && m.readOnly == null && !m.busy) {
+                    closed()
+                    m.pasteRoll()
+                }
+            }
+            MenuRule()
+            // The open effect's category put back on its prepared settings, the photo's other categories kept.
+            val block = m.blocks.firstOrNull { it.name == m.dialBlock } ?: blockOf(m.blocks, m.dial)
+            if (block != null) {
+                val moved = block.controls.count { !it.atRest() }
+                MenuRow(
+                    stringResource(R.string.block_reset), Icons.restore, trailing = block.name, enabled = live && moved > 0,
+                    why = stringResource(R.string.block_at_rest).takeIf { moved == 0 },
+                ) {
+                    closed()
+                    m.restBlock(block)
+                }
+            }
+            MenuRow(stringResource(R.string.reset_photo), enabled = live && !m.rested, why = stringResource(R.string.reset_photo_none).takeIf { m.rested }) {
                 closed()
-                m.pasteRoll()
+                scope.launch {
+                    m.reset().join()
+                    haptics.rest()
+                }
+            }
+            MenuRow(stringResource(R.string.prepare_again), enabled = !m.busy && !m.exporting) {
+                closed()
+                m.startPrepare()
             }
         }
-        MenuRule()
-        MenuRow(stringResource(R.string.reset_photo), enabled = live && !m.rested, why = stringResource(R.string.reset_photo_none).takeIf { m.rested }) {
-            closed()
-            scope.launch {
-                m.reset().join()
-                haptics.rest()
-            }
-        }
-        MenuRow(stringResource(R.string.prepare_again), enabled = !m.busy && !m.exporting) {
-            closed()
-            m.startPrepare()
-        }
+    }
+}
+
+/** The rows faded out over the fade's height at each edge `scroll` can still go past. */
+private fun Modifier.cut(scroll: ScrollState) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val fade = DS.Space.l.toPx()
+    if (scroll.canScrollForward) {
+        val top = size.height - fade
+        drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), top, size.height), Offset(0f, top), Size(size.width, fade), blendMode = BlendMode.DstIn)
+    }
+    if (scroll.canScrollBackward) {
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, fade), Offset.Zero, Size(size.width, fade), blendMode = BlendMode.DstIn)
     }
 }
 
