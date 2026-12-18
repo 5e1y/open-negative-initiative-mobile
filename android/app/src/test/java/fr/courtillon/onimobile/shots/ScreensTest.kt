@@ -34,6 +34,7 @@ import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.EndingDetails
 import fr.courtillon.onimobile.ui.TurningPrint
 import fr.courtillon.onimobile.ui.fitted
+import fr.courtillon.onimobile.ui.pictured
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -426,9 +427,19 @@ class ScreensTest {
         m.tiles[3] = placeholder(900, 600, grey = tileSeed(3))
         m.zoom = Zoom(fitted = false, scale = 0.5)
         m.zoomSaid = true
-        paparazzi.snapshot("editor_before_badge") { Screen { EditorScreen(m) } }
         m.zoomTold = 1
         paparazzi.snapshot("editor_standin") { Screen { EditorScreen(m) } }
+    }
+
+    /** Before held while its picture renders: the photo stays drawn and its tag shows at once, the stage never empty. */
+    @Test
+    fun editorBeforeAwaited() {
+        m.comparing = true
+        m.blend = 1f
+        m.before = null
+        m.original = null
+        assertTrue(m.pictures && m.pictured())
+        paparazzi.snapshot("editor_before_badge") { Screen { EditorScreen(m) } }
     }
 
     /** Before held: the original whole over the print, its tag inside the print's corner, the chrome stepped back. */

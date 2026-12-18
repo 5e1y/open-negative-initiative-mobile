@@ -688,6 +688,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var pictures by mutableStateOf(false)
     var picture by mutableStateOf<ImageBitmap?>(null)
     var before by mutableStateOf<ImageBitmap?>(null)
+    /** The photo before any edit, rendered ahead once it opens or settles, so a held Before never waits; its round. */
+    var original by mutableStateOf<ImageBitmap?>(null)
+    private var originals = 0
     var picking by mutableStateOf(false)
     /** The film base's loupe while a finger presses the photo to pick it; null otherwise. */
     var loupe by mutableStateOf<Loupe?>(null)
@@ -954,7 +957,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Pictures never land on the surface, so no first frame is left to wait for.
         if (pictures) waiting = null
         picture = null
-        before = null
+        dropBefore()
         redraw()
     }
 
@@ -968,7 +971,25 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             picture = call(OTHER) { it.render(SHARP.toUInt(), false) }?.image()
             // Under a flight the picture waits for touchdown, as a surface's first frame does.
             if (waiting == index) if (index == null) waiting = null else if (landing.landed(index)) arrived(index)
+            originalAhead()
         }
+    }
+
+    /** Before and its picture dropped: the photo changed or was edited. */
+    private fun dropBefore() {
+        before = null
+        original = null
+        originals++
+    }
+
+    /** The photo before any edit rendered on the engine's thread, kept unless the photo changed meanwhile. */
+    private suspend fun originalAhead() {
+        if (!pictures || original != null) return
+        val round = originals
+        val o = call(OTHER) { it.render(SHARP.toUInt(), true) }?.image() ?: return
+        if (round != originals) return
+        original = o
+        if (comparing && peeking == null && before == null) before = o
     }
 
     /** Roll `path`'s counts and open photo, as it was left. */
@@ -1707,7 +1728,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         marks = List(r.photos.size) { UNMARKED }
         jpeg = prefs.getString("format:$path", null) != "tiff"
         picture = null
-        before = null
+        dropBefore()
         frame = null
         glimpse = null
         frameBy = null
@@ -2196,7 +2217,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         blocks = call(OTHER) { it.panel() } ?: listOf()
         rested = call(OTHER) { it.rested() } ?: rested
         picture = null
-        before = null
+        dropBefore()
         redraw()
         readMarks()
         if (left != null && left != index) tile(left, true)
@@ -2260,7 +2281,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open photo's panel read, its last pictures dropped. */
     private suspend fun readPanel() {
         blocks = call { it.panel() } ?: listOf()
-        before = null
+        dropBefore()
     }
 
     /**
@@ -2288,7 +2309,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         joined++
         blocks = call { it.panel() } ?: listOf()
         picture = null
-        before = null
+        dropBefore()
         redraw()
         tile(i, true)
         if (left != null && left != i) tile(left, true)
@@ -2412,7 +2433,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         changed()
         // Any other edit closes the roll's offer, so its Undo never takes back a later step.
         if (!keep) closeOffer()
-        before = null
+        dropBefore()
         unweigh()
         // A reset's or a paste's offer to take it back lasts only until the next edit.
         if (notice?.kind == NoticeKind.RESET || notice?.kind == NoticeKind.PASTED) notice = null
@@ -2791,7 +2812,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             held = true
             prefs.edit().putBoolean("held", true).apply()
         }
-        if (on && pictures && before == null) viewModelScope.launch { before = call(OTHER) { it.render(SHARP.toUInt(), true) }?.image() }
+        // The picture stays drawn and its tag shows at once; Before lays over it as soon as it exists.
+        if (on && pictures && before == null) original?.let { before = it } ?: viewModelScope.launch { originalAhead() }
     }
 
     /** Before laid over the photo by `t`, 0 to 1, frame by frame as a split is let go. */
