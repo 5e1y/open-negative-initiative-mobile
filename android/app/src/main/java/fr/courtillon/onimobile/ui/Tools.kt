@@ -212,11 +212,13 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
         LaunchedEffect(row, haptics) {
             snapshotFlow { centred }.drop(1).collect { if (state.fingered && it != null) haptics.tick() }
         }
+        // The control opens on the settled item (rememberSettled); the overline follows the centred one live.
+        val settled by rememberSettled(row) { centred }
         LaunchedEffect(row) {
-            snapshotFlow { Triple(centred, dragged, row.isScrollInProgress) }.collect { (c, finger, moving) ->
-                if (!state.fingered || c == null || (moving && !finger)) return@collect
+            snapshotFlow { settled }.collect { c ->
+                if (!state.fingered || c == null) return@collect
                 val e = now.getOrNull(c) ?: return@collect
-                if (e.key != shown) opening(e, !moving)
+                if (e.key != shown) opening(e, !row.isScrollInProgress)
             }
         }
         // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.

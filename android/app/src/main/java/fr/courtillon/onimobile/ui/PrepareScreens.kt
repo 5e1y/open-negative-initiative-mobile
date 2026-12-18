@@ -247,7 +247,7 @@ private fun Reason(words: String) {
 /** A step's foot: its one key across the content's width, 16 above the screen's foot; on its side 8 under the rows. */
 @Composable
 internal fun StepFoot(modifier: Modifier = Modifier, wide: Boolean = false, key: @Composable () -> Unit) {
-    val over = if (wide) DS.Rhythm.keys else DS.Rhythm.content
+    val over = if (wide) DS.PrepareStyle.footOverWide else DS.PrepareStyle.footOver
     Box(modifier.fillMaxWidth().gutters().padding(top = over).footKeys(under = false)) { key() }
 }
 

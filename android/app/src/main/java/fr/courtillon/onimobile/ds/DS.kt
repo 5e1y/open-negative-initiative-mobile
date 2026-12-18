@@ -47,7 +47,7 @@ object DS {
         /** The chosen segment's flat face, the OFF switch's thumb and rim, every slider track. */
         val chosen = Color(0xFF404040)
         /** A progress track: quiet, yet 3:1 on the ground so the bar reads before its fill moves. */
-        val track = Color(0xFF626262)
+        val progressTrack = Color(0xFF626262)
         /** The ON switch's track only: lit, yet dark enough that its `ink` knob stands 3.6:1 on it. */
         val switchOn = Color(0xFF7A7A7A)
         /** The owner's hollow: the segmented control's well and the switch's slot only. */
@@ -796,6 +796,9 @@ object DS {
     object PrepareStyle {
         /** With the row gap a `Stack` keeps under a control, the content's 24 above the value rows. */
         val rows = Rhythm.content - Rhythm.keys
+        /** A step's foot: 24 over its key upright, the keys' rhythm on its side. */
+        val footOver = Rhythm.content
+        val footOverWide = Rhythm.keys
         val thumb = Touch.compact
         /** The flat-field's thumb tone-mapped down to the panel's level, so the photo of the light never glares. */
         const val thumbTone = 0.28f
@@ -1604,7 +1607,7 @@ object DS {
     object ProgressStyle {
         val height = Space.xs
         const val segment = 0.3f
-        val track = Colour.track
+        val track = Colour.progressTrack
         val fill = Colour.ink
         /** Its line above it: Body Medium `ink` left, Body `ink2` right, 8 above the bar. */
         val lineGap = Space.s
