@@ -95,115 +95,38 @@ internal fun gapBefore(effects: List<Effect>, i: Int): Dp {
     return if (prev.category != effects[i].category) ToolsStyle.groupGap else DS.EditorStyle.flush
 }
 
-/**
- * How far past the list's middle an item laid from `start`, `size` long with `gap` of air first, has its anchor: `at` px
- * into its body, its body's middle by default.
- */
-internal fun pastMiddle(start: Int, size: Int, gap: Float, viewport: Int, at: Float? = null): Float =
-    start + gap + (at ?: ((size - gap) / 2f)) - viewport / 2f
+/** How far a list moves so an item laid from `start` to `end` shows whole between `from` and `to`, in px: none when it does. */
+internal fun revealBy(start: Int, end: Int, from: Int, to: Int): Int = when {
+    start < from -> start - from
+    end > to -> minOf(end - to, start - from)
+    else -> 0
+}
 
-/** Item `i`'s anchor in its body `size - gap` long, or none for its body's middle. */
-private fun anchorOf(anchor: ((Int, Int) -> Int)?, i: Int, size: Int, gap: Float): Float? =
-    anchor?.invoke(i, (size - gap).toInt())?.toFloat()
-
-/** The item nearest the list's middle among `items` (index, start, size): the open one; none while nothing is laid. */
-internal fun centredOf(items: List<Triple<Int, Int, Int>>, gap: (Int) -> Float, viewport: Int, anchor: ((Int, Int) -> Int)? = null): Int? =
-    items.minByOrNull { (i, start, size) -> abs(pastMiddle(start, size, gap(i), viewport, anchorOf(anchor, i, size, gap(i)))) }?.first
-
-/** The viewport's length along the list's axis. */
-private fun LazyListLayoutInfo.along(): Int = if (orientation == Orientation.Vertical) viewportSize.height else viewportSize.width
-
-/** The item under the list's fixed ring, read off the laid list along its axis. */
-internal fun LazyListState.centred(gap: (Int) -> Float, anchor: ((Int, Int) -> Int)? = null): Int? {
+/** Item `index` shown whole, the list moved just enough, gliding on CHROME or at once; never centred. */
+internal suspend fun LazyListState.reveal(index: Int, glide: Boolean) {
+    if (index < 0) return
+    val seen = layoutInfo.visibleItemsInfo
+    val ahead = seen.lastOrNull()?.let { index > it.index } ?: false
+    if (seen.none { it.index == index }) scrollToItem(index)
     val info = layoutInfo
-    return centredOf(info.visibleItemsInfo.map { Triple(it.index, it.offset - info.viewportStartOffset, it.size) }, gap, info.along(), anchor)
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    val start = item.offset - info.viewportStartOffset
+    val end = start + item.size
+    val along = if (info.orientation == Orientation.Vertical) info.viewportSize.height else info.viewportSize.width
+    val pad = info.beforeContentPadding
+    // Come from past the end, it rests at the end; else the least move.
+    val by = (if (ahead) end + info.afterContentPadding - along else revealBy(start, end, pad, along - info.afterContentPadding)).toFloat()
+    if (by == 0f) return
+    scroll { if (!glide) scrollBy(by) else glideBy(by) { scrollBy(it) } }
 }
 
-/** The travel from item `key`'s anchor to the list's middle, in px; none while the item is out of view. */
-internal fun LazyListState.toCentre(key: String, gap: (Int) -> Float, anchor: ((Int, Int) -> Int)? = null): Float? {
-    val info = layoutInfo
-    val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return null
-    val g = gap(item.index)
-    return pastMiddle(item.offset - info.viewportStartOffset, item.size, g, info.along(), anchorOf(anchor, item.index, item.size, g))
-}
+/** Each effect's swatch width in the row: one token whatever its name (owner's list, 2026-12-18). */
+internal fun swatchOf(size: ToolsSize): Dp = if (size.compact) ToolsStyle.swatchCompact else ToolsStyle.swatch
 
-/** The standing column's anchor: an item's ring centre, `ringTop + ring / 2` below its body's top, in px. */
-internal fun ringAnchor(size: ToolsSize, density: Density): (Int, Int) -> Int {
-    val at = with(density) { (ToolsStyle.ringTop + size.ring / 2).roundToPx() }
-    return { _, _ -> at }
-}
-
-/**
- * Whether the open control follows the centred item at once: the row at rest, or a finger dragging slowly (the last
- * item crossed `crossed` ms ago or more). A fling, or a fast drag, waits for the row to rest on one.
- */
-internal fun followsNow(moving: Boolean, finger: Boolean, crossed: Long): Boolean =
-    !moving || (finger && crossed >= ToolsStyle.crossSlow)
-
-/**
- * The row's settled item, the one whose control shows: it follows `centred` as [followsNow] says, and after a fast drag
- * once the finger holds an item [ToolsStyle.crossSlow] ms. The overline and labels follow `centred` itself.
- */
+/** A swatch's height standing on its side: its glyph box, one line of name, its foot, grown by the font scale. */
 @Composable
-internal fun rememberSettled(list: LazyListState, centred: () -> Int?): State<Int?> {
-    val settled = remember(list) { mutableStateOf(centred()) }
-    val dragged = list.draggedNow()
-    LaunchedEffect(list) {
-        var crossedAt = 0L
-        var was: Int? = settled.value
-        snapshotFlow { Triple(centred(), list.isScrollInProgress, dragged.value) }.collectLatest { (c, moving, finger) ->
-            val now = System.nanoTime() / 1_000_000
-            val crossed = if (c != was) now - crossedAt else Long.MAX_VALUE
-            if (c != was) { crossedAt = now; was = c }
-            if (c == null) return@collectLatest
-            if (followsNow(moving, finger, crossed)) settled.value = c
-            else if (finger) { delay(ToolsStyle.crossSlow); settled.value = c }
-        }
-    }
-    return settled
-}
-
-/** Whether a finger drags this list, fresh for each list: the stock reader keeps the last list's answer across a new one. */
-@Composable
-internal fun LazyListState.draggedNow(): State<Boolean> {
-    val dragged = remember(this) { mutableStateOf(false) }
-    LaunchedEffect(this) {
-        val held = mutableListOf<DragInteraction.Start>()
-        interactionSource.interactions.collect { i ->
-            when (i) {
-                is DragInteraction.Start -> held += i
-                is DragInteraction.Stop -> held -= i.start
-                is DragInteraction.Cancel -> held -= i.start
-            }
-            dragged.value = held.isNotEmpty()
-        }
-    }
-    return dragged
-}
-
-/** Each effect's item width in the row (§4.1, §4.2), measured in Caption Medium so opening never widens one. */
-@Composable
-private fun itemWidths(names: List<String>, compact: Boolean, lines: Int): List<Dp> {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val style = rowLabel(textStyle(TextRole.CAPTION, emphasis = true))
-    return remember(names, compact, lines, density, style) {
-        with(density) {
-            val pad = ToolsStyle.labelPad * 2
-            names.map { label ->
-                // Its lines (two, one under large type): grown in steps until the name and its longest word fit, ellipsized past the most.
-                val word = label.split(' ').maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() + pad
-                var w = if (compact) ToolsStyle.itemLeastCompact else ToolsStyle.item
-                while (w < ToolsStyle.itemMost) {
-                    val inner = (w - pad).roundToPx().coerceAtLeast(1)
-                    val fits = !measurer.measure(label, style, maxLines = lines, constraints = Constraints(maxWidth = inner)).hasVisualOverflow
-                    if (fits && w >= word) break
-                    w += ToolsStyle.itemStep
-                }
-                minOf(w, ToolsStyle.itemMost)
-            }
-        }
-    }
+private fun standingTall(size: ToolsSize): Dp = with(LocalDensity.current) {
+    ToolsStyle.ringTop + size.ring + ToolsStyle.labelGap + DS.Type.caption.lineHeight.toDp() + ToolsStyle.sideItemFoot
 }
 
 /** A row label breaks for balance, so a long name never reads as cut. */
@@ -220,14 +143,14 @@ internal fun nameOf(e: Effect): String = when (e) {
 }
 
 /**
- * The effects row (owner's one row): every effect in the engine's order, its sections apart by a divider, the centred
- * item open under a ring fixed at the middle. The row snaps items to the ring; a tap brings one there (`tapped`).
+ * The effects row (owner's list, 2026-12-18): every effect in the engine's order as equal swatches, its sections apart by
+ * a divider; the list scrolls freely, a tap opens a swatch, the open one ringed all round. Scrolling never opens anything.
  */
 @Composable
 internal fun Carousel(
     m: RollModel,
     effects: List<Effect>,
-    centred: Int?,
+    open: Int?,
     list: LazyListState,
     size: ToolsSize,
     tapped: (Effect) -> Unit,
@@ -237,113 +160,55 @@ internal fun Carousel(
     across: Dp = Dp.Unspecified,
     held: ((Effect) -> Unit)? = null,
 ) {
-    if (vertical) return StandingCarousel(m, effects, centred, list, size, tapped, stepped, modifier, across, held)
+    if (vertical) return StandingCarousel(m, effects, open, list, size, tapped, stepped, modifier, across, held)
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
-    val widths = itemWidths(names, size.compact, size.labelLines)
-    val section = centred?.let { effects.getOrNull(it) }?.category
+    val wide = swatchOf(size)
+    val section = open?.let { effects.getOrNull(it) }?.category
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    val gatePath = remember { Path() }
-    // Locked while the row rests, loose while it moves, as the strip's gate.
-    val lock = fade(!list.isScrollInProgress)
+    val ringSide = size.ring
     EdgeFelt(list)
-    BoxWithConstraints(modifier.fillMaxWidth().height(size.carousel)) {
-        // Half the row less half its own item at each end: the first effect and the last reach the ring too.
-        val lead = ((maxWidth - (widths.firstOrNull() ?: ToolsStyle.item)) / 2).coerceAtLeast(DS.EditorStyle.flush)
-        val trail = ((maxWidth - (widths.lastOrNull() ?: ToolsStyle.item)) / 2).coerceAtLeast(DS.EditorStyle.flush)
-        val ringSide = size.ring
-        LazyRow(
-            Modifier
-                .fillMaxWidth()
-                .height(size.carousel)
-                .semantics {
-                    collectionInfo = CollectionInfo(1, n)
-                    isTraversalGroup = true
-                    customActions = listOf(
-                        CustomAccessibilityAction(next) { stepped(1); true },
-                        CustomAccessibilityAction(previous) { stepped(-1); true },
-                    )
-                }
-                .retargets(list, vertical = false) { effects.getOrNull(it)?.let(tapped) }
-                .drawWithContent {
-                    // The strip's gate, fixed at the middle round the open item's glyph box.
-                    val r = ringSide.toPx() / 2
-                    gate(Rect(Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r), r), lock.value, gatePath)
-                    // No effects yet (a restored roll): quiet glyph and label blanks at the items' places, as the zone's.
-                    if (effects.isEmpty()) blanks(ringSide, size.compact)
-                    drawContent()
-                },
-            state = list,
-            contentPadding = PaddingValues(start = lead, end = trail),
-            verticalAlignment = Alignment.Top,
-            flingBehavior = centreFling(list, { gaps.getOrElse(it) { 0 } }),
-        ) {
-            itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
-                val ink = when {
-                    i == centred -> Lit.OPEN
-                    e.category == section -> Lit.SECTION
-                    else -> Lit.DIM
-                }
-                EffectItem(m, e, names[i], i, n, ink, size, widths[i], with(density) { gaps[i].toDp() }, shown = { list.shownAt(i, gaps) }, held = held?.let { h -> { h(e) } }) { tapped(e) }
+    LazyRow(
+        modifier
+            .fillMaxWidth()
+            .height(size.carousel)
+            .semantics {
+                collectionInfo = CollectionInfo(1, n)
+                isTraversalGroup = true
+                customActions = listOf(
+                    CustomAccessibilityAction(next) { stepped(1); true },
+                    CustomAccessibilityAction(previous) { stepped(-1); true },
+                )
             }
+            .drawWithContent {
+                // No effects yet (a restored roll): quiet glyph and label blanks at the swatches' places, as the zone's.
+                if (effects.isEmpty()) blanks(ringSide, size.compact, wide, size.carousel, vertical = false)
+                drawContent()
+            },
+        state = list,
+        contentPadding = PaddingValues(horizontal = ToolsStyle.swatchEnds),
+        verticalAlignment = Alignment.Top,
+    ) {
+        itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
+            val ink = when {
+                i == open -> Lit.OPEN
+                e.category == section -> Lit.SECTION
+                else -> Lit.DIM
+            }
+            EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, held = held?.let { h -> { h(e) } }) { tapped(e) }
         }
     }
 }
 
-/** How whole item `i` stands at an end: 1 inside `from` to `to` (px, the viewport's), gone once [ToolsStyle.edgeShare] of it is out. */
-internal fun shownIn(start: Float, end: Float, from: Float, to: Float): Float {
-    val out = maxOf(from - start, end - to, 0f)
-    return (1f - out / ((end - start) * ToolsStyle.edgeShare).coerceAtLeast(1f)).coerceIn(0f, 1f)
-}
-
-/** Item `i`'s strength read off the laid list (draw phase only): its body past its gap against the viewport, `head` px under its top. */
-internal fun LazyListState.shownAt(i: Int, gaps: List<Int>, head: Float = 0f): Float {
-    val info = layoutInfo
-    val item = info.visibleItemsInfo.firstOrNull { it.index == i } ?: return 1f
-    val start = (item.offset - info.viewportStartOffset + gaps.getOrElse(i) { 0 }).toFloat()
-    return shownIn(start, (item.offset - info.viewportStartOffset + item.size).toFloat(), head, info.along().toFloat())
-}
-
-/** The item laid across `at` px along the list's axis (from its viewport's start), its gap's air included. */
-internal fun LazyListLayoutInfo.indexAt(at: Float): Int? =
-    visibleItemsInfo.firstOrNull { at >= it.offset - viewportStartOffset && at < it.offset - viewportStartOffset + it.size }?.index
-
-/**
- * A tap on the list while it moves (a glide, a fling) goes to the item under it at once: the list's own scrolling would
- * take that touch to stop itself and the item's click would never come.
- */
-internal fun Modifier.retargets(list: LazyListState, vertical: Boolean, tapped: (Int) -> Unit): Modifier = composed {
-    val tap by rememberUpdatedState(tapped)
-    pointerInput(list, vertical) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            if (!list.isScrollInProgress) return@awaitEachGesture
-            val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                while (true) {
-                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
-                    if (!change.pressed) return@withTimeoutOrNull change
-                }
-                null
-            } ?: return@awaitEachGesture
-            up.consume()
-            list.layoutInfo.indexAt(if (vertical) up.position.y else up.position.x)?.let(tap)
-        }
-    }
-}
-
-/**
- * The effects standing (on its side): the same effects and state as the row, glyph over name, the ring fixed at the
- * column's vertical middle; nothing is drawn over the column's top.
- */
+/** The effects standing (on its side): the same swatches and state as the row, glyph over name, scrolling freely. */
 @Composable
 private fun StandingCarousel(
     m: RollModel,
     effects: List<Effect>,
-    centred: Int?,
+    open: Int?,
     list: LazyListState,
     size: ToolsSize,
     tapped: (Effect) -> Unit,
@@ -355,30 +220,15 @@ private fun StandingCarousel(
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
-    val section = centred?.let { effects.getOrNull(it) }?.category
+    val section = open?.let { effects.getOrNull(it) }?.category
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    val lines = 1
-    val anchor = remember(size, density) { ringAnchor(size, density) }
-    val measurer = rememberTextMeasurer()
-    val style = textStyle(TextRole.CAPTION, emphasis = true)
-    val gatePath = remember { Path() }
-    // Locked while the row rests, loose while it moves, as the strip's gate.
-    val lock = fade(!list.isScrollInProgress)
+    val tall = standingTall(size)
+    val ringSide = size.ring
     EdgeFelt(list)
     BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
         val wide = maxWidth
-        val ringSide = size.ring
-        val ringAt = ToolsStyle.ringTop + ringSide / 2
-        // The last item's height, so the last effect reaches the ring as the first does.
-        val lastTall = names.lastOrNull()?.let { name ->
-            val inner = with(density) { (wide - ToolsStyle.labelPad * 2).roundToPx().coerceAtLeast(1) }
-            val text = with(density) { measurer.measure(name, style, maxLines = lines, constraints = Constraints(maxWidth = inner)).size.height.toDp() }
-            ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap + text + ToolsStyle.sideItemFoot
-        } ?: ringAt
-        val lead = (maxHeight / 2 - ringAt).coerceAtLeast(DS.EditorStyle.flush)
-        val trail = (maxHeight / 2 - (lastTall - ringAt)).coerceAtLeast(DS.EditorStyle.flush)
         LazyColumn(
             Modifier
                 .fillMaxSize()
@@ -390,70 +240,48 @@ private fun StandingCarousel(
                         CustomAccessibilityAction(previous) { stepped(-1); true },
                     )
                 }
-                .retargets(list, vertical = true) { effects.getOrNull(it)?.let(tapped) }
                 .drawWithContent {
-                    // The strip's gate, fixed at the column's middle round the open item's glyph box.
-                    val r = ringSide.toPx() / 2
-                    val middle = Offset(this.size.width / 2, (this.size.height.toInt() / 2).toFloat())
-                    gate(Rect(middle, r), lock.value, gatePath)
-                    if (effects.isEmpty()) standingBlanks(ringSide, size.compact, middle.y)
+                    if (effects.isEmpty()) blanks(ringSide, size.compact, wide, tall, vertical = true)
                     drawContent()
                 },
             state = list,
-            contentPadding = PaddingValues(top = lead, bottom = trail),
+            contentPadding = PaddingValues(vertical = ToolsStyle.swatchEnds),
             horizontalAlignment = Alignment.CenterHorizontally,
-            flingBehavior = centreFling(list, { gaps.getOrElse(it) { 0 } }, anchor),
         ) {
             itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
                 val ink = when {
-                    i == centred -> Lit.OPEN
+                    i == open -> Lit.OPEN
                     e.category == section -> Lit.SECTION
                     else -> Lit.DIM
                 }
-                EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines, shown = {
-                    list.shownAt(i, gaps)
-                }, held = held?.let { h -> { h(e) } }) { tapped(e) }
+                EffectItem(m, e, names[i], i, n, ink, size, wide, tall, with(density) { gaps[i].toDp() }, standing = 1, held = held?.let { h -> { h(e) } }) { tapped(e) }
             }
         }
     }
 }
 
-/** The column's skeleton: a glyph disc and a label bar at each item's place, one in the ring at `middle`. */
-private fun DrawScope.standingBlanks(ringSide: Dp, compact: Boolean, middle: Float) {
-    val caption = DS.Type.caption.lineHeight.toPx()
-    val step = (ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap + ToolsStyle.sideItemFoot).toPx() + caption
+/** The list's skeleton: a glyph disc and a label bar at each swatch's place, `wide` by `tall`, from the list's start. */
+private fun DrawScope.blanks(ringSide: Dp, compact: Boolean, wide: Dp, tall: Dp, vertical: Boolean) {
+    val step = (if (vertical) tall else wide).toPx()
+    val ends = ToolsStyle.swatchEnds.toPx()
     val glyph = (if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph).toPx()
     val bar = DS.Space.s.toPx()
-    val below = ringSide.toPx() / 2 + ToolsStyle.labelGap.toPx() + caption / 2
-    val labelWide = size.width * BLANK_LABEL / 2
-    val reach = (size.height / 2 / step).toInt() + 1
-    for (k in -reach..reach) {
-        val y = middle + k * step
-        drawCircle(DS.Colour.surface, glyph / 2, Offset(size.width / 2, y))
-        drawRoundRect(DS.Colour.surface, Offset(size.width / 2 - labelWide / 2, y + below - bar / 2), Size(labelWide, bar), CornerRadius(bar / 2))
+    val r = ringSide.toPx() / 2
+    val below = r + ToolsStyle.labelGap.toPx() + DS.Type.caption.lineHeight.toPx() / 2
+    val labelWide = wide.toPx() * BLANK_LABEL
+    val reach = ((if (vertical) size.height else size.width) / step).toInt() + 1
+    for (k in 0..reach) {
+        val c = if (vertical) Offset(size.width / 2, ends + k * step + ToolsStyle.ringTop.toPx() + r)
+        else Offset(ends + k * step + step / 2, ToolsStyle.ringTop.toPx() + r)
+        drawCircle(DS.Colour.surface, glyph / 2, c)
+        drawRoundRect(DS.Colour.surface, Offset(c.x - labelWide / 2, c.y + below - bar / 2), Size(labelWide, bar), CornerRadius(bar / 2))
     }
 }
 
-/** The row's skeleton: a glyph-sized disc and a label bar at each item's place, one centred in the ring. */
-private fun DrawScope.blanks(ringSide: Dp, compact: Boolean) {
-    val step = ToolsStyle.item.toPx()
-    val glyph = (if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph).toPx()
-    val y = ToolsStyle.ringTop.toPx() + ringSide.toPx() / 2
-    val bar = DS.Space.s.toPx()
-    val label = ToolsStyle.ringTop.toPx() + ringSide.toPx() + ToolsStyle.labelGap.toPx() + DS.Type.caption.lineHeight.toPx() / 2
-    val labelWide = step * BLANK_LABEL
-    val reach = (size.width / 2 / step).toInt() + 1
-    for (k in -reach..reach) {
-        val x = size.width / 2 + k * step
-        drawCircle(DS.Colour.surface, glyph / 2, Offset(x, y))
-        drawRoundRect(DS.Colour.surface, Offset(x - labelWide / 2, label - bar / 2), Size(labelWide, bar), CornerRadius(bar / 2))
-    }
-}
-
-/** A blank label's share of an item's width. */
+/** A blank label's share of a swatch's width. */
 private const val BLANK_LABEL = 0.6f
 
-/** How an item is lit: open under the ring, in the open section, or in another section. */
+/** How an item is lit: open (ringed), in the open section, or in another section. */
 private enum class Lit { OPEN, SECTION, DIM }
 
 /** The row or a list reaching its first or last item under a fling: `edge`, once. */
@@ -493,13 +321,13 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
 }
 
 /**
- * One effect: a bare glyph over its label, top-aligned, the item's box only its target. A dot on the ring's circle while
- * off its rest, a lock while idle; `ink` and Medium while open, `ink2` in the open section, dim in the others.
+ * One effect's swatch, `wide` by `tall` whatever its name: a bare glyph over one line of label, no ground but the ring
+ * round the open one. A dot while off its rest, a lock while idle; `ink` while open, `ink2` in its section, dim elsewhere.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun EffectItem(
-    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, gap: Dp, standing: Int = 0, shown: () -> Float = { 1f }, held: (() -> Unit)? = null, tapped: () -> Unit,
+    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, tall: Dp, gap: Dp, standing: Int = 0, held: (() -> Unit)? = null, tapped: () -> Unit,
 ) {
     // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
@@ -543,15 +371,22 @@ private fun EffectItem(
                 val middle = ToolsStyle.ringTop.toPx() + ringSide.toPx() / 2
                 drawRect(ToolsStyle.dividerInk, Offset(gap.toPx() / 2, middle - tall / 2), Size(hair, tall))
             }
-            .then(if (vertical) Modifier.padding(top = gap) else Modifier.padding(start = gap))
-            // At an end the whole item fades as one, glyph and name: no half word, no nameless glyph.
-            .graphicsLayer { alpha = shown() },
+            .then(if (vertical) Modifier.padding(top = gap) else Modifier.padding(start = gap)),
     ) {
         Box(
             Modifier
                 .width(wide)
-                .then(if (vertical) Modifier else Modifier.height(size.carousel))
+                .height(tall)
                 .drawWithContent {
+                    // The open swatch ringed all round, a soft fill under an ink hairline; the others bare.
+                    val o = open.value
+                    if (o > 0f) {
+                        val inset = ToolsStyle.swatchInset.toPx()
+                        val corner = CornerRadius(ToolsStyle.swatchCorner.toPx())
+                        val box = Size(this.size.width - inset * 2, this.size.height - inset * 2)
+                        drawRoundRect(ToolsStyle.swatchFill.copy(alpha = o), Offset(inset, inset), box, corner)
+                        drawRoundRect(ToolsStyle.swatchEdge.copy(alpha = o), Offset(inset, inset), box, corner, style = Stroke(DS.Stroke.hairline.toPx()))
+                    }
                     val r = ringSide.toPx() / 2
                     val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
                     if (press.veil > 0f) {
@@ -620,7 +455,6 @@ private fun EffectItem(
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = markInk) }
             }
-            val lines = if (vertical) 1 else size.labelLines
             val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
             Box(
                 Modifier
@@ -631,8 +465,8 @@ private fun EffectItem(
                     name,
                     style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN)),
                     color = { labelInk() },
-                    maxLines = lines,
-                    softWrap = !vertical,
+                    maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

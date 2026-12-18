@@ -76,12 +76,12 @@ class TargetsTest {
         assertTrue(least > 0)
     }
 
-    /** An effect in the row: its whole item is its target, at least its least width by the row's height, both anatomies. */
+    /** An effect in the row: its whole swatch is its target, the swatch width by the row's height, both anatomies. */
     @Test
     fun everyEffectTakesFortyEightDp() {
         for (compact in listOf(false, true)) {
             val row = ToolsStyle.sized(compact, 1f).carousel
-            val least = if (compact) ToolsStyle.itemLeastCompact else ToolsStyle.item
+            val least = if (compact) ToolsStyle.swatchCompact else ToolsStyle.swatch
             assertTrue("row $row", row >= DS.Touch.target)
             assertTrue("item $least", least >= DS.Touch.target)
         }

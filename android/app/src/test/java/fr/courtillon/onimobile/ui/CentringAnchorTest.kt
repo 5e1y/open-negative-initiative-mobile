@@ -30,6 +30,5 @@ class CentringAnchorTest {
         val pad = viewport / 2 - ring
         val offset = CentrePosition({ { lead } }, { { _, _ -> ring } }).position(viewport, item, pad, pad, 2, 9)
         assertEquals(viewport / 2, pad + offset + lead + ring)
-        assertEquals(0f, pastMiddle(pad + offset, item, lead.toFloat(), viewport, ring.toFloat()), 0f)
     }
 }

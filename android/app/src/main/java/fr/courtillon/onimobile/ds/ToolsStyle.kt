@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
 /**
- * The editor's tools (r12, r23): the open effect's control, and one row of every effect, the centred one open
- * under a fixed ring; every height hangs on the window and the font scale, never on content.
+ * The editor's tools (r12, r23, r26): the open effect's control, and one list of equal swatches, a tap opening one,
+ * the open one ringed; every height hangs on the window and the font scale, never on content.
  */
 object ToolsStyle {
     // Bands
@@ -51,17 +51,18 @@ object ToolsStyle {
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
     const val stageFloor = 0.25f
     val fade = DS.Space.l
-    /** An item crossing an end fades whole, glyph and name, gone once this share of it has left the row. */
-    const val edgeShare = 0.25f
-    /** Under a drag, items crossed faster than this (ms) apart leave the open control until the row rests or holds. */
-    const val crossSlow = 120L
-    // Effect items
-    /** An item's least width: about four and a half show at 411, a target each, 8 of air between two labels. */
-    val item = DS.Touch.target + DS.Space.m
-    val itemMost = 128.dp
-    val itemStep = DS.Space.s
-    val itemLeastCompact = DS.Space.xxl + DS.Space.m
-    /** The open item's glyph box, framed by the strip's gate fixed at the row's middle, and the press veil's side. */
+    // Effect swatches (owner's list, 2026-12-18): every one the same size whatever its name, one line.
+    /** A swatch's width: about five and a half show at 411; its height is the row's. */
+    val swatch = 72.dp
+    val swatchCompact = 64.dp
+    /** The open swatch's ring: a soft fill and an ink hairline all round, inset from the swatch, no ground on others. */
+    val swatchInset = DS.Space.xs / 2
+    val swatchCorner = DS.Corner.well
+    val swatchFill = DS.Colour.surface
+    val swatchEdge = DS.Colour.ink2
+    /** The list's ends off the screen's sides. */
+    val swatchEnds = DS.Space.s
+    /** The open item's glyph box and the press veil's side. */
     val ring = DS.Touch.bar
     val ringCompact = DS.Space.xl + DS.Space.xs
     val ringTop = DS.Space.xs
@@ -131,10 +132,10 @@ object ToolsStyle {
         val caption = DS.Type.caption.lineHeight.value * fontScale
         val band = maxOf(if (compact) zoneBandCompact else zoneBand, (caption + DS.Touch.target.value).dp)
         val ringSide = if (compact) ringCompact else ring
-        // Labels take two lines while both fit the row's least, else one: larger type never takes the photo's room.
+        // A swatch's name takes one line: larger type never takes the photo's room.
         val least = if (compact) carouselCompact else carousel
         val bare = ringTop + ringSide + labelGap + itemBottom
-        val lines = if (bare + (2 * caption).dp <= least) 2 else 1
+        val lines = 1
         val row = maxOf(least, bare + (lines * caption).dp)
         return ToolsSize(compact, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines, if (compact) rowRiseCompact else rowRise)
     }
