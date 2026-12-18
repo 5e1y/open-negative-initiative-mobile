@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,10 +48,14 @@ import uniffi.oni_mobile_ffi.Control
 
 /**
  * The open effect in front of the photo on its side (§3.2): its name on a plate 12 inside the photo's lower-left corner,
- * its value too while a finger holds the slider and a while after. Fills the stage's box; TalkBack hears the row.
+ * its value too while a finger holds the slider and a while after. Fills the photo's box, whose corner is the engine's
+ * point `origin`, as Tags does; TalkBack hears the row.
  */
 @Composable
-internal fun SidePlate(m: RollModel, logic: ToolsLogic, state: ToolsState, sheeted: Boolean, modifier: Modifier = Modifier) {
+internal fun SidePlate(
+    m: RollModel, logic: ToolsLogic, state: ToolsState, sheeted: Boolean, modifier: Modifier = Modifier,
+    origin: () -> Offset = { Offset.Zero },
+) {
     val e = logic.over
     val opacity = fade(m.zoom?.fitted != false && m.notice == null && !m.picking && !sheeted)
     // Avant and the split judge the before whole: the plate leaves at once.
@@ -87,7 +92,7 @@ internal fun SidePlate(m: RollModel, logic: ToolsLogic, state: ToolsState, sheet
                         drawRoundRect(ToolsStyle.plateFill, size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2))
                     }
                     .heightIn(min = ToolsStyle.plateHeight)
-                    .padding(horizontal = ToolsStyle.platePad, vertical = DS.Space.xs),
+                    .padding(horizontal = ToolsStyle.platePad, vertical = ToolsStyle.plateLift),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (idle) {
@@ -109,7 +114,9 @@ internal fun SidePlate(m: RollModel, logic: ToolsLogic, state: ToolsState, sheet
         modifier.fillMaxSize().clearAndSetSemantics {}.graphicsLayer { alpha = opacity.value },
     ) { (plate), c ->
         val inset = ToolsStyle.plateInset.roundToPx()
-        val seen = m.displayed?.let { seen(it) }
+        // Until the engine tells where the photo lies, it stands whole in the stage, as its picture does.
+        val seen = m.displayed?.let { seen(it).translate(-origin()) }
+            ?: m.picture?.let { wholeIn(Size(c.maxWidth.toFloat(), c.maxHeight.toFloat()), it.width, it.height) }
         val left = (seen?.left ?: 0f).toInt().coerceAtLeast(0)
         val bottom = (seen?.bottom ?: c.maxHeight.toFloat()).toInt().coerceAtMost(c.maxHeight)
         val room = ((seen?.width ?: c.maxWidth.toFloat()).toInt() - inset * 2).coerceAtLeast(0)

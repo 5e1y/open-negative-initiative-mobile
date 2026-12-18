@@ -134,7 +134,7 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
             Column(
                 // Tight, the capsule's own ends go too: its glyphs' targets already keep them off its edge.
                 Modifier.widthIn(min = e.disc).veil(e.disc / 2).padding(vertical = if (tight) DS.Space.none else e.capsulePad),
-                verticalArrangement = Arrangement.spacedBy(if (tight) e.keyTight - DS.Touch.target else DS.Space.none),
+                verticalArrangement = e.capsuleKeys(tight),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 AvantKey(m, enabled = live && m.live)

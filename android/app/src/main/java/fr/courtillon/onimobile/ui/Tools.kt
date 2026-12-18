@@ -346,7 +346,7 @@ private fun SideHead(block: Block?, asked: (Block) -> Unit, blank: Boolean) {
                         onClick(sections) { asked(block); true }
                     },
             )
-            .padding(top = ToolsStyle.headTop, start = DS.Space.xs, end = DS.Space.xs),
+            .padding(top = ToolsStyle.headTop, start = ToolsStyle.headSide, end = ToolsStyle.headSide),
         contentAlignment = Alignment.TopCenter,
     ) {
         if (blank) Box(Modifier.width(DS.Space.xl + DS.Space.s).height(DS.Space.s).background(DS.Colour.surface, CircleShape))

@@ -34,18 +34,24 @@ object ToolsStyle {
     /** The section head: its key box, its first line from the top, its solid ground and its melt. */
     val headTall = DS.Touch.target
     val headTop = DS.Space.s
+    /** The head's text off the column's sides. */
+    val headSide = DS.Space.xs
     val headSolid = 44.dp
     val headFade = DS.Space.xl
     /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */
     val sideRow = zoneBand + DS.Space.s
     val sideRowCompact = zoneBandCompact + DS.Space.s
     val sideRowMost = 640.dp
+    /** The row's content off the left column's sides. */
+    val sideRowGutter = DS.Rhythm.gutterWide
     /** Keys leave the row under this track. */
     val sideTrackLeast = 160.dp
     /** The plate on the photo: its fill, floor height, ends' air, inset from the corner, name to value. */
     val plateFill = Color(0xCC0D0D0D)
     val plateHeight = DS.Space.xl
     val platePad = DS.Space.m
+    /** The plate's text off its top and foot. */
+    val plateLift = DS.Space.xs
     val plateInset = DS.Space.sm
     val plateGap = DS.Space.sm
     /** The plate's value stays this long (ms) after a release or an undo. */

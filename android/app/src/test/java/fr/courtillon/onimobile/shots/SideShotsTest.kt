@@ -76,6 +76,8 @@ class SideTest {
     @Test
     fun readOnly() {
         m.readOnly = READ_ONLY
+        // The lock enters once the photo has landed, as on the phone.
+        m.waiting = null
         paparazzi.snapshot("side_read_only") { Screen { EditorScreen(m) } }
     }
 

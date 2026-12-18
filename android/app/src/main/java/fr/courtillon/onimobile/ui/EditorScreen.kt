@@ -239,7 +239,11 @@ internal fun EditorScreen(
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier)) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
-                        SidePlate(m, logic, tools, sheeted, Modifier.fillMaxSize().zIndex(2f).graphicsLayer { alpha = chrome() }.flightChrome(flight))
+                        SidePlate(
+                            m, logic, tools, sheeted,
+                            // In the photo's own box, the stage's less its inset, as the stage lays the photo.
+                            Modifier.fillMaxSize().zIndex(2f).graphicsLayer { alpha = chrome() }.flightChrome(flight).padding(DS.EditorStyle.stageInset),
+                        ) { if (m.pictures) Offset.Zero else staged.origin }
                     }
                     SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier))
                 }
@@ -608,7 +612,7 @@ private fun turned(wide: Boolean): () -> Float {
 }
 
 /** A picture of `w` by `h` whole in `box`, centred: where it stands until the engine tells where the photo lies. */
-private fun wholeIn(box: Size, w: Int, h: Int): Rect {
+internal fun wholeIn(box: Size, w: Int, h: Int): Rect {
     val fit = min(box.width / w, box.height / h)
     return Rect(Offset((box.width - w * fit) / 2, (box.height - h * fit) / 2), Size(w * fit, h * fit))
 }

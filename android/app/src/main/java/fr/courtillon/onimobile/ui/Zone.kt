@@ -248,7 +248,7 @@ private fun ResetSaid(c: Control.Slider, rested: Boolean, said: () -> Unit) {
 private fun RowZone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, asks: ZoneAsks, modifier: Modifier) {
     Pass(open?.key, modifier.fillMaxSize(), toward = { _, _ -> state.toward }) { key ->
         val e = effects.firstOrNull { it.key == key }
-        Box(Modifier.fillMaxSize().padding(horizontal = DS.Rhythm.gutterWide), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().padding(horizontal = ToolsStyle.sideRowGutter), contentAlignment = Alignment.Center) {
             val said = e?.let { rowName(it) }.orEmpty()
             Row(
                 Modifier

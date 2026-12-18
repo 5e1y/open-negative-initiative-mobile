@@ -119,8 +119,9 @@ internal fun SegmentedShelf() {
         Tabs(two, 0, enabled = false) {}
         // Where names do not fit one row of the hollow (the editor's zone): the stepper, and the list it opens.
         val stock = stringResource(R.string.stock)
-        ChoiceStepper(stringResource(R.string.specimen_stock_value), "Kodak", {}, {}, {})
-        ChoiceStepper(stringResource(R.string.specimen_stock_value), "Kodak", null, {}, {}, enabled = false)
+        // The stepper fills its band's height, so on a shelf it is given one.
+        ChoiceStepper(stringResource(R.string.specimen_stock_value), "Kodak", {}, {}, {}, Modifier.height(DS.Touch.target))
+        ChoiceStepper(stringResource(R.string.specimen_stock_value), "Kodak", null, {}, {}, Modifier.height(DS.Touch.target), enabled = false)
         Box(Modifier.fillMaxWidth().height(DS.Touch.target * 6)) {
             ChoiceList(stock, listOf(Listed("Kodak", "Portra 400"), Listed("Kodak", "Ektar 100"), Listed("Ilford", "HP5 Plus")), 0, {}, {})
         }
