@@ -6,13 +6,12 @@ import androidx.compose.runtime.snapshotFlow
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
  * The moments the roll's work reaches with no finger on the screen, felt whichever screen or sheet is up: a roll ready
- * and an export done signed, a folder with no photo refused, the files an export writes ticked.
+ * signed, a folder with no photo refused, the files an export writes ticked.
  */
 @Composable
 fun Moments(m: RollModel) {
@@ -21,11 +20,7 @@ fun Moments(m: RollModel) {
     LaunchedEffect(m, haptics) {
         launch { snapshotFlow { m.readied }.drop(1).collect { haptics.signature() } }
         launch { snapshotFlow { m.refused }.drop(1).collect { haptics.refuse() } }
-        launch { snapshotFlow { m.exported }.drop(1).filterNotNull().filter { !it.stopped }.collect { haptics.signature() } }
-        // Every file but the last, which the export's signature tells.
-        launch {
-            snapshotFlow { m.progress?.takeIf { m.exporting && it.running }?.let { it.done to it.total } }.drop(1).filterNotNull()
-                .filter { (done, total) -> done in 1u until total }.collect { haptics.written() }
-        }
+        // Each file an export lands, a burst felt once; the end is the sheet's count arriving.
+        launch { snapshotFlow { m.export }.collectLatest { session -> session.landed.collect { haptics.written() } } }
     }
 }

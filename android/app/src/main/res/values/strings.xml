@@ -44,11 +44,7 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
-    <string name="prep_reading">Reading the roll…</string>
-    <string name="prep_left">about %1$d\u202Fs left</string>
-    <string name="prep_left_minutes">about %1$d\u202Fmin left</string>
     <string name="prep_writing">Saving the roll…</string>
-    <string name="prep_flat">Flat</string>
     <string name="stop">Stop</string>
     <string name="base_note">Pick the film base for more accurate blacks across your roll: press the key, then touch bare film on the photo.</string>
     <string name="pick_base">Pick the film base</string>
@@ -68,13 +64,6 @@
     <string name="got_it">Got it</string>
     <string name="tiff">TIFF 16\u202Fbits</string>
     <string name="jpeg">JPEG</string>
-    <string name="export_note">Written in sRGB at full definition, in the roll’s exports folder.</string>
-    <string name="exporting_photo">Export · %1$d of %2$d</string>
-    <string name="stage_waiting">Next in line</string>
-    <string name="stage_decoding">Reading the RAW file…</string>
-    <string name="stage_rendering">Developing at full size…</string>
-    <string name="stage_encoding">Compressing the file…</string>
-    <string name="stage_writing">Writing the file…</string>
     <string name="dur_s">%1$d\u202Fs</string>
     <string name="dur_min">%1$d\u202Fmin</string>
     <string name="dur_min_s">%1$d\u202Fmin %2$d\u202Fs</string>
@@ -84,6 +73,7 @@
     </plurals>
     <string name="export_stopped">Stopped · %1$s</string>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
+    <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
     <string name="panel_open">Panel open</string>
@@ -114,7 +104,6 @@
     <string name="not_measured_note">Prepare the roll again to edit it.</string>
     <string name="prepare_again">Prepare again</string>
     <string name="stop_title">Stop preparing?</string>
-    <string name="stop_note">The photos measured so far are discarded.</string>
     <string name="keep_going">Keep going</string>
     <string name="value_change">%1$s: %2$s, change</string>
     <string name="trouble_open_roll_title">This roll couldn’t be opened</string>
@@ -172,4 +161,70 @@
         <item quantity="one">+ %d more</item>
         <item quantity="other">+ %d more</item>
     </plurals>
+    <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
+    <string name="ready_at">Ready around %1$s</string>
+    <string name="ready_tomorrow">Ready tomorrow around %1$s</string>
+    <string name="left_about">About %1$s left</string>
+    <string name="ready_in">Ready in %1$s</string>
+    <string name="estimating">Estimating…</string>
+    <string name="prep_slow_first">The first file takes the longest to read.</string>
+    <plurals name="strip_a11y">
+        <item quantity="one">%1$d of %2$d photos measured</item>
+        <item quantity="other">%1$d of %2$d photos measured</item>
+    </plurals>
+    <string name="notif_running">%1$d of %2$d · ready around %3$s</string>
+    <string name="notif_running_tomorrow">%1$d of %2$d · ready tomorrow around %3$s</string>
+    <string name="notif_count">%1$d of %2$d</string>
+    <string name="notif_stop_action">Stop…</string>
+    <plurals name="notif_ready">
+        <item quantity="one">Roll ready · %d photo</item>
+        <item quantity="other">Roll ready · %d photos</item>
+    </plurals>
+    <string name="notif_failed">Preparing failed</string>
+    <string name="notif_done_channel">Rolls ready</string>
+    <plurals name="prep_stop_note">
+        <item quantity="one">%1$d of %2$d photos measured, %3$s. The photo measured so far will be lost.</item>
+        <item quantity="other">%1$d of %2$d photos measured, %3$s. The photos measured so far will be lost.</item>
+    </plurals>
+    <plurals name="prep_stop_counted">
+        <item quantity="one">%1$d of %2$d photos measured. The photo measured so far will be lost.</item>
+        <item quantity="other">%1$d of %2$d photos measured. The photos measured so far will be lost.</item>
+    </plurals>
+    <string name="prep_stop_none">Nothing is measured yet.</string>
+    <string name="prep_stop_saving">Every photo is measured; the roll is being saved.</string>
+    <string name="prep_leave">You can leave the app, preparing carries on.</string>
+    <!-- Export: the key that says what it does, the run, the roll developed, the strip's marks. -->
+    <plurals name="export_n">
+        <item quantity="one">Export %d photo</item>
+        <item quantity="other">Export %d photos</item>
+    </plurals>
+    <string name="export_one">Export this photo</string>
+    <string name="export_again">Export again</string>
+    <string name="export_differently">Export differently</string>
+    <plurals name="export_awaiting">
+        <item quantity="one">%d photo still awaits its film base</item>
+        <item quantity="other">%d photos still await their film base</item>
+    </plurals>
+    <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
+    <string name="export_summary">%1$s · %2$s</string>
+    <string name="of_count">%1$d of %2$d</string>
+    <string name="hold_to_stop">Hold to stop</string>
+    <string name="roll_developed">Roll developed</string>
+    <string name="photo_developed">Photo developed</string>
+    <plurals name="developed_line">
+        <item quantity="one">%1$d photo developed · %2$s · %3$s</item>
+        <item quantity="other">%1$d photos developed · %2$s · %3$s</item>
+    </plurals>
+    <plurals name="stopped_of">
+        <item quantity="one">%1$d of %2$d photos written</item>
+        <item quantity="other">%1$d of %2$d photos written</item>
+    </plurals>
+    <string name="export_kind_size">%1$s · %2$s</string>
+    <string name="export_folder">%1$s › exports</string>
+    <string name="in_folder">In %1$s</string>
+    <string name="export_stages">Decoding %1$s\u202Fs · developing %2$s\u202Fs · compressing %3$s\u202Fs · writing %4$s\u202Fs</string>
+    <string name="export_failed">The export stopped on an error. The photos written are kept.</string>
+    <string name="mark_written">written</string>
+    <string name="mark_writing">being written</string>
+    <string name="mark_waiting">waiting</string>
 </resources>

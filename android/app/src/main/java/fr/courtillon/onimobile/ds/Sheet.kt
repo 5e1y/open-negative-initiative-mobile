@@ -1,6 +1,10 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -57,7 +61,8 @@ enum class SheetKind { RESTING, SIDE, FLOATING }
 /**
  * A sheet: its title beside the close keycap (if `closed`, held while not `closable`), its `actions` under it, then its
  * body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it (at its own foot if
- * `pinned`). A `resting` one is dragged by its head, its handle shown if `handle`.
+ * `pinned`). A `resting` one is dragged by its head, its handle shown if `handle`. A `cut` title stays on one line,
+ * its middle given up when too long.
  */
 @Composable
 fun Sheet(
@@ -71,10 +76,11 @@ fun Sheet(
     resting: Resting? = null,
     handle: Boolean = false,
     pinned: Boolean = false,
+    cut: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
-    Frame(title, modifier, kind, closed, closable, actions, foot, scroll, resting, handle, pinned) { body ->
+    Frame(title, modifier, kind, closed, closable, actions, foot, scroll, resting, handle, pinned, cut = cut) { body ->
         Stack(body.verticalScroll(scroll).gutters().padding(top = DS.SheetStyle.headFade).then(end(kind, foot != null))) { content() }
     }
 }
@@ -147,6 +153,7 @@ private fun Frame(
     handle: Boolean,
     pinned: Boolean,
     subtitle: String? = null,
+    cut: Boolean = false,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
@@ -172,7 +179,8 @@ private fun Frame(
                         ) {
                             // A sheet names itself in the display face, what it is about under it; a dialog asks in words.
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
-                                Label(title, role = if (kind == SheetKind.FLOATING) TextRole.HEADING else TextRole.Z_TITLE, wrap = true)
+                                val role = if (kind == SheetKind.FLOATING) TextRole.HEADING else TextRole.Z_TITLE
+                                if (cut) CutLine(title, textStyle(role)) else Label(title, role = role, wrap = true)
                                 if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.SECONDARY)
                             }
                             if (closed != null) Button(
@@ -232,4 +240,51 @@ internal fun Modifier.fades(state: ScrollableState, headFade: Dp = DS.SheetStyle
             blendMode = BlendMode.DstIn,
         )
     }
+}
+
+/**
+ * `text` on one line in `style`, given up for an ellipsis where it is too long: in its middle, or at its start where
+ * `start`, so what ends it (a folder's last name) always reads.
+ */
+@Composable
+fun CutLine(text: String, style: TextStyle, modifier: Modifier = Modifier, start: Boolean = false) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        val shown = remember(text, room, style, start) {
+            val fits = { t: String -> measurer.measure(t, style, maxLines = 1, softWrap = false).size.width <= room }
+            if (fits(text)) text else {
+                // The most characters kept that still fit with the ellipsis.
+                var (lo, hi) = 0 to text.length
+                while (lo < hi) {
+                    val mid = (lo + hi + 1) / 2
+                    if (fits(cut(text, mid, start))) lo = mid else hi = mid - 1
+                }
+                cut(text, lo, start)
+            }
+        }
+        BasicText(shown, style = style, maxLines = 1, softWrap = false)
+    }
+}
+
+/** `text` kept to `n` characters, an ellipsis for the rest: half from each end, or its end alone where `start`. */
+internal fun cut(text: String, n: Int, start: Boolean = false): String {
+    if (n >= text.length) return text
+    if (start) return "…" + text.takeLast(n)
+    val head = (n + 1) / 2
+    return text.take(head) + "…" + text.takeLast(n - head)
+}
+
+/**
+ * A body that changes with `phase`: the old handed over to the new, the sheet's height following on SETTLE; `key`
+ * says which phases are one, so a phase that only moves on (a count) is drawn as it goes, not handed over.
+ */
+@Composable
+fun <P> Phased(phase: P, key: (P) -> Any?, modifier: Modifier = Modifier, content: @Composable (P) -> Unit) {
+    // The latest phase seen under each key: the one shown under it, whether it stays or leaves.
+    val latest = remember { HashMap<Any?, Any?>() }
+    val k = key(phase)
+    latest[k] = phase
+    @Suppress("UNCHECKED_CAST")
+    Handover(k, modifier.settleSize()) { shown -> content((latest[shown] ?: phase) as P) }
 }

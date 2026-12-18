@@ -74,5 +74,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     if (name.endsWith("UnitTestKotlin")) compilerOptions.noJdk.set(false)
 }
 
-// The specimen on its side is a page of some twenty million pixels: its shot's encoding needs more than the default heap.
-tasks.withType<Test>().configureEach { maxHeapSize = "1g" }
+// The specimen is one frame thousands of pixels tall, held several times over as Paparazzi compresses it: past a test JVM's default heap.
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2g"
+}

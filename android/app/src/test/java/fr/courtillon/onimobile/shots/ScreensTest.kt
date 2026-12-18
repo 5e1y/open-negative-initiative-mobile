@@ -5,7 +5,11 @@ import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.ds.FilmScroll
+import fr.courtillon.onimobile.roll.Estimate
+import fr.courtillon.onimobile.roll.FrameRun
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
 import fr.courtillon.onimobile.ui.Over
@@ -142,6 +146,20 @@ class ScreensTest {
     fun preparingStop() {
         underWay(m)
         paparazzi.snapshot(AccentGuard.STOP) { Screen { PreparingStep(m, asked = true) } }
+    }
+
+    /** Before the engine has begun: the window's brackets dimmed, no beam, every frame pending. */
+    @Test
+    fun preparingBefore() {
+        waiting(m)
+        paparazzi.snapshot("prepare_3_preparing_before") { Screen { PreparingStep(m) } }
+    }
+
+    /** The film moved back to its start by the hand: the gauge runs off the screen's right edge, held to it. */
+    @Test
+    fun preparingScrolled() {
+        underWay(m)
+        paparazzi.snapshot("prepare_3_preparing_scrolled") { Screen { PreparingStep(m, scroll = handled()) } }
     }
 
     @Test
@@ -463,24 +481,57 @@ class ScreensTest {
         paparazzi.snapshot("editor_base") { Screen { EditorScreen(m) } }
     }
 
+    /** The roll chosen, in TIFF, as this roll was last exported: the sheet floats above the strip, the key says what it does. */
     @Test
     fun exportIdle() {
+        exports(m, "roll;tiff")
         paparazzi.snapshot("export_1_idle") { Screen { EditorScreen(m, export = true) } }
     }
 
+    /** Photos still awaiting their film base: told before the export, with the way to them. */
     @Test
-    fun exportRunning() {
-        m.exporting = true
-        m.exportNames = frames.dropLast(1)
-        m.progress = exportingProgress()
-        m.elapsed = 47
-        paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
+    fun exportPreflight() {
+        exports(m, "roll;jpeg").awaiting = listOf(2, 5, 6)
+        paparazzi.snapshot("export_1b_preflight") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test
+    fun exportSingle() {
+        exports(m, "photo;jpeg")
+        paparazzi.snapshot("export_1c_single") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The roll being written: four tiles checked, the fifth traced, the hold-to-stop key quiet. */
+    @Test
+    fun exportRunning() {
+        exportRunning(m)
+        paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** The whole roll written: "Rouleau développé", its count, the folder, its details. */
+    @Test
     fun exportDone() {
-        m.exported = exportedRoll()
+        exportDoneRoll(m)
         paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportDoneSingle() {
+        exportDoneSingle(m)
+        paparazzi.snapshot("export_3b_done_single") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportStopped() {
+        exportStopped(m)
+        paparazzi.snapshot("export_3c_stopped") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    /** Back to the choices after the roll: the key offers to do it again. */
+    @Test
+    fun exportAgain() {
+        exportDoneRoll(m).reconsider()
+        paparazzi.snapshot("export_4_again") { Screen { EditorScreen(m, export = true) } }
     }
 
     /** The design system's colours: the stack nested, its inks on each, every ramp pair, the export key at rest and sunk. */
@@ -565,21 +616,36 @@ private fun full(m: fr.courtillon.onimobile.roll.RollModel) = Framing().apply {
     m.zoomTold = 1
 }
 
-/** Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote. */
-private fun underWay(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+/**
+ * Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote,
+ * a frame every forty seconds, the finish `left` ms away.
+ */
+fun underWay(m: RollModel, left: Long = 70 * 60_000L) = m.apply {
     step = Step.PREPARING
-    prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
-    for (i in 0 until 9) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
-    progress = Progress(9u, 24u, true, true, Stage.WAITING, null)
+    val now = android.os.SystemClock.elapsedRealtime()
+    for (i in 0 until 9) measured.add(Shown(i, negative(480, 320, i), i != 6))
+    progress = Progress(9u, 23u, true, true, Stage.WAITING, null)
+    runs.value = FrameRun(23, 9, List(9) { now - (9 - it) * 40_000L }, begunAt = now - 400_000L)
+    readies.value = Estimate.Ready(now + left, left)
 }
 
 /** Prepare as its last photo lands, the film run out to the flat-field's frame. */
-private fun nearlyDone(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
+private fun nearlyDone(m: RollModel) = m.apply {
     step = Step.PREPARING
-    prepareBegan = android.os.SystemClock.elapsedRealtime() - 41_000
-    for (i in 0 until 23) measured.add(fr.courtillon.onimobile.roll.Shown(i, negative(480, 320, i), i != 6))
+    val now = android.os.SystemClock.elapsedRealtime()
+    for (i in 0 until 23) measured.add(Shown(i, negative(480, 320, i), i != 6))
     progress = Progress(23u, 23u, true, true, Stage.WAITING, null)
+    runs.value = FrameRun(23, 23, List(23) { now - (23 - it) * 1_700L }, begunAt = now - 41_000L)
 }
+
+/** Prepare asked, the engine not yet begun: the frame the window was laid on, nothing measured. */
+fun waiting(m: RollModel) = m.apply {
+    step = Step.PREPARING
+    runs.value = FrameRun(23)
+}
+
+/** The film a hand has just moved to its start: following waits for it. */
+fun handled() = FilmScroll(0f, android.os.SystemClock.uptimeMillis())
 
 /** The guard's failing twins: states it must refuse, rendered but kept from the report. */
 class AccentTwinsTest {
@@ -667,6 +733,36 @@ class StageGroundTest {
     }
 }
 
+/** Preparing at a large font scale: the time no longer fits beside the count and goes under it. */
+class ScreensLargeTextTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phone("fr").copy(fontScale = 1.5f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun preparing() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_large_text") { Screen { PreparingStep(m) } }
+    }
+}
+
+/** Preparing on its side at a large font scale. */
+class ScreensLargeTextLandscapeTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr").copy(fontScale = 1.5f))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun preparing() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_large_text_landscape") { Screen { PreparingStep(m) } }
+    }
+}
+
 /** The screens whose words carry the most, in English, to judge its sentence case and its figures. */
 class ScreensEnglishTest {
     @get:Rule
@@ -701,7 +797,7 @@ class ScreensEnglishTest {
     @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
-        m.exported = exportedRoll()
+        exportDoneRoll(m)
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
 
@@ -860,6 +956,18 @@ class ScreensLandscapeTest {
     }
 
     @Test
+    fun preparingBefore() {
+        val m = waiting(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_before_landscape") { Screen { PreparingStep(m) } }
+    }
+
+    @Test
+    fun preparingScrolled() {
+        val m = underWay(model(paparazzi.context))
+        paparazzi.snapshot("prepare_3_preparing_scrolled_landscape") { Screen { PreparingStep(m, scroll = handled()) } }
+    }
+
+    @Test
     fun homeAccess() {
         val m = model(paparazzi.context, step = Step.HOME)
         paparazzi.snapshot("home_access_landscape") {
@@ -882,7 +990,22 @@ class ScreensLandscapeTest {
     @Test
     fun export() {
         val m = model(paparazzi.context)
+        exports(m, "roll;tiff")
         paparazzi.snapshot("export_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportRunning() {
+        val m = model(paparazzi.context)
+        exportRunning(m)
+        paparazzi.snapshot("export_2_running_landscape") { Screen { EditorScreen(m, export = true) } }
+    }
+
+    @Test
+    fun exportDone() {
+        val m = model(paparazzi.context)
+        exportDoneRoll(m)
+        paparazzi.snapshot("export_3_done_landscape") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test

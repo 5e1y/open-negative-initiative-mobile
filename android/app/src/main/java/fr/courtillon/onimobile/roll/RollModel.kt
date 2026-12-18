@@ -33,7 +33,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -53,7 +56,6 @@ import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
-import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
@@ -221,8 +223,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var frame by mutableStateOf<ImageBitmap?>(null)
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
-    /** When the running Prepare began, on the clock that never jumps. */
-    var prepareBegan by mutableStateOf(0L)
+    /** The Prepare under way or last run: its count and its pace, read alike by the screen and the notification. */
+    internal val runs = MutableStateFlow<FrameRun?>(null)
+    val run: StateFlow<FrameRun?> = runs
+    /** When it will be ready, steadied and read again by the model's own ticker, never by a screen's. */
+    internal val readies = MutableStateFlow<Estimate>(Estimate.Idle)
+    val readyBy: StateFlow<Estimate> = readies
+    /** The stop's question wanted on screen (the notification's Stop…), never a stop itself: the screen asks, then clears it. */
+    var askingStop by mutableStateOf(false)
     var window by mutableStateOf(Window(0.08, 0.08, 0.84, 0.84))
 
     var photo by mutableStateOf<Photo?>(null)
@@ -260,12 +268,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var picture by mutableStateOf<ImageBitmap?>(null)
     var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
-    var exporting by mutableStateOf(false)
-    /** The photos the export under way writes, in order, and its last end: what it wrote and where. */
-    var exportNames by mutableStateOf(listOf<String>())
-    var exported by mutableStateOf<Exported?>(null)
-    /** Seconds since the export began: a long frame shows the app alive between two stages. */
-    var elapsed by mutableStateOf(0)
+    /** The open roll's exports: its choices, the one under way, how the last ended, each photo's mark. */
+    var export by mutableStateOf(session())
+        internal set
+    val exporting: Boolean get() = export.running
 
     /** The language this model last set the engine's words in. */
     private var spoken: String? = null
@@ -277,6 +283,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     init {
         lastEnded(app)?.let { (kind, what) -> notify(kind, if (kind == NoticeKind.CLOSED_CRASH) NoticeAction.Details(what) else null, on = null) }
         Engines.core?.let { listen(it) }
+        // The finish read again on each landing, then every 30 s, each second in the last minute.
+        viewModelScope.launch { follow(runs, readies, SystemClock::elapsedRealtime) }
         viewModelScope.launch {
             val asked = snapshotFlow {
                 when {
@@ -807,14 +815,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             stale.clear()
             generation++
         }
-        exported = null
-        exportNames = emptyList()
         picture = null
         before = null
         frame = null
         measured.clear()
         roll = r
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
+        export.close()
+        export = session()
         val last = (moved ?: prefs.getInt("photo:$path", -1)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         // The last roll's photo stays laid under Home until this one's replaces it: its editor is never torn down.
@@ -894,35 +902,47 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         frame = call(OTHER) { it.preparePicture(shown.toUInt(), film, 1600u) }?.image()
     }
 
-    /** A stop asked of the Prepare or export under way, and whether the engine has begun it, which then hears it. */
-    private var stopAsked = false
+    /** A stop the person confirmed for the Prepare or export under way, and whether the engine has begun it, which then hears it. */
+    private var stopWanted = false
+    /** Whether a stop was confirmed, for tests: the question on screen never sets it. */
+    internal val stopping: Boolean get() = stopWanted
     private var begun = false
 
     /** The engine's step seen begun: until then its counts are the last step's, and a stop would be cleared by it. */
     private fun seen(p: Progress?): Boolean {
         if (!begun && p?.running == true) {
             begun = true
-            if (stopAsked) engine?.stop()
+            if (stopWanted) engine?.stop()
         }
         return begun
     }
 
     fun prepare() = viewModelScope.launch {
         val chosen = stock ?: return@launch
-        stopAsked = false
+        stopWanted = false
+        askingStop = false
         begun = false
         measured.clear()
-        prepareBegan = SystemClock.elapsedRealtime()
+        runs.value = FrameRun(total = (roll?.photos?.size ?: 0) - if (flat != null) 1 else 0)
         step = Step.PREPARING
         val watch = launch {
             while (isActive) {
                 // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
                 val p = withContext(Dispatchers.Default) { engine?.progress() }
-                if (seen(p)) {
+                if (seen(p) && p != null) {
                     progress = p
                     val since = measured.size.toUInt()
-                    val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
-                    if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+                    val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }.orEmpty()
+                    measured.addAll(fresh)
+                    val now = SystemClock.elapsedRealtime()
+                    runs.update { r ->
+                        r?.copy(
+                            total = p.total.toInt().takeIf { it > 0 } ?: r.total,
+                            done = maxOf(measured.size, p.done.toInt()),
+                            landedAt = if (fresh.isEmpty()) r.landedAt else r.landedAt + List(fresh.size) { now },
+                            begunAt = r.begunAt ?: now,
+                        )
+                    }
                 }
                 delay(150)
             }
@@ -931,13 +951,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         watch.cancel()
         progress = null
         val path = folder
-        val written = tried.getOrNull()
-        if (written == null || path == null) {
-            // A stop the person asked is no fault: back to the window they laid.
-            if (stopAsked) step = Step.WINDOW else {
-                tried.exceptionOrNull()?.let { raise(Trouble(OTHER, reasonOf(it), fault = true, recover = null)) }
-                step = Step.FILM
-            }
+        // The run's end is told before the screen changes, so the notification reads it while the work is still held.
+        val ended = tried.isSuccess && path != null
+        runs.update { it?.copy(finished = ended, stopped = !ended && stopWanted, failed = !ended && !stopWanted) }
+        if (!ended || path == null) {
+            // A stop the person asked is no fault; a failure is said over the window they laid.
+            tried.exceptionOrNull()?.takeIf { !stopWanted }?.let { raise(Trouble(OTHER, reasonOf(it), fault = true, recover = null)) }
+            step = Step.WINDOW
             return@launch
         }
         call(OTHER) { it.openRoll(path) }?.let { roll = it }
@@ -949,7 +969,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stop() {
-        stopAsked = true
+        stopWanted = true
         if (begun) engine?.stop()
     }
 
@@ -1033,6 +1053,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // A reset's offer to take it back lasts only until the next edit.
         if (notice?.kind == NoticeKind.RESET) notice = null
         blocks = call(OTHER) { f(it); it.panel() } ?: return@launch
+        // A file written for this photo no longer says it.
+        photo?.index?.toInt()?.let { export.edited(it) }
         rested = call(OTHER) { it.rested() } ?: rested
         photo = call(OTHER) { it.photo() } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
@@ -1143,56 +1165,32 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
     fun readyExport() = viewModelScope.launch(Dispatchers.IO) { engine?.readyExport() }
 
-    fun export(all: Boolean, jpeg: Boolean) = viewModelScope.launch {
-        val r = roll ?: return@launch
-        val open = photo?.index ?: return@launch
-        val which = if (all) r.photos.indices.filter { it != flat }.map { it.toUInt() } else listOf(open)
-        write(which, jpeg, 0, which.size, false)
-    }
+    /** The session of the roll open, its choices remembered in `prefs` under the roll's folder. */
+    private fun session(): ExportSession = ExportSession(
+        path = folder.orEmpty(),
+        photos = roll?.photos?.size ?: 0,
+        flat = flat,
+        engine = { engine?.let(::CoreExporter) },
+        memory = object : Memory {
+            override fun read(key: String) = prefs.getString(key, null)
+            override fun write(key: String, value: String) = prefs.edit().putString(key, value).apply()
+        },
+        scope = viewModelScope,
+        work = work,
+        log = { appendLog(getApplication(), it) },
+        wrote = ::scan,
+        failed = { e, which, before, total ->
+            // The files written ahead of the failure stay; the export resumes at the first not written, its count the export's.
+            val (rest, n) = resumed(which.map { it.toUInt() }, e.photos, before)
+            val resume = { export.resume(rest.map { it.toInt() }, n, total); Unit }
+            raise(Trouble(EXPORT, e.failure?.reason.orEmpty(), fault = true, n = n, total = total, recover = resume), before > 0)
+        },
+    )
 
-    /**
-     * Photos `which` written, the first `before` of the export's `total` already written: a failure says the photo it
-     * stopped at and resumes from it, `again` when the person asked to resume.
-     */
-    private suspend fun write(which: List<UInt>, jpeg: Boolean, before: Int, total: Int, again: Boolean): Unit = coroutineScope {
-        val r = roll ?: return@coroutineScope
-        exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
-        exported = null
-        exporting = true
-        stopAsked = false
-        begun = false
-        val began = SystemClock.elapsedRealtime()
-        val watch = launch {
-            while (isActive) {
-                // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
-                val p = withContext(Dispatchers.Default) { engine?.progress() }
-                if (seen(p)) progress = p
-                elapsed = ((SystemClock.elapsedRealtime() - began) / 1000).toInt()
-                delay(250)
-            }
-        }
-        val tried = attempt { it.export(which, jpeg) }
-        watch.cancel()
-        progress = null
-        exporting = false
-        tried.onSuccess {
-            // The files written ahead of a failure are kept and scanned; the export resumes at the first not written.
-            scan(it.files)
-            val failure = it.failure
-            if (failure == null) {
-                exported = it
-                return@onSuccess
-            }
-            val (rest, n) = resumed(which, it.photos, before)
-            val resume = { viewModelScope.launch { write(rest, jpeg, n, total, true) }; Unit }
-            raise(Trouble(EXPORT, failure.reason, fault = true, n = n, total = total, recover = resume), again)
-        }.onFailure { e ->
-            // The photos counted done are in the exports folder; the rest is written again from the first not counted.
-            val done = withContext(Dispatchers.Default) { engine?.progress()?.done?.toInt() ?: 0 }.coerceIn(0, which.size)
-            val rest = which.drop(done)
-            val resume = { viewModelScope.launch { write(rest, jpeg, before + done, total, true) }; Unit }
-            raise(Trouble(EXPORT, reasonOf(e), fault = true, n = before + done, total = total, recover = resume), again)
-        }
+    /** Photo `i` opened for its film base to be picked, as the export's note sends the hand there. */
+    fun pickBase(i: Int) = viewModelScope.launch {
+        open(i).join()
+        if (photo?.index?.toInt() == i && photo?.awaitingBase == true) picking = true
     }
 
     /**

@@ -1,6 +1,10 @@
 package fr.courtillon.onimobile
 
+import android.Manifest
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -176,9 +180,14 @@ class MainActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         roll.speak(newConfig.locales[0].language)
     }
+    /** Asked once, at the first Prepare: a long run's notification and its end need the person's leave on API 33+. */
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The notification reads the run the screen reads, so the two never disagree.
+        WorkingService.source = WorkingService.Source(roll.run, roll.readyBy) { roll.roll?.name.orEmpty() }
+        asked(intent)
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         // The bars lie over the app's own black: no scrim of the system's between them.
         window.isNavigationBarContrastEnforced = false
@@ -188,7 +197,14 @@ class MainActivity : ComponentActivity() {
         reduced.value = animationsOff(this)
         // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                WorkingService.visible = true
+                // Back on screen, a run's end is seen here: its notice goes.
+                getSystemService(NotificationManager::class.java).cancel(WorkingService.ENDED)
+            }
+
             override fun onStop(owner: LifecycleOwner) {
+                WorkingService.visible = false
                 roll.flush()
             }
         })
@@ -252,6 +268,7 @@ class MainActivity : ComponentActivity() {
                 // A process whose screen is away is cached, then frozen ten seconds on: a foreground service keeps it running.
                 // The service ends itself once in the foreground: stopped before, the system would end the app.
                 if (long) {
+                    if (roll.step == Step.PREPARING) askNotifications()
                     WorkingService.wanted = true
                     startForegroundService(Intent(this@MainActivity, WorkingService::class.java))
                 }
@@ -308,5 +325,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        asked(intent)
+    }
+
+    /** The notification's Stop… opens the app on the stop's question; it never stops by itself. */
+    private fun asked(intent: Intent?) {
+        if (intent?.getBooleanExtra(WorkingService.ASK_STOP, false) != true) return
+        intent.removeExtra(WorkingService.ASK_STOP)
+        if (roll.step == Step.PREPARING) roll.askingStop = true
+    }
+
+    /** The notifications' leave, asked once ever, at the first Prepare. */
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        if (prefs.getBoolean("notif_asked", false)) return
+        prefs.edit().putBoolean("notif_asked", true).apply()
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 }

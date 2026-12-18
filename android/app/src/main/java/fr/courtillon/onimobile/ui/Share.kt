@@ -81,3 +81,25 @@ fun shareLog(context: Context, title: String, text: String) {
     val log = logFile(context)
     share(context, listOfNotNull(log.takeIf { it.isFile }), "ONI mobile ${versionOf(context)} · $title", text)
 }
+
+/** A folder of the phone's shared storage opened in the Files app; false where there is none to open it. */
+fun openFolder(context: Context, folder: String): Boolean {
+    val inside = folder.removePrefix(SHARED).trimEnd('/')
+    if (inside == folder) return false
+    val uri = android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$inside")
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+}
+
+/** A folder as the person finds it in their files: from the phone's shared storage, not the system's mount. */
+fun shownFolder(folder: String): String = folder.removePrefix(SHARED)
+
+private const val SHARED = "/storage/emulated/0/"

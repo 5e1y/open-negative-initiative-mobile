@@ -30,6 +30,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
@@ -702,3 +703,28 @@ class Ghost internal constructor() {
 
 @Composable
 fun rememberGhost(): Ghost = remember { Ghost() }
+
+/** A share its owner keeps across frames and moves only through the verbs below. */
+typealias Share = Animatable<Float, AnimationVector1D>
+
+fun motionShare(initial: Float): Share = Animatable(initial)
+
+/** On SETTLE to `target`: a gauge, a stroke, a sweep draining. */
+suspend fun Share.settleOn(target: Float) {
+    animateTo(target, SETTLE.spec(FLOAT))
+}
+
+/** On POP to `target`: a landing let go, a check popping in. */
+suspend fun Share.popTo(target: Float) {
+    animateTo(target, POP.spec(FLOAT))
+}
+
+/** To `target` over `ms`, eased out, or at an even pace where `linear` (a hold's sweep, a count arriving). */
+suspend fun Share.runTo(target: Float, ms: Int, linear: Boolean = false) {
+    animateTo(target, Run(ms, if (linear) LinearEasing else LinearOutSlowInEasing).spec())
+}
+
+/** A scroll moved by `px` on SETTLE; a hand taking it cancels the glide. */
+suspend fun ScrollableState.settleBy(px: Float) {
+    animateScrollBy(px, SETTLE.spec(FLOAT))
+}

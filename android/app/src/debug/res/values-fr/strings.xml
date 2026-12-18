@@ -115,4 +115,9 @@
     <string name="specimen_ms">%1$s\u202Fms</string>
     <string name="specimen_notice">Notice et carte d’incident</string>
     <string name="specimen_reason">The surface texture was lost (wgpu validation error)</string>
+    <string name="specimen_quiet">discret</string>
+    <string name="specimen_film">Pellicule</string>
+    <string name="specimen_film_note">mesurée, hors du vote, flat-field, en attente</string>
+    <string name="specimen_hold_key">Touche à maintenir</string>
+    <string name="specimen_long_roll">Rouleau 2024-11 Portra 400 Lisbonne et la côte de l’Alentejo en novembre</string>
 </resources>

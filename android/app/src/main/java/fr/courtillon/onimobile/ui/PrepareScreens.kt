@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.ds.WindowPaths
+import fr.courtillon.onimobile.ds.WindowLook
 import fr.courtillon.onimobile.ds.measuringWindow
 import kotlin.math.max
 import fr.courtillon.onimobile.ds.selectedRound
@@ -292,7 +293,7 @@ private fun WindowFrame(window: Window, at: Offset, w: Float, h: Float, moved: (
         val r = now
         val (x, y, ww, hh) = listOf(r.x * w, r.y * h, r.width * w, r.height * h).map { it.toFloat() }
         // The window: the film it leaves out veiled, its border, brackets and edge bars in white.
-        measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), paths, held)
+        measuringWindow(Rect(at, Size(w, h)), Rect(Offset(at.x + x, at.y + y), Size(ww, hh)), paths, if (held) WindowLook.HELD else WindowLook.PLACING)
     }
 }
 

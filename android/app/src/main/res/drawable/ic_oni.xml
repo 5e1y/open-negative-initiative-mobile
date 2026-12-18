@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ONI's mark in one ink for the status bar: the icon's ring of perforations and its half-lit disc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M10.90,3.00L13.10,3.00M15.55,3.66L17.45,4.76M19.24,6.55L20.34,8.45M21.00,10.90L21.00,13.10M20.34,15.55L19.24,17.45M17.45,19.24L15.55,20.34M13.10,21.00L10.90,21.00M8.45,20.34L6.55,19.24M4.76,17.45L3.66,15.55M3.00,13.10L3.00,10.90M3.66,8.45L4.76,6.55M6.55,4.76L8.45,3.66"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M11.2,6.2A5.8,5.8 0,0 1,11.2 17.8Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

@@ -37,7 +37,7 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
     Layout(
         content = {
             Label(name, role = TextRole.CAPTION, tone = Tone.TERTIARY)
-            Progress(null, Modifier.width(DS.OpeningStyle.sweep), ink = DS.ProgressStyle.waiting)
+            Progress(null, Modifier.width(DS.OpeningStyle.sweep))
         },
         modifier = Modifier.fillMaxSize().alpha(shown),
     ) { parts, room ->

@@ -43,6 +43,11 @@ import fr.courtillon.onimobile.R
 import androidx.compose.ui.platform.LocalConfiguration
 import uniffi.oni_mobile_ffi.Readout
 import kotlin.math.roundToInt
+import fr.courtillon.onimobile.roll.Shown
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.flow.MutableStateFlow
 import fr.courtillon.onimobile.ui.decimal
 
@@ -127,6 +132,12 @@ private fun Keys() {
             key(true, false)
             key(true, true)
             key(false, false)
+        }
+        // A quiet key at rest, bare words, and under a finger, sunk in the tabs' hollow.
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            Name(R.string.specimen_quiet, name)
+            Button(stringResource(R.string.stop), icon = Icons.cross, kind = ButtonKind.QUIET) {}
+            Button(stringResource(R.string.stop), icon = Icons.cross, kind = ButtonKind.QUIET, interaction = remember { Held() }) {}
         }
         KeyPlate(Modifier.fillMaxWidth().padding(top = DS.Space.s)) {
             Button(stringResource(R.string.back), Modifier.weight(1f), kind = ButtonKind.KEYCAP) {}
@@ -264,6 +275,26 @@ private fun Hollows() {
         Box(Modifier.fillMaxWidth().height(DS.Touch.target).hollow(DS.Touch.target / 2, style = DS.HollowStyle.control))
         Name(R.string.specimen_depth_half)
         Box(Modifier.fillMaxWidth().height(DS.Touch.target * 2).hollow(DS.GroupStyle.radius, style = DS.HollowStyle.tray))
+    }
+}
+
+/** A negative's stand-in for the film: its warm base, a frame a shade apart from the last. */
+private fun negative(i: Int): ImageBitmap {
+    val image = ImageBitmap(DS.FilmStyle.frameWidth.value.toInt(), DS.FilmStyle.frameHeight.value.toInt())
+    val paint = Paint().apply { color = lerp(DS.Ramp.yellow, DS.Ramp.red, i / 6f) }
+    Canvas(image).drawRect(0f, 0f, image.width.toFloat(), image.height.toFloat(), paint)
+    return image
+}
+
+/** The film as Prepare fills it: a frame landed, one left out of the vote, the flat-field the gauge jumps, one pending. */
+@Composable
+private fun FilmShelf() {
+    val landed = remember { (0 until 2).associateWith { Shown(it, negative(it), it != 1) } }
+    Shelf(R.string.specimen_film, null, shown = false) {
+        Name(R.string.specimen_film_note)
+        for (colour in listOf(true, false)) {
+            FilmStrip(4, 2, { landed[it] }, colour = colour, scroll = remember { FilmScroll() }, description = "", pad = DS.Space.xxs)
+        }
     }
 }
 
@@ -410,6 +441,17 @@ private fun ProgressShelf() {
     }
 }
 
+/** A key held to act: at rest, then half held, its darker face swept halfway inside its one shape. */
+@Composable
+private fun HoldShelf() {
+    Shelf(R.string.specimen_hold_key, DS.Material.KEYCAP) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
+            HoldKey(stringResource(R.string.stop), stringResource(R.string.hold_to_stop), Modifier.weight(1f)) {}
+            HoldKey(stringResource(R.string.stop), stringResource(R.string.hold_to_stop), Modifier.weight(1f), shown = 0.5f) {}
+        }
+    }
+}
+
 /** A block's head folded and open, then sections on air: a single control bare, rows in a group. */
 @Composable
 private fun Blocks() {
@@ -446,8 +488,22 @@ private fun Sheets() {
                 closed = {},
                 foot = { Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) {} },
             ) {
-                Note(stringResource(R.string.export_note), Modifier.part(Part.CONTROL))
+                Note(stringResource(R.string.export_footer), Modifier.part(Part.CONTROL))
                 Section(stringResource(R.string.format)) { Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), 0) {} }
+            }
+        }
+        // A floating card held by its handle, its title cut in its middle, a line cut from its start.
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target * 4)) {
+            Sheet(
+                stringResource(R.string.specimen_long_roll),
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+                kind = SheetKind.FLOATING,
+                closed = {},
+                handle = true,
+            ) {
+                Note(stringResource(R.string.export_footer), Modifier.part(Part.CONTROL))
+                // A path cut from its start, so its end, the folder itself, stays.
+                CutLine(stringResource(R.string.specimen_long_roll), textStyle(TextRole.CAPTION), Modifier.part(Part.CONTROL), start = true)
             }
         }
         Box(Modifier.fillMaxWidth().height(DS.Touch.target * 5)) {
@@ -663,8 +719,8 @@ private fun MotionShelf() {
 /** Every shelf, in the order a page reads them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { TypeShelf() }, { Keys() }, { BarShelf() }, { HapticsShelf() }, { TabsShelf() }, { Switches() }, { Sliders() }, { ValueRows() }, { Hollows() }, { Veils() },
-    { Readouts() }, { DialRows() }, { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Marks() },
-    { Lessons() }, { MotionShelf() },
+    { Readouts() }, { DialRows() }, { DialogShelf() }, { NoticeShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { HoldShelf() }, { FilmShelf() },
+    { Blocks() }, { Marks() }, { Lessons() }, { MotionShelf() },
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },

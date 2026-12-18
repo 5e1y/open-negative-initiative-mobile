@@ -48,8 +48,11 @@ import kotlin.math.roundToInt
 /** Whether the blue is held by a card or a question over the screen: provided at the root, and false again inside them. */
 val LocalAccentHeld = staticCompositionLocalOf { false }
 
-/** PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink. */
-enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED }
+/**
+ * PLAIN is a flat key; ACCENT, KEYCAP and AWAITED raised keycaps for a commit; DESTRUCTIVE a flat key in red ink;
+ * QUIET grey words on the bare ground that sink into the tabs' hollow under the finger.
+ */
+enum class ButtonKind { PLAIN, ACCENT, DESTRUCTIVE, KEYCAP, AWAITED, QUIET }
 /**
  * REGULAR and SMALL take a finger's height; COMPACT is a sheet's head's, its close key and its actions; BAR is the
  * editor bar's Export, a round face in the box its bar gives it, a pill as tall when it shows its words.
@@ -92,7 +95,8 @@ private fun Color.compositeOver(under: Color): Color {
 /**
  * The studio's keys: a commit is a keycap in its socket, sinking under the finger (`interaction`'s press), held down while
  * `on`, given way to a hollow holding its words while `sunk`; any other a flat key, lit while `on`. A `lamp` says it holds,
- * and `state`, if given, is what TalkBack says it holds.
+ * and `state`, if given, is what TalkBack says it holds; `face` draws the words in their ink where they move (a number
+ * rolling), `text` still naming the key.
  */
 @Composable
 fun Button(
@@ -109,6 +113,7 @@ fun Button(
     sunk: Boolean = false,
     state: String? = null,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    face: (@Composable (Tone) -> Unit)? = null,
     clicked: () -> Unit,
 ) {
     // While a card or a question holds the screen's one blue, this screen's own accent stands as a neutral cap.
@@ -120,7 +125,7 @@ fun Button(
     val haptics = LocalHaptics.current
     var down by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
-        if (pressed && enabled && (drawn == ButtonKind.KEYCAP || drawn == ButtonKind.AWAITED)) haptics.tick()
+        if (pressed && enabled && (drawn == ButtonKind.KEYCAP || drawn == ButtonKind.AWAITED || drawn == ButtonKind.QUIET)) haptics.tick()
         if (pressed) down = true else if (down) {
             delay(DS.ButtonStyle.holdMs)
             down = false
@@ -156,11 +161,22 @@ fun Button(
         ) {
             // A glyph that points on, as Next's chevron, follows its words.
             if (icon != null && !iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
-            if (text.isNotEmpty()) {
+            if (face != null) face(tone)
+            else if (text.isNotEmpty()) {
                 Label(text, role = TextRole.KEY, tone = tone)
             }
             if (icon != null && iconAfter) Icon(icon, Modifier.size(glyph), ink(tone))
         }
+    }
+    if (kind == ButtonKind.QUIET) {
+        // The hollow comes as fast as a press and leaves as slow as a release; at rest nothing is drawn round the words.
+        val sink by fade(enabled && (down || pressed))
+        val inset = (height - DS.ButtonStyle.sunk) / 2
+        Box(base.alpha(if (enabled) 1f else DS.State.disabled), contentAlignment = Alignment.Center) {
+            if (sink > 0f) Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.padding(vertical = inset).hollow(DS.ButtonStyle.sunk / 2))
+            Quiet(text, icon)
+        }
+        return
     }
     if (capped(drawn)) {
         val depth by pressDepth(enabled && (down || pressed || on))
@@ -194,11 +210,24 @@ fun Button(
     }
 }
 
+/** A quiet key's face: its glyph, then its word, in the secondary ink; the hollow keeps `quietPadding` round them. */
+@Composable
+internal fun Quiet(text: String, icon: ImageVector?, modifier: Modifier = Modifier) {
+    Row(
+        modifier.padding(horizontal = DS.ButtonStyle.quietPadding),
+        horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.quietGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) Icon(icon, Modifier.size(DS.ButtonStyle.quietIcon), ink(Tone.SECONDARY))
+        if (text.isNotEmpty()) Label(text, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+    }
+}
+
 /**
  * A keycap of `face` in its socket `margin` inside the box, its corners `radius`, the ring widening and the cap sinking
  * as `depth` goes from rest to pressed.
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float, margin: Float, radius: Float) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float, margin: Float = 0f, radius: Float = DS.ButtonStyle.radius.toPx()) {
     drawRoundRect(DS.Colour.hollow, Offset(margin, margin), Size(size.width - 2 * margin, size.height - 2 * margin), CornerRadius(radius))
     val ring = margin + DS.ButtonStyle.ring.toPx()
     val sunk = ring + DS.ButtonStyle.pressInset.toPx() * depth
