@@ -523,11 +523,10 @@ fun toggled(on: Boolean): Toggled {
 }
 
 /**
- * A refused tap's answer over `shakeMs`, felt once on `felt` as a light reject: `each(dp, alpha)` along the shake; when
- * `reduced`, no travel, only an opacity dip to `refusedDip` and back, at its own pace.
+ * A refused tap's answer over `shakeMs`: `each(dp, alpha)` along the shake at the system's pace; when `reduced`, no
+ * travel, only an opacity dip to `refusedDip` and back, at its own pace.
  */
-suspend fun refuse(reduced: Boolean, felt: Grammar? = null, each: (offset: Float, alpha: Float) -> Unit) {
-    felt?.refuse()
+suspend fun refuse(reduced: Boolean, each: (offset: Float, alpha: Float) -> Unit) {
     val run = tween<Float>(BarKeyStyle.shakeMs, easing = LinearEasing)
     if (reduced) {
         withContext(Motion.Driven) {

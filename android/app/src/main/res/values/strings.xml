@@ -65,7 +65,7 @@
     </plurals>
     <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
-    <string name="base_note">Touch an area of film with no image, between two frames or at the edge, for truer blacks across the roll.</string>
+    <string name="base_note">Touch an area of bare film, between two photos or at the edge, for truer blacks across the roll.</string>
     <string name="pick_base">Touch bare film</string>
     <string name="picking_base">Press bare film, lift to pick</string>
     <string name="base_uneven">Uneven spot: grain or dust</string>
@@ -182,7 +182,6 @@
     <string name="elsewhere_note">The roll’s folder is read-only: the photos are in Pictures/ONI.</string>
     <string name="skip_photo">Skip photo %1$d</string>
     <string name="try_again">Try again</string>
-    <string name="export_differently">Export differently</string>
     <string name="export_change">Change format or photos</string>
     <string name="export_to_pictures">Export to Pictures/ONI</string>
     <plurals name="ending_short">
@@ -479,7 +478,7 @@
     <string name="block_restored">%1$s: prepared settings restored</string>
     <string name="step_undone">Undone: %1$s</string>
     <string name="step_redone">Redone: %1$s</string>
-    <string name="base_why_1">Bare film, with no image, carries the base’s orange tint. ONI measures it to know where black begins.</string>
+    <string name="base_why_1">Bare film, with no photo on it, carries the base’s orange tint. ONI measures it to know where black begins.</string>
     <string name="base_why_2">Optional: without it ONI estimates it, and blacks may just keep a slight tint.</string>
     <string name="stage_photo">Photo %1$d of %2$d</string>
     <string name="stage_zoom">Zoom 100%</string>

@@ -179,7 +179,7 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
             }
             is PanelLine.Row -> item(line.key) {
                 // Between two controls clearly more room than from a label to its track.
-                val top = if (line.first) DS.EditorStyle.openGap else DS.Rhythm.content
+                val top = if (line.first) DS.EditorStyle.openGap else DS.EditorStyle.rowGap
                 // A value row's words already stand at the gutter: it bleeds to the panel's edge as the heads do.
                 val bottom = if (line.last) DS.EditorStyle.openGap else DS.EditorStyle.flush
                 // The open block's rows and its head are one card.
@@ -204,7 +204,7 @@ internal fun Panel(m: RollModel, list: LazyListState, entered: (String) -> Unit,
             PanelLine.Base -> item(line.key) { BaseBand(m) }
         }
         // The last block scrolls clear of the navigation bar.
-        item("foot") { Box(Modifier.safeBottom().windowInsetsPadding(WindowInsets.navigationBars).height(DS.Rhythm.section)) }
+        item("foot") { Box(Modifier.safeBottom().windowInsetsPadding(WindowInsets.navigationBars).height(DS.EditorStyle.panelFoot)) }
     }
 }
 

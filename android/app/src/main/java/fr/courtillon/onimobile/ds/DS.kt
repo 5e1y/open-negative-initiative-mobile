@@ -1047,6 +1047,10 @@ object DS {
         val flush = 0.dp
         /** An open block keeps 8 above and below it. */
         val openGap = Space.s
+        /** Between two controls of an open block: clearly more than from a label to its track. */
+        val rowGap = Rhythm.content
+        /** The panel's foot, past the navigation bar, so the last block scrolls clear. */
+        val panelFoot = Rhythm.section
         /** A slider row: its label line, then its 48 band. */
         val sliderLine = Space.l
         /** Held this still on a slider's band, the drag runs at a quarter of the finger's travel. */
