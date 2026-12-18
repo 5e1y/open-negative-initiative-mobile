@@ -1169,7 +1169,6 @@ object DS {
      * negative landing in it as it is measured, the last one large under the measuring window.
      */
     object FilmStyle {
-        const val beamMs = 1600
         /** A colour negative's base under the panel's light: its orange mask, deep; a black and white base's grey. */
         val base = Color(0xFF24160C)
         val monoBase = Color(0xFF1E1E1E)

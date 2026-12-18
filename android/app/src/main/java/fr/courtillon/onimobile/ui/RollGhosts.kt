@@ -53,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.VisibilityThreshold
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -334,8 +335,11 @@ private fun GoneSheet(m: RollModel, held: RollHold, acts: RollActs) {
         Box(Modifier.fillMaxSize().background(DS.Colour.scrim).pointerInput(Unit) { detectTapGestures { held.close() } })
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        val slide = Motion.timed<IntOffset>(DS.Motion.fadeInMs, reduced)
-        AnimatedVisibility(seen, enter = slideInVertically(slide) { it }, exit = slideOutVertically(slide) { it }) {
+        // On the sheet spring both ways, as every sheet; a plain crossfade while animations are off.
+        val slide = Motion.sheet(IntOffset.VisibilityThreshold)
+        val enter = if (reduced) fadeIn(Motion.timed(DS.Motion.fadeInMs, true)) else slideInVertically(slide) { it }
+        val exit = if (reduced) fadeOut(Motion.timed(DS.Motion.fadeOutMs, true)) else slideOutVertically(slide) { it }
+        AnimatedVisibility(seen, enter = enter, exit = exit) {
             Column(
                 Modifier
                     .widthIn(max = RollStyle.sheetMaxWidth)
