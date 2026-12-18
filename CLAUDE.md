@@ -14,17 +14,20 @@ interface over it (UniFFI).
   side the system's bars hide and the editor's bar becomes a rail down the photo's left, the photo its whole height. Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
-- **Nothing is out of reach, not everything is in view** (owner's call, 2026-12-17): the editor's parameters live on
-  the photo, as Snapseed lays them. One finger edits: a vertical drag walks a carousel of every parameter with its
-  value, the column following the finger and gliding on after a flick, shown at once and fading a moment after it rests
-  on a row, which it takes; a sideways drag turns it (a slider by the finger's travel, finer when slow, held a
-  moment on its rest; an option, a key or a switch by detents), each detent a tick and laid at once, the photo
-  following under the finger; its control lies over the photo's foot while it turns and a moment after, the photo
-  unmoved. The photo rises above the panel's sheet as it opens (`Core::inset`), no surface made again. Two fingers zoom and pan, a double tap goes to 100 %, a long press shows
-  Before; photos change by the strip alone. The bar's Settings key lays the whole panel, a sheet upright and, on its
-  side, an island over the stage's end with the roll's frames along its top (Settings, Export and the film base all
-  open there, the stage never resized), so every value and key stays a tap away. A hand's sweep through a choice is one undo
-  step (`Core::begin_gesture` holds every command until it lifts).
+- **Nothing is out of reach** (owner's call, 2026-12-17; in view in a tuner since 0.7.1): the editor's
+  parameters lie in a tuner under the strip, at the thumb (on its side a column at the photo's right, beside
+  the strip): a rail of every parameter by name, the lit one in a keycap lens, a dot before each one changed, over a
+  capsule with its block, its value and its control (a slider, a choice, keys or a switch). A tap or a drag on the
+  rail picks one. The photo's own gestures drive it, as Snapseed's: a vertical drag walks the rail, gliding on after
+  a flick; a sideways drag turns the lit one (a slider by the finger's travel, finer when slow, held a moment on its
+  rest; an option, a key or a switch by detents), each detent a tick and laid at once, the photo following under the
+  finger; nothing lies over the photo while it turns, the bar and the strip stepping back, the tuner kept. The photo
+  rises above the panel's sheet as it opens (`Core::inset`), no surface made again. Two fingers zoom and pan, a
+  double tap goes to 100 %, a long press shows Before; photos change by the strip alone. The bar's Settings key lays
+  the whole panel, a sheet upright and, on its side, an island over the stage's end with the roll's frames along its
+  top (Settings, Export and the film base all open there, the stage never resized), so every value and key stays a
+  tap away. A hand's sweep through a choice is one undo step (`Core::begin_gesture` holds every command until it
+  lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
   on the canvas #0d0d0d, the status and navigation bars transparent with no contrast scrim, every screen laid inside
   the safe area; sheets rise on the panel's ground, their top corners rounded. Screens change by a short fade and scale.
@@ -33,7 +36,7 @@ interface over it (UniFFI).
   app's cache (`coverOf`), with its photo count; on its side the mark holds the left, the rolls the right.
 - **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
   walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
-  no line parts the face from a wall; the slider's and the switch's knobs and the carousel's lens are drawn the same.
+  no line parts the face from a wall; the slider's and the switch's knobs and the tuner's lens are drawn the same.
 - **A photo loads on its own preview** (owner's call, 2026-12-18): while a photo opens in the editor (from the strip,
   from Home's cover, on a cold launch) the stage shows the file's own picture, a RAW's embedded JPEG exactly as the
   file holds it, turned upright and framed as the photo is (`Core::photo_preview`), a JPEG or TIFF scan read small:

@@ -22,6 +22,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -350,10 +353,12 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, still: Float? = null, at
         // On its side the frame being read takes the height, the count and the film a column beside it.
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
             hero(Modifier.weight(1f).fillMaxHeight())
-            Column(Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight()) {
-                head(true)
-                Box(Modifier.weight(1f))
-                count(true)
+            BoxWithConstraints(Modifier.width(DS.DialStyle.sheetSide).fillMaxHeight()) {
+                // The head at the top, the count at the foot; too tall for the height (large type), it scrolls, Stop whole.
+                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight), verticalArrangement = Arrangement.SpaceBetween) {
+                    head(true)
+                    Column { count(true) }
+                }
             }
         } else Column(Modifier.fillMaxSize()) {
             head(false)

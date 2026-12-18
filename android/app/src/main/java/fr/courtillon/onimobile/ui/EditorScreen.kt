@@ -396,8 +396,9 @@ internal fun EditorScreen(
                 }
                 // Down the rail a held key's caption lies beside it, over the photo, where under it the next key is.
                 Box(faded) { CompositionLocalProvider(LocalCaptionAside provides true) { Rail(m, turning, exporting, listing, settings) { exporting = !exporting } } }
-                // A tap on the photo puts the island away, unless it is the base's pick.
-                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside, shown)
+                // A tap on the photo puts the island away, unless it is the base's pick; a notice lies over the photo.
+                val room = if (shown) Modifier.noticeRoom() else Modifier
+                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight().then(room), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside, shown)
                 // The strip, then the parameters at the right thumb, both under the island while it is out.
                 Row(Modifier.fillMaxHeight().under(place, mode != null)) {
                     Box(faded) { Strip(m, hand, vertical = true) }

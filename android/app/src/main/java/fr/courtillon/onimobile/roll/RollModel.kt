@@ -2906,6 +2906,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The model's threads end with it; the engine, the process's own, stays for the next one.
         work.close()
         strip.close()
+        reading.close()
         scales.close()
         preparing.close()
         super.onCleared()
