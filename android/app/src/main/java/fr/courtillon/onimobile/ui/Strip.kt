@@ -5,6 +5,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -61,6 +65,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -499,8 +504,8 @@ private fun mark(todo: Boolean, failed: Boolean, written: Boolean, work: Work): 
 }
 
 /**
- * A tile's mark in its top-right corner, 4 inside (direction §4.10): a 16 dp `ink` disc ringed in ground, its glyph in
- * ground (a dot once retouched, a check once written); a warning only the ground disc with an `ink2` '!'.
+ * A tile's mark in its top-right corner, inside the gate (direction §4.10): an `ink` disc ringed in ground, its glyph in
+ * ground (a dot once retouched, a check once written); a warning only the ground disc with an `ink2` target or '!'.
  */
 private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark.NONE) this else drawWithContent {
     drawContent()
@@ -514,8 +519,12 @@ private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark
     when (mark) {
         TileMark.EDITED -> drawCircle(DS.Colour.ground, s.dot.toPx() / 2, c)
         TileMark.EXPORTED -> drawPath(checkIn(c, r), DS.Colour.ground, style = line)
+        TileMark.WARNING -> {
+            // Still to measure: a small target in ink2, quieter than '!'.
+            drawCircle(s.markQuiet, r * s.targetRing, c, style = Stroke(line.width * 0.6f))
+            drawCircle(s.markQuiet, r * s.targetDot, c)
+        }
         else -> {
-            // A warning stays on its ground disc, its '!' alone in ink2.
             drawLine(s.markQuiet, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
             drawCircle(s.markQuiet, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
         }
@@ -549,6 +558,11 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
         develop.animateTo(1f, tween(s.developMs, easing = LinearOutSlowInEasing))
     }
     val lag = m.lagging[i] ?: 0
+    // A gentle sweep over a frame still to draw, only while work runs and motion is allowed.
+    val shine = if (picture == null && m.busy && !reducedMotion()) {
+        val t = rememberInfiniteTransition(label = "pending").animateFloat(0f, 1f, infiniteRepeatable(tween(s.shimmerMs, easing = LinearEasing)), label = "pending")
+        ({ t.value })
+    } else null
     Box(
         modifier
             .graphicsLayer {
@@ -560,7 +574,14 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
                 if (develop.value < 1f) {
                     drawRect(s.skeleton)
                     val w = s.skeletonEdgeWidth.toPx()
+                    val e = minOf(size.width, size.height) * s.rebate
+                    drawRect(s.window, Offset(e, e), Size(size.width - 2 * e, size.height - 2 * e))
+                    drawRect(s.skeletonEdge, Offset(e, e), Size(size.width - 2 * e, size.height - 2 * e), style = Stroke(w))
                     drawRect(s.skeletonEdge, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), style = Stroke(w))
+                    shine?.let { at ->
+                        val x = at() * size.width * 2 - size.width / 2
+                        drawRect(Brush.horizontalGradient(listOf(s.shimmer.copy(alpha = 0f), s.shimmer, s.shimmer.copy(alpha = 0f)), x - size.width / 2, x + size.width / 2))
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
