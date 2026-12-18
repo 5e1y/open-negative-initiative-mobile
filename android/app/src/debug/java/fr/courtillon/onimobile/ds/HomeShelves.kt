@@ -20,6 +20,10 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.roll.AccessState
+import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.ui.AccessCard
+import fr.courtillon.onimobile.ui.AccessForm
 
 /** A stand-in photo `w` by `h`: a warm sky over a dark ground, `shift` turning its hue a little, so tiles differ. */
 private fun swatch(w: Int, h: Int, shift: Float): ImageBitmap {
@@ -83,5 +87,13 @@ internal fun Slips() {
             Chip(Icons.lock, stringResource(R.string.read_only)) {}
             Chip(Icons.lock, "", help = stringResource(R.string.read_only)) {}
         }
+    }
+}
+
+/** The access card refused, as a first roll's steps show it: why access matters, the system's switch drawn. */
+@Composable
+internal fun AccessShelf() {
+    Shelf(R.string.specimen_access, null, shown = false) {
+        AccessCard(AccessState(Phase.REFUSED), AccessForm.FULL, {})
     }
 }

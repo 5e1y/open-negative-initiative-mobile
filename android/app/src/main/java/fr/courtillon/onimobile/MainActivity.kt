@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,10 +57,15 @@ import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.roll.PICK
+import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.asked
+import fr.courtillon.onimobile.roll.lost
+import fr.courtillon.onimobile.roll.resumed
+import fr.courtillon.onimobile.roll.settled
 import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
@@ -92,10 +98,18 @@ fun documentOf(path: String): Uri? {
 }
 
 /** What [MainActivity] does once all-files access is granted, when it is a pick: else it is the roll's path. */
-private const val PICK = ""
 
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
+
+    /** The system's page for ONI's all-files access; true when it holds none and the list of every app opened instead. */
+    private fun openSettings(): Boolean = try {
+        startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+        false
+    } catch (_: ActivityNotFoundException) {
+        startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        true
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -118,9 +132,8 @@ class MainActivity : ComponentActivity() {
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
         setContent { ProvideHaptics {
             Moments(roll)
-            var asking by remember { mutableStateOf(false) }
-            // What the person asked while access was missing, done once they come back with it.
-            var pending by rememberSaveable { mutableStateOf<String?>(null) }
+            // What the person asked while access was missing, run once they come back with it and its check is seen.
+            var run by rememberSaveable { mutableStateOf<String?>(null) }
             val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
                 uri?.let(::pathOf)?.let { roll.openRoll(it, From.KEY) }
             }
@@ -128,25 +141,39 @@ class MainActivity : ComponentActivity() {
             val browse = { tree.launch(roll.folder?.let { File(it).parent }?.let(::documentOf)) }
             // The picker opened inside the folder a slip names: its rolls, or what lies beside it.
             val browseAt: (String) -> Unit = { path -> tree.launch(documentOf(path)) }
-            val pick = {
-                if (Environment.isExternalStorageManager()) browse() else {
-                    pending = PICK
-                    asking = true
-                }
+            // Straight to the system's page, no question first: the card has said why.
+            val allow: (String?) -> Unit = { target ->
+                val listed = openSettings()
+                roll.access = asked(roll.access, target, listed)
             }
+            val pick = { if (Environment.isExternalStorageManager()) browse() else allow(PICK) }
             val resume: (String, From) -> Unit = { path, from ->
-                if (Environment.isExternalStorageManager()) roll.openRoll(path, from) else {
-                    pending = path
-                    asking = true
+                if (Environment.isExternalStorageManager()) {
+                    roll.openRoll(path, from)
+                } else {
+                    roll.access = lost(roll.access, path)
                 }
             }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 // A card made writable again, or locked, while the app was away: the chip follows.
                 roll.probe()
-                val p = pending
-                if (p != null && Environment.isExternalStorageManager()) {
-                    pending = null
-                    if (p == PICK) browse() else roll.openRoll(p, From.HERO)
+                val (now, given) = resumed(roll.access, Environment.isExternalStorageManager())
+                roll.access = now
+                if (given != null) run = given
+                // Access taken back under an open roll: Home, where the card says so; the roll stays one of the rolls.
+                if (now.phase != Phase.GRANTED && roll.step != Step.HOME && roll.step != Step.PREPARING) roll.home()
+            }
+            // Access just given: its check is drawn and held, then what was asked runs on its own.
+            LaunchedEffect(roll.access.justGranted) {
+                if (!roll.access.justGranted) return@LaunchedEffect
+                delay(DS.Motion.checkMs + DS.Motion.grantHoldMs)
+                val target = run
+                run = null
+                roll.access = settled(roll.access)
+                when (target) {
+                    null -> {}
+                    PICK -> browse()
+                    else -> roll.openRoll(target, if (target == roll.rolls.firstOrNull()) From.HERO else From.CARD)
                 }
             }
             // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them.
@@ -195,24 +222,12 @@ class MainActivity : ComponentActivity() {
                 ) { step ->
                     Box(Modifier.fillMaxSize()) {
                         when (step) {
-                            Step.HOME -> HomeScreen(roll, pick, resume, asking, browse = browseAt)
+                            Step.HOME -> HomeScreen(roll, pick, resume, browse = browseAt, allow = allow)
                             Step.FILM -> FilmStep(roll)
                             Step.WINDOW -> WindowStep(roll)
                             Step.PREPARING -> PreparingStep(roll)
                             Step.EDITOR -> EditorScreen(roll)
                         }
-                    }
-                }
-                if (asking) AccessDialog({
-                    asking = false
-                    pending = null
-                }) {
-                    asking = false
-                    // Some systems hold no page for this app alone: the list of every app takes its place.
-                    try {
-                        startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                    } catch (_: ActivityNotFoundException) {
-                        startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                     }
                 }
                 roll.said?.let { said ->

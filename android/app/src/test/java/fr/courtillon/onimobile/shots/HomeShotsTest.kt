@@ -5,7 +5,9 @@ import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Opening
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.ui.AccessDialog
+import fr.courtillon.onimobile.roll.AccessState
+import fr.courtillon.onimobile.roll.PICK
+import fr.courtillon.onimobile.roll.Phase
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -55,16 +57,44 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_opening_key$suffix") { Screen { Home(m) } }
     }
 
-    /** All-files access asked for: Autoriser is the one blue, the open key a plain keycap under the dialog. */
+    /** A first launch: the leader, then the three steps, access first, its key grey under the blue one that also opens. */
     @Test
-    fun homeAccess() {
-        val m = model(paparazzi.context, french, Step.HOME)
-        paparazzi.snapshot("home_access$suffix") {
-            Screen {
-                Home(m, asking = true)
-                AccessDialog({}) {}
-            }
-        }
+    fun homeFirst() {
+        val m = first(Phase.UNASKED)
+        paparazzi.snapshot("home_first$suffix") { Screen { Home(m) } }
+    }
+
+    /** Access just given: the first step's number drawn over as a check, the key back to opening a roll. */
+    @Test
+    fun homeFirstGranted() {
+        val m = first(Phase.GRANTED, justGranted = true)
+        paparazzi.snapshot("home_first_granted$suffix") { Screen { Home(m) } }
+    }
+
+    /** Back without access: why it matters, and the system's switch drawn, the width of the card. */
+    @Test
+    fun homeFirstRefused() {
+        val m = first(Phase.REFUSED)
+        paparazzi.snapshot("home_first_refused$suffix") { Screen { Home(m) } }
+    }
+
+    /** Refused with rolls kept: the card over them takes the blue, the key a plain keycap. */
+    @Test
+    fun homeRefusedRolls() {
+        val m = model(paparazzi.context, french, Step.HOME).apply { access = AccessState(Phase.REFUSED, pending = PICK) }
+        paparazzi.snapshot("home_refused_rolls$suffix") { Screen { Home(m) } }
+    }
+
+    /** A roll tapped without access: the card risen as a sheet over the dimmed home. */
+    @Test
+    fun homeAccessSheet() {
+        val m = model(paparazzi.context, french, Step.HOME).apply { access = AccessState(Phase.REFUSED, lost = rolls.first()) }
+        paparazzi.snapshot("home_access_sheet$suffix") { Screen { Home(m) } }
+    }
+
+    private fun first(phase: Phase, justGranted: Boolean = false) = model(paparazzi.context, french, Step.HOME).apply {
+        rolls = emptyList()
+        access = AccessState(phase, justGranted = justGranted)
     }
 
     /** A folder of rolls picked: the band under the key offers the picker inside it, the key a keycap so its key is the blue. */

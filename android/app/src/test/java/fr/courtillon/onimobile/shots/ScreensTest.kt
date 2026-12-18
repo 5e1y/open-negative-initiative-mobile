@@ -4,7 +4,10 @@ import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.ui.AccessDialog
+import fr.courtillon.onimobile.roll.AccessState
+import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.ui.AccessCard
+import fr.courtillon.onimobile.ui.AccessForm
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
@@ -219,19 +222,19 @@ class AccentTwinsTest {
     @After
     fun after() = done()
 
-    /** The open key left blue under the access dialog: two blues, which the guard refuses. */
+    /** The access card's blue laid over a home whose key kept its own: two blues, which the guard refuses. */
     @Test
-    fun homeAccessWithTheKeyStillBlue() {
+    fun homeRefusedWithTheKeyStillBlue() {
         val m = model(paparazzi.context, step = Step.HOME)
-        paparazzi.snapshot("home_access") {
+        paparazzi.snapshot("home_refused_rolls") {
             Screen {
                 Home(m)
-                AccessDialog({}) {}
+                AccessCard(AccessState(Phase.REFUSED), AccessForm.COMPACT, {})
             }
         }
         val density = phone("fr").density.dpiValue / 160f
         assertEquals(2, AccentGuard.regions(capture.image!!, density).size)
-        assertNotNull(AccentGuard.overBudget("home_access", capture.image!!, density))
+        assertNotNull(AccentGuard.overBudget("home_refused_rolls", capture.image!!, density))
     }
 }
 

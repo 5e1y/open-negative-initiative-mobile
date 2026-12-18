@@ -375,7 +375,7 @@ private val shelves: List<@Composable () -> Unit> = listOf(
     { Sheets() },
     { Shelf(R.string.specimen_rhythm, null, shown = false) { RhythmPlate() } },
     { Shelf(R.string.specimen_nest, null, shown = false) { NestPlate() } },
-    { DockShelf() }, { Prints() }, { Slips() },
+    { DockShelf() }, { Prints() }, { Slips() }, { AccessShelf() },
 )
 
 /**

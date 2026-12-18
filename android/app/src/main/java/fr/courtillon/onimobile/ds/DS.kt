@@ -230,6 +230,9 @@ object DS {
         /** An open's wait offers a Stop after this, then says what it reads. */
         const val stopAfterMs = 1000L
         const val wordsAfterMs = 1500L
+        /** A step's number drawn over as a check, then held so the check is seen before what it allowed runs. */
+        const val checkMs = 240
+        const val grantHoldMs = 300L
     }
 
     /** A wait on a key: an ink arc turning in its glyph's box. */
@@ -657,6 +660,28 @@ object DS {
 
     /** The home screen: ONI's mark, the roll left last as a wide print, the others in a grid of prints. */
     object HomeStyle {
+        /** A first roll's steps: a step's number in its round, each row's least height. */
+        val badge = 28.dp
+        val badgeGlyph = 14.dp
+        /** The badge swelling in from this share as its check comes. */
+        const val badgeFrom = 0.85f
+        val stepMin = 64.dp
+        /**
+         * The leader on an empty home, still: its band, the tongue cut from its start (its depth, its flat run, the
+         * slope up to the full band) rounded so, its edge print every `edgePrintPitch` at a share of its ink.
+         */
+        val leaderHeight = 112.dp
+        val leaderTongue = 48.dp
+        val leaderRun = 80.dp
+        val leaderSlope = 44.dp
+        val leaderRound = 10.dp
+        val edgePrintPitch = 160.dp
+        const val edgePrintAlpha = 0.35f
+        /** The access card among rolls, at most this wide, and how far it swells as the key points at it. */
+        val accessCardMax = 480.dp
+        const val beat = 1.02f
+        /** The card coming in from this far under its place. */
+        val accessRise = 12.dp
         /** The mark alone on an empty home, as a signature over rolls, and in the column of a phone on its side. */
         val mark = 72.sp
         val markLine = 72.sp
@@ -791,6 +816,16 @@ object DS {
         fun <T> press(threshold: T? = null): SpringSpec<T> = spring(0.62f, 3263f, threshold)
         fun <T> pop(threshold: T? = null): SpringSpec<T> = spring(0.55f, 1542f, threshold)
         fun <T> settle(threshold: T? = null): SpringSpec<T> = spring(0.86f, 380f, threshold)
+    }
+
+    /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
+    object AccessStyle {
+        val picture = 52.dp
+        val pictureRadius = Corner.well
+        val pictureInset = 14.dp
+        /** The sheet access lost rises in: at most this wide, its margins to the screen. */
+        val sheetMax = 420.dp
+        val sheetMargin = Space.m
     }
 
     /** An impossible act refused: the object it started from shaken through these offsets over `ms`. */

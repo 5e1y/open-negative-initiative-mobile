@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.nio.ByteBuffer
@@ -125,7 +126,7 @@ private object Engines {
  * photo itself the engine draws straight on the screen's surface, on its own thread. Every value the screens show is
  * read back from the engine.
  */
-class RollModel(app: Application) : AndroidViewModel(app) {
+class RollModel @JvmOverloads constructor(app: Application, private val saved: SavedStateHandle = SavedStateHandle()) : AndroidViewModel(app) {
     private val work = engineThread("oni-work")
     private val strip = engineThread("oni-strip")
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
@@ -171,6 +172,17 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The engine's read of a roll's folder, on the engine's thread; a test lays its own. */
     internal var reader: (String) -> Roll = { core().openRoll(it) }
     var progress by mutableStateOf<Progress?>(null)
+    private var accessNow by mutableStateOf(accessOf(saved))
+    /**
+     * All-files access as Home shows it, kept with the activity's state: a process the system took while the person
+     * was in its page keeps what was asked.
+     */
+    var access: AccessState
+        get() = accessNow
+        set(value) {
+            accessNow = value
+            keepAccess(saved, value)
+        }
     /** The last open's slip, if it found no roll; it goes on a new open, a tap on its band, or as Home is left. */
     var slip by mutableStateOf<Slip?>(null)
     /** The fix the last open made on its own, for the notice capsule to say. */
@@ -891,4 +903,18 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         strip.close()
         super.onCleared()
     }
+}
+
+/** The access kept in `saved`, or none asked yet. */
+private fun accessOf(saved: SavedStateHandle): AccessState {
+    val phase = saved.get<String>("access.phase")?.let { runCatching { Phase.valueOf(it) }.getOrNull() } ?: return AccessState()
+    return AccessState(phase, saved["access.pending"], saved["access.listed"] ?: false, saved["access.lost"], saved["access.just"] ?: false)
+}
+
+private fun keepAccess(saved: SavedStateHandle, s: AccessState) {
+    saved["access.phase"] = s.phase.name
+    saved["access.pending"] = s.pending
+    saved["access.listed"] = s.listed
+    saved["access.lost"] = s.lost
+    saved["access.just"] = s.justGranted
 }

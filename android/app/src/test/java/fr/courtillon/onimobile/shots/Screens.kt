@@ -35,7 +35,9 @@ import fr.courtillon.onimobile.ds.LocalDialogInPlace
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Slip
@@ -309,6 +311,8 @@ fun model(context: Context, french: Boolean = true, step: Step = Step.EDITOR): R
     rollFolders().zip(listOf("24;24;25;13;14", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
     return RollModel(app).apply {
         this.step = step
+        // Access given long ago: its own shots lay what it was before.
+        access = AccessState(Phase.GRANTED)
         rolls = rollFolders()
         folder = rolls.first()
         roll = roll()
@@ -364,8 +368,8 @@ private fun tilesOf(path: String): List<ImageBitmap> {
 
 /** The home screen as the shots lay it: the rolls' covers drawn at once, the grid scrolled to `scrolled`. */
 @Composable
-fun Home(m: RollModel, asking: Boolean = false, scrolled: Int = 0, waits: Waits = remember { Waits() }) {
-    HomeScreen(m, {}, { _, _ -> }, asking, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
+fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }) {
+    HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
 }
 
 /** The export sheet's states. */

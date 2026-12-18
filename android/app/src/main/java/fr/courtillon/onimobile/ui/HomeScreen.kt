@@ -4,6 +4,9 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -22,6 +25,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,6 +52,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.derivedStateOf
@@ -100,13 +106,11 @@ import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Dock
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.Print
 import fr.courtillon.onimobile.ds.PrintLayout
 import fr.courtillon.onimobile.ds.TextRole
@@ -115,7 +119,10 @@ import fr.courtillon.onimobile.ds.rememberDockState
 import fr.courtillon.onimobile.ds.shake
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.textStyle
+import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.COVER_TILES
+import fr.courtillon.onimobile.roll.Phase
+import fr.courtillon.onimobile.roll.dismissed
 import fr.courtillon.onimobile.roll.Promise
 import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Look
@@ -126,6 +133,7 @@ import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.coverOf
 import fr.courtillon.onimobile.roll.promise
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
@@ -137,19 +145,20 @@ typealias Covers = @Composable (path: String, least: Int) -> List<ImageBitmap>
  * ONI's mark, the roll left last as a print to go back into, the others in a grid of prints, and the one key that opens
  * a roll docked under the thumb; on its side the mark and the key hold the left. A roll opening waits on what was
  * pressed, the rest dimmed and still, a Stop offered there. An open that found no roll leaves its slip in a band under
- * the key, whose own key `browse`s at a folder. While access is `asking` or a band shows, the key is a plain keycap.
- * `covers` reads a roll's tiles, `grid` holds the scroll across a turn of the phone, `waits` an open's clock.
+ * the key, whose own key `browse`s at a folder. Access missing is said by its card (`allow` asks for it, then runs what
+ * is given); while that card or a band holds the blue, the key is a plain keycap. `covers` reads a roll's tiles, `grid`
+ * holds the scroll across a turn of the phone, `waits` an open's clock.
  */
 @Composable
 fun HomeScreen(
     m: RollModel,
     pick: () -> Unit,
     resume: (String, From) -> Unit,
-    asking: Boolean = false,
     grid: LazyGridState = rememberLazyGridState(),
     covers: Covers = { path, least -> cover(m, path, least) },
     waits: Waits = remember { Waits() },
     browse: (String) -> Unit = {},
+    allow: (String?) -> Unit = {},
 ) {
     val wait = waits.of(m.opening)
     val haptics = LocalHaptics.current
@@ -167,6 +176,20 @@ fun HomeScreen(
     var back by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { back++ }
     val rolls = remember(m.rolls, back) { m.rolls.filter { File(it).isDirectory } }
+    val access = m.access
+    // Refused among rolls, the card takes the blue: the key then points at it, swelling it, rather than ask again;
+    // the card lies first after the head, so the grid's top shows it.
+    val carded = access.phase == Phase.REFUSED && rolls.isNotEmpty()
+    var beats by remember { mutableIntStateOf(0) }
+    // Carded from the start, the card is simply there; carded while seen, it rises in.
+    val cardIn = remember { MutableTransitionState(carded) }.apply { targetState = carded }
+    val scope = rememberCoroutineScope()
+    val key: () -> Unit = {
+        if (carded) scope.launch {
+            grid.animateScrollToItem(0)
+            beats++
+        } else pick()
+    }
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val (top, bar) = safe.calculateTopPadding() to safe.calculateBottomPadding()
     val side = gutter()
@@ -184,17 +207,17 @@ fun HomeScreen(
                 // The column follows the band's size itself, so the mark and the key make room as it comes.
                 Column(Modifier.widthIn(max = DS.HomeStyle.sideKey).animateContentSize(DS.Spring.settle(IntSize.VisibilityThreshold)), horizontalAlignment = Alignment.End) {
                     StopKey(wait?.keyed == true && wait.stoppable, Modifier.padding(bottom = DS.Rhythm.keys), stop)
-                    OpenKey(m, pick, asking, wait, Modifier.fillMaxWidth())
+                    OpenKey(m, key, carded, wait, Modifier.fillMaxWidth())
                     SlipSlot(m, wide = true, browse)
                 }
             }
             val pad = PaddingValues(end = side, top = top + DS.HomeStyle.compactTop, bottom = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar))
-            Rolls(m, rolls, true, covers, resume, wait, stop, grid, pad, Modifier.weight(1f)) {}
+            Rolls(m, rolls, true, covers, resume, wait, stop, grid, pad, Modifier.weight(1f), Cards(beats, cardIn, side, allow)) {}
         } else Box(Modifier.fillMaxSize()) {
             val dock = rememberDockState()
             val compact = rolls.isNotEmpty()
             val pad = PaddingValues(start = side, end = side, top = top, bottom = dock.reserve)
-            Rolls(m, rolls, false, covers, resume, wait, stop, grid, pad, Modifier.fillMaxSize()) {
+            Rolls(m, rolls, false, covers, resume, wait, stop, grid, pad, Modifier.fillMaxSize(), Cards(beats, cardIn, side, allow)) {
                 item(key = "mast", span = whole) {
                     Moving {
                         Crossfade(compact, Modifier.alpha(dim), animationSpec = tween(DS.HomeStyle.mastheadMs), label = "masthead") { signature ->
@@ -205,9 +228,42 @@ fun HomeScreen(
             }
             if (compact) Pinned(grid, top)
             Dock(dock) {
-                KeyAndStop(wait?.keyed == true && wait.stoppable, stop) { OpenKey(m, pick, asking, wait) }
+                KeyAndStop(wait?.keyed == true && wait.stoppable, stop) { OpenKey(m, key, carded, wait) }
                 SlipSlot(m, wide = false, browse)
             }
+        }
+        // A roll tapped without access: the card rises for it over the dimmed home.
+        AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
+    }
+}
+
+/** What the access card on Home holds: how often the key pointed at it, whether it shows among rolls, the gutter, its ask. */
+@Stable
+private class Cards(val beats: Int, val shown: MutableTransitionState<Boolean>, val bleed: Dp, val allow: (String?) -> Unit) {
+    val carded: Boolean get() = shown.targetState
+}
+
+/** The access card risen from the foot over a scrim while `state` has lost a roll to it; a tap on the scrim or Back sets it aside. */
+@Composable
+private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: () -> Unit) {
+    val shown = state.lost != null
+    BackHandler(shown) { later() }
+    AnimatedVisibility(shown, Modifier.matchParentSize(), enter = fadeIn(tween(DS.Motion.fadeInMs)), exit = fadeOut(tween(DS.Motion.fadeOutMs))) {
+        Box(
+            Modifier.fillMaxSize().background(DS.DialogStyle.veil).clickable(remember { MutableInteractionSource() }, null) { later() },
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            val foot = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+            AccessCard(
+                state,
+                AccessForm.SHEET,
+                allow,
+                Modifier.widthIn(max = DS.AccessStyle.sheetMax)
+                    .padding(start = DS.AccessStyle.sheetMargin, end = DS.AccessStyle.sheetMargin, bottom = foot + DS.AccessStyle.sheetMargin)
+                    .animateEnterExit(enter = slideInVertically(DS.Spring.settle(IntOffset.VisibilityThreshold)) { it / 2 })
+                    .clickable(remember { MutableInteractionSource() }, null) {},
+                later,
+            )
         }
     }
 }
@@ -221,18 +277,19 @@ private fun LazyGridItemScope.Moving(content: @Composable () -> Unit) {
 private val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
 /**
- * The one key that opens a roll, docked: the screen's one blue, never greyed, a plain keycap while access is `asking`
- * or a band shows. While the folder it picked opens, it keeps its face and reads it, its plus a turning ring; a press
+ * The one key that opens a roll, docked: the screen's one blue, never greyed, asking access with the roll while it is
+ * missing, a plain keycap while access is `carded` among rolls, its sheet is up or a band shows. While the folder it picked opens, it keeps its face and reads it, its plus a turning ring; a press
  * is then ignored, as it is while a cover opens. A folder it picked that holds no roll shakes it.
  */
 @Composable
-private fun OpenKey(m: RollModel, pick: () -> Unit, asking: Boolean, wait: Wait?, modifier: Modifier = Modifier) {
-    // The access dialog's Autoriser, or the band's key, is then the screen's one blue; the accent's commit is felt as it is let go.
-    val kind = if (asking || m.slip != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
+private fun OpenKey(m: RollModel, pick: () -> Unit, carded: Boolean, wait: Wait?, modifier: Modifier = Modifier) {
+    // The access card's key, or the band's, is then the screen's one blue; the accent's commit is felt as it is let go.
+    val kind = if (carded || m.access.lost != null || m.slip != null) ButtonKind.KEYCAP else ButtonKind.ACCENT
+    val words = stringResource(if (m.access.phase == Phase.GRANTED) R.string.open_roll else R.string.allow_and_open)
     val working = if (wait?.keyed == true) stringResource(R.string.prep_reading) else null
     val told = if (wait?.keyed == true) Modifier.told(wait.opening) else Modifier
     val shaken = Modifier.shake(if (m.slip?.from == From.KEY) m.refused else 0)
-    Button(stringResource(R.string.open_roll), modifier.then(shaken).then(told), icon = Icons.plusBold, kind = kind, size = ButtonSize.DOCK, working = working) {
+    Button(words, modifier.then(shaken).then(told), icon = Icons.plusBold, kind = kind, size = ButtonSize.DOCK, working = working) {
         if (m.opening == null) pick()
     }
 }
@@ -429,6 +486,7 @@ private fun Rolls(
     state: LazyGridState,
     padding: PaddingValues,
     modifier: Modifier,
+    cards: Cards,
     head: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     val columns = if (wide) DS.HomeStyle.wideColumns else DS.HomeStyle.columns
@@ -443,8 +501,11 @@ private fun Rolls(
     ) {
         head()
         if (rolls.isEmpty()) {
-            item(key = "empty", span = whole) { Moving { Empty(wide) } }
+            item(key = "empty", span = whole) { Moving { Empty(m, wide, cards) } }
             return@LazyVerticalGrid
+        }
+        if (cards.carded) item(key = "access", span = whole) {
+            Moving { Compact(m.access, cards, Modifier.padding(bottom = DS.Rhythm.group)) }
         }
         val first = rolls.first()
         item(span = whole, key = "hero:$first") {
@@ -454,14 +515,6 @@ private fun Rolls(
         items(rolls.drop(1), key = { it }) { path ->
             Moving { Card(m, path, covers(path, card), twin(path, rolls), wait, stop, Modifier.padding(bottom = DS.HomeStyle.rowGap)) { resume(path, From.CARD) } }
         }
-    }
-}
-
-/** Asks for all-files access, which the roll's files are read through in place; `allowed` opens the system's page. */
-@Composable
-fun AccessDialog(dismissed: () -> Unit, allowed: () -> Unit) {
-    Dialog(stringResource(R.string.access_title), stringResource(R.string.access_note), dismissed) {
-        Button(stringResource(R.string.allow), kind = ButtonKind.ACCENT) { allowed() }
     }
 }
 
@@ -681,14 +734,44 @@ private fun Card(m: RollModel, path: String, tiles: List<ImageBitmap>, twin: Str
     }
 }
 
-/** No roll yet: a bare film where the hero will be, what a roll is and where to begin. */
+/** No roll yet: a film's leader where the first will be, then the three steps to it, access first. */
 @Composable
-private fun Empty(wide: Boolean) {
-    // On its side the film tops the pane as the hero would; upright it keeps the masthead's air.
-    Column(if (wide) Modifier else Modifier.padding(top = DS.HomeStyle.sideGap), verticalArrangement = Arrangement.spacedBy(DS.Space.m)) {
-        val ratio = if (wide) DS.HomeStyle.heroWideRatio else DS.HomeStyle.heroRatio
-        Print(emptyList(), DS.HomeStyle.heroRadius, PrintLayout.SINGLE, scrim = false, modifier = Modifier.fillMaxWidth().aspectRatio(ratio))
+private fun Empty(m: RollModel, wide: Boolean, cards: Cards) {
+    // On its side the leader tops the pane as the hero would; upright it keeps the masthead's air.
+    Column(if (wide) Modifier else Modifier.padding(top = DS.HomeStyle.sideGap), verticalArrangement = Arrangement.spacedBy(DS.Rhythm.title)) {
+        Leader(cards.bleed, Modifier.padding(bottom = DS.Rhythm.title))
         Label(stringResource(R.string.empty_title), role = TextRole.HEADING)
-        Note(stringResource(R.string.empty_note))
+        AccessCard(m.access, AccessForm.FULL, { cards.allow(null) })
+    }
+}
+
+/**
+ * Access refused among rolls: its card over them, rising in as it comes, swelling a beat each time the key points at
+ * it, its key asking again for what was asked.
+ */
+@Composable
+private fun Compact(state: AccessState, cards: Cards, modifier: Modifier = Modifier) {
+    val beat = remember { Animatable(1f) }
+    LaunchedEffect(cards.beats) {
+        if (cards.beats == 0) return@LaunchedEffect
+        beat.animateTo(DS.HomeStyle.beat, DS.Spring.pop())
+        beat.animateTo(1f, DS.Spring.pop())
+    }
+    val lift = with(LocalDensity.current) { DS.HomeStyle.accessRise.roundToPx() }
+    AnimatedVisibility(
+        cards.shown,
+        modifier,
+        enter = slideInVertically(DS.Spring.settle(IntOffset.VisibilityThreshold)) { lift } + fadeIn(tween(DS.Motion.fadeInMs)),
+        exit = fadeOut(tween(DS.Motion.fadeOutMs)),
+    ) {
+        AccessCard(
+            state,
+            AccessForm.COMPACT,
+            { cards.allow(state.pending) },
+            Modifier.widthIn(max = DS.HomeStyle.accessCardMax).graphicsLayer {
+                scaleX = beat.value
+                scaleY = beat.value
+            },
+        )
     }
 }
