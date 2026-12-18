@@ -504,8 +504,12 @@ object DS {
 
     /** The settings panel: a block's head, its fold's chevron at the end, and the cue on the row the hand left lit. */
     object PanelStyle {
-        val head = 52.dp
+        val head = 56.dp
         val chevron = 20.dp
+        /** A head's press: a pill a step past the gutters, in the pressed fill. */
+        val pressBleed = Space.s
+        val pressFill = Colour.pressed
+        val pressRadius = Corner.well
         /** A bar the row's height, a step inside the sheet's edge, in near white: never the accent. */
         val cueWidth = 2.dp
         val cueInset = 6.dp

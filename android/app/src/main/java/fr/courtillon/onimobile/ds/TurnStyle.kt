@@ -45,22 +45,13 @@ object ChipStyle {
     val keyPadding = 10.dp
 }
 
-/** A slider's rest: its socket on the track, the knob caught by it, the key that brings it back. */
+/** A slider's rest: its mark on the track, the knob caught by it, the key that brings it back. */
 object RestStyle {
-    val socketWidth = 10.dp
-    val socketHeight = 6.dp
-    /** The ridge under the socket's foot, and as the knob catches. */
-    const val ridge = 0.06f
-    const val ridgeLit = 0.3f
+    /** The rest's mark: a hairline `tick` wide across the rail, at `ink`, lit to `inkLit` as the knob crosses or is caught. */
+    val tick = 2.dp
+    val ink = Color.White.copy(alpha = 0.55f)
+    const val inkLit = 1f
     const val glowMs = 300
-    /** One rest mark on every track: sunk under a top shade, lit at its foot, no edge stroked. */
-    val socket = DS.HollowStyle.Set(
-        floor = DS.Colour.hollow,
-        lip = Color.White.copy(alpha = ridge),
-        shade = Color(0x80000000),
-        reach = null,
-        edge = Color.Transparent,
-    )
     /** The knob caught: its size's share, then back on POP; pulled out, its width's share toward the finger for `pullMs`. */
     const val catchScale = 0.96f
     const val pullScale = 1.04f

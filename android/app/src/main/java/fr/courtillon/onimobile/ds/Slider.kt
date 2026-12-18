@@ -223,7 +223,7 @@ internal fun Rail(
     // Under the finger the well deepens, the knob grows and its edge darkens, and a rail's hues come out whole.
     val deep = pressDepth(held || turned)
     val knobWidth = DS.SliderStyle.knobWidth
-    // The rest catching the knob sinks it and lights the socket's ridge; pulled out, the knob stretches after the finger.
+    // The rest catching the knob sinks it and lights its mark; pulled out, the knob stretches after the finger.
     val sink = remember { Animatable(0f) }
     val glow = remember { Animatable(0f) }
     val pull = remember { Animatable(0f) }
@@ -352,7 +352,7 @@ internal fun Rail(
                         // Without it, the lit stretch and the knob go back to the rest, a ghost left where it stood.
                         val away = without.value
                         val shown = if (rest != null) now + (rest - now) * away else now
-                        // The socket's ridge lights as the knob crosses its rest or is caught there; the knob may pop
+                        // The rest's mark lights as the knob crosses its rest or is caught there; the knob may pop
                         // past rest, but the rail's inks are shares, so they stop at it.
                         drawRail(fill, inks, shown, notches, deep.value.coerceIn(0f, 1f), knobWidth.toPx(), max(glow.value, lit.value), ruled.value)
                         if (away > 0f) drawKnob(albedo, now, deep.value, knobWidth.toPx(), 0f, 0f, DS.SliderStyle.ghost * away)
@@ -374,14 +374,6 @@ private fun relief(deep: Float) = DS.State.relief + (1f - DS.State.relief) * dee
 private class RailInks(density: Density, fill: SliderFill, size: Size, thick: Float, val rest: Float?, chroma: Float, reveal: Float, knob: Float) {
     val top = (size.height - thick) / 2
     val well = density.hollow(Offset(0f, top), Size(size.width, thick), thick / 2, DS.HollowStyle.rail)
-    /** The rest's socket, centred where the knob rests, flush with the track's end where the rest is one. */
-    val socketSize = with(density) { Size(RestStyle.socketWidth.toPx(), RestStyle.socketHeight.toPx()) }
-    val socketAt = rest?.let {
-        val left = knob / 2 + (size.width - knob) * it - socketSize.width / 2
-        Offset(if (it <= 0f) 0f else if (it >= 1f) size.width - socketSize.width else left, (size.height - socketSize.height) / 2)
-    }
-    val socket = socketAt?.let { density.hollow(it, socketSize, socketSize.height / 2, RestStyle.socket) }
-    val ridgeDrop = with(density) { RestStyle.socket.lipRise.toPx() }
     val metal = Brush.verticalGradient(
         0f to DS.SliderStyle.metalDark, 1f / 3 to DS.SliderStyle.metalLight, 2f / 3 to DS.SliderStyle.metalLight, 1f to DS.SliderStyle.metalDark, startY = top, endY = top + thick,
     )
@@ -425,7 +417,7 @@ private class Kept {
 
 /**
  * `rail::well` and `rail::lit`: the rail's hollow, its floor and the stretch lit up to the knob under its rim, then the
- * ticks, the rest's socket, its ridge lit by `glow` as it catches, and the fine ruler at `ruled` of its ink.
+ * ticks, the rest's mark lit by `glow` as it catches, and the fine ruler at `ruled` of its ink.
  */
 private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, notches: List<Float>, deep: Float, knob: Float, glow: Float, ruled: Float) {
     val thick = DS.SliderStyle.track.toPx()
@@ -463,14 +455,15 @@ private fun DrawScope.drawRail(fill: SliderFill, inks: RailInks, at: Float, notc
         val cx = knob / 2 + (size.width - knob) * x
         drawRect(ink, Offset(cx - 0.5.dp.toPx(), (size.height - tall) / 2), Size(1.dp.toPx(), tall))
     }
-    // A notch on the rest is the socket's to mark.
+    // A notch on the rest is the rest's own mark.
     for (n in notches) if (n != inks.rest) tick(n, DS.SliderStyle.notchTick.toPx(), DS.SliderStyle.notchInk)
-    val socket = inks.socket
-    if (socket != null && inks.socketAt != null) {
-        val ridge = Color.White.copy(alpha = (RestStyle.ridgeLit - RestStyle.ridge) * glow)
-        if (glow > 0f) drawRoundRect(ridge, inks.socketAt + Offset(0f, inks.ridgeDrop), inks.socketSize, CornerRadius(inks.socketSize.height / 2))
-        socket.under(this, RestStyle.socket.floor)
-        socket.over(this)
+    // The rest: a hairline across the rail, past its edges, so it reads as a mark and never as a second knob.
+    if (inks.rest != null) {
+        val line = RestStyle.tick.toPx()
+        val tall = DS.SliderStyle.restTick.toPx()
+        val cx = knob / 2 + (size.width - knob) * inks.rest
+        val ink = RestStyle.ink.copy(alpha = RestStyle.ink.alpha + (RestStyle.inkLit - RestStyle.ink.alpha) * glow)
+        drawRoundRect(ink, Offset(cx - line / 2, (size.height - tall) / 2), Size(line, tall), CornerRadius(line / 2))
     }
     if (ruled > 0f) drawRuler(at, knob, ruled)
 }
