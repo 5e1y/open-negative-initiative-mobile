@@ -676,6 +676,10 @@ internal object IntegrityCheckingUniffiLib {
         uniffiCheckContractApiVersion(this)
         uniffiCheckApiChecksums(this)
     }
+    external fun uniffi_oni_mobile_ffi_checksum_func_canister(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_func_glyph(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_commit(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_exported(
@@ -1025,6 +1029,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_weigh(`ptr`: Long,`indices`: R
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_init_callback_vtable_watcher(`vtable`: UniffiVTableCallbackInterfaceWatcher,
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_func_canister(`stock`: RustBuffer.ByValue,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_func_glyph(`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun ffi_oni_mobile_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun ffi_oni_mobile_ffi_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1144,6 +1152,12 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_canister() != 60542) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_glyph() != 52466) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_commit() != 28036) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4886,7 +4900,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
 
 
 /**
- * A picture on the sRGB screen: its RGBA bytes, rows top first.
+ * A picture on the sRGB screen: its RGBA bytes, rows top first, premultiplied as Android's ARGB_8888 reads them;
+ * every picture but a canister is opaque, where the two conventions agree.
  */
 data class Picture (
     var `width`: kotlin.UInt
@@ -5732,6 +5747,69 @@ public object FfiConverterTypeFilm: FfiConverterRustBuffer<Film> {
     override fun allocationSize(value: Film) = 4UL
 
     override fun write(value: Film, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * One pictogram per kind of parameter; `None` for a parameter not drawn yet, which the phone draws from its kind.
+ */
+
+enum class Glyph {
+    
+    NONE,
+    BALANCE,
+    TEMPERATURE,
+    TINT,
+    FILTER,
+    SATURATION,
+    EXPOSURE,
+    CONTRAST,
+    HIGHLIGHTS,
+    SHADOWS,
+    WHITE_POINT,
+    BLACK_POINT,
+    SHOULDER,
+    PAPER,
+    COMPRESSION,
+    LIFT,
+    VIGNETTE,
+    CHROME,
+    CANISTER,
+    APERTURE,
+    GRAIN,
+    HALATION,
+    BLOOM,
+    LIGHT,
+    LENS,
+    MATRIX,
+    SCAN,
+    CEILING;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGlyph: FfiConverterRustBuffer<Glyph> {
+    override fun read(buf: ByteBuffer) = try {
+        Glyph.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Glyph) = 4UL
+
+    override fun write(value: Glyph, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -7229,4 +7307,31 @@ public object FfiConverterSequenceOptionalTypeExtent: FfiConverterRustBuffer<Lis
         }
     }
 }
+        /**
+         * The canister of `stock`, else of `film`'s generic, else the colour negative's, on a square `side` pixels wide (16 to
+         * 512), centred as its 48-unit artwork is: premultiplied RGBA, rows top first; none if no SVG resolves or parses.
+         */ fun `canister`(`stock`: kotlin.String?, `film`: Film?, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_func_canister(
+    
+        FfiConverterOptionalString.lower(`stock`),FfiConverterOptionalTypeFilm.lower(`film`),FfiConverterUInt.lower(`side`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The pictogram of parameter `id`'s tile.
+         */ fun `glyph`(`id`: kotlin.String): Glyph {
+            return FfiConverterTypeGlyph.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_func_glyph(
+    
+        FfiConverterString.lower(`id`),_status)
+}
+    )
+    }
+    
+
 
