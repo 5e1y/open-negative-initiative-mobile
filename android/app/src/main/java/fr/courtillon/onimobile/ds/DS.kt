@@ -951,11 +951,13 @@ object DS {
         const val aspectUnknown = 1.5f
         /** Square-cornered like film frames. */
         val radius = 2.dp
-        /** A tile's mark, 6 inside its top-right corner, clear of the gate: a 14 `ink` disc, its glyph and 1 rim in ground. */
+        /** A tile's mark, 6 inside its top-right corner: a quiet 14 dark disc in a `lit` rim, its glyph in ink, warning if unread. */
         val markInset = 6.dp
         val markDisc = 14.dp
-        val markFace = Colour.ink
-        val markGlyph = Colour.ground
+        val markFace = Colour.shadow
+        val markGlyph = Colour.ink
+        val markUnread = Colour.warning
+        val markRimInk = Colour.lit
         val markRim = Stroke.hairline
         val targetRing = 0.45f
         val targetDot = 0.14f
@@ -974,12 +976,10 @@ object DS {
         const val developMs = Motion.fadeInMs
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A tile still to draw: a quiet `control` frame, a small 3:2 frame mark at its middle in `ink2`, still, never swept. */
-        val skeleton = Colour.control
+        /** A tile still to draw: quiet film base in a hairline, no glyph, still, never swept. */
+        val skeleton = Colour.filmBase
         val skeletonEdge = Colour.lit
         val skeletonEdgeWidth = Stroke.hairline
-        val skeletonMark = Colour.ink2
-        val skeletonMarkWide = Space.m
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */
         val pickTile = 104.dp
         val pickHeight = pickTile * 2 / 3

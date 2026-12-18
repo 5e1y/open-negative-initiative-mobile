@@ -89,23 +89,25 @@ fun DrawScope.gate(tile: Rect, lock: Float, path: Path) {
  * A list's two ends dissolved into what lies under it over `reach`, along its axis: `start` and `end` are each end's
  * strength, 0 drawing it whole, so an end with nothing more to scroll stays sharp; the content is masked, not painted over.
  */
-fun Modifier.fadeEnds(vertical: Boolean, start: Float, end: Float, reach: Dp = DS.StripStyle.fade): Modifier =
+fun Modifier.fadeEnds(vertical: Boolean, start: Float, end: Float, reach: Dp = DS.StripStyle.fade, across: Dp? = null): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
         val far = reach.toPx()
         val length = if (vertical) size.height else size.width
-        fade(vertical, start, 0f, far)
-        fade(vertical, end, length, length - far)
+        // `across` keeps the mask to the band's first `across`, leaving what lies past it whole.
+        val band = across?.toPx() ?: (if (vertical) size.width else size.height)
+        fade(vertical, start, 0f, far, band)
+        fade(vertical, end, length, length - far, band)
     }
 
 /** One end's mask, from `from` (kept at `1 - strength`) to `to` (kept whole): the content's alpha times the brush's. */
-private fun DrawScope.fade(vertical: Boolean, strength: Float, from: Float, to: Float) {
+private fun DrawScope.fade(vertical: Boolean, strength: Float, from: Float, to: Float, band: Float) {
     if (strength <= 0f) return
     val ramp = listOf(Color.Black.copy(alpha = 1f - strength.coerceAtMost(1f)), Color.Black)
     val lead = min(from, to)
     val reach = abs(to - from)
-    if (vertical) drawRect(Brush.verticalGradient(ramp, from, to), Offset(0f, lead), Size(size.width, reach), blendMode = BlendMode.DstIn)
-    else drawRect(Brush.horizontalGradient(ramp, from, to), Offset(lead, 0f), Size(reach, size.height), blendMode = BlendMode.DstIn)
+    if (vertical) drawRect(Brush.verticalGradient(ramp, from, to), Offset(0f, lead), Size(band, reach), blendMode = BlendMode.DstIn)
+    else drawRect(Brush.horizontalGradient(ramp, from, to), Offset(lead, 0f), Size(reach, band), blendMode = BlendMode.DstIn)
 }
 
 /** How a photo stands in the roll's work: untouched, retouched, exported as it stands, or changed since its export. */
