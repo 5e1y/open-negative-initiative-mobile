@@ -3017,6 +3017,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         resume()
     }
 
+    /** Photo `i`, passed over, written once more alone, merged into the ending as a resume is. */
+    fun retrySkipped(i: Int) {
+        val e = ending ?: return
+        if (i !in e.skipped) return
+        ending = e.copy(skipped = e.skipped - i, tries = e.tries - i)
+        nextInto = ending
+        exportedBefore = e.asked.size - 1 - (e.skipped.size - 1)
+        export.jpeg = e.jpeg
+        export.resume(listOf(i), exportedBefore, e.asked.size)
+    }
+
     /** The ending the next run merges into, set by a resume. */
     private var nextInto: Ending? = null
 

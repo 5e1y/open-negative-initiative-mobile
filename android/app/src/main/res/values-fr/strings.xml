@@ -189,12 +189,14 @@
         <item quantity="one">%d photo non exportée\u202F: elle a échoué deux fois</item>
         <item quantity="other">%d photos non exportées\u202F: chacune a échoué deux fois</item>
     </plurals>
+    <string name="skipped_photo">Photo %1$d non exportée</string>
+    <string name="retry_photo">Réessayer cette photo</string>
     <string name="ending_nothing">Rien n’a été écrit, rien n’a changé dans le rouleau.</string>
     <string name="elsewhere_note">Le dossier du rouleau est en lecture seule\u202F: les photos sont dans Pictures/ONI.</string>
     <string name="skip_photo">Passer la photo %1$d</string>
     <string name="try_again">Réessayer</string>
     <string name="export_change">Changer de format ou de photos</string>
-    <string name="export_to_pictures">Vers Pictures/ONI</string>
+    <string name="export_to_pictures">Exporter dans Pictures/ONI</string>
     <plurals name="ending_short">
         <item quantity="one">Il manquait environ %1$s\u202F; %2$d photo sur %3$d est écrite.</item>
         <item quantity="other">Il manquait environ %1$s\u202F; %2$d photos sur %3$d sont écrites.</item>
@@ -288,7 +290,7 @@
     <string name="flat_diagram">Avant, des coins plus sombres\u202F; après, une lumière égale.</string>
     <string name="flat_diagram_none">Sans elle, les coins restent plus sombres.</string>
     <string name="trouble_open_roll_title">Ce rouleau n’a pas pu s’ouvrir</string>
-    <string name="trouble_open_roll_kept">Rien n’a été modifié dans son dossier.</string>
+    <string name="trouble_open_roll_kept">Rien n’a été modifié.</string>
     <string name="trouble_open_roll_key">Choisir un autre dossier</string>
     <string name="trouble_open_photo_title">Cette photo n’a pas pu s’ouvrir</string>
     <string name="trouble_open_photo_kept">Les autres photos du rouleau sont intactes.</string>
@@ -373,8 +375,8 @@
     <string name="export_one">Exporter cette photo</string>
     <string name="export_again">Exporter à nouveau</string>
     <plurals name="export_awaiting">
-        <item quantity="one">%d photo sortira en couleurs estimées\u202F: son film nu n’est pas encore touché</item>
-        <item quantity="other">%d photos sortiront en couleurs estimées\u202F: leur film nu n’est pas encore touché</item>
+        <item quantity="one">%d photo sortira en couleurs estimées\u202F: film nu pas encore indiqué</item>
+        <item quantity="other">%d photos sortiront en couleurs estimées\u202F: film nu pas encore indiqué</item>
     </plurals>
     <string name="export_footer">sRGB · pleine définition · dossier exports du rouleau</string>
     <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
@@ -523,5 +525,5 @@
     <string name="export_show_photo">Voir la photo</string>
     <string name="menu_scope_photo">Cette photo</string>
     <string name="menu_scope_roll">Tout le rouleau</string>
-    <string name="export_show_first">Voir la 1re</string>
+    <string name="export_show_first">Corriger la 1re</string>
 </resources>
