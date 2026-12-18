@@ -14,10 +14,10 @@ class WindowPaths {
 }
 
 /**
- * The measuring window at `window` over a picture at `picture`, both in this layer's pixels: the film it leaves out
- * under one flat veil, its border, a bracket at each corner and a bar across each edge in white, each bar on a dark halo.
+ * The measuring window at `window` over a picture at `picture`, both in this layer's pixels: the film it leaves out under one
+ * flat veil, its border and, unless `bare` as the loupe shows it, a white bracket at each corner and bar across each edge on dark halos.
  */
-fun DrawScope.measuringWindow(picture: Rect, window: Rect, paths: WindowPaths, held: Boolean = false) {
+fun DrawScope.measuringWindow(picture: Rect, window: Rect, paths: WindowPaths, held: Boolean = false, bare: Boolean = false) {
     val s = DS.WindowStyle
     clipRect(picture.left, picture.top, picture.right, picture.bottom) {
         clipRect(window.left, window.top, window.right, window.bottom, ClipOp.Difference) { drawRect(s.veil, picture.topLeft, picture.size) }
@@ -33,6 +33,10 @@ fun DrawScope.measuringWindow(picture: Rect, window: Rect, paths: WindowPaths, h
     whites.box(l - edge / 2, b - edge / 2, r + edge / 2, b + edge / 2)
     whites.box(l - edge / 2, t + edge / 2, l + edge / 2, b - edge / 2)
     whites.box(r - edge / 2, t + edge / 2, r + edge / 2, b - edge / 2)
+    if (bare) {
+        drawPath(whites, s.ink)
+        return
+    }
     val stroke = s.cornerStroke.toPx()
     val halo = s.halo.toPx()
     val corner = min(s.corner.toPx(), min(window.width, window.height) / 3)
