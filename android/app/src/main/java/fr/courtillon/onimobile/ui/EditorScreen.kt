@@ -209,9 +209,9 @@ internal fun EditorScreen(
         val bar = @Composable {
             Box(faded) { EditorBar(m, exporting || entering != null || choosing != null, { val was = menuing; others(); menuing = !was }, exportTapped) }
         }
-        // On its side a notice keeps to the column, off the photo; upright it lies at the screen's foot.
+        // On its side a notice keeps to the column, off the photo; it always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize ->
-            Tools(m, tools, size, asks, faded.then(if (shown && side) Modifier.noticeLane() else Modifier))
+            Tools(m, tools, size, asks, faded.then(if (shown && side) Modifier.noticeLane() else Modifier).noticeFloor())
         }
         // What lies over the parameters: Export's sheet, a figure's entry or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp ->

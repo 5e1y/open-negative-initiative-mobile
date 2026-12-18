@@ -348,11 +348,12 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         val todo = !roll.prepared.getOrElse(i) { true } && i != m.flat
         val work = m.marks.getOrNull(i)?.work() ?: Work.NONE
         val written = (m.export.running && m.export.marks.getOrNull(i) == ExportMark.WRITTEN) || work == Work.CURRENT
-        val said = number?.let { described(stringResource(R.string.strip_frame, it), work) }
         val (wide, tall) = if (vertical) across to length else length to across
         val worn = mark(todo && i != open, i in m.failed, written, work)
         val legend = legendOf(worn, work)
-        val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else if (worn.warns) legend else null
+        // A warned tile says why in its own words; any other its frame and its work.
+        val said = number?.let { warned(it, worn) ?: described(stringResource(R.string.strip_frame, it), work) }
+        val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else null
         var named by remember { mutableStateOf(false) }
         LaunchedEffect(named) {
             if (named) {
@@ -498,8 +499,8 @@ private fun mark(todo: Boolean, failed: Boolean, written: Boolean, work: Work): 
 }
 
 /**
- * A tile's mark in its top-right corner, 4 inside (direction §4.10): a 16 dp `ink` disc ringed 1.5 dp in ground,
- * its glyph in ground: a dot once retouched, a check once written, a '!' while its photo is to measure.
+ * A tile's mark in its top-right corner, 4 inside (direction §4.10): a 16 dp `ink` disc ringed in ground, its glyph in
+ * ground (a dot once retouched, a check once written); a warning only the ground disc with an `ink2` '!'.
  */
 private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark.NONE) this else drawWithContent {
     drawContent()
@@ -508,14 +509,15 @@ private fun Modifier.cornerMark(mark: TileMark): Modifier = if (mark == TileMark
     val r = s.markDisc.toPx() / 2
     val c = Offset(size.width - inset - r, inset + r)
     drawCircle(DS.Colour.ground, r + s.dotRing.toPx(), c)
-    drawCircle(s.markFace, r, c)
+    if (!mark.warns) drawCircle(s.markFace, r, c)
     val line = Stroke(s.checkStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     when (mark) {
         TileMark.EDITED -> drawCircle(DS.Colour.ground, s.dot.toPx() / 2, c)
         TileMark.EXPORTED -> drawPath(checkIn(c, r), DS.Colour.ground, style = line)
         else -> {
-            drawLine(DS.Colour.ground, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
-            drawCircle(DS.Colour.ground, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
+            // A warning stays on its ground disc, its '!' alone in ink2.
+            drawLine(s.markQuiet, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.1f), line.width, StrokeCap.Round)
+            drawCircle(s.markQuiet, line.width * 0.6f, Offset(c.x, c.y + r * 0.5f))
         }
     }
 }
@@ -697,6 +699,14 @@ private fun legendOf(mark: TileMark, work: Work): String? = when (mark) {
     TileMark.UNREAD -> stringResource(R.string.tile_mark_unread)
     TileMark.EXPORTED -> stringResource(R.string.tile_mark_exported)
     TileMark.EDITED -> stringResource(if (work == Work.STALE) R.string.tile_mark_stale else R.string.tile_mark_edited)
+}
+
+/** A warned tile's words: its frame and why it wears its '!'. */
+@Composable
+private fun warned(number: Int, mark: TileMark): String? = when (mark) {
+    TileMark.WARNING -> stringResource(R.string.tile_why_todo, number)
+    TileMark.UNREAD -> stringResource(R.string.tile_why_unread, number)
+    else -> null
 }
 
 /** A tile's words: its frame, then whether it was retouched, exported, or changed since its export. */
