@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Flight
-import fr.courtillon.onimobile.ds.GridFlightStyle
+import fr.courtillon.onimobile.ds.PhotoFlightStyle
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalMotion
 import fr.courtillon.onimobile.ds.catchOn
@@ -94,12 +94,12 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     val flying: Boolean get() = index != null
 
     /** The editor's chrome: in after the photo is mostly there, out first. */
-    fun chrome(): Float = if (reduced() || index == null && pinned == null) 1f else share(p(), GridFlightStyle.chromeFrom, 1f)
+    fun chrome(): Float = if (reduced() || index == null && pinned == null) 1f else share(p(), PhotoFlightStyle.chromeFrom, 1f)
     /** The grid's ground over the editor. */
-    fun backdrop(): Float = if (reduced()) 1f - p() else 1f - share(p(), GridFlightStyle.chromeFrom, 1f)
-    fun tilesAlpha(): Float = if (reduced()) 1f - p() else 1f - share(p(), 0f, GridFlightStyle.gridGone)
-    fun gridScale(): Float = if (reduced()) 1f else lerp(1f, GridFlightStyle.gridScale, p().coerceIn(0f, 1f))
-    private fun hand(): Float = if (inward) share(p(), GridFlightStyle.handFrom, 1f) else 0f
+    fun backdrop(): Float = if (reduced()) 1f - p() else 1f - share(p(), PhotoFlightStyle.chromeFrom, 1f)
+    fun tilesAlpha(): Float = if (reduced()) 1f - p() else 1f - share(p(), 0f, PhotoFlightStyle.gridGone)
+    fun gridScale(): Float = if (reduced()) 1f else lerp(1f, PhotoFlightStyle.gridScale, p().coerceIn(0f, 1f))
+    private fun hand(): Float = if (inward) share(p(), PhotoFlightStyle.handFrom, 1f) else 0f
 
     fun pin(pin: GridPin) {
         pinned = pin.progress
@@ -131,7 +131,7 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     /** The back swipe at `progress`: the photo follows the finger toward its tile. */
     fun follow(progress: Float) {
         val now = System.nanoTime()
-        val p = 1f - progress * GridFlightStyle.reach
+        val p = 1f - progress * PhotoFlightStyle.reach
         if (lastAt != 0L && now > lastAt) pace = (p - last) / ((now - lastAt) / 1e9f)
         last = p
         lastAt = now
@@ -227,7 +227,7 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         val full = if (aspect >= 1f) Size(side * aspect, side) else Size(side, side / aspect)
         val cropped = Rect(square.center - Offset(full.width / 2, full.height / 2), full)
         // Inward, the picture is in place by the hand-off, which is a dissolve on the spot: no ghost of two rects.
-        val p = if (inward) share(p(), 0f, GridFlightStyle.handFrom) else p()
+        val p = if (inward) share(p(), 0f, PhotoFlightStyle.handFrom) else p()
         val photo = lerpRect(cropped, whole, p)
         val clip = lerpRect(square, whole, p)
         val alpha = 1f - hand()
@@ -271,7 +271,7 @@ internal fun gridPicture(m: RollModel, i: Int): ImageBitmap? = LocalGridFlight.c
 internal fun Modifier.gridChrome(gf: GridFlight?): Modifier = if (gf == null) this else graphicsLayer {
     val c = gf.chrome()
     alpha = c
-    translationY = (1f - c) * GridFlightStyle.rise.toPx()
+    translationY = (1f - c) * PhotoFlightStyle.rise.toPx()
 }
 
 /**

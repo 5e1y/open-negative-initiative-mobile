@@ -25,7 +25,7 @@ private fun Paparazzi.gridFlight(name: String, p: Float, inward: Boolean, reduce
 }
 
 /** A grid tile grown into the editor's photo, and shrunk back, held at a quarter, half and three quarters. */
-class TransitionShotsTest {
+class PhotoTransitionShotsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")
 

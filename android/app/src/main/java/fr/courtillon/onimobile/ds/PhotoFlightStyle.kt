@@ -3,7 +3,7 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.ui.unit.dp
 
 /** A grid tile grown into the editor's photo and back: shares of the one progress, 0 the grid, 1 the editor. */
-object GridFlightStyle {
+object PhotoFlightStyle {
     /** The grid's tiles are gone by this share of the way in, and come back from it on the way out. */
     const val gridGone = 0.6f
     /** The grid sinks to this size as the photo leaves it. */
