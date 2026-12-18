@@ -36,17 +36,17 @@ import fr.courtillon.onimobile.roll.AccessState
 
 /**
  * Access refused while rolls are kept: one card over them, why ONI asks, the system's switch drawn, and the key that
- * opens the system's page (`allow`), the screen's one blue.
+ * opens the system's page (`allow`), the screen's one blue; `had` when rolls are listed, so access was taken back.
  */
 @Composable
-fun AccessCard(state: AccessState, allow: () -> Unit, modifier: Modifier = Modifier) {
+fun AccessCard(state: AccessState, allow: () -> Unit, modifier: Modifier = Modifier, had: Boolean = false) {
     Group(Ground.GROUND, modifier) {
         Column(verticalArrangement = Arranged.steps) {
-            Label(stringResource(R.string.access_refused_title), role = TextRole.TITLE, wrap = true)
+            // Rolls listed means access was had and taken back; none, that it was never given.
+            Label(stringResource(if (had) R.string.access_lost_title else R.string.access_refused_title), role = TextRole.TITLE, wrap = true)
             Note(stringResource(R.string.step_allow_note))
             AccessPicture(state.listed, allow)
-            // While the sheet asks the same over it, the sheet holds the blue.
-            Button(stringResource(R.string.open_settings), Modifier.fillMaxWidth(), kind = if (state.lost != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT) { allow() }
+            Button(stringResource(R.string.open_settings), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { allow() }
         }
     }
 }

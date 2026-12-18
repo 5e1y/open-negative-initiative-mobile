@@ -521,7 +521,7 @@ fun blocks(french: Boolean): List<Block> {
                 choice(
                     "profile",
                     t("Profil de sortie", "Output profile"),
-                    listOf(Entry("standard", t("Standard", "Standard"), ""), Entry("soft", t("Doux", "Soft"), ""), Entry("punchy", t("Contrasté", "Punchy"), "")),
+                    listOf(Entry("standard", t("Standard", "Standard"), ""), Entry("soft", t("Adouci", "Softened"), ""), Entry("punchy", t("Contrasté", "Punchy"), "")),
                     "standard",
                 ),
             ),

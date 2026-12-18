@@ -186,7 +186,8 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.look() }
     val rolls = listed(m)
     val access = m.access
-    val carded = access.phase == Phase.REFUSED
+    // Refused, one ask at a time: the sheet while it is up, else the card.
+    val carded = access.phase == Phase.REFUSED && access.lost == null
     val scope = rememberCoroutineScope()
     // Without access the key first says why, in the sheet; refused among rolls, it brings the card into view.
     val key: () -> Unit = when {
@@ -409,7 +410,7 @@ private fun Rolls(
         ) {
             if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed()) { told() } }
             if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
-                Box(placed()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }) }
+                Box(placed()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             val first = rolls.first()
             if (current) item(key = "current:$first", span = { GridItemSpan(minOf(2, maxLineSpan)) }) {
