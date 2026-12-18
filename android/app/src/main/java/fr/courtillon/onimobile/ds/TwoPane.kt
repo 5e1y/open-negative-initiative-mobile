@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -65,13 +67,21 @@ fun TwoPane(film: @Composable () -> Unit, column: @Composable () -> Unit, modifi
 
 /**
  * A step's column: its body taking what the foot leaves, scrolling only when it overflows and fading under the foot
- * while there is more; the foot laid first, so its key is always whole and never covers a row.
+ * while there is more; the foot laid first, so its key is always whole and never covers a row. `arranged` spreads the
+ * body over the whole room when it is shorter (its head at the top, its controls down by the foot).
  */
 @Composable
-fun PaneColumn(foot: @Composable () -> Unit, modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
+fun PaneColumn(
+    foot: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    arranged: Arrangement.Vertical = Arrangement.Top,
+    body: @Composable ColumnScope.() -> Unit,
+) {
     val scroll = rememberScrollState()
     Column(modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxWidth().fadingFoot(scroll).verticalScroll(scroll), content = body)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().fadingFoot(scroll)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight), verticalArrangement = arranged, content = body)
+        }
         foot()
     }
 }

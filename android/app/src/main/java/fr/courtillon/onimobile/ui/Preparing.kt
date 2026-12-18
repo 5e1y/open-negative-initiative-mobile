@@ -202,10 +202,10 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         )
     }
     val leave = @Composable {
-        // The one fact that changes what the person does on a long wait, kept while it runs.
-        if (finale == null) Label(
+        // The one fact that changes what the person does on a long wait; once ready it fades, its room kept, so nothing moves.
+        Label(
             stringResource(R.string.prep_leave),
-            Modifier.gutters().padding(top = PreparingStyle.leaveTop),
+            Modifier.gutters().padding(top = PreparingStyle.leaveTop).graphicsLayer { alpha = if (finale == null) 1f else Timeline.marks(t()) },
             role = TextRole.CAPTION,
             tone = Tone.INK2,
             wrap = true,
@@ -213,22 +213,22 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     }
     val foot = @Composable {
         StepFoot {
-            val held = finale?.held == true
-            // Nothing is left to stop once ready: the key fades, and a tap on it opens the roll as anywhere else.
-            Button(
-                stringResource(R.string.stop),
-                Modifier.fillMaxWidth().graphicsLayer {
-                    alpha = when {
-                        finale == null -> 1f
-                        held -> 1f - Timeline.held(t())
-                        else -> Timeline.marks(t())
-                    }
-                },
-                wide = true,
-                kind = ButtonKind.NEUTRAL,
-            ) { if (m.finale != null) m.handOver() else stopping = true }
-            // Ready while the person was away: the roll waits on its one blue.
-            if (held) Button(stringResource(R.string.finale_open), Modifier.fillMaxWidth().graphicsLayer { alpha = Timeline.held(t()) }, wide = true, kind = ButtonKind.ACCENT) { m.handOver() }
+            // Once ready nothing is left to stop: Stop gives way in place to the roll's one blue, which opens it at once.
+            val open = { if (finale == null) 0f else if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t()) }
+            Box {
+                Button(
+                    stringResource(R.string.stop),
+                    Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - open() },
+                    wide = true,
+                    kind = ButtonKind.NEUTRAL,
+                ) { if (m.finale != null) m.handOver() else stopping = true }
+                if (finale != null) Button(
+                    stringResource(R.string.finale_open),
+                    Modifier.fillMaxWidth().graphicsLayer { alpha = open() },
+                    wide = true,
+                    kind = ButtonKind.ACCENT,
+                ) { m.handOver() }
+            }
         }
     }
     val finish = Finish(finale, t)

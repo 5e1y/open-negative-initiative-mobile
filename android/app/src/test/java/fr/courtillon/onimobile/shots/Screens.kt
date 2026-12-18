@@ -8,6 +8,7 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import fr.courtillon.onimobile.ui.LocalCovers
 import fr.courtillon.onimobile.ui.LocalWall
 import fr.courtillon.onimobile.roll.ExportSession
 import fr.courtillon.onimobile.roll.ExportMemory
@@ -176,6 +177,8 @@ fun Screen(content: @Composable () -> Unit) {
         LocalDialogInPlace provides true,
         LocalHaptics provides haptics,
         LocalWall provides { evening },
+        // Every roll's cover as its last visit kept it, the done sheet's sleeve included.
+        LocalCovers provides { path -> tilesOf(path) },
     ) {
         Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) { Box(Modifier.fillMaxSize()) { content() } }
     }

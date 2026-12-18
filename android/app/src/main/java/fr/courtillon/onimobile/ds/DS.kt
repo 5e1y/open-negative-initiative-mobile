@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -798,6 +799,10 @@ object DS {
         val keyEdge = Rhythm.gutter - (Touch.target - ButtonStyle.icon) / 2
         /** On its side the title's first line (the Headline's 28) centred on Back's target. */
         val titleBeside = (Touch.target - Space.l - Space.xs) / 2
+        /** Back's disc, the editor's own. */
+        val disc = Touch.bar
+        /** On its side, how far in from the gutter the column's words and controls stand: beside Back, on the title's edge. */
+        val besideBack = keyEdge + Touch.target - Rhythm.gutter
     }
 
     /**
@@ -871,6 +876,13 @@ object DS {
         val hero = 160.dp
         val heroSmall = 120.dp
         val heroRoom = 700.dp
+        /** On its side the object stands beside the words, this wide. */
+        val heroSide = 88.dp
+        /** The done badge on the sleeve's foot corner: an `ink` disc with the check in `ground`, ringed in the sheet's grey. */
+        val done = 32.dp
+        val doneGlyph = 20.dp
+        val doneRing = Stroke.emphasis
+        val doneOut = Space.xs
         /** How many of the roll's photos the roll object fans out. */
         const val prints = 3
         /** The folder's glyph. */
@@ -1137,7 +1149,8 @@ object DS {
         val frameWidth = 108.dp
         val frameHeight = 72.dp
         val frameGap = 6.dp
-        val frameRadius = Corner.tile
+        /** A film frame is cut square, as the gate exposes it. */
+        val frameRadius = Corner.none
         /** The band each side the perforations run in, a hole's size and the pitch between two: eight a frame, as 35 mm. */
         val rail = 14.dp
         val holeWidth = 7.dp
@@ -1373,28 +1386,28 @@ object DS {
         val fourFrom = 800.dp
         val columnGap = Space.m
         val rowGap = Space.l
-        /** The current roll's tile: its height, corner and padding, its roll object and the air beside it. */
+        /** The current roll's tile: its height, corner and padding, its roll object and the air beside it (no cover). */
         val current = 220.dp
         val currentRadius = Corner.sheet
-        val currentPad = Space.m
+        val currentPad = Rhythm.gutter
         val currentObject = 120.dp
         val currentGap = Space.m
-        /** Its halo past the edge, this strong there and fading to nothing. */
-        val halo = Space.m
-        const val haloEdge = 0.4f
-        /** The grey line on a cover's fill. */
+        /** Its cover darkened at its foot until `ink` and the grey line read 4.5:1 on any picture; its edge, faint. */
+        val coverScrim = Brush.verticalGradient(
+            0f to Colour.black.copy(alpha = 0f),
+            0.38f to Colour.black.copy(alpha = 0.08f),
+            0.66f to Colour.black.copy(alpha = 0.7f),
+            1f to Colour.black.copy(alpha = 0.8f),
+        )
+        val coverEdge = Colour.white.copy(alpha = 0.08f)
+        /** The grey line on a cover. */
         val onCover = Colour.white.copy(alpha = 0.75f)
-        /** The fill darkened until its brightest point's luminance is under this, so `ink` reads 4.5:1 on it. */
-        const val coverLight = 0.08f
-        /** The cover read at one pixel to this many dp, box-blurred this many pixels twice; the halo read finer. */
+        /** A sleeve's frost: its cover read at one pixel to this many dp, box-blurred this many pixels, twice. */
         val blurStep = Space.s
         const val blurPasses = 2
         const val blurRadius = 2
-        val haloStep = Space.xs
         /** A tile pressed, as a print pressed on the table. */
         const val pressed = 0.97f
-        /** The opening wait's bar along an object's foot, in from its sides. */
-        val waitInset = Space.sm
         /** A roll's object at its widest in the grid, so it stands as an object in its cell and a row matches the tile. */
         val objectMost = 152.dp
         /** The empty home: its sleeve (smaller on a short window), its words' widest, the short window's height. */
@@ -1404,10 +1417,10 @@ object DS {
         val emptyWords = 360.dp
         /** A still roll, empty or opening, to its words, and its words to the bar under them. */
         val stillGap = Rhythm.content
-        /** On its side: the Mark's column, a share of the width between these. */
-        const val sideShare = 0.32f
-        val sideLeast = 240.dp
-        val sideMost = 320.dp
+        /** On its side: the column of the Mark, the roll left last and the key, a share of the width between these. */
+        const val sideShare = 0.4f
+        val sideLeast = 280.dp
+        val sideMost = 400.dp
         /** The most of the width the column takes when large type widens it. */
         const val sideWidest = 0.45f
         /** A Stop beside the open pill, or above it on its side. */
@@ -1629,7 +1642,7 @@ object DS {
         const val spread = 0.12f
         val frontFill = Colour.white.copy(alpha = 0.08f)
         /** The lead print blurred across the front, as glassine shows what it holds. */
-        const val frostAlpha = 0.35f
+        const val frostAlpha = 0.85f
         val gap = Space.s
         const val nameLines = 2
         const val missing = 0.4f

@@ -8,6 +8,13 @@ import android.content.Intent
 import android.provider.DocumentsContract
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,21 +75,49 @@ internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, open: Boolean =
     if (e.how == How.DONE) Developed(m, e, side) else Halted(m, e, open)
 }
 
-/** The roll developed: its object as the hero, the outcome under it, centred; the words alone on its side. */
+/**
+ * The roll developed: its object as the hero, the roll's own prints fanned from its sleeve under a done badge, the
+ * outcome under it, centred; on its side the object smaller, beside the words.
+ */
 @Composable
 private fun Developed(m: RollModel, e: Ending, side: Boolean) {
     val st = DS.ExportStyle
     val short = LocalConfiguration.current.screenHeightDp.dp < st.heroRoom
-    val prints = e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] }.takeIf { it.isNotEmpty() }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // The island on a phone on its side has no height for the object: the words say it alone.
-        if (!side) RollObject(m.roll?.name.orEmpty(), e.written.size, prints, Modifier.width(if (short) st.heroSmall else st.hero), labelled = false)
-        Label(head(e, m), Modifier.padding(top = if (side) DS.Space.none else DS.Rhythm.content), role = TextRole.TITLE, centred = true, wrap = true)
-        Label(line(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = true, wrap = true)
-        if (m.folder?.let { e.elsewhere(it) } == true) {
-            Label(stringResource(R.string.elsewhere_note), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = true, wrap = true)
+    // The prints its Home object shows, else the strip's tiles of the photos written.
+    val covered = m.folder?.let { cover(m, it) }.orEmpty()
+    val prints = covered.ifEmpty { e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] } }.takeIf { it.isNotEmpty() }
+    val width = if (side) st.heroSide else if (short) st.heroSmall else st.hero
+    val frost = frostOf(prints?.firstOrNull(), width)
+    val sleeve = @Composable {
+        RollObject(m.roll?.name.orEmpty(), e.written.size, prints, Modifier.width(width).clearAndSetSemantics {}, frost = frost, labelled = false) {
+            DoneBadge(Modifier.align(Alignment.BottomEnd).offset(x = st.doneOut, y = st.doneOut))
         }
     }
+    val words = @Composable { centred: Boolean ->
+        Label(head(e, m), role = TextRole.TITLE, centred = centred, wrap = true)
+        Label(line(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = centred, wrap = true)
+        if (m.folder?.let { e.elsewhere(it) } == true) {
+            Label(stringResource(R.string.elsewhere_note), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = centred, wrap = true)
+        }
+    }
+    if (side) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.content), verticalAlignment = Alignment.CenterVertically) {
+        sleeve()
+        Column(Modifier.weight(1f)) { words(false) }
+    } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        sleeve()
+        Spacer(Modifier.height(DS.Rhythm.content))
+        words(true)
+    }
+}
+
+/** Done, on the sleeve: an `ink` disc holding the check in the ground's black, ringed in the sheet's grey. */
+@Composable
+private fun DoneBadge(modifier: Modifier) {
+    val st = DS.ExportStyle
+    Box(
+        modifier.size(st.done).background(DS.Colour.surface, CircleShape).padding(st.doneRing).background(DS.Colour.ink, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.check, Modifier.size(st.doneGlyph), DS.Colour.ground) }
 }
 
 /** An export stopped or refused: what happened, what is kept and where, the engine's words and the timings folded. */

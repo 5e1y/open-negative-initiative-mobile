@@ -131,11 +131,12 @@ fun RollObject(
     val s = DS.RollObjectStyle
     val said = pill ?: if (prints == null) stringResource(R.string.roll_prepare) else pluralStringResource(R.plurals.photos, count, count)
     Column(
-        modifier.alpha(if (missing) s.missing else 1f).semantics(mergeDescendants = true) { contentDescription = "$name, $said" },
+        modifier.semantics(mergeDescendants = true) { contentDescription = "$name, $said" },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(s.gap),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        // Out of reach, the sleeve dims; its words stay whole, so the reason reads.
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (missing) s.missing else 1f)) {
             val side = maxWidth
             val shape = RoundedCornerShape(s.radius)
             Box(Modifier.fillMaxSize()) {
@@ -159,12 +160,12 @@ fun RollObject(
             }
         }
         if (labelled) {
-            Label(name, emphasis = true, centred = true, wrap = true, lines = s.nameLines)
+            Label(name, tone = if (missing) Tone.INK2 else Tone.INK, emphasis = true, centred = true, wrap = true, lines = s.nameLines)
             CountPill(said)
         }
         if (missing && why != null) Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
-            if (glyph != null) Icon(glyph, Modifier.size(s.glyph), DS.Colour.ink2)
-            Label(why, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
+            if (glyph != null) Icon(glyph, Modifier.size(s.glyph), DS.Colour.ink)
+            Label(why, role = TextRole.CAPTION, centred = true, wrap = true)
         }
     }
 }
