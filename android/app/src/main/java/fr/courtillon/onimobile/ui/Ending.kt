@@ -305,7 +305,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
                 Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
                 ShareKey(m, files, ButtonKind.NEUTRAL, it)
             }
-            Button(stringResource(R.string.export_change), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { again() }
+            TextKey(stringResource(R.string.export_change), Modifier.padding(top = DS.Space.s)) { again() }
         }
     }
 }

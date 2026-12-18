@@ -178,7 +178,8 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val beside = Modifier
     val photos = pluralStringResource(R.plurals.photos, count, count)
-    val fact = m.roll?.name?.let { it + stringResource(R.string.dot_between) + photos } ?: photos
+    // The roll's name held whole on its line where it fits: no break inside it.
+    val fact = m.roll?.name?.let { it.replace(' ', '\u00A0') + stringResource(R.string.dot_between) + photos } ?: photos
     PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
         StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.

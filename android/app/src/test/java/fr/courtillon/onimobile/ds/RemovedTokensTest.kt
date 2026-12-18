@@ -22,6 +22,7 @@ class RemovedTokensTest {
             """TabsStyle\.(pill|pillRadius)\b""", """\.pill\(\)""",
             """StripStyle\.(gap|rim|padRadius|padFace|pickRing\w*|ringRoom)\b""", """Corner\.pad\b""", """selectedRound""",
             """EditorStyle\.(panelLeast|openGap|panelFoot)\b""", """PanelStyle\.(cue\w+|open)\b""", """\bFoldStyle\b""", """\bcardFill\b""",
+            """HomeStyle\.(rail|sideWidest)\b""", """ExportStyle\.heroSmall\b""",
         ).joinToString("|"),
     )
 

@@ -841,8 +841,8 @@ object DS {
         /** The column's line under the top of the screen, and the air under its title. */
         val headTop = Space.sm
         val titleBottom = Space.m
-        /** The fade over words scrolling under the foot. */
-        val fade = Space.xl
+        /** The fade over words scrolling under the foot: tall enough to cross a row's air and show more comes. */
+        val fade = Space.xxl + Space.m
         /** The column's words leaving and coming: how far they slide, how long each takes, the wait before they come. */
         val shift = Space.l
         const val outMs = 160
@@ -1411,9 +1411,6 @@ object DS {
         val emptyWords = 360.dp
         /** A still roll, empty or opening, to its words, and its words to the bar under them. */
         val stillGap = Rhythm.content
-        /** On its side: the rail holding the Mark and the pill, and the most of the width large type may widen it to. */
-        val rail = 216.dp
-        const val sideWidest = 0.45f
         /** A Stop beside the open pill, or above it on its side. */
         val stopGap = Rhythm.keys
         /** The line saying how the last run ended: at most this wide, its glyph, its link under the words. */

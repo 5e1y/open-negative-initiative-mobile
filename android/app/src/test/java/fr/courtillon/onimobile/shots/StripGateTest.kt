@@ -72,13 +72,15 @@ abstract class StripGate(private val device: DeviceConfig, private val vertical:
 
     /** The open frame's tile as left, top, right and bottom, read outward from the strip's middle by its own grey. */
     private fun read(image: BufferedImage, m: RollModel): IntArray {
-        // The gate along the roll's run; across it, the tile row under the stage, or the column left of the parameters.
+        // The gate along the roll's run; across it, the tile row at the foot, or the column left of the parameters.
         val e = DS.EditorStyle
         val (wide, tall) = image.width / density to image.height / density
         val column = if (wide.dp < e.narrowWindow) e.columnNarrow else e.column
-        val stage = stageHeight(tall.dp, toolsHeight(tall.dp, 1f)).value
+        val tools = toolsHeight(tall.dp, 1f)
+        val stage = stageHeight(tall.dp, tools).value
         val x = if (vertical) image.width - px(column.value + s.column.value / 2) else image.width / 2
-        val y = if (vertical) image.height / 2 else px(e.bar.value + stage + s.top.value + s.tile.value / 2)
+        // Upright the strip sits at the foot, under the tools.
+        val y = if (vertical) image.height / 2 else px(e.bar.value + stage + tools.value + s.top.value + s.tile.value / 2)
         val own = grey(image, x, y)
         val reach = listOf(-1 to 0, 0 to -1, 1 to 0, 0 to 1).map { (dx, dy) -> run(image, x, y, dx, dy) { abs(it - own) > 6 } }
         // A run counts the pixels inside: the box's far sides lie one short of where it stopped.

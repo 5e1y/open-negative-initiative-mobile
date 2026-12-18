@@ -27,9 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -211,6 +213,8 @@ internal fun Carousel(
                     val stroke = ToolsStyle.ringStroke.toPx()
                     val r = ringSide.toPx() / 2
                     drawCircle(DS.Colour.ink, r - stroke / 2, Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r), style = Stroke(stroke))
+                    // No effects yet (a restored roll): quiet glyph and label blanks at the items' places, as the zone's.
+                    if (effects.isEmpty()) blanks(ringSide, size.compact)
                     drawContent()
                     // Ground fades at both ends, over the items, each only as far as content reaches into it: the start rests crisp.
                     val wide = ToolsStyle.edgeFade.toPx()
@@ -253,6 +257,25 @@ internal fun Carousel(
         }
     }
 }
+
+/** The row's skeleton: a glyph-sized disc and a label bar at each item's place, one centred in the ring. */
+private fun DrawScope.blanks(ringSide: Dp, compact: Boolean) {
+    val step = ToolsStyle.item.toPx()
+    val glyph = (if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph).toPx()
+    val y = ToolsStyle.ringTop.toPx() + ringSide.toPx() / 2
+    val bar = DS.Space.s.toPx()
+    val label = ToolsStyle.ringTop.toPx() + ringSide.toPx() + ToolsStyle.labelGap.toPx() + DS.Type.caption.lineHeight.toPx() / 2
+    val labelWide = step * BLANK_LABEL
+    val reach = (size.width / 2 / step).toInt() + 1
+    for (k in -reach..reach) {
+        val x = size.width / 2 + k * step
+        drawCircle(DS.Colour.surface, glyph / 2, Offset(x, y))
+        drawRoundRect(DS.Colour.surface, Offset(x - labelWide / 2, label - bar / 2), Size(labelWide, bar), CornerRadius(bar / 2))
+    }
+}
+
+/** A blank label's share of an item's width. */
+private const val BLANK_LABEL = 0.6f
 
 /** How an item is lit: open under the ring, in the open section, or in another section. */
 private enum class Lit { OPEN, SECTION, DIM }
