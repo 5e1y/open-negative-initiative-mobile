@@ -62,9 +62,11 @@ import fr.courtillon.onimobile.ds.Overlay
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.SheetKind
 import fr.courtillon.onimobile.ds.PilePrint
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.Ending
 import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
@@ -121,6 +123,15 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
         Label(line(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = centred, wrap = true)
         if (m.folder?.let { e.elsewhere(it) } == true) {
             Label(stringResource(R.string.elsewhere_note), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = centred, wrap = true)
+        }
+        // The one photo passed over gets its two ways back: once more alone, or opened to see why.
+        val passed = e.skipped.singleOrNull()
+        if (passed != null && e.how == How.DONE) Row(horizontalArrangement = Arranged.inline) {
+            TextKey(stringResource(R.string.retry_photo), enabled = !Exports.running) { m.retrySkipped(passed) }
+            TextKey(stringResource(R.string.export_show_photo)) {
+                m.exportShown = false
+                m.open(passed)
+            }
         }
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -217,7 +228,9 @@ private fun size(e: Ending): String? {
 @Composable
 private fun line(e: Ending): String {
     val n = e.written.size
-    val skipped = e.skipped.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.skipped, it, it) }
+    // One photo passed over is named; several are counted.
+    val skipped = e.skipped.singleOrNull()?.let { stringResource(R.string.skipped_photo, it + 1) }
+        ?: e.skipped.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.skipped, it, it) }
     return listOfNotNull(pluralStringResource(R.plurals.photos, n, n), size(e), skipped).joinToString(SEPARATOR)
 }
 

@@ -2,7 +2,10 @@ package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.view.ViewGroup
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -35,6 +38,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -60,6 +65,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -207,13 +213,13 @@ fun TroubleCard(
     val high = LocalConfiguration.current.screenHeightDp.dp
     val short = high < DS.TroubleStyle.shortWindow
     CardWindow(onClose) { leave ->
-        // Short of room, the words above the keys scroll as one; low, an open log comes scrolled into view, faded above.
-        val words = rememberScrollState(if (details && reason.isNotEmpty() && high < DS.TroubleStyle.lowWindow) Int.MAX_VALUE else 0)
+        // Short of room, the words above the keys scroll as one from the title; a log opened later is brought into view.
+        val words = rememberScrollState()
         Column(Modifier.weight(1f, fill = false).fades(words, DS.TroubleStyle.reasonFade).verticalScroll(words)) {
             CardTitle(title)
             CardWords(kept, Modifier.padding(top = DS.TroubleStyle.keptGap))
             // The engine's own words, in its language, only ever inside the technical fold.
-            if (reason.isNotEmpty()) Details(reason, Modifier.padding(top = DS.TroubleStyle.detailsGap), details, stringResource(R.string.ending_technical)) {
+            if (reason.isNotEmpty()) Details(reason, Modifier.padding(top = DS.TroubleStyle.detailsGap), details, stringResource(R.string.ending_technical), low = high < DS.TroubleStyle.lowWindow) {
                 if (short && onShare != null) Privacy(Modifier.padding(top = DS.TroubleStyle.keptGap))
             }
         }
@@ -237,20 +243,23 @@ fun TroubleCard(
 
 /**
  * The one Details of every sheet and card: a disclosure row, its chevron turning as it opens (`open` at first), the
- * engine's own words (if any) unrolled under it with what `under` adds, a window under 480 dp tall giving them fewer lines.
+ * engine's own words (if any) unrolled under it with what `under` adds, fewer lines when `low` (a trouble card's short window).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, label: String? = null, under: @Composable () -> Unit = {}) {
+fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false, label: String? = null, low: Boolean = false, under: @Composable () -> Unit = {}) {
     var opened by rememberSaveable { mutableStateOf(open) }
     val turn = animateChrome(if (opened) 180f else 0f)
-    val short = LocalConfiguration.current.screenHeightDp.dp < DS.TroubleStyle.lowWindow
+    val log = remember { BringIntoViewRequester() }
+    var asked by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Column(modifier) {
         // The disclosure row's anatomy (direction §4.6), at the card's own text edge.
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = DS.TroubleStyle.detailsRow)
-                .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { opened = !opened },
+                .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { opened = !opened; asked = true },
             horizontalArrangement = Arrangement.spacedBy(DS.ValueRowStyle.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -259,8 +268,9 @@ fun Details(reason: String, modifier: Modifier = Modifier, open: Boolean = false
             Icon(Icons.chevronRight, Modifier.size(DS.TroubleStyle.chevron).graphicsLayer { rotationZ = 90f + turn.value }, DS.Colour.ink2)
         }
         Fold(opened) {
-            Column {
-                if (reason.isNotEmpty()) Reason(reason, if (short) DS.TroubleStyle.shortReasonLines else DS.TroubleStyle.reasonLines)
+            // Opened by the hand, the log follows into view as it unrolls; opened at first, the title keeps the top.
+            Column(Modifier.bringIntoViewRequester(log).onSizeChanged { if (asked && opened) scope.launch { log.bringIntoView() } }) {
+                if (reason.isNotEmpty()) Reason(reason, if (low) DS.TroubleStyle.shortReasonLines else DS.TroubleStyle.reasonLines)
                 under()
             }
         }

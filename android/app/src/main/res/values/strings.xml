@@ -190,12 +190,14 @@
         <item quantity="one">%d photo not exported: it failed twice</item>
         <item quantity="other">%d photos not exported: each failed twice</item>
     </plurals>
+    <string name="skipped_photo">Photo %1$d not exported</string>
+    <string name="retry_photo">Retry this photo</string>
     <string name="ending_nothing">Nothing was written and nothing in the roll changed.</string>
     <string name="elsewhere_note">The roll’s folder is read-only: the photos are in Pictures/ONI.</string>
     <string name="skip_photo">Skip photo %1$d</string>
     <string name="try_again">Try again</string>
     <string name="export_change">Change format or photos</string>
-    <string name="export_to_pictures">To Pictures/ONI</string>
+    <string name="export_to_pictures">Export to Pictures/ONI</string>
     <plurals name="ending_short">
         <item quantity="one">About %1$s was missing; %2$d photo of %3$d is written.</item>
         <item quantity="other">About %1$s was missing; %2$d photos of %3$d are written.</item>
@@ -287,7 +289,7 @@
     <string name="flat_diagram">Before, darker corners; after, even light.</string>
     <string name="flat_diagram_none">Without it, the corners stay darker.</string>
     <string name="trouble_open_roll_title">This roll couldn’t be opened</string>
-    <string name="trouble_open_roll_kept">Nothing in its folder was changed.</string>
+    <string name="trouble_open_roll_kept">Nothing was changed.</string>
     <string name="trouble_open_roll_key">Choose another folder</string>
     <string name="trouble_open_photo_title">This photo couldn’t be opened</string>
     <string name="trouble_open_photo_kept">The roll’s other photos are untouched.</string>
@@ -372,8 +374,8 @@
     <string name="export_one">Export this photo</string>
     <string name="export_again">Export again</string>
     <plurals name="export_awaiting">
-        <item quantity="one">%d photo will come out in estimated colours: its bare film isn’t touched yet</item>
-        <item quantity="other">%d photos will come out in estimated colours: their bare film isn’t touched yet</item>
+        <item quantity="one">%d photo will come out in estimated colours: bare film not picked yet</item>
+        <item quantity="other">%d photos will come out in estimated colours: bare film not picked yet</item>
     </plurals>
     <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
     <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
@@ -522,5 +524,5 @@
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>
     <string name="menu_scope_roll">Whole roll</string>
-    <string name="export_show_first">Show the first</string>
+    <string name="export_show_first">Fix the first</string>
 </resources>
