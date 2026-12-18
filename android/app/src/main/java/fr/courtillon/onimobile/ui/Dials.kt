@@ -222,7 +222,7 @@ internal class Hand(private val m: RollModel, private val haptics: Grammar) {
         list.indexOfFirst { it.id == m.dial }.takeIf { it >= 0 } ?: max(0, list.indexOfFirst { !it.idle })
 
     /** A finger on the photo edits nothing while the base is picked or the photo before its edits is held. */
-    fun free(): Boolean = !m.picking && !m.comparing && m.blocks.isNotEmpty()
+    fun free(): Boolean = !m.picking && !m.comparing && !m.veiled && m.blocks.isNotEmpty()
 
     /**
      * The column moved from row `was` to `now`: a row's detent, a chapter where it enters another block, an edge where

@@ -236,6 +236,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var zoomTold by mutableStateOf(0)
     /** Where the screen last laid the photo, its stage and its scale, as the engine told it. */
     var displayed by mutableStateOf<Displayed?>(null)
+    /** A turn's snapshot covers the photo: the stage takes no gesture, so nothing edits a photo that cannot be seen. */
+    var veiled by mutableStateOf(false)
     /** The panel's blocks folded by the hand, remembered by title as the desktop does. */
     var folded by mutableStateOf(prefs.getStringSet("folded", emptySet())!!.toSet())
     /** The surface refused: the photo is shown as pictures the engine renders, zoomed by the view itself. */
@@ -882,6 +884,29 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun reset() = edited { it.reset() }
 
     fun rotate(quarters: Int) = edited { it.rotate(quarters) }
+
+    /** A burst of turns begun: every turn until it ends is one undo step, none if it ends where it began. */
+    fun turnBegan() = grab()
+
+    fun turnEnded() = edited { it.endGesture() }
+
+    /** The view set whole, `scale` against the full resolution, none fitted; light until `settle`. */
+    fun view(scale: Double?, cx: Double, cy: Double) {
+        engine?.setView(scale, cx, cy)
+    }
+
+    /** The view back at fit and sharp, its zoom read again. */
+    fun fitView() {
+        val e = engine ?: return
+        e.setView(null, 0.5, 0.5)
+        e.settle()
+        zoom = e.zoom()
+    }
+
+    /** The open photo rendered as a picture once every command sent before this call is laid: one thread runs them in turn. */
+    suspend fun repaint() {
+        call { it.render(SHARP.toUInt(), false) }?.let { picture = it.image() }
+    }
 
     fun mirror() = edited { it.mirror() }
 

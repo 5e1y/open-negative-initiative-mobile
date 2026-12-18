@@ -13,6 +13,8 @@ import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Empty
 import fr.courtillon.onimobile.ui.Details
+import fr.courtillon.onimobile.ui.TurningPrint
+import fr.courtillon.onimobile.ui.fitted
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -350,10 +352,33 @@ class ScreensTest {
         paparazzi.snapshot("home_exported") { Screen { HomeScreen(m, {}, {}) } }
     }
 
+    /** Rotate under way: the landscape print half a quarter turned, grown toward its upright fit, shaded a little. */
+    @Test
+    fun turningPrintTurn() {
+        paparazzi.snapshot("turning_print_turn") { Screen { Specimen(angleZ = -45f, angleY = 0f) } }
+    }
+
+    /** Mirror under way: the print past a third of its flip, narrowed by the camera and darker as it goes edge-on. */
+    @Test
+    fun turningPrintFlip() {
+        paparazzi.snapshot("turning_print_flip") { Screen { Specimen(angleZ = 0f, angleY = 60f) } }
+    }
+
     /** The design system's colours: the stack nested, its inks on each, every ramp pair, the export key at rest and sunk. */
     @Test
     fun dsColours() {
         paparazzi.snapshot("ds_colours") { Screen { Colours() } }
+    }
+}
+
+/** A 3:2 print fitted in the whole screen as the stage, caught at a pose of its turn. */
+@androidx.compose.runtime.Composable
+private fun Specimen(angleZ: Float, angleY: Float) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val stage = with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.ui.geometry.Rect(0f, 0f, maxWidth.toPx(), maxHeight.toPx())
+        }
+        TurningPrint(placeholder(900, 600), fitted(1.5f, stage), stage, { angleZ }, { angleY })
     }
 }
 

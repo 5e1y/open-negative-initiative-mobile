@@ -505,6 +505,28 @@ object DS {
         const val fadeMs = 160
     }
 
+    /**
+     * Rotate and Mirror moving the photo: a snapshot turned and flipped over the stage's ground, handed back to the
+     * engine's frame once it lays the new geometry. The springs are SETTLE and REVEAL, the fade HANDOVER (w1-06's
+     * `DS.Spring.SETTLE`, `REVEAL` and `HANDOVER` once it lands).
+     */
+    object TurnStyle {
+        /** The print edge-on darkens this much, and its eye's distance in multiples of the density. */
+        const val shade = 0.18f
+        const val camera = 12f
+        /** A frame later than this past the settle is logged; past `giveUpMs` the overlay fades without it. */
+        const val lateMs = 600L
+        const val giveUpMs = 3000L
+        const val damping = Tokens.Motion.settleDamping
+        val stiffness = stiffness(Tokens.Motion.settleResponse)
+        const val fitDamping = Tokens.Motion.revealDamping
+        val fitStiffness = stiffness(Tokens.Motion.revealResponse)
+        const val handoverMs = 160
+        /** A quarter turn and a flip, in degrees. */
+        const val quarter = 90f
+        const val flip = 180f
+    }
+
     /** A Prepare stopped early is written from the frames it read once this many of them voted for the roll. */
     object PrepareStyle {
         const val commitAtLeast = 3
