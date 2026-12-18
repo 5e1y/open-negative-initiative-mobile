@@ -53,11 +53,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -73,6 +75,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
@@ -92,7 +97,12 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.UnmeasuredStyle
 import fr.courtillon.onimobile.ds.Work
 import fr.courtillon.onimobile.ds.fadeEnds
-import fr.courtillon.onimobile.ds.selectedRound
+import fr.courtillon.onimobile.ds.GateStyle
+import fr.courtillon.onimobile.ds.Motion
+import fr.courtillon.onimobile.ds.gate
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.unless
 import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.ds.HoldCaption
 import fr.courtillon.onimobile.roll.RollModel
@@ -152,6 +162,28 @@ internal fun gateSpan(centres: List<Float>, lengths: List<Float>): Float? {
     return lengths[after - 1] + (lengths[after] - lengths[after - 1]) * t
 }
 
+/** `gateSpan` read straight off a laid list, the frames in sight walked once and nothing built: it runs in draw. */
+internal fun gateSpanOf(info: LazyListLayoutInfo, lay: Laying): Float? {
+    val items = info.visibleItemsInfo
+    if (items.isEmpty()) return null
+    var before: LazyListItemInfo? = null
+    for (k in 0 until items.size) {
+        val item = items[k]
+        val b = lay.past(item, info)
+        if (b >= 0f) {
+            val prior = before ?: return lay.tile(item).toFloat()
+            val a = lay.past(prior, info)
+            val t = (-a / (b - a)).coerceIn(0f, 1f)
+            return lay.tile(prior) + (lay.tile(item) - lay.tile(prior)) * t
+        }
+        before = item
+    }
+    return lay.tile(items[items.size - 1]).toFloat()
+}
+
+/** The gate locks only while the roll is still and the frame it holds is the one on stage. */
+internal fun gateLocked(moving: Boolean, gated: Int, stage: Int?): Boolean = !moving && stage != null && gated == stage
+
 /**
  * How far a list scrolls to bring an item `start` px from its viewport's start, `size` px long, to the viewport's middle;
  * nothing when it is there within a pixel.
@@ -162,7 +194,7 @@ internal fun gateDelta(start: Int, size: Int, viewport: Int): Float {
 }
 
 /** The strip's measures in pixels: a tile's side across the run, and what an item holds past its tile along it. */
-private data class Laying(val vertical: Boolean, val across: Int, val extra: Int) {
+internal data class Laying(val vertical: Boolean, val across: Int, val extra: Int) {
     /** A tile's length, an even number of pixels: every tile's middle then falls on the gate's, none half a pixel off. */
     fun length(aspect: Float): Int = (tileLength(across.toFloat(), aspect, vertical) / 2f).roundToInt() * 2
     fun tile(item: LazyListItemInfo): Int = item.size - extra
@@ -209,8 +241,8 @@ private class Shapes(aspects: List<Float>) {
 }
 
 /**
- * The roll as a contact sheet's row (direction §4.10), each frame over its number, the open one on a flat pad at the
- * middle; a tick per frame crossed, the photo changed once the roll settles or on a tap.
+ * The roll as a contact sheet's row (direction §4.10), each frame over its number, the open one held in the gate's fixed
+ * brackets at the middle; a tick per frame crossed, the photo changed once the roll settles or on a tap.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -241,7 +273,20 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
     }
     // The roll moved by a finger, not gliding after a pick: only then does it tick and open where it rests.
     val moved = remember(list) { mutableStateOf(false) }
-    LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) moved.value = true } }
+    // Dragged, flung or glided after a pick: the gate stands loose until the scroll ends.
+    var moving by remember(list) { mutableStateOf(false) }
+    // The strip asked for a photo: its lock is said aloud once.
+    var asked by remember(list) { mutableStateOf(false) }
+    var told by remember(roll) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(list) {
+        list.interactionSource.interactions.collect {
+            if (it is DragInteraction.Start) {
+                moved.value = true
+                moving = true
+            }
+        }
+    }
+    LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress }.collect { if (!it) moving = false } }
     StripEnds(list)
     LaunchedEffect(list, haptics, lay) {
         snapshotFlow { gated }.drop(1).collect { if (moved.value && openable(it)) haptics.tick() }
@@ -253,6 +298,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
             m.want(at, seen(list.layoutInfo))
             if (!moved.value || at == opened || !openable(at)) return@collectLatest
             delay(s.restMs)
+            asked = true
             m.open(at)
         }
     }
@@ -263,6 +309,31 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
             if (at != null && gated == at && !list.isScrollInProgress) list.requestScrollToItem(at, centred(at))
         }
     }
+    // The frame the stage draws: one still to measure, else the one awaited, else the open photo.
+    val stage = { m.unmeasured ?: m.waiting?.takeIf { it >= 0 } ?: m.photo?.index?.toInt() }
+    val target = { if (gateLocked(moving, gated, stage())) 1f else 0f }
+    val lock = remember(roll) { motionShare(if (gateLocked(false, open ?: 0, stage())) 1f else 0f) }
+    val reduced = reducedMotion()
+    LaunchedEffect(lock, list, reduced) {
+        snapshotFlow { gateLocked(moving, gated, stage()) to moving }.collectLatest { (locked, now) ->
+            val spec = Motion.settle<Float>().unless(reduced)
+            when {
+                list.layoutInfo.totalItemsCount == 0 -> lock.snapTo(if (locked) 1f else 0f)
+                locked -> {
+                    if (asked) told = frameNumber(gated, m.flat)
+                    asked = false
+                    lock.animateTo(1f, spec)
+                }
+                now -> lock.animateTo(0f, spec)
+                else -> {
+                    // A re-lay passes in a frame or two: only a mismatch that holds loosens the gate at rest.
+                    repeat(GateStyle.settleFrames) { withFrameNanos { } }
+                    lock.animateTo(0f, spec)
+                }
+            }
+        }
+    }
+    val path = remember { Path() }
     val count = frameCount(roll.photos.size, m.flat)
     val opens = stringResource(R.string.strip_open)
     val cell: @Composable (Int) -> Unit = { i ->
@@ -293,7 +364,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                     rest = if (vertical) across to rest else rest to across,
                     todo,
                     { list.firstVisibleItemIndex },
-                    Modifier.size(wide, tall).selectedRound(i == open).cornerMark(worn).indication(press, LocalIndication.current),
+                    Modifier.size(wide, tall).cornerMark(worn).indication(press, LocalIndication.current),
                 )
                 // The finger's box: at least 48 each way round the drawn tile, spilling past it without moving it.
                 Box(Modifier.matchParentSize()) {
@@ -317,6 +388,7 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                             ) {
                                 if (i == open) return@combinedClickable
                                 moved.value = false
+                                asked = true
                                 m.open(i)
                             },
                     )
@@ -352,7 +424,10 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         val ends by remember(shapes, lay, roll) { derivedStateOf { lay.length(shapes[0]) to lay.length(shapes[roll.photos.lastIndex]) } }
         val lead = with(density) { ((viewport - ends.first) / 2).coerceAtLeast(0).toDp() }
         val trail = with(density) { ((viewport - ends.second) / 2 - lay.extra).coerceAtLeast(0).toDp() }
-        Gate(list, roll, open, viewport, lay, centred, { dragged }) { moved.value = false }
+        Gate(list, roll, open, viewport, lay, centred, { dragged }, { moving = true }, {
+            repeat(GateStyle.settleFrames) { withFrameNanos { } }
+            lock.snapTo(target())
+        }) { moved.value = false }
         val fling = gateFling(list, lay, openable)
         Box(Modifier.fillMaxSize().fadeEnds(vertical, behind, ahead)) {
             val counted = Modifier.fillMaxSize().semantics {
@@ -371,10 +446,31 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                 counted,
                 state = list,
                 contentPadding = PaddingValues(start = lead, top = top, end = trail),
-                horizontalArrangement = Arrangement.spacedBy(s.gap),
+                horizontalArrangement = Arrangement.spacedBy(GateStyle.gap),
                 flingBehavior = fling,
             ) { items(roll.photos.size, key, { TILE }) { cell(it) } }
         }
+        // The gate, fixed at the middle over the fades; drawing only, it takes no touch and says nothing.
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                val span = gateSpanOf(list.layoutInfo, lay) ?: return@drawBehind
+                val tile = if (vertical) {
+                    val left = ((s.column - s.columnTile) / 2).toPx()
+                    Rect(left, (size.height - span) / 2, left + s.columnTile.toPx(), (size.height + span) / 2)
+                } else {
+                    val top = s.top.toPx()
+                    Rect((size.width - span) / 2, top, (size.width + span) / 2, top + s.tile.toPx())
+                }
+                gate(tile, lock.value, path)
+            },
+        )
+        val said = told?.let { stringResource(R.string.strip_opened, it) } ?: ""
+        Box(
+            Modifier.requiredSize(DS.Stroke.hairline).clearAndSetSemantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = said
+            },
+        )
     }
 }
 
@@ -524,13 +620,25 @@ private fun gateFling(list: LazyListState, lay: Laying, openable: (Int) -> Boole
  * (a turn, a sheet docking), glided there when another opens, left alone while a finger drags the roll.
  */
 @Composable
-private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, lay: Laying, centred: (Int) -> Int, dragged: () -> Boolean, glided: () -> Unit) {
+private fun Gate(
+    list: LazyListState,
+    roll: Roll,
+    open: Int?,
+    viewport: Int,
+    lay: Laying,
+    centred: (Int) -> Int,
+    dragged: () -> Boolean,
+    glide: () -> Unit,
+    laid: suspend () -> Unit,
+    glided: () -> Unit,
+) {
     var placed by remember(roll) { mutableIntStateOf(-1) }
     LaunchedEffect(roll, open, viewport) {
         if (open == null) return@LaunchedEffect
         if (placed != viewport) {
             placed = viewport
             list.scrollToItem(open, centred(open))
+            laid()
             return@LaunchedEffect
         }
         if (dragged()) return@LaunchedEffect
@@ -541,10 +649,13 @@ private fun Gate(list: LazyListState, roll: Roll, open: Int?, viewport: Int, lay
         val item = layout.visibleItemsInfo.firstOrNull { it.index == open }
         if (item == null) {
             list.scrollToItem(open, centred(open))
+            laid()
             return@LaunchedEffect
         }
         val delta = gateDelta(lay.start(item, layout), lay.tile(item), lay.viewport(layout))
-        if (delta != 0f) list.animateScrollBy(delta, DS.Spring.chrome)
+        if (delta == 0f) return@LaunchedEffect
+        glide()
+        list.animateScrollBy(delta, DS.Spring.chrome)
     }
 }
 
