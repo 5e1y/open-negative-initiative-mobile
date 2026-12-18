@@ -34,6 +34,12 @@ fun osLine(reason: String): String {
     return reason.substring(reason.lastIndexOf(": ", at).let { if (it < 0) 0 else it + 2 })
 }
 
+/** The bytes a full phone lacked, from the engine's "18874368 of 24117248 bytes"; none where it gives no count. */
+fun shortfall(reason: String?): Long? {
+    val (had, wanted) = Regex("""(\d+) of (\d+) bytes""").find(reason ?: return null)?.destructured ?: return null
+    return (wanted.toLongOrNull() ?: return null).minus(had.toLongOrNull() ?: return null).takeIf { it > 0 }
+}
+
 private const val EPERM = 1
 private const val ENOENT = 2
 private const val EACCES = 13

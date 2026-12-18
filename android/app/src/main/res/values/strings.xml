@@ -174,14 +174,20 @@
     <string name="cause_room">The phone is out of space</string>
     <string name="free_space">Free up space</string>
     <plurals name="skipped">
-        <item quantity="one">%d skipped</item>
-        <item quantity="other">%d skipped</item>
+        <item quantity="one">%d photo not exported: it failed twice</item>
+        <item quantity="other">%d photos not exported: each failed twice</item>
     </plurals>
     <string name="ending_nothing">Nothing was written and nothing in the roll changed.</string>
     <string name="elsewhere_note">The roll’s folder is read-only: the photos are in Pictures/ONI.</string>
     <string name="skip_photo">Skip photo %1$d</string>
     <string name="try_again">Try again</string>
     <string name="export_differently">Export differently</string>
+    <string name="export_change">Change format or photos</string>
+    <string name="export_to_pictures">Export to Pictures/ONI</string>
+    <plurals name="ending_short">
+        <item quantity="one">About %1$s was missing; %2$d photo of %3$d is written.</item>
+        <item quantity="other">About %1$s was missing; %2$d photos of %3$d are written.</item>
+    </plurals>
     <string name="details">Details</string>
     <string name="path_copied">Path copied</string>
     <string name="files_gone">These files are no longer there.</string>

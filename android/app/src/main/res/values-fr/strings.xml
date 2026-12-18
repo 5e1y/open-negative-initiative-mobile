@@ -173,14 +173,20 @@
     <string name="cause_room">Plus de place sur le téléphone</string>
     <string name="free_space">Libérer de l’espace</string>
     <plurals name="skipped">
-        <item quantity="one">%d passée</item>
-        <item quantity="other">%d passées</item>
+        <item quantity="one">%d photo non exportée\u202F: elle a échoué deux fois</item>
+        <item quantity="other">%d photos non exportées\u202F: chacune a échoué deux fois</item>
     </plurals>
     <string name="ending_nothing">Rien n’a été écrit, rien n’a changé dans le rouleau.</string>
     <string name="elsewhere_note">Le dossier du rouleau est en lecture seule\u202F: les photos sont dans Pictures/ONI.</string>
     <string name="skip_photo">Passer la photo %1$d</string>
     <string name="try_again">Réessayer</string>
     <string name="export_differently">Exporter autrement</string>
+    <string name="export_change">Changer de format ou de photos</string>
+    <string name="export_to_pictures">Exporter dans Pictures/ONI</string>
+    <plurals name="ending_short">
+        <item quantity="one">Il manquait environ %1$s\u202F; %2$d photo sur %3$d est écrite.</item>
+        <item quantity="other">Il manquait environ %1$s\u202F; %2$d photos sur %3$d sont écrites.</item>
+    </plurals>
     <string name="details">Détails</string>
     <string name="path_copied">Chemin copié</string>
     <string name="files_gone">Ces fichiers ne sont plus là.</string>
