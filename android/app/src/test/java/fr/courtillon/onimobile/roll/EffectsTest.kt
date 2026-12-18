@@ -14,12 +14,15 @@ import uniffi.oni_mobile_ffi.Readout
 class EffectsTest {
     private val words = ValueWords("Activé", "Désactivé", "À la main")
     private val laid = ordered(blocks(true))
+    // The idle fixtures as a photo's own, the roll's mark lifted: the row never shows the roll's.
+    private val idle = idleBlocks(true).map { it.copy(roll = false) }
 
     @Test
     fun everyBlockIsACategoryAndEveryControlATile() {
         val e = effects(laid, base = false)
-        assertEquals(laid.map(::categoryKey), e.mapNotNull { it.category }.distinct())
-        assertEquals(laid.sumOf { it.controls.size }, e.size)
+        val photo = laid.filterNot { it.roll }
+        assertEquals(photo.map(::categoryKey), e.mapNotNull { it.category }.distinct())
+        assertEquals(photo.sumOf { it.controls.size }, e.size)
         // Twin: a block with no control is no category.
         assertEquals(e, effects(laid + laid.first().copy(name = "Vide", controls = emptyList()), base = false))
     }
@@ -44,7 +47,7 @@ class EffectsTest {
 
     @Test
     fun aBlockIdleForOneReasonIsOneTile() {
-        val e = effects(idleBlocks(true), base = false)
+        val e = effects(idle, base = false)
         val idle = e.filterIsInstance<Effect.IdleBlock>()
         assertEquals(1, idle.size)
         assertEquals("Photo de la lumière seule", idle.single().block.name)
@@ -77,7 +80,7 @@ class EffectsTest {
 
     @Test
     fun anIdleControlOpensItsBlocksTile() {
-        val e = effects(idleBlocks(true), base = false)
+        val e = effects(idle, base = false)
         assertEquals(e.indexOfFirst { it is Effect.IdleBlock }, openOf(e, "flat.tint", null, emptyMap()))
     }
 

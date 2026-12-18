@@ -499,7 +499,7 @@ private val lits = mapOf(
     "filtration.blue" to Lit.Bipolar(Ink.BLUE, Ink.YELLOW),
 )
 
-/** The panel as the engine lays it: the roll's tab first, the colour's after it. */
+/** The panel as the engine lays it: the roll's tab first, marked the roll's own as the engine marks it, the colour's after it. */
 fun blocks(french: Boolean): List<Block> {
     fun t(fr: String, en: String) = if (french) fr else en
     // A readout as the engine sets it in each language: its decimal mark, and a percent spaced in French.
@@ -519,6 +519,7 @@ fun blocks(french: Boolean): List<Block> {
                 slider("filtration.green", t("Vert ↔ Magenta", "Green ↔ Magenta"), 0.5f, r("0.00", "EV")),
                 slider("filtration.blue", t("Bleu ↔ Jaune", "Blue ↔ Yellow"), 0.5f, r("0.00", "EV")),
             ),
+            roll = true,
         ),
         Block(
             rollTab,
@@ -534,6 +535,7 @@ fun blocks(french: Boolean): List<Block> {
                     "standard",
                 ),
             ),
+            roll = true,
         ),
         Block(
             colourTab,
@@ -588,6 +590,7 @@ fun stockBlock(french: Boolean): Block {
         if (french) "Film" else "Film",
         "FILM",
         listOf(choice("film.stock", if (french) "Film" else "Film", options, "kodak-portra400")),
+        roll = true,
     )
 }
 
@@ -616,6 +619,7 @@ fun idleBlocks(french: Boolean): List<Block> {
                 idle("flat.temperature", t("Température", "Temperature"), flat, Lit.Bipolar(Ink.BLUE, Ink.YELLOW)),
                 idle("flat.tint", t("Teinte", "Tint"), flat, Lit.Bipolar(Ink.GREEN, Ink.MAGENTA)),
             ),
+            roll = true,
         ),
         Block(
             tab,
