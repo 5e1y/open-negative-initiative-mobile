@@ -17,8 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +56,9 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.Ending
 import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Cause
 import fr.courtillon.onimobile.roll.causeOf
+import fr.courtillon.onimobile.roll.shortfall
 import fr.courtillon.onimobile.roll.currentIn
 import fr.courtillon.onimobile.roll.osLine
 import kotlinx.coroutines.CoroutineScope
@@ -90,9 +91,8 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean) {
     val covered = m.folder?.let { cover(m, it) }.orEmpty()
     val prints = covered.ifEmpty { e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] } }.takeIf { it.isNotEmpty() }
     val width = if (side) st.heroSide else if (short) st.heroSmall else st.hero
-    val frost = frostOf(prints?.firstOrNull(), width)
     val sleeve = @Composable {
-        RollObject(m.roll?.name.orEmpty(), e.written.size, prints, Modifier.width(width).clearAndSetSemantics {}, frost = frost, labelled = false) {
+        RollObject(m.roll?.name.orEmpty(), e.written.size, prints, Modifier.width(width).clearAndSetSemantics {}, labelled = false) {
             DoneBadge(Modifier.align(Alignment.BottomEnd).offset(x = st.doneOut, y = st.doneOut))
         }
     }
@@ -132,8 +132,11 @@ private fun Halted(m: RollModel, e: Ending, open: Boolean) {
         Label(kept(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, wrap = true)
         val times = times(e)
         val fault = e.how == How.FAILED && m.readOnly == null
-        // The log keeps the system's own line; the cause is said in the person's words above it.
-        if (e.reason != null || times != null) Details(e.reason?.let(::osLine).orEmpty(), Modifier.padding(top = DS.Space.s), open) {
+        val short = shortfall(e.reason)?.let { Formatter.formatShortFileSize(context, it) }
+        // A known cause is said in the person's words; the system's own line stays in the shared log.
+        val raw = if (causeOf(e.reason) == Cause.UNKNOWN) e.reason?.let(::osLine).orEmpty() else ""
+        if (e.reason != null || times != null) Details(raw, Modifier.padding(top = DS.Space.s), open) {
+            if (short != null) Label(pluralStringResource(R.plurals.ending_short, e.written.size, short, e.written.size, e.asked.size), Modifier.padding(top = DS.Space.s), tone = Tone.INK2, wrap = true)
             if (times != null) Label(times, Modifier.padding(top = DS.Space.s), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
             if (fault) {
                 val step = stringResource(R.string.export)
@@ -212,10 +215,9 @@ internal fun EndingKeys(m: RollModel, e: Ending, side: Boolean = false, again: (
     if (e.how == How.DONE) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             ShareKey(m, files, ButtonKind.ACCENT, Modifier.fillMaxWidth())
-            FootKeys(Modifier.padding(top = DS.Space.xs), side) {
-                TextKey(stringResource(R.string.view)) { view() }
-                TextKey(stringResource(R.string.export_differently)) { again() }
-            }
+            // Each key whole width: the change's words would be cut in a half.
+            Button(stringResource(R.string.view), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { view() }
+            Button(stringResource(R.string.export_change), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { again() }
             Details("", Modifier.padding(top = DS.Space.s)) {
                 Column(Modifier.fillMaxWidth()) {
                     FolderRow(m, e.folder)
@@ -229,10 +231,16 @@ internal fun EndingKeys(m: RollModel, e: Ending, side: Boolean = false, again: (
         val left = e.left { m.marks.getOrNull(it)?.currentIn(e.jpeg) == true }.size
         val at = e.failedAt
         // A read-only roll with nothing written has no next step until such exports go elsewhere: the choices alone.
-        val commits = left > 0 && !(m.readOnly != null && n == 0)
+        val readOnly = causeOf(e.reason) == Cause.READ_ONLY
+        val commits = left > 0 && !readOnly && !(m.readOnly != null && n == 0)
         // A cause with a way of its own (room to free, access to give) takes the blue; resuming waits beside it.
         val cause = causeWords(causeOf(e.reason))?.takeIf { it.way != null }
         EqualKeys {
+            // The folder takes no write: the rest goes to the phone's pictures, as a read-only roll's exports do.
+            if (readOnly && left > 0) Button(stringResource(R.string.export_to_pictures), Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = ButtonKind.ACCENT) {
+                if (m.readOnly == null) m.readOnly = e.reason
+                m.resume()
+            }
             if (cause != null) Button(cause.way!!, Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { cause.go?.invoke() }
             if (commits) {
                 val words = when {
@@ -244,21 +252,21 @@ internal fun EndingKeys(m: RollModel, e: Ending, side: Boolean = false, again: (
                 Button(words, Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = kind) { if (e.offersSkip) m.skip() else m.resume() }
             }
         }
-        // The text keys in one row, in the order every sheet keeps: View, Share, Export differently.
-        FootKeys(Modifier.padding(top = DS.Space.xs), side) {
-            if (n > 0) TextKey(stringResource(R.string.view)) { view() }
-            if (n > 0) ShareKey(m, files, ButtonKind.NEUTRAL, text = true)
-            TextKey(stringResource(R.string.export_differently)) { again() }
+        // View and Share in one row of equal keys, then the way to change the export, in the order every sheet keeps.
+        if (n > 0) FootKeys(Modifier.padding(top = DS.Rhythm.keys)) {
+            Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
+            ShareKey(m, files, ButtonKind.NEUTRAL, it)
         }
+        Button(stringResource(R.string.export_change), Modifier.fillMaxWidth().padding(top = DS.Rhythm.keys), kind = ButtonKind.NEUTRAL) { again() }
     }
 }
 
-/** A sheet's text keys side by side, centred, wrapping where the window is narrow; on its `side`, one row always. */
-@OptIn(ExperimentalLayoutApi::class)
+/** A sheet's secondary keys in one row at the primary key's edges, each given `it`, an equal share of the width. */
 @Composable
-private fun FootKeys(modifier: Modifier = Modifier, side: Boolean = false, keys: @Composable () -> Unit) {
-    if (side) Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { keys() }
-    else FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) { keys() }
+private fun FootKeys(modifier: Modifier = Modifier, keys: @Composable RowScope.(Modifier) -> Unit) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.keys), verticalAlignment = Alignment.CenterVertically) {
+        keys(Modifier.weight(1f))
+    }
 }
 
 /** Where the files lie, by their last two folders; a tap opens it in Files, else its path is copied. */
