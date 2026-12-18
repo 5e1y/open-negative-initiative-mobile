@@ -438,7 +438,7 @@
     <string name="prep_unwritten_hint">Try again.</string>
     <string name="prep_reading">Opening roll…</string>
     <string name="stop_reading">Cancel opening</string>
-    <string name="reading_count">Opening · %1$d of %2$d</string>
+    <string name="reading_count">Reading scans · %1$d of %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Ready · %d photo</item>
         <item quantity="other">Ready · %d photos</item>

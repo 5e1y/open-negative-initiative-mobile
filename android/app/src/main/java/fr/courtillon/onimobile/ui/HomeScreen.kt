@@ -86,6 +86,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -402,15 +404,24 @@ private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: 
         val dir = LocalLayoutDirection.current
         val pane = maxWidth - padding.calculateStartPadding(dir) - padding.calculateEndPadding(dir)
         val columns = s.columns(pane)
+        val cell = (pane - s.columnGap * (columns - 1)) / columns
+        // Fewer piles than columns sit centred across, at their cell's width; a told line or card keeps the full width.
+        val used = if (told != null || p.carded) columns else rolls.size.coerceIn(1, columns)
+        val inset = (cell + s.columnGap) * (columns - used) / 2
+        val laid = PaddingValues(
+            start = padding.calculateStartPadding(dir) + inset, end = padding.calculateEndPadding(dir) + inset,
+            top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(),
+        )
         // A pile is a column wide, in pixels: its prints are read no larger.
-        val least = with(LocalDensity.current) { ((pane - s.columnGap * (columns - 1)) / columns).roundToPx() }
+        val least = with(LocalDensity.current) { cell.roundToPx() }
         LazyVerticalGrid(
-            GridCells.Fixed(columns),
+            GridCells.Fixed(used),
             Modifier.fillMaxSize().then(if (faded) Modifier.fadeEnds(vertical = true, back, ahead, s.headFade) else Modifier),
             state = state,
-            contentPadding = padding,
+            contentPadding = laid,
             horizontalArrangement = Arrangement.spacedBy(s.columnGap),
-            verticalArrangement = Arrangement.spacedBy(s.rowGap),
+            // A few rolls rest in the middle of the room between the Mark and the key, not on its top edge.
+            verticalArrangement = Arrangement.spacedBy(s.rowGap, Alignment.CenterVertically),
         ) {
             if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed()) { told() } }
             if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
@@ -476,8 +487,8 @@ private fun visit(at: Long?): String? {
  * in place of both; read-only appended.
  */
 @Composable
-private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?, gone: Presence?): String {
-    if (gone != null) return goneWords(gone)
+private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?, gone: Presence?): Pair<String, String?> {
+    if (gone != null) return goneWords(gone) to null
     val words = LocalContext.current.resources
     val day = visit(facts?.seenAt)
     val export = exported(m, path)
@@ -489,7 +500,14 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
         Promise.COUNT -> export ?: joined(words.getQuantityString(R.plurals.roll_ready_all, meta!!.count, meta.count))
         Promise.OPEN -> day.orEmpty()
     }
-    return if (line.isNotEmpty() && m.locked(path)) words.getString(R.string.roll_meta_readonly, line) else line
+    // The slot that asks for a hand: the state of a roll to prepare, the count of photos to export again.
+    val changed = remember(path, m.covered) { m.exportedRecord(path) }?.second ?: 0
+    val strong = when {
+        promise(meta) == Promise.PREPARE -> line.substringBefore('·').trim()
+        export != null && changed > 0 && line == export -> line.substringAfter('·').trim()
+        else -> null
+    }?.takeIf { it.isNotEmpty() }
+    return (if (line.isNotEmpty() && m.locked(path)) words.getString(R.string.roll_meta_readonly, line) else line) to strong
 }
 
 /**
@@ -505,7 +523,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
     val shown = pileShown(m, path, tiles, facts)
     val wait = p.wait?.takeIf { it.opening.path == path }
     val name = File(path).name
-    val line = greyLine(m, path, meta, facts, gone)
+    val (line, strong) = greyLine(m, path, meta, facts, gone)
     val opening = if (wait != null && wait.phase >= WaitPhase.WORDS) reading(m) else null
     val dim = ghostDim(gone)
     val dimName = ghostDim(gone, RollStyle.ghostName)
@@ -550,7 +568,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
         Spacer(Modifier.height(DS.Space.s))
         Label(name, Modifier.graphicsLayer { alpha = dimName }, emphasis = true, wrap = true, lines = PileStyle.nameLines)
         Spacer(Modifier.height(DS.Rhythm.under))
-        Said(line, opening)
+        Said(line, opening, strong)
         if (wait?.shown == true) {
             val fraction = progress?.let { it.done.toFloat() / it.total.toFloat() }
             Progress(fraction, Modifier.fillMaxWidth().under(PileStyle.barGap))
@@ -577,9 +595,19 @@ private fun twin(path: String, rolls: List<String>): String? {
 @Composable
 private fun goneWords(gone: Presence): String = stringResource(if (gone == Presence.CARD_OUT) R.string.roll_card_out else R.string.roll_moved)
 
-/** The grey line `said`, Caption `ink2` on two lines at most, handing over to `words` while an open gives them. */
+/**
+ * The grey line `said`, Caption `ink2` on two lines at most, its `strong` slot in Caption Medium ink; handing over to
+ * `words` while an open gives them.
+ */
 @Composable
-private fun Said(said: String, words: String?) {
+private fun Said(said: String, words: String?, strong: String? = null) {
+    val marked = remember(said, strong) {
+        buildAnnotatedString {
+            append(said)
+            val at = strong?.let { said.indexOf(it) } ?: -1
+            if (at >= 0) addStyle(SpanStyle(color = DS.Colour.ink, fontWeight = DS.Type.captionMedium.fontWeight), at, at + strong!!.length)
+        }
+    }
     // The share is read in draw only; composition sees just which lines are laid.
     val t = animateArrival(if (words != null) 1f else 0f)
     val leaving by remember(t) { derivedStateOf { t.value < 1f } }
@@ -587,7 +615,7 @@ private fun Said(said: String, words: String?) {
     val last = remember { arrayOfNulls<String>(1) }
     if (words != null) last[0] = words
     Box {
-        if (leaving && said.isNotEmpty()) BasicText(said, Modifier.graphicsLayer { alpha = 1f - t.value }, style = grey(), maxLines = PileStyle.lineLines, overflow = TextOverflow.Ellipsis)
+        if (leaving && said.isNotEmpty()) BasicText(marked, Modifier.graphicsLayer { alpha = 1f - t.value }, style = grey(), maxLines = PileStyle.lineLines, overflow = TextOverflow.Ellipsis)
         last[0]?.takeIf { coming }?.let { BasicText(it, Modifier.graphicsLayer { alpha = t.value }, style = grey(), maxLines = PileStyle.lineLines, overflow = TextOverflow.Ellipsis) }
     }
 }
