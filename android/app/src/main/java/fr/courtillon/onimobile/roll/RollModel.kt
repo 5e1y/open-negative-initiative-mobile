@@ -790,6 +790,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 Engines.core = it
                 listen(it)
                 trimWith(app, it)
+                // Bands told before it existed (a launch back into the last roll lays the editor first) are its own too.
+                banded?.let { bands -> it.inset(bands, true) }
             }
         }
     }
@@ -2382,8 +2384,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The interface covers the surface's edges by `bands`: the photo is laid in what they leave, sharp once `settled`. */
     fun inset(bands: Bands, settled: Boolean) {
+        banded = bands
         engine?.inset(bands, settled)
     }
+
+    /** The bands last told, kept for an engine built after them: the editor tells them only as its layout changes. */
+    @Volatile private var banded: Bands? = null
 
     /** Control `id` back on its rest, a held gesture let go with it: one step, done once it lands. */
     fun rest(id: String): Job {
