@@ -561,19 +561,18 @@ object DS {
         val holeWidth = 7.dp
         val holeHeight = 8.dp
         val holeRadius = 2.dp
-        val holePitch = 13.dp
+        val holePitch = 14.25.dp
         /** A frame left out of the roll's measure is shown at this share. */
         const val unvoted = 0.55f
         /** A frame's negative growing in as it lands. */
         const val landMs = 420
         const val landFrom = 0.85f
-        /** The count, in the title face, and how high its figures slide as one turns. */
+        /** The count, in the title face. */
         val count = 64.sp
         val countLine = 64.sp
-        /** The beam sweeping the window while a frame is read: its glow, its line and one sweep's time. */
+        /** The beam passing down the window while a photo is read: its glow and its line. */
         val beamGlow = 36.dp
         val beamLine = 2.dp
-        const val beamMs = 1600
         const val beamGlowInk = 0.30f
         /** The light table under the negative, its glow reaching this far past the frame at this share of white. */
         val tableGlow = 28.dp

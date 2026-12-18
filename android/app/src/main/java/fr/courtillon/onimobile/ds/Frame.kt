@@ -16,8 +16,9 @@ class WindowPaths {
 /**
  * The measuring window at `window` over a picture at `picture`, both in this layer's pixels: the film it leaves out
  * under one flat veil, its border, a bracket at each corner and a bar across each edge in white, each bar on a dark halo.
+ * The whites are drawn at `bracketAlpha` of their ink.
  */
-fun DrawScope.measuringWindow(picture: Rect, window: Rect, paths: WindowPaths, held: Boolean = false) {
+fun DrawScope.measuringWindow(picture: Rect, window: Rect, paths: WindowPaths, held: Boolean = false, bracketAlpha: Float = 1f) {
     val s = DS.WindowStyle
     clipRect(picture.left, picture.top, picture.right, picture.bottom) {
         clipRect(window.left, window.top, window.right, window.bottom, ClipOp.Difference) { drawRect(s.veil, picture.topLeft, picture.size) }
@@ -50,7 +51,7 @@ fun DrawScope.measuringWindow(picture: Rect, window: Rect, paths: WindowPaths, h
     bar(paths, halo, l - stroke / 2, t + (window.height - span) / 2, stroke, span)
     bar(paths, halo, r - stroke / 2, t + (window.height - span) / 2, stroke, span)
     drawPath(halos, s.haloInk)
-    drawPath(whites, s.ink)
+    drawPath(whites, s.ink.copy(alpha = s.ink.alpha * bracketAlpha))
 }
 
 /** A bar of `w` by `h` at `x`, `y` in the whites, its halo `halo` wider in the halos. */
