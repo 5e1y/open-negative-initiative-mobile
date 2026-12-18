@@ -1,7 +1,13 @@
 package fr.courtillon.onimobile.shots
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.MenuRow
+import fr.courtillon.onimobile.ds.MenuStyle
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.roll.categoryKey
@@ -50,6 +56,14 @@ class ToolsShotsTest {
         }
         m.pick("exposure")
         shot("tools_slider_auto")
+    }
+
+    /** A menu row whose trailing section name is long: the name under the row's own words, both whole. */
+    @Test
+    fun menuLongTrailing() {
+        paparazzi.snapshot("tools_menu_long_trailing") {
+            Screen { Column(Modifier.width(MenuStyle.widest)) { MenuRow("Revenir aux réglages préparés", Icons.restore, trailing = "Photo de la lumière seule") {} } }
+        }
     }
 
     /** A choice of three: one row of tabs. */

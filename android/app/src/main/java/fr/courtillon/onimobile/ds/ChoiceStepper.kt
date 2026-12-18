@@ -158,7 +158,8 @@ fun ChoiceList(
             }
         }
     }
-    val state = rememberLazyListState(rows.indexOf(current).coerceAtLeast(0))
+    // Opened on the row above the current one, so the current row is whole and never under the head's fade.
+    val state = rememberLazyListState((rows.indexOf(current) - 1).coerceAtLeast(0))
     LazySheet(title, modifier, kind = SheetKind.DOCKED, closed = closed, state = state) {
         items(rows) { row ->
             if (row is String) Engraved(row, Modifier.fillMaxWidth().padding(top = DS.Rhythm.section, bottom = DS.Rhythm.sectionBelow), role = TextRole.CAPTION)

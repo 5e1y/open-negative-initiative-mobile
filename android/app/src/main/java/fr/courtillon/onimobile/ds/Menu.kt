@@ -96,8 +96,8 @@ fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, content: @C
 }
 
 /**
- * A menu's row: a 20 dp `glyph` in `ink2`, its words Body Medium `ink`, `trailing` state in `ink2`, a check in `ink`
- * on the `current` one; the row fill under the finger, a tick as it is taken. Disabled, `why` says why in Caption `ink2`.
+ * A menu's row: a 20 dp `glyph` in `ink2`, its words Body Medium `ink` (two lines at most), `trailing` state under them in
+ * Caption `ink2`, a check in `ink` on the `current` one; the row fill under the finger. Disabled, `why` says why in Caption.
  */
 @Composable
 fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
@@ -114,16 +114,17 @@ fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, 
                 clicked()
             }
             .semantics { if (current) selected = true }
-            .padding(horizontal = MenuStyle.inset),
+            .padding(horizontal = MenuStyle.inset, vertical = DS.Space.xs),
         horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.rowText),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (glyph != null) Icon(glyph, Modifier.size(MenuStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
+        // The trailing state under the words, never beside them: a long section name cannot squeeze them.
         Column(Modifier.weight(1f)) {
-            Label(text, tone = if (enabled) Tone.INK else Tone.OFF, emphasis = true)
+            Label(text, tone = if (enabled) Tone.INK else Tone.OFF, emphasis = true, lines = 2)
+            if (trailing != null) Label(trailing, role = TextRole.CAPTION, tone = Tone.INK2)
             if (!enabled && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2)
         }
-        if (trailing != null) Label(trailing, tone = Tone.INK2)
         if (current) Icon(Icons.check, Modifier.size(MenuStyle.glyph), DS.Colour.ink)
     }
 }
