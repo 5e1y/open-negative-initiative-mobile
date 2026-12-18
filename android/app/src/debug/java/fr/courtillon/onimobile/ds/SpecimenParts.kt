@@ -296,7 +296,7 @@ internal fun DialRows() {
     }
 }
 
-/** A question on the card's chrome over the ground it dims, its keys stacked, laid in place as the shots lay it. */
+/** A question on the card's chrome over the ground it dims, its keys of one width, laid in place as the shots lay it. */
 @Composable
 internal fun DialogShelf() {
     Shelf(R.string.specimen_dialog, DS.Material.VEIL) {
@@ -307,6 +307,11 @@ internal fun DialogShelf() {
                     Key(stringResource(R.string.close)) {}
                 }
             }
+        }
+        // Two answers of one width side by side, the first said at the end.
+        EqualKeys(Modifier.fillMaxWidth()) {
+            Button(stringResource(R.string.share), icon = Icons.share) {}
+            Button(stringResource(R.string.view)) {}
         }
         // The quiet key a card offers beside its blue, its words in grey.
         TextKey(stringResource(R.string.share_log), icon = Icons.share) {}
@@ -438,17 +443,6 @@ internal fun ProgressShelf() {
         Progress(null)
         StatusLine(stringResource(R.string.specimen_waiting), lit = false)
         StatusLine(stringResource(R.string.specimen_ready), lit = true)
-    }
-}
-
-/** A key held to act: at rest, then half held, its darker face swept halfway inside its one shape. */
-@Composable
-internal fun HoldShelf() {
-    Shelf(R.string.specimen_hold_key, DS.Material.KEYCAP) {
-        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-            HoldKey(stringResource(R.string.stop), stringResource(R.string.hold_to_stop), Modifier.weight(1f)) {}
-            HoldKey(stringResource(R.string.stop), stringResource(R.string.hold_to_stop), Modifier.weight(1f), shown = 0.5f) {}
-        }
     }
 }
 

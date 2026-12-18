@@ -7,34 +7,17 @@ import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
 import android.text.format.Formatter
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -43,31 +26,31 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Details
+import fr.courtillon.onimobile.ds.EqualKeys
+import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
+import fr.courtillon.onimobile.ds.RollObject
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.textStyle
+import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.roll.Ending
 import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
@@ -77,55 +60,64 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.math.roundToInt
+
+/** A lone photo written: told by a notice, never by the sheet. */
+internal val Ending.lone: Boolean get() = how == How.DONE && asked.size == 1
 
 /**
- * An export's end in its sheet, one figure for every way it ends: what happened, what is kept and where, the engine's
- * words and the timings folded under Details, then the one next step; Close at the head, the choices one key away.
+ * An export's end in its sheet (direction §3.7, §4.15). Done: the roll object, "Rouleau développé", one grey line.
+ * Stopped or failed: what happened, what is kept and where, the engine's words under Details, `open` or folded.
  */
 @Composable
-internal fun EndingBlock(m: RollModel, e: Ending, landed: Boolean, side: Boolean, again: () -> Unit, closed: () -> Unit, sheeted: Boolean = false) {
+internal fun EndingBlock(m: RollModel, e: Ending, side: Boolean, open: Boolean = false) {
+    if (e.how == How.DONE) Developed(m, e, side) else Halted(m, e, open)
+}
+
+/** The roll developed: its object as the hero, the outcome under it, centred; the words alone on its side. */
+@Composable
+private fun Developed(m: RollModel, e: Ending, side: Boolean) {
     val st = DS.ExportStyle
-    // In the export sheet its head holds Close, its gutters the sides, its pinned foot the keys.
-    BoxWithConstraints(Modifier.fillMaxWidth().then(if (sheeted) Modifier else Modifier.padding(DS.SectionStyle.inset))) {
-        val small = side || maxWidth < st.figureFits
-        var open by remember(e) { mutableStateOf(false) }
-        Column(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Label(head(m, e), Modifier.weight(1f).padding(top = DS.Space.xs), role = TextRole.TITLE, wrap = true)
-                // On its side the island's title row holds Close already.
-                if (!side && !sheeted) Button("", Modifier.size(st.close), icon = Icons.cross, help = stringResource(R.string.close), kind = ButtonKind.NEUTRAL) { closed() }
+    val short = LocalConfiguration.current.screenHeightDp.dp < st.heroRoom
+    val prints = e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] }.takeIf { it.isNotEmpty() }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // The island on a phone on its side has no height for the object: the words say it alone.
+        if (!side) RollObject(m.roll?.name.orEmpty(), e.written.size, prints, Modifier.width(if (short) st.heroSmall else st.hero), labelled = false)
+        Label(head(e, m), Modifier.padding(top = if (side) DS.Space.none else DS.Rhythm.content), role = TextRole.TITLE, centred = true, wrap = true)
+        Label(line(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = true, wrap = true)
+        if (m.folder?.let { e.elsewhere(it) } == true) {
+            Label(stringResource(R.string.elsewhere_note), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, centred = true, wrap = true)
+        }
+    }
+}
+
+/** An export stopped or refused: what happened, what is kept and where, the engine's words and the timings folded. */
+@Composable
+private fun Halted(m: RollModel, e: Ending, open: Boolean) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth()) {
+        Label(head(e, m), role = TextRole.TITLE, wrap = true)
+        Label(kept(e), Modifier.padding(top = DS.Rhythm.under), tone = Tone.INK2, wrap = true)
+        val times = times(e)
+        val fault = e.how == How.FAILED && m.readOnly == null
+        if (e.reason != null || times != null) Details(e.reason.orEmpty(), Modifier.padding(top = DS.Space.s), open) {
+            if (times != null) Label(times, Modifier.padding(top = DS.Space.s), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+            if (fault) {
+                val step = stringResource(R.string.export)
+                TextKey(stringResource(R.string.share_log), Modifier.padding(top = DS.Space.s), icon = Icons.share) {
+                    shareLog(context, step, logText(step, "", "", e.reason.orEmpty(), versionOf(context)))
+                }
+                Label(stringResource(R.string.log_privacy), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
             }
-            if (e.asked.size > 1 && e.written.isNotEmpty()) Figure(e, landed, small, Modifier.padding(top = DS.Space.s))
-            Line(e, Modifier.padding(top = DS.Space.xs))
-            Row(Modifier.fillMaxWidth().padding(top = DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
-                Chip(m, e.folder)
-                Box(Modifier.weight(1f))
-                DetailsKey(open, Modifier.offset(x = DS.Space.s)) { open = !open }
-            }
-            if (m.folder?.let { e.written.isNotEmpty() && e.elsewhere(it) } == true) {
-                Label(stringResource(R.string.elsewhere_note), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-            }
-            Details(e, open, m.readOnly != null)
-            // Its words on the column's edge, past the key's own padding.
-            TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs, bottom = st.gap).offset(x = -DS.Space.s)) { again() }
-            if (!sheeted) Foot(m, e)
         }
     }
 }
 
 /** What happened, in the person's words: the owner's "Roll developed" for a whole roll, else how it ended. */
 @Composable
-private fun head(m: RollModel, e: Ending): String {
+private fun head(e: Ending, m: RollModel): String {
     val at = e.failedAt
     return when (e.how) {
-        How.DONE -> stringResource(
-            when {
-                !e.whole -> R.string.ending_finished
-                e.asked.size == 1 -> R.string.ending_photo
-                else -> R.string.ending_roll
-            },
-        )
+        How.DONE -> stringResource(if (e.whole) R.string.ending_roll else R.string.ending_finished)
         How.STOPPED -> stringResource(R.string.ending_stopped)
         How.FAILED -> when {
             at == null -> stringResource(if (m.readOnly != null) R.string.ending_read_only else R.string.ending_failed_folder)
@@ -135,65 +127,121 @@ private fun head(m: RollModel, e: Ending): String {
     }
 }
 
-/**
- * The photos kept, in the title face: counted up once as a whole export lands, or faded in, no celebration, with what
- * was asked after it when some are missing; at rest when the ending was told before it was laid (`landed` false).
- */
+/** The files' total size, summed off the main thread: a roll's files are dozens of disk reads. */
 @Composable
-private fun Figure(e: Ending, landed: Boolean, small: Boolean, modifier: Modifier) {
-    val st = DS.ExportStyle
-    val n = e.written.size
-    val face = TextStyle(
-        fontFamily = DS.Type.markFamily,
-        fontWeight = FontWeight.Black,
-        fontSize = if (small) st.figureSide else st.figure,
-        lineHeight = if (small) st.figureSideLine else st.figureLine,
-        letterSpacing = st.figureTracking,
-        color = DS.Colour.ink,
-        fontFeatureSettings = "tnum",
-    )
-    val still = reducedMotion()
-    val counted = landed && e.how == How.DONE && !still
-    val shown = remember(e) { Animatable(if (counted) 0f else n.toFloat()) }
-    val seen = remember(e) { Animatable(if (!landed || e.how == How.DONE || still) 1f else 0f) }
-    LaunchedEffect(e) {
-        if (counted) shown.animateTo(n.toFloat(), tween(st.countMs, easing = FastOutSlowInEasing))
-        else seen.animateTo(1f, tween(st.fadeMs))
-    }
-    Row(modifier.graphicsLayer { alpha = seen.value }.semantics(mergeDescendants = true) {}) {
-        BasicText("${shown.value.roundToInt()}", Modifier.alignByBaseline(), style = face)
-        if (n < e.asked.size) BasicText(stringResource(R.string.figure_of, e.asked.size), Modifier.alignByBaseline(), style = face.copy(color = DS.Colour.ink2))
-    }
+private fun size(e: Ending): String? {
+    val context = LocalContext.current
+    val bytes by produceState<Long?>(null, e) { value = withContext(Dispatchers.IO) { e.written.values.sumOf { File(it).length() } } }
+    return bytes?.takeIf { it > 0 }?.let { sizeText(it) { b -> Formatter.formatShortFileSize(context, b) } }
 }
 
-/** What the figure counts, the time it took and the files' size; a single photo's format and size; or that nothing moved. */
+/** A roll done in one grey line: how many photos, their size, any passed over. */
 @Composable
-private fun Line(e: Ending, modifier: Modifier) {
+private fun line(e: Ending): String {
     val n = e.written.size
-    val context = LocalContext.current
-    // Summed off the main thread: a roll's files are dozens of disk reads.
-    val bytes by produceState<Long?>(null, e) { value = withContext(Dispatchers.IO) { e.written.values.sumOf { File(it).length() } } }
-    val size = bytes?.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
     val skipped = e.skipped.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.skipped, it, it) }
-    val text = when {
-        n == 0 -> stringResource(R.string.ending_nothing)
-        e.asked.size == 1 -> listOfNotNull(stringResource(if (e.jpeg) R.string.jpeg else R.string.tiff), size).joinToString(SEPARATOR)
-        else -> listOfNotNull(pluralStringResource(R.plurals.developed, n), duration(e.total), size, skipped).joinToString(SEPARATOR)
-    }
-    Label(text, modifier, role = TextRole.BODY, tone = Tone.INK2, wrap = true)
+    return listOfNotNull(pluralStringResource(R.plurals.photos, n, n), size(e), skipped).joinToString(SEPARATOR)
+}
+
+/** What a stop or a failure kept, and where; or that nothing moved. */
+@Composable
+private fun kept(e: Ending): String {
+    val n = e.written.size
+    if (n == 0) return stringResource(R.string.ending_nothing)
+    return pluralStringResource(R.plurals.ending_kept, n, n, e.asked.size, leaf(e.folder))
+}
+
+/** The time the export took and each stage's share of it, for the desktop's next speed-up; none untimed. */
+@Composable
+private fun times(e: Ending): String? {
+    val s = e.seconds.map { decimal(it, 1) }
+    return if (s.size == 4) stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]) else null
 }
 
 /** The dot the voice sets between two facts of a line. */
 private const val SEPARATOR = " · "
 
-/** Where the files lie, by its last two folders; a tap opens it in Files, else its path is copied. */
+/**
+ * The ending's keys at the sheet's foot. Done: Voir and Partager side by side, Partager the one blue, Details under
+ * them. Stopped or failed: the way on as the one blue, Voir and Partager neutral once files stand, then the choices.
+ */
 @Composable
-private fun Chip(m: RollModel, folder: String) {
-    val st = DS.ExportStyle
+internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
+    val n = e.written.size
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val gone = stringResource(R.string.files_gone)
+    val unlent = stringResource(R.string.cannot_lend)
+    val files = e.asked.mapNotNull { e.written[it] }
+    val view = { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
+    if (e.how == How.DONE) {
+        var open by remember(e) { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            EqualKeys {
+                ShareKey(m, files, ButtonKind.ACCENT)
+                Button(stringResource(R.string.view), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { view() }
+            }
+            DetailsKey(open, Modifier.padding(top = DS.Space.s)) { open = !open }
+            Fold(open) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    FolderRow(m, e.folder)
+                    times(e)?.let { Label(it, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true) }
+                    TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs)) { again() }
+                }
+            }
+        }
+        return
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val left = e.left { m.marks.getOrNull(it)?.currentIn(e.jpeg) == true }.size
+        val at = e.failedAt
+        // A read-only roll with nothing written has no next step until such exports go elsewhere: the choices alone.
+        val commits = left > 0 && !(m.readOnly != null && n == 0)
+        EqualKeys {
+            if (commits) {
+                val words = when {
+                    e.offersSkip && at != null -> stringResource(R.string.skip_photo, e.position(at))
+                    n == 0 -> stringResource(R.string.try_again)
+                    else -> pluralStringResource(R.plurals.export_resume, left, left)
+                }
+                Button(words, Modifier.fillMaxWidth(), icon = Icons.exportTo, kind = ButtonKind.ACCENT) { if (e.offersSkip) m.skip() else m.resume() }
+            }
+        }
+        if (n > 0) EqualKeys(Modifier.padding(top = if (commits) DS.Rhythm.keys else DS.Space.none)) {
+            ShareKey(m, files, ButtonKind.NEUTRAL)
+            Button(stringResource(R.string.view), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { view() }
+        }
+        TextKey(stringResource(R.string.export_differently), Modifier.padding(top = DS.Space.xs)) { again() }
+    }
+}
+
+/** Details, a text key whose chevron turns as what it holds unfolds under it. */
+@Composable
+private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
+    val turn by animateChrome(if (open) 180f else 0f)
+    val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
+    Row(
+        modifier
+            .heightIn(min = DS.Touch.target)
+            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = toggled)
+            .semantics { stateDescription = state }
+            .padding(horizontal = DS.Rhythm.rowText),
+        horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(stringResource(R.string.details), tone = Tone.INK2, emphasis = true)
+        // The set's chevron points right: turned down, then up as the details open.
+        Icon(Icons.chevronRight, Modifier.size(DS.ExportStyle.chevron).rotate(90f + turn))
+    }
+}
+
+/** Where the files lie, by their last two folders; a tap opens it in Files, else its path is copied. */
+@Composable
+private fun FolderRow(m: RollModel, folder: String) {
     val context = LocalContext.current
     val copied = stringResource(R.string.path_copied)
     val said = leaf(folder)
-    Box(
+    Row(
         Modifier
             .heightIn(min = DS.Touch.target)
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
@@ -202,17 +250,13 @@ private fun Chip(m: RollModel, folder: String) {
                     m.tell(copied)
                 }
             }
-            .semantics { contentDescription = said },
-        contentAlignment = Alignment.CenterStart,
+            .semantics { contentDescription = said }
+            .padding(horizontal = DS.Rhythm.rowText),
+        horizontalArrangement = Arrangement.spacedBy(DS.Space.s),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.height(st.chip).clip(RoundedCornerShape(st.chipRadius)).background(DS.Colour.control).padding(horizontal = st.chipPadding),
-            horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.folder, Modifier.size(st.chipGlyph))
-            Label(said, role = TextRole.CAPTION, tone = Tone.INK2)
-        }
+        Icon(Icons.folder, Modifier.size(DS.ExportStyle.chipIcon))
+        Label(said, tone = Tone.INK2)
     }
 }
 
@@ -242,103 +286,9 @@ internal fun openFolder(context: Context, folder: String): Boolean {
     }
 }
 
-/** Details, a quiet key whose chevron turns as it unfolds. */
-@Composable
-private fun DetailsKey(open: Boolean, modifier: Modifier, toggled: () -> Unit) {
-    val st = DS.ExportStyle
-    val turn by animateFloatAsState(if (open) 180f else 0f, spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness), label = "chevron")
-    val state = stringResource(if (open) R.string.fold_shown else R.string.fold_hidden)
-    Row(
-        modifier
-            .heightIn(min = DS.Touch.target)
-            .clip(RoundedCornerShape(DS.Corner.tile))
-            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = toggled)
-            .semantics { stateDescription = state }
-            .padding(horizontal = DS.Space.s),
-        horizontalArrangement = Arrangement.spacedBy(DS.Space.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Label(stringResource(R.string.details), role = TextRole.CAPTION, tone = Tone.INK2)
-        // The set's chevron points right: turned down, then up as the details open.
-        Icon(Icons.chevronRight, Modifier.size(st.chevron).rotate(90f + turn))
-    }
-}
-
-/**
- * What the export left for the desktop, unfolded under its key: a failure's own words, selectable and scrolling past
- * six lines, the time each stage took, and for a real fault the log to share, with what it holds.
- */
-@Composable
-internal fun Details(e: Ending, open: Boolean, readOnly: Boolean) {
-    val st = DS.ExportStyle
-    val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().animateContentSize(spring(DS.Motion.chromeDamping, DS.Motion.chromeStiffness)), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
-        if (!open) return@Column
-        val failed = e.how == How.FAILED
-        val reason = e.reason
-        val exportStep = stringResource(R.string.export)
-        if (failed && reason != null) {
-            val most = with(LocalDensity.current) { DS.Type.caption.lineHeight.toDp() } * st.detailsLines
-            Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) {
-                SelectionContainer { Label(reason, role = TextRole.CAPTION, tone = Tone.INK2, wrap = true) }
-            }
-        }
-        val s = e.seconds.map { decimal(it, 1) }
-        if (s.size == 4) Label(stringResource(R.string.export_times, duration(e.total), s[0], s[1], s[2], s[3]), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        if (failed && !readOnly) {
-            TextKey(stringResource(R.string.share_log), Modifier.offset(x = -DS.Space.s), icon = Icons.share) { shareLog(context, exportStep, logText(exportStep, "", "", e.reason.orEmpty(), versionOf(context))) }
-            BasicText(stringResource(R.string.log_privacy), style = textStyle(TextRole.CAPTION, Tone.INK2).copy(fontSize = st.privacy))
-        }
-    }
-}
-
-/**
- * The one next step, the sheet's one blue: Share once done, View beside it; after a stop or a failure the rest resumed,
- * a photo failing twice passed, or the folder tried again, View and Share as keycaps under it once files stand.
- */
-@Composable
-private fun Foot(m: RollModel, e: Ending) {
-    val st = DS.ExportStyle
-    val n = e.written.size
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val gone = stringResource(R.string.files_gone)
-    val unlent = stringResource(R.string.cannot_lend)
-    val view = { lend(scope, context, m, e, gone, unlent, all = false) }
-    val share = { lend(scope, context, m, e, gone, unlent, all = true) }
-    if (e.how == How.DONE) {
-        if (n > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.CapStyle.gap)) {
-            Button(stringResource(R.string.view), Modifier.width(st.view), kind = ButtonKind.NEUTRAL) { view() }
-            Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { share() }
-        }
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(DS.CapStyle.gap)) {
-        val left = e.left { m.marks.getOrNull(it)?.currentIn(e.jpeg) == true }.size
-        val at = e.failedAt
-        // A read-only roll with nothing written has no next step until such exports go elsewhere: Close alone.
-        if (left > 0 && !(m.readOnly != null && n == 0)) {
-            val words = when {
-                e.offersSkip && at != null -> stringResource(R.string.skip_photo, e.position(at))
-                n == 0 -> stringResource(R.string.try_again)
-                else -> pluralStringResource(R.plurals.export_resume, left, left)
-            }
-            Button(words, Modifier.fillMaxWidth(), icon = Icons.share, kind = ButtonKind.ACCENT) { if (e.offersSkip) m.skip() else m.resume() }
-        }
-        if (n > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.CapStyle.gap)) {
-            Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.NEUTRAL) { view() }
-            Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.NEUTRAL) { share() }
-        }
-    }
-}
-
-/** The ending's next steps, for a sheet that pins them under its body. */
-@Composable
-internal fun EndingKeys(m: RollModel, e: Ending) = Foot(m, e)
-
-/** The files the ending wrote, in the order asked, looked for at the tap off the main thread, then viewed or shared. */
-private fun lend(scope: CoroutineScope, context: Context, m: RollModel, e: Ending, gone: String, unlent: String, all: Boolean) = scope.launch {
-    val files = withContext(Dispatchers.IO) { e.asked.mapNotNull { e.written[it] }.map(::File).filter { it.isFile } }
+/** `paths` looked for at the tap off the main thread, then viewed (the first) or shared. */
+internal fun lend(scope: CoroutineScope, context: Context, m: RollModel, paths: List<String>, gone: String, unlent: String, all: Boolean) = scope.launch {
+    val files = withContext(Dispatchers.IO) { paths.map(::File).filter { it.isFile } }
     if (files.isEmpty()) return@launch m.tell(gone)
     if (!(if (all) share(context, files) else view(context, files.first()))) m.tell(unlent)
 }

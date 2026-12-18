@@ -83,7 +83,6 @@ import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.StepHeader
-import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.PrepEnd
 import fr.courtillon.onimobile.roll.Trouble
@@ -234,8 +233,6 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
             lines = if (wide) 2 else 1,
         )
         SourceLine(hand.line, hand.undo != null, hand::reset, hand::undone)
-        // How the last Prepare ended, said under the head, over the frame's air.
-        Box(Modifier.fillMaxWidth().noticeRoom())
     }
 }
 

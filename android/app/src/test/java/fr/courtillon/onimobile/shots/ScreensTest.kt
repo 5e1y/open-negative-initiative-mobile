@@ -32,7 +32,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
-import fr.courtillon.onimobile.ui.Details
+import fr.courtillon.onimobile.ui.EndingBlock
 import fr.courtillon.onimobile.ui.TurningPrint
 import fr.courtillon.onimobile.ui.fitted
 import androidx.compose.ui.Modifier
@@ -670,12 +670,9 @@ class ScreensTest {
         paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
     }
 
-    /** The open photo alone developed: its format and size, no figure. */
+    /** The open photo alone developed: no sheet, the notice "Photo exportée" with Voir at the foot. */
     @Test
-    fun exportDonePhoto() {
-        m.ending = donePhoto()
-        paparazzi.snapshot("export_3b_done_photo") { Screen { EditorScreen(m, export = true) } }
-    }
+    fun exportDonePhoto() = exportDonePhoto(paparazzi, m, "export_3b_done_photo")
 
     /** The 13th photo could not be written: 12 / 23 kept, the 11 left resumed in the one blue. */
     @Test
@@ -711,7 +708,7 @@ class ScreensTest {
     @Test
     fun endingDetails() {
         paparazzi.snapshot("ending_details") {
-            Screen { androidx.compose.foundation.layout.Box(Modifier.padding(DS.SectionStyle.inset)) { Details(failedRoll(12), open = true, readOnly = false) } }
+            Screen { androidx.compose.foundation.layout.Box(Modifier.padding(DS.SectionStyle.inset)) { EndingBlock(m, failedRoll(12), side = false, open = true) } }
         }
     }
 
@@ -903,6 +900,12 @@ private fun troubleReadOnly(paparazzi: Paparazzi, m: RollModel, name: String) {
 }
 
 /** The surface's fall back to pictures, said just under the bar. */
+private fun exportDonePhoto(paparazzi: Paparazzi, m: RollModel, name: String) {
+    m.ending = donePhoto()
+    m.notify(NoticeKind.PHOTO_EXPORTED, NoticeAction.View(donePhoto().written.values.first()), on = null)
+    paparazzi.snapshot(name) { Screen { Over(m) { EditorScreen(m) } } }
+}
+
 private fun noticeEditor(paparazzi: Paparazzi, m: RollModel, name: String) {
     m.notify(NoticeKind.FALLBACK)
     paparazzi.snapshot(name) { Screen { Over(m) { EditorScreen(m) } } }
@@ -1528,11 +1531,7 @@ class ScreensLandscapeTest {
     }
 
     @Test
-    fun exportDonePhoto() {
-        val m = model(paparazzi.context)
-        m.ending = donePhoto()
-        paparazzi.snapshot("export_3b_done_photo_landscape") { Screen { EditorScreen(m, export = true) } }
-    }
+    fun exportDonePhoto() = exportDonePhoto(paparazzi, model(paparazzi.context), "export_3b_done_photo_landscape")
 
     @Test
     fun exportFailed() {

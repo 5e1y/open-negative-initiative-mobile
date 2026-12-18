@@ -637,14 +637,16 @@ object DS {
         /** Its air above what floats at the foot. */
         val below = Rhythm.float
         /** It comes up from this share of its height below its rest. */
-        const val from = 0.5f
+        const val from = -0.5f
         /** Its life before the system's accessibility timeout stretches it: 4 s, 6 s with an action. */
         const val life = 4000L
         const val longLife = 4000L
         const val actionLife = 6000L
         const val long = 40
-        /** A swipe past this, or any fling, sends it away. */
-        val swipe = Space.m
+        /** What floats this near the window's foot, in shares of its height, is a floor the notice stands above. */
+        const val footShare = 0.25f
+        /** A sideways swipe past this, or a fling, sends it away. */
+        val swipe = Space.xxl
     }
 
     /** A fault said whole: what happened, what is kept, what to do, the engine's words folded under Details. */
@@ -662,7 +664,6 @@ object DS {
         val keptGap = Space.s
         val detailsGap = Space.sm
         val keyGap = Space.l
-        val keysGap = Space.s
         val detailsRow = Touch.row
         val chevron = Touch.chevron
         /** The fade at the foot of the engine's words while more lies under it. */
@@ -671,7 +672,6 @@ object DS {
         const val shortReasonLines = 3
         /** A window less tall than this folds the reason shorter and the privacy line into Details. */
         val shortWindow = 360.dp
-        val key = Touch.commit
         val foot = Touch.target
         val shareGlyph = Touch.chevron
         /** The same reason again within this is not shown again. */
@@ -868,77 +868,32 @@ object DS {
 
     /** The export sheet and the strip's marks while it writes. */
     object ExportStyle {
-        /** The folder chip, its glyph and its sides, a tile's check, a single photo's thumbnail and the View key beside Share. */
-        val chip = 32.dp
-        val chipIcon = 16.dp
-        val chipPadding = Space.sm
+        /** The done sheet's roll object: 160, 120 on a phone on its side or a window under `heroRoom` tall. */
+        val hero = 160.dp
+        val heroSmall = 120.dp
+        val heroRoom = 700.dp
+        /** How many of the roll's photos the roll object fans out. */
+        const val prints = 3
+        /** The folder's glyph, the Details key's chevron. */
+        val chipIcon = Touch.chevron
+        val chevron = Touch.chevron
+        /** A tile's check: its disc, its stroke, its inset from the tile's corner. */
         val check = 14.dp
         val checkStroke = 1.75.dp
         val checkInset = Space.xs
         val checkDisc = Color.Black.copy(alpha = 0.6f)
-        val thumb = 72.dp
-        const val thumbPx = 216
-        val thumbRadius = Corner.tile
-        val view = 112.dp
-        /** The stroke tracing round the tile being written, its spring, and its close and fade once the file lands. */
+        /** The stroke tracing round the tile being written, its close and fade once the file lands. */
         val stroke = Stroke.emphasis
-        const val strokeDamping = 1f
-        const val strokeStiffness = 200f
         const val closeMs = 120
-        const val fadeMs = 160
+        const val fadeMs = DS.Motion.fadeInMs
         /** A tile waiting, and the flat-field set aside. */
         const val waitingAlpha = 0.4f
         const val asideAlpha = 0.25f
-        /** A written tile's landing: it swells to `pop` and settles; its check pops in. */
-        const val pop = 1.04f
-        const val popInMs = 80
-        const val landDamping = 0.5f
-        const val landStiffness = 600f
-        const val checkDamping = 0.6f
-        const val checkStiffness = 500f
         /** A tile changed since its file was written: a hollow ring this wide in white at this share. */
         val changed = 6.dp
         const val changedInk = 0.7f
-        /** The strip follows the photo written, unless a hand moved it this recently. */
-        const val followAfterMs = 4_000L
-        /** The idle card's air between its two choices, the note under it, and the key above the foot. */
-        val choices = DS.Rhythm.content
-        val note = Space.sm
-        val above = Space.sm
-        /** The count arriving at its end, a single photo's groove filled over at least this long. */
-        const val countMs = 500
+        /** A single photo's fill is seen growing at least this long. */
         const val singleMs = 650
-        /** The key's number rolling as the choice changes. */
-        val roll = Space.s
-        val figure = 56.sp
-        val figureLine = 56.sp
-        val figureSide = 36.sp
-        val figureSideLine = 36.sp
-        /** Under this content width the figure takes its side size. */
-        val figureFits = 320.dp
-        val figureTracking = (-0.02).em
-        val chipRadius = 16.dp
-        val chipGlyph = 16.dp
-        /** The head's close keycap, View's keycap beside Share, the gap over the foot. */
-        val close = 40.dp
-        val gap = Space.s + Space.xs
-        val chevron = 12.dp
-        /** The log's privacy line under its key. */
-        val privacy = 11.sp
-        const val detailsLines = 6
-    }
-
-    /** A key held to act (`HoldKey`): how long, its sweep's shade of the face, its drain, its hint's time. */
-    object HoldStyle {
-        val height = ButtonStyle.height
-        const val holdMs = 600
-        /** The face that sweeps across while held: lit, the words over it dark. */
-        val fill = DS.Colour.ink
-        const val drainDamping = 1f
-        const val drainStiffness = 400f
-        const val hintMs = 1_500L
-        /** A press shorter than this is a tap: the hint says to hold. */
-        const val tapMs = 200L
     }
 
     /**

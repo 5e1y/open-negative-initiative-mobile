@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.noticeFloor
+
 import android.graphics.BitmapFactory
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
@@ -375,7 +377,7 @@ private fun OpenKey(m: RollModel, pick: () -> Unit, carded: Boolean, wait: Wait?
     val working = if (wait?.keyed == true) stringResource(R.string.prep_reading) else null
     val told = if (wait?.keyed == true) Modifier.told(wait.opening) else Modifier
     val shaken = Modifier.shake(if (m.slip?.from == From.KEY) m.refused else 0)
-    Button(words, modifier.then(shaken).then(told), icon = Icons.plusBold, kind = kind, size = ButtonSize.DOCK, working = working) {
+    Button(words, modifier.then(shaken).then(told).noticeFloor(), icon = Icons.plusBold, kind = kind, size = ButtonSize.DOCK, working = working) {
         if (m.opening == null) pick()
     }
 }

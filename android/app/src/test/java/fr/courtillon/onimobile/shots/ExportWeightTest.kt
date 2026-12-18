@@ -21,9 +21,16 @@ private fun weighed(context: Context): RollModel = model(context).apply {
 
 /** A roll's TIFFs as an export left them, the files there so the sheet offers to view and share them. */
 private fun exportedTiffs(): Exported {
-    val folder = File(System.getProperty("java.io.tmpdir"), "2024-11 Portra 400/exports").apply { mkdirs() }
+    val folder = File(exportsFolder()).apply { mkdirs() }
     val files = frames.dropLast(1).map { File(folder, it.replace(".CR3", ".tif")).apply { createNewFile() }.path }
     return exportedRoll().copy(folder = folder.path, files = files)
+}
+
+/** The whole roll written as TIFFs, the sheet at its end with Share's menu to ask. */
+private fun tiffsDone(m: RollModel) = exports(m, "roll;tiff").apply {
+    begin(exportable())
+    exportable().forEach(::landed)
+    finish(exportedTiffs(), 1_149_000_000L)
 }
 
 /** The export sheet's weight line and the TIFFs' share menu, in French. */
@@ -58,7 +65,7 @@ class ExportWeightTest {
 
     @Test
     fun tiffShareMenu() {
-        val m = weighed(paparazzi.context).also { exportShot(exportJob(it, ended = exportedTiffs(), seen = true)) }
+        val m = weighed(paparazzi.context).also(::tiffsDone)
         paparazzi.snapshot("export_done_tiff_share_menu") {
             Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { EditorScreen(m, export = true) } }
         }
@@ -97,7 +104,7 @@ class ExportWeightLandscapeTest {
 
     @Test
     fun tiffShareMenu() {
-        val m = weighed(paparazzi.context).also { exportShot(exportJob(it, ended = exportedTiffs(), seen = true)) }
+        val m = weighed(paparazzi.context).also(::tiffsDone)
         paparazzi.snapshot("export_done_tiff_share_menu_landscape") {
             Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { EditorScreen(m, export = true) } }
         }

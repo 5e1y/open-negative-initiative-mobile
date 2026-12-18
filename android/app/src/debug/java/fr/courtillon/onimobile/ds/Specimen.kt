@@ -354,7 +354,7 @@ private val shelves: List<@Composable () -> Unit> = listOf(
     // The parts the screens still lay, until their screens move onto the components above.
     { Keys() }, { BarShelf() }, { ValueRows() }, { Hollows() }, { FilmShelf() }, { Veils() }, { Readouts() }, { StepHeaders() },
     { SheetShelf() }, { DialRows() }, { DialogShelf() }, { NoticeShelf() }, { Chips() }, { ChoiceRows() }, { OptionRails() },
-    { Counters() }, { MenuShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { HoldShelf() }, { Blocks() }, { Sheets() },
+    { Counters() }, { MenuShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Sheets() },
     { Marks() }, { Lessons() }, { Panes() }, { DockShelf() }, { Prints() }, { Slips() }, { AccessShelf() },
 )
 

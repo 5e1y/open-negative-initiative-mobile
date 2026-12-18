@@ -194,6 +194,7 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.safeBottom
+import fr.courtillon.onimobile.ds.noticeFloor
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.part
@@ -202,7 +203,6 @@ import kotlin.math.abs
 import fr.courtillon.onimobile.ds.ChromeKeys
 import fr.courtillon.onimobile.ds.ToggleGlyph
 import fr.courtillon.onimobile.ds.ToggleKey
-import fr.courtillon.onimobile.ds.noticeRoom
 import fr.courtillon.onimobile.ds.still
 import fr.courtillon.onimobile.ds.rememberResting
 import fr.courtillon.onimobile.ds.restingBeside
@@ -394,9 +394,8 @@ internal fun EditorScreen(
                 }
                 // Down the rail a held key's caption lies beside it, over the photo, where under it the next key is.
                 Box(faded) { CompositionLocalProvider(LocalCaptionAside provides true) { Rail(m, turning, exporting, listing, settings) { exporting = !exporting } } }
-                // A tap on the photo puts the island away, unless it is the base's pick; a notice lies over the photo.
-                val room = if (shown) Modifier.noticeRoom() else Modifier
-                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight().then(room), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside, shown)
+                // A tap on the photo puts the island away, unless it is the base's pick.
+                Stage(m, hand, turning, Modifier.weight(1f).fillMaxHeight(), staged, covered, { true }, close.takeIf { !m.picking }, false, place.aside, shown)
                 // The strip, then the parameters at the right thumb, both under the island while it is out.
                 Row(Modifier.fillMaxHeight().under(place, mode != null)) {
                     Box(faded) { Strip(m, hand, vertical = true) }
@@ -408,7 +407,8 @@ internal fun EditorScreen(
             Box(faded) { Bar(m, turning, exporting, listing, { list(if (listing) Rest.CLOSED else Rest.OPEN) }) { exporting = !exporting } }
             Stage(m, hand, turning, Modifier.fillMaxWidth().weight(1f), staged, covered, { lift.settled }, if (listing) ({ list(Rest.CLOSED) }) else null, false, shown = shown)
             // Measured before the stage, which takes what is left: the photo is fitted above the sheet in one pass.
-            Column(Modifier.onSizeChanged { under = it.height }) {
+            // A notice lies above it, never over the parameters.
+            Column(Modifier.onSizeChanged { under = it.height }.noticeFloor()) {
                 Box(faded) { Pull(lift, !hand.turning && !exporting, hand.turning || m.comparing, { list(Rest.OPEN) }) { Strip(m, hand, vertical = false) } }
                 // The base's request acts on the photo the engine holds: none while an unmeasured one is on show.
                 if (m.photo?.awaitingBase == true && m.unmeasured == null) Box(faded) { BaseBand(m) }
@@ -418,13 +418,18 @@ internal fun EditorScreen(
         }
         // The sheet stands under the screen's foot by what its lift has yet to rise, read as it is drawn.
         if (listing && !wide) PanelSheet(m, Modifier.graphicsLayer { translationY = size.height - lift.offset }) { list(Rest.CLOSED) }
-        // Export's card over the photo's foot, its keys pinned under its body; a tap above it closes it, an export
-        // running on behind it.
+        // Export's sheet floating over the panel, 8 off the sides and the foot, its keys pinned under its body; a tap
+        // above it closes it, an export running on behind it.
         if (exporting && !wide) BoxWithConstraints(Modifier.fillMaxSize()) {
             val most = maxHeight * DS.DialStyle.sheetShare
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f).pointerInput(Unit) { detectTapGestures { exporting = false } })
-                ExportSheet(m, Modifier.fillMaxWidth().heightIn(max = most), null, pinned = false) { exporting = false }
+                ExportSheet(
+                    m,
+                    Modifier.padding(horizontal = DS.Rhythm.float).safeBottom().padding(bottom = DS.Rhythm.float).fillMaxWidth().heightIn(max = most).noticeFloor(),
+                    null,
+                    pinned = false,
+                ) { exporting = false }
             }
         }
     }

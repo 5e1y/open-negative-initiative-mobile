@@ -1,13 +1,10 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -79,17 +75,10 @@ internal fun Tags(m: RollModel, modifier: Modifier = Modifier, origin: () -> Off
     }
 }
 
-/** One tag in its corner: it comes by a fade as it grows out of that corner, and goes by a shorter fade. */
+/** One tag in its corner: it comes by a fade and goes by a shorter one. */
 @Composable
 private fun Pinned(text: String, shown: Boolean, corner: Corner, seat: (Corner, Size) -> Offset) {
     val fade = animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) DS.Motion.fadeInMs else DS.Motion.fadeOutMs), label = "tag")
-    val grown = remember { Animatable(1f) }
-    LaunchedEffect(shown) {
-        // A tag already there when the screen is laid stands whole: only one that comes grows.
-        if (!shown || fade.value == 1f) return@LaunchedEffect
-        grown.snapTo(TagSeat.enterFrom)
-        grown.animateTo(1f, spring(TagSeat.popDamping, TagSeat.popStiffness))
-    }
     val there by remember { derivedStateOf { fade.value > 0f } }
     if (!shown && !there) return
     Tag(
@@ -100,9 +89,6 @@ private fun Pinned(text: String, shown: Boolean, corner: Corner, seat: (Corner, 
             translationX = at.x.roundToInt().toFloat()
             translationY = at.y.roundToInt().toFloat()
             alpha = fade.value
-            scaleX = grown.value
-            scaleY = grown.value
-            transformOrigin = TransformOrigin(if (corner == Corner.TOP_LEFT) 0f else 1f, 0f)
         },
     )
 }

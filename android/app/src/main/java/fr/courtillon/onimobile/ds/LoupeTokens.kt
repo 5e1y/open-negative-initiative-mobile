@@ -33,12 +33,7 @@ object TagSeat {
     val inset = 12.dp
     /** What is seen of the photo narrower than this holds one tag alone. */
     val crowd = 180.dp
-    /** A tag grows from this share of its size, out of its corner. */
-    const val enterFrom = 0.92f
-    /** POP. */
-    const val popDamping = Tokens.Motion.liftDamping
-    val popStiffness = ZoomStyle.stiffness(Tokens.Motion.liftResponse)
-    /** The Micro role, its figures of one width; its words in capitals where it is laid. */
+    /** The Caption role, its figures of one width. */
     val text: TextStyle
         @Composable get() = textStyle(TextRole.CAPTION, Tone.INK).copy(fontFeatureSettings = DS.Type.figures)
 }

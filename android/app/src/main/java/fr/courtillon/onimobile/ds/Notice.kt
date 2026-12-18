@@ -1,12 +1,12 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,9 +21,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -31,10 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,8 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.math.min
+import kotlin.math.abs
+import kotlin.math.sign
 import kotlin.math.roundToInt
 
 /** How long a notice of `text` stays, in milliseconds: longer for a long line, longest with an action to reach. */
@@ -73,21 +72,31 @@ fun NoticeCapsule(
 ) {
     val gone by rememberUpdatedState(onGone)
     val access = LocalAccessibilityManager.current
-    LaunchedEffect(text, action, life) {
+    val drags = remember { MutableInteractionSource() }
+    val held by drags.collectIsDraggedAsState()
+    // Its life runs again from the start once a finger lets it go.
+    LaunchedEffect(text, action, life, held) {
+        if (held) return@LaunchedEffect
         delay(access?.calculateRecommendedTimeoutMillis(life, containsIcons = true, containsText = true, containsControls = action != null) ?: life)
         gone()
     }
-    val (swipe, away) = with(LocalDensity.current) { DS.NoticeStyle.swipe.toPx() to -(DS.NoticeStyle.height + DS.NoticeStyle.below).toPx() }
+    val (swipe, fling, off) = with(LocalDensity.current) {
+        Triple(DS.NoticeStyle.swipe.toPx(), DS.SheetStyle.flingClose.toPx(), DS.NoticeStyle.maxWidth.toPx())
+    }
     val pulled = rememberPull()
-    val scope = rememberCoroutineScope()
-    val drag = rememberDraggableState { dy -> scope.launch { pulled.follow(min(0f, pulled.value + dy)) } }
+    // The finger moves it at once; only the let-go animates.
+    val drag = rememberDraggableState { dx -> pulled.follow(pulled.value + dx) }
     Row(
         modifier
-            .graphicsLayer { translationY = pulled.value }
-            .draggable(drag, Orientation.Vertical, onDragStopped = { speed ->
-                // Past its threshold or flung up, it goes up and away; short of it, it settles back.
-                if (pulled.value < -swipe || speed < 0f) {
-                    pulled.release(away, speed)
+            .graphicsLayer {
+                translationX = pulled.value
+                alpha = 1f - (abs(pulled.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            }
+            .draggable(drag, Orientation.Horizontal, interactionSource = drags, onDragStopped = { speed ->
+                // Past its threshold or flung, it goes off the way it was sent; short of it, it settles back.
+                val away = pulled.value.sign.takeIf { abs(pulled.value) > swipe } ?: speed.sign.takeIf { abs(speed) > fling }
+                if (away != null && away != 0f) {
+                    pulled.release(away * off, speed)
                     gone()
                 } else pulled.release(0f, speed)
             })
@@ -123,60 +132,47 @@ fun NoticeCapsule(
 }
 
 /**
- * Where the screen shown lets a notice lie: `room`, in the window, the capsule at its top (`middle`, centred in its
- * height) and centred across it (`start`, at its start).
+ * The tops of what floats at the foot of the screen shown (its keys, its pill), in the window: the notice lies 8 above
+ * the highest, or 8 above the bottom inset where none is offered.
  */
-data class NoticeRoom(val room: Rect, val middle: Boolean, val start: Boolean)
-
-/** The rooms the screens offer, the newest last: the root's one host lays the notice in it, so none goes unseen. */
 @Stable
-class NoticeRooms {
-    internal val offered = mutableStateListOf<Pair<Any, NoticeRoom>>()
+class NoticeFloors {
+    internal val offered = mutableStateMapOf<Any, Float>()
 
-    val current: NoticeRoom? get() = offered.lastOrNull()?.second
+    val top: Float? get() = offered.values.minOrNull()
+}
 
-    internal fun offer(by: Any, room: NoticeRoom) {
-        val at = offered.indexOfFirst { it.first === by }
-        if (at < 0) offered += by to room else if (offered[at].second != room) offered[at] = by to room
+val LocalNoticeFloors = staticCompositionLocalOf<NoticeFloors?> { null }
+
+/** This element offered as the floor a notice stands above while it is laid, as long as it reaches the screen's foot. */
+@Composable
+fun Modifier.noticeFloor(): Modifier {
+    val floors = LocalNoticeFloors.current ?: return this
+    val by = remember { Any() }
+    DisposableEffect(floors) { onDispose { floors.offered.remove(by) } }
+    return onGloballyPositioned {
+        val (top, root) = it.positionInRoot().y to it.findRootCoordinates().size.height
+        // A key laid higher, as Home's beside its rolls on a phone on its side, is no floor.
+        if (root - (top + it.size.height) <= root * DS.NoticeStyle.footShare) floors.offered[by] = top else floors.offered.remove(by)
     }
 }
 
-val LocalNoticeRooms = staticCompositionLocalOf<NoticeRooms?> { null }
-
 /**
- * This element's bounds offered as the notice's room while it is laid: under its top, or centred in it if `middle`;
- * across it, or at its start if `start`.
+ * The root's notice host, as large as the window (direction §2.5, §4.14): `content` centred across it, 8 above what
+ * floats at the screen's foot, or 8 above the bottom inset; it takes no touch outside what it lays.
  */
 @Composable
-fun Modifier.noticeRoom(middle: Boolean = false, start: Boolean = false): Modifier {
-    val rooms = LocalNoticeRooms.current ?: return this
-    val by = remember { Any() }
-    DisposableEffect(rooms) { onDispose { rooms.offered.removeAll { it.first === by } } }
-    // Its place and size unclipped: a room of no height (a line between two others) still has its top and width.
-    return onGloballyPositioned { rooms.offer(by, NoticeRoom(Rect(it.positionInRoot(), it.size.toSize()), middle, start)) }
-}
-
-/**
- * The root's notice host, as large as the window: `content` laid in the room the screen shown offers, or under the
- * window's safe top where none is offered; it takes no touch outside what it lays.
- */
-@Composable
-fun NoticeHost(rooms: NoticeRooms, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun NoticeHost(floors: NoticeFloors, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    val safeTop = WindowInsets.safeDrawing.getTop(density)
+    val safeBottom = WindowInsets.safeDrawing.getBottom(density)
     Layout(content, modifier) { measurables, constraints ->
-        val shown = rooms.current
-        val below = DS.NoticeStyle.below.roundToPx()
+        val float = DS.NoticeStyle.below.roundToPx()
         val edge = DS.Touch.edge.roundToPx()
-        val room = shown?.room ?: Rect(0f, safeTop.toFloat(), constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        val wide = (room.width.roundToInt() - 2 * edge).coerceAtLeast(0)
+        val floor = floors.top?.roundToInt() ?: (constraints.maxHeight - safeBottom)
+        val wide = (constraints.maxWidth - 2 * edge).coerceAtLeast(0)
         val placed = measurables.map { it.measure(Constraints(maxWidth = wide)) }
         layout(constraints.maxWidth, constraints.maxHeight) {
-            for (p in placed) {
-                val x = if (shown?.start == true) room.left.roundToInt() else (room.left + (room.width - p.width) / 2).roundToInt()
-                val y = if (shown?.middle == true) (room.top + (room.height - p.height) / 2).roundToInt() else room.top.roundToInt() + below
-                p.place(x, y)
-            }
+            for (p in placed) p.place((constraints.maxWidth - p.width) / 2, floor - float - p.height)
         }
     }
 }
