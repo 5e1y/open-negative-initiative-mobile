@@ -563,6 +563,24 @@ fun blocks(french: Boolean): List<Block> {
     )
 }
 
+/** The roll's film block: its stock, a choice of more than twenty in their makers' groups, laid first. */
+fun stockBlock(french: Boolean): Block {
+    val makers = listOf(
+        "Kodak" to listOf("Portra 160", "Portra 400", "Portra 800", "Ektar 100", "Gold 200", "Ultramax 400", "ColorPlus 200", "Pro Image 100"),
+        "Fujifilm" to listOf("Pro 400H", "Superia 400", "C200", "Velvia 50", "Provia 100F"),
+        "Ilford" to listOf("HP5 Plus", "FP4 Plus", "Delta 400", "XP2 Super"),
+        "Cinestill" to listOf("800T", "400D", "50D"),
+        "Lomography" to listOf("Color 100", "Color 400", "Color 800"),
+    )
+    val options = makers.flatMap { (maker, stocks) -> stocks.map { Entry(maker + it, it, maker) } }
+    return Block(
+        if (french) "Pellicule" else "Roll",
+        if (french) "Film" else "Film",
+        "FILM",
+        listOf(choice("film.stock", if (french) "Film" else "Film", options, "KodakPortra 400")),
+    )
+}
+
 /**
  * Blocks whose controls stand idle on the photo, each with the engine's reason: the flat-field's three for one same
  * reason, an idle slider Prepare can bring in beside a live one, an idle switch no Prepare changes.
@@ -944,11 +962,8 @@ fun Leaving(m: RollModel) {
     Screen { RollScene(m, { 0.5f }, { 1f }) { Home(m) } }
 }
 
-/** The panel open on `dial`'s block, the one open. */
-fun litOn(m: RollModel, dial: String) = m.apply {
-    pick(dial)
-    openOnly(blocks.first { b -> b.controls.any { c -> c.id() == dial } }.name, blocks.map { it.name })
-}
+/** The tools open on effect `dial`. */
+fun litOn(m: RollModel, dial: String) = m.apply { pick(dial) }
 
 /** Just reset, from the panel's end: every parameter on its rest, the notice offering to take it back. */
 fun reset(m: RollModel) = litOn(m, "profile").apply {

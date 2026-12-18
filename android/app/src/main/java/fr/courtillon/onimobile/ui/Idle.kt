@@ -32,16 +32,12 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.idleWhy
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Idle
 
 /** Why the control stands idle on this photo, when the engine says; none for a live control or a row of keys. */
-internal fun Control.why(): Idle? = when (this) {
-    is Control.Slider -> idleReason.takeIf { idle }
-    is Control.Choice -> idleReason.takeIf { idle }
-    is Control.Switch -> idleReason.takeIf { idle }
-    is Control.Keys -> null
-}
+internal fun Control.why(): Idle? = idleWhy()
 
 /** Where a block's idle reasons are said: once under its title, or under each of the rows in `rows`. */
 internal data class IdleNotes(val block: Idle?, val rows: Set<Int>)
@@ -58,8 +54,8 @@ internal fun idleNotes(controls: List<Control>): IdleNotes {
 }
 
 /**
- * An idle control's reason under it, a caption in the secondary ink; where Prepare can change it, a quiet key opens
- * Prepare at that step, the panel coming back on control `back` once Prepare ends.
+ * An idle effect's reason, a caption in the secondary ink; where Prepare can change it, a quiet key opens Prepare at
+ * that step, the editor opening effect `back` again once Prepare ends.
  */
 @Composable
 internal fun IdleNote(m: RollModel, idle: Idle, back: String, modifier: Modifier = Modifier) {

@@ -4,9 +4,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import fr.courtillon.onimobile.roll.Step
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.PrepareStep
@@ -32,9 +30,9 @@ class PrepareReturnTest {
     }
 
     @Test
-    fun leftAtTheFlatFieldItComesBackOnTheControlsBlockOpen() = alone {
+    fun leftAtTheFlatFieldItComesBackOnTheControlsEffectOpen() = alone {
         m.blocks = idleBlocks(french = true)
-        m.folded = setOf("Flat-field")
+        m.pick("density")
         m.startPrepare(at = PrepareStep.FLAT_FIELD, back = "flat.tint")
         assertEquals(PrepareStep.FLAT_FIELD, m.prepareAt)
         // The film step as toFilm lays it for a roll already open: its coroutine is held in the shots.
@@ -42,22 +40,21 @@ class PrepareReturnTest {
         m.step = Step.FILM
         m.leaveFilm()
         assertEquals(Step.EDITOR, m.step)
-        assertTrue(m.panelOpen)
+        assertEquals("flat.tint", m.dial)
         assertEquals("flat.tint", m.returnTo)
         assertNull(m.prepareAt)
-        assertFalse("Flat-field" in m.folded)
     }
 
     @Test
-    fun openedForNoControlItComesBackWithThePanelClosed() = alone {
-        m.panelOpen = true
+    fun openedForNoControlItComesBackOnTheEffectItLeft() = alone {
+        m.pick("density")
         m.startPrepare()
         // The film step as toFilm lays it for a roll already open: its coroutine is held in the shots.
         m.prep.again = true
         m.step = Step.FILM
         m.leaveFilm()
         assertEquals(Step.EDITOR, m.step)
-        assertFalse(m.panelOpen)
+        assertEquals("density", m.dial)
         assertNull(m.returnTo)
     }
 }

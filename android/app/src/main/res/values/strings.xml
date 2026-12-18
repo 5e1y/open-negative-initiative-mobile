@@ -65,7 +65,6 @@
     </plurals>
     <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
-    <string name="base_note">Touch an area of bare film, between two photos or at the edge, for truer blacks across the roll.</string>
     <string name="pick_base">Touch bare film</string>
     <string name="picking_base">Press bare film, lift to pick</string>
     <string name="base_uneven">Uneven spot: grain or dust</string>
@@ -207,11 +206,6 @@
 
 
     <string name="block_at_rest">at rest</string>
-    <string name="block_folded_rest">%1$s, folded, at rest</string>
-    <plurals name="block_folded_changed">
-        <item quantity="one">%1$s, folded, %2$d setting changed</item>
-        <item quantity="other">%1$s, folded, %2$d settings changed</item>
-    </plurals>
     <string name="modified">modified</string>
     <string name="choice_retouched">%1$s · with your edits</string>
 
@@ -494,4 +488,19 @@
     <string name="copy_log">Copy</string>
     <string name="log_copied">Log copied</string>
     <string name="ending_more">More</string>
+
+    <!-- The editor's tools: the open effect, its tiles and its categories. -->
+    <string name="effect_reset">Back to the prepared value</string>
+    <string name="effect_at_rest">Already at the prepared value</string>
+    <string name="effect_reset_said">Prepared value: %1$s %2$s</string>
+    <string name="effect_entry">Type a value</string>
+    <string name="effect_modified">changed</string>
+    <string name="effect_idle">unavailable</string>
+    <string name="effect_position">%1$d of %2$d</string>
+    <string name="keys_by_hand">By hand</string>
+    <string name="choice_previous">Previous option</string>
+    <string name="choice_next">Next option</string>
+    <string name="choice_all">All options</string>
+    <string name="base_tile">Bare film</string>
+    <string name="base_note_short">Touch bare film, between two photos or at the edge, for true blacks.</string>
 </resources>

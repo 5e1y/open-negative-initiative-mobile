@@ -365,18 +365,18 @@ class ScreensTest {
         paparazzi.snapshot("editor_sheet_idle") { Screen { EditorScreen(m) } }
     }
 
-    /** The sheet with the colour's blocks folded, so the roll's (Filtration, the camera matrix switch, a choice) come up. */
+    /** The tools open on the roll's Filtration block, its first effect. */
     @Test
     fun editorSheetFilmBlocks() {
-        m.folded = setOf("Couleur", "Lumière")
+        m.pick("filtration.red")
         paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m) } }
     }
 
-    /** The panel opened from the carousel's lit row: its block unfolded, the row at the body's top, its cue held. */
+    /** The tools open on Exposition, its Auto key on the zone's line. */
     @Test
-    fun panelLit() {
-        litOn(m, "contrast")
-        paparazzi.snapshot("panel_lit") { Screen { EditorScreen(m) } }
+    fun toolsLit() {
+        litOn(m, "exposure")
+        paparazzi.snapshot("tools_lit") { Screen { EditorScreen(m) } }
     }
 
 
