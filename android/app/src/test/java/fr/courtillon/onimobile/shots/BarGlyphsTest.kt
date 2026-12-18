@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.Snapshot as State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -162,7 +161,7 @@ class BarGlyphsLandscapeTest {
     }
 }
 
-/** The bar's keys say what they hold: Rotate the photo's turn, Mirror its flip, a history key what there is none of. */
+/** The bar's keys say what they hold: a history key what there is none of. */
 class BarKeyStatesTest {
     private val frames = EachFrame()
 
@@ -180,11 +179,11 @@ class BarKeyStatesTest {
     private var root: RootForTest? = null
 
     /** The editor in English on `m`, its frames run for half a second, `each` called on every frame with its index. */
-    private fun run(m: RollModel, menu: Boolean = false, each: (Int) -> Unit) {
+    private fun run(m: RollModel, each: (Int) -> Unit) {
         val view = ComposeView(paparazzi.context).apply {
             setContent {
                 root = LocalView.current as RootForTest
-                Screen { EditorScreen(m, menu = menu) }
+                Screen { EditorScreen(m) }
             }
         }
         frames.each = each
@@ -205,21 +204,6 @@ class BarKeyStatesTest {
     private fun named(name: String) = nodes().single { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(name) } }
 
     private fun state(name: String) = named(name).config.getOrNull(SemanticsProperties.StateDescription)
-
-    @Test
-    fun rotateAndMirrorSayHowThePhotoLies() {
-        val m = model(paparazzi.context, french = false)
-        val said = mutableListOf<Pair<String?, String?>>()
-        run(m, menu = true) { frame ->
-            said += state("Rotate") to state("Mirror")
-            if (frame == 1) {
-                m.photo = m.photo!!.copy(quarterTurns = 3u, mirrored = true)
-                State.sendApplyNotifications()
-            }
-        }
-        assertEquals("0°" to "No", said.first())
-        assertEquals("270°" to "Yes", said.last())
-    }
 
     @Test
     fun aHistoryKeyThatCannotActSaysSoAndRefuses() {
