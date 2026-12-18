@@ -34,6 +34,12 @@ interface over it (UniFFI).
 - **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
   walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
   no line parts the face from a wall; the slider's and the switch's knobs and the carousel's lens are drawn the same.
+- **A photo loads on its own preview** (owner's call, 2026-12-18): while a photo opens in the editor (from the strip,
+  from Home's cover, on a cold launch) the stage shows the file's own picture, a RAW's embedded JPEG exactly as the
+  file holds it, turned upright and framed as the photo is (`Core::photo_preview`), a JPEG or TIFF scan read small:
+  no inversion, no tile, no grey shape, the bare canvas until it is read. It lies on the very rect the render will
+  land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
+  does (240 ms, linear, a cut under reduced motion); a cover flown from Home turns into it as it leaves (150 ms).
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one sheet says it, and "Rouleau
   développé" ends a whole roll's export.
