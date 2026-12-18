@@ -12,10 +12,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 
-/** `ds::progress`: a thin round track filled to `fraction` as the work goes, or a segment sweeping while it is unknown. */
+/** `ds::progress`: a thin round track filled to `fraction` in `ink` as the work goes, or a segment sweeping while it is unknown. */
 @Composable
-fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
+fun Progress(
+    fraction: Float?,
+    modifier: Modifier = Modifier,
+    ink: Color = DS.Ink.selected,
+) {
     val swing by sweep()
     BoxWithConstraints(
         modifier
@@ -27,6 +32,6 @@ fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
         // The fill settles on its spring but never past the track's ends.
         val width = if (fraction != null) maxWidth * eased.coerceIn(0f, 1f) else maxWidth * DS.ProgressStyle.segment
         val x = if (fraction != null) maxWidth * 0f else (maxWidth - width) * swing
-        Box(Modifier.offset(x = x).width(width).fillMaxHeight().background(DS.Ink.selected, RoundedCornerShape(DS.ProgressStyle.height)))
+        Box(Modifier.offset(x = x).width(width).fillMaxHeight().background(ink, RoundedCornerShape(DS.ProgressStyle.height)))
     }
 }

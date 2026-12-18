@@ -288,6 +288,15 @@ fun animateLanding(key: Any?, from: Float): State<Float> {
     return if (reduced) level else scale.asState()
 }
 
+/** A value taken back, 0 to 1 each time `key` changes: the knob gliding home on SETTLE; at once when animations are off. */
+@Composable
+fun restoring(key: Any?): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val share = remember(key) { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(key) { if (!reduced) share.animateTo(1f, SETTLE.spec(FLOAT)) }
+    return share.asState()
+}
+
 /**
  * A flick's glide from `from` at `velocity` a second, slowed by `friction`, at the finger's pace even when animations
  * are off; it stops once `each` says no. The speed it is left with, none if stopped.
@@ -340,6 +349,11 @@ fun beam(): State<Float> =
 @Composable
 fun Appear(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
     Present(shown, modifier, FADE_IN, FADE_OUT, content)
+
+/** `content` at once while `shown`, handed over to what lies under it on HANDOVER once it is not: a stand-in going. */
+@Composable
+fun GiveWay(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Present(shown, modifier, null, HANDOVER, content)
 
 /** `content` at once while `shown`, dissolving once it is not. */
 @Composable
@@ -458,6 +472,40 @@ private fun <T> Exchange(
             ) { content(h.value) }
         }
     }
+}
+
+/** A layer's opacity and size while it lies over the screen under it. */
+class Layered internal constructor(val alpha: State<Float>, val scale: State<Float>)
+
+/** A layer over a screen kept under it: in as a screen comes, FADE_IN from `screenFrom` of its size on TRAVEL; out on FADE_OUT. */
+@Composable
+fun layered(shown: Boolean): Layered {
+    val reduced = LocalMotion.current.reduced
+    val alpha = remember { Animatable(if (shown) 1f else 0f) }
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(shown) {
+        if (!shown) return@LaunchedEffect alpha.fadeTo(0f, FADE_OUT, reduced)
+        if (!reduced && alpha.value == 0f) scale.snapTo(DS.Motion.screenFrom)
+        coroutineScope {
+            launch { alpha.fadeTo(1f, FADE_IN, reduced) }
+            launch { scale.animateTo(1f, TRAVEL.spec(FLOAT)) }
+        }
+    }
+    return remember { Layered(alpha.asState(), scale.asState()) }
+}
+
+/** A cue's opacity: in on FADE_IN once `on`, held `cueHoldMs`, out on DISSOLVE; whole and still if `held`, as a shot takes it. */
+@Composable
+fun cueing(on: Boolean, held: Boolean): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val share = remember { Animatable(if (held) 1f else 0f) }
+    LaunchedEffect(on, held) {
+        if (!on || held) return@LaunchedEffect
+        share.fadeTo(1f, FADE_IN, reduced)
+        delay(DS.PanelStyle.cueHoldMs)
+        share.fadeTo(0f, DISSOLVE, reduced)
+    }
+    return share.asState()
 }
 
 /** A list moved `px` along, critically on REVEAL: the strip gliding its open frame into the gate; at once if `reduced`. */

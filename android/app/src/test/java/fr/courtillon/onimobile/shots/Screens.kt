@@ -1,10 +1,24 @@
 package fr.courtillon.onimobile.shots
 
+import fr.courtillon.onimobile.roll.NoticeAction
+import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.roll.Told
+import fr.courtillon.onimobile.ui.Hand
+import fr.courtillon.onimobile.roll.id
+import fr.courtillon.onimobile.ui.LocalCueHeld
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.runtime.LaunchedEffect
+import fr.courtillon.onimobile.RollScene
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ui.HomeScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -21,6 +35,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
@@ -38,7 +53,6 @@ import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Whisper
-import fr.courtillon.onimobile.ui.Hand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -114,6 +128,8 @@ class FakeApp(base: Context) : Application() {
             override fun getSystemServiceName(serviceClass: Class<*>): String? = null
             override fun getSystemService(name: String): Any? = null
             override fun getApplicationContext(): Context = this@FakeApp
+            // The covers' cache under the build, the same each run.
+            override fun getCacheDir(): File = File("build/shots-cache").apply { mkdirs() }
         })
     }
 }
@@ -334,11 +350,37 @@ fun RollModel.single() = apply {
     opened(0)
 }
 
+/** The editor restored from its snapshot on a cold launch: the roll and its tiles, photo 12 waiting, no engine behind. */
+fun restored(m: RollModel) = m.apply {
+    photo = null
+    blocks = emptyList()
+    pictures = false
+    live = false
+    // The cover kept as the roll was left stands in for photo 12, the same picture the editor shot shows; the strip's
+    // tiles round it were kept beside it.
+    tiles[11] = placeholder(900, 600)
+    for (i in 9..16) if (i != 11) tiles[i] = placeholder(96, 64, grey = 0x50 + (i * 13) % 0x50, sky = false)
+    waiting = 11
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 fun done() = Dispatchers.resetMain()
 
 /** A bare readout as the engine sends it, its box as wide as itself. */
 fun figure(value: String, atRest: Boolean = false) = Readout(null, value, "", false, value, atRest)
+
+/**
+ * `body` in a snapshot of its own, dropped once it ends: a test that renders no frame writes its states there, or they
+ * would post their news to the UI dispatcher of a session that renders none, and stall a later test's effects.
+ */
+fun alone(body: () -> Unit) {
+    val own = Snapshot.takeMutableSnapshot()
+    try {
+        own.enter(body)
+    } finally {
+        own.dispose()
+    }
+}
 
 /** The export sheet's states. */
 fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING, at = 4u)
@@ -387,10 +429,51 @@ fun Cutout(on: Boolean = true, end: Boolean = false, content: @Composable () -> 
 }
 
 /** A hand whose lesson pill stands shown, as it does once its wait after the first frame has passed. */
-internal fun telling(m: RollModel) = Hand(m, recording()).apply { told = true }
+internal fun telling(m: RollModel) = Hand(m, recording()).apply { teaching = true }
 
 /** The whisper said over the photo, as the model says it once. */
 fun whispering(m: RollModel, w: Whisper = Whisper.BEFORE) = m.apply {
     waiting = null
     whisper(w)
+}
+
+/** Home leaving the open roll as the hero is tapped, held half faded; `m`'s step is back on the editor. */
+@Composable
+fun Leaving(m: RollModel) {
+    Screen { RollScene(m, { 0.5f }, { 1f }) { HomeScreen(m, {}, {}) } }
+}
+
+/** The carousel left on `dial`, its block folded, as the Settings key finds it: the panel opens there. */
+fun litOn(m: RollModel, dial: String) = m.apply {
+    pick(dial)
+    folded = blocks.mapNotNull { b -> b.name.takeIf { b.controls.any { c -> c.id() == dial } } }.toSet()
+    unfoldLit()
+}
+
+/** Just reset, from the panel's end: every parameter on its rest, the notice offering to take it back. */
+fun reset(m: RollModel) = litOn(m, "profile").apply {
+    rested = true
+    notify(NoticeKind.RESET, NoticeAction.Undo {})
+}
+
+/** The panel's cue held whole, as it stands a moment after the panel opens. */
+@Composable
+fun Cued(content: @Composable () -> Unit) = CompositionLocalProvider(LocalCueHeld provides true, content = content)
+
+/** A step just taken back and said over the photo: the model told of it, a hand showing it as the editor's would. */
+internal fun told(m: RollModel, t: Told): Hand {
+    m.told = t
+    m.toldSerial++
+    if (t is Told.Moved) m.pick(t.dial)
+    return Hand(m, recording()).apply {
+        told = t
+        shown = true
+    }
+}
+
+/** An undo or a redo on control `id`, a slider standing a third further before it, `more` others moved with it. */
+internal fun undone(m: RollModel, id: String, redo: Boolean = false, more: Int = 0): Hand {
+    val now = m.blocks.flatMap { it.controls }.first { it.id() == id }
+    val before = if (now is Control.Slider) now.copy(position = (now.position + 0.3f).coerceAtMost(1f), readout = now.readout.copy(value = "30")) else now
+    return told(m, Told.Moved(id, keys = false, before = before, redo = redo, more = more))
 }

@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.roll
 
-import fr.courtillon.onimobile.ui.id
 import fr.courtillon.onimobile.ds.DS
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.ActivityManager
@@ -10,6 +9,7 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.SystemClock
@@ -40,7 +40,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.coroutineScope
+import kotlin.math.max
 import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Change
 import uniffi.oni_mobile_ffi.Edge
 import uniffi.oni_mobile_ffi.Extent
 import uniffi.oni_mobile_ffi.Mat
@@ -73,7 +75,7 @@ enum class Whisper(val key: String, val kind: NoticeKind) {
 }
 
 /** The screens of the one roll the phone holds, in the order a roll walks them. */
-enum class Step { HOME, FILM, WINDOW, PREPARING, EDITOR }
+enum class Step { HOME, OPENING, FILM, WINDOW, PREPARING, EDITOR }
 
 private const val TILE = 256
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
@@ -93,13 +95,18 @@ const val COVER_TILES = 3
 private const val COVER_QUALITY = 85
 /** The side the open photo's cover is rendered at: the home screen's wide cover shows it at about this size. */
 private const val COVER_SIDE = 1024
+/** The strip's tiles a snapshot keeps round the open photo, from two before it: what the strip shows of it first. */
+private const val STRIP_KEPT = 8
+private const val STRIP_BEFORE = 2
+
+/** The longest a new surface's stand-in waits for its first frame, should the engine never say it landed. */
+private const val FIRST_FRAME_MS = 1500L
 
 /** Where a roll's cover lies in the app's cache: its tiles, `0.jpg` the photo left open. */
 fun coverOf(context: android.content.Context, path: String) = File(context.cacheDir, "covers/${Integer.toHexString(path.hashCode())}")
 
-/** A roll's photo count and how many are prepared, as its cover kept them; none for a roll never left. */
-fun metaOf(prefs: android.content.SharedPreferences, path: String): Pair<Int, Int>? =
-    prefs.getString("meta:$path", null)?.split(';')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+/** A roll's counts and open photo, as its cover kept them; none for a roll never left. */
+fun metaOf(prefs: android.content.SharedPreferences, path: String): Meta? = Meta.of(prefs.getString("meta:$path", null))
 
 /** One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. */
 private fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
@@ -142,8 +149,18 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         (prefs.getString("rolls", null)?.split('\n') ?: listOfNotNull(folder)).filter { it.isNotEmpty() },
     )
     val tiles = mutableStateMapOf<Int, ImageBitmap>()
+    /** Tiles read back from the cover's cache: shown until the engine draws each again. */
+    private val stale = mutableSetOf<Int>()
     /** Bumped as the tiles are cleared for another roll or a new Prepare: a tile drawn for the last one is dropped. */
-    private var generation = 0
+    internal var generation = 0
+        private set
+    /** False while the screen shows a roll restored from its snapshot, before the engine has opened it. */
+    var live by mutableStateOf(true)
+    /** Bumped as an open is abandoned: what the engine answers it after is dropped. */
+    private var ticket = 0
+    private var opening: Job? = null
+    /** The screen's surface, laid before a photo was open: attached once the engine holds one. */
+    private var parked: Triple<Surface, Int, Int>? = null
     /** The fault said whole, one card at a time, and the passing fact said a moment; the screens pick their words. */
     var trouble by mutableStateOf<Trouble?>(null)
         private set
@@ -178,6 +195,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (notice?.id == n.id) notice = null
     }
 
+    /** A notice of `kind` gone, as what it spoke of is put away. */
+    fun forget(kind: NoticeKind) {
+        if (notice?.kind == kind) notice = null
+    }
+
     /** A line of the app's own in the engine's log, which the log share hands on, written off the main thread. */
     private fun log(text: String) {
         val app = getApplication<Application>()
@@ -205,6 +227,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     var photo by mutableStateOf<Photo?>(null)
     var blocks by mutableStateOf(listOf<Block>())
+    /** Whether Reset would change nothing on the open photo, as the engine tells it. */
+    var rested by mutableStateOf(true)
+
     /** The photo whose first frame the screen still waits for, its tile standing in for it. */
     var waiting by mutableStateOf<Int?>(null)
     /** Before asked, and how far the photo before any edit is laid over it now, 0 to 1. */
@@ -335,7 +360,9 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch(Dispatchers.Main) { if (waiting == photo.toInt()) waiting = null }
         }
 
-        override fun presented(width: UInt, height: UInt) = Unit
+        override fun presented(width: UInt, height: UInt) {
+            viewModelScope.launch(Dispatchers.Main) { surfaced() }
+        }
 
         override fun displayed(at: Displayed) {
             viewModelScope.launch(Dispatchers.Main) { this@RollModel.displayed = at }
@@ -378,11 +405,36 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         override fun onLowMemory() {}
     })
 
+    /** The wait for a new surface's first frame, let go after [FIRST_FRAME_MS] should the engine never tell it. */
+    private var standing: Job? = null
+
+    /** A new surface's first frame laid: the open photo's stand-in goes, unless another photo is opening meanwhile. */
+    private fun surfaced() {
+        val open = photo?.index?.toInt() ?: return
+        if (waiting != open) return
+        standing?.cancel()
+        waiting = null
+    }
+
     /** The screen's surface drawn on from now, `width` by `height` pixels. */
     fun attach(surface: Surface, width: Int, height: Int) {
+        // A restored editor lays its surface before the engine is built: it waits for the photo.
+        if (photo == null) {
+            parked = Triple(surface, width, height)
+            return
+        }
+        parked = null
         val e = engine ?: return
         // A surface laid over a photo already open draws it anew: its tile stands in until that first frame lands.
-        if (!pictures) photo?.let { waiting = it.index.toInt() }
+        if (!pictures) photo?.let { p ->
+            val index = p.index.toInt()
+            waiting = index
+            standing?.cancel()
+            standing = viewModelScope.launch {
+                delay(FIRST_FRAME_MS)
+                if (waiting == index) waiting = null
+            }
+        }
         runCatching { e.attach(Native.window(surface).toULong(), width.toUInt(), height.toUInt()) }.onFailure { refusedOn(reasonOf(it), true) }
     }
 
@@ -404,8 +456,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Roll `path`'s photo count and prepared count, as it was left. */
-    fun meta(path: String): Pair<Int, Int>? = metaOf(prefs, path)
+    /** Roll `path`'s counts and open photo, as it was left. */
+    fun meta(path: String): Meta? = metaOf(prefs, path)
 
     /** A count bumped as a roll's cover is written, which the home screen reads again. */
     var covered by mutableStateOf(0)
@@ -413,39 +465,73 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** One cover written at a time: the home screen's and the one kept as the app leaves the screen meet otherwise. */
     private val covering = Mutex()
 
-    /** The open roll's photo count and prepared count, kept for its cover. */
+    /** The open photo, or the roll's first when none is: the one a snapshot reopens. */
+    private fun shownIndex(): Int = photo?.index?.toInt() ?: firstPhoto()
+
+    /** The open roll's counts and open photo, kept for its cover. */
     private fun keepMeta() {
         val path = folder ?: return
         val r = roll ?: return
         val count = r.photos.indices.count { it != flat }
         val ready = r.prepared.withIndex().count { (i, p) -> p && i != flat }
-        prefs.edit().putString("meta:$path", "$count;$ready").apply()
+        val index = shownIndex()
+        val pos = r.photos.indices.filter { it != flat }.indexOf(index) + 1
+        prefs.edit().putString("meta:$path", Meta(count, ready, r.photos.size, index, pos).text()).apply()
     }
 
-    /** The strip's tiles a cover keeps beside the open photo's, in the strip's order. */
-    private fun others(): List<Bitmap> {
+    /** The open roll as the screen shows it now and the strip's tiles round its photo, written once its cover is drawn. */
+    private class Kept(val strip: List<Pair<Int, Bitmap>>, val at: (cover: List<Int>, strip: List<Int>) -> Snapshot)
+
+    private fun snapshot(): Kept? {
+        val r = roll ?: return null
+        val (f, index) = flat to shownIndex()
+        val pos = r.photos.indices.filter { it != f }.indexOf(index) + 1
+        return Kept(neighbours()) { cover, strip -> Snapshot(r, f, index, pos, cover, strip) }
+    }
+
+    /** The strip's tiles a cover keeps beside the open photo's, in the strip's order, each with its photo. */
+    private fun others(): List<Pair<Int, Bitmap>> {
         val open = photo?.index?.toInt()
-        return tiles.keys.sorted().filter { it != open && it != flat }.mapNotNull { tiles[it]?.asAndroidBitmap() }.take(COVER_TILES - 1)
+        return tiles.keys.sorted().filter { it != open && it != flat }.mapNotNull { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }.take(COVER_TILES - 1)
+    }
+
+    /** The strip's tiles round the open photo, which a snapshot keeps so a cold launch lays the strip as it stood. */
+    private fun neighbours(): List<Pair<Int, Bitmap>> {
+        val open = shownIndex()
+        return (max(0, open - STRIP_BEFORE) until open - STRIP_BEFORE + STRIP_KEPT)
+            .filter { it != open }.mapNotNull { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
     }
 
     /**
-     * Roll `path`'s cover for the home screen, the open photo's tile first: a roll is shown there as it was left, with
-     * no engine opened on it. Each tile is written whole then renamed, so the home screen never reads one half written.
+     * Roll `path`'s cover for the home screen, the open photo's tile first, and its snapshot: a roll is shown there, and
+     * reopened cold, as it was left. Each file is written whole then renamed, so nothing ever reads one half written.
      */
-    private suspend fun keepTiles(path: String, kept: List<Bitmap>) {
-        if (kept.isEmpty()) return
+    private suspend fun keepTiles(path: String, kept: List<Pair<Int, Bitmap>>, snapshot: Kept?) {
+        val cover = kept.take(COVER_TILES)
+        val strip = snapshot?.strip.orEmpty()
+        val json = snapshot?.at?.invoke(cover.map { it.first }, strip.map { it.first })?.json()
+        if (kept.isEmpty() && json == null) return
         val dir = coverOf(getApplication(), path)
+        fun write(b: Bitmap, name: String) = runCatching {
+            val part = File(dir, "$name.tmp")
+            part.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, it) }
+            part.renameTo(File(dir, name))
+        }
         covering.withLock {
             withContext(Dispatchers.IO) {
                 dir.mkdirs()
-                kept.take(COVER_TILES).forEachIndexed { k, b ->
-                    runCatching {
-                        val part = File(dir, "$k.tmp")
-                        part.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, it) }
-                        part.renameTo(File(dir, "$k.jpg"))
-                    }
+                cover.forEachIndexed { k, (_, b) -> write(b, "$k.jpg") }
+                for (k in cover.size until COVER_TILES) File(dir, "$k.jpg").delete()
+                if (snapshot != null) {
+                    strip.forEach { (i, b) -> write(b, stripTile(i)) }
+                    val names = strip.map { stripTile(it.first) }.toSet()
+                    dir.listFiles { f -> f.name.startsWith(STRIP_PREFIX) && f.name !in names }?.forEach { it.delete() }
                 }
-                for (k in kept.size until COVER_TILES) File(dir, "$k.jpg").delete()
+                if (json != null) runCatching {
+                    val part = File(dir, "$SNAPSHOT.tmp")
+                    part.writeText(json)
+                    part.renameTo(File(dir, SNAPSHOT))
+                }
             }
         }
         covered++
@@ -453,12 +539,20 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The open photo's edits written now, on the engine's thread, so a long Prepare never holds the screen. */
     fun flush() = viewModelScope.launch {
-        // A roll left for the home screen has had its cover kept as it was left, from its photo drawn anew.
-        if (step != Step.HOME) {
+        // A roll left for the home screen has had its cover kept as it was left, from its photo drawn anew; a restored
+        // one is the snapshot itself, never written over itself.
+        val path = folder
+        if (step != Step.HOME && live && path != null) {
             keepMeta()
-            val path = folder
-            val kept = listOfNotNull(photo?.index?.toInt()?.let { tiles[it]?.asAndroidBitmap() }) + others()
-            if (path != null) launch { keepTiles(path, kept) }
+            val open = photo?.index?.toInt()
+            val kept = listOfNotNull(open?.let { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }) + others()
+            val snap = snapshot()
+            launch { keepTiles(path, kept, snap) }
+            // The strip's tile kept at once, then the photo drawn at the cover's size, which a cold launch shows whole.
+            if (step == Step.EDITOR && open != null && engine != null) launch {
+                val main = call { core -> runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }?.image()?.asAndroidBitmap() ?: return@launch
+                if (folder == path && photo?.index?.toInt() == open) keepTiles(path, listOf(open to main) + kept.filter { it.first != open }, snap)
+            }
         }
         // No engine, nothing to write: a launch left at once builds none.
         if (engine != null) keep(false)
@@ -486,6 +580,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** The surface let go before it is destroyed. */
     fun detach() {
+        parked = null
         engine?.detach()
     }
 
@@ -525,12 +620,23 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** The scale of the view fitted, as last told. */
     private var fit = 0.0
 
-    /** The parameter a sideways drag on the photo turns, kept from one run to the next. */
+    /** The parameter a sideways drag on the photo turns, kept from one run to the next, and the block it lay in. */
     var dial by mutableStateOf(prefs.getString("dial", null))
+    var dialBlock by mutableStateOf(prefs.getString("dialBlock", null))
+        private set
 
     fun pick(id: String) {
+        // The block is kept as last seen, so a panel without the control still opens at its block.
+        dialBlock = blockOf(blocks, id)?.name ?: dialBlock.takeIf { id == dial }
         dial = id
-        prefs.edit().putString("dial", id).apply()
+        prefs.edit().putString("dial", id).putString("dialBlock", dialBlock).apply()
+    }
+
+    /** The block of the row the hand left lit unfolded, so the panel opens on it; it stays unfolded. */
+    fun unfoldLit() {
+        val lit = dial ?: return
+        val block = blockOf(blocks, lit)?.name ?: dialBlock ?: return
+        if (block in folded) fold(block)
     }
 
     init {
@@ -646,24 +752,42 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     /** Bumped as a roll is asked to open: work begun on the last one knows the engine has moved on. */
     private var opened = 0
 
-    fun openRoll(asked: String) = launchBusy {
+    /**
+     * Roll `asked` opened; with `keep`, over the snapshot restored on the screen: its tiles stay when the folder holds
+     * the same photos, and a roll whose open photo is gone is dropped for the home screen.
+     */
+    fun openRoll(asked: String, keep: Boolean = false) = launchBusy {
         opened++
+        val t = ticket
+        val shown = roll.takeIf { keep }
+        val at = waiting.takeIf { keep && step == Step.EDITOR }
         // No first frame is coming for the photo left: a tile asked from now waits for none.
-        waiting = null
+        if (!keep) waiting = null
         fallbackSaid = false
         // A roll's own exports folder, chosen, opens the roll it belongs to: its photos are the roll's, already edited.
         val exports = File(asked).takeIf { it.name == EXPORTS }?.parentFile?.takeIf { it.isDirectory }
         val path = exports?.path ?: asked
         // Another folder chosen from inside this one, if the picker can be opened.
         val again = chooseAgain?.let { choose -> { choose(path) } }
-        val r = call(OPEN_ROLL, recover = again) { it.openRoll(path) } ?: return@launchBusy
-        if (r.photos.isEmpty()) {
-            refused++
-            // No photo here: the picker again, inside this folder, so a roll lying deeper is a tap away.
-            val none = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo)
-            raise(Trouble(OPEN_ROLL, none, fault = false, recover = again))
+        val r = call(OPEN_ROLL, recover = again) { it.openRoll(path) }
+        if (t != ticket) return@launchBusy
+        if (r == null) {
+            if (keep) drop(path)
             return@launchBusy
         }
+        val met = meet(shown, at, r)
+        if (met == Meeting.Gone) {
+            if (r.photos.isEmpty()) {
+                refused++
+                // No photo here: the picker again, inside this folder, so a roll lying deeper is a tap away.
+                val none = getApplication<Application>().getString(fr.courtillon.onimobile.R.string.no_photo)
+                raise(Trouble(OPEN_ROLL, none, fault = false, recover = again))
+            }
+            if (keep) drop(path)
+            return@launchBusy
+        }
+        val same = met == Meeting.Same
+        val moved = (met as? Meeting.Moved)?.index
         if (exports != null) notify(NoticeKind.EXPORTS_SKIPPED, on = null)
         // The system's own words go to the log; the person is told once, on the roll's first open, what it means.
         val refusal = r.refusal
@@ -678,8 +802,11 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         rolls = (listOf(path) + rolls.filter { it != path }).take(ROLLS_KEPT)
         prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).apply()
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
-        tiles.clear()
-        generation++
+        if (!same) {
+            tiles.clear()
+            stale.clear()
+            generation++
+        }
         exported = null
         exportNames = emptyList()
         picture = null
@@ -687,23 +814,42 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         frame = null
         measured.clear()
         roll = r
-        photo = null
         flat = r.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
-        val last = prefs.getInt("photo:$path", -1).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        val last = (moved ?: prefs.getInt("photo:$path", -1)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
-        if (ready == null) startPrepare() else open(ready)
+        // The last roll's photo stays laid under Home until this one's replaces it: its editor is never torn down.
+        if (ready == null) startPrepare(anew = true) else open(ready, anew = true)
+    }
+
+    /**
+     * Whether roll `path` is the one open, its folder still there: going back into it reads nothing again. A roll
+     * restored and not yet opened by the engine is never held.
+     */
+    fun holds(path: String): Boolean = live && path == folder && roll != null && File(path).isDirectory
+
+    /** Back into the open roll: its editor never left the screen, so only Home goes; one never prepared starts Prepare. */
+    fun reenter() {
+        if (!live) return
+        if (photo != null) step = Step.EDITOR else startPrepare()
     }
 
     private fun firstPhoto(): Int = roll?.photos?.indices?.firstOrNull { it != flat } ?: 0
 
-    /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
-    fun startPrepare() = launchBusy {
+    /**
+     * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. A
+     * roll opened `anew` lets the last roll's photo go only as the step changes, so Home never shows on its own between.
+     */
+    fun startPrepare(anew: Boolean = false) = launchBusy {
+        val t = ticket
         framing?.cancel()
         // A roll prepared before starts again from its own film and stock.
         roll?.film?.let { film = it }
         brands = call(OTHER) { it.stocks(film) } ?: listOf()
         stock = roll?.stock?.takeIf { key -> brands.any { b -> b.stocks.any { it.key == key } } } ?: call(OTHER) { it.defaultStock(film) }
+        if (t != ticket) return@launchBusy
+        if (anew) photo = null
         step = Step.FILM
+        live = true
     }
 
     /** Back from the window to the film's step, the stock chosen there kept. */
@@ -796,6 +942,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
         call(OTHER) { it.openRoll(path) }?.let { roll = it }
         tiles.clear()
+        stale.clear()
         generation++
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
         open(roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto())
@@ -806,11 +953,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (begun) engine?.stop()
     }
 
-    fun open(index: Int) = open(index, false)
+    /** Photo `index` opened; `anew`, the first of a roll just opened, the photo still shown being the last roll's. */
+    fun open(index: Int, anew: Boolean = false) = open(index, anew, false)
 
-    /** Photo `index` opened; `again` when the person asked for it after it refused. */
-    private fun open(index: Int, again: Boolean) = viewModelScope.launch {
-        val left = photo?.index?.toInt()
+    /** The same; `again` when the person asked for it after it refused. */
+    private fun open(index: Int, anew: Boolean, again: Boolean) = viewModelScope.launch {
+        val t = ticket
+        val left = if (anew) null else photo?.index?.toInt()
         if (left != index) editsOn = 0
         picking = false
         comparing = false
@@ -823,8 +972,13 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             refusedPhoto(index, reasonOf(e), again)
             null
         }
+        if (t != ticket) return@launch
         if (p == null) {
             waiting = null
+            // The last roll's photo is not this roll's to edit.
+            if (anew) photo = null
+            // A restored roll whose photo cannot open is no editor to stay in.
+            if (!live) folder?.let { drop(it) }
             // A refused open leaves no photo behind it: the progress screen is not the place to stay.
             if (step == Step.PREPARING) step = if (photo != null) Step.EDITOR else Step.HOME
             return@launch
@@ -832,11 +986,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         refusals.remove(index)
         photo = p
         // Read from the file's header, never decoded; a file unread leaves the pictures' own size to stand for it.
+        live = true
+        parked?.let { (surface, width, height) -> attach(surface, width, height) }
         fullSize = call { core -> runCatching { core.frameSizes().getOrNull(index) }.getOrNull() }
         prefs.edit().putInt("photo:$folder", index).apply()
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
         blocks = call(OTHER) { it.panel() } ?: listOf()
+        rested = call(OTHER) { it.rested() } ?: rested
         picture = null
         before = null
         redraw()
@@ -850,27 +1007,33 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val next = roll?.let { r -> (1 until r.photos.size).map { (index + it) % r.photos.size }.firstOrNull { r.prepared[it] && it != flat } }
         val onward = onwardAfter(times, next)
         val to = if (onward && next != null) next else index
-        raise(Trouble(OPEN_PHOTO, reason, fault = true, recover = { open(to, true) }, onward = onward), again)
+        raise(Trouble(OPEN_PHOTO, reason, fault = true, recover = { open(to, false, true) }, onward = onward), again)
     }
 
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
-        if (!fresh && tiles.containsKey(i)) return
+        if (!fresh && tiles.containsKey(i) && i !in stale) return
         viewModelScope.launch { load(i, fresh) }
     }
 
     /** Tile `i` drawn on the caller's own scope, so a cell scrolled away before its turn drops its tile; the old one shown until then. */
     suspend fun load(i: Int, fresh: Boolean = false) {
-        if (!fresh && tiles.containsKey(i)) return
+        if (!fresh && tiles.containsKey(i) && i !in stale) return
         snapshotFlow { waiting }.first { it == null }
         val g = generation
         val tile = call(OTHER, strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return
-        if (g == generation) tiles[i] = tile
+        if (g == generation) {
+            tiles[i] = tile
+            stale.remove(i)
+        }
     }
 
     private fun edited(f: (Core) -> Unit) = viewModelScope.launch {
         before = null
+        // A reset's offer to take it back lasts only until the next edit.
+        if (notice?.kind == NoticeKind.RESET) notice = null
         blocks = call(OTHER) { f(it); it.panel() } ?: return@launch
+        rested = call(OTHER) { it.rested() } ?: rested
         photo = call(OTHER) { it.photo() } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
@@ -915,11 +1078,33 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
 
-    fun undo() = edited { it.undo() }
+    fun undo() = stepped(redo = false) { it.undo() }
 
-    fun redo() = edited { it.redo() }
+    fun redo() = stepped(redo = true) { it.redo() }
 
-    fun reset() = edited { it.reset() }
+    /** What the last undo or redo took back, and a count bumped with each, which the readout says. */
+    var told by mutableStateOf<Told?>(null)
+        internal set
+    var toldSerial by mutableIntStateOf(0)
+        internal set
+
+    /** A step of the history taken, then told against the panel as it stood before it. */
+    private fun stepped(redo: Boolean, f: (Core) -> List<Change>) = viewModelScope.launch {
+        val was = blocks
+        var changes = emptyList<Change>()
+        edited { changes = f(it) }.join()
+        told = told(changes, ordered(was), ordered(blocks), redo) ?: return@launch
+        toldSerial++
+    }
+
+    /**
+     * Every parameter back on its rest, Prepare's choices kept, at once: once it lands, a notice offers to take it back
+     * with the bar's own Undo.
+     */
+    fun reset() = viewModelScope.launch {
+        edited { it.reset() }.join()
+        notify(NoticeKind.RESET, NoticeAction.Undo { undo() })
+    }
 
     fun rotate(quarters: Int): Job {
         compareAt(0f)
@@ -1015,15 +1200,18 @@ class RollModel(app: Application) : AndroidViewModel(app) {
      * rendered after them at the size the home screen shows it.
      */
     fun home() {
+        // A restored roll the engine has not opened yet has nothing to write: its snapshot stays as it was.
+        if (!live) return abandon()
         keepMeta()
         step = Step.HOME
-        // No first frame is coming once the editor is left: a tile asked from now waits for none.
-        waiting = null
+        // A photo open stays on its surface under Home, its first frame still awaited; with none, tiles wait for no frame.
+        if (photo == null) waiting = null
         val path = folder ?: return
         val open = photo?.index?.toInt()
-        val stale = open?.let { tiles[it]?.asAndroidBitmap() }
+        val small = open?.let { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
         val others = others()
         val left = opened
+        val snap = snapshot()
         viewModelScope.launch {
             // The open photo drawn on the engine's thread behind its edits, before any other roll it is asked to open;
             // a photo that cannot be drawn keeps its strip tile, its own failure said where it is edited.
@@ -1035,8 +1223,73 @@ class RollModel(app: Application) : AndroidViewModel(app) {
             // A refusal is said while the engine still holds this roll; once another is opening, a retry would write
             // that one, so the refusal goes to the log alone.
             if (opened == left) kept(refusal, false) else refusal?.let { log("edits of a roll left not saved: $it") }
-            keepTiles(path, listOfNotNull(main ?: stale) + others)
+            keepTiles(path, listOfNotNull(main?.let { open!! to it } ?: small) + others, snap)
         }
+    }
+
+    /**
+     * The last roll laid again from its snapshot, before the first frame, the engine opening it behind: the editor on
+     * its photo, or the opening's wait for a roll still to prepare. False when there is no whole snapshot.
+     */
+    fun restore(path: String): Boolean {
+        val dir = coverOf(getApplication(), path)
+        val kept = runCatching { Snapshot.of(File(dir, SNAPSHOT).readText()) }.getOrNull() ?: return false
+        folder = path
+        roll = kept.roll
+        flat = kept.flat
+        live = false
+        step = if (kept.ready) Step.EDITOR else Step.OPENING
+        waiting = if (kept.ready) kept.index else null
+        val g = generation
+        val width = getApplication<Application>().resources.displayMetrics.let { max(it.widthPixels, it.heightPixels) }
+        viewModelScope.launch {
+            val read = withContext(Dispatchers.IO) {
+                val cover = kept.tiles.withIndex().map { (k, i) -> i to File(dir, "$k.jpg") }
+                (cover + kept.strip.map { it to File(dir, stripTile(it)) }).distinctBy { it.first }
+                    .mapNotNull { (i, file) -> runCatching { decoded(file, width) }.getOrNull()?.let { i to it } }
+            }
+            if (g != generation) return@launch
+            for ((i, b) in read) if (!tiles.containsKey(i)) {
+                tiles[i] = b
+                stale += i
+            }
+        }
+        opening = openRoll(path, keep = true)
+        return true
+    }
+
+    /** Whether the first frame can be drawn whole: a restored editor waits for its photo's stand-in. */
+    val drawable: Boolean get() = live || step != Step.EDITOR || waiting?.let { tiles.containsKey(it) } != false
+
+    /** Back from a restored roll before the engine stands behind it: the open stopped, the home screen at once. */
+    fun abandon() {
+        ticket++
+        opening?.cancel()
+        dropped()
+    }
+
+    /** A snapshot the roll no longer matches, or whose open failed: forgotten, the home screen shown instead. */
+    private fun drop(path: String) {
+        runCatching { File(coverOf(getApplication(), path), SNAPSHOT).delete() }
+        dropped()
+    }
+
+    private fun dropped() {
+        roll = null
+        photo = null
+        waiting = null
+        tiles.clear()
+        stale.clear()
+        generation++
+        live = true
+        step = Step.HOME
+    }
+
+    init {
+        // A launch goes back to the roll left, on the photo left: drawn from its snapshot before the engine opens it,
+        // or opened plainly when no whole snapshot was kept.
+        val last = folder
+        if (last != null && File(last).isDirectory && android.os.Environment.isExternalStorageManager() && !restore(last)) openRoll(last)
     }
 
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
@@ -1047,4 +1300,14 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         strip.close()
         super.onCleared()
     }
+}
+
+/** `file` read at the coarsest halving that keeps `least` pixels on its long side: a card holds no hero's cover whole. */
+fun decoded(file: File, least: Int): ImageBitmap? {
+    if (!file.isFile) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (2 * sample) >= least) sample *= 2
+    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }

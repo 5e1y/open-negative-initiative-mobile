@@ -32,15 +32,6 @@ class LessonsTest {
     @After
     fun after() = done()
 
-    /** `body` in a snapshot of its own, dropped once it ends, so its writes never stall a later shot's effects. */
-    private fun alone(body: () -> Unit) {
-        val own = Snapshot.takeMutableSnapshot()
-        try {
-            own.enter(body)
-        } finally {
-            own.dispose()
-        }
-    }
 
     /** A sideways drag on `id` by `share` of the slider's track, at a speed that takes the finger's travel whole. */
     private fun slide(id: String, share: Float) {

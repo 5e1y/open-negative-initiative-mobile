@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,10 @@ fun Sheet(
     }
 }
 
-/** A sheet whose body is a lazy list at the gutters, for one too long to compose whole (see `Sheet`). */
+/**
+ * A sheet whose body is a lazy list at the gutters, for one too long to compose whole (see `Sheet`); its `subtitle`,
+ * if any, says under the title what the sheet is about.
+ */
 @Composable
 fun LazySheet(
     title: String,
@@ -89,10 +93,11 @@ fun LazySheet(
     state: LazyListState = rememberLazyListState(),
     resting: Resting? = null,
     handle: Boolean = false,
+    subtitle: String? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val side = gutter()
-    Frame(title, modifier, kind, closed, true, actions, null, state, resting, handle, false) { body ->
+    Frame(title, modifier, kind, closed, true, actions, null, state, resting, handle, false, subtitle) { body ->
         LazyColumn(body.clearsCutout(), state, PaddingValues(start = side, end = side, top = DS.SheetStyle.headFade)) {
             content()
             item { Spacer(Modifier.fillMaxWidth().then(end(kind, false))) }
@@ -141,6 +146,7 @@ private fun Frame(
     resting: Resting?,
     handle: Boolean,
     pinned: Boolean,
+    subtitle: String? = null,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
@@ -164,8 +170,11 @@ private fun Frame(
                             horizontalArrangement = Arranged.inline,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // A sheet names itself in the display face; a dialog asks in words.
-                            Label(title, Modifier.weight(1f), role = if (kind == SheetKind.FLOATING) TextRole.HEADING else TextRole.Z_TITLE, wrap = true)
+                            // A sheet names itself in the display face, what it is about under it; a dialog asks in words.
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Space.xxs)) {
+                                Label(title, role = if (kind == SheetKind.FLOATING) TextRole.HEADING else TextRole.Z_TITLE, wrap = true)
+                                if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.SECONDARY)
+                            }
                             if (closed != null) Button(
                                 "",
                                 help = stringResource(R.string.close),

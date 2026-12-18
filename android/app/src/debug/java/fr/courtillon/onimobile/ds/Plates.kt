@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 
 /** The parts a plate shows, one under another, so every pair `between` knows is seen once. */
 private val played = listOf(
-    Part.SECTION, Part.CONTROL, Part.TITLE, Part.CONTROL, Part.SECTION, Part.GROUP, Part.SECTION, Part.ROW, Part.ROW, Part.FOOT,
+    Part.HEAD, Part.HEAD, Part.TITLE, Part.CONTROL, Part.HEAD, Part.SECTION, Part.CONTROL, Part.TITLE, Part.CONTROL, Part.SECTION, Part.GROUP, Part.SECTION, Part.ROW, Part.ROW, Part.FOOT,
 )
 
 /** Where the marks stand, in the plate's right margin past its content. */
@@ -74,6 +74,7 @@ fun RhythmPlate(modifier: Modifier = Modifier) {
                         Label(stringResource(R.string.specimen_rows))
                     }
                     Part.ROW -> ValueRow(title, stringResource(R.string.specimen_stock_value), at) {}
+                    Part.HEAD -> BlockHead(title, open = true, at) {}
                     Part.FOOT -> Button(stringResource(R.string.next), at.fillMaxWidth(), kind = ButtonKind.KEYCAP) {}
                 }
             }

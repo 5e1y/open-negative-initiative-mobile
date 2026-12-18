@@ -10,6 +10,8 @@ import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
 import fr.courtillon.onimobile.ui.Over
 import fr.courtillon.onimobile.roll.Whisper
+import fr.courtillon.onimobile.RollScene
+import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.ui.AccessDialog
 import fr.courtillon.onimobile.ds.Rest
 import fr.courtillon.onimobile.ui.EditorScreen
@@ -18,6 +20,7 @@ import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.Hand
 import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
@@ -48,6 +51,19 @@ class ScreensTest {
     fun home() {
         m.step = Step.HOME
         paparazzi.snapshot("home") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    /** Home over the open roll's editor, laid under it all along: the same pixels as Home alone. */
+    @Test
+    fun homeOverRoll() {
+        m.step = Step.HOME
+        paparazzi.snapshot("home_over_roll") { Screen { RollScene(m) { HomeScreen(m, {}, {}) } } }
+    }
+
+    /** Home half faded off the photo already in place under it, its strip and bar where they were. */
+    @Test
+    fun homeOverRollLeaving() {
+        paparazzi.snapshot("home_over_roll_leaving") { Leaving(m) }
     }
 
     @Test
@@ -133,6 +149,21 @@ class ScreensTest {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
     }
 
+    /** A cold launch: the last photo where the engine will draw it, the strip on it, the bar dimmed until the roll opens. */
+    @Test
+    fun editorRestored() {
+        restored(m)
+        paparazzi.snapshot("editor_restored") { Screen { EditorScreen(m) } }
+    }
+
+    /** A cold launch on a roll still to prepare: its name over the ground, a sweep under it. */
+    @Test
+    fun openingUnprepared() {
+        m.step = Step.OPENING
+        m.live = false
+        paparazzi.snapshot("opening_unprepared") { Screen { OpeningScreen(m, said = true) } }
+    }
+
     /** The roll's first frame open: it rests in the strip's gate, nothing faded before it. */
     @Test
     fun editorFirst() {
@@ -173,7 +204,7 @@ class ScreensTest {
     @Test
     fun editorWhisper() {
         whispering(m)
-        paparazzi.snapshot("editor_whisper") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_whisper") { Screen { Over(m) { EditorScreen(m) } } }
     }
 
     /** A vertical drag held between two rows: every parameter over the dimmed photo, Contrast lit. */
@@ -309,6 +340,64 @@ class ScreensTest {
     fun editorSheetFilmBlocks() {
         m.folded = setOf("Couleur", "Lumière")
         paparazzi.snapshot("editor_sheet_film_blocks") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** The panel opened from the carousel's lit row: its block unfolded, the row at the body's top, its cue held. */
+    @Test
+    fun panelLit() {
+        litOn(m, "contrast")
+        paparazzi.snapshot("panel_lit") { Screen { Cued { EditorScreen(m, sheet = true) } } }
+    }
+
+    /** The panel's end: the card with Prepare again and Reset all, the photo off its rest. */
+    @Test
+    fun panelFooter() {
+        litOn(m, "profile")
+        m.rested = false
+        paparazzi.snapshot("panel_footer") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** Nothing to reset: the row refused, its note saying why. */
+    @Test
+    fun panelFooterRested() {
+        litOn(m, "profile")
+        m.rested = true
+        paparazzi.snapshot("panel_footer_rested") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    /** Just reset: the notice offering to take it back. */
+    @Test
+    fun panelResetNotice() {
+        reset(m)
+        paparazzi.snapshot("panel_reset_notice") { Screen { Over(m) { EditorScreen(m, sheet = true) } } }
+    }
+
+    /** An undo said over the photo: Temperature's name, the value it left giving way to the one restored. */
+    @Test
+    fun editorUndoneSlider() {
+        val hand = undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_slider") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** A redo that moved three controls: the first in the panel's order said, the others counted. */
+    @Test
+    fun editorRedoneMore() {
+        val hand = undone(m, "contrast", redo = true, more = 2)
+        paparazzi.snapshot("editor_redone_more") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** An undo of a turn, which no panel control lays: the engine's name for it alone. */
+    @Test
+    fun editorUndoneNamed() {
+        val hand = told(m, Told.Named("Rotation", redo = false, more = 0))
+        paparazzi.snapshot("editor_undone_named") { Screen { EditorScreen(m, hand) } }
+    }
+
+    /** An undo from the panel: the sheet stays, the photo above it says the step. */
+    @Test
+    fun editorUndoneSheet() {
+        val hand = undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_sheet") { Screen { EditorScreen(m, hand, sheet = true) } }
     }
 
     /** Work under way: the photo left clean, the work signal along the bar's foot. */
@@ -615,6 +704,12 @@ class ScreensEnglishTest {
         m.exported = exportedRoll()
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
+
+    @Test
+    fun editorRestored() {
+        val m = restored(model(paparazzi.context, french = false))
+        paparazzi.snapshot("editor_restored_en") { Screen { EditorScreen(m) } }
+    }
 }
 
 /** The editor on a phone on its side, the strip down the photo's right edge. */
@@ -674,7 +769,7 @@ class ScreensLandscapeTest {
     @Test
     fun editorWhisper() {
         val m = whispering(model(paparazzi.context), Whisper.FULL)
-        paparazzi.snapshot("editor_whisper_landscape") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_whisper_landscape") { Screen { Over(m) { EditorScreen(m) } } }
     }
 
     @Test
@@ -699,6 +794,30 @@ class ScreensLandscapeTest {
     fun home() {
         val m = model(paparazzi.context, step = Step.HOME)
         paparazzi.snapshot("home_landscape") { Screen { HomeScreen(m, {}, {}) } }
+    }
+
+    @Test
+    fun editorRestored() {
+        val m = restored(model(paparazzi.context))
+        paparazzi.snapshot("editor_restored_landscape") { Screen { EditorScreen(m) } }
+    }
+
+    @Test
+    fun openingUnprepared() {
+        val m = model(paparazzi.context, step = Step.OPENING).apply { live = false }
+        paparazzi.snapshot("opening_unprepared_landscape") { Screen { OpeningScreen(m, said = true) } }
+    }
+
+    @Test
+    fun homeOverRoll() {
+        val m = model(paparazzi.context, step = Step.HOME)
+        paparazzi.snapshot("home_over_roll_landscape") { Screen { RollScene(m) { HomeScreen(m, {}, {}) } } }
+    }
+
+    @Test
+    fun homeOverRollLeaving() {
+        val m = model(paparazzi.context)
+        paparazzi.snapshot("home_over_roll_leaving_landscape") { Leaving(m) }
     }
 
     @Test
@@ -806,6 +925,44 @@ class ScreensLandscapeTest {
     fun editorPictures100() {
         val m = model(paparazzi.context)
         paparazzi.snapshot("editor_pictures_100_landscape") { Screen { EditorScreen(m, framing = full(m)) } }
+    }
+
+    @Test
+    fun editorUndoneSlider() {
+        val m = model(paparazzi.context)
+        val hand = undone(m, "temperature")
+        paparazzi.snapshot("editor_undone_slider_landscape") { Screen { EditorScreen(m, hand) } }
+    }
+
+    @Test
+    fun editorUndoneNamed() {
+        val m = model(paparazzi.context)
+        val hand = told(m, Told.Named("Rotation", redo = false, more = 0))
+        paparazzi.snapshot("editor_undone_named_landscape") { Screen { EditorScreen(m, hand) } }
+    }
+
+    @Test
+    fun panelLit() {
+        val m = litOn(model(paparazzi.context), "contrast")
+        paparazzi.snapshot("panel_lit_landscape") { Screen { Cued { EditorScreen(m, sheet = true) } } }
+    }
+
+    @Test
+    fun panelFooter() {
+        val m = litOn(model(paparazzi.context), "profile").apply { rested = false }
+        paparazzi.snapshot("panel_footer_landscape") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    @Test
+    fun panelFooterRested() {
+        val m = litOn(model(paparazzi.context), "profile").apply { rested = true }
+        paparazzi.snapshot("panel_footer_rested_landscape") { Screen { EditorScreen(m, sheet = true) } }
+    }
+
+    @Test
+    fun panelResetNotice() {
+        val m = reset(model(paparazzi.context))
+        paparazzi.snapshot("panel_reset_notice_landscape") { Screen { Over(m) { EditorScreen(m, sheet = true) } } }
     }
 }
 

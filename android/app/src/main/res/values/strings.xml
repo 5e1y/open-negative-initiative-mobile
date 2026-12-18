@@ -56,7 +56,6 @@
     <string name="skip">Skip</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
-    <string name="reset">Reset</string>
     <string name="rotate">Rotate</string>
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
@@ -158,4 +157,19 @@
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>
     <string name="compare_original">Compare with original</string>
+    <string name="settings_meta">Photo %1$d of %2$d · %3$s</string>
+    <string name="settings_meta_bare">Photo %1$d of %2$d</string>
+    <string name="prepare_again_note">Film, stock, flat-field and measuring window</string>
+    <string name="reset_all">Reset all</string>
+    <string name="reset_note">Back to the photo as prepared</string>
+    <string name="reset_none">Already as prepared</string>
+    <string name="notice_reset">Settings reset</string>
+    <string name="block_open">Open</string>
+    <string name="block_folded">Folded</string>
+    <string name="undone_named">Undone · %1$s</string>
+    <string name="redone_named">Redone · %1$s</string>
+    <plurals name="more_changes">
+        <item quantity="one">+ %d more</item>
+        <item quantity="other">+ %d more</item>
+    </plurals>
 </resources>

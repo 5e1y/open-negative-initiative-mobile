@@ -31,18 +31,6 @@ class HandHapticsTest {
     @After
     fun after() = done()
 
-    /**
-     * `body` in a snapshot of its own, dropped once it ends: written in the global one, its states would post their
-     * news to the UI dispatcher of a session that renders no frame, and stall the next test's effects.
-     */
-    private fun alone(body: () -> Unit) {
-        val own = Snapshot.takeMutableSnapshot()
-        try {
-            own.enter(body)
-        } finally {
-            own.dispose()
-        }
-    }
 
     /** A slow walk down the column, a row each quarter second, from the first row into the second block and on. */
     @Test

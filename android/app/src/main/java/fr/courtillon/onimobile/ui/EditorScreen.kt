@@ -1,11 +1,32 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import fr.courtillon.onimobile.ds.ActionRow
+import fr.courtillon.onimobile.ds.between
+import fr.courtillon.onimobile.roll.KEYED
+import fr.courtillon.onimobile.roll.NoticeKind
+import fr.courtillon.onimobile.roll.PanelItem
+import fr.courtillon.onimobile.roll.id
+import fr.courtillon.onimobile.roll.litOf
+import fr.courtillon.onimobile.roll.ordered
+import fr.courtillon.onimobile.roll.panelItems
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.times
 import androidx.compose.runtime.rememberCoroutineScope
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Dissolve
 import fr.courtillon.onimobile.ds.animateSheet
 import fr.courtillon.onimobile.ds.band
+import fr.courtillon.onimobile.ds.GiveWay
+import fr.courtillon.onimobile.ds.cueing
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -64,7 +85,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -136,7 +156,6 @@ import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.Figure
-import fr.courtillon.onimobile.ds.between
 import fr.courtillon.onimobile.ds.DimSpan
 import fr.courtillon.onimobile.ds.dim
 import kotlin.math.abs
@@ -155,7 +174,6 @@ import fr.courtillon.onimobile.ds.stacked
 import fr.courtillon.onimobile.ds.stillness
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.roll.NoticeKind
 import kotlinx.coroutines.flow.drop
 import fr.courtillon.onimobile.roll.Whisper
 import uniffi.oni_mobile_ffi.Block
@@ -195,6 +213,7 @@ private const val CENTRE = 0.5f
  * brings the carousel, a sideways one turns what it lit; the bar's Settings key lays the whole panel in a sheet.
  * Upright, the strip lies under the photo and a sheet rests over the photo's foot, the photo fitted whole above it;
  * on its side, the strip stands down the photo's right edge, the panel docked in its place, Export a card beside it.
+ * Not `shown`, it lies still under Home.
  */
 @Composable
 internal fun EditorScreen(
@@ -204,6 +223,7 @@ internal fun EditorScreen(
     export: Boolean = false,
     rest: Rest = m.sheetRest,
     framing: Framing = remember { Framing() },
+    shown: Boolean = true,
 ) {
     val panel = remember { SheetHold(if (sheet) rest else Rest.CLOSED) }
     val exports = remember { SheetHold(if (export) Rest.OPEN else Rest.CLOSED) }
@@ -213,6 +233,7 @@ internal fun EditorScreen(
         if (panel.open) panel.close()
         else if (!exports.open || !m.exporting) {
             exports.close()
+            m.unfoldLit()
             panel.open(m.sheetRest)
         }
     }
@@ -226,28 +247,31 @@ internal fun EditorScreen(
     // The bar's Export opens its card, or closes it as its sheet's own key would.
     val exportKeyed = { if (exports.open) away() else exported() }
     // Back closes a sheet, or the armed pick, before it leaves the photo; it does nothing while an export runs.
-    BackHandler(exports.open) { away() }
-    BackHandler(panel.open) { panel.close() }
-    BackHandler(m.picking) { m.picking = false }
+    BackHandler(shown && exports.open) { away() }
+    BackHandler(shown && panel.open) { panel.close() }
+    BackHandler(shown && m.picking) { m.picking = false }
     // A tap on the photo closes whichever sheet is open.
     val close: (() -> Unit)? = when {
         panel.open -> panel::close
         exports.open -> away
         else -> null
     }
-    // The chrome steps back while the photo is judged, and takes no touch while Before is held.
-    val chrome = Modifier.recede(hand.turning || m.comparing, m.comparing)
+    // Nothing lingers over a photo Home hides: the column and the readout are put away at once.
+    LaunchedEffect(shown) { if (!shown) hand.hide() }
+    // The chrome steps back while the photo is judged, and takes no touch while Before is held or while a restored roll
+    // waits for the engine behind it.
+    val chrome = Modifier.recede(hand.turning || m.comparing || !m.live, m.comparing || !m.live)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Rail(m, panel.open, { list() }, exports.open, exportKeyed, chrome)
-                Beside(m, hand, framing, panel, exports, chrome, close)
+                Beside(m, hand, framing, panel, exports, chrome, close, shown)
             }
             if (m.photo?.awaitingBase == true) BaseBand(m, chrome)
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Bar(m, panel.open, { list() }, exports.open, exportKeyed, chrome)
-            Above(m, hand, framing, panel, exports, Modifier.fillMaxWidth().weight(1f), close)
-            Strip(m, hand, vertical = false, chrome)
+            Above(m, hand, framing, panel, exports, Modifier.fillMaxWidth().weight(1f), close, shown)
+            Strip(m, hand, vertical = false, chrome, shown)
             if (m.photo?.awaitingBase == true) BaseBand(m, chrome)
         }
     }
@@ -282,7 +306,7 @@ private fun aired(band: Float, mat: Double, air: Float): Float =
  * clear of the sides and the strip; the photo is fitted whole above whichever lies there, on the sheet's own spring.
  */
 @Composable
-private fun Above(m: RollModel, hand: Hand, framing: Framing, panel: SheetHold, exports: SheetHold, modifier: Modifier, close: (() -> Unit)?) {
+private fun Above(m: RollModel, hand: Hand, framing: Framing, panel: SheetHold, exports: SheetHold, modifier: Modifier, close: (() -> Unit)?, shown: Boolean) {
     val haptics = LocalHaptics.current
     val settings = rememberResting(panel, Unit) { rest, byHand ->
         // A hand's settling is felt and kept; a key's is neither.
@@ -298,7 +322,7 @@ private fun Above(m: RollModel, hand: Hand, framing: Framing, panel: SheetHold, 
         val room = constraints.maxHeight.toFloat()
         val inset = { aired(max(room - settings.edge(room), room - card.edge(room)), mat.bottom, air) }
         // The notices just under the bar, on the ground above the photo.
-        Stage(m, hand, framing, Modifier.fillMaxSize().noticeRoom(), mat, Edge.BOTTOM, inset, { settings.still && card.still }, close)
+        Stage(m, hand, framing, Modifier.fillMaxSize().noticeRoom(), mat, Edge.BOTTOM, inset, { settings.still && card.still }, close, shown)
         val st = DS.SheetStyle
         if (panel.shown) PanelSheet(m, Modifier.restingIn(settings, false, st.float, st.photoLeast, st.photoAir, st.photoGone), SheetKind.RESTING, settings) { panel.close() }
         if (exports.shown) ExportSheet(m, Modifier.restingIn(card, true, st.float, st.photoLeast, st.photoAir, st.photoGone), card, pinned = false) {
@@ -312,7 +336,7 @@ private fun Above(m: RollModel, hand: Hand, framing: Framing, panel: SheetHold, 
  * place as the strip slides out, the export card stands beside the strip; the photo is fitted whole left of them.
  */
 @Composable
-private fun RowScope.Beside(m: RollModel, hand: Hand, framing: Framing, panel: SheetHold, exports: SheetHold, chrome: Modifier, close: (() -> Unit)?) {
+private fun RowScope.Beside(m: RollModel, hand: Hand, framing: Framing, panel: SheetHold, exports: SheetHold, chrome: Modifier, close: (() -> Unit)?, shown: Boolean) {
     val density = LocalDensity.current
     val card = rememberResting(exports, Unit, vertical = false, draggable = !m.exporting, confirm = { it != Rest.CLOSED || !m.exporting })
     val dock = animateSheet(if (panel.open) 1f else 0f)
@@ -328,7 +352,7 @@ private fun RowScope.Beside(m: RollModel, hand: Hand, framing: Framing, panel: S
         }
         val settled = { card.still && (dock.value == 0f || dock.value == 1f) }
         // The notices at the photo's top, clear of the rail and the panel.
-        Stage(m, hand, framing, Modifier.fillMaxSize().noticeRoom(), mat, if (ltr) Edge.RIGHT else Edge.LEFT, inset, settled, close)
+        Stage(m, hand, framing, Modifier.fillMaxSize().noticeRoom(), mat, if (ltr) Edge.RIGHT else Edge.LEFT, inset, settled, close, shown)
         if (exports.shown) ExportSheet(
             m,
             Modifier.restingBeside(card, DS.SheetStyle.side, DS.SheetStyle.sideInset) { strip * (1f - dock.value) + gap },
@@ -339,7 +363,7 @@ private fun RowScope.Beside(m: RollModel, hand: Hand, framing: Framing, panel: S
         Surface(
             Modifier.align(Alignment.CenterEnd).fillMaxHeight().offset { IntOffset((strip * dock.value).roundToInt(), 0) },
             ground = Ground.GROUND,
-        ) { Strip(m, hand, vertical = true, chrome) }
+        ) { Strip(m, hand, vertical = true, chrome, shown) }
         if (docked) PanelSheet(
             m,
             Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(DS.DialStyle.sheetSide).offset { IntOffset(((1f - dock.value) * side).roundToInt(), 0) },
@@ -366,6 +390,7 @@ private fun Stage(
     inset: () -> Float,
     settled: () -> Boolean,
     close: (() -> Unit)?,
+    shown: Boolean,
 ) {
     val model by rememberUpdatedState(m)
     val band by rememberUpdatedState(inset)
@@ -382,11 +407,13 @@ private fun Stage(
     // Where the photo lies now: the engine's word, or the pictures' own by the same law.
     val where = { if (model.pictures) framing.displayed() else model.displayed }
     LaunchedEffect(mat) { model.mat(mat) }
+    val seen by rememberUpdatedState(shown)
     LaunchedEffect(edge) {
-        // A photo with nothing over its edge, and none before, is drawn as it stands: no frame asked again.
+        // A photo with nothing over its edge, and none before, is drawn as it stands; under Home it is laid again only
+        // once back in view.
         var told = false
-        snapshotFlow { band() to still() }.collect { (px, rests) ->
-            if (px == 0f && !told) return@collect
+        snapshotFlow { Triple(band(), still(), seen) }.collect { (px, rests, looked) ->
+            if (!looked || (px == 0f && !told)) return@collect
             told = true
             model.inset(edge, px, rests)
         }
@@ -400,7 +427,14 @@ private fun Stage(
         }
     }
     LaunchedEffect(glide) { snapshotFlow { where()?.stage }.drop(1).collect { glide.cancel() } }
-    val hands = Modifier.pointerInput(Unit) {
+    // An undo or a redo landed: the hand says what it took back and takes that dial.
+    LaunchedEffect(m.toldSerial) {
+        if (m.toldSerial == hand.heard) return@LaunchedEffect
+        hand.heard = m.toldSerial
+        m.told?.let { hand.told(it) }
+    }
+    // A restored photo is a picture of the last visit: no hand reaches it before the engine holds it.
+    val hands = if (!m.live) Modifier else Modifier.pointerInput(Unit) {
         hands(hand, { zoom, at, pan ->
             glide.cancel()
             if (model.pictures) {
@@ -426,11 +460,11 @@ private fun Stage(
     val wide = edge != Edge.BOTTOM
     val banded by band(hand.listing)
     Surface(modifier.then(hands).then(spoken), ground = Ground.GROUND) {
-        Viewer(m, framing, glide, close)
+        Viewer(m, framing, glide, close, shown)
         // A dark frame keeps its edge: a line just outside the print, while it holds still.
         Box(Modifier.fillMaxSize().drawBehind { where()?.let { hairline(it, line.value) } })
         BeforeTag(hand, where, Modifier.align(Alignment.TopStart))
-        Lessons(hand, m, close != null)
+        Lessons(hand, m, close != null || !shown)
         // The band's own fade, carried in its paint so it stays one draw; the column is live at once.
         if (banded > 0f) Box(Modifier.fillMaxSize().dim(CENTRE, if (wide) DimSpan(DS.DialStyle.columnLead, DS.DialStyle.width) else null, banded))
         // The column comes at once under the finger and dissolves once it has lingered.
@@ -482,10 +516,10 @@ private class ZoomFelt(private val haptics: Grammar) {
 @Composable
 private fun Bar(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit, exporting: Boolean, export: () -> Unit, modifier: Modifier) {
     // The work signal runs along the bar's foot, never over the photo.
-    Box(modifier.fillMaxWidth().workEdge(m.signalling, WorkEdge.BOTTOM).padding(vertical = DS.BarStyle.lift)) {
+    Box(Modifier.fillMaxWidth().workEdge(m.signalling, WorkEdge.BOTTOM).padding(vertical = DS.BarStyle.lift)) {
         ChromeKeys(
             Orientation.Horizontal, barKeys(m, listing, listed), exportKey(exporting, export), stringResource(R.string.export),
-            DS.Touch.edge, DS.Touch.edge, Modifier.fillMaxWidth(),
+            DS.Touch.edge, DS.Touch.edge, modifier.fillMaxWidth(),
         )
     }
 }
@@ -495,11 +529,12 @@ private fun Bar(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit, expor
 private fun Rail(m: RollModel, listing: Boolean, listed: (Boolean) -> Unit, exporting: Boolean, export: () -> Unit, modifier: Modifier) {
     // Its foot clear of the system's gestures; the work signal runs down its inner edge.
     val gestures = with(LocalDensity.current) { WindowInsets.mandatorySystemGestures.getBottom(this).toDp() }
-    ChromeKeys(
-        Orientation.Vertical, barKeys(m, listing, listed), exportKey(exporting, export), stringResource(R.string.export),
-        DS.BarStyle.railTop, max(DS.BarStyle.railFoot, gestures),
-        modifier.width(DS.BarStyle.rail).fillMaxHeight().workEdge(m.signalling, WorkEdge.END),
-    )
+    Box(Modifier.width(DS.BarStyle.rail).fillMaxHeight().workEdge(m.signalling, WorkEdge.END)) {
+        ChromeKeys(
+            Orientation.Vertical, barKeys(m, listing, listed), exportKey(exporting, export), stringResource(R.string.export),
+            DS.BarStyle.railTop, max(DS.BarStyle.railFoot, gestures), modifier.fillMaxSize(),
+        )
+    }
 }
 
 /** The bar's keys by group: Back; Undo and Redo; Rotate and Mirror; Settings. */
@@ -565,7 +600,7 @@ private fun Modifier.laidAt(bounds: () -> Bounds?): Modifier = layout { measurab
  * a tap reads the bare film under the finger. Until its first frame lands, its tile stands in where the photo will lie.
  */
 @Composable
-private fun Viewer(m: RollModel, framing: Framing, glide: Glide, close: (() -> Unit)?) {
+private fun Viewer(m: RollModel, framing: Framing, glide: Glide, close: (() -> Unit)?, shown: Boolean) {
     if (m.pictures) return Pictures(m, framing, glide, close)
     val model by rememberUpdatedState(m)
     val closing by rememberUpdatedState(close)
@@ -588,16 +623,8 @@ private fun Viewer(m: RollModel, framing: Framing, glide: Glide, close: (() -> U
             },
             modifier = Modifier.fillMaxSize(),
         )
-        val waiting = m.waiting
-        val standIn = waiting?.let { m.tiles[it] }
-        // With no tile to stand in, the canvas alone waits: the work is said on the chrome's edge.
-        if (standIn != null) Image(
-            standIn,
-            null,
-            Modifier.laidAt { Lay(standIn.width.toDouble(), standIn.height.toDouble(), framing.stage(), framing.mat).image(null) },
-            contentScale = ContentScale.FillBounds,
-        )
-        Box(
+        PhotoStandIn(m, framing)
+        if (m.live) Box(
             Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
@@ -618,7 +645,30 @@ private fun Viewer(m: RollModel, framing: Framing, glide: Glide, close: (() -> U
                     )
                 },
         )
-        ZoomReadout(m, Modifier.align(Alignment.TopEnd))
+        ZoomReadout(m, shown, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/**
+ * Until the engine's first frame lands, the ground covers the fresh surface's black and the photo's tile stands in where
+ * the photo will lie, then both give way to the frame under them. The cold launch and a return share it.
+ */
+@Composable
+private fun PhotoStandIn(m: RollModel, framing: Framing) {
+    val waiting = m.waiting
+    // The last tile shown, held through its fade once the frame has landed.
+    val held = remember { arrayOfNulls<ImageBitmap>(1) }
+    if (waiting != null) held[0] = m.tiles[waiting]
+    GiveWay(waiting != null, Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
+            val image = held[0] ?: return@Surface
+            Image(
+                image,
+                null,
+                Modifier.laidAt { Lay(image.width.toDouble(), image.height.toDouble(), framing.stage(), framing.mat).image(null) },
+                contentScale = ContentScale.FillBounds,
+            )
+        }
     }
 }
 
@@ -630,7 +680,7 @@ private fun Badge(text: String, modifier: Modifier = Modifier, figure: Boolean =
 
 /** The view's zoom said awhile after the hand changes it: fitted, else its scale against the full resolution. */
 @Composable
-private fun ZoomReadout(m: RollModel, modifier: Modifier) {
+private fun ZoomReadout(m: RollModel, visible: Boolean, modifier: Modifier) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(m.zoomTold) {
         if (m.zoomTold == 0) return@LaunchedEffect
@@ -639,7 +689,7 @@ private fun ZoomReadout(m: RollModel, modifier: Modifier) {
         shown = false
     }
     val z = m.zoom ?: return
-    Appear(shown, modifier) {
+    Appear(visible && shown, modifier) {
         if (z.fitted) Badge(stringResource(R.string.tag_fit)) else Badge(stringResource(R.string.percent, (z.scale * 100).roundToInt()), figure = true)
     }
 }
@@ -708,9 +758,10 @@ private fun Pictures(m: RollModel, framing: Framing, glide: Glide, close: (() ->
  * opens one, not while the hand turns a dial, which would go on writing the last photo's value onto the next.
  */
 @Composable
-private fun Strip(m: RollModel, hand: Hand, vertical: Boolean, modifier: Modifier) {
+private fun Strip(m: RollModel, hand: Hand, vertical: Boolean, modifier: Modifier, shown: Boolean) {
     val roll = m.roll ?: return
-    val open = m.photo?.index?.toInt()
+    // A restored roll rings the photo it waits for, so the strip stands as it will once the photo opens.
+    val open = m.photo?.index?.toInt() ?: m.waiting
     // The open photo is laid in the gate from the first frame, before any scroll can run.
     val list = rememberLazyListState(initialFirstVisibleItemIndex = open ?: 0)
     val dragged by list.interactionSource.collectIsDraggedAsState()
@@ -734,7 +785,7 @@ private fun Strip(m: RollModel, hand: Hand, vertical: Boolean, modifier: Modifie
         Box(
             Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.height).selectedRound(i == open).tile()
                 .alpha(if (ready) 1f else DS.State.disabled)
-                .clickable(enabled = i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
+                .clickable(enabled = m.live && i != open && i != m.flat && !hand.turning) { if (ready) m.open(i) else unmeasured = true },
         ) {
             if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             else Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON)
@@ -849,31 +900,46 @@ private fun BaseBand(m: RollModel, modifier: Modifier) {
     }
 }
 
+/** The panel's cue held whole, as a shot takes it: on the phone it comes, stays a moment and goes. */
+internal val LocalCueHeld = staticCompositionLocalOf { false }
+
 /**
- * Every parameter at once, as the desktop's panel lays them, in a sheet under its title and its close key, the two
- * ways back under the title: resting over the photo's foot upright, docked down its side on a phone on its side.
+ * Every parameter at once, as the desktop's panel lays them, in a sheet under its title, the photo's place in the roll
+ * and its close key: resting over the photo's foot upright, docked down its side on a phone on its side. It opens on the
+ * row the hand left lit, cued a moment; the ways to begin again rest in a card at its end.
  */
 @Composable
 private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, resting: Resting?, closed: () -> Unit) {
-    val blocks = ordered(m)
+    val items = panelItems(ordered(m), m.folded)
+    // The lit row is laid at the body's top from the first frame: no scroll is seen.
+    val lit = remember { litOf(items, m.dial, m.dialBlock) }
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = lit?.index ?: 0)
+    val cued = remember { lit?.takeIf { it.cued }?.let { panelKey(items[it.index]) } }
+    val cue by cueing(cued != null, LocalCueHeld.current)
+    // A reset's offer to take it back goes with the panel.
+    DisposableEffect(m) { onDispose { m.forget(NoticeKind.RESET) } }
     LazySheet(
         stringResource(R.string.settings),
         modifier,
         kind = kind,
         closed = closed,
+        state = state,
         resting = resting,
         handle = resting != null,
-        actions = {
-            // The photo back on its imported state, in one step the bar's Undo takes back.
-            Button(stringResource(R.string.reset), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP, enabled = !m.busy) { m.reset() }
-            Button(stringResource(R.string.prepare_again), size = ButtonSize.COMPACT, kind = ButtonKind.KEYCAP, enabled = !m.busy && !m.exporting) { m.startPrepare() }
-        },
+        subtitle = whereIn(m),
     ) {
-        // Blocks lie on air, no rule between them: a block's title folds it, as on the desktop, its controls a group.
-        stacked(blocks, key = { it.tab + it.name }, first = { Part.SECTION }, last = { if (it.name in m.folded) Part.SECTION else Part.GROUP }) { block ->
-            val open = block.name !in m.folded
-            BlockHead(block.name, open, Modifier.part(Part.SECTION)) { m.fold(block.name) }
-            if (open) Group(modifier = Modifier.part(Part.GROUP)) { for (c in block.controls) ControlRow(m, c) }
+        stacked(items, key = ::panelKey, first = { if (it is PanelItem.Head) Part.HEAD else Part.TITLE }, last = ::lastPart) { item ->
+            when (item) {
+                is PanelItem.Head -> BlockHead(item.block.name, item.block.name !in m.folded) { m.fold(item.block.name) }
+                is PanelItem.Row -> {
+                    val here = panelKey(item) == cued
+                    Box(if (here) Modifier.cue { cue }.focused() else Modifier) { ControlRow(m, item.control) }
+                }
+            }
+        }
+        item(key = FOOTER) {
+            val above = items.lastOrNull()?.let { between(lastPart(it), Part.GROUP) }
+            Stack(Modifier.fillMaxWidth().then(if (above != null) Modifier.padding(top = above) else Modifier)) { Footer(m) }
         }
         // Every gesture of the photo, said for good at the panel's foot.
         item(key = "gestures") {
@@ -889,13 +955,88 @@ private fun PanelSheet(m: RollModel, modifier: Modifier, kind: SheetKind, restin
     }
 }
 
-/** The panel's blocks as the phone lists them: the engine lists the film's tab first, the colour's, a photo's own, leads. */
-internal fun ordered(m: RollModel): List<Block> {
-    val tabs = m.blocks.map { it.tab }.distinct()
-    return m.blocks.sortedBy { -tabs.indexOf(it.tab) }
+private const val FOOTER = "footer"
+
+private fun panelKey(item: PanelItem): String = when (item) {
+    is PanelItem.Head -> "head:" + item.block.tab + item.block.name
+    is PanelItem.Row -> "row:" + item.control.id()
 }
 
-/** The parameters in one list, no tabs: the colour's blocks first, the film's after them, as the engine lays them. */
+private fun lastPart(item: PanelItem): Part = if (item is PanelItem.Head) Part.HEAD else Part.CONTROL
+
+/** The open photo's place in the roll, its flat-field aside, and the stock it was prepared on; none before a photo. */
+@Composable
+private fun whereIn(m: RollModel): String? {
+    val r = m.roll ?: return null
+    val p = m.photo ?: return null
+    val shown = r.photos.indices.filter { it != m.flat }
+    val at = shown.indexOf(p.index.toInt()) + 1
+    val stock = r.stockName
+    return if (stock != null) stringResource(R.string.settings_meta, at, shown.size, stock)
+    else stringResource(R.string.settings_meta_bare, at, shown.size)
+}
+
+/** A bar the row's height a step inside the sheet's edge, at the opacity `shown` reads: the row the hand left lit. */
+@Composable
+private fun Modifier.cue(shown: () -> Float): Modifier {
+    val edge = gutter()
+    return drawBehind {
+        val a = shown()
+        if (a <= 0f) return@drawBehind
+        val width = DS.PanelStyle.cueWidth.toPx()
+        drawRoundRect(
+            DS.PanelStyle.cueInk.copy(alpha = DS.PanelStyle.cueInk.alpha * a),
+            topLeft = Offset((DS.PanelStyle.cueInset - edge).toPx(), 0f),
+            size = Size(width, size.height),
+            cornerRadius = CornerRadius(width / 2),
+        )
+    }
+}
+
+/** The lit row takes the focus as the panel opens, so a screen reader starts there. */
+@Composable
+private fun Modifier.focused(): Modifier {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { runCatching { focus.requestFocus() } }
+    return focusRequester(focus).focusable()
+}
+
+/**
+ * The card at the panel's end: Prepare again, and Reset all, which lays every parameter on its rest at once and offers
+ * to take it back; told when there is nothing to reset.
+ */
+@Composable
+private fun Footer(m: RollModel) {
+    val haptics = LocalHaptics.current
+    val scope = rememberCoroutineScope()
+    Group {
+        ActionRow(
+            stringResource(R.string.prepare_again),
+            stringResource(R.string.prepare_again_note),
+            Icons.chevronRight,
+            enabled = !m.busy && !m.exporting,
+        ) { m.startPrepare() }
+        ActionRow(
+            stringResource(R.string.reset_all),
+            stringResource(if (m.rested) R.string.reset_none else R.string.reset_note),
+            Icons.restore,
+            enabled = !m.busy && !m.rested,
+        ) {
+            scope.launch {
+                m.reset().join()
+                haptics.rest()
+            }
+        }
+    }
+}
+
+/** The open photo's panel in the order the phone lists it (see `ordered`). */
+internal fun ordered(m: RollModel): List<Block> = ordered(m.blocks)
+
+/**
+ * One control of the panel, its name in the body's ink and only its value or state quieter; whatever the hand does
+ * on it makes it the lit row, which the carousel and the next sideways drag then take.
+ */
 @Composable
 private fun ControlRow(m: RollModel, c: Control) {
     when (c) {
@@ -907,6 +1048,7 @@ private fun ControlRow(m: RollModel, c: Control) {
                 c.position,
                 object : SliderHand {
                     override fun grab() {
+                        m.pick(c.id)
                         m.grab()
                     }
                     override fun slide(position: Float) = m.slide(c.id, position)
@@ -914,6 +1056,7 @@ private fun ControlRow(m: RollModel, c: Control) {
                         m.release()
                     }
                     override fun reset() {
+                        m.pick(c.id)
                         m.rest(c.id)
                     }
                 },
@@ -923,16 +1066,22 @@ private fun ControlRow(m: RollModel, c: Control) {
                 rest = c.rest,
                 notches = c.notches,
             )
-            if (c.keys.isNotEmpty()) Keys(m, c.keys)
+            if (c.keys.isNotEmpty()) Keys(m, c.keys) { m.pick(c.id + KEYED) }
         }
         is Control.Choice -> Stack {
-            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
-            Choices(c.options.map { it.key to it.name }, c.chosen, Modifier.part(Part.CONTROL)) { m.choose(c.id, it) }
+            Label(c.label, Modifier.part(Part.TITLE))
+            Choices(c.options.map { it.key to it.name }, c.chosen, Modifier.part(Part.CONTROL)) {
+                m.pick(c.id)
+                m.choose(c.id, it)
+            }
         }
-        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) { m.switch(c.id, it) }
+        is Control.Switch -> Switch(c.label, c.on, Modifier.fillMaxWidth(), enabled = !c.idle) {
+            m.pick(c.id)
+            m.switch(c.id, it)
+        }
         is Control.Keys -> Stack {
-            Label(c.label, Modifier.part(Part.TITLE), tone = Tone.SECONDARY)
-            Keys(m, c.keys, Modifier.part(Part.CONTROL))
+            Label(c.label, Modifier.part(Part.TITLE))
+            Keys(m, c.keys, Modifier.part(Part.CONTROL)) { m.pick(c.id) }
         }
     }
 }
@@ -957,14 +1106,20 @@ internal fun painted(lit: Lit): SliderFill = when (lit) {
     is Lit.Metal -> SliderFill.Metal
 }
 
-/** A block's keys as the desktop segments them, the one pressed lit; a lone key stays a key. */
+/** A block's keys as the desktop segments them, the one pressed lit; a lone key stays a key. `touched` before a press. */
 @Composable
-private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier) {
+private fun Keys(m: RollModel, keys: List<Key>, modifier: Modifier = Modifier, touched: () -> Unit = {}) {
     if (keys.size == 1) {
         val k = keys[0]
-        return Button(k.label, modifier, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) { m.press(k.id) }
+        return Button(k.label, modifier, size = ButtonSize.SMALL, on = k.pressed, enabled = !m.busy) {
+            touched()
+            m.press(k.id)
+        }
     }
-    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, modifier, enabled = !m.busy) { m.press(keys[it].id) }
+    Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, modifier, enabled = !m.busy) {
+        touched()
+        m.press(keys[it].id)
+    }
 }
 
 /** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */

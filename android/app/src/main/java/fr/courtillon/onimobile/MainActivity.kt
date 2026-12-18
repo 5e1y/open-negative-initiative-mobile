@@ -5,6 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -19,6 +22,12 @@ import fr.courtillon.onimobile.ds.LocalMotion
 import fr.courtillon.onimobile.ds.MotionPolicy
 import fr.courtillon.onimobile.ds.Screens
 import fr.courtillon.onimobile.ds.animationsOff
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.layered
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
@@ -59,6 +68,7 @@ import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
+import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.Over
 import fr.courtillon.onimobile.ui.WindowStep
@@ -89,6 +99,54 @@ fun documentOf(path: String): Uri? {
 
 /** What [MainActivity] does once all-files access is granted, when it is a pick: else it is the roll's path. */
 private const val PICK = ""
+
+/**
+ * What the screen lays: the editor, its photo open or still awaited, and Home over a photo open are one scene, so the
+ * editor and its surface are never laid again; each other step is its own.
+ */
+internal enum class Scene { ROLL, HOME, OPENING, FILM, WINDOW, PREPARING }
+
+internal fun sceneOf(step: Step, hasPhoto: Boolean): Scene = when (step) {
+    Step.HOME -> if (hasPhoto) Scene.ROLL else Scene.HOME
+    Step.EDITOR -> Scene.ROLL
+    Step.OPENING -> Scene.OPENING
+    Step.FILM -> Scene.FILM
+    Step.WINDOW -> Scene.WINDOW
+    Step.PREPARING -> Scene.PREPARING
+}
+
+/**
+ * The open roll's editor, always laid so its surface is never torn down, and `home` over it while Home is the step:
+ * going back in only fades Home off a photo already in place.
+ */
+@Composable
+internal fun RollScene(m: RollModel, home: @Composable () -> Unit) {
+    val peek = layered(m.step == Step.HOME)
+    RollScene(m, { peek.alpha.value }, { peek.scale.value }, home)
+}
+
+/** The same, Home at `alpha` and `scale` over the editor: a shot holds it part way. */
+@Composable
+internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, home: @Composable () -> Unit) {
+    val there by remember(alpha) { derivedStateOf { alpha() > 0f } }
+    Box(Modifier.fillMaxSize()) {
+        EditorScreen(m, shown = m.step != Step.HOME)
+        // Opaque, and every touch its own: nothing of the editor under it shows or answers.
+        if (there) Surface(
+            Modifier.fillMaxSize().graphicsLayer {
+                this.alpha = alpha()
+                scaleX = scale()
+                scaleY = scale()
+            }.ownTouches(),
+            ground = Ground.GROUND,
+        ) { home() }
+    }
+}
+
+/** Every touch on this layer kept by it, none reaching what lies under it. */
+private fun Modifier.ownTouches() = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+}
 
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
@@ -136,10 +194,17 @@ class MainActivity : ComponentActivity() {
         })
         // Recreated by a change of the phone's language, the activity hands it to an engine the model kept.
         roll.speak(resources.configuration.locales[0].language)
-        // A launch goes back to the roll left, on the photo left: a new model, from a cold start or a process the system took.
-        val last = roll.folder
-        if (roll.roll == null && !roll.busy && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
-            roll.openRoll(last)
+        // A restored photo is the first frame: it is held, the system's splash on the ground, until its stand-in is read.
+        if (!roll.live) {
+            val content = findViewById<View>(android.R.id.content)
+            val deadline = SystemClock.uptimeMillis() + DS.Motion.coldHoldMs
+            content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (!roll.drawable && SystemClock.uptimeMillis() < deadline) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            })
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
@@ -164,8 +229,10 @@ class MainActivity : ComponentActivity() {
                     asking = true
                 }
             }
+            // The roll still open is gone back into as it was left; any other is read.
             val resume: (String) -> Unit = { path ->
-                if (Environment.isExternalStorageManager()) roll.openRoll(path) else {
+                if (roll.holds(path)) roll.reenter()
+                else if (Environment.isExternalStorageManager()) roll.openRoll(path) else {
                     pending = path
                     asking = true
                 }
@@ -174,7 +241,7 @@ class MainActivity : ComponentActivity() {
                 val p = pending
                 if (p != null && Environment.isExternalStorageManager()) {
                     pending = null
-                    if (p == PICK) browse() else roll.openRoll(p)
+                    if (p == PICK) browse() else if (roll.holds(p)) roll.reenter() else roll.openRoll(p)
                 }
             }
             // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them.
@@ -201,9 +268,9 @@ class MainActivity : ComponentActivity() {
                 bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 if (wide) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
             }
-            // Preparing holds its own Back, which asks before it stops.
-            BackHandler(roll.step != Step.HOME && roll.step != Step.PREPARING) {
-                when (roll.step) {
+            // Preparing holds its own Back, which asks before it stops; a restored roll's Back stops its open.
+            BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING)) {
+                if (!roll.live) roll.abandon() else when (roll.step) {
                     Step.FILM -> roll.leaveFilm()
                     Step.WINDOW -> roll.backToFilm()
                     else -> roll.home()
@@ -214,14 +281,15 @@ class MainActivity : ComponentActivity() {
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
                 // The screen's notices and the trouble's one card at a time lie over them.
                 Over(roll) {
-                    Screens(roll.step, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { step ->
+                    Screens(sceneOf(roll.step, roll.photo != null), Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) { scene ->
                         Box(Modifier.fillMaxSize()) {
-                            when (step) {
-                                Step.HOME -> HomeScreen(roll, pick, resume, asking)
-                                Step.FILM -> FilmStep(roll)
-                                Step.WINDOW -> WindowStep(roll)
-                                Step.PREPARING -> PreparingStep(roll)
-                                Step.EDITOR -> EditorScreen(roll)
+                            when (scene) {
+                                Scene.ROLL -> RollScene(roll) { HomeScreen(roll, pick, resume, asking) }
+                                Scene.HOME -> HomeScreen(roll, pick, resume, asking)
+                                Scene.OPENING -> OpeningScreen(roll)
+                                Scene.FILM -> FilmStep(roll)
+                                Scene.WINDOW -> WindowStep(roll)
+                                Scene.PREPARING -> PreparingStep(roll)
                             }
                         }
                     }
