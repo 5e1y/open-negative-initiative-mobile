@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -65,14 +64,13 @@ fun TwoPane(film: @Composable () -> Unit, column: @Composable () -> Unit, modifi
 }
 
 /**
- * A pane's column: its head, its body taking what the head and the foot leave, and its foot, laid first so the key is
- * always whole; the body scrolls only when it overflows, fading under the foot while there is more.
+ * A step's column: its body taking what the foot leaves, scrolling only when it overflows and fading under the foot
+ * while there is more; the foot laid first, so its key is always whole and never covers a row.
  */
 @Composable
-fun PaneColumn(head: @Composable () -> Unit, foot: @Composable () -> Unit, modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
+fun PaneColumn(foot: @Composable () -> Unit, modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
-    Column(modifier.fillMaxSize().padding(top = DS.PaneStyle.headTop)) {
-        head()
+    Column(modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxWidth().fadingFoot(scroll).verticalScroll(scroll), content = body)
         foot()
     }

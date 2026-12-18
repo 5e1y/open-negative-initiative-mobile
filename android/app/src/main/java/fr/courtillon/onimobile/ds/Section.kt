@@ -1,30 +1,23 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +50,7 @@ fun BlockHead(
     modifier: Modifier = Modifier,
     moved: Int = 0,
     said: String? = null,
+    fill: Color = DS.PanelStyle.pressFill,
     folded: () -> Unit,
 ) {
     val haptics = LocalHaptics.current
@@ -70,7 +64,7 @@ fun BlockHead(
         modifier
             .fillMaxWidth()
             .heightIn(min = st.head)
-            .rowFill({ lit }, st.pressFill, st.pressRadius + DS.Rhythm.rowInset)
+            .rowFill({ lit }, fill, st.pressRadius + DS.Rhythm.rowInset)
             .semantics {
                 stateDescription = listOfNotNull(state, count).joinToString(", ")
                 if (!open && said != null) contentDescription = said

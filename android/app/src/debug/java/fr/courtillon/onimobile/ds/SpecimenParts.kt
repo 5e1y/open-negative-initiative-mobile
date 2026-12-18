@@ -257,11 +257,11 @@ internal fun Readouts() {
     }
 }
 
-/** A step's head: Back as a chevron at the start, the step's place in the flow on its line. */
+/** A step's head: Back on its bar, the title as a Headline, the step's place in the flow on its grey line. */
 @Composable
 internal fun StepHeaders() {
     Shelf(R.string.specimen_step_header, null, shown = false) {
-        StepHeader(1, 2, {})
+        StepHead(stringResource(R.string.prepare_title), stringResource(R.string.step_of, 1, 2), {})
     }
 }
 
@@ -561,9 +561,11 @@ internal fun Panes() {
                 film = { Surface(Modifier.fillMaxSize(), ground = Ground.SKELETON) },
                 column = {
                     PaneColumn(
-                        head = { Label(stringResource(R.string.prepare_title), Modifier.gutters(), role = TextRole.HEADLINE) },
                         foot = { Button(stringResource(R.string.continue_step), Modifier.fillMaxWidth().gutters(), kind = ButtonKind.NEUTRAL) {} },
-                    ) { Label(stringResource(R.string.film_type), Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.INK2) }
+                    ) {
+                        Label(stringResource(R.string.prepare_title), Modifier.gutters(), role = TextRole.HEADLINE)
+                        Label(stringResource(R.string.film_type), Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.INK2)
+                    }
                 },
             )
         }
