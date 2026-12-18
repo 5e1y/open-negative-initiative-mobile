@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -318,6 +321,8 @@ private fun StandingCarousel(
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.CAPTION, emphasis = true)
     EdgeFelt(list)
+    // The head's laid height: its ground stays solid under every line it takes (two at most).
+    var headTall by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
         val wide = maxWidth
         val ringSide = size.ring
@@ -352,7 +357,7 @@ private fun StandingCarousel(
                     val ground = DS.Colour.ground
                     // The head's ground over the items: solid, then melting, so a label passing under never reads as a title.
                     if (head != null) {
-                        val solid = ToolsStyle.headSolid.toPx()
+                        val solid = maxOf(ToolsStyle.headSolid.toPx(), headTall.toFloat())
                         val to = solid + ToolsStyle.headFade.toPx()
                         drawRect(
                             Brush.verticalGradient(0f to ground, solid / to to ground, 1f to ground.copy(alpha = 0f), startY = 0f, endY = to),
@@ -388,7 +393,7 @@ private fun StandingCarousel(
                 EffectItem(m, e, names[i], i, n, ink, size, wide, with(density) { gaps[i].toDp() }, standing = lines) { if (i != centred) tapped(e) }
             }
         }
-        if (head != null) Box(Modifier.matchParentSize()) { head() }
+        if (head != null) Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxWidth().onSizeChanged { headTall = it.height }) { head() } }
     }
 }
 

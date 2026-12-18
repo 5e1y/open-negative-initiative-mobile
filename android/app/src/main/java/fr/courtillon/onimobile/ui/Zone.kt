@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import kotlin.math.sign
 import androidx.compose.ui.platform.LocalView
 import android.os.SystemClock
 import androidx.compose.foundation.layout.RowScope
@@ -246,7 +247,13 @@ private fun ResetSaid(c: Control.Slider, rested: Boolean, said: () -> Unit) {
  */
 @Composable
 private fun RowZone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, asks: ZoneAsks, modifier: Modifier) {
-    Pass(open?.key, modifier.fillMaxSize(), toward = { _, _ -> state.toward }) { key ->
+    // The column moves vertically: the newcomer comes from below when the column rose to it, from above when it fell.
+    val toward = { from: String?, to: String? ->
+        val a = effects.indexOfFirst { it.key == from }
+        val b = effects.indexOfFirst { it.key == to }
+        if (a < 0 || b < 0) 0f else ToolsStyle.passShare * sign((b - a).toFloat())
+    }
+    Pass(open?.key, modifier.fillMaxSize(), toward = toward, vertical = true) { key ->
         val e = effects.firstOrNull { it.key == key }
         Box(Modifier.fillMaxSize().padding(horizontal = ToolsStyle.sideRowGutter), contentAlignment = Alignment.Center) {
             val said = e?.let { rowName(it) }.orEmpty()

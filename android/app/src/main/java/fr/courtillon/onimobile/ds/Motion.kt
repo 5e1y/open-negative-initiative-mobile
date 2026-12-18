@@ -407,11 +407,12 @@ fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false
 
 /**
  * One effect's control passing to the next (the editor's zone): the last fades out sliding the other way as the
- * newcomer, `lagMs` later, fades in from `toward` of the box's width on that side, both on CHROME.
+ * newcomer, `lagMs` later, fades in from `toward` of the box's width on that side, both on CHROME. With `vertical`
+ * (on its side, under a standing column), of its height below (above if negative); reduced, a cross-fade in place.
  */
 @Composable
-fun <T> Pass(target: T, modifier: Modifier = Modifier, toward: (from: T, to: T) -> Float, content: @Composable (T) -> Unit) =
-    Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, toward, null, content, horizontal = true, lagMs = ToolsStyle.zoneLag)
+fun <T> Pass(target: T, modifier: Modifier = Modifier, toward: (from: T, to: T) -> Float, vertical: Boolean = false, content: @Composable (T) -> Unit) =
+    Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, toward, null, content, horizontal = !vertical, lagMs = ToolsStyle.zoneLag)
 
 /**
  * A tile of a lazy row making room on CHROME and fading out as it goes. No fade in: a row brought far at once lays its

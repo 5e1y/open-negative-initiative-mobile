@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import com.android.resources.Density
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.categoryKey
+import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.LocalLaidBands
 import org.junit.After
@@ -200,9 +201,12 @@ class SideFontTest {
     @Test
     fun font20() = scaled(2f, "side_font20")
 
-    private fun scaled(scale: Float, name: String) {
+    @Test
+    fun head20() = scaled(2f, "side_head20", "Conversion")
+
+    private fun scaled(scale: Float, name: String, section: String? = null) {
         paparazzi.unsafeUpdateConfig(phoneOnItsSide("fr").copy(fontScale = scale))
-        val m = model(paparazzi.context).apply { pick("temperature") }
+        val m = model(paparazzi.context).apply { pick(section?.let { s -> blocks.first { it.name == s }.controls.first().id() } ?: "temperature") }
         paparazzi.snapshot(name) { Screen { EditorScreen(m) } }
     }
 }
