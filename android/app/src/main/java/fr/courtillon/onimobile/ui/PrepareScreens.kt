@@ -58,6 +58,7 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.TwoPane
 import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.ds.WindowLook
+import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.clearsCutout
 import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.motionShare
@@ -127,7 +128,7 @@ internal fun PrepareSide(
         TwoPane(
             film = { PrepareFilm(hand, look) },
             column = {
-                StepExchange(m.step) { if (it == Step.FILM) FilmColumn(m, sheets, wide = true) else WindowColumn(hand) }
+                StepExchange(m.step, Modifier.fillMaxSize().cardLane()) { if (it == Step.FILM) FilmColumn(m, sheets, wide = true) else WindowColumn(hand) }
             },
         )
     }
@@ -149,7 +150,8 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = fals
 @Composable
 private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = false, whyOpen: Boolean = false) {
     val sheets = rememberFilmSheets(stocksOpen, flatOpen, whyOpen)
-    Box(Modifier.fillMaxSize().safeVertical()) { FilmColumn(m, sheets, wide = false) }
+    val hand = rememberWindowHand(m)
+    Box(Modifier.fillMaxSize().safeVertical()) { FilmColumn(m, sheets, wide = false, hand) }
     FilmSheetsShown(m, sheets)
 }
 
@@ -170,7 +172,7 @@ internal fun stepLine(step: Int, fact: String): String = stringResource(R.string
  * key. On its side every word and control stands on the title's edge, beside Back.
  */
 @Composable
-private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean) {
+private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: WindowHand? = null) {
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val beside = Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)
     PaneColumn(foot = { Foot(m, beside) { sheets.stocks.value = true } }, arranged = Arrangement.SpaceBetween) {
@@ -180,6 +182,10 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean) {
             m::leaveFilm,
             wide = wide,
         ) { ReadOnlyChip(m.readOnly, bare = true) }
+        // Upright, the roll's photo and name fill the room between the head and the controls; large type takes it back.
+        if (hand != null) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (maxHeight >= DS.Touch.target * 2) PrepareFilm(hand)
+        }
         Column(beside.fillMaxWidth().padding(top = if (wide) DS.PrepareStyle.choiceTopWide else DS.PrepareStyle.choiceTop, bottom = if (wide) DS.Space.none else DS.PrepareStyle.choiceFoot)) {
             FilmChoice(m, named = !wide)
             Column(Modifier.clearsCutout().padding(top = if (wide) DS.PrepareStyle.rowsTopWide else DS.PrepareStyle.rowsTop)) {

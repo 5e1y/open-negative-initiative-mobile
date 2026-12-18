@@ -195,7 +195,7 @@ fun Sheet(
                 .pointerInput(Unit) { detectTapGestures { close() } },
         )
         Box(
-            moving.safeBottom().padding(DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)
+            Modifier.inCardLane().then(moving).safeBottom().padding(DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)
                 .graphicsLayer {
                     if (reduced) return@graphicsLayer
                     val k = 1f - (1f - DS.SheetStyle.backScale) * swiped

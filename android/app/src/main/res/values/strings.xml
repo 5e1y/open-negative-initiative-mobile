@@ -130,7 +130,7 @@
     <string name="told_details">Details</string>
     <string name="told_resume">Resume</string>
     <string name="stop_title">Stop preparing?</string>
-    <string name="keep_going">Keep going</string>
+    <string name="keep_going">Keep measuring</string>
     <string name="value_change">%1$s: %2$s, change</string>
     <plurals name="export_changed">
         <item quantity="one">Export the changed photo</item>
@@ -150,12 +150,12 @@
     <string name="tile_exported">%1$s, exported</string>
     <string name="tile_stale">%1$s, changed since export</string>
     <plurals name="stop_commit_note">
-        <item quantity="one">%1$d of %2$d photos measured — enough to set the roll.</item>
-        <item quantity="other">%1$d of %2$d photos measured — enough to set the roll.</item>
+        <item quantity="one">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>
+        <item quantity="other">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>
     </plurals>
     <plurals name="stop_measured_note">
-        <item quantity="one">%1$d of %2$d photos measured: not yet enough to set the roll.</item>
-        <item quantity="other">%1$d of %2$d photos measured: not yet enough to set the roll.</item>
+        <item quantity="one">%1$d of %2$d photos measured: not yet enough to set the roll. Stop clears these measurements.</item>
+        <item quantity="other">%1$d of %2$d photos measured: not yet enough to set the roll. Stop clears these measurements.</item>
     </plurals>
     <plurals name="stop_commit">
         <item quantity="one">Prepare with this one</item>

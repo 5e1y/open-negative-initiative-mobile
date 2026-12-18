@@ -134,6 +134,7 @@ private fun CardLayer(
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
+                .inCardLane()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(start = DS.TroubleStyle.margin, end = DS.TroubleStyle.margin, top = DS.TroubleStyle.margin, bottom = DS.TroubleStyle.lift)
                 .widthIn(max = DS.TroubleStyle.maxWidth)

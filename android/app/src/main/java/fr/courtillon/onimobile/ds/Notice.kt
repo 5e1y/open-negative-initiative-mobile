@@ -33,6 +33,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -144,6 +145,11 @@ class NoticeFloors {
 
     /** The span across the window a notice is centred in, its left and width; the window's whole width if none. */
     val lane: Pair<Float, Float>? get() = lanes.values.firstOrNull()
+
+    internal val cardLanes = mutableStateMapOf<Any, Pair<Float, Float>>()
+
+    /** The span cards and sheets keep to, as Prepare's column on its side; the window's whole width if none. */
+    val card: Pair<Float, Float>? get() = cardLanes.values.firstOrNull()
 }
 
 val LocalNoticeFloors = staticCompositionLocalOf<NoticeFloors?> { null }
@@ -168,6 +174,26 @@ fun Modifier.noticeLane(): Modifier {
     val by = remember { Any() }
     DisposableEffect(floors) { onDispose { floors.lanes.remove(by) } }
     return onGloballyPositioned { floors.lanes[by] = it.positionInRoot().x to it.size.width.toFloat() }
+}
+
+/** This element's span offered as the lane of notices, cards and sheets alike, as Prepare's column on its side. */
+@Composable
+fun Modifier.cardLane(): Modifier {
+    val floors = LocalNoticeFloors.current ?: return this
+    val by = remember { Any() }
+    DisposableEffect(floors) { onDispose { floors.cardLanes.remove(by) } }
+    return noticeLane().onGloballyPositioned { floors.cardLanes[by] = it.positionInRoot().x to it.size.width.toFloat() }
+}
+
+/** A full-width layer's content laid in the offered card lane, its own width the lane's; as is with none. */
+@Composable
+fun Modifier.inCardLane(): Modifier {
+    val lane = LocalNoticeFloors.current?.card ?: return this
+    return layout { measurable, c ->
+        val w = lane.second.roundToInt().coerceIn(0, c.maxWidth)
+        val p = measurable.measure(c.copy(minWidth = 0, maxWidth = w))
+        layout(c.maxWidth, p.height) { p.place(lane.first.roundToInt() + (w - p.width) / 2, 0) }
+    }
 }
 
 /**

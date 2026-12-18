@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.Handover
@@ -213,22 +215,25 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     }
     val foot = @Composable {
         StepFoot {
-            // Once ready nothing is left to stop: Stop gives way in place to the roll's one blue, which opens it at once.
+            // Once ready nothing is left to stop: the one key turns the roll's blue, Stop fading out before Open comes in.
             val open = { if (finale == null) 0f else if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t()) }
-            Box {
-                Button(
-                    stringResource(R.string.stop),
-                    Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - open() },
-                    wide = true,
-                    kind = ButtonKind.NEUTRAL,
-                ) { if (m.finale != null) m.handOver() else stopping = true }
-                if (finale != null) Button(
-                    stringResource(R.string.finale_open),
-                    Modifier.fillMaxWidth().graphicsLayer { alpha = open() },
-                    wide = true,
-                    kind = ButtonKind.ACCENT,
-                ) { m.handOver() }
-            }
+            val gone = { (open() / PreparingStyle.wordsOut).coerceIn(0f, 1f) }
+            val come = { ((open() - PreparingStyle.wordsIn) / (1f - PreparingStyle.wordsIn)).coerceIn(0f, 1f) }
+            Button(
+                stringResource(if (finale == null) R.string.stop else R.string.finale_open),
+                Modifier.fillMaxWidth(),
+                wide = true,
+                kind = ButtonKind.NEUTRAL,
+                tint = { lerp(DS.ButtonStyle.neutral, DS.ButtonStyle.accent, open()) },
+                face = {
+                    Box(contentAlignment = Alignment.Center) {
+                        Label(stringResource(R.string.stop), Modifier.graphicsLayer { alpha = 1f - gone() }, role = TextRole.LABEL, tone = Tone.INK)
+                        if (finale != null) {
+                            Label(stringResource(R.string.finale_open), Modifier.graphicsLayer { alpha = come() }, role = TextRole.LABEL, tone = Tone.ON_ACCENT)
+                        }
+                    }
+                },
+            ) { if (m.finale != null) m.handOver() else stopping = true }
         }
     }
     val finish = Finish(finale, t)
@@ -239,7 +244,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         if (maxWidth > maxHeight) TwoPane(
             film = { hero(Modifier.fillMaxSize()) },
             column = {
-                PaneColumn(foot = foot) {
+                PaneColumn(foot = foot, modifier = Modifier.cardLane()) {
                     head(true)
                     progress(Modifier.padding(top = PreparingStyle.progressTop))
                     ContainedStrip(m, photos, latest, finish, Modifier.padding(top = PreparingStyle.stripTop))

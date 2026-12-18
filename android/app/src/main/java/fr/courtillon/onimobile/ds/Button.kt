@@ -94,7 +94,7 @@ private fun capFace(kind: ButtonKind, enabled: Boolean): Color = when {
 /**
  * A key: a `cap()` sinking under the finger (`interaction`'s press), held down while `on`, given way to a hollow
  * holding its words while `sunk`. A `lamp` says it holds, `state` is what TalkBack says it holds; `face` draws the words,
- * `glyph` the mark in `icon`'s place. A key `working` keeps its face and words, never greyed: a Progress runs along its
+ * `glyph` the mark in `icon`'s place, `tint` its cap's face read as it is drawn. A key `working` keeps its face and words, never greyed: a Progress runs along its
  * foot. Disabled, the cap stays and its words turn `inkOff`. A `wide` key's cap fills its width, at a screen's foot.
  */
 @Composable
@@ -116,6 +116,7 @@ fun Button(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     glyph: (@Composable (Color) -> Unit)? = null,
     face: (@Composable (Tone) -> Unit)? = null,
+    tint: (() -> Color)? = null,
     clicked: () -> Unit,
 ) {
     // While a card or a question holds the screen's one blue, this screen's own accent stands neutral.
@@ -195,7 +196,7 @@ fun Button(
         ) {
             if (sink < 1f) Box(
                 Modifier.matchParentSize().graphicsLayer { alpha = 1f - sink }.drawBehind {
-                    cap(capColour, depth, 0f, this.size.height / 2)
+                    cap(tint?.invoke() ?: capColour, depth, 0f, this.size.height / 2)
                 },
             )
             if (sink > 0f) {
