@@ -22,10 +22,10 @@ private fun typeOf(file: File): String = when (file.extension.lowercase()) {
 private fun uriOrNone(context: Context, file: File): Uri? =
     try { uri(context, file) } catch (_: IllegalArgumentException) { null }
 
-/** The system's share sheet on `files`, each readable by the app chosen for as long as it holds it; false if one cannot be lent. */
-fun share(context: Context, files: List<File>): Boolean {
-    if (files.isEmpty()) return true
-    val uris = files.map { uriOrNone(context, it) ?: return false }
+/** The system's share sheet on `files`, each lent to the app chosen for as long as it holds it; none if one cannot be lent. */
+fun chooser(context: Context, files: List<File>): Intent? {
+    if (files.isEmpty()) return null
+    val uris = files.map { uriOrNone(context, it) ?: return null }
     val types = files.map(::typeOf).distinct()
     val intent = if (uris.size == 1) {
         Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -36,14 +36,25 @@ fun share(context: Context, files: List<File>): Boolean {
     // The chooser shows the files it hands over and lends them only to the app picked.
     intent.clipData = ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    return Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+/** `file` in the app the phone shows such a file in, the Gallery for a photo; none if it cannot be lent. */
+fun viewer(context: Context, file: File): Intent? {
+    val u = uriOrNone(context, file) ?: return null
+    return Intent(Intent.ACTION_VIEW).setDataAndType(u, typeOf(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+/** The system's share sheet on `files`, each readable by the app chosen for as long as it holds it; false if one cannot be lent. */
+fun share(context: Context, files: List<File>): Boolean {
+    if (files.isEmpty()) return true
+    context.startActivity(chooser(context, files) ?: return false)
     return true
 }
 
 /** `file` opened in the app the phone shows such a file in, the Gallery for a photo; false if it cannot be lent. */
 fun view(context: Context, file: File): Boolean {
-    val u = uriOrNone(context, file) ?: return false
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(u, typeOf(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    val intent = viewer(context, file) ?: return false
     return try {
         context.startActivity(intent)
         true

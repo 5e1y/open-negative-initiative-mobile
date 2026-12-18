@@ -225,16 +225,13 @@ class ScreensTest {
 
     @Test
     fun exportRunning() {
-        m.exporting = true
-        m.exportNames = frames.dropLast(1)
-        m.progress = exportingProgress()
-        m.elapsed = 47
+        exportShot(exportJob(m, progress = exportingProgress()))
         paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
     }
 
     @Test
     fun exportDone() {
-        m.exported = exportedRoll()
+        exportShot(exportJob(m, ended = exportedRoll(), seen = true))
         paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
     }
 
@@ -330,7 +327,7 @@ class ScreensEnglishTest {
     @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
-        m.exported = exportedRoll()
+        exportShot(exportJob(m, ended = exportedRoll(), seen = true))
         paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
     }
 }

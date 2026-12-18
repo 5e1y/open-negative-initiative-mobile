@@ -58,7 +58,7 @@ class ExportWeightTest {
 
     @Test
     fun tiffShareMenu() {
-        val m = weighed(paparazzi.context).apply { exported = exportedTiffs() }
+        val m = weighed(paparazzi.context).also { exportShot(exportJob(it, ended = exportedTiffs(), seen = true)) }
         paparazzi.snapshot("export_done_tiff_share_menu") {
             Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { EditorScreen(m, export = true) } }
         }
@@ -97,7 +97,7 @@ class ExportWeightLandscapeTest {
 
     @Test
     fun tiffShareMenu() {
-        val m = weighed(paparazzi.context).apply { exported = exportedTiffs() }
+        val m = weighed(paparazzi.context).also { exportShot(exportJob(it, ended = exportedTiffs(), seen = true)) }
         paparazzi.snapshot("export_done_tiff_share_menu_landscape") {
             Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { EditorScreen(m, export = true) } }
         }

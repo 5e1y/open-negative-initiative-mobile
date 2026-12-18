@@ -336,7 +336,11 @@ fun RollModel.single() = apply {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-fun done() = Dispatchers.resetMain()
+fun done() {
+    Dispatchers.resetMain()
+    // The process's export is laid by a shot for itself alone.
+    exportShot(null)
+}
 
 /** The export sheet's states. */
 fun exportingProgress() = Progress(done = 4u, total = 23u, running = true, begun = true, stage = Stage.RENDERING, at = 4u)

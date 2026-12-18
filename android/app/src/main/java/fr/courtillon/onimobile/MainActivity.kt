@@ -143,10 +143,21 @@ class MainActivity : ComponentActivity() {
             override fun onStop(owner: LifecycleOwner) {
                 roll.flush()
             }
+
+            // An export that ends while the screen is in the hand is seen on it, never notified.
+            override fun onResume(owner: LifecycleOwner) {
+                WorkingService.front = true
+            }
+
+            override fun onPause(owner: LifecycleOwner) {
+                WorkingService.front = false
+            }
         })
         // A launch goes back to the roll left, on the photo left: a new model, from a cold start or a process the system took.
         val last = roll.folder
-        if (roll.roll == null && !roll.busy && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
+        // An export's notification leads to its roll, its sheet open, before any roll left.
+        val led = savedInstanceState == null && led(intent)
+        if (!led && roll.roll == null && !roll.busy && roll.step == Step.HOME && last != null && java.io.File(last).isDirectory && Environment.isExternalStorageManager()) {
             roll.openRoll(last)
         }
 
@@ -194,21 +205,23 @@ class MainActivity : ComponentActivity() {
                     if (p == PICK) browse() else roll.openRoll(p)
                 }
             }
-            // A Prepare or an export runs for minutes: a screen that sleeps would stop the app and starve them.
+            // A Prepare runs for minutes: a screen that sleeps would stop the app and starve it.
             val view = LocalView.current
-            val long = roll.step == Step.PREPARING || roll.exporting
+            val long = roll.step == Step.PREPARING
+            // An export runs on under a sleeping screen: only its sheet, watched, keeps the screen lit.
+            val lit = long || (roll.exportShown && roll.exporting)
+            DisposableEffect(lit) {
+                view.keepScreenOn = lit
+                onDispose { view.keepScreenOn = false }
+            }
             DisposableEffect(long) {
-                view.keepScreenOn = long
                 // A process whose screen is away is cached, then frozen ten seconds on: a foreground service keeps it running.
                 // The service ends itself once in the foreground: stopped before, the system would end the app.
                 if (long) {
-                    WorkingService.wanted = true
+                    WorkingService.want(WorkingService.Reason.PREPARE)
                     startForegroundService(Intent(this@MainActivity, WorkingService::class.java))
                 }
-                onDispose {
-                    view.keepScreenOn = false
-                    WorkingService.wanted = false
-                }
+                onDispose { if (long) WorkingService.release(WorkingService.Reason.PREPARE) }
             }
             // Preparing holds its own Back, which asks before it stops.
             BackHandler(roll.step != Step.HOME && roll.step != Step.PREPARING) {
@@ -267,5 +280,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        led(intent)
+    }
+
+    /** An export's notification followed to its roll's sheet, once: false for any other intent, or with no export left to show. */
+    private fun led(intent: Intent?): Boolean {
+        if (intent?.getBooleanExtra(ExportNotices.EXTRA_EXPORT, false) != true) return false
+        intent.removeExtra(ExportNotices.EXTRA_EXPORT)
+        return Environment.isExternalStorageManager() && roll.showExport()
     }
 }

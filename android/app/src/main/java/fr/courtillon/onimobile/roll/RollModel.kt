@@ -9,7 +9,6 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.StatFs
 import android.os.SystemClock
@@ -37,6 +36,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -90,7 +91,7 @@ fun metaOf(prefs: android.content.SharedPreferences, path: String): Pair<Int, In
     prefs.getString("meta:$path", null)?.split(';')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
 
 /** One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. */
-private fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
+internal fun engineThread(name: String) = Executors.newSingleThreadExecutor { Thread(null, it, name, 16L shl 20) }.asCoroutineDispatcher()
 
 fun Picture.bitmap(): ImageBitmap {
     val b = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
@@ -107,7 +108,7 @@ private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Defau
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
 
 /** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
-private object Engines {
+internal object Engines {
     @Volatile var core: Core? = null
 }
 
@@ -252,12 +253,15 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     var picture by mutableStateOf<ImageBitmap?>(null)
     var before by mutableStateOf<ImageBitmap?>(null)
     var picking by mutableStateOf(false)
-    var exporting by mutableStateOf(false)
-    /** The photos the export under way writes, in order, and its last end: what it wrote and where. */
-    var exportNames by mutableStateOf(listOf<String>())
-    var exported by mutableStateOf<Exported?>(null)
-    /** Seconds since the export began: a long frame shows the app alive between two stages. */
-    var elapsed by mutableStateOf(0)
+    /** The process's export while it is this roll's, running or ended: another roll's shows nothing here. */
+    val exportJob: ExportJob? get() = Exports.job?.takeIf { it.folder == folder }
+    val exporting: Boolean get() = exportJob?.running == true
+    val exportProgress: Progress? get() = exportJob?.takeIf { it.running }?.progress
+    /** The photos the export writes, in order, and its end: what it wrote and where. */
+    val exportNames: List<String> get() = exportJob?.names ?: emptyList()
+    val exported: Exported? get() = exportJob?.ended
+    /** Whether the export sheet lies open on the editor. */
+    var exportShown by mutableStateOf(false)
     /** What an export would weigh in each format, the whole roll's under true, the open photo's under false. */
     var weights by mutableStateOf<Map<Boolean, Weights>>(emptyMap())
     /** The room left where the roll lies, in bytes, as the export sheet last opened; none if the system would not say. */
@@ -282,6 +286,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     init {
         lastEnded(app)?.let { said = it }
         Engines.core?.let { listen(it) }
+        // What an export refused is said on whichever screen is up, its cause in the log the dialog shares.
+        viewModelScope.launch { snapshotFlow { Exports.job?.failed }.drop(1).filterNotNull().collect { said = it } }
         viewModelScope.launch {
             val awaited = snapshotFlow {
                 waiting?.let { Awaited(it, standIn(it) != null && laid?.photo == it, if (pictures) picture != null else !bare) }
@@ -328,13 +334,6 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // The system's own words go to the shared log, where a fault is read; the person is told only what is kept.
         appendLog(app, "last run ended: $what, ${last.description ?: ""}, status ${last.status}, ${last.rss / 1024} MB")
         return app.getString(fr.courtillon.onimobile.R.string.last_run_ended)
-    }
-
-    /** The files written, made known to the Gallery and the Files app, which list a file only once it is scanned. */
-    private fun scan(files: List<String>) {
-        if (files.isEmpty()) return
-        val types = files.map { if (it.endsWith(".jpg", ignoreCase = true)) "image/jpeg" else "image/tiff" }
-        MediaScannerConnection.scanFile(getApplication<Application>(), files.toTypedArray(), types.toTypedArray(), null)
     }
 
 
@@ -734,12 +733,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         // Its photos' names are kept: a folder picked for it later is told from another roll's by them.
         prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).putString("names:$path", r.photos.joinToString("\n"))
             .putBoolean("readonly:$path", r.refusal != null).apply()
-        // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
+        // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its weights.
         tiles.clear()
         generation++
         undeveloped()
-        exported = null
-        exportNames = emptyList()
         unweigh(all = true)
         picture = null
         before = null
@@ -767,6 +764,12 @@ class RollModel(app: Application) : AndroidViewModel(app) {
 
     /** Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. */
     fun startPrepare() = launchBusy {
+        // The engine counts one long step at a time: a Prepare waits for the export under way, of any roll.
+        if (Exports.running) {
+            tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.prepare_waits))
+            return@launchBusy
+        }
+        exportShown = false
         framing?.cancel()
         // A roll prepared before starts again from its own film and stock.
         roll?.film?.let { film = it }
@@ -831,7 +834,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         if (asked == shown) frame = read
     }
 
-    /** A stop asked of the Prepare or export under way, and whether the engine has begun it, which then hears it. */
+    /** A stop asked of the Prepare under way, and whether the engine has begun it, which then hears it. */
     private var stopAsked = false
     private var begun = false
 
@@ -1178,7 +1181,8 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         val r = roll ?: return
         val open = photo?.index ?: return
         val path = folder ?: return
-        if (exporting) return
+        // The engine weighs nothing beside an export, whichever roll it writes.
+        if (Exports.running) return
         weighing?.cancel()
         weighing = viewModelScope.launch {
             free = withContext(Dispatchers.IO) { runCatching { StatFs(path).availableBytes }.getOrNull() }
@@ -1192,7 +1196,10 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The TIFFs at `files` written again as JPEGs in the app's cache, one at a time, then handed to `done`; a refusal is said. */
+    /**
+     * The TIFFs at `files` written again as JPEGs in the app's cache, one at a time on the export's thread, then handed
+     * to `done`; a refusal is said.
+     */
     fun shareAsJpeg(files: List<File>, done: (List<File>) -> Unit) {
         if (copying != null || files.isEmpty()) return
         val to = File(shareDir(getApplication()), File(folder ?: return).name).path
@@ -1200,7 +1207,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val copies = files.mapIndexed { i, file ->
-                    val copy = call { it.jpegCopy(file.path, to) } ?: return@launch
+                    val copy = call(Exports.thread) { it.jpegCopy(file.path, to) } ?: return@launch
                     copying = i + 1 to files.size
                     File(copy)
                 }
@@ -1211,36 +1218,30 @@ class RollModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Handed to the process, which writes on whatever becomes of this screen; refused while another export runs. */
     fun export(all: Boolean, jpeg: Boolean) = viewModelScope.launch {
         val r = roll ?: return@launch
+        val path = folder ?: return@launch
         val open = photo?.index ?: return@launch
+        if (Exports.running) return@launch
         val which = if (all) r.photos.indices.filter { it != flat }.map { it.toUInt() } else listOf(open)
-        exportNames = which.map { r.photos.getOrElse(it.toInt()) { "" } }
-        exported = null
-        exporting = true
-        stopAsked = false
-        begun = false
-        val began = SystemClock.elapsedRealtime()
-        val watch = launch {
-            while (isActive) {
-                // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
-                val p = withContext(Dispatchers.Default) { engine?.progress() }
-                if (seen(p)) progress = p
-                elapsed = ((SystemClock.elapsedRealtime() - began) / 1000).toInt()
-                delay(250)
-            }
-        }
+        val names = which.map { r.photos.getOrElse(it.toInt()) { "" } }
+        val drawn = tiles.mapValues { it.value.asAndroidBitmap() }
+        // The edits still on their way land first, on their own thread: the export reads each photo as it is kept.
+        call { it.flush() }?.let { said = it }
         // A roll whose folder takes no write is exported to the phone's pictures, where the Gallery finds it.
-        val to = exportsFor(readOnly, r.name)
-        val written = call { it.export(which, jpeg, to) }
-        watch.cancel()
-        progress = null
-        exporting = false
-        written?.let {
-            // A failure is said as before; the files written ahead of it are kept and scanned.
-            it.failure?.let { f -> said = f.reason } ?: run { exported = it }
-            scan(it.files)
-        }
+        Exports.start(getApplication(), path, which, names, jpeg, all, drawn, exportsFor(readOnly, r.name))
+    }
+
+    fun stopExport() = Exports.stop()
+
+    /** The editor of the roll the process's export is of, its sheet open: where its notification leads; false with none to show. */
+    fun showExport(): Boolean {
+        val job = Exports.job ?: return false
+        if (step == Step.PREPARING) return false
+        exportShown = true
+        if (roll != null && folder == job.folder && photo != null) step = Step.EDITOR else openRoll(job.folder)
+        return true
     }
 
     /**
@@ -1250,6 +1251,7 @@ class RollModel(app: Application) : AndroidViewModel(app) {
     fun home() {
         keepMeta()
         step = Step.HOME
+        exportShown = false
         // No first frame is coming once the editor is left: a tile asked from now waits for none.
         waiting = null
         standIn = null

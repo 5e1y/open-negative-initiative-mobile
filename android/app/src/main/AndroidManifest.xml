@@ -8,6 +8,9 @@
     <!-- Prepare and an export run for minutes: as a service in the foreground they outlive the screen's sleep. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- An export runs on with the screen asleep, so the processor is held awake; its progress and its end are notified. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="false" />
 
     <!-- "Show in Files" hides when no app on the phone opens a folder: the app may ask which does. -->
@@ -29,7 +32,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:screenOrientation="fullUser"
             android:windowSoftInputMode="adjustResize">

@@ -154,6 +154,7 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.ds.safeVertical
+import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
@@ -177,7 +178,9 @@ internal fun EditorScreen(
     pull: Float? = null,
     held: Float? = null,
 ) {
-    var exporting by remember { mutableStateOf(export) }
+    // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
+    remember(m) { if (export) m.exportShown = true }
+    var exporting by m::exportShown
     // The panel's sheet is where its lift stands: a key springs it to a rest, the strip pulled draws it by hand.
     val lift = rememberLift(if (sheet || pull != null) Rest.OPEN else Rest.CLOSED, pull)
     val listing = lift.shown
@@ -192,9 +195,9 @@ internal fun EditorScreen(
     val glass = remember { Glass() }
     Retile(m, hand, glass)
     // Back closes a sheet, Export's first as it lies over the panel, or the armed pick, before it leaves the photo;
-    // it does nothing while an export runs.
+    // an export runs on behind its closed sheet.
     BackHandler(listing) { list(Rest.CLOSED) }
-    BackHandler(exporting) { if (!m.exporting) exporting = false }
+    BackHandler(exporting) { exporting = false }
     BackHandler(m.picking) { m.picking = false }
     val flight = LocalFlight.current
     val key = flightKey(m.folder)
@@ -231,21 +234,21 @@ internal fun EditorScreen(
         // base's request share one island over the stage's end, the row under it never laid again.
         if (wide) Box(Modifier.fillMaxSize().safeVertical()) {
             val mode = dockMode(exporting, listing, m.photo?.awaitingBase == true && m.unmeasured == null)
-            // What puts the island's mode away: nothing while an export runs, nor for the base, which its own keys end.
+            // What puts the island's mode away, an export running on behind it; nothing for the base, which its own keys end.
             val close: (() -> Unit)? = when {
-                mode == Dock.EXPORT && !m.exporting -> ({ exporting = false })
+                mode == Dock.EXPORT -> ({ exporting = false })
                 mode == Dock.SETTINGS -> ({ list(Rest.CLOSED) })
                 else -> null
             }
             val place = rememberDockPlace(mode != null, this@BoxWithConstraints.maxWidth) {
-                if (!m.exporting) exporting = false
+                exporting = false
                 list(Rest.CLOSED)
             }
             DockIsland(m, hand, place, mode, panel, choice, close)
             Row(Modifier.fillMaxSize()) {
-                // Settings asked from an export left idle takes its place.
+                // Settings asked from Export takes its place, an export running on behind it.
                 val settings: () -> Unit = {
-                    if (exporting && !m.exporting) {
+                    if (exporting) {
                         exporting = false
                         list(Rest.OPEN)
                     } else list(if (listing) Rest.CLOSED else Rest.OPEN)
@@ -364,7 +367,7 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
             IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
             // Sunk while its sheet is open: the sheet's own Export is the one blue.
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, enabled = live, sunk = exporting) { export() }
+            ExportKey(m, if (worded) word else "", exporting, enabled = live) { export() }
         }
     }
 }
@@ -392,8 +395,7 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
         if (apart) Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL, enabled = live) { list() }
         Box(Modifier.weight(1f))
-        val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, enabled = live, sunk = exporting) { export() }
+        ExportKey(m, "", exporting, enabled = live) { export() }
     }
 }
 
@@ -617,7 +619,7 @@ internal fun PanelBody(m: RollModel, list: LazyListState, modifier: Modifier, le
         Row(Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.Space.s), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             // The photo back on its imported state, in one step the bar's Undo takes back.
             Button(stringResource(R.string.reset), size = ButtonSize.SMALL, enabled = !m.busy) { m.reset() }
-            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !m.exporting) { m.startPrepare() }
+            Button(stringResource(R.string.prepare_again), size = ButtonSize.SMALL, enabled = !m.busy && !Exports.running) { m.startPrepare() }
         }
         Panel(m, list, Modifier.weight(1f), lead)
     }
@@ -748,15 +750,6 @@ private fun Keys(m: RollModel, keys: List<Key>) {
     Tabs(keys.map { it.label }, keys.indexOfFirst { it.pressed }, enabled = !m.busy) { m.press(keys[it].id) }
 }
 
-/** Where in its frame's file the bar stands once the frame has reached `stage`: a rough share of the time each takes. */
-private fun share(stage: Stage?): Float = when (stage) {
-    Stage.DECODING -> 0.1f
-    Stage.RENDERING -> 0.4f
-    Stage.ENCODING -> 0.8f
-    Stage.WRITING -> 0.95f
-    else -> 0f
-}
-
 private fun stageText(stage: Stage?): Int = when (stage) {
     Stage.DECODING -> R.string.stage_decoding
     Stage.RENDERING -> R.string.stage_rendering
@@ -789,12 +782,12 @@ private fun Written(m: RollModel, e: Exported) {
 }
 
 /**
- * Export as a sheet under the photo, upright, the photo in view above it; a tap on the photo closes it, unless a file
- * is being written, and nothing under it takes the touch.
+ * Export as a sheet under the photo, upright, the photo in view above it; a tap on the photo closes it, an export
+ * running on behind it, and nothing under it takes the touch.
  */
 @Composable
 internal fun ExportSheet(m: RollModel, choice: ExportChoice, closed: () -> Unit) {
-    val away = Modifier.pointerInput(Unit) { detectTapGestures { if (!m.exporting) closed() } }
+    val away = Modifier.pointerInput(Unit) { detectTapGestures { closed() } }
     Column(Modifier.fillMaxSize()) {
         Box(away.fillMaxWidth().weight(1f))
         Box(Modifier.fillMaxWidth().sheetVeil(DS.SheetStyle.radius), contentAlignment = Alignment.TopStart) { ExportBody(m, choice, closed = closed) }
@@ -802,11 +795,13 @@ internal fun ExportSheet(m: RollModel, choice: ExportChoice, closed: () -> Unit)
 }
 
 /**
- * Export as the desktop's column lays it: its head, the format and what is written, then Close and EXPORT at its foot,
- * Stop in their place while it runs. The sheet's body upright; the island's on its side, which titles it itself.
+ * Export as the desktop's column lays it: its head, the format and what is written, then Close and EXPORT at its foot;
+ * while the roll's export runs, how far it stands and Stop. The sheet's body upright; the island's on its side, which
+ * titles it itself.
  */
 @Composable
 internal fun ExportBody(m: RollModel, choice: ExportChoice, titled: Boolean = true, closed: () -> Unit) {
+    val ask = notifyAsk()
     // The open photo's whole decode starts as Export opens, while the format is chosen, and both choices are weighed.
     LaunchedEffect(Unit) {
         m.readyExport()
@@ -820,35 +815,45 @@ internal fun ExportBody(m: RollModel, choice: ExportChoice, titled: Boolean = tr
             // A read-only roll's exports leave its folder: where they go is said under the choices.
             if (m.readOnly == null) Note(stringResource(R.string.export_note))
         }
-        Section(stringResource(R.string.export_as)) {
-            // While a file is written the choice stays legible and holds: a press then changes nothing.
-            Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (choice.roll) 1 else 0) { if (!m.exporting) choice.roll = it == 1 }
+        // While the roll's export runs, how far it stands takes the choices' place: they were taken as it began.
+        if (!m.exporting) {
+            Section(stringResource(R.string.export_as)) {
+                Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (choice.roll) 1 else 0) { choice.roll = it == 1 }
+            }
+            Section(stringResource(R.string.format)) {
+                Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (choice.jpeg) 0 else 1) { choice.jpeg = it == 0 }
+                WeightLine(m, choice.roll, choice.jpeg)
+            }
+            ExportsNote(m)
         }
-        Section(stringResource(R.string.format)) {
-            Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (choice.jpeg) 0 else 1) { if (!m.exporting) choice.jpeg = it == 0 }
-            WeightLine(m, choice.roll, choice.jpeg)
-        }
-        ExportsNote(m)
-        if (m.exporting) Section("") {
-            val p = m.progress?.takeIf { it.running && it.total > 0u }
-            val total = m.exportNames.size
+        val job = m.exportJob
+        if (job != null && job.running) Section("") {
+            val p = job.progress?.takeIf { it.running && it.total > 0u }
+            val total = job.total
             val at = (p?.done?.toInt() ?: 0).coerceAtMost(max(total - 1, 0))
             Label(stringResource(R.string.exporting_photo, at + 1, total), wrap = true)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Label(stringResource(stageText(p?.stage)), Modifier.weight(1f), tone = Tone.SECONDARY)
-                Label(duration(m.elapsed.toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
+                Label(duration(elapsed(job.began).toDouble()), role = TextRole.VALUE, tone = Tone.SECONDARY)
             }
-            Progress(p?.let { (it.done.toFloat() + share(it.stage)) / it.total.toFloat() }, Modifier.fillMaxWidth())
-        } else m.exported?.let { e -> Section("") { Written(m, e) } }
+            Progress(p?.let { fraction(it, total) }, Modifier.fillMaxWidth())
+        } else if (job != null) Section("") {
+            job.ended?.let { Written(m, it) }
+            // What a photo or the folder refused, under what was written before it.
+            job.failed?.let { Note(it) }
+            Seen(job)
+        }
         Divider()
         Row(Modifier.fillMaxWidth().padding(DS.SectionStyle.inset), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             if (m.exporting) {
-                Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
+                Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stopExport() }
             } else {
                 Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
-                // An export the phone has no room for waits for another choice.
-                val room = !lacksRoom(m.weight(choice.roll, choice.jpeg), m.free)
-                Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT, enabled = room) { m.export(choice.roll, choice.jpeg) }
+                // One export at a time, of any roll; and none the phone has no room for, which waits for another choice.
+                val free = !Exports.running && !lacksRoom(m.weight(choice.roll, choice.jpeg), m.free)
+                Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT, enabled = free) {
+                    if (choice.roll) ask { m.export(true, choice.jpeg) } else m.export(false, choice.jpeg)
+                }
             }
         }
     }

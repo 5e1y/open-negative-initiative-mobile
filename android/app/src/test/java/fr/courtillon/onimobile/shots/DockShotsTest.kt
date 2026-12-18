@@ -25,10 +25,7 @@ class DockLandscapeTest {
     @Test
     fun exportRunning() {
         val m = model(paparazzi.context)
-        m.exporting = true
-        m.exportNames = frames.dropLast(1)
-        m.progress = exportingProgress()
-        m.elapsed = 47
+        exportShot(exportJob(m, progress = exportingProgress()))
         paparazzi.snapshot("export_landscape_running") { Screen { EditorScreen(m, export = true) } }
     }
 }
