@@ -108,7 +108,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import fr.courtillon.onimobile.ds.Ground
+import androidx.compose.runtime.CompositionLocalProvider
 import fr.courtillon.onimobile.ds.IconButton
+import fr.courtillon.onimobile.ds.IconStyle
+import fr.courtillon.onimobile.ds.LocalCaptionAside
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Note
@@ -165,7 +168,8 @@ internal fun EditorScreen(
         // between them its whole height, still in the hand.
         if (wide) Column(Modifier.fillMaxSize().safeVertical()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Rail(m, exporting, { listing = !listing }) { exporting = true }
+                // Down the rail a held key's caption lies beside it, over the photo, where under it the next key is.
+                CompositionLocalProvider(LocalCaptionAside provides true) { Rail(m, exporting, { listing = !listing }) { exporting = true } }
                 Stage(m, hand, Modifier.weight(1f).fillMaxHeight(), 0f, null)
                 if (listing) Docked(m) { listing = false } else Strip(m, hand, vertical = true)
             }
@@ -245,23 +249,23 @@ private fun Bar(m: RollModel, exporting: Boolean, list: () -> Unit, export: () -
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DS.Space.s, vertical = DS.Space.xs)) {
         val legend = with(density) { measurer.measure(word, textStyle(TextRole.BUTTON).copy(fontWeight = FontWeight.SemiBold)).size.width.toDp() }
-        val export = 2 * DS.ButtonStyle.smallPadding + DS.ButtonStyle.icon + DS.Space.xs + legend
+        val export = 2 * DS.ButtonStyle.smallPadding + IconStyle.side + DS.Space.xs + legend
         // The pairs keep their gap while the word fits beside it, then give it up before the word goes.
         val spaced = 6 * DS.Touch.target + 3 * DS.Space.m + export <= maxWidth
         val worded = spaced || 6 * DS.Touch.target + export <= maxWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+            IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL, felt = null) { m.home() }
             Box(Modifier.weight(1f))
-            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+            IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true, state = nothing(p?.canUndo, R.string.nothing_to_undo)) { m.undo() }
+            IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true, state = nothing(p?.canRedo, R.string.nothing_to_redo)) { m.redo() }
             if (spaced) Box(Modifier.width(DS.Space.m))
-            IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-            IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+            RotateKey(m)
+            MirrorKey(m)
             if (spaced) Box(Modifier.width(DS.Space.m))
             IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
             if (spaced) Box(Modifier.width(DS.Space.m))
             // Sunk while its sheet is open: the sheet's own Export is the one blue.
-            Button(if (worded) word else "", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+            Button(if (worded) word else "", help = word, icon = Icons.export, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
         }
     }
 }
@@ -274,18 +278,18 @@ private fun Rail(m: RollModel, exporting: Boolean, list: () -> Unit, export: () 
         Modifier.fillMaxHeight().padding(horizontal = DS.Space.s, vertical = DS.Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL) { m.home() }
+        IconButton(Icons.arrowLeft, stringResource(R.string.back), size = ButtonSize.SMALL, felt = null) { m.home() }
         Box(Modifier.weight(1f))
-        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true) { m.undo() }
-        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true) { m.redo() }
+        IconButton(Icons.undo, stringResource(R.string.undo), size = ButtonSize.SMALL, enabled = p?.canUndo == true, state = nothing(p?.canUndo, R.string.nothing_to_undo)) { m.undo() }
+        IconButton(Icons.redo, stringResource(R.string.redo), size = ButtonSize.SMALL, enabled = p?.canRedo == true, state = nothing(p?.canRedo, R.string.nothing_to_redo)) { m.redo() }
         Box(Modifier.height(DS.DialStyle.railGap))
-        IconButton(Icons.rotate, stringResource(R.string.rotate), size = ButtonSize.SMALL) { m.rotate(1) }
-        IconButton(Icons.mirror, stringResource(R.string.mirror), size = ButtonSize.SMALL) { m.mirror() }
+        RotateKey(m)
+        MirrorKey(m)
         Box(Modifier.height(DS.DialStyle.railGap))
         IconButton(Icons.sliders, stringResource(R.string.settings), size = ButtonSize.SMALL) { list() }
         Box(Modifier.weight(1f))
         val word = stringResource(R.string.export)
-        Button("", help = word, icon = Icons.share, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
+        Button("", help = word, icon = Icons.export, size = ButtonSize.SMALL, kind = ButtonKind.ACCENT, sunk = exporting) { export() }
     }
 }
 
@@ -794,7 +798,7 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                     Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
                 } else {
                     Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
-                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
+                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.export, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
                 }
             }
         }
