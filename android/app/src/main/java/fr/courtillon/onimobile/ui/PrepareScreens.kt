@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import fr.courtillon.onimobile.ds.safeVertical
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
@@ -73,8 +74,9 @@ import kotlin.math.min
 
 /** Prepare's first step, full screen, in the desktop's order: the film type, its stock, then the roll's flat-field. */
 @Composable
-fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
+fun FilmStep(m: RollModel, stocksOpen: Boolean = false, why: Boolean = false) {
     val roll = m.roll ?: return
+    var whyOpen by remember { mutableStateOf(why) }
     Column(Modifier.fillMaxSize().safeVertical()) {
         StepTitle(stringResource(R.string.prepare_title), 1)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -92,8 +94,8 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
                 Section(stringResource(R.string.stock)) { StockPicker(m, stocksOpen) }
             }
             item {
-                Section(stringResource(R.string.flat_field)) {
-                    Note(stringResource(R.string.flat_note))
+                Section(stringResource(R.string.flat_caption), separated = false, role = TextRole.CAPTION, end = { FlatTag() }) {
+                    FlatNote(m, wide = LocalConfiguration.current.run { screenWidthDp > screenHeightDp }) { whyOpen = true }
                     FlatPicker(m, roll.photos.size)
                 }
             }
@@ -103,6 +105,8 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
             Button(stringResource(R.string.next), Modifier.weight(1f), kind = ButtonKind.ACCENT, enabled = !m.busy && m.stock != null) { m.toWindow() }
         }
     }
+    // Over the whole step, laid on it by the box the step stands in.
+    if (whyOpen) FlatWhySheet(m) { whyOpen = false }
 }
 
 /** A step's title and where it stands among Prepare's two. */

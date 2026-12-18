@@ -17,7 +17,7 @@
     <string name="open_roll">Open a roll</string>
     <string name="before">Before</string>
     <string name="fitted">Fit</string>
-    <string name="flat_note">The photo of the bare light source, which evens out the roll’s light.</string>
+    <string name="flat_note">A photo of your light source with no film in it. It evens the light across the roll.</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="access_title">Access to the photos</string>
     <string name="access_note">ONI reads the roll’s files where they are and writes its edits beside them, as the desktop app does. Allow access to all files to go on.</string>
@@ -27,7 +27,6 @@
     <string name="colour_negative">Colour negative</string>
     <string name="bw_negative">B&amp;W negative</string>
     <string name="stock">Stock</string>
-    <string name="flat_field">Flat-field</string>
     <string name="no_flat">None</string>
     <string name="next">Next</string>
     <string name="previous_frame">Previous</string>
