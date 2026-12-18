@@ -12,7 +12,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.key
 import fr.courtillon.onimobile.ds.HandoffStyle
-import uniffi.oni_mobile_ffi.Bands
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut

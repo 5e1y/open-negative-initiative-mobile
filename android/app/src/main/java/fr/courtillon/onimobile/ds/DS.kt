@@ -185,6 +185,8 @@ object DS {
         val reveal = spring<Float>(Tokens.Motion.revealDamping, stiffness(Tokens.Motion.revealResponse))
         val grab = spring<Float>(Tokens.Motion.grabDamping, stiffness(Tokens.Motion.grabResponse))
         val pop = spring<Float>(Tokens.Motion.liftDamping, stiffness(Tokens.Motion.liftResponse))
+        /** A sheet, the island and the photo refitted beside them, under a key and after a release alike. */
+        val sheet = spring<Float>(dampingRatio = 0.88f, stiffness = 380f)
 
         /** A spring's stiffness for a response in seconds, its mass one: (2π / response)². */
         private fun stiffness(response: Float): Float = (2 * PI.toFloat() / response).let { it * it }

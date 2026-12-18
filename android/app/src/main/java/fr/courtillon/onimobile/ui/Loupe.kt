@@ -185,11 +185,6 @@ internal fun rememberLoupe(m: RollModel): Loupe {
     return loupe
 }
 
-// stand-in for w1-06: Motion.Driven, the finger's own pace kept when animations are off
-private val Driven = object : MotionDurationScale {
-    override val scaleFactor = 1f
-}
-
 // stand-in for w1-06: glide, which must also tell the speed it is stopped at
 /**
  * A flick's travel from nothing at `speed` a second, slowed by `friction`, until it is under `rest` or `each` says no;
