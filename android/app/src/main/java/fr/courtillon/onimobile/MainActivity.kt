@@ -102,6 +102,8 @@ class MainActivity : ComponentActivity() {
         // The bars lie over the app's own black: no scrim of the system's between them.
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
+        // The JPEG copies the last run made to be shared are let go.
+        fr.courtillon.onimobile.roll.sweepShared(this)
         // The edits reach their sidecars as the app leaves the screen.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {

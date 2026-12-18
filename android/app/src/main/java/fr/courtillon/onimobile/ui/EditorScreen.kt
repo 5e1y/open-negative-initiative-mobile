@@ -749,7 +749,7 @@ private fun Written(m: RollModel, e: Exported) {
     if (files.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = DS.Space.xs), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         val unlent = stringResource(R.string.cannot_lend)
         Button(stringResource(R.string.view), Modifier.weight(1f), kind = ButtonKind.KEYCAP) { if (!view(context, files.first())) m.tell(unlent) }
-        Button(stringResource(R.string.share), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.KEYCAP) { if (!share(context, files)) m.tell(unlent) }
+        ShareKey(m, files, Modifier.weight(1f))
     }
 }
 
@@ -759,10 +759,14 @@ private fun Written(m: RollModel, e: Exported) {
  */
 @Composable
 internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
-    var jpeg by remember { mutableStateOf(true) }
+    val opening = LocalExportOpening.current
+    var jpeg by remember { mutableStateOf(!opening.tiff) }
     var roll by remember { mutableStateOf(false) }
-    // The open photo's whole decode starts as the sheet opens, while the format is chosen.
-    LaunchedEffect(Unit) { m.readyExport() }
+    // The open photo's whole decode starts as the sheet opens, while the format is chosen, and both choices are weighed.
+    LaunchedEffect(Unit) {
+        m.readyExport()
+        m.weigh()
+    }
     val sheet = @Composable {
         Column(Modifier.fillMaxWidth().safeBottom()) {
             Divider()
@@ -776,6 +780,7 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
             }
             Section(stringResource(R.string.format)) {
                 Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (jpeg) 0 else 1) { if (!m.exporting) jpeg = it == 0 }
+                WeightLine(m, roll, jpeg)
             }
             if (m.exporting) Section("") {
                 val p = m.progress?.takeIf { it.running && it.total > 0u }
@@ -794,7 +799,8 @@ internal fun ExportSheet(m: RollModel, closed: () -> Unit) {
                     Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.KEYCAP) { m.stop() }
                 } else {
                     Button(stringResource(R.string.close), kind = ButtonKind.KEYCAP) { closed() }
-                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT) { m.export(roll, jpeg) }
+                    // An export the phone has no room for waits for another choice.
+                    Button(stringResource(R.string.export), Modifier.weight(1f), icon = Icons.share, kind = ButtonKind.ACCENT, enabled = !lacksRoom(m.weight(roll, jpeg), m.free)) { m.export(roll, jpeg) }
                 }
             }
         }

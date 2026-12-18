@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_purpose_jpeg">Léger, pour partager</string>
+    <string name="export_purpose_tiff">Sans perte, pour retoucher</string>
+    <string name="export_no_room">Pas assez de place\u202F: %1$s pour %2$s libres</string>
+    <string name="share_tiffs">Partager les TIFF</string>
+    <string name="share_as_jpeg">Partager en JPEG</string>
+</resources>
