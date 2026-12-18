@@ -1067,6 +1067,8 @@ object DS {
         val ramp = 6.dp
         /** A stepped value is found on its track in this many halvings. */
         const val entrySteps = 18
+        /** A step's first probe from the slider's place, a share of the track doubled until it reads the figure asked. */
+        const val entryReach = 1f / 4096
     }
 
     /**

@@ -2675,29 +2675,54 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         tell(getApplication<Application>().getString(R.string.block_restored), NoticeAction.Undo { undo() })
     }
 
+    /** Per slider, whether its figure grows with the track, as the steps found it. */
+    private val rising = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
     /**
-     * Slider `id` laid where its fine readout reads `value` (a step of − or +): the track halved until it does, one
-     * undo step unless `held` (the hand's gesture holds it). The engine alone knows the scale; no figure is named here.
+     * Slider `id` laid where its fine readout reads `value` (a step of − or +), one undo step unless `held`. Every probe
+     * draws on the surface, so the search walks out from where the slider stands and never visits a far end of the track.
      */
     fun enter(id: String, value: Double, held: Boolean = false) = edited { core ->
+        val start = core.panel().flatMap { it.controls }.firstOrNull { it.id() == id } as? Control.Slider ?: return@edited
+        val from = figureOf(start.fine) ?: return@edited
+        if (from == value) return@edited
         if (!held) core.beginGesture()
         try {
             val read = { at: Float -> (core.setSlider(id, at) as? Control.Slider)?.fine?.let(::figureOf) }
-            val (low, high) = (read(0f) ?: return@edited) to (read(1f) ?: return@edited)
-            var (a, b) = 0f to 1f
+            val toward = value > from
+            // Out from the slider's place, doubling, until the readout reaches the figure asked: short at `a`, there at `b`.
+            var a = start.position
+            var b = start.position
+            // The side a figure grows on, once learnt, is tried first: no probe lands on the other.
+            val first = if (rising[id] != false == toward) 1 else -1
+            for (side in intArrayOf(first, -first)) {
+                var reach = DS.EditorStyle.entryReach
+                var last = start.position
+                while (true) {
+                    val at = (start.position + side * reach).coerceIn(0f, 1f)
+                    val v = read(at) ?: break
+                    if (v != from) rising[id] = (v > from) == (side > 0)
+                    if (v != from && (v > from) != toward) break
+                    if (v != from && ((v >= value) == toward || v == value)) { a = last; b = at; break }
+                    last = at
+                    if (at == 0f || at == 1f) { a = at; b = at; break }
+                    reach *= 2
+                }
+                if (b != start.position) break
+            }
+            if (b == start.position) { core.setSlider(id, start.position); return@edited }
             repeat(DS.EditorStyle.entrySteps) {
                 val mid = (a + b) / 2
                 val v = read(mid) ?: return@repeat
-                if ((v < value) == (low < high)) a = mid else b = mid
+                if (v != value && (v < value) == toward) a = mid else b = mid
             }
             // The bound that reads the figure asked: past an end, the end.
             val near = { at: Float -> read(at)?.let { kotlin.math.abs(it - value) } ?: Double.MAX_VALUE }
-            core.setSlider(id, if (near(a) <= near(b)) a else b)
+            core.setSlider(id, if (near(a) < near(b)) a else b)
         } finally {
             if (!held) core.endGesture()
         }
     }
-
 
     fun switch(id: String, on: Boolean) = edited { it.switch(id, on) }
 
