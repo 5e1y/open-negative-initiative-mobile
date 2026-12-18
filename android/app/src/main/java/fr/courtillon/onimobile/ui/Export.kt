@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -55,6 +56,7 @@ import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.runTo
 import fr.courtillon.onimobile.ds.settleOn
+import fr.courtillon.onimobile.roll.Cause
 import fr.courtillon.onimobile.roll.Ending
 import fr.courtillon.onimobile.roll.Estimate
 import fr.courtillon.onimobile.roll.ExportMark
@@ -249,7 +251,18 @@ private fun WhatLine(m: RollModel, session: ExportSession, n: Int) {
             stringResource(R.string.export_no_room, sizeText(significant(bytes), format), sizeText(free, format))
         else -> null
     }
-    if (words != null) return Label(words, Modifier.padding(top = DS.Space.xs), wrap = true)
+    if (words != null) {
+        Label(words, Modifier.padding(top = DS.Space.xs), wrap = true)
+        // Short of room: the way to free some, and what JPEG would weigh where TIFF is chosen.
+        if (other == null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
+            val small = if (!session.jpeg) m.weight(session.roll, true) else null
+            val about = stringResource(R.string.export_about)
+            if (small != null) Label(stringResource(R.string.export_jpeg_instead, weightText(small, format, about)), Modifier.weight(1f), tone = Tone.INK2, wrap = true)
+            else Spacer(Modifier.weight(1f))
+            causeWords(Cause.ROOM)?.let { c -> TextKey(c.way.orEmpty()) { c.go?.invoke() } }
+        }
+        return
+    }
     val name = m.roll?.name.orEmpty()
     // A read-only roll's photos go to the phone's Pictures, whose folder keeps its English name in every language.
     val to = if (m.readOnly != null) stringResource(R.string.export_pictures, EXPORTS_HOME) else stringResource(R.string.export_folder, name)
