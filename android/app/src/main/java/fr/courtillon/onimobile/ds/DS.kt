@@ -973,8 +973,8 @@ object DS {
         const val developMs = Motion.fadeInMs
         /** A stand-in giving way to the picture it stood for. */
         const val handoverMs = 160
-        /** A tile still to draw: a still skeleton, never breathing. */
-        val skeleton = Colour.filmBase.copy(alpha = 0.55f)
+        /** A tile still to draw: the stage's skeleton, still, never breathing. */
+        val skeleton = Colour.surface
         val skeletonEdge = Colour.hairline
         val skeletonEdgeWidth = Stroke.hairline
         /** The flat-field picker's tiles, three by two, and the chosen one's ring a step out from it. */

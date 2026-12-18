@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -68,7 +69,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -76,8 +82,6 @@ import androidx.compose.ui.unit.max
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Bound
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Icon
-import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.TextRole
@@ -268,9 +272,9 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         val written = (m.export.running && m.export.marks.getOrNull(i) == ExportMark.WRITTEN) || work == Work.CURRENT
         val said = number?.let { described(stringResource(R.string.strip_frame, it, count), work) }
         val (wide, tall) = if (vertical) across to length else length to across
-        val worn = mark(todo && i != open, written, work)
+        val worn = mark(todo && i != open, i in m.failed, written, work)
         val legend = legendOf(worn, work)
-        val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else if (worn == TileMark.WARNING) legend else null
+        val markSaid = if (m.export.running) markWords(m.export.marks.getOrNull(i)) else if (worn.warns) legend else null
         var named by remember { mutableStateOf(false) }
         LaunchedEffect(named) {
             if (named) {
@@ -289,6 +293,10 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
                         .semantics {
                             if (said != null) contentDescription = said
                             markSaid?.let { stateDescription = it }
+                            selected = i == open
+                            // Counted as the edge print counts: the flat-field takes no place.
+                            if (number != null) collectionItemInfo =
+                                if (vertical) CollectionItemInfo(number - 1, 1, 0, 1) else CollectionItemInfo(0, 1, number - 1, 1)
                         }
                         .combinedClickable(
                             enabled = i != m.flat,
@@ -324,7 +332,9 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
     val top = if (vertical) s.columnSide else s.top
     val band = if (vertical) modifier.fillMaxHeight().width(s.column)
     else modifier.fillMaxWidth().height(s.top + s.tile + s.under + line + s.foot)
-    BoxWithConstraints(band) {
+    // The roll's ends sit at the text's inset, never cut by the screen's edge.
+    val inset = if (vertical) PaddingValues(vertical = DS.Rhythm.gutter) else PaddingValues(horizontal = DS.Rhythm.gutter)
+    BoxWithConstraints(band.padding(inset)) {
         val viewport = if (vertical) constraints.maxHeight else constraints.maxWidth
         // Half the viewport less half its own tile at each end: the first frame and the last can rest in the gate too.
         val ends by remember(shapes, lay, roll) { derivedStateOf { lay.length(shapes[0]) to lay.length(shapes[roll.photos.lastIndex]) } }
@@ -333,21 +343,25 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
         Gate(list, roll, open, viewport, lay, centred, { dragged }) { moved.value = false }
         val fling = gateFling(list, lay, openable)
         Box(Modifier.fillMaxSize().fadeEnds(vertical, behind, ahead)) {
+            val counted = Modifier.fillMaxSize().semantics {
+                collectionInfo = if (vertical) CollectionInfo(count, 1) else CollectionInfo(1, count)
+            }
+            val key = { i: Int -> roll.photos.getOrElse(i) { i } }
             if (vertical) LazyColumn(
-                Modifier.fillMaxSize(),
+                counted,
                 state = list,
                 contentPadding = PaddingValues(top = lead, bottom = trail),
                 verticalArrangement = Arrangement.spacedBy(s.columnGap),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 flingBehavior = fling,
-            ) { items(roll.photos.size) { cell(it) } }
+            ) { items(roll.photos.size, key, { TILE }) { cell(it) } }
             else LazyRow(
-                Modifier.fillMaxSize(),
+                counted,
                 state = list,
                 contentPadding = PaddingValues(start = lead, top = top, end = trail),
                 horizontalArrangement = Arrangement.spacedBy(s.gap),
                 flingBehavior = fling,
-            ) { items(roll.photos.size) { cell(it) } }
+            ) { items(roll.photos.size, key, { TILE }) { cell(it) } }
         }
     }
 }
@@ -356,12 +370,16 @@ internal fun Strip(m: RollModel, vertical: Boolean, modifier: Modifier = Modifie
 private fun seen(info: LazyListLayoutInfo): IntRange =
     info.visibleItemsInfo.let { if (it.isEmpty()) IntRange.EMPTY else it.first().index..it.last().index }
 
-/** A tile's corner mark: one glyph family, weighed alike. */
-private enum class TileMark { NONE, EDITED, EXPORTED, WARNING }
+/** Every strip item is one kind: a tile over its number. */
+private const val TILE = 0
 
-/** The mark a tile wears: to measure first, then written, then retouched. */
-private fun mark(todo: Boolean, written: Boolean, work: Work): TileMark = when {
+/** A tile's corner mark: one badge, one size, one glyph family weighed alike. */
+private enum class TileMark(val warns: Boolean = false) { NONE, EDITED, EXPORTED, WARNING(true), UNREAD(true) }
+
+/** The mark a tile wears: to measure first, then a picture never read, then written, then retouched. */
+private fun mark(todo: Boolean, failed: Boolean, written: Boolean, work: Work): TileMark = when {
     todo -> TileMark.WARNING
+    failed -> TileMark.UNREAD
     written -> TileMark.EXPORTED
     work == Work.EDITED || work == Work.STALE -> TileMark.EDITED
     else -> TileMark.NONE
@@ -443,7 +461,10 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
                 // The picture leaving keeps the turn it had; the one landing is its photo as it stands.
                 val turns = remember(shown) { IntArray(1) }
                 if (shown === picture) turns[0] = lag
-                val turn by animateFloatAsState(90f * turns[0], DS.Spring.chrome, label = "turn")
+                // The spring is made only once a turn is asked: a tile at rest composes none.
+                val spin = remember(shown) { arrayOfNulls<Animatable<Float, AnimationVector1D>>(1) }
+                if (turns[0] != 0 && spin[0] == null) spin[0] = Animatable(0f)
+                spin[0]?.let { a -> LaunchedEffect(a, turns[0]) { a.animateTo(90f * turns[0], DS.Spring.chrome) } }
                 // A quarter turn off, it is laid in the box it was drawn for, which the turn brings onto the tile's.
                 val laid = if (turns[0] % 2 != 0) Modifier.requiredSize(rest.second, rest.first) else Modifier.fillMaxSize()
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -452,7 +473,7 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
                         shown,
                         if (todo) stringResource(R.string.photo_unmeasured, i + 1) else null,
                         laid.graphicsLayer {
-                            rotationZ = turn
+                            rotationZ = spin[0]?.value ?: 0f
                             if (stale) alpha = UnmeasuredStyle.tileAlpha
                         },
                         contentScale = ContentScale.Crop,
@@ -460,7 +481,7 @@ private fun Tile(m: RollModel, i: Int, rest: Pair<Dp, Dp>, todo: Boolean, first:
                     )
                 }
             }
-        } else if (i in m.failed) Icon(Icons.warning, Modifier.size(DS.Touch.chevron), DS.Colour.ink2)
+        }
     }
 }
 
@@ -546,6 +567,7 @@ private fun along(list: LazyListState): Float {
 private fun legendOf(mark: TileMark, work: Work): String? = when (mark) {
     TileMark.NONE -> null
     TileMark.WARNING -> stringResource(R.string.tile_mark_todo)
+    TileMark.UNREAD -> stringResource(R.string.tile_mark_unread)
     TileMark.EXPORTED -> stringResource(R.string.tile_mark_exported)
     TileMark.EDITED -> stringResource(if (work == Work.STALE) R.string.tile_mark_stale else R.string.tile_mark_edited)
 }
