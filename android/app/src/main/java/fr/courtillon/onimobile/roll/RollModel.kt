@@ -1212,7 +1212,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /**
-     * Roll `path`'s cover for the home screen, the open photo's tile first, and its snapshot: a roll is shown there, and
+     * Roll `path`'s cover for the home screen, its first photo on top, and its snapshot: a roll is shown there, and
      * reopened cold, as it was left. Each file is written whole then renamed, so nothing ever reads one half written.
      */
     private suspend fun keepTiles(path: String, kept: List<Pair<Int, Bitmap>>, snapshot: Kept?, r: Roll?) {
@@ -1259,7 +1259,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             keepMeta()
             val open = photo?.index?.toInt()
             val r = roll
-            val kept = held(pileChoice().takeIf { r?.prepared?.any { it } == true }.orEmpty())
+            // The pile's top is the roll's first photo (owner, r33): without its tile at hand the pile is kept as it was.
+            val choice = pileChoice().takeIf { r?.prepared?.any { it } == true }.orEmpty()
+            val kept = held(choice).takeIf { it.firstOrNull()?.first == choice.firstOrNull() }.orEmpty()
             val snap = snapshot()
             launch { keepTiles(path, kept, snap, r) }
             // The strip's tile kept at once, then the photo drawn at the cover's size, which a cold launch shows whole.
@@ -3389,9 +3391,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val r = roll
         // An unprepared roll keeps the negatives laid as its pile; a prepared or partly prepared one is drawn anew.
         val choice = pileChoice().takeIf { r?.prepared?.any { it } == true }.orEmpty()
-        val top = open ?: choice.firstOrNull()
-        val small = top?.let { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
-        val under = choice.filter { it != top }
+        // The roll's first photo on top whichever was open (owner, r33), drawn anew when it is the open one.
+        val top = choice.firstOrNull()
+        val small = top?.let { i -> tiles[i]?.asAndroidBitmap() }
+        val under = choice.drop(1)
         val held = held(under).toMap()
         val left = opened
         val snap = snapshot()
@@ -3401,7 +3404,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             var refusal: String? = null
             val main = call { core ->
                 refusal = core.flush()
-                open?.let { runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }
+                open?.takeIf { it == top }?.let { runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }
             }?.image()?.asAndroidBitmap()
             keepExported(path)
             // A refusal is said while the engine still holds this roll; once another is opening, a retry would write
@@ -3413,7 +3416,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                     ?: if (opened == left) attempt(strip) { it.thumbnail(i.toUInt(), PILE_SIDE.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap() else null
                 (tile ?: held[i])?.let { i to it }
             }
-            keepTiles(path, listOfNotNull(main?.let { open!! to it } ?: small) + others, snap, r)
+            val first = main ?: top?.let { i ->
+                small?.takeIf { max(it.width, it.height) >= COVER_SIDE }
+                    ?: (if (opened == left) attempt(strip) { it.thumbnail(i.toUInt(), COVER_SIDE.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap() else null)
+                    ?: small
+            }
+            keepTiles(path, listOfNotNull(first?.let { top!! to it }) + others, snap, r)
         }
     }
 
