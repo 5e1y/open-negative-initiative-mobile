@@ -256,11 +256,15 @@ internal fun Readouts() {
     }
 }
 
-/** A step's head: Back on its bar, the title as a Headline, the step's place on its grey line; on its side, Back alone. */
+/**
+ * A step's head: Back on its bar, the title as a Headline, the step's place on its grey line; the head as one bar, the
+ * title beside Back; on its side, Back alone.
+ */
 @Composable
 internal fun StepHeaders() {
     Shelf(R.string.specimen_step_header, null, shown = false) {
         StepHead(stringResource(R.string.prepare_title), stringResource(R.string.step_of, 1, 2), {})
+        BarHead(stringResource(R.string.prepare_title), {})
         BackKey({})
     }
 }

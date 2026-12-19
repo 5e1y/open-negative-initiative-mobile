@@ -15,8 +15,8 @@ android {
         minSdk = 30
         targetSdk = 35
         // Rises with every CI run, so a newer APK installs over the last one.
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "28").toInt()
-        versionName = "0.9.3"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "29").toInt()
+        versionName = "0.9.4"
         ndk { abiFilters += "arm64-v8a" }
         // The instrumented checks, on the owner's phone alone: what only the real surface shows.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
