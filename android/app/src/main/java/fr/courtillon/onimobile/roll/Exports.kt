@@ -133,8 +133,9 @@ object Exports {
             val watch = launch {
                 while (isActive) {
                     // The count is read lock-free, beside the export that holds its own thread.
-                    val p = withContext(poll) { exporter.progress() }
-                    if (heard(p)) job?.takeIf { it.running && it.progress != p }?.let { told(around, it.copy(progress = p)) }
+                    // A count that cannot be read skips this poll: it never takes the export down with it.
+                    val p = runCatching { withContext(poll) { exporter.progress() } }.getOrNull()
+                    if (p != null && heard(p)) job?.takeIf { it.running && it.progress != p }?.let { told(around, it.copy(progress = p)) }
                     delay(POLL_MS)
                 }
             }
@@ -147,8 +148,11 @@ object Exports {
             val last = (job ?: fresh).copy(ended = ended, failed = failed)
             this@Exports.exporter = null
             job = last
-            around.ended(last)
-            WorkingService.release(WorkingService.Reason.EXPORT)
+            try {
+                around.ended(last)
+            } finally {
+                WorkingService.release(WorkingService.Reason.EXPORT)
+            }
         }
         return true
     }

@@ -297,13 +297,20 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
             min(view.width, at.right.roundToInt()), min(view.height, at.bottom.roundToInt()),
         )
         if (src.width() <= 0 || src.height() <= 0) return null
-        val bitmap = kept?.takeIf { it.width == src.width() && it.height == src.height() }
-            ?: Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888).also { kept = it }
+        // Only a picture a refused copy left is used again: one handed out may still be on screen, held or dissolving.
+        val bitmap = kept?.takeIf { it.width == src.width() && it.height == src.height() }?.also { kept = null }
+            ?: Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888)
         return suspendCancellableCoroutine { k ->
             val request = runCatching {
-                PixelCopy.request(view, src, bitmap, { result -> if (k.isActive) k.resume(if (result == PixelCopy.SUCCESS) bitmap.asImageBitmap() else null) }, Handler(Looper.getMainLooper()))
+                PixelCopy.request(view, src, bitmap, { result ->
+                    if (result != PixelCopy.SUCCESS) kept = bitmap
+                    if (k.isActive) k.resume(if (result == PixelCopy.SUCCESS) bitmap.asImageBitmap() else null)
+                }, Handler(Looper.getMainLooper()))
             }
-            if (request.isFailure && k.isActive) k.resume(null)
+            if (request.isFailure) {
+                kept = bitmap
+                if (k.isActive) k.resume(null)
+            }
         }
     }
 }

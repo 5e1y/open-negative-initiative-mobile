@@ -349,10 +349,6 @@ internal fun Modifier.gridTile(i: Int): Modifier {
     return onGloballyPositioned { gf.laidTile(i, it) }.graphicsLayer { alpha = if (gf.hides(i) && gf.p() < 1f) 0f else 1f }
 }
 
-/** The picture tile `i` shows: the photo as it last left the editor, else its own tile. */
-@Composable
-internal fun gridPicture(m: RollModel, i: Int): ImageBitmap? = LocalGridFlight.current?.left?.get(i) ?: m.tiles[i]
-
 /**
  * The editor's chrome as the grid flight lets it: leaving first, off the screen `away` (a unit step: up for the bar, down
  * for the tools), and coming back from there once the photo is mostly in.

@@ -1632,12 +1632,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         removed = null
         rolls = rolls - path
         if (folder == path) {
+            // The roll forgotten is no longer the one open: its Prepare stopped, its opens dropped, Home shown.
+            if (prepRunning) stop()
+            ticket = turns.open()
+            openJob?.cancel()
+            openJob = null
+            opening = null
+            firstOpen?.cancel()
+            firstOpen = null
+            finale = null
+            askedPhoto = null
+            unmeasured = null
+            scrubbing = null
+            blocks = listOf()
             folder = null
-            // The roll forgotten is no longer the one open.
-            roll = null
-            photo = null
-            tiles.clear()
-            generation++
+            leftEditor.clear()
+            dropped()
+            busy = running > 0
         }
         forget(prefs, path, rolls)
         val cover = coverOf(getApplication(), path)
@@ -1697,6 +1708,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
         ticket = turns.open()
         if (path != folder) leftEditor.clear()
+        firstOpen?.cancel()
+        firstOpen = null
         openJob?.cancel()
         negativesJob?.cancel()
         latest?.cancel()
@@ -2116,6 +2129,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun prepare() = viewModelScope.launch {
         val chosen = stock ?: return@launch
+        val t = ticket
         stopWanted = false
         commitAsked = false
         askingStop = false
@@ -2133,11 +2147,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val watch = launch {
             while (isActive) {
                 // The count is read lock-free, off the strip's thread, which a tile holds on the engine.
-                val p = withContext(Dispatchers.Default) { engine?.progress() }
+                // A count that cannot be read skips this poll: it never takes the Prepare down with it.
+                val p = runCatching { withContext(Dispatchers.Default) { engine?.progress() } }.getOrNull()
                 if (seen(p) && p != null) {
                     progress = p
                     val since = measured.size.toUInt()
-                    val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }.orEmpty()
+                    val fresh = runCatching {
+                        withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
+                    }.getOrNull().orEmpty()
                     measured.addAll(fresh)
                     val now = SystemClock.elapsedRealtime()
                     if (fresh.isNotEmpty()) pace.landed(now, fresh.size)
@@ -2160,6 +2177,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val tried = try { attempt(preparing) { it.prepare(film, chosen, window) } } finally { prepRunning = false }
         watch.cancel()
         progress = null
+        // The roll forgotten or left meanwhile: its run ends with it, no screen of its own to show.
+        if (t != ticket) return@launch runs.update { it?.copy(stopped = true) }
         val path = folder
         // The run's end is told before the screen changes, so the notification reads it while the work is still held.
         val done = tried.isSuccess && path != null
@@ -2215,7 +2234,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 call(on = strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image()?.let { if (g == generation) tiles[i] = it }
             }
         }
-        firstOpen = viewModelScope.async { openInEngine(first).also { if (it) readPanel() } }
+        val t = ticket
+        firstOpen = viewModelScope.async { openInEngine(first, t).also { if (it && t == ticket) readPanel() } }
         val cascade = withTimeoutOrNull(DS.FinaleStyle.waitMs) { joinAll(hero, seen) } != null
         appendLog(getApplication(), "finale: ${frames.size + 1} positives ${if (cascade) "in" else "not all in"} ${SystemClock.elapsedRealtime() - began} ms")
         if (g != generation) return
@@ -2305,7 +2325,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val left = if (anew) null else photo?.index?.toInt()
         if (left != index) editsOn = 0
         // An Undo offered on the photo left would take back a step of this one.
-        if (left != index && notice?.action is NoticeAction.Undo) notice = null
+        if (left != index && notice?.action.let { it is NoticeAction.Undo || it is NoticeAction.Act && (it.label == R.string.undo || it.label == R.string.redo) }) notice = null
         picking = false
         comparing = false
         closeOffer()
@@ -2421,7 +2441,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun readShot(i: Int): ImageBitmap? = tiles[i]
 
     /** Photo `index` opened in the engine, the screen left as it is; false where it was refused. */
-    private suspend fun openInEngine(index: Int): Boolean {
+    private suspend fun openInEngine(index: Int, t: Int = ticket): Boolean {
         picking = false
         // The engine lays a photo opened whole, neither compared nor split.
         comparing = false
@@ -2432,6 +2452,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The engine opens the photo asked last.
         engine?.askPhoto(index.toUInt())
         val p = call(OTHER) { it.openPhoto(index.toUInt()) } ?: return false
+        // A roll opened or forgotten while this one opened takes nothing of it.
+        if (t != ticket) return false
         photo = p
         unweigh()
         // The loupe the engine kept from the frame left is said as this one lands; a fitted view says nothing.
@@ -2457,14 +2479,25 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val i = unmeasured ?: return@launch
         if (measuring) return@launch
         val left = photo?.index?.toInt()
+        val t = ticket
+        val g = generation
         measuring = true
         // As an open does: its first frame is awaited, a picture's as the surface's.
         waiting = i
         laid = null
         engine?.askPhoto(i.toUInt())
         val p = try { call { it.measurePhoto(i.toUInt()) } } finally { measuring = false }
+        // Another roll since: nothing of this one lands on it.
+        if (t != ticket || g != generation) return@launch
         if (p == null) {
-            waiting = null
+            if (waiting == i) waiting = null
+            return@launch
+        }
+        // Prepared now whatever is on show; only the photo still shown takes the rest, the open asked since owning the stage.
+        if (unmeasured != i) {
+            roll = roll?.let { r -> r.copy(prepared = r.prepared.mapIndexed { k, was -> was || k == i }) }
+            if (waiting == i) waiting = null
+            tile(i, true)
             return@launch
         }
         photo = p
@@ -2826,10 +2859,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /** A step of the history taken, then told against the panel as it stood before it. */
+    private val steps = Mutex()
+
     private fun stepped(redo: Boolean, f: (Core) -> List<Change>) = viewModelScope.launch {
-        val was = blocks
-        var changes = emptyList<Change>()
-        edited { changes = f(it) }.join()
+        // One step at a time: each diffs the panel the last one left, so quick taps each name their own control.
+        val (was, changes) = steps.withLock {
+            val was = blocks
+            var changes = emptyList<Change>()
+            edited { changes = f(it) }.join()
+            was to changes
+        }
         val t = told(changes, ordered(was), ordered(blocks), redo) ?: return@launch
         told = t
         toldSerial++
@@ -3180,7 +3219,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * to `done`; a refusal is said.
      */
     fun shareAsJpeg(files: List<File>, done: (List<File>) -> Unit) {
-        if (copying != null || files.isEmpty()) return
+        // The copies run on the export's own thread: behind a whole roll's export they would wait for its end.
+        if (copying != null || files.isEmpty() || Exports.running) return
         val to = File(shareDir(getApplication()), File(folder ?: return).name).path
         copying = 0 to files.size
         viewModelScope.launch {

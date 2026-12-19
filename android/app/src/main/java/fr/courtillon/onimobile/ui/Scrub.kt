@@ -177,9 +177,10 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         val at = current() ?: return
         val was = from
         if (was != null && was != at) {
-            // The open already went to `at`: the shift taken against it, its neighbour now the one left behind.
+            // The open already went to `at`: the shift taken against it, its neighbour now the one left behind. Any
+            // other photo (a tile opened from the grid) starts from its own place.
             val gap = room + gapPx
-            shift += if (shift < 0f) gap else -gap
+            shift = if (abs(at - was) != 1) 0f else shift + if (at > was) gap else -gap
         }
         if (hereOf != at) { here = null; hereAt = null; hereOf = null }
         from = at

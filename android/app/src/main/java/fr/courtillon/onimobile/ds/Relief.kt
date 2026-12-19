@@ -20,13 +20,16 @@ import kotlin.math.roundToInt
  */
 object Caps {
     // A bitmap a key, made once for its colour and size: a cap is drawn every frame while it sinks or grows.
-    private val made = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>) = size > DS.CapStyle.kept
+    private data class Made(val face: Int, val w: Int, val h: Int, val r: Float)
+
+    private val made = object : LinkedHashMap<Made, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Made, ImageBitmap>) = size > DS.CapStyle.kept
     }
 
+    // Keyed without formatting a string: a cap is looked up every frame it is drawn.
     fun image(face: Color, w: Int, h: Int, r: Float): ImageBitmap =
         synchronized(made) {
-            made.getOrPut("${face.toArgb()} $w $h $r") {
+            made.getOrPut(Made(face.toArgb(), w, h, r)) {
                 Bitmap.createBitmap(pixels(face, w, h, r), w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
             }
         }

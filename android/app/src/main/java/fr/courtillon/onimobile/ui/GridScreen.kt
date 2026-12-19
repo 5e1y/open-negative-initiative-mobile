@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -106,11 +108,17 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
 
 @Composable
 private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> Unit) {
-    val tile = gridPicture(m, i)
-    val mark = when {
-        i in m.failed -> GridMark.UNREAD
-        m.marks.getOrNull(i)?.edited == true -> GridMark.EDITED
-        else -> GridMark.NONE
+    // Read through derived states: a tile landing elsewhere in the roll changes the maps, not this tile.
+    val gf = LocalGridFlight.current
+    val tile by remember(m, gf, i) { derivedStateOf { gf?.left?.get(i) ?: m.tiles[i] } }
+    val mark by remember(m, i) {
+        derivedStateOf {
+            when {
+                i in m.failed -> GridMark.UNREAD
+                m.marks.getOrNull(i)?.edited == true -> GridMark.EDITED
+                else -> GridMark.NONE
+            }
+        }
     }
     val number = frameNumber(i, m.flat) ?: (i + 1)
     val said = listOfNotNull(
@@ -126,7 +134,7 @@ private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> 
     // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.
     val shown = fade(tile != null)
     Box(base.gridMark(mark)) {
-        if (tile != null) Image(tile, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop)
+        tile?.let { t -> Image(t, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop) }
     }
 }
 

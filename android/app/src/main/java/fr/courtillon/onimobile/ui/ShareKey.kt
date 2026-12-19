@@ -6,12 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewModelScope
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -37,7 +37,8 @@ private fun tiff(path: String) = File(path).extension.lowercase().let { it == "t
 internal fun ShareKey(m: RollModel, paths: List<String>, kind: ButtonKind, modifier: Modifier = Modifier, text: Boolean = false) {
     // The app's own context: the copies may land after the sheet that asked for them has closed.
     val context = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
+    // The model's scope: a sheet closed while the copies are made would take its own scope, and the share, with it.
+    val scope = m.viewModelScope
     val gone = stringResource(R.string.files_gone)
     val unlent = stringResource(R.string.cannot_lend)
     val hand = { which: List<String> -> lend(scope, context, m, which, gone, unlent, all = true) }

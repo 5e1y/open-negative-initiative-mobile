@@ -75,6 +75,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import java.io.File
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -186,10 +187,12 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
     GridBack(m, gf, flight)
     CompositionLocalProvider(LocalGridFlight provides gf) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
+            // Under the grid or Home the editor is neither seen nor read: TalkBack never walks into it.
+            val hidden = if (m.step == Step.HOME || m.grid) Modifier.clearAndSetSemantics {} else Modifier
+            Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }.then(hidden)) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
             if (gridThere || gf.flying) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
-                    GridScreen(m, back = { flight.gridBack(m) }) { i ->
+                    GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }) { i ->
                         // A tile tapped while another is still in the air waits for it to land.
                         if (gf.flying) return@GridScreen
                         gf.open(i, m.tiles[i])

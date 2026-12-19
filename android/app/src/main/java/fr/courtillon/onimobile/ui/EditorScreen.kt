@@ -208,11 +208,7 @@ internal fun EditorScreen(
                 DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key).shifted(pager), staged.stage)
                 // The paged photo and its neighbour over the develop-in, till the neighbour's open has laid its own.
                 PagerOverlay(m, pager, Modifier.zIndex(1f), staged.stage)
-                // Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage.
-                val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
-                val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
-                val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
-                if (!m.grid) PhotoPlace(at, aspect, key)
+                StagePlace(m, staged, key)
                 TurnOverlay(turning)
                 RedrawOverlay(turning)
             } else PicturesUnder(m, staged, Modifier.shifted(pager))
@@ -753,3 +749,14 @@ private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
     }
 }
 
+/**
+ * Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage. Its own scope: the
+ * engine's place changes every frame of a pinch, and only this follows it.
+ */
+@Composable
+private fun StagePlace(m: RollModel, staged: Staged, key: String) {
+    val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
+    val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
+    val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
+    if (!m.grid) PhotoPlace(at, aspect, key)
+}

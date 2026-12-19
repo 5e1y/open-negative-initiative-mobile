@@ -105,6 +105,8 @@ internal class Arrival {
         private set
     private var dropped = false
     private var dealt: List<Dealt> = emptyList()
+    /** One path for every print's corner, drawn again each frame. */
+    private val edge = Path()
     private var lands = HashMap<Int, Float>()
     /** The grid's tiles laid, by place, and its column count. */
     private val laid = HashMap<Int, LayoutCoordinates>()
@@ -155,8 +157,10 @@ internal class Arrival {
     }
 
     /** Place `k`'s tile in the root: laid, or reckoned from those laid on the grid's pitch, out of sight included. */
-    private fun tileRect(k: Int): Rect? {
-        val seen = laid.filterValues { it.isAttached }.mapValues { (_, c) -> c.findRootCoordinates().localBoundingBoxOf(c, clipBounds = false) }
+    private fun laidRects(): Map<Int, Rect> =
+        laid.filterValues { it.isAttached }.mapValues { (_, c) -> c.findRootCoordinates().localBoundingBoxOf(c, clipBounds = false) }
+
+    private fun tileRect(k: Int, seen: Map<Int, Rect>): Rect? {
         seen[k]?.let { return it }
         val (k0, r0) = seen.entries.minByOrNull { it.key } ?: return null
         val cols = columns.coerceAtLeast(1)
@@ -191,7 +195,7 @@ internal class Arrival {
             ready = (done == frames.size || now - since > ArrivalStyle.loadMostMs) && !led.isActive
         }
         val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
-        dealt = dealOf(m, p, frames)
+        dealt = dealOf(m, p, frames).sortedByDescending { it.leaves }
         lands = HashMap(dealt.associate { it.k to it.leaves + ArrivalStyle.flyMs })
         deal.snapTo(0f)
         act = Act.DEAL
@@ -207,10 +211,13 @@ internal class Arrival {
         val first = m.pileTop()?.takeIf { it in frames }
         val order = frames.shuffled(random).let { if (first == null) it else listOf(first) + (it - first) }
         val turn = ArrivalStyle.spreadMs / max(1, order.size - 1).toFloat()
+        // The tiles laid read once, not once a print.
+        val seen = laidRects()
+        val place = frames.withIndex().associate { (k, i) -> i to k }
         return order.mapIndexedNotNull { rank, i ->
             val picture = m.leftEditor[i] ?: m.tiles[i] ?: return@mapIndexedNotNull null
-            val k = frames.indexOf(i)
-            val to = tileRect(k) ?: return@mapIndexedNotNull null
+            val k = place[i] ?: return@mapIndexedNotNull null
+            val to = tileRect(k, seen) ?: return@mapIndexedNotNull null
             val wobble = if (rank == 0) 0f else (random.nextFloat() * 2f - 1f) * ArrivalStyle.jitter * turn
             val leaves = (rank * turn + wobble).coerceIn(0f, ArrivalStyle.spreadMs.toFloat())
             val lean = if (i == first) topLean else (random.nextFloat() * 2f - 1f) * ArrivalStyle.lean
@@ -238,11 +245,13 @@ internal class Arrival {
     internal fun DrawScope.drawDeal(origin: Offset, pileTop: Rect) {
         val t = deal.value * total()
         val deck = (t / (ArrivalStyle.pileOut * total())).coerceIn(0f, 1f)
-        val (waiting, flying) = dealt.partition { t < it.leaves }
-        for (d in waiting.sortedByDescending { it.leaves }) print(d, 0f, pileTop, origin, deck)
-        for (d in flying.sortedByDescending { it.leaves }) {
-            val q = ((t - d.leaves) / ArrivalStyle.flyMs).coerceIn(0f, 1f)
-            if (q < 1f) print(d, Curve.STANDARD.easing.transform(q), pileTop, origin, 1f)
+        // Dealt latest first: those still in the deck come before those in the air, in one pass, nothing sorted per frame.
+        for (d in dealt) {
+            if (t < d.leaves) print(d, 0f, pileTop, origin, deck)
+            else {
+                val q = ((t - d.leaves) / ArrivalStyle.flyMs).coerceIn(0f, 1f)
+                if (q < 1f) print(d, Curve.STANDARD.easing.transform(q), pileTop, origin, 1f)
+            }
         }
     }
 
@@ -266,7 +275,8 @@ internal class Arrival {
             rotate(d.lean * (1f - e), clip.center)
             scale(grow, grow, clip.center)
         }) {
-            val edge = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(clip, CornerRadius(corner))) }
+            edge.rewind()
+            edge.addRoundRect(androidx.compose.ui.geometry.RoundRect(clip, CornerRadius(corner)))
             clipPath(edge) {
                 drawRect(PileStyle.printEdge, clip.topLeft, clip.size, alpha = alpha * (1f - e))
                 clipRect(clip.left + border, clip.top + border, clip.right - border, clip.bottom - border) {
