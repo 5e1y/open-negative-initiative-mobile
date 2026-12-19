@@ -16,11 +16,8 @@ object Timeline {
     /** Decelerating: quick at first, settling into place. */
     private fun settle(x: Float): Float = 1f - (1f - x) * (1f - x) * (1f - x)
 
-    /** The window's marks and the stop key: 1 as they were, 0 gone. */
+    /** The stop key: 1 as it was, 0 gone. */
     fun marks(t: Float): Float = 1f - share(t, 0f, F.fadeMs)
-
-    /** The big frame's positive over its negative. */
-    fun hero(t: Float, reduced: Boolean = false): Float = if (reduced) share(t, 0f, F.crossMs) else settle(share(t, 0f, F.heroMs))
 
     /** The strip's frame `k` places from the left: each a little after the one before it, the wait capped. */
     fun fade(t: Float, k: Int = 0, reduced: Boolean = false): Float =
@@ -29,8 +26,8 @@ object Timeline {
     /** The stop key given way to the open key, in a finale reached while away. */
     fun held(t: Float): Float = share(t, 0f, F.heldMs)
 
-    /** The ready moment, once the hero and the strip's last frame have developed. */
-    fun readyAt(reduced: Boolean = false): Float = if (reduced) F.crossMs else maxOf(F.heroMs, F.staggerMaxMs + F.crossMs)
+    /** The ready moment, once the strip's last frame has developed. */
+    fun readyAt(reduced: Boolean = false): Float = if (reduced) F.crossMs else F.staggerMaxMs + F.crossMs
 
     /** When the editor takes over, unless the finale is held: Ready held a moment first, so it is read. */
     fun openAt(reduced: Boolean): Float = readyAt(reduced) + F.holdMs

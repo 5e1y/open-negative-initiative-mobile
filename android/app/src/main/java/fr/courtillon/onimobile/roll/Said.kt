@@ -77,13 +77,3 @@ fun noticeText(run: FrameRun, e: Estimate, words: Words, clock: Clock, wall: Lon
     val id = if (clock.tomorrow(at, wall)) R.string.notif_running_tomorrow else R.string.notif_running
     return words.string(id, run.done, run.total, clock.time(at))
 }
-
-/** Whether `name` already says `stock`, read without case, spaces or hyphens: `2024-11 Portra 400` holds `Portra 400`. */
-fun holds(name: String, stock: String): Boolean {
-    val bare = { s: String -> s.lowercase(Locale.ROOT).filterNot { it == ' ' || it == '-' || it == '\u00A0' } }
-    return bare(stock).isNotEmpty() && bare(name).contains(bare(stock))
-}
-
-/** The eyebrow's facts after its verb: the film's type, then its stock unless the roll's name already says it. */
-fun headFacts(type: String, stock: String?, name: String): String =
-    if (stock.isNullOrBlank() || holds(name, stock)) type else "$type · $stock"

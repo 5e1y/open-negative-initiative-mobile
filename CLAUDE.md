@@ -8,7 +8,8 @@ interface over it (UniFFI).
 ## Decisions
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
-  Prepare is full-screen steps (film type, stock and flat-field, then the measuring window); the editor is the photo
+  Prepare is full-screen steps (film type, stock and flat-field, then the measuring window, then the progress: the
+  roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19); the editor is the photo
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18). Every screen follows the phone's turn,
   the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on; on its
   side the system's bars hide and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and

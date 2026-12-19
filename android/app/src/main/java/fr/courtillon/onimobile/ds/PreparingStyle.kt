@@ -13,12 +13,11 @@ object PreparingStyle {
     /** The frames measured before the finish is said, and the progress poll's pace on screen. */
     const val etaAfter = 3
     const val pollMs = 150L
-    /** Under the frame: the progress, the film under it, the caption on leaving under that. */
+    /** Under the film: the progress, the caption on leaving under it. */
     val progressTop = DS.Rhythm.content
-    val stripTop = DS.Rhythm.keyFoot
     val leaveTop = DS.Rhythm.sectionBelow
-    /** The quiet note under the frame while it is measured. */
-    val noteTop = DS.Space.s
+    /** The film in the middle of the screen, this many times its own size: two frames and a part across a phone. */
+    const val scale = 1.75f
 
     /** The film's rails. Under the frame: a gap, the hole row, a gap, the edge print's band, a margin. */
     val railTop = 14.dp
@@ -34,6 +33,8 @@ object PreparingStyle {
     const val printFirst = 0.25f
     const val printSecond = 0.75f
     val print = TextStyle(color = DS.FilmStyle.print, fontFamily = DS.Type.family, fontWeight = FontWeight.Medium, fontSize = printSize, letterSpacing = printTracking, fontFeatureSettings = "tnum")
+    /** The edge print at the film's size on this screen. */
+    val stripPrint = print.copy(fontSize = printSize * scale)
     /** The arrow before a frame's number. */
     val arrowWidth = 4.dp
     val arrowHeight = 5.dp

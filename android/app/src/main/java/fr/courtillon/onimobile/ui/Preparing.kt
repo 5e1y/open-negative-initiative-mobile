@@ -1,15 +1,12 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,9 +17,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -38,16 +35,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -59,12 +53,10 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.settleTo
-import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
@@ -77,16 +69,13 @@ import fr.courtillon.onimobile.ds.crossfade
 import fr.courtillon.onimobile.ds.PaneColumn
 import fr.courtillon.onimobile.ds.PreparingStyle
 import fr.courtillon.onimobile.ds.ProgressLine
-import fr.courtillon.onimobile.ds.StepHead
+import fr.courtillon.onimobile.ds.BarHead
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.TwoPane
-import fr.courtillon.onimobile.ds.WindowPaths
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fadeEnds
-import fr.courtillon.onimobile.ds.filmRect
 import fr.courtillon.onimobile.ds.holeX
-import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.sideBySide
@@ -98,7 +87,6 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Said
 import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.roll.headFacts
 import fr.courtillon.onimobile.roll.readyText
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -107,13 +95,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uniffi.oni_mobile_ffi.Film
 
 /**
- * The roll being prepared: its name and what is done to it, the frame just measured under the measuring window, one
- * progress with its count and its time, the roll's film filling with each negative as it is measured, Stop at the foot.
- * A stop is asked first, the question already up when `asked`. Once ready, one crossfade to the positives, its clock
- * frozen at `at` if given, then the editor.
+ * The roll being prepared: its name in Back's bar, its film large in the middle filling with each negative as it is
+ * measured, one progress with its count and its time, Stop at the foot. A stop is asked first, the question already up
+ * when `asked`. Once ready, the film's frames crossfade to their positives, the clock frozen at `at` if given, then the
+ * editor.
  */
 @Composable
 fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
@@ -175,26 +162,9 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     LaunchedEffect(finale, m.step) { if (finale != null || m.step != Step.PREPARING) stopping = false }
     // The run outlives this screen: Back goes Home with it running on, Stop alone ends it; once ready, Back opens the roll.
     BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else m.leavePrepare() }
-    val type = stringResource(if (m.film == Film.COLOUR) R.string.film_colour else R.string.film_bw)
-    val stock = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name
     val rollName = m.roll?.name?.takeIf { it.isNotBlank() } ?: m.folder?.substringAfterLast('/').orEmpty()
-    val line = stringResource(R.string.prep_head, headFacts(type, stock, rollName), pluralStringResource(R.plurals.photos, total, total))
-    val head = @Composable { wide: Boolean ->
-        // The roll's name leads, what is done to it in grey under it.
-        StepHead(rollName, line, back = if (finale == null) m::leavePrepare else null, wide = wide)
-    }
-    // Until the first frame lands, the frame the window was laid on stands in; once ready, the editor's first photo.
-    val hero = @Composable { modifier: Modifier ->
-        Hero(
-            latest?.negative ?: m.frame,
-            latest?.photo ?: -1,
-            m,
-            finale?.let { m.tiles[it.first] },
-            marks = { if (finale == null) 1f else Timeline.marks(t()) },
-            developed = { if (finale == null) 0f else Timeline.hero(t(), reduced) },
-            modifier = modifier,
-        )
-    }
+    // The roll's name on Back's line, the screen's one bar.
+    val head = @Composable { BarHead(rollName, back = if (finale == null) m::leavePrepare else null) }
     // The key turns blue as the finale settles; until then the status says it is finishing, never Ready beside a grey key.
     val lit = { finale != null && (if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t())) >= 1f }
     val progress = @Composable { modifier: Modifier ->
@@ -246,35 +216,22 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     // Once ready, a tap anywhere opens the roll at once.
     val skip = if (finale != null) Modifier.pointerInput(finale) { detectTapGestures { skipToEnd() } } else Modifier
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical().then(skip)) {
-        // On its side the frame holds the left pane where Prepare left it, the rest a column whose words scroll over Stop.
+        // On its side the film holds the left pane, centred, the rest a column whose words scroll over Stop.
         if (sideBySide(maxWidth, maxHeight)) TwoPane(
-            film = { hero(Modifier.fillMaxSize()) },
+            film = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedStrip(m, photos, latest, finish) } },
             column = {
                 PaneColumn(foot = foot, modifier = Modifier.cardLane()) {
-                    head(false)
+                    head()
                     progress(Modifier.padding(top = PreparingStyle.progressTop))
                     leave()
-                    // At large text the strip goes first, leaving the column its words and Stop.
-                    if (LocalDensity.current.fontScale < DS.PaneStyle.largeScale) ContainedStrip(m, photos, latest, finish, Modifier.padding(top = PreparingStyle.stripTop))
                 }
             },
         ) else Column(Modifier.fillMaxSize()) {
-            head(false)
-            // The photo fills the band between head and status; the leave line right under the progress.
-            Column(Modifier.weight(1f).fillMaxWidth()) {
-                hero(Modifier.weight(1f).fillMaxWidth())
-                // While measuring, why the frames still look like negatives.
-                Label(
-                    stringResource(R.string.prep_measuring_note),
-                    Modifier.fillMaxWidth().gutters().padding(top = PreparingStyle.noteTop).graphicsLayer { alpha = if (finale == null) 1f else 0f },
-                    role = TextRole.CAPTION,
-                    tone = Tone.INK2,
-                    wrap = true,
-                )
-                progress(Modifier.padding(top = PreparingStyle.progressTop))
-                leave()
-                Strip(m, photos, latest, finish, modifier = Modifier.fillMaxWidth().padding(top = PreparingStyle.stripTop))
-            }
+            head()
+            // The film centred in the band between the bar and the progress, the leave line right under the progress.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Strip(m, photos, latest, finish) }
+            progress(Modifier.padding(top = PreparingStyle.progressTop))
+            leave()
             foot()
         }
     }
@@ -356,41 +313,9 @@ private fun took(f: Finale): String =
 private class Finish(val finale: Finale?, val t: () -> Float, val reduced: Boolean = false)
 
 /**
- * The frame just measured under the measuring window, a new one dissolving over the last; once ready, the marks fade
- * and `positive` comes in over it in the same place. Nothing on it moves while it waits.
- */
-@Composable
-private fun Hero(
-    picture: ImageBitmap?,
-    key: Int,
-    m: RollModel,
-    positive: ImageBitmap?,
-    marks: () -> Float,
-    developed: () -> Float,
-    modifier: Modifier,
-) {
-    Handover(picture to key, modifier, align = Alignment.Center) { (shown, _) ->
-        if (shown == null) return@Handover
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val density = LocalDensity.current
-            // Laid as the measuring step lays it, so the frame stays where that step left it.
-            val at = with(density) { filmRect(Size(maxWidth.toPx(), maxHeight.toPx()), IntSize(shown.width, shown.height), DS.Touch.edge.toPx()) }
-            val (w, h) = at.width to at.height
-            val r = m.window
-            val window = Rect(Offset((r.x * w).toFloat(), (r.y * h).toFloat()), Size((r.width * w).toFloat(), (r.height * h).toFloat()))
-            Box(with(density) { Modifier.size(w.toDp(), h.toDp()) }) {
-                Image(shown, null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - developed() }, contentScale = ContentScale.Fit)
-                val paths = remember { WindowPaths() }
-                Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = marks() }) { measuringWindow(Rect(Offset.Zero, size), window, paths) }
-                if (positive != null) Image(positive, null, Modifier.fillMaxSize().graphicsLayer { alpha = developed() }, contentScale = ContentScale.Fit)
-            }
-        }
-    }
-}
-
-/**
- * The roll as a strip of bare film in a neutral base, its perforations even along both rails: each frame carries its
- * edge print and takes its negative as it lands; the strip runs on to keep the last landed in view.
+ * The roll as a strip of bare film in a neutral base, its perforations even along both rails, `PreparingStyle.scale`
+ * times the film's own size: each frame carries its edge print and takes its negative as it lands; the strip runs on
+ * to keep the last landed in view.
  */
 @Composable
 private fun Strip(
@@ -404,25 +329,29 @@ private fun Strip(
 ) {
     val s = DS.FilmStyle
     val t = PreparingStyle
+    val k = t.scale
+    val (frameW, frameH, gap) = Triple(s.frameWidth * k, s.frameHeight * k, s.frameGap * k)
+    val (holeW, holeH, holeDrop) = Triple(s.holeWidth * k, s.holeHeight * k, t.railHoleDrop * k)
+    val (railTop, printGap, printBand) = Triple(t.railTop * k, t.printGap * k, t.printBand * k)
     val landed = remember(m.measured.size) { m.measured.associateBy { it.photo } }
     LaunchedEffect(latest?.photo) { latest?.let { list.settleTo(max(0, it.photo - 1)) } }
     // The frames in view, told to the model, which asks their positives for the finale.
     LaunchedEffect(list) { snapshotFlow { list.layoutInfo.visibleItemsInfo.map { it.index } }.collect { m.stripSeen = it } }
-    val tall = t.railTop + s.frameHeight + t.railBottom
+    val tall = (t.railTop + s.frameHeight + t.railBottom) * k
     val measurer = rememberTextMeasurer()
-    val print = t.print
+    val print = t.stripPrint
     val flat = stringResource(R.string.prep_flat)
     LazyRow(
         modifier.height(tall).clearAndSetSemantics {}.drawBehind {
             drawRect(s.bare)
             // The perforations, drawn once under the whole film at the scroll's own phase: no frame parts them, and
             // each hole stands on whole pixels of the film.
-            val cell = (s.frameWidth + s.frameGap).roundToPx().toFloat()
+            val cell = (frameW + gap).roundToPx().toFloat()
             val pitch = cell / ((s.frameWidth + s.frameGap) / s.holePitch).roundToInt()
-            val pad = (s.frameGap / 2).roundToPx().toFloat()
-            val (hw, hh) = s.holeWidth.toPx() to s.holeHeight.toPx()
-            val round = CornerRadius(s.holeRadius.toPx())
-            val tops = floatArrayOf((t.railTop.toPx() - hh) / 2, (t.railTop + s.frameHeight + t.railHoleDrop).toPx())
+            val pad = (gap / 2).roundToPx().toFloat()
+            val (hw, hh) = holeW.toPx() to holeH.toPx()
+            val round = CornerRadius((s.holeRadius * k).toPx())
+            val tops = floatArrayOf((railTop.toPx() - hh) / 2, (railTop + frameH + holeDrop).toPx())
             var k = 0
             while (true) {
                 val x = holeX(k++, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset.toFloat(), cell, pad, pitch, hw).roundToInt().toFloat()
@@ -431,32 +360,33 @@ private fun Strip(
             }
         },
         state = list,
-        contentPadding = PaddingValues(horizontal = s.frameGap / 2),
+        contentPadding = PaddingValues(horizontal = gap / 2),
     ) {
         items(photos, key = { it }) { i ->
             val word = if (i == m.flat) flat else null
             Box(
-                Modifier.width(s.frameWidth + s.frameGap).height(tall).drawWithCache {
+                Modifier.width(frameW + gap).height(tall).drawWithCache {
                     // The edge print, laid out once: the film's own marks, so the font's scale leaves it at its size.
                     val fixed = Density(density, 1f)
                     val first = measurer.measure(word ?: "${i + 1}", print, density = fixed)
                     // The flat-field frame's word is printed once; a photo's number twice, as film prints it.
                     val second = if (word != null) null else measurer.measure("${i + 1}A", print, density = fixed)
-                    val frame = s.frameWidth.toPx()
+                    val frame = frameW.toPx()
                     val left = (size.width - frame) / 2
-                    val band = (t.railTop + s.frameHeight + t.railHoleDrop + s.holeHeight + t.printGap).toPx()
+                    val band = (railTop + frameH + holeDrop + holeH + printGap).toPx()
                     // The figures stand on their cap height, centred in the band.
-                    val cap = t.printCap * with(fixed) { t.printSize.toPx() }
-                    val baseline = band + (t.printBand.toPx() + cap) / 2
+                    val cap = t.printCap * with(fixed) { print.fontSize.toPx() }
+                    val baseline = band + (printBand.toPx() + cap) / 2
                     val one = Offset(left + t.printFirst * frame - first.size.width / 2f, baseline - first.firstBaseline)
                     val two = second?.let { Offset(left + t.printSecond * frame - it.size.width / 2f, baseline - it.firstBaseline) }
                     // The arrow is drawn: the faces hold no such glyph, and another face's would break the print.
-                    val tip = one.x - t.arrowGap.toPx()
+                    val tip = one.x - (t.arrowGap * k).toPx()
                     val middle = baseline - cap / 2
+                    val (aw, ah) = (t.arrowWidth * k).toPx() to (t.arrowHeight * k).toPx()
                     val arrow = Path().apply {
-                        moveTo(tip - t.arrowWidth.toPx(), middle - t.arrowHeight.toPx() / 2)
+                        moveTo(tip - aw, middle - ah / 2)
                         lineTo(tip, middle)
-                        lineTo(tip - t.arrowWidth.toPx(), middle + t.arrowHeight.toPx() / 2)
+                        lineTo(tip - aw, middle + ah / 2)
                         close()
                     }
                     onDrawBehind {
@@ -468,15 +398,15 @@ private fun Strip(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val finale = finish.finale
-                Frame(landed[i], Modifier.padding(top = t.railTop), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t(), i - list.firstVisibleItemIndex, finish.reduced) }
+                Frame(landed[i], Modifier.padding(top = railTop).size(frameW, frameH), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t(), i - list.firstVisibleItemIndex, finish.reduced) }
             }
         }
     }
 }
 
 /**
- * The strip on a phone on its side: inside its column's margins, both ends always melting into the canvas, so no
- * frame is cut hard.
+ * The strip on a phone on its side: inside its pane's margins, both ends always melting into the canvas, so no frame
+ * is cut hard.
  */
 @Composable
 private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?, finish: Finish, modifier: Modifier = Modifier) {
@@ -486,12 +416,12 @@ private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?, finish: Fi
     }
 }
 
-/** One frame of the strip: blank film until measured, its negative faded in then; its `positive` faded over it by `reveal`. */
+/** One frame of the strip, sized by `modifier`: blank film until measured, its negative faded in then; its `positive` over it by `reveal`. */
 @Composable
 private fun Frame(shown: Shown?, modifier: Modifier = Modifier, positive: ImageBitmap? = null, reveal: () -> Float) {
     val s = DS.FilmStyle
     val landed by fade(shown != null)
-    Box(modifier.size(s.frameWidth, s.frameHeight).clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(s.blank) }) {
+    Box(modifier.clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(s.blank) }) {
         val negative = shown?.negative
         if (negative != null) {
             Image(

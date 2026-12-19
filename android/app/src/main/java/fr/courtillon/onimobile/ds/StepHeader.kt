@@ -55,6 +55,22 @@ fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifie
     }
 }
 
+/**
+ * A step's head as one bar: Back's disc on the gutter, the title on its line right of it, one line as a Title. Without
+ * `back` its room is kept, so the title never moves.
+ */
+@Composable
+fun BarHead(title: String, back: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val s = DS.StepHeadStyle
+    Row(
+        modifier.fillMaxWidth().clearsCutout().heightIn(min = s.bar).padding(horizontal = s.keyEdge),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (back != null) BackKey(back) else Box(Modifier.size(DS.Touch.target))
+        Label(title, Modifier.weight(1f).padding(start = s.titleGap), role = TextRole.TITLE)
+    }
+}
+
 /** Back as the editor draws it: the arrow in a `surface` disc, in a 48 target. */
 @Composable
 fun BackKey(back: () -> Unit, modifier: Modifier = Modifier) {
