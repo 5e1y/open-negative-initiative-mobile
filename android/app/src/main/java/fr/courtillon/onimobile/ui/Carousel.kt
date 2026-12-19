@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -123,14 +124,8 @@ internal suspend fun LazyListState.reveal(index: Int, glide: Boolean) {
 /** Each effect's swatch width in the row: one token whatever its name (owner's list, 2026-12-18). */
 internal fun swatchOf(size: ToolsSize): Dp = if (size.compact) ToolsStyle.swatchCompact else ToolsStyle.swatch
 
-/** A swatch's height standing on its side: its glyph box, one line of name, its foot, grown by the font scale. */
-@Composable
-private fun standingTall(size: ToolsSize): Dp = with(LocalDensity.current) {
-    ToolsStyle.ringTop + size.ring + ToolsStyle.labelGap + DS.Type.caption.lineHeight.toDp() + ToolsStyle.sideItemFoot
-}
-
-/** A row label breaks for balance, so a long name never reads as cut. */
-private fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading)
+/** A row label breaks for balance, a word too long for the swatch hyphenated at a syllable, never cut anywhere. */
+private fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto)
 
 /** An effect's name as its item reads it. */
 @Composable
@@ -224,11 +219,13 @@ private fun StandingCarousel(
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    val tall = standingTall(size)
+    // On its side a swatch is as tall as the row's: one swatch, upright or standing.
+    val tall = size.carousel
     val ringSide = size.ring
     EdgeFelt(list)
     BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
-        val wide = maxWidth
+        // The column's end off the screen's side, as the row's ends are: the open ring never on the glass.
+        val wide = maxWidth - ToolsStyle.swatchEnds
         LazyColumn(
             Modifier
                 .fillMaxSize()
@@ -245,7 +242,7 @@ private fun StandingCarousel(
                     drawContent()
                 },
             state = list,
-            contentPadding = PaddingValues(vertical = ToolsStyle.swatchEnds),
+            contentPadding = PaddingValues(end = ToolsStyle.swatchEnds, top = ToolsStyle.swatchEnds, bottom = ToolsStyle.swatchEnds),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
@@ -267,7 +264,7 @@ private fun DrawScope.blanks(ringSide: Dp, compact: Boolean, wide: Dp, tall: Dp,
     val glyph = (if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph).toPx()
     val bar = DS.Space.s.toPx()
     val r = ringSide.toPx() / 2
-    val below = r + ToolsStyle.labelGap.toPx() + DS.Type.caption.lineHeight.toPx() / 2
+    val below = glyph / 2 + ToolsStyle.labelGap.toPx() + DS.Type.caption.lineHeight.toPx() / 2
     val labelWide = wide.toPx() * BLANK_LABEL
     val reach = ((if (vertical) size.height else size.width) / step).toInt() + 1
     for (k in 0..reach) {
@@ -321,8 +318,8 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
 }
 
 /**
- * One effect's swatch, `wide` by `tall` whatever its name: a bare glyph over one line of label, no ground but the ring
- * round the open one. A dot while off its rest, a lock while idle; `ink` while open, `ink2` in its section, dim elsewhere.
+ * One effect's swatch, `wide` by `tall` whatever its name: a bare glyph over a name of up to two lines, no ground, a
+ * 2 dp ring round the open one. A dot while off its rest, a lock while idle; `ink` while open, `ink2` in its section, dim elsewhere.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -378,14 +375,14 @@ private fun EffectItem(
                 .width(wide)
                 .height(tall)
                 .drawWithContent {
-                    // The open swatch ringed all round, a soft fill under an ink hairline; the others bare.
+                    // The open swatch ringed all round by a 2 dp line, its outer edge at the inset; no fill, the others bare.
                     val o = open.value
                     if (o > 0f) {
-                        val inset = ToolsStyle.swatchInset.toPx()
-                        val corner = CornerRadius(ToolsStyle.swatchCorner.toPx())
+                        val line = ToolsStyle.swatchRing.toPx()
+                        val inset = ToolsStyle.swatchInset.toPx() + line / 2
+                        val corner = CornerRadius(ToolsStyle.swatchCorner.toPx() - line / 2)
                         val box = Size(this.size.width - inset * 2, this.size.height - inset * 2)
-                        drawRoundRect(ToolsStyle.swatchFill.copy(alpha = o), Offset(inset, inset), box, corner)
-                        drawRoundRect(ToolsStyle.swatchEdge.copy(alpha = o), Offset(inset, inset), box, corner, style = Stroke(DS.Stroke.hairline.toPx()))
+                        drawRoundRect(ToolsStyle.swatchEdge.copy(alpha = o), Offset(inset, inset), box, corner, style = Stroke(line))
                     }
                     val r = ringSide.toPx() / 2
                     val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
@@ -455,18 +452,19 @@ private fun EffectItem(
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = markInk) }
             }
-            val foot = if (vertical) ToolsStyle.sideItemFoot else DS.EditorStyle.flush
+            // The name hugs the glyph and stops the glyph's air short of the ring: two lines never touch it.
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = ToolsStyle.ringTop + ringSide + ToolsStyle.labelGap, start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = foot),
+                    .fillMaxWidth()
+                    .padding(top = ToolsStyle.labelTop(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = ToolsStyle.labelFoot(ringSide, glyph)),
+                contentAlignment = Alignment.TopCenter,
             ) {
                 BasicText(
                     name,
                     style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN)),
                     color = { labelInk() },
-                    maxLines = 1,
-                    softWrap = false,
+                    maxLines = size.labelLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
