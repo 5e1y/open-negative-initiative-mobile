@@ -2296,6 +2296,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val t = ticket
         // The latest ask owns the selection: an earlier open still decoding lands without moving it.
         val ask = asks.ask()
+        // Told at once, without the engine's lock: an open or a first frame of the photo left is called off.
+        engine?.askPhoto(index.toUInt())
         askedPhoto = index
         scrubbing = null
         val left = if (anew) null else photo?.index?.toInt()
