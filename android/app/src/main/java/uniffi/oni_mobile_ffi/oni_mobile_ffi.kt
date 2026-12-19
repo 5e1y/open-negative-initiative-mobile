@@ -732,6 +732,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_paste_settings(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_default_stock(
@@ -923,6 +925,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_copy_settings(`ptr`: Long,unif
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_paste_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,`indices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_awaiting(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_default_stock(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1240,6 +1244,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paste_settings() != 27549) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 16932) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_awaiting() != 38550) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1270,7 +1277,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 15769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photo() != 911) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photo() != 13206) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_roll() != 19418) {
@@ -2089,6 +2096,12 @@ public interface CoreInterface {
     fun `pasteSettings`(`settings`: CopiedSettings, `indices`: List<kotlin.UInt>?): kotlin.UInt
     
     /**
+     * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
+     * Never waits on a step under way, so it is asked as the hand moves.
+     */
+    fun `askPhoto`(`index`: kotlin.UInt)
+    
+    /**
      * The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
      */
     fun `awaiting`(): List<kotlin.UInt>
@@ -2145,7 +2158,8 @@ public interface CoreInterface {
     fun `mirror`(): Photo
     
     /**
-     * Opens photo `index` of the roll, laying what the automatic modes read on it as it opens.
+     * Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
+     * read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
      */
     fun `openPhoto`(`index`: kotlin.UInt): Photo
     
@@ -2895,6 +2909,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
+     * Never waits on a step under way, so it is asked as the hand moves.
+     */override fun `askPhoto`(`index`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_ask_photo(
+        it,
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
      */override fun `awaiting`(): List<kotlin.UInt> {
             return FfiConverterSequenceUInt.lift(
@@ -3065,7 +3095,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Opens photo `index` of the roll, laying what the automatic modes read on it as it opens.
+     * Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
+     * read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
      */
     @Throws(OniException::class)override fun `openPhoto`(`index`: kotlin.UInt): Photo {
             return FfiConverterTypePhoto.lift(
