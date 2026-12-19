@@ -1265,8 +1265,8 @@ object DS {
     }
 
     /**
-     * The roll ready on the Preparing screen, in ms from the finale's start: the marks and Stop fading, the big frame and
-     * the strip's frames crossfading to their positives together, then the editor.
+     * The roll ready on the Preparing screen, in ms from the finale's start: Stop fading, the strip's frames crossfading
+     * to their positives left to right, then the editor.
      */
     object FinaleStyle {
         /** How long the positives are waited for before the finale plays without them. */
@@ -1274,8 +1274,6 @@ object DS {
         const val fadeMs = 250f
         /** A strip frame's positive over its negative; with animations off, every positive's one crossfade. */
         const val crossMs = 250f
-        /** The big frame developing, decelerating. */
-        const val heroMs = 475f
         /** The strip's frames develop left to right, each this much after the last, the wait capped. */
         const val staggerMs = 20f
         const val staggerMaxMs = 160f

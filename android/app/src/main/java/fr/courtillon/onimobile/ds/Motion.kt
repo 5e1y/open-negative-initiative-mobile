@@ -557,6 +557,12 @@ suspend fun LazyListState.glideTo(px: Float, reduced: Boolean) {
     withContext(Motion.Driven) { animateScrollBy(px, CHROME.spec(FLOAT)) }
 }
 
+/** A list's item `index` glided to its start on CHROME in real time: the strip one frame along; cut if `reduced`. */
+suspend fun LazyListState.glideToItem(index: Int, reduced: Boolean) {
+    val at = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (reduced || at == null) scrollToItem(index) else glideTo(at.offset.toFloat(), reduced = false)
+}
+
 /** A toggle's motion: how deep its well is pressed, and how far its glyph's parts have traded places, both 0 to 1. */
 class Toggled internal constructor(val depth: State<Float>, val swap: State<Float>)
 
