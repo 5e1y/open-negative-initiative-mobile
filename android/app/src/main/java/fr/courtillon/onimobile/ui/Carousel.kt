@@ -258,6 +258,13 @@ private fun StandingCarousel(
     }
 }
 
+/** Every swatch's ground: the ring's superellipse filled, its edge at the inset, the same open or not. */
+private fun DrawScope.swatchGround(swatch: Size) {
+    val inset = ToolsStyle.swatchInset.toPx()
+    val box = Rect(inset, inset, swatch.width - inset, swatch.height - inset)
+    drawPath(squircle(box, minOf(ToolsStyle.swatchCorner.toPx(), box.minDimension / 2)), ToolsStyle.swatchGround)
+}
+
 /** The open swatch's ring: a 2 dp superellipse inside the swatch at `at`, `swatch` large, its outer edge at the inset. */
 private fun DrawScope.swatchRing(at: Offset, swatch: Size, alpha: Float) {
     val line = ToolsStyle.swatchRing.toPx()
@@ -381,8 +388,8 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
 }
 
 /**
- * One effect's swatch, `wide` by `tall` whatever its name: a bare glyph over a name of up to two lines, no ground, a
- * 2 dp ring round the open one. A dot while off its rest, a lock while idle; `ink` while open, `ink2` elsewhere.
+ * One effect's swatch, `wide` by `tall` whatever its name: a glyph over a name of up to two lines on a quiet ground
+ * that never changes, a 2 dp ring round the open one. A dot while off its rest, a lock while idle; `ink` while open, `ink2` elsewhere.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -439,7 +446,8 @@ private fun EffectItem(
                 .width(wide)
                 .height(tall)
                 .drawWithContent {
-                    // The open swatch ringed all round by a 2 dp superellipse, its outer edge at the inset; no fill, the others bare.
+                    // Every swatch on its quiet ground; the open one ringed all round by a 2 dp superellipse at the inset.
+                    swatchGround(this.size)
                     val o = if (ringed()) open.value else 0f
                     if (o > 0f) swatchRing(Offset.Zero, this.size, o)
                     val r = ringSide.toPx() / 2
@@ -448,18 +456,18 @@ private fun EffectItem(
                         val v = r * press.grown
                         drawRoundRect(BarKeyStyle.pressVeil.copy(alpha = BarKeyStyle.pressVeil.alpha * press.veil), Offset(c.x - v, c.y - v), Size(2 * v, 2 * v), CornerRadius(DS.StripStyle.radius.toPx()))
                     }
-                    // The lock on the ring's circle, up and right, on a ground disc; the dot at the glyph box's top-end corner.
+                    // The lock on the ring's circle, up and right, on a disc of the swatch's ground; the dot at the glyph box's top-end corner.
                     val a = Math.toRadians(ToolsStyle.markAngle.toDouble())
                     val at = Offset(c.x + r * cos(a).toFloat(), c.y - r * sin(a).toFloat())
                     val half = glyph.toPx() / 2
                     val corner = Offset(c.x + half, c.y - half)
-                    if (idle) drawCircle(DS.Colour.ground, ToolsStyle.lockDisc.toPx() / 2, at)
+                    if (idle) drawCircle(ToolsStyle.swatchGround, ToolsStyle.lockDisc.toPx() / 2, at)
                     drawContent()
                     val dot = dot.value
                     if (!idle && dot > 0f) {
                         val keyline = ToolsStyle.markKeyline.toPx()
                         val inner = ToolsStyle.mark.toPx() / 2
-                        drawCircle(DS.Colour.ground.copy(alpha = dot), inner + keyline, corner)
+                        drawCircle(ToolsStyle.swatchGround.copy(alpha = dot), inner + keyline, corner)
                         drawCircle(markInk().copy(alpha = dot), inner, corner)
                     }
                 }

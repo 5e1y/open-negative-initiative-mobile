@@ -49,8 +49,10 @@ object ToolsStyle {
     const val stageFloor = 0.25f
     val fade = DS.Space.l
     // Effect swatches (owner's lists, 2026-12-18, r27, r28): every one a square of the row's height, its name up to two lines.
-    /** The open swatch's ring: a 2 dp ink line all round, inset from the swatch, no fill; no ground on any swatch. */
+    /** The open swatch's ring: a 2 dp ink line all round, inset from the swatch, over the swatch's ground. */
     val swatchInset = DS.Space.xs / 2
+    /** Every swatch's ground, open or not (owner, r32): quieter than the slider's blob (`control`). */
+    val swatchGround = DS.Colour.surface
     /** The ring's superellipse corners, as the slider's blob has them (r29). */
     val swatchCorner = DS.Corner.sheet
     val swatchRing = DS.Stroke.emphasis

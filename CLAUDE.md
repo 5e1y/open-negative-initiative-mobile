@@ -18,7 +18,7 @@ interface over it (UniFFI).
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
   window alone, then the open control, then the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
-  ever moving. The parameters are one freely scrolling list of equal square swatches (84 dp, 76 compact; icon over a name of up to two lines centred in their room, never bold, no ground, every section the same grey; owner, r28, r29): a tap opens
+  ever moving. The parameters are one freely scrolling list of equal square swatches (84 dp, 76 compact; icon over a name of up to two lines centred in their room, never bold, every section the same grey, each on the same quiet ground, quieter than a slider's blob, that the ring alone marks when open; owner, r28, r29, r32): a tap opens
   one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, wheel or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list); a choice too long for tabs is a wheel on the slider's face, turned by a drag with a tick per option or by its ‹ ›, no list (r29); a slider's keys (Auto) stand at its right (r29); a slider is one long squircle blob, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
