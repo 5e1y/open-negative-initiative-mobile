@@ -267,6 +267,8 @@ object DS {
         /** One preview giving way to the next as the strip scrubs the stage: quick, a cut while animations are off. */
         const val scrubMs = 120
         /** A screen at the end of a back swipe, before it is let go (Material's predictive Back). */
+        /** A screen coming in grows to its size from this share of it as it fades in (Material's fade-through). */
+        const val sceneGrow = 0.96f
         const val backScale = 0.9f
         /** The indeterminate progress's one pass, linear: the only loop. */
         const val sweepMs = 1200
@@ -609,6 +611,8 @@ object DS {
         val thumbOff = Space.m
         val thumbOn = Space.l
         val thumbPressed = Space.l + Space.xs
+        /** Under the finger the thumb also stretches this much toward the side it would cross to, as a held pill. */
+        val thumbStretch = Space.s
         val inset = Space.xs
         val offThumb = Colour.chosen
         val rim = Colour.chosen
@@ -708,6 +712,8 @@ object DS {
      * it; the body scrolls between faded edges, the keys at its foot. Its wells round at its corner less `nest`.
      */
     object SheetStyle {
+        /** A side sheet pushed past this share of its width toward its edge goes. */
+        const val pushClose = 0.3f
         /** Direction §4.8: `surface`, corner 28, 8 from the sides and the bottom inset; text 20 inside (row fill 8 + 12). */
         val padding = Rhythm.rowInset + Rhythm.rowText
         val gap = Space.m
@@ -1065,6 +1071,8 @@ object DS {
         val guide = Colour.ink.copy(alpha = 0.55f)
         val guideFine = Colour.ink.copy(alpha = 0.18f)
         const val guideFineCount = 9
+        /** The guides stay this long once the finger lifts, to check the line, then fade out. */
+        const val guideLingerMs = 300L
         /** A swipe down at fit: this share of the stage's height takes the photo all the way to its tile, past this one it goes. */
         const val dropReach = 0.6f
         const val dropCommit = 0.2f
@@ -1446,8 +1454,11 @@ object DS {
         val rowGap = Space.l
         /** Prepare's form from a medium width: at most this wide, at the middle. */
         val formMost = 560.dp
-        /** A pile pressed, as a print pressed on the table. */
-        const val pressed = 0.97f
+        /** A pile pressed: its top print taken up off the table, a hair larger and higher, as a step toward its lift. */
+        const val pressed = 1.015f
+        const val pressRise = 0.5f
+        /** A canister first set on its pile comes from this share of its size. */
+        const val canFrom = 0.9f
         /** The empty table (smaller on a short window), its words' widest, the short window's height. */
         val emptyObject = 160.dp
         val emptyObjectShort = 120.dp
@@ -1504,8 +1515,8 @@ object DS {
      * reads a slide as sideways, the tags riding the seam and the room they need, the seam's inks as the engine lays them.
      */
     object CompareStyle {
-        const val splitInMs = 120
-        const val outMs = 120
+        const val splitInMs = 100
+        const val outMs = 150
         const val dominance = 1.5f
         val labelInset = 12.dp
         val labelGap = 8.dp

@@ -5,6 +5,8 @@ import androidx.compose.ui.unit.dp
 
 /** A print flown between its pile and the stage, and back (home.md §8): what the flight alone measures. */
 object FlightStyle {
+    /** A pile's print flying to its tile bows off the straight line by this share of its way at the middle, as Material's arcs. */
+    const val arc = 0.12f
     /** The editor's bar and strip wait this long after take-off, then fade in. */
     const val chromeDelayMs = 120L
     /** The frames a photo flown back waits for its print to be laid before it fades where it stands. */

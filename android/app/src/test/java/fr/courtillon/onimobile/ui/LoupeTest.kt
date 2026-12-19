@@ -52,9 +52,33 @@ class LoupeTest {
         override fun toggleZoom(x: Float, y: Float) {
             at = View(null, 0.5, 0.5)
         }
+
+        override fun toggled(x: Float, y: Float) = View(null, 0.5, 0.5)
     }
 
     private fun TestScope.loupe(view: Fake, from: Float = 1000f) = Loupe(view, this, recording(), flingFrom = from, flingRest = 40f)
+
+    /** A double tap springs the view frame by frame to where the engine says it leads, then lays it lawful and sharp. */
+    @Test
+    fun aDoubleTapSpringsToItsView() = runTest(Frames()) {
+        val view = Fake()
+        loupe(view).toggle(Offset(SIDE / 2f, SIDE / 2f))
+        advanceUntilIdle()
+        val held = view.sets.dropLast(1)
+        assertTrue(held.size > 3)
+        assertTrue(held.all { it.second })
+        // From 100 % down to the fit, never past it, the tapped point (the centre here) kept.
+        assertTrue(held.zipWithNext().all { (a, b) -> b.first.scale!! <= a.first.scale!! + 1e-9 })
+        assertTrue(held.all { it.first.scale!! >= 0.25 - 1e-6 && kotlin.math.abs(it.first.cx - 0.5) < 1e-9 })
+        assertEquals(View(null, 0.5, 0.5) to false, view.sets.last())
+        assertEquals(1, view.settled)
+        // Twin: with animations off the view lands at once, no frame set.
+        val still = Fake()
+        Loupe(still, this, recording(), flingFrom = 1000f, flingRest = 40f, reduced = true).toggle(Offset(SIDE / 2f, SIDE / 2f))
+        advanceUntilIdle()
+        assertEquals(emptyList<Pair<View, Boolean>>(), still.sets)
+        assertEquals(View(null, 0.5, 0.5), still.at)
+    }
 
     /** Two fingers lifted from a lawful view, at no speed: nothing moves it, it is only rendered sharp. */
     @Test

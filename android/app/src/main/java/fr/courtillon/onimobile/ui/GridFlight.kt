@@ -32,12 +32,12 @@ import fr.courtillon.onimobile.ds.DS
 private object GridFlightStyle {
     /** Tiles further than this many cells from the landing one arrive with the last ring. */
     const val reach = 4
-    /** The progress at which the landing tile's ring starts, and what each ring further waits on top. */
+    /** The progress at which the landing tile starts, and what each cell further waits on top. */
     const val firstRing = 0.2f
     const val ringStep = 0.1f
     /** The share of the progress a tile takes to arrive, from this scale to whole. */
     const val arrive = 0.35f
-    const val tileFrom = 0.88f
+    const val tileFrom = 0.92f
     /** Home sinking back as the grid comes: this much smaller once the print has landed, gone by `homeGone`. */
     const val homeDepth = 0.06f
     const val homeGone = 0.55f
@@ -57,9 +57,12 @@ private fun Flight.between(key: String, out: Boolean): Float? = aloft()?.takeIf 
 
 /** A grid tile's place, the landing one's, and the grid's column count: how far it lies, in rings of cells. */
 internal class Cell(val at: Int, val landing: Int, val columns: Int) {
-    val ring: Int get() {
-        if (landing < 0 || columns <= 0) return 0
-        return min(GridFlightStyle.reach, max(abs(at / columns - landing / columns), abs(at % columns - landing % columns)))
+    /** How far this cell lies from the landing one, in cells and straight, so the tiles arrive as one round wave. */
+    val ring: Float get() {
+        if (landing < 0 || columns <= 0) return 0f
+        val rows = (at / columns - landing / columns).toFloat()
+        val cols = (at % columns - landing % columns).toFloat()
+        return min(GridFlightStyle.reach.toFloat(), kotlin.math.hypot(rows, cols))
     }
 }
 

@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -58,6 +59,9 @@ object WheelStyle {
     const val seen = 1.4f
     /** The share of the names' room, at each end, over which they fade into the face. */
     const val fade = 0.12f
+    /** A flick past this many options a second turns on by itself, slowed by `friction`, a tick at each option. */
+    const val flingFrom = 3f
+    const val friction = 2.5f
 }
 
 /**
@@ -89,6 +93,8 @@ fun Wheel(
     val turn = remember { motionShare(chosen.toFloat()) }
     val reduced = reducedMotion()
     var turning by remember { mutableStateOf(false) }
+    // Where a flick has turned the wheel, frame by frame, while it runs on by itself.
+    var flung by remember { mutableStateOf<Float?>(null) }
     if (!turning && !turn.isRunning && turn.value != chosen.toFloat()) scope.launch { turn.snapTo(chosen.toFloat()) }
     val step = { by: Int ->
         val to = (held + by).coerceIn(0, count - 1)
@@ -116,7 +122,7 @@ fun Wheel(
                         // The names on their own layer, faded into the face at the chevrons as a drum turns them away.
                         val room = Rect(end, 0f, size.width - end, size.height)
                         drawContext.canvas.saveLayer(room, Paint())
-                        val at = turn.value
+                        val at = flung ?: turn.value
                         for (k in names.indices) {
                             val off = k - at
                             if (abs(off) > WheelStyle.seen) continue
@@ -141,6 +147,8 @@ fun Wheel(
                     val pitch = ((size.width - 2 * BlobStyle.end.toPx()) * WheelStyle.pitch).coerceAtLeast(1f)
                     val start = held
                     var at = held
+                    val speed = VelocityTracker()
+                    speed.addPosition(grabbed.uptimeMillis, grabbed.position)
                     turning = true
                     grab()
                     val follow = { scope.launch { turn.snapTo((start - dx / pitch).coerceIn(-0.4f, count - 0.6f)) } }
@@ -148,6 +156,7 @@ fun Wheel(
                     try {
                         horizontalDrag(grabbed.id) { change ->
                             dx += change.positionChange().x
+                            speed.addPosition(change.uptimeMillis, change.position)
                             change.consume()
                             follow()
                             val now = (start - dx / pitch).roundToInt().coerceIn(0, count - 1)
@@ -158,9 +167,29 @@ fun Wheel(
                             }
                         }
                     } finally {
-                        turning = false
-                        release()
-                        scope.launch { turn.settleOn(at.toFloat(), reduced) }
+                        // A flick runs on through the options, each taken with its tick, in the same one step.
+                        val options = -speed.calculateVelocity().x / pitch
+                        scope.launch {
+                            if (!reduced && abs(options) >= WheelStyle.flingFrom) {
+                                val from = turn.value
+                                glide(from, options, WheelStyle.friction) { x ->
+                                    val c = x.coerceIn(-0.4f, count - 0.6f)
+                                    flung = c
+                                    val now = c.roundToInt().coerceIn(0, count - 1)
+                                    if (now != at) {
+                                        at = now
+                                        haptics.tick()
+                                        pick(now)
+                                    }
+                                    c == x
+                                }
+                                turn.snapTo(flung ?: from)
+                                flung = null
+                            }
+                            turning = false
+                            release()
+                            turn.settleOn(at.toFloat(), reduced)
+                        }
                     }
                 }
             },

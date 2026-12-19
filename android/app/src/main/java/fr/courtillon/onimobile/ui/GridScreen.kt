@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import fr.courtillon.onimobile.ds.fade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -118,8 +120,11 @@ private fun GridTile(m: RollModel, i: Int, cell: Cell, open: (Int) -> Unit) {
     ).joinToString(", ")
     val base = Modifier.gridArrival(m, i, cell).flightPlace(i).gridTile(i).fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
-    if (tile != null) Image(tile, null, base.gridMark(mark), contentScale = ContentScale.Crop)
-    else Box(base.gridMark(mark))
+    // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.
+    val shown = fade(tile != null)
+    Box(base.gridMark(mark)) {
+        if (tile != null) Image(tile, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop)
+    }
 }
 
 /** The strip's corner badge, small in the tile's top-right corner: a dot retouched, '!' unread. */

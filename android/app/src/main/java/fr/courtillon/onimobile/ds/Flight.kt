@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ds
 
+import kotlin.math.PI
+import kotlin.math.sin
 import android.view.SurfaceView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationEndReason
@@ -388,7 +390,11 @@ class Flight(private val reduced: () -> Boolean) {
         for (mate in mates.asReversed()) {
             val to = places[mate.index] ?: continue
             val q = mate.share.value
-            val box = lerp(mate.from, to, q).translate(-origin)
+            // Along an arc, not a line: off the straight way at its middle, bowing up, as prints dealt across a table.
+            val way = to.center - mate.from.center
+            val bow = way.getDistance() * FlightStyle.arc * sin(PI.toFloat() * q.coerceIn(0f, 1f))
+            val side = Offset(way.y, -way.x).let { n -> if (n.y > 0f) -n else n }.let { n -> if (n.getDistance() > 0f) n / n.getDistance() else n }
+            val box = lerp(mate.from, to, q).translate(side * bow - origin)
             if (box.width <= 0f || box.height <= 0f) continue
             val w = 1f - q.coerceIn(0f, 1f)
             val radius = p.printRadius.toPx() * w

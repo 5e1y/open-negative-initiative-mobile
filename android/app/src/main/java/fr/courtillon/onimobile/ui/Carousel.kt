@@ -1,5 +1,10 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.runtime.setValue
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.settleOn
+import fr.courtillon.onimobile.ds.motionShare
+import androidx.compose.runtime.Stable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.rememberUpdatedState
@@ -166,6 +171,7 @@ internal fun Carousel(
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
     val ringSide = size.ring
+    val ring = rememberRingTravel(open, list)
     EdgeFelt(list)
     LazyRow(
         modifier
@@ -183,6 +189,7 @@ internal fun Carousel(
                 // No effects yet (a restored roll): quiet glyph and label blanks at the swatches' places, as the zone's.
                 if (effects.isEmpty()) blanks(ringSide, size.compact, wide, size.carousel, vertical = false)
                 drawContent()
+                travellingRing(ring, list, wide.toPx(), size.carousel.toPx(), vertical = false)
             },
         state = list,
         contentPadding = PaddingValues(horizontal = ToolsStyle.swatchEnds),
@@ -190,7 +197,7 @@ internal fun Carousel(
     ) {
         itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
             val ink = if (i == open) Lit.OPEN else Lit.SECTION
-            EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, held = held?.let { h -> { h(e) } }) { tapped(e) }
+            EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, ringed = { !ring.travelling }, held = held?.let { h -> { h(e) } }) { tapped(e) }
         }
     }
 }
@@ -216,6 +223,7 @@ private fun StandingCarousel(
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
     val ringSide = size.ring
+    val ring = rememberRingTravel(open, list)
     EdgeFelt(list)
     BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
         // The column's end off the screen's side, as the row's ends are: the open ring never on the glass.
@@ -236,6 +244,7 @@ private fun StandingCarousel(
                 .drawWithContent {
                     if (effects.isEmpty()) blanks(ringSide, size.compact, wide, tall, vertical = true)
                     drawContent()
+                    travellingRing(ring, list, wide.toPx(), tall.toPx(), vertical = true)
                 },
             state = list,
             contentPadding = PaddingValues(end = ToolsStyle.swatchEnds, top = ToolsStyle.swatchEnds, bottom = ToolsStyle.swatchEnds),
@@ -243,10 +252,72 @@ private fun StandingCarousel(
         ) {
             itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
                 val ink = if (i == open) Lit.OPEN else Lit.SECTION
-                EffectItem(m, e, names[i], i, n, ink, size, wide, tall, with(density) { gaps[i].toDp() }, standing = 1, held = held?.let { h -> { h(e) } }) { tapped(e) }
+                EffectItem(m, e, names[i], i, n, ink, size, wide, tall, with(density) { gaps[i].toDp() }, standing = 1, ringed = { !ring.travelling }, held = held?.let { h -> { h(e) } }) { tapped(e) }
             }
         }
     }
+}
+
+/** The open swatch's ring: a 2 dp superellipse inside the swatch at `at`, `swatch` large, its outer edge at the inset. */
+private fun DrawScope.swatchRing(at: Offset, swatch: Size, alpha: Float) {
+    val line = ToolsStyle.swatchRing.toPx()
+    val inset = ToolsStyle.swatchInset.toPx() + line / 2
+    val box = Rect(at.x + inset, at.y + inset, at.x + swatch.width - inset, at.y + swatch.height - inset)
+    val corner = minOf(ToolsStyle.swatchCorner.toPx() - line / 2, box.minDimension / 2)
+    drawPath(squircle(box, corner), ToolsStyle.swatchEdge.copy(alpha = alpha), style = Stroke(line))
+}
+
+/** The open ring passing from one swatch to the next on CHROME, the list drawing it over its items until it lands. */
+@Stable
+internal class RingTravel {
+    var from by mutableStateOf<Int?>(null)
+    var to by mutableStateOf<Int?>(null)
+    val share = motionShare(1f)
+    val travelling get() = from != null
+}
+
+/** One ring for the list: it travels where both ends are at hand, else the swatches fade theirs as before. */
+@Composable
+private fun rememberRingTravel(open: Int?, list: LazyListState): RingTravel {
+    val travel = remember { RingTravel() }
+    val reduced = reducedMotion()
+    val last = remember { mutableStateOf(open) }
+    LaunchedEffect(open) {
+        val was = last.value
+        last.value = open
+        val seen = list.layoutInfo.visibleItemsInfo.map { it.index }
+        if (reduced || was == null || open == null || was == open || was !in seen) {
+            travel.from = null
+            return@LaunchedEffect
+        }
+        travel.to = open
+        travel.from = was
+        try {
+            travel.share.snapTo(0f)
+            travel.share.settleOn(1f)
+        } finally {
+            travel.from = null
+        }
+    }
+    return travel
+}
+
+/** The travelling ring at its share between its two swatches, wherever the list has them now, an unseen end reckoned. */
+private fun DrawScope.travellingRing(travel: RingTravel, list: LazyListState, wide: Float, tall: Float, vertical: Boolean) {
+    val from = travel.from ?: return
+    val to = travel.to ?: return
+    val info = list.layoutInfo
+    val items = info.visibleItemsInfo
+    if (items.isEmpty()) return
+    val main = if (vertical) tall else wide
+    // A swatch lies at its item's end, after the gap its item leads with; an item off the list counted from the nearest.
+    fun start(i: Int): Float {
+        items.firstOrNull { it.index == i }?.let { return (it.offset + it.size - info.viewportStartOffset).toFloat() - main }
+        val near = items.minBy { kotlin.math.abs(it.index - i) }
+        return (near.offset + near.size - info.viewportStartOffset).toFloat() - main + (i - near.index) * near.size
+    }
+    val at = start(from) + (start(to) - start(from)) * travel.share.value
+    swatchRing(if (vertical) Offset(0f, at) else Offset(at, 0f), Size(wide, tall), 1f)
 }
 
 /** The list's skeleton: a glyph disc and a label bar at each swatch's place, `wide` by `tall`, from the list's start. */
@@ -316,7 +387,8 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun EffectItem(
-    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, tall: Dp, gap: Dp, standing: Int = 0, held: (() -> Unit)? = null, tapped: () -> Unit,
+    m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, tall: Dp, gap: Dp, standing: Int = 0,
+    ringed: () -> Boolean = { true }, held: (() -> Unit)? = null, tapped: () -> Unit,
 ) {
     // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
@@ -368,14 +440,8 @@ private fun EffectItem(
                 .height(tall)
                 .drawWithContent {
                     // The open swatch ringed all round by a 2 dp superellipse, its outer edge at the inset; no fill, the others bare.
-                    val o = open.value
-                    if (o > 0f) {
-                        val line = ToolsStyle.swatchRing.toPx()
-                        val inset = ToolsStyle.swatchInset.toPx() + line / 2
-                        val box = Rect(inset, inset, this.size.width - inset, this.size.height - inset)
-                        val corner = minOf(ToolsStyle.swatchCorner.toPx() - line / 2, box.minDimension / 2)
-                        drawPath(squircle(box, corner), ToolsStyle.swatchEdge.copy(alpha = o), style = Stroke(line))
-                    }
+                    val o = if (ringed()) open.value else 0f
+                    if (o > 0f) swatchRing(Offset.Zero, this.size, o)
                     val r = ringSide.toPx() / 2
                     val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
                     if (press.veil > 0f) {

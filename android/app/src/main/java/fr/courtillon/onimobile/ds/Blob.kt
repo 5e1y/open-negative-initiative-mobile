@@ -1,5 +1,9 @@
 package fr.courtillon.onimobile.ds
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -60,6 +64,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 object BlobStyle {
     /** The blob's least height (a large font grows it); its corners squircle (superellipse of `corner`), nearly half of it. */
     val tall = 60.dp
+    /** Dragged past an end, the blob stretches toward the finger, at most this share of its width, giving less and less. */
+    const val stretchMost = 0.05f
+    /** How quickly the give runs out: past the end by a whole width, it has given 1 / (1 + this) short of its most. */
+    const val stretchGive = 4f
     val radius = 28.dp
     const val corner = 4f
     /** Samples per squircle corner. */
@@ -140,6 +148,11 @@ internal fun Blob(
         glide.settleOn(fraction, still)
     }
     val at = { (if (held) dragged else glide.value).coerceIn(0f, 1f) }
+    // Past an end the blob gives like rubber toward the finger and springs back once let go, rather than refusing.
+    var pull by remember { mutableFloatStateOf(0f) }
+    var back by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val stretch = { if (held) pull else back }
     val detents = remember(haptics) { Detents(haptics) }
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     val drawn = trace(whole = !arriving || rest == null)
@@ -157,6 +170,13 @@ internal fun Blob(
                     owner.slide(target.coerceIn(0f, 1f))
                     owner.release()
                     true
+                }
+            }
+            .graphicsLayer {
+                val k = stretch()
+                if (k != 0f) {
+                    scaleX = 1f + abs(k)
+                    transformOrigin = TransformOrigin(if (k > 0f) 0f else 1f, 0.5f)
                 }
             }
             .drawBehind { drawBlob(fill, at(), rest, middle, notches, drawn.value) }
@@ -193,6 +213,8 @@ internal fun Blob(
                         return@awaitEachGesture
                     }
                     val gain = if (finer) DS.EditorStyle.fine else 1f
+                    var bound = false
+                    pull = 0f
                     held = true
                     dragged = (start + dx / travel).coerceIn(0f, 1f)
                     detents.start()
@@ -205,7 +227,15 @@ internal fun Blob(
                             dx += change.positionChange().x * gain
                             change.consume()
                             val was = dragged
-                            dragged = (start + dx / travel).coerceIn(0f, 1f)
+                            val raw = start + dx / travel
+                            dragged = raw.coerceIn(0f, 1f)
+                            // The finger's overshoot in widths, on the screen's side it went: the ruler runs against it.
+                            val over = (raw - dragged) * travel / width
+                            pull = if (still) 0f else kotlin.math.sign(over) * BlobStyle.stretchMost * (1f - 1f / (1f + abs(over) * BlobStyle.stretchGive))
+                            if ((over != 0f) != bound) {
+                                bound = over != 0f
+                                if (bound) haptics.edge()
+                            }
                             detents.move(was, dragged, home, marks)
                             owner.slide(dragged)
                         }
@@ -218,6 +248,12 @@ internal fun Blob(
                             dragged = to
                         }
                         handed = true
+                        val left = pull
+                        pull = 0f
+                        if (left != 0f) scope.launch {
+                            back = left
+                            catchOn(left, 0f, 0f) { back = it }
+                        }
                         held = false
                         owner.release()
                     }

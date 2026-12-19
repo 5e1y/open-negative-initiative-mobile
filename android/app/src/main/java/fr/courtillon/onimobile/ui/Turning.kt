@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import fr.courtillon.onimobile.ds.Share
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.Curve
+import fr.courtillon.onimobile.ds.DevelopStyle
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.ground
@@ -96,6 +98,57 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
     /** The overlay dropped at once: the open photo changed or the surface went, the stand-in covering the photo. */
     fun drop() {
         job?.cancel()
+        redrawing?.cancel()
+    }
+
+    /** The photo as it stood, held where it lay over the new frame and dissolved once that frame is in. */
+    var held by mutableStateOf<Print?>(null)
+        private set
+    val heldAlpha = motionShare(1f)
+    private var redrawing: Job? = null
+    private var edits: Job? = null
+
+    /**
+     * An edit that draws the photo again in place (a paste, a reset, an undo): the photo as it stood held over the stage
+     * until the edit's frame is in, then dissolved as an opening's tile is; edits landing meanwhile join the same hold.
+     */
+    fun redraw(edit: () -> Job?): Job? {
+        val s = scope
+        if (redrawing != null) return edit().also { edits = it ?: edits }
+        if (s == null || still || m.pictures || job != null || m.waiting != null) return edit()
+        val d = m.displayed ?: return edit()
+        val open = m.photo?.index
+        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        redrawing = s.launch {
+            try {
+                val shot = surface?.let { view -> Rect(0f, 0f, view.width.toFloat(), view.height.toFloat()).intersect(d.photo.rect()) }
+                val image = shot?.takeIf { it.width > 0f && it.height > 0f }?.let { copy(it) }
+                if (image != null) {
+                    heldAlpha.snapTo(1f)
+                    held = Print(image, shot, d.stage.rect())
+                }
+                edits = edit()
+                done.complete(Unit)
+                if (image == null) return@launch
+                // Each edit joined, then its frame awaited, frame by frame: an undo tapped again moves the mark on.
+                val inside = withTimeoutOrNull(DS.TurnStyle.giveUpMs) {
+                    while (true) {
+                        edits?.join()
+                        if (m.photo?.index != open) break
+                        if (m.paintedFrame() >= m.askedFrame() && edits?.isActive != true) break
+                        withFrameNanos {}
+                    }
+                }
+                if (inside == null) appendLog(m.getApplication<android.app.Application>(), "redraw: no frame in ${DS.TurnStyle.giveUpMs} ms, dissolved without it")
+                if (m.photo?.index == open) heldAlpha.easeTo(0f, DevelopStyle.surfaceMs, false, Curve.LINEAR)
+            } finally {
+                done.complete(Unit)
+                held = null
+                redrawing = null
+                edits = null
+            }
+        }
+        return s.launch { done.await(); edits?.join() }
     }
 
     private fun tapped(rotate: Int) {
@@ -256,6 +309,19 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
 }
 
 private fun Displayed.pose() = TurnPose(quarters.toInt(), mirrored)
+
+/** The photo as it stood over the frame an edit draws, while that frame comes and as it dissolves into it. */
+@Composable
+internal fun RedrawOverlay(t: Turning) {
+    val p = t.held ?: return
+    val (w, h) = with(LocalDensity.current) { p.from.width.toDp() to p.from.height.toDp() }
+    Image(
+        p.image,
+        null,
+        Modifier.offset { IntOffset(p.from.left.roundToInt(), p.from.top.roundToInt()) }.size(w, h).graphicsLayer { alpha = t.heldAlpha.value },
+        contentScale = ContentScale.FillBounds,
+    )
+}
 
 /** The turn's overlay over the stage, while one runs. */
 @Composable

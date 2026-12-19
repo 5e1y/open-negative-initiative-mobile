@@ -1,5 +1,10 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -40,8 +45,8 @@ import kotlin.math.min
  * its words Body Medium `ink`, the others Body `ink2`. A radio group to TalkBack.
  */
 @Composable
-fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enabled: Boolean = true, picked: (Int) -> Unit) =
-    Segments(names, selected, modifier, enabled, grouped = true, first = 0, picked = picked)
+fun Tabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, enabled: Boolean = true, grab: () -> Unit = {}, release: () -> Unit = {}, picked: (Int) -> Unit) =
+    Segments(names, selected, modifier, enabled, grouped = true, first = 0, grab = grab, release = release, picked = picked)
 
 /**
  * The tabs' body. `grouped`, it is its own radio group and collection; else a row of `Keyset`'s, whose options count
@@ -55,9 +60,16 @@ internal fun Segments(
     enabled: Boolean = true,
     grouped: Boolean = true,
     first: Int = 0,
+    grab: () -> Unit = {},
+    release: () -> Unit = {},
     picked: (Int) -> Unit,
 ) {
     val haptics = LocalHaptics.current
+    val pick by rememberUpdatedState(picked)
+    val taken by rememberUpdatedState(selected)
+    val hold by rememberUpdatedState(grab)
+    val letGo by rememberUpdatedState(release)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val still = reducedMotion()
     // The face's place is an index, read only in draw: a slide redraws, it never recomposes.
     val at = remember { motionShare(selected.coerceAtLeast(0).toFloat()) }
@@ -84,6 +96,28 @@ internal fun Segments(
                 val pitch = size.width / n
                 val place = if (layoutDirection == LayoutDirection.Rtl) n - 1 - at.value else at.value
                 segmentFace(place * pitch, pitch, enabled, shown.value)
+            }
+            // A finger slid along the tabs takes each it passes with a tick, the face following; one step in all.
+            .pointerInput(enabled, n, rtl) {
+                if (!enabled) return@pointerInput
+                var at = -1
+                val under = { x: Float ->
+                    val i = (x / (size.width.toFloat() / n)).toInt().coerceIn(0, n - 1)
+                    if (rtl) n - 1 - i else i
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = { at = taken; hold() },
+                    onDragEnd = { letGo() },
+                    onDragCancel = { letGo() },
+                ) { change, _ ->
+                    change.consume()
+                    val now = under(change.position.x)
+                    if (now != at) {
+                        at = now
+                        haptics.tick()
+                        pick(now)
+                    }
+                }
             },
     ) {
         Row(Modifier.fillMaxSize()) {

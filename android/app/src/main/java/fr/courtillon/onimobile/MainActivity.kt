@@ -294,6 +294,8 @@ class MainActivity : ComponentActivity() {
         // The bars lie over the app's own black: no scrim of the system's between them.
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
+        // The phone turned, the screen crossfades into its new layout rather than turning a picture of the old one.
+        window.attributes = window.attributes.apply { rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE }
         // The JPEG copies the last run made to be shared are let go.
         fr.courtillon.onimobile.roll.sweepShared(this)
         facing = resources.configuration.orientation

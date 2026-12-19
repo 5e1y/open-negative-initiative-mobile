@@ -15,6 +15,8 @@ object MenuStyle {
     /** A row is a key (r29): its corner, the air between two, and the air between two groups. */
     val key = DS.Corner.well
     val keyGap = DS.Space.xs
+    /** A row held sinks to this share of its size, flat, as a key under the finger. */
+    const val held = 0.98f
     val groupGap = DS.Space.s
     /** The air under a docked menu's last row, over the system's bar: its row inset and a step. */
     val foot = DS.Rhythm.rowInset + DS.Space.m

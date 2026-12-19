@@ -171,10 +171,12 @@ private fun DrawScope.slot(inks: SlotInks, along: Float, fill: Float, face: Floa
     val rest = s.thumbOff.toPx() + (s.thumbOn.toPx() - s.thumbOff.toPx()) * face
     val d = rest + (s.thumbPressed.toPx() - rest) * deep
     val centre = Offset(tall / 2 + (size.width - tall) * along, tall / 2)
-    if (face < 1f) drawCircle(s.offThumb, d / 2, centre, alpha = (1f - face) * shown)
+    // Held, the thumb stretches toward the side it would cross to, so the press already says where it will go.
+    val extra = s.thumbStretch.toPx() * deep
+    val origin = Offset(centre.x - d / 2 - if (along >= 0.5f) extra else 0f, centre.y - d / 2)
+    val box = Size(d + extra, d)
+    if (face < 1f) drawRoundRect(s.offThumb, origin, box, CornerRadius(d / 2), alpha = (1f - face) * shown)
     if (face <= 0f) return
-    val origin = Offset(centre.x - d / 2, centre.y - d / 2)
-    val box = Size(d, d)
     // At rest ON the cap is drawn straight, never through a layer: the same lit `ink` knob in every list and card.
     if (face >= 1f && shown >= 1f) return cap(s.onThumb, origin, box, d / 2)
     drawIntoCanvas { canvas ->

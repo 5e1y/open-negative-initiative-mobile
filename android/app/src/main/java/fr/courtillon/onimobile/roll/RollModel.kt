@@ -1460,6 +1460,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         told(e)
     }
 
+    /** The last frame asked of the screen and the last one it laid: an edit's frame is in once the second reaches the first. */
+    fun askedFrame(): Long = engine?.askedFrame()?.toLong() ?: 0L
+
+    fun paintedFrame(): Long = engine?.paintedFrame()?.toLong() ?: 0L
+
+    /** Where a double tap at `x`, `y` takes the view, nothing moved, for the loupe to carry it there. */
+    fun toggled(x: Float, y: Float): View? = engine?.toggled(x.toDouble(), y.toDouble())
+
     /** The finger pressing at `x`, `y` on the engine's surface while the base is picked, drawn at `finger`: false off the photo. */
     fun loupeAt(x: Float, y: Float, finger: Offset = Offset(x, y)): Boolean {
         if (!picking || veiled) return false
@@ -2720,9 +2728,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
 
     // Undone or redone, never under a held Before of one control: the step would land under the photo without it.
-    fun undo() { if (peeking == null) stepped(redo = false) { it.undo() } }
+    fun undo(): Job? = if (peeking == null) stepped(redo = false) { it.undo() } else null
 
-    fun redo() { if (peeking == null) stepped(redo = true) { it.redo() } }
+    fun redo(): Job? = if (peeking == null) stepped(redo = true) { it.redo() } else null
 
     /** What the last undo or redo took back, and a count bumped with each, which the readout says. */
     var told by mutableStateOf<Told?>(null)

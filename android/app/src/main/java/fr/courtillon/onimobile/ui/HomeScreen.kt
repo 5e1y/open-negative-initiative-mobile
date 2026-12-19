@@ -289,8 +289,17 @@ private fun Head(modifier: Modifier = Modifier) {
 /** The Mark's row over the grid upright: bare at rest, on the ground with a fade under it once the grid has scrolled. */
 @Composable
 private fun HeadBar(top: Dp, start: Dp, grid: LazyGridState?) {
-    val scrolled by remember(grid) { derivedStateOf { grid != null && (grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 0) } }
-    val ground by fade(scrolled)
+    // The ground comes with the thumb, over the first `headFade` of the scroll, never on a clock of its own.
+    val reach = with(LocalDensity.current) { DS.HomeStyle.headFade.toPx() }
+    val ground by remember(grid, reach) {
+        derivedStateOf {
+            when {
+                grid == null -> 0f
+                grid.firstVisibleItemIndex > 0 -> 1f
+                else -> (grid.firstVisibleItemScrollOffset / reach.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            }
+        }
+    }
     val s = DS.HomeStyle
     Box(
         Modifier.fillMaxWidth().drawBehind {
@@ -594,7 +603,7 @@ private fun twin(path: String, rolls: List<String>): String? {
 private fun goneWords(gone: Presence): String = stringResource(if (gone == Presence.CARD_OUT) R.string.roll_card_out else R.string.roll_moved)
 
 /**
- * A pile as a key: sunk a hair under the finger on the press spring and held so while its roll opens; held a moment,
+ * A pile as a key: taken up a hair under the finger on the press spring and held so while its roll opens; held a moment,
  * lifted with its menu, whose rows a screen reader also finds. A ghost asks where it went instead of opening; a
  * positive top print flies to the photo it was left on.
  */
@@ -616,7 +625,7 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
         val scale = 1f + (DS.HomeStyle.pressed - 1f) * depth + lift * (RollStyle.lift - 1f)
         scaleX = scale
         scaleY = scale
-        translationY = lift * RollStyle.liftY.toPx()
+        translationY = (lift + depth * DS.HomeStyle.pressRise) * RollStyle.liftY.toPx()
     }
         .semantics { customActions = rows.map { row -> CustomAccessibilityAction(row.label) { row.act(); true } } }
         .combinedClickable(

@@ -162,10 +162,10 @@ internal fun EditorScreen(
     var baseWhy by rememberSaveable { mutableStateOf(false) }
     var blockMenu by rememberSaveable { mutableStateOf(blockOf) }
     val haptics = LocalHaptics.current
-    // Pivoter and Miroir from the row: the photo crossfades into its new pose, no print flies.
+    // Pivoter and Miroir from the row: the print turns or turns over into its new pose; a crossfade with animations off.
     val turning = remember(m, haptics) { Turning(m, haptics) }
     turning.scope = rememberCoroutineScope()
-    turning.still = true
+    turning.still = reducedMotion()
     val glass = remember { Glass() }
     Retile(m, glass)
     // The photo paged by a swipe at fit, its neighbour beside it (owner, 2026-12-18: no strip).
@@ -211,6 +211,7 @@ internal fun EditorScreen(
                 val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
                 if (!m.grid) PhotoPlace(at, aspect, key)
                 TurnOverlay(turning)
+                RedrawOverlay(turning)
             } else PicturesUnder(m, staged, Modifier.shifted(pager))
             // Its ground and still stand for the photo on the surface: they move with it, under the overlay.
             Box(Modifier.fillMaxSize().shifted(pager)) { Handoff(m, staged, held) }
@@ -230,14 +231,14 @@ internal fun EditorScreen(
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
         val sunk = exporting
-        val bar = @Composable { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped) } }
+        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped) } } }
         // A notice always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize ->
             CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, down.then(faded).noticeFloor()) }
         }
         // What lies over the parameters and the strip: Export's sheet or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, half: Dp?, clear: (() -> Rect?)? ->
-            Sheets(m, top, rise, side, shown, exporting, menuing, pane, half, clear, { exporting = false }, { menuing = false })
+            CompositionLocalProvider(LocalTurning provides turning) { Sheets(m, top, rise, side, shown, exporting, menuing, pane, half, clear, { exporting = false }, { menuing = false }) }
             ToolSheets(m, top, shown, baseWhy, blockMenu, pane, clear, { baseWhy = false }, { blockMenu = null })
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
@@ -268,7 +269,7 @@ internal fun EditorScreen(
             val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
             // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
-                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { EditorRail(m, sunk, menuTapped, exportTapped) }
+                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped) } }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
@@ -429,7 +430,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             contentAlignment = Alignment.Center,
         ) {
             Viewer(m, turning, compare, loupe, staged, pager)
-            if (m.straightening) Guides { m.displayed?.photo?.rect()?.translate(-origin()) }
+            Guides(m.straightening) { m.displayed?.photo?.rect()?.translate(-origin()) }
             if (m.pictures) PagerOverlay(m, pager, Modifier.zIndex(1f))
             Opening(m)
             Tags(m, origin = origin)
@@ -440,11 +441,21 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
     }
 }
 
-/** The framing guides over the photo at `at` (the stage's pixels) while its angle turns: its thirds over a finer grid. */
+/**
+ * The framing guides over the photo at `at` (the stage's pixels) while its angle turns: its thirds over a finer grid,
+ * faded in, kept a moment once the finger lifts to check the line, then faded out.
+ */
 @Composable
-private fun Guides(at: () -> Rect?) {
+private fun Guides(turning: Boolean, at: () -> Rect?) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(turning) {
+        if (!turning) delay(DS.EditorStyle.guideLingerMs)
+        shown = turning
+    }
+    val alpha = fade(shown)
+    if (!shown && alpha.value <= 0f) return
     Box(
-        Modifier.fillMaxSize().drawBehind {
+        Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }.drawBehind {
             val r = at() ?: return@drawBehind
             val e = DS.EditorStyle
             val line = DS.Stroke.hairline.toPx()

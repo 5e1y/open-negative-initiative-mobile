@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
@@ -107,7 +108,11 @@ fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, foot: Boole
 @Composable
 fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    val lit by fade(interaction.collectIsPressedAsState().value)
+    val pressed = interaction.collectIsPressedAsState().value
+    val lit by fade(pressed)
+    val depth by pressDepth(pressed)
+    // A row going out of use fades its fill into the hairline rather than swapping them.
+    val on by fade(enabled)
     val haptics = LocalHaptics.current
     val shape = RoundedCornerShape(MenuStyle.key)
     Row(
@@ -115,9 +120,17 @@ fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, 
             .fillMaxWidth()
             .padding(horizontal = DS.Rhythm.rowInset, vertical = MenuStyle.keyGap / 2)
             .heightIn(min = MenuStyle.row)
+            .graphicsLayer {
+                val k = 1f - (1f - MenuStyle.held) * depth
+                scaleX = k
+                scaleY = k
+            }
             .clip(shape)
-            .then(if (enabled) Modifier.background(DS.Colour.control) else Modifier.border(DS.Stroke.hairline, DS.Colour.hairline, shape))
-            .drawBehind { if (lit > 0f) drawRect(DS.CapStyle.press, alpha = lit) }
+            .border(DS.Stroke.hairline, DS.Colour.hairline.copy(alpha = DS.Colour.hairline.alpha * (1f - on)), shape)
+            .drawBehind {
+                if (on > 0f) drawRect(DS.Colour.control, alpha = on)
+                if (lit > 0f) drawRect(DS.CapStyle.press, alpha = lit)
+            }
             .clickable(interaction, null, enabled = enabled, role = Role.Button) {
                 haptics.tick()
                 clicked()

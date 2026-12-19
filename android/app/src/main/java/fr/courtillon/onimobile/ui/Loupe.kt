@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import fr.courtillon.onimobile.ds.coast
 import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.ds.zoom
+import fr.courtillon.onimobile.ds.reducedMotion
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector3D
 import androidx.compose.animation.core.TwoWayConverter
@@ -43,6 +44,7 @@ internal interface Viewed {
     fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean)
     fun settle()
     fun toggleZoom(x: Float, y: Float)
+    fun toggled(x: Float, y: Float): View?
 }
 
 internal fun RollModel.viewed(): Viewed = object : Viewed {
@@ -54,6 +56,7 @@ internal fun RollModel.viewed(): Viewed = object : Viewed {
     override fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean) = this@viewed.setView(scale, cx, cy, held)
     override fun settle() = this@viewed.settle()
     override fun toggleZoom(x: Float, y: Float) = this@viewed.toggleZoom(x, y)
+    override fun toggled(x: Float, y: Float) = this@viewed.toggled(x, y)
 }
 
 /** What the engine says a pinch met, as the hand feels it: a tick on a detent it catches, the edge on a hard stop. */
@@ -73,6 +76,8 @@ internal class Loupe(
     /** The speeds, in pixels a second, a flick glides on from and comes to rest under. */
     private val flingFrom: Float,
     private val flingRest: Float,
+    /** Animations off: a double tap lays its view at once. */
+    private val reduced: Boolean = false,
 ) {
     private var moving: Job? = null
     private var zoomed = false
@@ -87,11 +92,39 @@ internal class Loupe(
         haptics.felt(felt)
     }
 
-    /** A double tap about `at`: whatever was moving the view stops first. */
+    /**
+     * A double tap about `at`: whatever was moving the view stops first, then the view springs to where the engine says
+     * the tap leads, the point under the finger staying under it as the scale moves, the edges met only as it lands.
+     */
     fun toggle(at: Offset) {
         hold()
-        view.toggleZoom(at.x, at.y)
-        rested = true
+        val from = view.view()
+        val to = view.toggled(at.x, at.y)
+        val laid = view.laid()
+        if (reduced || from == null || to == null || laid == null || from == to) {
+            view.toggleZoom(at.x, at.y)
+            rested = true
+            return
+        }
+        rested = false
+        val (s0, s1) = (from.scale ?: laid.fit) to (to.scale ?: laid.fit)
+        val off = at - Offset(((laid.stage.left + laid.stage.right) / 2).toFloat(), ((laid.stage.top + laid.stage.bottom) / 2).toFloat())
+        // The photo's point under the finger, in fractions of the photo as the centre is, kept there at each scale `s`.
+        val (fw, fh) = laid.fullWidth.coerceAtLeast(1.0) to laid.fullHeight.coerceAtLeast(1.0)
+        val (px, py) = (from.cx + off.x / (s0 * fw)) to (from.cy + off.y / (s0 * fh))
+        val (ex, ey) = (to.cx - (px - off.x / (s1 * fw))) to (to.cy - (py - off.y / (s1 * fh)))
+        moving = scope.launch {
+            val photo = view.opening
+            animate(0f, 1f, 0f, Motion.zoom(ZoomStyle.revealDamping, ZoomStyle.revealStiffness, ZoomStyle.restScale)) { t, _ ->
+                ours(photo)
+                val s = exp(ln(s0) + (ln(s1) - ln(s0)) * t)
+                view.setView(s, px - off.x / (s * fw) + ex * t, py - off.y / (s * fh) + ey * t, true)
+            }
+            view.setView(to.scale, to.cx, to.cy, false)
+            view.settle()
+            zoomed = to.scale != null
+            rested = true
+        }
     }
 
     fun hold() {
@@ -178,10 +211,11 @@ internal fun rememberLoupe(m: RollModel): Loupe {
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val reduced = reducedMotion()
     // Told again as each photo opens: the first may land before the engine is built.
     LaunchedEffect(m, density, m.photo?.index) { m.rubber(with(density) { ZoomStyle.reach.toPx() }) }
-    val loupe = remember(m, haptics, density) {
-        with(density) { Loupe(m.viewed(), scope, haptics, ZoomStyle.flingFrom.toPx(), ZoomStyle.flingRest.toPx()) }
+    val loupe = remember(m, haptics, density, reduced) {
+        with(density) { Loupe(m.viewed(), scope, haptics, ZoomStyle.flingFrom.toPx(), ZoomStyle.flingRest.toPx(), reduced) }
     }
     DisposableEffect(loupe) { onDispose { loupe.drop() } }
     return loupe

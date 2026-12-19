@@ -30,6 +30,7 @@ import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.blockOf
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -39,6 +40,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
     val haptics = LocalHaptics.current
+    val turning = LocalTurning.current
+    val redraw = { edit: () -> Job? -> turning?.redraw(edit) ?: edit() }
     val scope = rememberCoroutineScope()
     val live = m.unmeasured == null && m.live
     // The card sizes to its rows; when the window is short they scroll, the last one clearing the system's bar.
@@ -52,7 +55,7 @@ internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
             if (m.copied != null) {
                 MenuRow(stringResource(R.string.paste_here), Icons.paste, enabled = live && p != null && !m.busy) {
                     closed()
-                    m.pasteHere()
+                    redraw { m.pasteHere() }
                 }
             }
             // The open effect's category put back on its prepared settings, the photo's other categories kept.
@@ -64,13 +67,13 @@ internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
                     why = stringResource(R.string.block_at_rest).takeIf { moved == 0 },
                 ) {
                     closed()
-                    m.restBlock(block)
+                    redraw { m.restBlock(block) }
                 }
             }
             MenuRow(stringResource(R.string.reset_photo), Icons.reset, enabled = live && !m.rested, why = stringResource(R.string.reset_photo_none).takeIf { m.rested }) {
                 closed()
                 scope.launch {
-                    m.reset().join()
+                    redraw { m.reset() }?.join()
                     haptics.rest()
                 }
             }
@@ -83,7 +86,7 @@ internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
             if (m.copied != null) {
                 MenuRow(stringResource(R.string.paste_roll), Icons.roll, enabled = live && m.readOnly == null && !m.busy) {
                     closed()
-                    m.pasteRoll()
+                    redraw { m.pasteRoll() }
                 }
             }
             MenuRow(stringResource(R.string.prepare_again), Icons.scan, trailing = stringResource(R.string.prepare_again_note), enabled = !m.busy && !m.exporting) {

@@ -794,6 +794,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_thumbnail(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_asked_frame(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_attach(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_compare(
@@ -814,6 +816,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_painted_frame(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_rest(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_rubber(
@@ -829,6 +833,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stage(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_toggled(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_view(
     ): Int
@@ -987,6 +993,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_stocks(`ptr`: Long,`film`: Rus
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_thumbnail(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_asked_frame(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 external fun uniffi_oni_mobile_ffi_fn_method_core_attach(`ptr`: Long,`window`: Long,`width`: Int,`height`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_compare(`ptr`: Long,`t`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -1007,6 +1015,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_mat(`ptr`: Long,`mat`: RustBuf
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_on_photo(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_painted_frame(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 external fun uniffi_oni_mobile_ffi_fn_method_core_rest(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_rubber(`ptr`: Long,`reach`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -1023,6 +1033,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_stage(`ptr`: Long,`width`: Int
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_toggle_zoom(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_toggled(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_view(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_watch(`ptr`: Long,`watcher`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1337,6 +1349,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_thumbnail() != 3856) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_asked_frame() != 16918) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_attach() != 49534) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1367,6 +1382,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_on_photo() != 17587) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_painted_frame() != 55353) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest() != 48047) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1389,6 +1407,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom() != 28394) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggled() != 30608) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_view() != 6773) {
@@ -2271,6 +2292,11 @@ public interface CoreInterface {
     fun `thumbnail`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture
     
     /**
+     * The last frame asked of the screen, counted from one: an edit's frame is in once `painted_frame` reaches it.
+     */
+    fun `askedFrame`(): kotlin.ULong
+    
+    /**
      * Draws from now on `window`, a reference from `Native.window` the screen keeps, `width` by `height` pixels.
      */
     fun `attach`(`window`: kotlin.ULong, `width`: kotlin.UInt, `height`: kotlin.UInt)
@@ -2327,6 +2353,11 @@ public interface CoreInterface {
     fun `onPhoto`(`x`: kotlin.Double, `y`: kotlin.Double): List<kotlin.Double>?
     
     /**
+     * The last frame asked that the screen laid, or could not render, as `asked_frame` counts them.
+     */
+    fun `paintedFrame`(): kotlin.ULong
+    
+    /**
      * The lawful view the one shown comes to rest at, as `set_view` takes it: no smaller than fitted, no deeper than its
      * stop, every edge covered.
      */
@@ -2370,6 +2401,11 @@ public interface CoreInterface {
      * A double tap: from fitted to 100 % about the tap, else fitted again.
      */
     fun `toggleZoom`(`x`: kotlin.Double, `y`: kotlin.Double)
+    
+    /**
+     * Where a double tap at `x`, `y` takes the view, as `set_view` takes it, nothing moved: the phone carries it there.
+     */
+    fun `toggled`(`x`: kotlin.Double, `y`: kotlin.Double): View
     
     /**
      * The view shown, as `set_view` takes it.
@@ -3438,6 +3474,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * The last frame asked of the screen, counted from one: an edit's frame is in once `painted_frame` reaches it.
+     */override fun `askedFrame`(): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_asked_frame(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Draws from now on `window`, a reference from `Native.window` the screen keeps, `width` by `height` pixels.
      */
     @Throws(OniException::class)override fun `attach`(`window`: kotlin.ULong, `width`: kotlin.UInt, `height`: kotlin.UInt)
@@ -3601,6 +3653,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * The last frame asked that the screen laid, or could not render, as `asked_frame` counts them.
+     */override fun `paintedFrame`(): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_painted_frame(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The lawful view the one shown comes to rest at, as `set_view` takes it: no smaller than fitted, no deeper than its
      * stop, every edge covered.
      */override fun `rest`(): View {
@@ -3724,6 +3792,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * Where a double tap at `x`, `y` takes the view, as `set_view` takes it, nothing moved: the phone carries it there.
+     */override fun `toggled`(`x`: kotlin.Double, `y`: kotlin.Double): View {
+            return FfiConverterTypeView.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_toggled(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    )
+    }
     
 
     

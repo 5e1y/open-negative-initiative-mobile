@@ -60,6 +60,15 @@ interface over it (UniFFI).
 - **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
   fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face.
   The canisters keep their 3D art, the pile's prints their table shadow.
+- **Motion, owner's list r30** (2026-12-19): a double tap springs the view about the finger (`Core::toggled`); an edit
+  that draws the photo again in place (paste, resets, Undo, Redo) holds the photo as it stood until its frame is in
+  (`Core::asked_frame`, `painted_frame`), then dissolves 240 ms; Rotate turns the print a quarter and Mirror turns it
+  over (a crossfade only with animations off); the framing guides fade, lingering 300 ms after the finger; one ring
+  travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
+  on; tabs take a sliding finger; a held switch's thumb stretches; Reposition splits into Validate and Cancel; screens
+  grow from 0.96 as they fade in; grid tiles arriving in sight fade in, the roll's tiles come as one round wave; a pile's
+  prints fly along an arc; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll;
+  menu rows sink when held and fade out of use; a side sheet can be pushed closed; the phone's turn crossfades.
 - **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
   from Home's pile, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will

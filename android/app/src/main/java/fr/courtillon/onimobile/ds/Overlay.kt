@@ -1,5 +1,11 @@
 package fr.courtillon.onimobile.ds
 
+import kotlin.math.abs
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -88,6 +94,10 @@ fun Overlay(
             swiping.floatValue = 0f
         }
     }
+    // A side sheet pushed toward its edge follows the finger and goes past a share of its width or a flick, else springs back.
+    var pushed by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(shown) { if (shown) pushed = 0f }
+    val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     LaunchedEffect(shown) { if (shown) runCatching { focus.requestFocus() } }
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -118,7 +128,7 @@ fun Overlay(
                                 scaleY = k
                                 // A side sheet's swipe draws it back toward its edge, a bottom one's toward the foot.
                                 if (pane != null) {
-                                    translationX = away * s.rise.toPx() * swiped
+                                    translationX = away * s.rise.toPx() * swiped + pushed
                                     transformOrigin = TransformOrigin(if (away > 0) 1f else 0f, 0.5f)
                                 } else {
                                     translationY = s.rise.toPx() * swiped
@@ -129,6 +139,19 @@ fun Overlay(
                                 paneTitle = title
                                 isTraversalGroup = true
                             }
+                            .then(
+                                if (pane == null) Modifier else Modifier.draggable(
+                                    rememberDraggableState { d -> pushed = if (away > 0) (pushed + d).coerceAtLeast(0f) else (pushed + d).coerceAtMost(0f) },
+                                    Orientation.Horizontal,
+                                    enabled = shown,
+                                    onDragStopped = { v ->
+                                        val wide = with(density) { pane.toPx() }
+                                        val fling = with(density) { s.flingClose.toPx() }
+                                        if (abs(pushed) > wide * s.pushClose || v * away > fling) close()
+                                        else scope.launch { catchOn(pushed, 0f, v) { pushed = it } }
+                                    },
+                                ),
+                            )
                             .focusRequester(focus)
                             .focusGroup()
                             // A touch on the card is the card's, never the scrim's.

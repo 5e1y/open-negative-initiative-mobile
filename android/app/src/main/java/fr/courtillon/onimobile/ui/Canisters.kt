@@ -1,5 +1,13 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.catchOn
+import fr.courtillon.onimobile.ds.reducedMotion
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint
@@ -100,8 +108,16 @@ private val shade = ColorFilter.tint(PileStyle.canisterShadow)
 @Composable
 fun CanisterArt(can: Canister?, developed: Boolean, modifier: Modifier = Modifier) {
     val shown by fade(can != null)
+    // The can set down on its pile as it first comes, from a hair smaller, settling with the release's give; once.
+    val reduced = reducedMotion()
+    var seat by remember { mutableFloatStateOf(if (can != null || reduced) 1f else DS.HomeStyle.canFrom) }
+    LaunchedEffect(can != null) { if (can != null && seat < 1f) catchOn(seat, 1f, 0f) { seat = it } }
     Spacer(
-        modifier.fillMaxSize().drawBehind {
+        modifier.fillMaxSize().graphicsLayer {
+            scaleX = seat
+            scaleY = seat
+            transformOrigin = TransformOrigin(0.5f, 1f)
+        }.drawBehind {
             can ?: return@drawBehind
             val scale = size.width / can.image.width.coerceAtLeast(1)
             drawImage(

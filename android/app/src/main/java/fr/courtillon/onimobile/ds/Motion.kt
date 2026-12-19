@@ -418,10 +418,13 @@ fun <T : Any> Arrive(target: T?, modifier: Modifier = Modifier, align: Alignment
 fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
     Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, null, null, content, lagMs = DS.Motion.fadeOutMs, still = still)
 
-/** The app's screens changing: as [Screens], out on SCREEN_OUT and in on SCREEN_IN once it has gone. */
+/**
+ * The app's screens changing: as [Screens], out on SCREEN_OUT and in on SCREEN_IN once it has gone, the newcomer
+ * growing from `sceneGrow` of its size on CHROME as it comes.
+ */
 @Composable
 fun <T> Scenes(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
-    Exchange(target, modifier, Alignment.TopStart, SCREEN_IN, CHROME, null, null, content, lagMs = DS.Motion.screenOutMs, still = still, fall = SCREEN_OUT)
+    Exchange(target, modifier, Alignment.TopStart, SCREEN_IN, CHROME, null, DS.Motion.sceneGrow, content, lagMs = DS.Motion.screenOutMs, still = still, fall = SCREEN_OUT)
 
 /**
  * One effect's control passing to the next (the editor's zone): the last fades out sliding the other way as the

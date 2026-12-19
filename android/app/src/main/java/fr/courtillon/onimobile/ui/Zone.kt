@@ -1,5 +1,11 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import fr.courtillon.onimobile.ds.animateChrome
+import androidx.compose.runtime.mutableIntStateOf
+import fr.courtillon.onimobile.ds.Appear
+import fr.courtillon.onimobile.ds.Handover
+import fr.courtillon.onimobile.ds.settleSize
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
@@ -233,15 +239,22 @@ private fun RowBase(m: RollModel, asks: ZoneAsks) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
         Label(stringResource(if (placing || awaiting) R.string.base_note_short else R.string.notice_base_set), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        when {
-            !placing -> Button(stringResource(R.string.base_reposition), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.placePoint() }
-            awaiting -> Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint(); m.skipBase() }
-            else -> Button(stringResource(R.string.base_cancel), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint() }
+        // Reposition splits into its pair: its key hands its word over as Validate comes beside it, the pair's width gliding.
+        Row(Modifier.settleSize(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
+            Handover(if (!placing) BaseKey.REPOSITION else if (awaiting) BaseKey.SKIP else BaseKey.CANCEL, align = Alignment.Center) { key ->
+                when (key) {
+                    BaseKey.REPOSITION -> Button(stringResource(R.string.base_reposition), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.placePoint() }
+                    BaseKey.SKIP -> Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint(); m.skipBase() }
+                    BaseKey.CANCEL -> Button(stringResource(R.string.base_cancel), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint() }
+                }
+            }
+            // Neutral as its siblings: Export stays the editor's one accent, placing a point or not.
+            Appear(placing) { Button(stringResource(R.string.base_validate), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.validatePoint() } }
         }
-        // Neutral as its siblings: Export stays the editor's one accent, placing a point or not.
-        if (placing) Button(stringResource(R.string.base_validate), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.validatePoint() }
     }
 }
+
+private enum class BaseKey { REPOSITION, SKIP, CANCEL }
 
 /** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */
 @Composable
@@ -309,14 +322,20 @@ private fun RowScope.TurnRow(m: RollModel, angle: Control.Slider?, state: ToolsS
         SliderBand(m, angle, state, arriving, Modifier.weight(1f)) { m.straightening = it }
         Spacer(Modifier.width(ToolsStyle.lineGap))
     } else Spacer(Modifier.weight(1f))
-    GlyphKey(trinilAt(TrinilPaths.ROTATE_90, DS.Touch.glyph), stringResource(R.string.rotate), enabled = live) { turning?.rotate() }
+    // Its glyph turns a quarter with each tap, as the photo does.
+    var turns by remember { mutableIntStateOf(0) }
+    val spin by animateChrome(turns * DS.TurnStyle.quarter)
+    GlyphKey(trinilAt(TrinilPaths.ROTATE_90, DS.Touch.glyph), stringResource(R.string.rotate), Modifier.graphicsLayer { rotationZ = spin }, enabled = live) {
+        turns++
+        turning?.rotate()
+    }
 }
 
 /** A choice or a row of keys as a band: one row of tabs when every name fits whole, else the wheel (owner, r29). */
 @Composable
 private fun Options(m: RollModel, label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), picked: (Int) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        if (fitsOneRow(names, maxWidth)) return@BoxWithConstraints Tabs(names, chosen, Modifier.fillMaxWidth(), picked = picked)
+        if (fitsOneRow(names, maxWidth)) return@BoxWithConstraints Tabs(names, chosen, Modifier.fillMaxWidth(), grab = { m.grab() }, release = { m.release() }, picked = picked)
         val name = names.getOrNull(chosen) ?: stringResource(R.string.keys_by_hand)
         val group = groups.getOrNull(chosen)
         Wheel(
