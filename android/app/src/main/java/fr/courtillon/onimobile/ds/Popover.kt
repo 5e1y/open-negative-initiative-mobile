@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,7 +52,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** The ⋯ menu (owner, r33): a card grown from its key, its rows a line of words each with their glyph at the end. */
+/**
+ * The ⋯ menu (owner, r34): one card on the floating surface's rhythm, 8 off the window, its rows' fills 8 inside it and
+ * their words 12 inside the fill; no line anywhere, its groups set apart by air and their caption alone.
+ */
 object PopoverStyle {
     /** Wide enough that the French rows' words hold on one line; a narrow window takes it in to its edges. */
     val width = 296.dp
@@ -59,15 +63,18 @@ object PopoverStyle {
     /** Its air from the key and from the window's edges. */
     val gap = DS.Space.s
     val edge = DS.Space.s
+    /** The card's own inset round its rows; a row's fill lies concentric with its corner. */
+    val inset = DS.Space.s
+    val rowRadius = DS.Corner.inner(radius, inset)
     val row = DS.Touch.target
-    val rowPad = DS.Space.m
-    val rowRoom = DS.Space.sm
+    /** A row's glyph leading, its words after it; the words' second line, a state or a reason, under them. */
+    val rowPad = DS.Space.sm
     val glyph = DS.Touch.chevron
+    val glyphGap = DS.Space.sm
+    val rowRoom = DS.Space.s
+    /** Between two groups, the air over the caption that opens the second. */
+    val groupAir = DS.Space.s
     val fill = DS.Colour.surface
-    /** Between two rows a hairline from the words' edge; between two groups a band of the ground. */
-    val rule = DS.Colour.hairline
-    val band = DS.Space.s
-    val bandFill = DS.Colour.ground
     /** The window under it dimmed, lighter than a sheet's scrim: the photo stays read. */
     val scrim = Color(0x40000000)
     /** It grows from this share of its size at its key, and shrinks back to it as it goes. */
@@ -98,6 +105,7 @@ fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> 
                     .veil(PopoverStyle.radius)
                     .clip(shape)
                     .background(PopoverStyle.fill)
+                    .padding(PopoverStyle.inset)
                     .semantics {
                         paneTitle = title
                         isTraversalGroup = true
@@ -146,8 +154,8 @@ fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> 
 }
 
 /**
- * A popover's row: its words Body `ink` (two lines at most) with `trailing` under them in Caption `ink2`, its `glyph`
- * at the end; out of use, both in `inkOff` and `why` said under them. The press lays a flat veil.
+ * A popover's row: its `glyph` leading in `ink2`, its words Body `ink` (two lines at most) and under them `trailing` in
+ * Caption `ink2`; out of use, glyph and words in `inkOff` and `why` said under them. A press lights its rounded fill.
  */
 @Composable
 fun PopoverRow(text: String, glyph: ImageVector? = null, trailing: String? = null, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
@@ -155,45 +163,39 @@ fun PopoverRow(text: String, glyph: ImageVector? = null, trailing: String? = nul
     val pressed by interaction.collectIsPressedAsState()
     val lit by fade(pressed)
     val haptics = LocalHaptics.current
+    val shape = RoundedCornerShape(PopoverStyle.rowRadius)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = PopoverStyle.row)
+            .clip(shape)
             .drawBehind { if (lit > 0f) drawRect(DS.CapStyle.press, alpha = lit) }
             .clickable(interaction, null, enabled = enabled, role = Role.Button) {
                 haptics.tick()
                 clicked()
             }
-            .padding(horizontal = PopoverStyle.rowPad, vertical = PopoverStyle.rowRoom / 2),
+            .padding(horizontal = PopoverStyle.rowPad, vertical = PopoverStyle.rowRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(end = PopoverStyle.rowRoom)) {
+        if (glyph != null) {
+            Icon(glyph, Modifier.size(PopoverStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
+            Spacer(Modifier.width(PopoverStyle.glyphGap))
+        }
+        Column(Modifier.weight(1f)) {
             Label(text, tone = if (enabled) Tone.INK else Tone.OFF, lines = 2)
             if (trailing != null) Label(trailing, role = TextRole.CAPTION, tone = Tone.INK2, lines = 2)
             if (!enabled && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2, lines = 2)
         }
-        if (glyph != null) Icon(glyph, Modifier.size(PopoverStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
     }
 }
 
-/** The hairline between two rows of a group, from the words' edge. */
+/** A quiet caption opening a group, what its rows act on, aligned on their glyphs; `first` takes no air above it. */
 @Composable
-fun PopoverRule() {
-    Box(Modifier.fillMaxWidth().padding(start = PopoverStyle.rowPad).height(DS.Stroke.hairline).background(PopoverStyle.rule))
-}
-
-/** The band between two groups of a popover, the ground's. */
-@Composable
-fun PopoverBand() {
-    Box(Modifier.fillMaxWidth().height(PopoverStyle.band).background(PopoverStyle.bandFill))
-}
-
-/** A quiet caption opening a group: what its rows act on. */
-@Composable
-fun PopoverCaption(text: String) {
+fun PopoverCaption(text: String, first: Boolean = false) {
     Label(
         text,
-        Modifier.fillMaxWidth().semantics { heading() }.padding(start = PopoverStyle.rowPad, end = PopoverStyle.rowPad, top = PopoverStyle.rowRoom, bottom = DS.Space.xs),
+        Modifier.fillMaxWidth().semantics { heading() }
+            .padding(start = PopoverStyle.rowPad, end = PopoverStyle.rowPad, top = if (first) PopoverStyle.rowRoom else PopoverStyle.groupAir + PopoverStyle.rowRoom, bottom = DS.Space.xs),
         role = TextRole.CAPTION,
         tone = Tone.INK2,
     )

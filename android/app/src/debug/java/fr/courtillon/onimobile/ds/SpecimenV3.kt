@@ -244,17 +244,16 @@ internal fun MenuCardShelf() {
     }
 }
 
-/** The menu grown from its key, open in its own room: a caption, rows, a rule, a band and a row out of use. */
+/** The menu grown from its key, open in its own room: two groups under their captions, a row out of use. */
 @Composable
 internal fun PopoverShelf() {
     Shelf(R.string.specimen_popover, null) {
         Box(Modifier.fillMaxWidth().height(PopoverStyle.row * 6)) {
             Popover(true, stringResource(R.string.menu_title), {}, anchor = { null }, back = false) {
-                PopoverCaption(stringResource(R.string.menu_scope_photo))
+                PopoverCaption(stringResource(R.string.menu_scope_photo), first = true)
                 PopoverRow(stringResource(R.string.share_tiffs), Icons.share) {}
-                PopoverRule()
                 PopoverRow(stringResource(R.string.rotate), Icons.rotate, trailing = "90°") {}
-                PopoverBand()
+                PopoverCaption(stringResource(R.string.menu_scope_roll))
                 PopoverRow(stringResource(R.string.share_as_jpeg), Icons.export, enabled = false, why = stringResource(R.string.not_measured)) {}
             }
         }
