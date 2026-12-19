@@ -1223,7 +1223,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_choose() != 622) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_end_gesture() != 49473) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_end_gesture() != 26773) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_panel() != 25058) {
@@ -2066,6 +2066,9 @@ public interface CoreInterface {
     
     fun `choose`(`id`: kotlin.String, `key`: kotlin.String?)
     
+    /**
+     * The hand lifted: its step recorded, written by the host's next flush, and a control's light frames laid sharp.
+     */
     fun `endGesture`()
     
     /**
@@ -2768,7 +2771,10 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     
 
-    override fun `endGesture`()
+    
+    /**
+     * The hand lifted: its step recorded, written by the host's next flush, and a control's light frames laid sharp.
+     */override fun `endGesture`()
         = 
     callWithHandle {
     uniffiRustCall() { _status ->
