@@ -84,11 +84,11 @@ fun buttonInk(kind: ButtonKind, @Suppress("UNUSED_PARAMETER") on: Boolean, enabl
     else -> Tone.INK
 }
 
-private fun capFace(kind: ButtonKind, enabled: Boolean): Color = when {
-    !enabled -> DS.ButtonStyle.neutral
+private fun capFace(kind: ButtonKind, enabled: Boolean, neutral: Color = DS.ButtonStyle.neutral): Color = when {
+    !enabled -> neutral
     kind == ButtonKind.ACCENT -> DS.ButtonStyle.accent
     kind == ButtonKind.DESTRUCTIVE -> DS.Colour.destructive
-    else -> DS.ButtonStyle.neutral
+    else -> neutral
 }
 
 /**
@@ -187,7 +187,7 @@ fun Button(
     }
     // A simple key (owner, r31): pressed, its face takes a flat veil; it never sinks or moves.
     val depth by fade(enabled && (down || pressed || on))
-    val capColour = if (on) DS.ButtonStyle.on else capFace(drawn, enabled)
+    val capColour = if (on) DS.ButtonStyle.on else capFace(drawn, enabled, LocalControlFace.current ?: DS.ButtonStyle.neutral)
     // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
     val sink by fade(sunk)
     val hollowRadius = DS.ButtonStyle.sunk / 2

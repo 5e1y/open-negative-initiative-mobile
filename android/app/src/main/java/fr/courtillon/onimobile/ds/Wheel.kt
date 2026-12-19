@@ -83,6 +83,7 @@ fun Wheel(
     picked: (Int) -> Unit,
 ) {
     val haptics = LocalHaptics.current
+    val face = LocalControlFace.current ?: BlobStyle.face
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.BODY, Tone.INK, centred = true)
     val scope = rememberCoroutineScope()
@@ -117,7 +118,7 @@ fun Wheel(
                 val room = (size.width - 2 * end).coerceAtLeast(1f)
                 val pitch = room * WheelStyle.pitch
                 clipPath(squircle(Rect(Offset.Zero, size), min(BlobStyle.radius.toPx(), size.height / 2))) {
-                    drawRect(BlobStyle.face)
+                    drawRect(face)
                     clipRect(end, 0f, size.width - end, size.height) {
                         // The names on their own layer, faded into the face at the chevrons as a drum turns them away.
                         val room = Rect(end, 0f, size.width - end, size.height)

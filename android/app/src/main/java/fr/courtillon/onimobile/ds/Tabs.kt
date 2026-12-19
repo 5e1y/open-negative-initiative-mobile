@@ -90,7 +90,7 @@ internal fun Segments(
             .heightIn(min = DS.TabsStyle.height)
             .height(IntrinsicSize.Min)
             .then(group)
-            .hollow(DS.TabsStyle.radius)
+            .hollow(DS.TabsStyle.radius, floor = LocalControlFace.current ?: DS.HollowStyle.tabs.floor)
             .padding(DS.TabsStyle.inset)
             .drawBehind {
                 val pitch = size.width / n

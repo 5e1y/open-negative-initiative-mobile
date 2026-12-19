@@ -159,6 +159,7 @@ internal fun Blob(
     val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     // Another control on the same blob: its value traced again from its rest, the face kept.
     val drawn = trace(whole = !arriving || rest == null, key = label)
+    val face = LocalControlFace.current ?: BlobStyle.face
     val middle = middleRest(rest)
     // Come where no blob lay, the face opens from its centre, its contents uncovered as it widens.
     val open = remember { motionShare(if (opening && !still) 0f else 1f) }
@@ -187,7 +188,7 @@ internal fun Blob(
             }
             .drawWithContent {
                 val inset = (size.width * (1f - open.value) / 2).coerceIn(0f, size.width / 2)
-                drawBlob(fill, at(), rest, middle, notches, drawn.value, inset)
+                drawBlob(face, fill, at(), rest, middle, notches, drawn.value, inset)
                 if (inset <= 0f) drawContent() else clipRect(left = inset, right = size.width - inset) { this@drawWithContent.drawContent() }
             }
             .pointerInput(Unit) {
@@ -336,16 +337,16 @@ private fun BlobEnd(icon: ImageVector, help: String, enabled: Boolean, hand: Ste
 }
 
 /** The blob's flat squircle face, `inset` in from each side while it opens, its fill and, for a middle control, its ruler and index. */
-private fun DrawScope.drawBlob(fill: SliderFill, at: Float, rest: Float?, middle: Boolean, notches: List<Float>, drawn: Float, inset: Float) {
+private fun DrawScope.drawBlob(face: Color, fill: SliderFill, at: Float, rest: Float?, middle: Boolean, notches: List<Float>, drawn: Float, inset: Float) {
     val foot = BlobStyle.foot.toPx()
-    val face = Rect(inset, 0f, size.width - inset, size.height)
-    val clip = squircle(face, min(BlobStyle.radius.toPx(), face.minDimension / 2))
+    val box = Rect(inset, 0f, size.width - inset, size.height)
+    val clip = squircle(box, min(BlobStyle.radius.toPx(), box.minDimension / 2))
     val from = rest ?: 0f
     val shown = from + (at - from) * drawn
     val span = size.width * BlobStyle.rulerReach
     val centre = size.width / 2
     clipPath(clip) {
-        drawRect(BlobStyle.face)
+        drawRect(face)
         if (middle) {
             // The value's tick under the index: the rest's tick stands off it by the value's way from rest.
             val restX = centre + (from - shown) * span

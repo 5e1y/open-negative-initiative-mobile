@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.LocalControlFace
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.graphicsLayer
 import fr.courtillon.onimobile.ds.animateChrome
 import androidx.compose.runtime.mutableIntStateOf
@@ -110,29 +112,32 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
         val b = effects.indexOfFirst { it.key == real(to) }
         if (a < 0 || b < 0) 0f else ToolsStyle.passShare * sign((b - a).toFloat())
     }
-    Pass(if (open?.onBlob() != null) BLOB else open?.key, if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone), toward = toward, vertical = row) { key ->
-        val e = effects.firstOrNull { it.key == real(key) }
-        Box(
-            Modifier.fillMaxSize().then(if (row) Modifier.padding(horizontal = ToolsStyle.sideRowGutter) else Modifier.gutters()),
-            contentAlignment = Alignment.Center,
-        ) {
-            val said = e?.let { rowName(it) }.orEmpty()
-            Row(
-                Modifier
-                    .widthIn(max = ToolsStyle.sideRowMost)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
-                verticalAlignment = Alignment.CenterVertically,
+    // Its sliders, wheels, tabs and keys on the swatches' own quiet ground (owner, r33).
+    CompositionLocalProvider(LocalControlFace provides ToolsStyle.swatchGround) {
+        Pass(if (open?.onBlob() != null) BLOB else open?.key, if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone), toward = toward, vertical = row) { key ->
+            val e = effects.firstOrNull { it.key == real(key) }
+            Box(
+                Modifier.fillMaxSize().then(if (row) Modifier.padding(horizontal = ToolsStyle.sideRowGutter) else Modifier.gutters()),
+                contentAlignment = Alignment.Center,
             ) {
-                if (key == BLOB && e?.onBlob() != null) BlobRow(m, e, effects, state, state.arriving == e.key) else when (e) {
-                    // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
-                    null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
-                    is Effect.Live -> RowLive(m, e.control, asks)
-                    is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
-                    is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
-                    Effect.Base -> RowBase(m, asks)
-                    is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
+                val said = e?.let { rowName(it) }.orEmpty()
+                Row(
+                    Modifier
+                        .widthIn(max = ToolsStyle.sideRowMost)
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (key == BLOB && e?.onBlob() != null) BlobRow(m, e, effects, state, state.arriving == e.key) else when (e) {
+                        // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
+                        null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
+                        is Effect.Live -> RowLive(m, e.control, asks)
+                        is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
+                        is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
+                        Effect.Base -> RowBase(m, asks)
+                        is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
+                    }
                 }
             }
         }

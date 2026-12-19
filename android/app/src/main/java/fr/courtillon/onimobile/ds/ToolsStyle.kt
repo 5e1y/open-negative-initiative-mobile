@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.math.ceil
+
+/** The face a neutral control takes where a place gives one (the tools' zone: the swatches' ground, owner r33). */
+val LocalControlFace = staticCompositionLocalOf<Color?> { null }
 
 /**
  * The editor's tools (r12, r23, r26): the open effect's control, and one list of equal swatches, a tap opening one,
