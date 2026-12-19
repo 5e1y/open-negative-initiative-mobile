@@ -100,14 +100,18 @@ internal fun interface ZoneAsks { fun why() }
  */
 @Composable
 internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier, row: Boolean = false) {
+    // Effects on the blob pass on one blob kept, their value alone moving (owner, r33); it stands for the last of them.
+    val blob = remember { BlobKept() }
+    open?.takeIf { it.onBlob() != null }?.let { blob.key = it.key }
+    val real = { k: String? -> if (k == BLOB) blob.key else k }
     // Upright the zone passes sideways; on its side the column moves vertically, the newcomer from where it rose or fell.
     val toward = if (!row) { _: String?, _: String? -> state.toward } else { from: String?, to: String? ->
-        val a = effects.indexOfFirst { it.key == from }
-        val b = effects.indexOfFirst { it.key == to }
+        val a = effects.indexOfFirst { it.key == real(from) }
+        val b = effects.indexOfFirst { it.key == real(to) }
         if (a < 0 || b < 0) 0f else ToolsStyle.passShare * sign((b - a).toFloat())
     }
-    Pass(open?.key, if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone), toward = toward, vertical = row) { key ->
-        val e = effects.firstOrNull { it.key == key }
+    Pass(if (open?.onBlob() != null) BLOB else open?.key, if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone), toward = toward, vertical = row) { key ->
+        val e = effects.firstOrNull { it.key == real(key) }
         Box(
             Modifier.fillMaxSize().then(if (row) Modifier.padding(horizontal = ToolsStyle.sideRowGutter) else Modifier.gutters()),
             contentAlignment = Alignment.Center,
@@ -121,14 +125,57 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                     .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                when (e) {
+                if (key == BLOB && e?.onBlob() != null) BlobRow(m, e, effects, state, state.arriving == e.key) else when (e) {
                     // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
                     null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
-                    is Effect.Live -> RowLive(m, e.control, state, state.arriving == e.key, asks, keysOnLine = effects.none { it is Effect.KeysOf && it.slider.id == e.key })
+                    is Effect.Live -> RowLive(m, e.control, asks)
                     is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                     is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                     Effect.Base -> RowBase(m, asks)
-                    is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m, e.angle, state, state.arriving == e.key)
+                    is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
+                }
+            }
+        }
+    }
+}
+
+/** The zone's one key for every effect on the blob. */
+private const val BLOB = "\u0000blob"
+
+/** The effect on the blob last open, which the kept blob stands for while it leaves. */
+private class BlobKept {
+    var key: String? = null
+}
+
+/** The slider `e` opens on the blob, live or the frame's angle; none for an idle control. */
+private fun Effect.onBlob(): Control.Slider? = when (this) {
+    is Effect.Live -> (control as? Control.Slider)?.takeIf { it.why() == null }
+    is Effect.Geometry -> angle.takeIf { !mirror }
+    else -> null
+}
+
+/**
+ * A control on the blob, live or the frame's angle: one blob kept from one to the next, its value traced again from rest,
+ * opening from its centre where none lay; right of it its Auto keys or the quarter turn, handed over, its width gliding.
+ */
+@Composable
+private fun RowScope.BlobRow(m: RollModel, e: Effect, effects: List<Effect>, state: ToolsState, arriving: Boolean) {
+    val c = e.onBlob() ?: return
+    val turn = e is Effect.Geometry
+    Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+        SliderBand(m, c, state, arriving, Modifier.weight(1f), opening = arriving) { if (turn) m.straightening = it }
+        val beside = e.key.takeIf { turn || (c.keys.isNotEmpty() && effects.none { it is Effect.KeysOf && it.slider.id == e.key }) }
+        Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
+            Handover(beside, align = Alignment.CenterStart) { key ->
+                val b = effects.firstOrNull { it.key == key }
+                if (b != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (b is Effect.Geometry) {
+                        Spacer(Modifier.width(ToolsStyle.lineGap))
+                        TurnKey(m)
+                    } else b.onBlob()?.keys?.forEach { k ->
+                        Spacer(Modifier.width(ToolsStyle.lineGap))
+                        LineKey(m, k)
+                    }
                 }
             }
         }
@@ -147,19 +194,13 @@ private fun rowName(e: Effect): String = when (e) {
 
 /** One control open: its band weighted; a slider the blob holding its − value +. */
 @Composable
-private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arriving: Boolean, asks: ZoneAsks, keysOnLine: Boolean) {
+private fun RowScope.RowLive(m: RollModel, c: Control, asks: ZoneAsks) {
     val why = c.why()
     if (why != null) return RowIdle(m, why, c.id())
     val size = ToolsStyle.sized(false, 1f)
     when (c) {
-        // Its keys (Auto) right of the blob, on its line (owner, r29).
-        is Control.Slider -> Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            SliderBand(m, c, state, arriving, Modifier.weight(1f))
-            if (keysOnLine) c.keys.forEach { k ->
-                Spacer(Modifier.width(ToolsStyle.lineGap))
-                LineKey(m, k)
-            }
-        }
+        // On the blob, laid by the zone (BlobRow), its keys (Auto) right of it on its line (owner, r29).
+        is Control.Slider -> Unit
         is Control.Choice -> {
             Options(
                 m,
@@ -264,7 +305,7 @@ private fun LineKey(m: RollModel, k: Key) {
 
 /** The slider band: the blob, − value +, its fill traced from rest when it is `arriving`. */
 @Composable
-private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier, held: (Boolean) -> Unit = {}) {
+private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier, opening: Boolean = false, held: (Boolean) -> Unit = {}) {
     val said = listOfNotNull(c.readout.lean, c.readout.text()).joinToString(" ")
     val resetWord = stringResource(R.string.effect_reset)
     val reduced = reducedMotion()
@@ -273,7 +314,7 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
         c.label,
         said,
         // The photo this zone was laid for: its change of frame glides the knob to the next one's value.
-        glided(c.position, remember(m.blocks) { m.photo?.index?.toInt() }),
+        glided(c.position, remember(m.blocks) { m.photo?.index?.toInt() }, c.id),
         object : SliderHand {
             override fun grab() {
                 state.sliding = true
@@ -307,21 +348,25 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
         rest = c.rest,
         notches = c.notches,
         arriving = arriving && !reduced,
+        opening = opening,
     ) { Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.BODY, centred = true) }
 }
 
 /**
- * Pivoter (owner, r29): the frame's angle as a blob, the framing guides over the photo while the finger turns it, and
- * right of it one key turning the photo a quarter clockwise.
+ * Pivoter (owner, r29) with no angle to turn: the key turning the photo a quarter clockwise alone at the end; with one,
+ * the blob holds the angle (BlobRow), the framing guides over the photo while the finger turns it.
  */
 @Composable
-private fun RowScope.TurnRow(m: RollModel, angle: Control.Slider?, state: ToolsState, arriving: Boolean) {
+private fun RowScope.TurnRow(m: RollModel) {
+    Spacer(Modifier.weight(1f))
+    TurnKey(m)
+}
+
+/** The key turning the photo a quarter clockwise. */
+@Composable
+private fun TurnKey(m: RollModel) {
     val turning = LocalTurning.current
     val live = m.unmeasured == null && m.live && m.photo != null
-    if (angle != null) {
-        SliderBand(m, angle, state, arriving, Modifier.weight(1f)) { m.straightening = it }
-        Spacer(Modifier.width(ToolsStyle.lineGap))
-    } else Spacer(Modifier.weight(1f))
     // Its glyph turns a quarter with each tap, as the photo does.
     var turns by remember { mutableIntStateOf(0) }
     val spin by animateChrome(turns * DS.TurnStyle.quarter)
@@ -392,11 +437,11 @@ private class Glide(position: Float, var frame: Int?) {
     var running by mutableStateOf(false)
 }
 
-/** A slider's place, glided to from the last frame's when `frame`, the photo the tools were laid for, changes. */
+/** A slider's place, glided to from the last frame's when `frame`, the photo the tools were laid for, changes; anew at each `key`. */
 @Composable
-internal fun glided(position: Float, frame: Int?): Float {
-    val glide = remember { Glide(position, frame) }
-    LaunchedEffect(position, frame) {
+internal fun glided(position: Float, frame: Int?, key: Any? = Unit): Float {
+    val glide = remember(key) { Glide(position, frame) }
+    LaunchedEffect(glide, position, frame) {
         if (frame == glide.frame) glide.at.snapTo(position) else {
             glide.frame = frame
             glide.running = true

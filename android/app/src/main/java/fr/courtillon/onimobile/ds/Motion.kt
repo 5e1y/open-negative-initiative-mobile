@@ -671,12 +671,12 @@ fun arrive(follows: Boolean = false): State<Float> {
 @Composable
 fun band(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, FADE_OUT)
 
-/** A stroke drawn in from 0 to 1 on CHROME from the first frame it is composed; whole at once if `whole` or motion is off. */
+/** A stroke drawn in from 0 to 1 on CHROME once composed and again at each new `key`; whole at once if `whole` or motion is off. */
 @Composable
-fun trace(whole: Boolean): State<Float> {
+fun trace(whole: Boolean, key: Any? = Unit): State<Float> {
     val still = whole || LocalMotion.current.reduced
-    val share = remember { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(Unit) { share.animateTo(1f, CHROME.spec(FLOAT)) }
+    val share = remember(key) { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(share) { share.animateTo(1f, CHROME.spec(FLOAT)) }
     return share.asState()
 }
 
