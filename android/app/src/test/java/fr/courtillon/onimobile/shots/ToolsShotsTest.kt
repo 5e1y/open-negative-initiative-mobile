@@ -61,6 +61,16 @@ class ToolsShotsTest {
         shot("tools_slider_auto")
     }
 
+    /** An amount resting at its track's low end (Saturation laid at 60 %): the flat fill from the left, no ruler. */
+    @Test
+    fun sliderAmount() {
+        m.blocks = m.blocks.map { b ->
+            b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "saturation") c.copy(rest = 0f, notches = listOf(), position = 0.6f) else c })
+        }
+        m.pick("saturation")
+        shot("tools_slider_amount")
+    }
+
     /** A menu row whose trailing section name is long: the name under the row's own words, both whole. */
     @Test
     fun menuLongTrailing() {

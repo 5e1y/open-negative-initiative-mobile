@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -24,9 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -51,22 +51,23 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The zone's slider (owner, r27): one long squircle blob holding its −, its value and its +. */
 object BlobStyle {
-    /** The blob's height on the stage; its corners nearly half of it, a long rounded rectangle. */
+    /** The blob's least height (a large font grows it); its corners squircle (superellipse of `corner`), nearly half of it. */
     val tall = 60.dp
-    val radius = 24.dp
+    val radius = 28.dp
+    const val corner = 4f
+    /** Samples per squircle corner. */
+    const val cornerSteps = 12
     /** Each end's key: the whole end of the blob, its glyph centred in it. */
     val end = 64.dp
     val glyph = 20.dp
-    /** The keycap's lit top and its foot, as a key of the family. */
-    val wall = 2.dp
-    val foot = 3.dp
-    /** The face: a neutral key's. */
+    /** The face: a neutral key's, flat (the relief waits for the 2.5D pass). */
     val face = DS.Colour.control
     /** A level's fill, laid flat over the face from the rest to the value. */
     val fill = DS.Colour.ink.copy(alpha = 0.16f)
@@ -80,6 +81,9 @@ object BlobStyle {
     val tickWhole = 12.dp
     val tickWidth = 1.dp
     val index = 2.dp
+    /** The ruler's foot inset, and the room kept clear above and below the value so it never meets the ticks. */
+    val foot = 3.dp
+    val clear = 18.dp
     val ink = DS.Colour.ink2
     val indexInk = DS.Colour.ink
     /** A rest inside this share of an end is that end's: the control is an amount, not a middle. */
@@ -91,8 +95,8 @@ fun middleRest(rest: Float?): Boolean = rest != null && rest > BlobStyle.endRest
 
 /**
  * The blob: `less` and `more` at its two ends, `value` centred; a drag anywhere else moves the value by the finger's
- * travel (held still first, at a quarter), a double tap rests it. An amount fills flat from its rest; a middle one lays
- * a ruler moving under a fixed index, the fill from the index to the rest's tick. `drawn` traces the fill as it opens.
+ * travel (held still first, at a quarter), a double tap rests it. An amount fills flat from its rest; a middle one is a
+ * dial's ruler the finger carries under a fixed index (the value's tick under it), filled from the index to the rest's tick.
  */
 @Composable
 internal fun Blob(
@@ -143,7 +147,7 @@ internal fun Blob(
     Box(
         modifier
             .fillMaxWidth()
-            .height(BlobStyle.tall)
+            .heightIn(min = BlobStyle.tall)
             .semantics {
                 contentDescription = label
                 stateDescription = said
@@ -159,7 +163,9 @@ internal fun Blob(
             .pointerInput(Unit) {
                 // The ends' keys take their own touches first; the rest of the blob is the track.
                 awaitEachGesture {
-                    val travel = size.width.toFloat().coerceAtLeast(1f)
+                    // A middle control's ruler sticks to the finger, as the dial's: the value runs against the drag.
+                    val width = size.width.toFloat().coerceAtLeast(1f)
+                    val travel = if (middleRest(home)) -width * BlobStyle.rulerReach else width
                     val down = awaitFirstDown(requireUnconsumed = true)
                     if (down.uptimeMillis - lastTap <= doubleTap) {
                         lastTap = 0L
@@ -206,7 +212,7 @@ internal fun Blob(
                     } finally {
                         // Let go beside the rest it crossed, the value is laid on it in the drag's own step.
                         val to = home
-                        if (lifted && to != null && detents.catches(dragged, to, SliderFeel.catch.toPx() / travel)) {
+                        if (lifted && to != null && detents.catches(dragged, to, SliderFeel.catch.toPx() / abs(travel))) {
                             haptics.rest()
                             owner.slide(to)
                             dragged = to
@@ -219,8 +225,8 @@ internal fun Blob(
             },
         contentAlignment = Alignment.Center,
     ) {
-        value()
-        Row(Modifier.fillMaxWidth().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(horizontal = BlobStyle.end, vertical = BlobStyle.clear), contentAlignment = Alignment.Center) { value() }
+        Row(Modifier.matchParentSize(), verticalAlignment = Alignment.CenterVertically) {
             BlobEnd(lessGlyph, lessHelp, stepping, less)
             Box(Modifier.weight(1f))
             BlobEnd(moreGlyph, moreHelp, stepping, more)
@@ -283,44 +289,63 @@ private fun BlobEnd(icon: ImageVector, help: String, enabled: Boolean, hand: Ste
     }
 }
 
-/** The blob's keycap, its flat fill and, for a middle control, its ruler and index. */
+/** The blob's flat squircle face, its fill and, for a middle control, its ruler and index. */
 private fun DrawScope.drawBlob(fill: SliderFill, at: Float, rest: Float?, middle: Boolean, notches: List<Float>, drawn: Float) {
-    val wall = BlobStyle.wall.toPx()
     val foot = BlobStyle.foot.toPx()
-    val radius = min(BlobStyle.radius.toPx(), size.height / 2)
-    keycap(BlobStyle.face, Offset.Zero, size, radius, wall, foot, level = true, points = BlobStyle.tall.value)
-    val face = RoundRect(wall, wall, size.width - wall, size.height - foot, CornerRadius(max(0f, radius - wall)))
-    val clip = Path().apply { addRoundRect(face) }
+    val clip = squircle(Rect(Offset.Zero, size), min(BlobStyle.radius.toPx(), size.height / 2))
     val from = rest ?: 0f
     val shown = from + (at - from) * drawn
     val span = size.width * BlobStyle.rulerReach
     val centre = size.width / 2
     clipPath(clip) {
+        drawRect(BlobStyle.face)
         if (middle) {
-            // The value laid from the fixed index: the fill reaches the rest's tick, carried by the ruler.
-            val restX = centre + (shown - from) * span
+            // The value's tick under the index: the rest's tick stands off it by the value's way from rest.
+            val restX = centre + (from - shown) * span
             drawRect(fillOf(fill, shown >= from), Offset(min(centre, restX), 0f), Size(abs(restX - centre), size.height))
-            drawRuler(shown, from, span, notches)
+            drawRuler(shown, span, notches)
         } else {
-            val x0 = face.left + face.width * from
-            val x1 = face.left + face.width * shown
+            val x0 = size.width * from
+            val x1 = size.width * shown
             drawRect(fillOf(fill, true), Offset(min(x0, x1), 0f), Size(abs(x1 - x0), size.height))
         }
     }
     if (middle) {
         val tall = BlobStyle.tickWhole.toPx() + foot
-        drawRect(BlobStyle.indexInk, Offset(centre - BlobStyle.index.toPx() / 2, size.height - foot - tall), Size(BlobStyle.index.toPx(), tall))
+        drawRect(BlobStyle.indexInk, Offset(centre - BlobStyle.index.toPx() / 2, size.height - tall), Size(BlobStyle.index.toPx(), tall))
     }
 }
 
+/** A rectangle with superellipse corners of `radius`: the curvature runs on into the sides, no circular arc. */
+private fun squircle(r: Rect, radius: Float): Path = Path().apply {
+    val n = BlobStyle.corner
+    val steps = BlobStyle.cornerSteps
+    // Corner centres, each swept a quarter turn from its own start angle, clockwise from the top left.
+    val corners = listOf(
+        Offset(r.left + radius, r.top + radius) to Math.PI,
+        Offset(r.right - radius, r.top + radius) to 1.5 * Math.PI,
+        Offset(r.right - radius, r.bottom - radius) to 0.0,
+        Offset(r.left + radius, r.bottom - radius) to 0.5 * Math.PI,
+    )
+    corners.forEachIndexed { i, (c, start) ->
+        for (k in 0..steps) {
+            val t = start + k * Math.PI / 2 / steps
+            val x = c.x + radius * Math.signum(cos(t)).toFloat() * abs(cos(t)).pow(2.0 / n).toFloat()
+            val y = c.y + radius * Math.signum(sin(t)).toFloat() * abs(sin(t)).pow(2.0 / n).toFloat()
+            if (i == 0 && k == 0) moveTo(x, y) else lineTo(x, y)
+        }
+    }
+    close()
+}
+
 /** The ruler's ticks along the blob's foot, the track's `at` under the index, fading toward the ends as the dial's. */
-private fun DrawScope.drawRuler(at: Float, rest: Float, span: Float, notches: List<Float>) {
+private fun DrawScope.drawRuler(at: Float, span: Float, notches: List<Float>) {
     val centre = size.width / 2
     val foot = BlobStyle.foot.toPx()
     val w = BlobStyle.tickWidth.toPx()
     val count = (1f / BlobStyle.rulerStep).toInt()
-    // The ruler moves with the finger: the rest's tick stands where the value is laid from the index.
-    val tickAt = { u: Float -> centre + (u - rest + at - rest) * span }
+    // The track read left to right, the value's own tick under the index.
+    val tickAt = { u: Float -> centre + (u - at) * span }
     for (k in 0..count) {
         val u = k * BlobStyle.rulerStep
         val x = tickAt(u)

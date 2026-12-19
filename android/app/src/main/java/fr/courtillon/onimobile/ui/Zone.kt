@@ -1,5 +1,7 @@
 package fr.courtillon.onimobile.ui
 
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sign
 import android.os.SystemClock
 import androidx.compose.foundation.layout.RowScope
@@ -171,17 +173,24 @@ private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arrivi
 
 /**
  * − and + on slider `c`: one step of the shown readout's last place a press, from where the slider stands, so every
- * press changes what is read; a press is one gesture (held, it repeats), one undo step. Faster taps step on from the last aim.
+ * press changes what is read; a press is one gesture (held, it repeats), one undo step. Faster taps step on from the last aim
+ * while the readout stays on that run of steps; a drag, reset or undo elsewhere drops the aim.
  */
 private class Stepper(val m: RollModel, var c: Control.Slider) {
     var aim: Double? = null
+    var aimedFrom: Double? = null
     var aimedAt = 0L
     val able get() = figureOf(c.readout) != null && figureOf(c.fine) != null
 
     private fun next(by: Int, held: Boolean) {
         val now = SystemClock.uptimeMillis()
-        val from = aim?.takeIf { now - aimedAt < ToolsStyle.stepAimMs } ?: figureOf(c.readout) ?: return
-        val to = from + by * stepOf(c.readout)
+        val read = figureOf(c.readout) ?: return
+        val step = stepOf(c.readout)
+        // The readout still on the run of steps (between its start and its aim) keeps the aim; anything else drops it.
+        val on = { a: Double, b: Double -> read in min(a, b) - step / 2..max(a, b) + step / 2 }
+        val kept = aim?.takeIf { now - aimedAt < ToolsStyle.stepAimMs && on(aimedFrom ?: it, it) }
+        if (kept == null) aimedFrom = read
+        val to = (kept ?: read) + by * step
         aim = to
         aimedAt = now
         m.enter(c.id, to, held)

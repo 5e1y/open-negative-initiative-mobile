@@ -20,7 +20,7 @@ interface over it (UniFFI).
   ever moving. The parameters are one freely scrolling list of equal swatches (icon over a one-line name, no ground): a tap opens
   one, the open one ringed all round, scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
-  call, 2026-12-18 list); a slider is one long squircle blob, − value + inside it (an amount filled flat from its rest, a middle one a ruler under a fixed index, owner r27), no ↺ (owner, r24: a double tap on the track
+  call, 2026-12-18 list); a slider is one long squircle blob, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
   or the block's menu resets); a long press on an icon offers its block's menu; notices on the photo have no fade.
   The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
   Film nu open lays a point on the photo (photo space), dragged within its reach with the loupe over it; nothing is picked until Valider, and a set base shows Repositionner, then Valider or Annuler (owner, 2026-12-18).
