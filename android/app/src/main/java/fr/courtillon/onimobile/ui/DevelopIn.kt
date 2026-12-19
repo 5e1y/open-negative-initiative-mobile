@@ -28,7 +28,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import uniffi.oni_mobile_ffi.Displayed
 
-/** Where an awaited photo lies in the box drawn on, past the stage once zoomed, and the stage it is cut to. */
+/** Where an awaited photo lies in the box drawn on, past the stage once zoomed, and what it is cut to: the stage, the box zoomed. */
 internal class DevelopSeat(val photo: Rect, val stage: Rect)
 
 /**
@@ -37,7 +37,8 @@ internal class DevelopSeat(val photo: Rect, val stage: Rect)
  */
 internal fun lay(at: Displayed?, shape: Size?, box: Rect, room: Rect = box): DevelopSeat? {
     val stage = at?.stage?.rect()?.takeIf { it.width > 0f && it.height > 0f }
-    if (at != null && stage != null) return DevelopSeat(at.photo.rect(), stage.intersect(box))
+    // Zoomed, the photo runs under the chrome as the engine draws it: cut to the whole box, not the stage.
+    if (at != null && stage != null) return DevelopSeat(at.photo.rect(), if (at.fitted) stage.intersect(box) else box)
     val own = at?.let { Size(it.fullWidth.toFloat(), it.fullHeight.toFloat()) }?.takeIf { it.width > 0f && it.height > 0f }
     val fit = own ?: shape ?: return null
     if (fit.width <= 0f || fit.height <= 0f || room.width <= 0f || room.height <= 0f) return null
@@ -46,7 +47,7 @@ internal fun lay(at: Displayed?, shape: Size?, box: Rect, room: Rect = box): Dev
     return DevelopSeat(Rect(room.center - Offset(size.width / 2, size.height / 2), size), room)
 }
 
-/** What of the photo the stage shows, on whole pixels; none when it lies outside it. */
+/** What of the photo is seen, on whole pixels; none when it lies outside what it is cut to. */
 internal fun DevelopSeat.seen(): IntRect? {
     val cut = photo.intersect(stage)
     val on = IntRect(cut.left.roundToInt(), cut.top.roundToInt(), cut.right.roundToInt(), cut.bottom.roundToInt())
@@ -76,11 +77,10 @@ fun DevelopIn(develop: Develop, preview: (Int) -> ImageBitmap?, laid: Laid?, mod
         val picture = standing.preview?.takeIf { standing.phase == DevelopPhase.PREVIEW }
         val room = stage?.takeUnless { it.isEmpty } ?: box
         val lay = lay(standing.at, picture?.let { Size(it.width.toFloat(), it.height.toFloat()) }, box, room)
-        val ground = lay?.stage ?: room
         Box(
             Modifier.matchParentSize().drawBehind {
-                // The canvas over the whole stage: a wider photo left never shows round a narrower one.
-                drawRect(DS.Colour.ground, ground.topLeft, ground.size)
+                // The canvas over all the photo may cover: a wider or zoomed photo left never shows round a narrower one.
+                drawRect(DS.Colour.ground, box.topLeft, box.size)
                 val seen = lay?.seen() ?: return@drawBehind
                 if (picture == null) return@drawBehind
                 val at = lay.photo

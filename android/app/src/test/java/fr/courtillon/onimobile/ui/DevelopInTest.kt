@@ -54,14 +54,16 @@ class DevelopInTest {
     }
 
     @Test
-    fun aKeptLoupeIsCutToTheStage() {
-        val stage = Bounds(0.0, 0.0, 1080.0, 1100.0)
+    fun aKeptLoupeRunsUnderTheChromeToTheBoxEdge() {
+        val stage = Bounds(0.0, 168.0, 1080.0, 1100.0)
         val lay = lay(displayed(Bounds(-2460.0, -1450.0, 3540.0, 2550.0), stage, fitted = false), Size(256f, 171f), box)!!
         assertEquals(Rect(-2460f, -1450f, 3540f, 2550f), lay.photo)
-        assertEquals(IntRect(0, 0, 1080, 1100), lay.seen())
-        // A photo panned off one edge shows only what of it the stage holds.
+        assertEquals(IntRect(0, 0, 1080, 1400), lay.seen())
+        // Twin: fitted, the same stage cuts it, as the engine draws it there.
+        assertEquals(IntRect(0, 168, 1080, 1100), lay(displayed(Bounds(-2460.0, -1450.0, 3540.0, 2550.0), stage), null, box)!!.seen())
+        // A photo panned off one edge shows only what of it the box holds.
         val off = lay(displayed(Bounds(300.0, -200.0, 6300.0, 3800.0), stage, fitted = false), null, box)!!
-        assertEquals(IntRect(300, 0, 1080, 1100), off.seen())
+        assertEquals(IntRect(300, 0, 1080, 1400), off.seen())
         assertNull(lay(displayed(Bounds(2000.0, 0.0, 8000.0, 4000.0), stage, fitted = false), null, box)!!.seen())
     }
 

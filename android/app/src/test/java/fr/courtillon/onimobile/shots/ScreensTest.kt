@@ -428,6 +428,18 @@ class ScreensTest {
         paparazzi.snapshot("editor_busy") { Screen { EditorScreen(m) } }
     }
 
+    /** Zoomed, the photo's picture runs under the status bar, the bar and the tools, no band of canvas left above or below. */
+    @Test
+    fun editorZoomedUnderChrome() {
+        m.zoom = Zoom(fitted = false, scale = 1.0)
+        m.displayed = uniffi.oni_mobile_ffi.Displayed(
+            uniffi.oni_mobile_ffi.Bounds(-2460.0, -1640.0, 3540.0, 2360.0),
+            uniffi.oni_mobile_ffi.Bounds(0.0, 0.0, 1080.0, 1400.0),
+            1.0, 0.18, false, 6000.0, 4000.0, 0u, false, 4.0,
+        )
+        paparazzi.snapshot("editor_zoomed_under_chrome") { Screen { EditorScreen(m) } }
+    }
+
     /** The photo on the engine's surface awaited, the canvas until its own preview is read, the zoom readout over it. */
     @Test
     fun editorStandIn() {
