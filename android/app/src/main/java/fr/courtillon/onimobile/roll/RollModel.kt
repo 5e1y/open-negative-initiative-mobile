@@ -2479,6 +2479,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         splitAt = null
         peeking = null
         zoom = null
+        // The engine opens the photo asked last.
+        engine?.askPhoto(index.toUInt())
         val p = call(OTHER) { it.openPhoto(index.toUInt()) } ?: return false
         photo = p
         unweigh()
@@ -2507,6 +2509,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // As an open does: its first frame is awaited, a picture's as the surface's.
         waiting = i
         laid = null
+        engine?.askPhoto(i.toUInt())
         val p = try { call { it.measurePhoto(i.toUInt()) } } finally { measuring = false }
         if (p == null) {
             waiting = null

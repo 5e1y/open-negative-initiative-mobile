@@ -1277,7 +1277,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 15769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photo() != 16152) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photo() != 13206) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_roll() != 19418) {
@@ -2158,8 +2158,8 @@ public interface CoreInterface {
     fun `mirror`(): Photo
     
     /**
-     * Opens photo `index` of the roll, laying what the automatic modes read on it as it opens; another photo asked
-     * while it reads calls it off, nothing laid.
+     * Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
+     * read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
      */
     fun `openPhoto`(`index`: kotlin.UInt): Photo
     
@@ -3095,8 +3095,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Opens photo `index` of the roll, laying what the automatic modes read on it as it opens; another photo asked
-     * while it reads calls it off, nothing laid.
+     * Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
+     * read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
      */
     @Throws(OniException::class)override fun `openPhoto`(`index`: kotlin.UInt): Photo {
             return FfiConverterTypePhoto.lift(
