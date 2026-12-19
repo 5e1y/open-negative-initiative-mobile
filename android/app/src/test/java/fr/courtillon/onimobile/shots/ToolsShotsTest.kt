@@ -211,7 +211,7 @@ class ToolsShotsTest {
 
     /**
      * Nothing moves: opening a near and a far tile, a category, an idle effect, the base asked, an undo and another
-     * frame leave the stage, the strip and every band of the tools on the very same pixels.
+     * frame leave the stage and every band of the tools on the very same pixels.
      */
     @Test
     fun nothingMoves() {
@@ -236,12 +236,13 @@ class ToolsShotsTest {
         }
         lay("tools_still_frame") { opened(7) }
         val first = laid.first()
-        assertTrue("every band told", setOf("stage", "strip", "zone", "carousel").all { it in first })
+        assertTrue("every band told", setOf("stage", "zone", "carousel").all { it in first })
         for (rects in laid.drop(1)) assertEquals(first, rects)
-        // Upright the strip is the bottom-most band, under the tools; the stage still stands over them all.
-        val strip = first.getValue("strip")
-        assertTrue("strip at the foot", first.filterKeys { it != "strip" }.values.all { it.bottom <= strip.top + 0.5f })
-        assertTrue("stage over the tools", first.getValue("stage").bottom <= first.getValue("zone").top + 0.5f)
+        // No strip (r24): the effects are the bottom-most band, the control over them, the stage over both.
+        val (stage, zone, carousel) = listOf("stage", "zone", "carousel").map(first::getValue)
+        assertTrue("effects at the foot", first.filterKeys { it != "carousel" }.values.all { it.bottom <= carousel.top + 0.5f })
+        assertTrue("control over the effects", zone.bottom <= carousel.top + 0.5f)
+        assertTrue("stage over the tools", stage.bottom <= zone.top + 0.5f)
     }
 }
 

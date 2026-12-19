@@ -14,19 +14,23 @@ class ToolsLayoutTest {
     private val small = 568.dp
 
     @Test
-    fun theToolsAre160AndCompact136() {
-        assertEquals(160.dp, toolsHeight(tall, 1f))
-        assertEquals(136.dp, toolsHeight(small, 1f))
+    fun theToolsAre172AndCompact152() {
+        // The zone holds a slider's value over its − track + line (r24): a target and 20 of air, 16 compact.
+        assertEquals(68.dp, ToolsStyle.sized(false, 1f).zone)
+        assertEquals(64.dp, ToolsStyle.sized(true, 1f).zone)
         assertEquals(88.dp, ToolsStyle.sized(false, 1f).carousel)
         assertEquals(80.dp, ToolsStyle.sized(true, 1f).carousel)
         assertEquals(2, ToolsStyle.sized(true, 1f).labelLines)
         assertEquals(2, ToolsStyle.sized(false, 1.3f).labelLines)
-        assertEquals(56.dp, ToolsStyle.sized(false, 1f).zone)
-        assertEquals(554.dp, stageHeight(tall, toolsHeight(tall, 1f)))
-        assertEquals(288.dp, stageHeight(small, toolsHeight(small, 1f)))
+        // The tools: the zone, the rise to the row, the row and its foot.
+        assertEquals(68.dp + 8.dp + 88.dp + 8.dp, toolsHeight(tall, 1f))
+        assertEquals(64.dp + 4.dp + 80.dp + 4.dp, toolsHeight(small, 1f))
+        // No strip (r24): the stage is what the bar, the tools, four tiers of air and the tools' foot leave.
+        assertEquals(tall - DS.EditorStyle.bar - 172.dp - 12.dp * 4 - 4.dp, stageHeight(tall, toolsHeight(tall, 1f)))
+        assertEquals(small - DS.EditorStyle.bar - 152.dp - 12.dp * 4 - 4.dp, stageHeight(small, toolsHeight(small, 1f)))
         // Twin: just under 700 between the insets is compact, at 700 it is not.
-        assertEquals(136.dp, toolsHeight(699.dp, 1f))
-        assertEquals(160.dp, toolsHeight(700.dp, 1f))
+        assertEquals(152.dp, toolsHeight(699.dp, 1f))
+        assertEquals(172.dp, toolsHeight(700.dp, 1f))
     }
 
     @Test
@@ -72,9 +76,11 @@ class ToolsLayoutTest {
         assertEquals(120.dp, ToolsStyle.sideColumn(1.15f))
         assertEquals(136.dp, ToolsStyle.sideColumn(1.3f))
         assertEquals(160.dp, ToolsStyle.sideColumn(2f))
-        assertEquals(64.dp, ToolsStyle.sideRowOf(false, 1f))
-        assertEquals(56.dp, ToolsStyle.sideRowOf(true, 1f))
-        assertEquals(64.dp, ToolsStyle.sideRowOf(false, 1.3f))
+        // The row on its side holds the zone and 8 of air (r24), until a Body line and its air outgrow it.
+        assertEquals(76.dp, ToolsStyle.sideRowOf(false, 1f))
+        assertEquals(72.dp, ToolsStyle.sideRowOf(true, 1f))
         assertEquals(76.dp, ToolsStyle.sideRowOf(false, 2f))
+        assertEquals(76.dp, ToolsStyle.sideRowOf(true, 2f))
+        assertEquals(87.dp, ToolsStyle.sideRowOf(false, 2.5f))
     }
 }
