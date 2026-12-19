@@ -53,7 +53,8 @@ import kotlin.math.roundToInt
 
 /** The ⋯ menu (owner, r33): a card grown from its key, its rows a line of words each with their glyph at the end. */
 object PopoverStyle {
-    val width = 272.dp
+    /** Wide enough that the French rows' words hold on one line; a narrow window takes it in to its edges. */
+    val width = 296.dp
     val radius = DS.Corner.card
     /** Its air from the key and from the window's edges. */
     val gap = DS.Space.s

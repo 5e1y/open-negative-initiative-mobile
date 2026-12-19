@@ -1,10 +1,12 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PopoverBand
@@ -31,13 +33,16 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
     val live = m.unmeasured == null && m.live
     val p = m.photo
     PopoverCaption(stringResource(R.string.menu_scope_photo))
-    PopoverRow(stringResource(R.string.copy_look), Icons.copy, enabled = live && p != null) { m.copyLook() }
-    // The paste only once a look is held: nothing to lay before.
-    if (m.copied != null) {
-        PopoverRule()
-        PopoverRow(stringResource(R.string.paste_here), Icons.paste, enabled = live && p != null && !m.busy) {
-            closed()
-            redraw { m.pasteHere() }
+    val held = m.copied != null
+    PopoverRow(stringResource(R.string.copy_look), Icons.copy, trailing = stringResource(R.string.copy_held).takeIf { held }, enabled = live && p != null) { m.copyLook() }
+    // The paste only once a look is held, unfolding under Copy as it comes: nothing to lay before.
+    Fold(held) {
+        Column {
+            PopoverRule()
+            PopoverRow(stringResource(R.string.paste_here), Icons.paste, enabled = live && p != null && !m.busy) {
+                closed()
+                redraw { m.pasteHere() }
+            }
         }
     }
     // The open effect's category put back on its prepared settings, the photo's other categories kept.
@@ -67,11 +72,13 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
         m.orientRoll()
         closed()
     }
-    if (m.copied != null) {
-        PopoverRule()
-        PopoverRow(stringResource(R.string.paste_roll), Icons.roll, enabled = live && m.readOnly == null && !m.busy) {
-            closed()
-            redraw { m.pasteRoll() }
+    Fold(held) {
+        Column {
+            PopoverRule()
+            PopoverRow(stringResource(R.string.paste_roll), Icons.roll, enabled = live && m.readOnly == null && !m.busy) {
+                closed()
+                redraw { m.pasteRoll() }
+            }
         }
     }
     PopoverRule()
