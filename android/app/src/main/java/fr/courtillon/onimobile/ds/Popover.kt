@@ -1,0 +1,199 @@
+package fr.courtillon.onimobile.ds
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+/** The ⋯ menu (owner, r33): a card grown from its key, its rows a line of words each with their glyph at the end. */
+object PopoverStyle {
+    val width = 272.dp
+    val radius = DS.Corner.card
+    /** Its air from the key and from the window's edges. */
+    val gap = DS.Space.s
+    val edge = DS.Space.s
+    val row = DS.Touch.target
+    val rowPad = DS.Space.m
+    val rowRoom = DS.Space.sm
+    val glyph = DS.Touch.chevron
+    val fill = DS.Colour.surface
+    /** Between two rows a hairline from the words' edge; between two groups a band of the ground. */
+    val rule = DS.Colour.hairline
+    val band = DS.Space.s
+    val bandFill = DS.Colour.ground
+    /** The window under it dimmed, lighter than a sheet's scrim: the photo stays read. */
+    val scrim = Color(0x40000000)
+    /** It grows from this share of its size at its key, and shrinks back to it as it goes. */
+    const val from = 0.82f
+}
+
+/**
+ * A menu grown from its key (owner, r33): a compact card under the key `anchor` gives (window coordinates), its end flush
+ * with the key's, above it when no room is left below, or beside it, toward the end, when `beside` (a rail); it grows
+ * from the key on CHROME as it fades in, the window dimmed. A tap away or Back says `dismissed`.
+ */
+@Composable
+fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> Rect?, beside: Boolean = false, back: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    val close by rememberUpdatedState(dismissed)
+    val seen by fade(shown)
+    val grown by animateChrome(if (shown) 1f else PopoverStyle.from)
+    if (!shown && seen <= 0f) return
+    if (shown && back && LocalOnBackPressedDispatcherOwner.current != null) BackHandler { close() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shape = RoundedCornerShape(PopoverStyle.radius)
+    val scroll = rememberScrollState()
+    Layout(
+        content = {
+            Column(
+                Modifier
+                    .width(PopoverStyle.width)
+                    .veil(PopoverStyle.radius)
+                    .clip(shape)
+                    .background(PopoverStyle.fill)
+                    .semantics {
+                        paneTitle = title
+                        isTraversalGroup = true
+                    }
+                    // A touch on the card is the card's, never the dimmed window's.
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .verticalScroll(scroll),
+                content = content,
+            )
+        },
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInWindow() }
+            .drawBehind { drawRect(PopoverStyle.scrim, alpha = seen) }
+            .then(if (shown) Modifier.pointerInput(Unit) { detectTapGestures { close() } } else Modifier),
+    ) { measurables, constraints ->
+        val edge = PopoverStyle.edge.roundToPx()
+        val gap = PopoverStyle.gap.roundToPx()
+        val card = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth - 2 * edge, maxHeight = (constraints.maxHeight - 2 * edge).coerceAtLeast(0)))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val w = constraints.maxWidth
+            val h = constraints.maxHeight
+            val a = anchor()?.translate(-origin) ?: Rect(Offset(w.toFloat() - edge, edge.toFloat()), Offset(w.toFloat() - edge, edge.toFloat()))
+            val x: Int
+            val y: Int
+            if (beside) {
+                x = if (rtl) a.left.roundToInt() - gap - card.width else a.right.roundToInt() + gap
+                y = a.top.roundToInt()
+            } else {
+                x = if (rtl) a.left.roundToInt() else a.right.roundToInt() - card.width
+                val below = a.bottom.roundToInt() + gap
+                y = if (below + card.height <= h - edge) below else a.top.roundToInt() - gap - card.height
+            }
+            val px = x.coerceIn(edge, (w - card.width - edge).coerceAtLeast(edge))
+            val py = y.coerceIn(edge, (h - card.height - edge).coerceAtLeast(edge))
+            // It grows from the key's centre, wherever that falls on the card.
+            val pivot = TransformOrigin(((a.center.x - px) / card.width).coerceIn(0f, 1f), ((a.center.y - py) / card.height).coerceIn(0f, 1f))
+            card.placeWithLayer(px, py) {
+                alpha = seen
+                scaleX = grown
+                scaleY = grown
+                transformOrigin = pivot
+            }
+        }
+    }
+}
+
+/**
+ * A popover's row: its words Body `ink` (two lines at most) with `trailing` under them in Caption `ink2`, its `glyph`
+ * at the end; out of use, both in `inkOff` and `why` said under them. The press lays a flat veil.
+ */
+@Composable
+fun PopoverRow(text: String, glyph: ImageVector? = null, trailing: String? = null, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val lit by fade(pressed)
+    val haptics = LocalHaptics.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = PopoverStyle.row)
+            .drawBehind { if (lit > 0f) drawRect(DS.CapStyle.press, alpha = lit) }
+            .clickable(interaction, null, enabled = enabled, role = Role.Button) {
+                haptics.tick()
+                clicked()
+            }
+            .padding(horizontal = PopoverStyle.rowPad, vertical = PopoverStyle.rowRoom / 2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = PopoverStyle.rowRoom)) {
+            Label(text, tone = if (enabled) Tone.INK else Tone.OFF, lines = 2)
+            if (trailing != null) Label(trailing, role = TextRole.CAPTION, tone = Tone.INK2, lines = 2)
+            if (!enabled && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2, lines = 2)
+        }
+        if (glyph != null) Icon(glyph, Modifier.size(PopoverStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
+    }
+}
+
+/** The hairline between two rows of a group, from the words' edge. */
+@Composable
+fun PopoverRule() {
+    Box(Modifier.fillMaxWidth().padding(start = PopoverStyle.rowPad).height(DS.Stroke.hairline).background(PopoverStyle.rule))
+}
+
+/** The band between two groups of a popover, the ground's. */
+@Composable
+fun PopoverBand() {
+    Box(Modifier.fillMaxWidth().height(PopoverStyle.band).background(PopoverStyle.bandFill))
+}
+
+/** A quiet caption opening a group: what its rows act on. */
+@Composable
+fun PopoverCaption(text: String) {
+    Label(
+        text,
+        Modifier.fillMaxWidth().semantics { heading() }.padding(start = PopoverStyle.rowPad, end = PopoverStyle.rowPad, top = PopoverStyle.rowRoom, bottom = DS.Space.xs),
+        role = TextRole.CAPTION,
+        tone = Tone.INK2,
+    )
+}

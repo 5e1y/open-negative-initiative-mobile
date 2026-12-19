@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.Popover
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -156,6 +157,7 @@ internal fun EditorScreen(
     remember(m) { if (export) m.exportShown = true }
     var exporting by m::exportShown
     var menuing by rememberSaveable { mutableStateOf(menu) }
+    val moreAt = remember { KeyAt() }
     // The tools' scrolls are the roll's: they outlive a change of frame and of orientation.
     val tools = rememberToolsState(m.folder, m.rollKey)
     // The film base's why and a category's block menu, each over the tools.
@@ -230,14 +232,14 @@ internal fun EditorScreen(
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
         val sunk = exporting
-        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped) } } }
+        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } } }
         // A notice always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize ->
             CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, down.then(faded).noticeFloor()) }
         }
         // What lies over the parameters and the strip: Export's sheet or the menu, a tap above them closing them.
         val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, half: Dp?, clear: (() -> Rect?)? ->
-            CompositionLocalProvider(LocalTurning provides turning) { Sheets(m, top, rise, side, shown, exporting, menuing, pane, half, clear, { exporting = false }, { menuing = false }) }
+            CompositionLocalProvider(LocalTurning provides turning) { Sheets(m, top, rise, side, shown, exporting, menuing, pane, half, clear, moreAt, { exporting = false }, { menuing = false }) }
             ToolSheets(m, top, shown, baseWhy, blockMenu, pane, clear, { baseWhy = false }, { blockMenu = null })
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
@@ -268,7 +270,7 @@ internal fun EditorScreen(
             val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
             // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
-                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped) } }
+                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
@@ -351,7 +353,7 @@ private fun ToolSheets(
     }
 }
 
-/** Export's sheet and the menu under a scrim from `top`, the photo in view; a tap outside or Back
+/** Export's sheet under a scrim from `top` and the menu grown from its key, the photo in view; a tap outside or Back
  *  closes each while the editor is `live`. Export's may `rise` to the bar, as tall as what it says. */
 @Composable
 private fun Sheets(
@@ -365,14 +367,15 @@ private fun Sheets(
     pane: Dp?,
     half: Dp?,
     clear: (() -> Rect?)?,
+    moreAt: KeyAt,
     exported: () -> Unit,
     menued: () -> Unit,
 ) {
     Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, pane = half ?: pane, clear = clear) {
         ExportSheet(m, Modifier.fillMaxWidth().then(if (side) Modifier else Modifier.capped(windowWidth(), DS.EditorStyle.sheetMost)).noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
-    // In the side pane the menu is the pane's one surface, never a card inside it.
-    Overlay(menuing, stringResource(R.string.menu_title), menued, top = top, back = live, pane = pane, clear = clear) { EditorMenu(m, menued) }
+    // The menu grows from ⋯: under it upright, beside the rail on its side (owner, r33).
+    Popover(menuing, stringResource(R.string.menu_title), menued, anchor = { moreAt.rect }, beside = side, back = live) { EditorMenu(m, menued) }
 }
 
 /**

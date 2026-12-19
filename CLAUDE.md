@@ -38,8 +38,9 @@ interface over it (UniFFI).
   edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
-  tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick. More, at the screen's foot, is a list of keys, each a flat fill with its
-  glyph under its scope's caption, a key out of use bare with its reason (r29): the copy
+  tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick. More is a compact menu grown from its ⋯ (owner, r33): under the key upright, beside the rail on its side, the window
+  dimmed lightly; rows of words with their glyph at the end, a hairline between rows, a band of the ground between the
+  photo's group and the roll's, a row out of use greyed with its reason: the copy
   and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again. A hand's sweep
   through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge

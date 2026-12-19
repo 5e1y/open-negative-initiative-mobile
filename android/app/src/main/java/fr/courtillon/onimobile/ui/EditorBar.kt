@@ -1,5 +1,10 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -55,12 +60,17 @@ import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.RollModel
 import kotlin.math.min
 
+/** Where a key lies in the window, which the menu it opens grows from. */
+internal class KeyAt {
+    var rect by mutableStateOf<Rect?>(null)
+}
+
 /**
  * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of three glyph keys, Undo, Redo
  * and ⋯, then the worded Export pill; Before is a long press on the photo (owner, 2026-12-18). Nothing has an "on" state.
  */
 @Composable
-internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier, moreAt: KeyAt = KeyAt()) {
     val e = DS.EditorStyle
     val turning = LocalTurning.current
     val redraw = { edit: () -> kotlinx.coroutines.Job? -> turning?.redraw(edit) ?: edit() }
@@ -80,7 +90,7 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
             ) {
                 GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { redraw { m.undo() } }
                 GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { redraw { m.redo() } }
-                GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
+                GlyphKey(Icons.more, stringResource(R.string.more_options), Modifier.onGloballyPositioned { moreAt.rect = it.boundsInWindow() }, enabled = m.live) { menu() }
             }
         }
         val key = @Composable {
@@ -110,7 +120,7 @@ private enum class BarSlot { KEYS, TIGHT, WORD }
  * accent key at its foot; padded past the start cutout. The capsule's keys stand 40 apart where the room is short.
  */
 @Composable
-internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier, moreAt: KeyAt = KeyAt()) {
     val e = DS.EditorStyle
     val turning = LocalTurning.current
     val redraw = { edit: () -> kotlinx.coroutines.Job? -> turning?.redraw(edit) ?: edit() }
@@ -137,7 +147,7 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
             ) {
                 GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { redraw { m.undo() } }
                 GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { redraw { m.redo() } }
-                GlyphKey(Icons.more, stringResource(R.string.more_options), enabled = m.live) { menu() }
+                GlyphKey(Icons.more, stringResource(R.string.more_options), Modifier.onGloballyPositioned { moreAt.rect = it.boundsInWindow() }, enabled = m.live) { menu() }
             }
             Spacer(Modifier.weight(1f).heightIn(min = e.railGap))
             ExportDisc(m, exporting, enabled = live, export)
