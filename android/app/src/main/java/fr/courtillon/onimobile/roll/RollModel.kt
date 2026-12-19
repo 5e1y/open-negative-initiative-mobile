@@ -515,9 +515,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var stock: String?
         get() = prep.choice.stock
         set(value) = prep.lay(prep.choice.copy(stock = value))
+    /** The flat-field's file, in the roll or anywhere on the phone. */
+    val flatFile: String? get() = prep.choice.flat
+    /** The roll's photo the flat-field is, left out of its frames; none for a file taken elsewhere. */
     var flat: Int?
-        get() = prep.choice.flat
-        set(value) = prep.lay(prep.choice.copy(flat = value))
+        get() = prep.choice.flat?.let { f -> File(f).takeIf { it.parent == folder }?.name?.let { roll?.photos?.indexOf(it) } }?.takeIf { it >= 0 }
+        set(value) = prep.lay(prep.choice.copy(flat = value?.let { i -> roll?.photos?.getOrNull(i)?.let { "$folder/$it" } }))
     /** The film type the tabs show while its stocks are asked. */
     var asked by mutableStateOf<Film?>(null)
     /** The flat-field the engine could not read: the step stays, says so, and Continue stays live. */
@@ -1680,11 +1683,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return launchBusy(f).also { latest = it }
     }
 
-    /** Whether photo `i` of the open roll is still on the disk. */
-    private fun exists(i: Int): Boolean {
-        val path = folder ?: return false
-        return roll?.photos?.getOrNull(i)?.let { File(path, it).isFile } == true
-    }
+    /** Whether the file at `path` is still on the disk. */
+    private fun exists(path: String): Boolean = File(path).isFile
 
     /** Bumped as a roll is asked to open: work begun on the last one knows the engine has moved on. */
     private var opened = 0
@@ -2012,7 +2012,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         latest?.cancel()
         asked = null
         if (prep.leave() == Step.HOME) return home()
-        if (flatSent) launchBusy { call { it.setFlat(flat?.toUInt()) } }
+        if (flatSent) launchBusy { call { it.setFlat(flatFile) } }
         flatGiven = false
         toEditor()
     }
@@ -2038,9 +2038,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun chooseStock(key: String) = prep.stock(key)
 
-    fun chooseFlat(i: Int?) {
+    fun chooseFlat(file: String?) {
         flatUnread = false
-        prep.flat(i)
+        prep.flat(file)
         // The film beside the step is never the flat-field.
         if (shown == flat) {
             shown = firstPhoto()
@@ -2053,11 +2053,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun toWindow() = launchBusy {
         // A flat-field the engine refuses keeps the step, said on it, never in a dialog.
-        val read = withContext(work) { runCatching { core().setFlat(flat?.toUInt()) } }.isSuccess
+        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
         flatUnread = !read
         if (!read) return@launchBusy
         flatSent = true
-        given = flat
+        given = flatFile
         flatGiven = true
         // The window in hand on this roll wins; else the one it was last prepared with, the last roll's, the default.
         if (!prep.windowLaid) windows.read(folder).let { (w, from) -> prep.opened(w); windowSource = from }
@@ -2065,13 +2065,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (shown == flat || roll?.photos?.indices?.contains(shown) != true) shown = firstPhoto()
         step = Step.WINDOW
         // The frame already in place stays unless it was read through another film or flat-field.
-        if (frame == null || frameBy != Read(film, flat)) reframe()
+        if (frame == null || frameBy != Read(film, flatFile)) reframe()
     }
 
     /** The film and the flat-field the engine read a frame through. */
-    private data class Read(val film: Film, val flat: Int?)
+    private data class Read(val film: Film, val flat: String?)
     /** The flat-field last given to the engine, unknown until one is. */
-    private var given: Int? = null
+    private var given: String? = null
     private var flatGiven = false
     /** What the shown frame was read through; none when the engine's flat-field was not known then. */
     private var frameBy: Read? = null

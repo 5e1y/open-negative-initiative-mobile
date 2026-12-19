@@ -1,5 +1,13 @@
 package fr.courtillon.onimobile.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,8 +27,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
@@ -29,6 +38,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,18 +47,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.LayoutDirection
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.documentOf
+import fr.courtillon.onimobile.filePathOf
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.capped
 import fr.courtillon.onimobile.ds.windowWidth
-import fr.courtillon.onimobile.ds.Appear
-import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.IconButton
+import fr.courtillon.onimobile.ds.TextField
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.DS
@@ -73,7 +88,6 @@ import fr.courtillon.onimobile.ds.footKeys
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.popTo
 import fr.courtillon.onimobile.ds.safeVertical
-import fr.courtillon.onimobile.ds.settleSize
 import fr.courtillon.onimobile.ds.shownWorking
 import fr.courtillon.onimobile.roll.PrepEnd
 import fr.courtillon.onimobile.roll.RollModel
@@ -81,6 +95,8 @@ import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
+import java.text.Normalizer
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.PrepareStep
 
@@ -91,7 +107,7 @@ import uniffi.oni_mobile_ffi.PrepareStep
 @Composable
 fun PrepareStage(m: RollModel) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // An idle control's way to Prepare opens it on the flat-field.
+        // An idle control's way to Prepare opens it on the flat-field's picker.
         val flat = m.prepareAt == PrepareStep.FLAT_FIELD
         if (maxWidth > maxHeight) PrepareSide(m, flatOpen = flat)
         // From a medium width the form keeps a phone's measure at the middle.
@@ -107,20 +123,18 @@ internal fun StepExchange(step: Step, modifier: Modifier = Modifier, content: @C
     StepSlide(step, modifier, mirrored * shift, { from, to -> to.ordinal > from.ordinal }, content)
 }
 
-/** Which of the first step's sheets is up: the stocks, the flat-field, and Why? unfolded in it. */
-internal class FilmSheets(val stocks: MutableState<Boolean>, val flat: MutableState<Boolean>, val why: MutableState<Boolean>)
+/** Whether the first step's sheet, the stocks, is up; `flat` asks the flat-field's picker once as the step comes. */
+internal class FilmSheets(val stocks: MutableState<Boolean>, val flat: Boolean)
 
 @Composable
-private fun rememberFilmSheets(stocks: Boolean, flat: Boolean, why: Boolean): FilmSheets {
+private fun rememberFilmSheets(stocks: Boolean, flat: Boolean): FilmSheets {
     val s = rememberSaveable { mutableStateOf(stocks) }
-    val f = rememberSaveable { mutableStateOf(flat || why) }
-    val w = rememberSaveable { mutableStateOf(why) }
-    return remember { FilmSheets(s, f, w) }
+    return remember { FilmSheets(s, flat) }
 }
 
 /**
  * Prepare on a phone on its side: the roll's photo on the left, alive across both steps, and the step's column on the
- * right; the stock and the flat-field each open their sheet over both.
+ * right; the stocks open their sheet over both.
  */
 @Composable
 internal fun PrepareSide(
@@ -129,11 +143,10 @@ internal fun PrepareSide(
     detailed: Boolean = false,
     stocksOpen: Boolean = false,
     flatOpen: Boolean = false,
-    whyOpen: Boolean = false,
 ) {
     val hand = rememberWindowHand(m)
     remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.MEASURE, m.prepWhy, fault = true), again = true) }
-    val sheets = rememberFilmSheets(stocksOpen, flatOpen, whyOpen)
+    val sheets = rememberFilmSheets(stocksOpen, flatOpen)
     Box(Modifier.fillMaxSize().safeVertical()) {
         TwoPane(
             film = { PrepareFilm(hand, look) },
@@ -156,26 +169,25 @@ internal fun PrepareSide(
  * phone on its side, the two panes.
  */
 @Composable
-fun FilmStep(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = false, why: Boolean = false) {
+fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight) PrepareSide(m, stocksOpen = stocksOpen, flatOpen = flatOpen, whyOpen = why)
-        else FilmPage(m, stocksOpen, flatOpen, why)
+        if (maxWidth > maxHeight) PrepareSide(m, stocksOpen = stocksOpen)
+        else FilmPage(m, stocksOpen)
     }
 }
 
 @Composable
-private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = false, whyOpen: Boolean = false) {
-    val sheets = rememberFilmSheets(stocksOpen, flatOpen, whyOpen)
+private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = false) {
+    val sheets = rememberFilmSheets(stocksOpen, flatOpen)
     val hand = rememberWindowHand(m)
     Box(Modifier.fillMaxSize().capped(windowWidth(), DS.HomeStyle.formMost).safeVertical()) { FilmColumn(m, sheets, wide = false, hand) }
     FilmSheetsShown(m, sheets)
 }
 
-/** The first step's sheets over whichever layout holds it. */
+/** The first step's sheet over whichever layout holds it. */
 @Composable
 private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
     StockSheet(m, sheets.stocks.value) { sheets.stocks.value = false }
-    FlatSheet(m, sheets.flat.value, sheets.why) { sheets.flat.value = false }
 }
 
 /** The step's grey line: where it stands, then `fact`. */
@@ -183,20 +195,15 @@ private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
 internal fun stepLine(step: Int, fact: String): String = stringResource(R.string.step_of, step, 2) + stringResource(R.string.dot_between) + fact
 
 /**
- * Step one in one column, stacked from the top: the head, 24, the roll's photo at its width, 24, the film type and the
- * two value rows; Continue alone at the foot. What large type pushes past the foot scrolls above it. On its side every
- * word and control stands on the title's edge, beside Back.
+ * Step one in one column, stacked from the top: the head (the title in Back's bar, the step under it), 24, the roll's
+ * photo at its width, 24, the film type and the two value rows; Continue alone at the foot. What large type pushes past
+ * the foot scrolls above it. On its side every word and control stands on the title's edge, beside Back.
  */
 @Composable
 private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: WindowHand? = null) {
-    val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val beside = Modifier
-    val photos = pluralStringResource(R.plurals.photos, count, count)
-    // The roll's name held whole on its line where it fits: no break inside it.
-    // On its side the count alone, so the head keeps to two lines and the three rows clear the key.
-    val fact = m.roll?.name?.takeIf { !wide }?.let { it.replace(' ', '\u00A0') + stringResource(R.string.dot_between) + photos } ?: photos
     PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
-        StepHead(stringResource(R.string.prepare_title), stepLine(1, fact), if (wide) null else m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
+        StepHead(stringResource(R.string.prepare_title), stringResource(R.string.step_of, 1, 2), if (wide) null else m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
         // Its height its own, right under the head: the room it leaves goes over the foot, not around the picture.
         if (hand != null) BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = DS.PrepareStyle.pictureTop)) {
@@ -207,7 +214,7 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
             FilmChoice(m)
             Column(Modifier.clearsCutout().padding(top = if (wide) DS.PrepareStyle.rowsTopWide else DS.PrepareStyle.rowsTop)) {
                 StockValue(m) { sheets.stocks.value = true }
-                FlatRow(m, noted = !wide) { sheets.flat.value = true }
+                FlatRow(m, sheets.flat)
             }
         }
     }
@@ -226,8 +233,8 @@ private fun FilmChoice(m: RollModel) {
 }
 
 /**
- * The stock in a value row that opens its list; with none for the type, the row idle and its reason under it. While a
- * new type's stocks are asked the row waits, its spinner turning, and says no reason.
+ * The stock in a value row that opens its list, its canister before its name; with none for the type, the row idle and
+ * its reason under it. While a new type's stocks are asked the row waits, its spinner turning, and says no reason.
  */
 @Composable
 private fun StockValue(m: RollModel, open: () -> Unit) {
@@ -235,40 +242,88 @@ private fun StockValue(m: RollModel, open: () -> Unit) {
     // The last type's stock is not this one's: no name stands while the list is asked.
     val name = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name?.takeUnless { asking }
     val spinner: @Composable () -> Unit = { Spinner() }
+    val can: @Composable () -> Unit = {
+        CanisterArt(rememberCanister(m.stock, m.film, DS.PrepareStyle.thumb), developed = true, Modifier.size(DS.PrepareStyle.thumb))
+    }
     ValueRow(
         stringResource(R.string.stock),
         name ?: stringResource(R.string.choose_stock),
         enabled = m.brands.isNotEmpty() && !asking,
+        labelled = false,
         stacked = true,
         trailing = spinner.takeIf { asking },
+        leading = can.takeIf { name != null },
         opened = open,
     )
     if (m.brands.isEmpty() && !asking) Reason(stringResource(R.string.no_stock_for_type))
 }
 
 /**
- * The flat-field in a value row laid as the stock's: its name over the file taken or None, the file's photo small
- * before the chevron (none taken, no picture); upright a caption says what it is for. A file unread says so under it.
+ * The flat-field in a value row laid as the stock's: any file on the phone, taken in the system's picker opened at the
+ * roll's folder; a frame of the roll shows small before the key that takes it away. `asked` opens the picker once.
  */
 @Composable
-private fun FlatRow(m: RollModel, noted: Boolean, open: () -> Unit) {
+private fun FlatRow(m: RollModel, asked: Boolean) {
+    // A file another app serves has no path the engine can read: said under the row, the picker offered again.
+    var elsewhere by rememberSaveable { mutableStateOf(false) }
+    val pick = rememberFilePick((m.flatFile?.let { File(it).parent } ?: m.folder)) { path ->
+        elsewhere = path == null
+        if (path != null) m.chooseFlat(path)
+    }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(asked) {
+        if (asked && !opened) {
+            opened = true
+            pick()
+        }
+    }
+    val file = m.flatFile
+    val name = file?.let { bare(File(it).name) } ?: stringResource(R.string.flat_value_none)
     val flat = m.flat
-    val name = flat?.let { m.roll?.photos?.getOrNull(it) }?.let { bare(it) } ?: stringResource(R.string.flat_none_value)
-    // Read as the flat sheet's strip reads its frames: the row shows the frame itself, never a stand-in.
+    // Read as the strip reads its frames: a frame of the roll shows itself, never a stand-in.
     if (flat != null) LaunchedEffect(flat) { m.load(flat) }
     val tile = flat?.let { m.tiles[it] }
-    val thumb: (@Composable () -> Unit)? = if (flat == null) null else {
+    val trailing: (@Composable () -> Unit)? = if (file == null) null else {
         {
-            val shape = RoundedCornerShape(DS.Corner.tile)
-            // The frame as read, undimmed: a flat-field is an evenly lit frame, so it shows as one, hairline-edged.
-            Box(Modifier.size(DS.PrepareStyle.thumb).clip(shape).background(DS.Colour.surface)) {
-                if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                Box(Modifier.fillMaxSize().border(DS.Stroke.hairline, DS.Colour.lit, shape))
+            if (flat != null) {
+                val shape = RoundedCornerShape(DS.Corner.tile)
+                // The frame as read, undimmed: a flat-field is an evenly lit frame, so it shows as one, hairline-edged.
+                Box(Modifier.size(DS.PrepareStyle.thumb).clip(shape).background(DS.Colour.surface)) {
+                    if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().border(DS.Stroke.hairline, DS.Colour.lit, shape))
+                }
+            }
+            IconButton(Icons.cross, stringResource(R.string.flat_clear), size = ButtonSize.COMPACT) {
+                elsewhere = false
+                m.chooseFlat(null)
             }
         }
     }
-    ValueRow(stringResource(R.string.flat_caption), name, stacked = true, note = if (noted) stringResource(R.string.flat_note) else null, trailing = thumb, opened = open)
+    ValueRow(stringResource(R.string.flat_caption), stringResource(R.string.flat_value, name), labelled = false, stacked = true, trailing = trailing, opened = pick)
+    if (elsewhere) Reason(stringResource(R.string.flat_elsewhere))
     if (m.flatUnread) Reason(stringResource(R.string.flat_unread))
+}
+
+/** A file's name without its extension: what the person named it. */
+internal fun bare(name: String) = name.substringBeforeLast('.')
+
+/** The system's picker for one file of any kind, opened at the document its input names. */
+private class OpenFileAt : ActivityResultContract<Uri?, Uri?>() {
+    override fun createIntent(context: Context, input: Uri?): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        .apply { input?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, it) } }
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent?.data?.takeIf { resultCode == Activity.RESULT_OK }
+}
+
+/** A file asked of the system's picker opened in `folder`: `taken` hears its path, none for one no path names. */
+@Composable
+private fun rememberFilePick(folder: String?, taken: (String?) -> Unit): () -> Unit {
+    // A shot has no activity to answer it: the key does nothing there.
+    if (LocalActivityResultRegistryOwner.current == null) return {}
+    val heard by rememberUpdatedState(taken)
+    val picker = rememberLauncherForActivityResult(OpenFileAt()) { uri -> if (uri != null) heard(filePathOf(uri)) }
+    return { picker.launch(folder?.let(::documentOf)) }
 }
 
 /** Why the row above cannot do its usual work: one grey caption at the text's edge. */
@@ -305,40 +360,42 @@ private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> 
 }
 
 /**
- * The flat-field's choice in a sheet: the roll's photos and None in a strip, the one taken ringed, a line on what it
- * means, and Why? unfolding the plain words under it.
+ * Every stock of the film type under its maker's name, each with its canister, the chosen one lifted with a check; a
+ * search field over them keeps those whose maker and name hold every word typed. A pick lands, then it goes.
  */
-@Composable
-private fun FlatSheet(m: RollModel, open: Boolean, why: MutableState<Boolean>, close: () -> Unit) {
-    val unfold = remember { motionShare(1f) }
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = (m.flat ?: -1) + 1)
-    val peeking = remember { Peeking() }
-    Sheet(open, stringResource(R.string.flat_caption), close) {
-        FlatStrip(m, unfold, list, peeking, DS.SheetStyle.gutter, Modifier.fillMaxWidth().ownHeight(unfold))
-        FlatLine(m, unfold, Modifier.padding(horizontal = DS.SheetStyle.gutter))
-        BlockHead(stringResource(R.string.flat_why), why.value, Modifier.padding(top = DS.PrepareStyle.rows), fill = DS.Colour.control) { why.value = !why.value }
-        Appear(why.value, Modifier.settleSize()) { FlatWhy(m, Modifier.padding(horizontal = DS.SheetStyle.gutter)) }
-        Spacer(Modifier.height(DS.Space.m))
-    }
-    if (open) PeekLayer(m, peeking)
-}
-
-/** Every stock of the film type under its maker's name, the chosen one lifted with a check; a pick lands, then it goes. */
 @Composable
 private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHaptics.current
+    val focus = LocalFocusManager.current
     var picked by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(open) { if (!open) query = "" }
+    val words = folded(query).split(' ').filter { it.isNotEmpty() }
     // The type folded into the title, so nothing stands unexplained beside the close key.
     val type = stringResource(if (m.film == Film.MONOCHROME) R.string.film_bw_short else R.string.film_colour_short)
     Sheet(open, stringResource(R.string.stock) + stringResource(R.string.dot_between) + type, close) {
-        for (brand in m.brands) {
+        TextField(
+            query,
+            stringResource(R.string.stock_search),
+            Modifier.padding(horizontal = DS.SheetStyle.rowInset).padding(bottom = DS.SheetStyle.brandBottom),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        ) { query = it }
+        val shown = m.brands.map { b -> b to b.stocks.filter { s -> folded(b.name + " " + s.name).let { hay -> words.all { it in hay } } } }
+        if (shown.all { it.second.isEmpty() }) Label(
+            stringResource(R.string.stock_none_found),
+            Modifier.padding(horizontal = DS.SheetStyle.gutter, vertical = DS.SheetStyle.brandTop),
+            tone = Tone.INK2, wrap = true,
+        )
+        for ((brand, stocks) in shown) {
+            if (stocks.isEmpty()) continue
             Label(
                 brand.name,
                 Modifier.padding(start = DS.SheetStyle.gutter, top = DS.SheetStyle.brandTop, bottom = DS.SheetStyle.brandBottom),
                 role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true,
             )
-            for (s in brand.stocks) StockRow(s.name, s.key == m.stock, picked == s.key) {
+            for (s in stocks) StockRow(s.name, rememberCanister(s.key, m.film, DS.SheetStyle.can), s.key == m.stock, picked == s.key) {
                 picked = s.key
                 m.chooseStock(s.key)
                 haptics.tick()
@@ -352,9 +409,17 @@ private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
     }
 }
 
-/** A stock's row: its name whole as the engine gives it; chosen, lifted a step with a check that pops in as it lands. */
+/** A text as a search reads it: no case, no accent. */
+private fun folded(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase()
+
+private val MARKS = Regex("\\p{Mn}+")
+
+/**
+ * A stock's row: its canister, then its name whole as the engine gives it; chosen, lifted a step with a check that pops
+ * in as it lands.
+ */
 @Composable
-private fun StockRow(name: String, chosen: Boolean, landed: Boolean, picked: () -> Unit) {
+private fun StockRow(name: String, can: Canister?, chosen: Boolean, landed: Boolean, picked: () -> Unit) {
     val pop = remember { motionShare(1f) }
     LaunchedEffect(chosen, landed) {
         if (chosen && landed) {
@@ -369,7 +434,9 @@ private fun StockRow(name: String, chosen: Boolean, landed: Boolean, picked: () 
                 .clickable(onClick = picked)
                 .padding(horizontal = DS.SheetStyle.gutter - DS.SheetStyle.rowInset),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arranged.inline,
         ) {
+            CanisterArt(can, developed = true, Modifier.size(DS.SheetStyle.can))
             Label(
                 name, Modifier.weight(1f), role = TextRole.BODY, tone = if (chosen) Tone.INK else Tone.INK2,
                 emphasis = chosen,

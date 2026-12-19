@@ -23,7 +23,7 @@ class LookParityTest {
         assertTrue("IMAGE_EXTENSIONS not found", list != null)
         val engine = Regex("\"([^\"]+)\"").findAll(list!!.groupValues[1]).map { it.groupValues[1] }.toSet()
         assertEquals(engine, READABLE)
-        val roll = File(rust, "crates/oni-mobile-ffi/src/roll.rs").readText()
-        assertTrue("the engine exports elsewhere than `$EXPORTS`", roll.contains("folder.join(\"$EXPORTS\")"))
+        val export = File(rust, "crates/oni-mobile-ffi/src/export.rs").readText()
+        assertTrue("the engine exports elsewhere than `$EXPORTS`", export.contains("folder.join(\"$EXPORTS\")"))
     }
 }

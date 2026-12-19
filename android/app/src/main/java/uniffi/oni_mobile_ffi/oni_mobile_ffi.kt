@@ -985,7 +985,7 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_render_without(`ptr`: Long,`si
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`index`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_skip_base(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1337,7 +1337,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 13317) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 44154) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 15245) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 61934) {
@@ -2272,9 +2272,10 @@ public interface CoreInterface {
     fun `rotate`(`quarters`: kotlin.Int): Photo
     
     /**
-     * Photo `index` taken as the roll's flat-field, read as its mask and left out of the measure; none takes none.
+     * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
+     * roll's photos; none takes none.
      */
-    fun `setFlat`(`index`: kotlin.UInt?)
+    fun `setFlat`(`path`: kotlin.String?)
     
     /**
      * Skip: the roll goes on with the blacks its frames read.
@@ -3409,15 +3410,16 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Photo `index` taken as the roll's flat-field, read as its mask and left out of the measure; none takes none.
+     * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
+     * roll's photos; none takes none.
      */
-    @Throws(OniException::class)override fun `setFlat`(`index`: kotlin.UInt?)
+    @Throws(OniException::class)override fun `setFlat`(`path`: kotlin.String?)
         = 
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_flat(
         it,
-        FfiConverterOptionalUInt.lower(`index`),_status)
+        FfiConverterOptionalString.lower(`path`),_status)
 }
     }
     

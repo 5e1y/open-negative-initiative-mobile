@@ -67,10 +67,15 @@ object EngineCanisters : CanisterSource {
 val LocalCanisters = staticCompositionLocalOf<CanisterSource> { EngineCanisters }
 
 /** A canister and its shadow, drawn once per (stock, film, pixels) off the main thread; null until made. */
-class Canister(val image: ImageBitmap, val shadow: ImageBitmap, val shadowOffset: IntOffset)
+class Canister(val image: ImageBitmap, val shadow: ImageBitmap, val shadowOffset: IntOffset) {
+    /** Its pixels' weight: the colour image's four bytes a pixel, the shadow's one. */
+    internal val bytes = image.width * image.height * 4 + shadow.width * shadow.height
+}
 
-/** The canisters made, kept for the process: about 6 MB at 24. */
-private val made = LruCache<String, Canister>(24)
+/** The canisters made, kept for the process by weight, so a stock list's small cans and the piles' large ones fit. */
+private val made = object : LruCache<String, Canister>(PileStyle.canistersKept) {
+    override fun sizeOf(key: String, value: Canister) = value.bytes
+}
 
 /** The canisters being made, so twenty piles of one film share one drawing; each leaves as it ends. */
 private val making = ConcurrentHashMap<String, Deferred<Canister?>>()

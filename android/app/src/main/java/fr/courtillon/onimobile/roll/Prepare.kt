@@ -13,6 +13,8 @@ import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ds.WindowGeometry
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 /**
  * Where the flat-field on the step came from: found by its name, kept from the roll's last visit, or the person's pick;
@@ -20,11 +22,17 @@ import fr.courtillon.onimobile.ds.WindowGeometry
  */
 enum class FlatSource { NAME, KEPT, USER }
 
-/** Prepare's first step as chosen, whole; `fromMemory` says the stock is the one this film type was last prepared on. */
-data class Choice(val film: Film, val stock: String?, val flat: Int?, val source: FlatSource, val fromMemory: Boolean)
+/**
+ * Prepare's first step as chosen, whole: `flat` the flat-field's file, in the roll or anywhere on the phone;
+ * `fromMemory` says the stock is the one this film type was last prepared on.
+ */
+data class Choice(val film: Film, val stock: String?, val flat: String?, val source: FlatSource, val fromMemory: Boolean)
 
-/** A roll's record as read back, each field null where it is missing or malformed; `flat` -1 is none chosen. */
-data class Record(val film: Film?, val stock: String?, val flat: Int?, val window: Window?, val step: Step?)
+/**
+ * A roll's record as read back, each field null where it is missing or malformed: `flat` the flat-field's file, empty
+ * for none chosen; `flatAt` a record of an older build, which named it by its place in the roll.
+ */
+data class Record(val film: Film?, val stock: String?, val flat: String?, val window: Window?, val step: Step?, val flatAt: Int? = null)
 
 /** What the phone remembers across rolls: the film type last prepared and each type's stock. */
 data class Memory(val film: Film?, val stocks: Map<Film, String>)
@@ -78,11 +86,11 @@ class Prepare(
     fun film(roll: Roll): Film = startFilm(roll, record(), memory())
 
     /** The step opened on `roll`, `brands` its film's stocks and `default` the engine's; `again` from the roll's photo. */
-    fun start(roll: Roll, brands: List<Brand>, default: String?, again: Boolean, exists: (Int) -> Boolean): Choice {
+    fun start(roll: Roll, brands: List<Brand>, default: String?, again: Boolean, exists: (String) -> Boolean): Choice {
         val saved = record()
         this.brands = brands
         this.again = again
-        choice = start(roll, saved, memory(), brands, default, exists)
+        choice = start(roll, path, saved, memory(), brands, default, exists)
         window = saved?.window ?: WindowGeometry.default
         windowLaid = saved?.window != null
         laidAtStart = windowLaid
@@ -94,8 +102,8 @@ class Prepare(
     }
 
     /** Only the flat-field of a roll opened on its photo: the strip and the export leave it out. */
-    fun open(roll: Roll, exists: (Int) -> Boolean) {
-        val (flat, source) = flatOf(roll, record(), exists)
+    fun open(roll: Roll, exists: (String) -> Boolean) {
+        val (flat, source) = flatOf(roll, path, record(), exists)
         choice = choice.copy(flat = flat, source = source)
     }
 
@@ -113,9 +121,9 @@ class Prepare(
         write()
     }
 
-    /** The flat-field taken, `null` for none. */
-    fun flat(i: Int?) {
-        choice = choice.copy(flat = i, source = FlatSource.USER)
+    /** The flat-field's file taken, `null` for none. */
+    fun flat(file: String?) {
+        choice = choice.copy(flat = file, source = FlatSource.USER)
         write()
     }
 
@@ -178,7 +186,7 @@ class Prepare(
         prefs.edit().apply {
             // The window field stays empty until a window is laid, so the windows remembered can offer theirs.
             val laid = if (windowLaid) WindowMemory.format(w) else ""
-            putString("prep:$path", "${c.film.name};${c.stock.orEmpty()};${c.flat ?: -1};$laid;${step.name}")
+            putString("prep:$path", "${c.film.name};${c.stock.orEmpty()};${c.flat?.let(::encoded) ?: -1};$laid;${step.name}")
             // The home screen names the stock a roll waits on without asking the engine.
             brands.flatMap { it.stocks }.firstOrNull { it.key == c.stock }?.let { putString("stockName:${it.key}", it.name) }
         }.apply()
@@ -194,39 +202,50 @@ class Prepare(
                 ?.takeIf { v -> v.size == 4 && v.all { it != null && it in 0.0..1.0 } }
                 ?.let { Window(it[0]!!, it[1]!!, it[2]!!, it[3]!!) }
                 ?.takeIf { it.width > 0.0 && it.height > 0.0 && it.x + it.width <= 1.0 + EDGE && it.y + it.height <= 1.0 + EDGE }
+            val flat = f.getOrNull(2)?.takeIf { it.isNotEmpty() }
+            val at = flat?.toIntOrNull()
             return Record(
                 Film.values().firstOrNull { it.name == f.getOrNull(0) },
                 f.getOrNull(1)?.takeIf { it.isNotEmpty() },
-                f.getOrNull(2)?.toIntOrNull()?.takeIf { it >= -1 },
+                when {
+                    at == -1 -> ""
+                    at != null -> null
+                    else -> flat?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+                },
                 window,
                 listOf(Step.FILM, Step.WINDOW).firstOrNull { it.name == f.getOrNull(4) },
+                at?.takeIf { it >= 0 },
             )
         }
+
+        /** A file's path inside a record, whose fields `;` parts. */
+        private fun encoded(file: String): String = URLEncoder.encode(file, "UTF-8")
 
         private const val EDGE = 1e-6
 
         /** The film the step opens on: the record's, the roll's own, the type last prepared, colour. */
         fun startFilm(roll: Roll, saved: Record?, memory: Memory): Film = saved?.film ?: roll.film ?: memory.film ?: Film.COLOUR
 
-        /** The first file named as a flat-field, if any. */
-        fun byName(roll: Roll): Int? = roll.photos.indexOfFirst { it.lowercase().contains("flat") }.takeIf { it >= 0 }
+        /** The roll's first file named as a flat-field, if any, by its path in `folder`. */
+        fun byName(roll: Roll, folder: String): String? = roll.photos.firstOrNull { it.lowercase().contains("flat") }?.let { "$folder/$it" }
 
-        /** The flat-field: the record's while its file is still there, else the one named so, else none. */
-        fun flatOf(roll: Roll, saved: Record?, exists: (Int) -> Boolean): Pair<Int?, FlatSource> {
-            val named = byName(roll)
-            return when (val kept = saved?.flat) {
-                -1 -> null to FlatSource.KEPT
+        /** The flat-field: the record's while its file is still there, else the one the roll names so, else none. */
+        fun flatOf(roll: Roll, folder: String, saved: Record?, exists: (String) -> Boolean): Pair<String?, FlatSource> {
+            val named = byName(roll, folder)
+            val kept = saved?.flat ?: saved?.flatAt?.let { roll.photos.getOrNull(it) }?.let { "$folder/$it" }
+            return when (kept) {
+                "" -> null to FlatSource.KEPT
                 null -> named to FlatSource.NAME
-                else -> if (kept in roll.photos.indices && exists(kept)) kept to (if (kept == named) FlatSource.NAME else FlatSource.KEPT) else named to FlatSource.NAME
+                else -> if (exists(kept)) kept to (if (kept == named) FlatSource.NAME else FlatSource.KEPT) else named to FlatSource.NAME
             }
         }
 
         /** The step's choices on entry: the record, then the roll's own, then the type's memory, then the engine's default. */
-        fun start(roll: Roll, saved: Record?, memory: Memory, brands: List<Brand>, default: String?, exists: (Int) -> Boolean): Choice {
+        fun start(roll: Roll, folder: String, saved: Record?, memory: Memory, brands: List<Brand>, default: String?, exists: (String) -> Boolean): Choice {
             val film = startFilm(roll, saved, memory)
             val remembered = memory.stocks[film]?.takeIf { brands.has(it) }
             val stock = saved?.stock?.takeIf { brands.has(it) } ?: roll.stock?.takeIf { brands.has(it) }
-            val (flat, source) = flatOf(roll, saved, exists)
+            val (flat, source) = flatOf(roll, folder, saved, exists)
             return Choice(film, stock ?: remembered ?: default, flat, source, stock == null && remembered != null)
         }
 

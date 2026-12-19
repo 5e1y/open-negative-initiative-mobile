@@ -750,6 +750,8 @@ object DS {
         /** A maker's name over its stocks: air above it, less under it. */
         val brandTop = Space.m
         val brandBottom = Space.s
+        /** A stock's canister before its name. */
+        val can = Touch.compact
         /** A row's lifted ground, held in from the sheet's sides. */
         val rowInset = Space.s
         val handleWidth = 36.dp
@@ -812,11 +814,9 @@ object DS {
         val titleBeside = (Touch.target - Space.l - Space.xs) / 2
         /** Back's disc, the editor's own. */
         val disc = Touch.bar
-        /** Upright, the air between Back's bar and the title, so the disc never crowds it. */
-        val underBar = Space.s
-        /** On its side, the air between Back's whole target and the title. */
+        /** The air between Back's whole target and the title beside it. */
         val titleGap = Space.s
-        /** On its side, how far in from the gutter the column's words and controls stand: beside Back, on the title's edge. */
+        /** How far in from the gutter the title's edge stands, beside Back: on its side the column's words and controls too. */
         val besideBack = keyEdge + Touch.target + titleGap - Rhythm.gutter
     }
 

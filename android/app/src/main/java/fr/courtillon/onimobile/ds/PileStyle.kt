@@ -24,6 +24,8 @@ object PileStyle {
     /** Every print but the top adds a lean within ± this, fixed per roll; the top print always leans so. */
     const val jitter = 1.2f
     const val topLean = -1.5f
+    /** The canisters kept drawn, in bytes: a home screen's piles and a stock list's small cans together. */
+    const val canistersKept = 32 * 1024 * 1024
     /** A roll not read yet lies as this many drawn negatives; a drawn negative is this wide over its height. */
     const val unread = 3
     const val drawnAspect = 1.5f

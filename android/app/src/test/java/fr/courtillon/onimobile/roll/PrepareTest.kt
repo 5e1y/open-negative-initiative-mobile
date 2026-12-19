@@ -25,7 +25,7 @@ class PrepareTest {
     private val colour = listOf(Brand("Kodak", listOf(Stock("portra400", "Portra 400"), Stock("ektar100", "Ektar 100"))))
     private val mono = listOf(Brand("Ilford", listOf(Stock("hp5", "HP5 Plus"), Stock("delta100", "Delta 100"))))
     private val photos = listOf("A.CR3", "B.CR3", "C_flat.CR3")
-    private val all: (Int) -> Boolean = { true }
+    private val all: (String) -> Boolean = { true }
 
     private fun roll(film: Film? = null, stock: String? = null) = Roll("R", photos, photos.map { true }, null, film, stock, null)
     private fun prepare(path: String = "/r", session: MutableMap<Film, String> = mutableMapOf()) = Prepare(prefs, path, scope, session)
@@ -37,7 +37,7 @@ class PrepareTest {
         val c = p.start(roll(Film.COLOUR, "ektar100"), colour, "portra400", again = false, all)
         assertEquals(Film.COLOUR, c.film)
         assertEquals("ektar100", c.stock)
-        assertEquals(2, c.flat)
+        assertEquals("/r/C_flat.CR3", c.flat)
         assertEquals(FlatSource.NAME, c.source)
         assertFalse(c.fromMemory)
         assertEquals("portra400", prepare("/s").start(roll(), colour, "portra400", false, all).stock)
@@ -61,7 +61,8 @@ class PrepareTest {
         val saved = prepare().start(roll(Film.MONOCHROME, "hp5"), colour, "portra400", false, all)
         assertEquals(Film.COLOUR, saved.film)
         assertEquals("ektar100", saved.stock)
-        assertEquals(0, saved.flat)
+        // An older record named the flat-field by its place in the roll.
+        assertEquals("/r/A.CR3", saved.flat)
         assertEquals(FlatSource.KEPT, saved.source)
     }
 
@@ -73,9 +74,11 @@ class PrepareTest {
         assertEquals("ektar100", record()!!.stock)
         assertEquals(Step.FILM, record()!!.step)
         p.flat(null)
-        assertEquals(-1, record()!!.flat)
-        p.flat(1)
-        assertEquals(1, record()!!.flat)
+        assertEquals("", record()!!.flat)
+        // A file from anywhere on the phone, its name holding the record's own separator.
+        p.flat("/storage/card/flats/lamp;1.NEF")
+        assertEquals("/storage/card/flats/lamp;1.NEF", record()!!.flat)
+        assertEquals("/storage/card/flats/lamp;1.NEF", prepare().start(roll(), colour, "portra400", false, all).flat)
         p.film(Film.MONOCHROME, mono, "hp5")
         assertEquals(Film.MONOCHROME, record()!!.film)
         assertEquals("hp5", record()!!.stock)
@@ -114,7 +117,7 @@ class PrepareTest {
         assertTrue(p.resume)
         assertEquals(Step.FILM, p.step)
         assertEquals("ektar100", c.stock)
-        assertEquals(1, c.flat)
+        assertEquals("/r/B.CR3", c.flat)
         assertEquals(0.2, p.window.x, 1e-9)
         // Opened again from the roll's photo, the step starts at the film.
         assertFalse(prepare().apply { start(roll(), colour, "portra400", true, all) }.resume)
@@ -128,7 +131,7 @@ class PrepareTest {
         p.flat(null)
         assertEquals(Step.EDITOR, p.leave())
         assertEquals("portra400", p.choice.stock)
-        assertEquals(2, p.choice.flat)
+        assertEquals("/r/C_flat.CR3", p.choice.flat)
         assertEquals("portra400", record()!!.stock)
         val first = prepare("/n")
         first.start(roll(), colour, "portra400", again = false, all)
@@ -150,11 +153,11 @@ class PrepareTest {
         assertEquals(Film.COLOUR, c.film)
         assertEquals("ektar100", c.stock)
         // Photo 9 is not on the roll: the one named so is found again.
-        assertEquals(2, c.flat)
+        assertEquals("/r/C_flat.CR3", c.flat)
         assertEquals(FlatSource.NAME, c.source)
         // A kept flat-field whose file went is not kept.
         prefs.edit().putString("prep:/r", "COLOUR;ektar100;0;;FILM").apply()
-        assertEquals(2, prepare().start(roll(), colour, null, false) { it != 0 }.flat)
+        assertEquals("/r/C_flat.CR3", prepare().start(roll(), colour, null, false) { it != "/r/A.CR3" }.flat)
         assertNull(Prepare.parse(null))
         assertNull(Prepare.parse("COLOUR")!!.stock)
     }

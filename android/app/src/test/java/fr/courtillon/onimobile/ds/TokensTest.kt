@@ -65,7 +65,7 @@ class TokensTest {
         "PanelFolds.kt",
     )
     private val unmovedGaps = setOf(
-        "Dock.kt", "EditorScreen.kt", "Ending.kt", "Export.kt", "FlatTeach.kt", "HomeScreen.kt", "Idle.kt",
+        "Dock.kt", "EditorScreen.kt", "Ending.kt", "Export.kt", "HomeScreen.kt", "Idle.kt",
         "ReadOnlyRoll.kt", "RollGhosts.kt", "Strip.kt", "Unmeasured.kt",
     )
     private val unmovedType = setOf(

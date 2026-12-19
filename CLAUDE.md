@@ -9,7 +9,10 @@ interface over it (UniFFI).
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
   Prepare is full-screen steps (film type, stock and flat-field, then the measuring window, then the progress: the
-  roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19); the editor is the photo
+  roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19), each step's title
+  in Back's bar and its step under it, no roll name, count or row label; the stock list shows each stock's canister
+  under a search field; the flat-field is any file on the phone, taken in the system's picker opened at the roll's
+  folder (owner's list, 2026-12-19); the editor is the photo
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18). Every screen follows the phone's turn,
   the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on; on its
   side the system's bars hide on the roll's editor and grid alike (r33) and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and
@@ -130,9 +133,9 @@ interface over it (UniFFI).
 
 ## Known gaps
 
-No crop yet (rotation and mirror only); the photo renders at 2400 px on its long side, so a deep zoom is soft; never
-run on an emulator here, only on the owner's phone.
+No crop yet (rotation and mirror only); a zoom reads LibRaw's half-size decode, never a whole demosaic (owner's call,
+2026-12-19), so a deep zoom is soft; never run on an emulator here, only on the owner's phone.
 
 ## Roadmap
 
-Crop; a deep zoom rendered at full definition on the region shown; tablets.
+Crop; tablets.

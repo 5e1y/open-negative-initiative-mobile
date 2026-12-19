@@ -34,7 +34,6 @@
     <string name="colour_negative">Colour negative</string>
     <string name="bw_negative">B&amp;W negative</string>
     <string name="stock">Stock</string>
-    <string name="no_flat">None</string>
     <string name="next">Next</string>
     <string name="back">Back</string>
     <string name="back_where">Back to the photos of %1$s, photo %2$d of %3$d</string>
@@ -287,12 +286,6 @@
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
     <string name="flat_caption">Light source photo</string>
     <string name="flat_why">Why?</string>
-    <string name="flat_note">Light without film, to even out uneven lighting</string>
-    <string name="flat_why_1">A light source never lights perfectly evenly: the corners often get a little less.</string>
-    <string name="flat_why_2">Shoot it alone, with no film, at the same settings as your scans: ONI measures the difference and removes it from every photo.</string>
-    <string name="flat_why_3">Optional: without it everything works, the edges may just stay a little darker.</string>
-    <string name="flat_diagram">Before, darker corners; after, even light.</string>
-    <string name="flat_diagram_none">Without it, the corners stay darker.</string>
     <string name="trouble_open_roll_title">This roll couldn’t be opened</string>
     <string name="trouble_open_roll_kept">Nothing was changed.</string>
     <string name="trouble_open_roll_key">Choose another folder</string>
@@ -411,12 +404,13 @@
     <string name="prepare_anyway">Prepare anyway</string>
     <string name="continue_step">Continue</string>
     <string name="choose_stock">Choose a stock</string>
-    <string name="flat_none_found">None found. Tap the photo of the bare light, or carry on without.</string>
-    <string name="flat_without">Without one, the edges of your photos may stay darker.</string>
     <string name="flat_unread">The light source photo couldn’t be read. Pick another, or carry on without.</string>
-    <string name="flat_none_tile">None</string>
-    <string name="photo_n">photo %1$d</string>
-    <string name="photo_named">Photo %1$d, %2$s</string>
+    <string name="flat_value">Light source: %1$s</string>
+    <string name="flat_value_none">none</string>
+    <string name="flat_clear">Remove the light source photo</string>
+    <string name="flat_elsewhere">This file isn’t on the phone’s storage. Pick one from its folders.</string>
+    <string name="stock_search">Search stocks</string>
+    <string name="stock_none_found">No stock matches.</string>
     <string name="no_stock_for_type">No stock for this film type.</string>
     <plurals name="prepare_photos">
         <item quantity="one">Prepare the photo</item>
@@ -480,7 +474,6 @@
         <item quantity="one">%1$d photo of %2$d is in %3$s.</item>
         <item quantity="other">%1$d photos of %2$d are in %3$s.</item>
     </plurals>
-    <string name="flat_none_value">None</string>
     <string name="prep_progress">Measuring · %1$d of %2$d</string>
     <string name="open_roll_unreadable">The folder can no longer be read.</string>
     <string name="open_roll_empty">No RAW, TIFF or JPEG file.</string>

@@ -97,12 +97,13 @@ class ScreensTest {
         paparazzi.snapshot("prepare_1_found") { Screen { FilmStep(m) } }
     }
 
-    /** The flat-field's sheet: the roll's photos in a strip, the one taken ringed. */
+    /** A flat-field taken outside the roll: its file's name, no picture, the key that takes it away. */
     @Test
-    fun prepareStrip() {
+    fun prepareElsewhere() {
         m.step = Step.FILM
         m.allTiles()
-        paparazzi.snapshot("prepare_1_strip") { Screen { FilmStep(m, flatOpen = true) } }
+        m.prep.lay(m.prep.choice.copy(flat = "/storage/card/flats/lamp.NEF"))
+        paparazzi.snapshot("prepare_1_elsewhere") { Screen { FilmStep(m) } }
     }
 
     /** No file named as a flat-field: the row says None. */
@@ -1167,9 +1168,10 @@ class ScreensLandscapeTest {
     }
 
     @Test
-    fun strip() {
+    fun elsewhere() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
-        paparazzi.snapshot("prepare_1_strip_landscape") { Screen { Cutout { FilmStep(m, flatOpen = true) } } }
+        m.prep.lay(m.prep.choice.copy(flat = "/storage/card/flats/lamp.NEF"))
+        paparazzi.snapshot("prepare_1_elsewhere_landscape") { Screen { Cutout { FilmStep(m) } } }
     }
 
     @Test

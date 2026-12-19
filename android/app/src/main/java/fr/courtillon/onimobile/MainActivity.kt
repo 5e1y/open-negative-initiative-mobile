@@ -124,8 +124,19 @@ import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.Over
 
 /** The folder a document tree names, on the device's own storage or a card. */
-fun pathOf(tree: Uri): String? {
-    val id = DocumentsContract.getTreeDocumentId(tree) ?: return null
+fun pathOf(tree: Uri): String? = pathOfId(DocumentsContract.getTreeDocumentId(tree))
+
+/** The file a picked document is, on the device's own storage or a card; none for one another app serves. */
+fun filePathOf(doc: Uri): String? {
+    val id = runCatching { DocumentsContract.getDocumentId(doc) }.getOrNull() ?: return null
+    return if (doc.authority == STORAGE || id.startsWith("raw:")) pathOfId(id) else null
+}
+
+/** The system's own files' provider, whose documents are named by their volume and path. */
+private const val STORAGE = "com.android.externalstorage.documents"
+
+private fun pathOfId(id: String?): String? {
+    id ?: return null
     if (id.startsWith("raw:")) return id.removePrefix("raw:")
     val volume = id.substringBefore(':')
     val inside = id.substringAfter(':', "")
@@ -144,7 +155,7 @@ fun documentOf(path: String): Uri? {
         path.startsWith("/storage/") -> path.removePrefix("/storage/").let { "${it.substringBefore('/')}:${it.substringAfter('/', "")}" }
         else -> return null
     }
-    return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", id)
+    return DocumentsContract.buildDocumentUri(STORAGE, id)
 }
 
 /** What [MainActivity] does once all-files access is granted, when it is a pick: else it is the roll's path. */
