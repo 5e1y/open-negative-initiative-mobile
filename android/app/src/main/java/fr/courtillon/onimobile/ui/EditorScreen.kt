@@ -205,8 +205,10 @@ internal fun EditorScreen(
                 Box(Modifier.fillMaxSize().paged(pager)) {
                     Live(m, staged, glass, turning)
                     // A dark frame keeps its edge: a line just outside the print, while it holds still.
-                    val line = stillness { m.displayed?.photo }
-                    Box(Modifier.fillMaxSize().drawBehind { m.displayed?.let { hairline(it, line.value) } })
+                    // Read as none past the zoom that hides it, so a zoomed pan neither restarts the fade nor redraws the window.
+                    val lined by remember { derivedStateOf { m.displayed?.takeIf { hairlineAlpha(it.scale / it.fit) > 0f } } }
+                    val line = stillness { lined?.photo }
+                    Box(Modifier.fillMaxSize().drawBehind { lined?.let { hairline(it, line.value) } })
                 }
                 // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it. Over the
                 // bare ground Handoff lays before a first frame, so a restored photo stands on its own tile.
@@ -764,11 +766,22 @@ private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
  * Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage. Its own scope: the
  * engine's place changes every frame of a pinch, and only this follows it.
  */
+
 @Composable
 private fun StagePlace(m: RollModel, staged: Staged, key: String) {
     val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
     val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
-    val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
+    // Zoomed, the place a flight lands on is where the print lies at fit: a pan moves no target and recomposes nothing.
+    val lastFit = remember { arrayOfNulls<Rect>(1) }
+    val shown by remember {
+        derivedStateOf {
+            m.displayed?.let { d ->
+                val r = d.photo.rect()
+                if (d.scale <= d.fit * (1 + DS.EditorStyle.pageFitSlack) || r.height <= 0f) r.also { lastFit[0] = it } else lastFit[0] ?: fitted(d.stage.rect(), r.width / r.height)
+            }
+        }
+    }
+    val at = shown ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
     if (!m.grid) PhotoPlace(at, aspect, key)
 }
 

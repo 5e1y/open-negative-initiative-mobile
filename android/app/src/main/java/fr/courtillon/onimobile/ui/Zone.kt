@@ -226,7 +226,7 @@ private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, sta
 @Composable
 private fun ChoiceWheel(m: RollModel, c: Control.Choice, size: ToolsSize, arriving: Boolean) {
     Options(m, c.label, c.options.map { it.name }, c.options.map { it.group }, c.options.indexOfFirst { it.key == c.chosen }, size, Modifier.fillMaxWidth(), wheel = true, arriving = arriving) {
-        m.choose(c.id, c.options[it].key)
+        m.pick(c.id, c.options[it].key)
     }
 }
 
@@ -459,7 +459,7 @@ private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSi
     // wheel (owner, r31, r32).
     val held = keys.indexOfFirst { it.pressed }
     val names = keys.map { it.label } + if (held < 0) listOf(stringResource(R.string.keys_by_hand)) else emptyList()
-    Options(m, label, names, names.map { "" }, if (held < 0) keys.size else held, size, modifier, wheel = true, arriving = arriving) { keys.getOrNull(it)?.let { k -> m.press(k.id) } }
+    Options(m, label, names, names.map { "" }, if (held < 0) keys.size else held, size, modifier, wheel = true, arriving = arriving) { keys.getOrNull(it)?.let { k -> m.turnTo(k.id) } }
 }
 
 /** A hue as the phone's ramps paint it: physical and muted, never the accent. */

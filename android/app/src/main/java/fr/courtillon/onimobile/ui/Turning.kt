@@ -46,6 +46,7 @@ import fr.courtillon.onimobile.roll.appendLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -116,23 +117,25 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
         val d = m.displayed ?: return edit()
         val open = m.photo?.index
         val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val asked = m.askedFrame()
         redrawing = s.launch {
             try {
                 val shot = surface?.let { view -> Rect(0f, 0f, view.width.toFloat(), view.height.toFloat()).intersect(d.photo.rect()) }
-                val image = shot?.takeIf { it.width > 0f && it.height > 0f }?.let { copy(it) }
-                if (image != null) {
-                    heldAlpha.snapTo(1f)
-                    held = Print(image, shot, d.stage.rect())
-                }
+                // The copy and the edit set out together: the edit's frame needs a render, so the copy still reads the old one.
+                val copying = shot?.takeIf { it.width > 0f && it.height > 0f }?.let { r -> async { copy(r) } }
                 edits = edit()
                 done.complete(Unit)
-                if (image == null) return@launch
-                // Each edit joined, then its frame awaited, frame by frame: an undo tapped again moves the mark on.
+                val image = copying?.await()
+                if (image == null || shot == null) return@launch
+                heldAlpha.snapTo(1f)
+                held = Print(image, shot, d.stage.rect())
+                // Dissolved as soon as the edit's own frame ran, never waiting for the edit's tail; an undo tapped again
+                // asks a newer frame, which moves the mark on.
                 val inside = withTimeoutOrNull(DS.TurnStyle.giveUpMs) {
                     while (true) {
-                        edits?.join()
                         if (m.photo?.index != open) break
-                        if (m.paintedFrame() >= m.askedFrame() && edits?.isActive != true) break
+                        val now = m.askedFrame()
+                        if (m.paintedFrame() >= now && (now > asked || edits?.isActive != true)) break
                         withFrameNanos {}
                     }
                 }

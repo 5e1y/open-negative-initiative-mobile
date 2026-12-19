@@ -791,6 +791,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private var spoken: String? = null
 
     private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
+    /** The latest option a wheel turned to, chosen once the last one's edit lands. */
+    private val picks = Channel<Pair<String, String?>>(Channel.CONFLATED)
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
     private val aims = Channel<String>(Channel.CONFLATED)
 
@@ -830,11 +832,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         // Every aim read in turn, the latest once one ends: a newer one never cuts a read short, so a slide keeps landing.
         viewModelScope.launch { aimed.collect { a -> if (a != null) looked(a) } }
-        viewModelScope.launch {
+        viewModelScope.launch { for ((id, key) in picks) choose(id, key).join() }
+        // Notches follow one another on the engine's thread, each one's readout handed to Main without waiting for it,
+        // so the next value is sent as soon as the last is laid; the slider alone is read back, the panel on the lift.
+        viewModelScope.launch(work) {
             for ((id, at) in slides) {
-                // The slider alone is read back under the finger; the whole panel once the hand lifts.
-                call(OTHER) { it.setSlider(id, at) }?.let { moved -> blocks = blocks.map { b -> b.copy(controls = b.controls.map { c -> if (c.id() == moved.id()) moved else c }) } }
-                if (pictures) call(OTHER) { it.render((SHARP / 2).toUInt(), false) }?.let { picture = buffers.fill(it, picture) }
+                val moved = runCatching { core().setSlider(id, at) }
+                val drawn = if (pictures) runCatching { core().render((SHARP / 2).toUInt(), false) }.getOrNull() else null
+                viewModelScope.launch(Dispatchers.Main) {
+                    moved.onSuccess { c -> blocks = blocks.map { b -> b.copy(controls = b.controls.map { o -> if (o.id() == c.id()) c else o }) } }
+                        .onFailure { e -> raise(Trouble(OTHER, reasonOf(e), fault = true, recover = null)) }
+                    if (drawn != null) picture = buffers.fill(drawn, picture)
+                }
             }
         }
     }
@@ -2677,16 +2686,26 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         unweigh()
         // A reset's or a paste's offer to take it back lasts only until the next edit.
         if (notice?.kind == NoticeKind.RESET || notice?.kind == NoticeKind.PASTED) notice = null
-        blocks = call(OTHER) { f(it); it.panel() } ?: return@launch
+        // The edit and what it changed read in one trip to the engine's thread, written in one Main turn.
+        val (b, r, p) = call(OTHER) { f(it); Triple(it.panel(), it.rested(), runCatching { it.photo() }) } ?: return@launch
+        blocks = b
         // A file written for this photo no longer says it.
         photo?.index?.toInt()?.let { export.edited(it) }
-        rested = call(OTHER) { it.rested() } ?: rested
-        photo = call(OTHER) { it.photo() } ?: photo
+        rested = r
+        photo = p.getOrElse { e -> raise(Trouble(OTHER, reasonOf(e), fault = true, recover = null)); null } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
         redraw()
-        readMarks()
+        markSoon()
         keepSoon()
+    }
+
+    private var marking: Job? = null
+
+    /** The strip's marks read again behind the edit, never holding its tail: the latest edit's read alone runs on. */
+    private fun markSoon() {
+        marking?.cancel()
+        marking = viewModelScope.launch { readMarks() }
     }
 
     fun slide(id: String, at: Float) {
@@ -2717,8 +2736,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun release(): Job {
         val last = slides.tryReceive().getOrNull()
         val key = aims.tryReceive().getOrNull()
+        val option = picks.tryReceive().getOrNull()
         return edited {
             if (last != null) it.setSlider(last.first, last.second)
+            if (option != null) it.choose(option.first, option.second)
             // A key that finds nothing to read still lets the hand go, what it refused said on the screen.
             if (key != null) runCatching { it.press(key) }.onFailure { e ->
                 viewModelScope.launch(Dispatchers.Main) { raise(Trouble(OTHER, reasonOf(e), fault = true, recover = null)) }
@@ -2744,6 +2765,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     fun choose(id: String, key: String?) = edited { it.choose(id, key) }
+
+
+    /** Option `key` turned to on a wheel: each detent waits for the last one's edit, and only the latest waits at all. */
+    fun pick(id: String, key: String?) {
+        picks.trySend(id to key)
+    }
 
     /** Every control of `block` off its rest put back on it, in one gesture so it is one undo step. */
     fun restBlock(block: Block) = viewModelScope.launch {
@@ -2817,7 +2844,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun press(id: String) {
         if (pressing != null) return
         pressing = id
-        launchBusy { try { edited { it.press(id) }.join() } finally { pressing = null } }
+        launchBusy {
+            try { edited { it.press(id) }.join() } finally { pressing = null }
+            // A key crossed on the wheel while one read is pressed once it lands, the last crossed alone.
+            pressedNext?.let { next -> pressedNext = null; press(next) }
+        }
+    }
+
+    private var pressedNext: String? = null
+
+    /** Key `id` turned to on a wheel: pressed now, or once the read under way lands, a later turn replacing it. */
+    fun turnTo(id: String) {
+        if (pressing != null) pressedNext = id else press(id)
     }
 
     // Undone or redone, never under a held Before of one control: the step would land under the photo without it.

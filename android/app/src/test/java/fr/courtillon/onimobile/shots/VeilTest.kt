@@ -80,25 +80,19 @@ class VeilTest : Rendered() {
     private val grey = Color(0xFF808080)
 
     @Test
-    fun theVeilIsItsRaisedGreyLitAlongItsTop() {
+    fun theVeilIsItsRaisedGreyFlat() {
         val image = sheet(over = false)
         val raised = channels(DS.Colour.surface)
         val (x0, y0) = px(inset) to px(inset)
         val mid = y0 + px(tall / 2)
-        assertTrue("centre ${image.rgb(x0 + px(wide / 2), mid)}", near(image.rgb(x0 + px(wide / 2), mid), raised))
-        // No light down its sides: at mid-height its first two columns inside each side are the fill.
+        val cx = x0 + px(wide / 2)
+        assertTrue("centre ${image.rgb(cx, mid)}", near(image.rgb(cx, mid), raised))
+        // Flat (owner, r28): no light down its sides, along its top or at its foot, every edge row and column the fill.
         val right = x0 + px(wide) - 1
         for (x in listOf(x0, x0 + 1, right - 1, right)) assertTrue("side $x ${image.rgb(x, mid)}", near(image.rgb(x, mid), raised))
-        // The hairline: the top row as bright as a lit lip, the next brighter than the fill, faded back within two dp.
-        val cx = x0 + px(wide / 2)
-        assertTrue("top ${image.rgb(cx, y0)}", image.rgb(cx, y0)[0] in raised[0] + 15..raised[0] + 23)
-        assertTrue("under the top ${image.rgb(cx, y0 + 1)}", image.rgb(cx, y0 + 1)[0] > raised[0])
-        assertTrue("two dp down ${image.rgb(cx, y0 + px(2f))}", near(image.rgb(cx, y0 + px(2f)), raised))
-        // Twin: the foot holds no light, its last rows the fill, so the hairline is the top's alone.
         val foot = y0 + px(tall) - 1
-        for (y in listOf(foot - 1, foot)) assertTrue("foot $y ${image.rgb(cx, y)}", near(image.rgb(cx, y), raised))
+        for (y in listOf(y0, y0 + 1, foot - 1, foot)) assertTrue("row $y ${image.rgb(cx, y)}", near(image.rgb(cx, y), raised))
     }
-
 
     private val red = Color(0xFFFF2020)
 
