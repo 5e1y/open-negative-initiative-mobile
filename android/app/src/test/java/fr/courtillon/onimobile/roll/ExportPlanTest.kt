@@ -94,14 +94,6 @@ class ExportPlanTest {
     }
 
     @Test
-    fun theSheetOpensOnTheRollOnceItHoldsFiles() {
-        assertTrue(rollExported(roll(), 23))
-        assertFalse(rollExported(roll(base = none), 23))
-        // Twin: one photo exported alone keeps the photo's scope.
-        assertFalse(rollExported(roll(4 to jpeg, base = none), 23))
-    }
-
-    @Test
     fun theStripMarksTheExportFirst() {
         assertEquals(Work.CURRENT, FrameMark(true, Mark.CURRENT, true).work())
         assertEquals(Work.STALE, stale.work())

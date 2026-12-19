@@ -36,9 +36,6 @@ fun plan(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean, jpe
 fun scope(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean): List<Int> =
     if (scopeRoll) marks.indices.filter { it != flat } else listOfNotNull(open)
 
-/** Whether the export sheet opens on the roll: more than one of its photos already has a file. */
-fun rollExported(marks: List<FrameMark>, flat: Int?): Boolean = marks.withIndex().count { (i, m) -> i != flat && m.export != Mark.NONE } > 1
-
 /** How the strip marks the photo, under its tile: its export first, else whether it was retouched. */
 fun FrameMark.work(): Work = when (export) {
     Mark.CURRENT -> Work.CURRENT
