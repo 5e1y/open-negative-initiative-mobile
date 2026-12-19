@@ -1708,6 +1708,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
         ticket = turns.open()
         if (path != folder) leftEditor.clear()
+        if (path != folder) handAsked = null
         firstOpen?.cancel()
         firstOpen = null
         openJob?.cancel()
@@ -1880,7 +1881,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prep = Prepare(prefs, path, viewModelScope, lastStock).apply { open(r, ::exists) }
         export.close()
         export = session()
-        val last = (moved ?: storedPhoto(path)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        val hand = handAsked?.takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        handAsked = null
+        val last = (moved ?: hand ?: storedPhoto(path)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         readMarks()
         // The wait lasts until the next screen is there: the photo open, or Prepare's first step. The last roll's photo
@@ -2309,7 +2312,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /** Photo `index` opened; `anew`, the first of a roll just opened, the photo still shown being the last roll's. */
-    fun open(index: Int, anew: Boolean = false) = open(index, anew, false)
+    fun open(index: Int, anew: Boolean = false): Job {
+        // Asked by the hand before the engine stands behind a restored roll: its open lands on this photo, not the one kept.
+        if (!live) handAsked = index
+        return open(index, anew, false)
+    }
+
+    /** Whether an open not the roll's own (`anew`) was asked while a restored roll still opens. */
+    private fun early(anew: Boolean) = !anew && !live && restoring?.isActive == true
+
+    /** The photo the hand went to while a restored roll was still opening, which that open then lands on. */
+    private var handAsked: Int? = null
 
     /** The same; `again` when the person asked for it after it refused. */
     private fun open(index: Int, anew: Boolean, again: Boolean) = viewModelScope.launch { shown(index, anew, again) }
@@ -2354,7 +2367,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val o = attempt { core ->
             asks.whileCurrent(ask) { core.openPhoto(index.toUInt()).let { OpenedPhoto(it, runCatching { core.panel() }, runCatching { core.rested() }) } }
         }.getOrElse { e ->
-            if (t == ticket && asks.current(ask)) refusedPhoto(index, reasonOf(e), again)
+            // A swipe made before a restored roll's engine stands is no refusal: the roll's own open lands on it.
+            if (t == ticket && asks.current(ask) && !early(anew)) refusedPhoto(index, reasonOf(e), again)
             null
         }
         if (t != ticket) return
@@ -2366,7 +2380,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             // The last roll's photo is not this roll's to edit.
             if (anew) photo = null
             // A restored roll whose photo cannot open is no editor to stay in.
-            if (!live) folder?.let { drop(it) }
+            if (!live && !early(anew)) folder?.let { drop(it) }
             // A refused open leaves no photo behind it: the progress screen is not the place to stay.
             if (step == Step.PREPARING) step = if (photo != null) Step.EDITOR else Step.HOME
             return
