@@ -71,7 +71,6 @@ private fun Paparazzi.homeFlightOut(name: String, share: Float) {
     val m = model(context, step = Step.HOME)
     val cover = placeholder(900, 600)
     val path = m.folder!!
-    m.lastCover = 3 to cover
     val flight = Flight { false }
     flight.arm(path, prepared = true, index = 3, bitmap = cover, look = pileLook)
     flight.frozen = share

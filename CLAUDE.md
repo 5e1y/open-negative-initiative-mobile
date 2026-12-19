@@ -54,8 +54,7 @@ interface over it (UniFFI).
   equal pile of its own prints (1 to 4, kept in the app's cache, `coverOf`) with its film's canister, the desktop's art
   drawn by the engine (`canister()`), over the top print's corner; one column from the top (400 dp at most, centred),
   its name centred under it and no other line (r29); the last opened first, no hero. A roll opens on
-  its grid of photos (owner's call, 2026-12-18, as the Photos app), each of its pile's prints flying to its own tile, the
-  others arriving ring by ring round the top one's (r28); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the mark and the key hold a rail at the left, the
+  its grid of photos (owner's call, 2026-12-18, as the Photos app), dealt from its pile (r31); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the mark and the key hold a rail at the left, the
   piles the rest.
 - **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
   fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face.
@@ -66,9 +65,16 @@ interface over it (UniFFI).
   over (a crossfade only with animations off); the framing guides fade, lingering 300 ms after the finger; one ring
   travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
   on; tabs take a sliding finger; a held switch's thumb stretches; Reposition splits into Validate and Cancel; screens
-  grow from 0.96 as they fade in; grid tiles arriving in sight fade in, the roll's tiles come as one round wave; a pile's
-  prints fly along an arc; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll;
+  grow from 0.96 as they fade in; grid tiles arriving in sight fade in; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll;
   menu rows sink when held and fade out of use; a side sheet can be pushed closed; the phone's turn crossfades.
+- **Owner's list r31** (2026-12-19): a key is a plain flat face, a press laying its veil, never sinking; the white
+  balance's keys end on Custom (`keys_by_hand`), chosen, once Temperature or Tint moved by hand; the dividers between
+  sections stand in the middle of the tier's height; a pile's face is its roll's own, spaced through it and never the
+  photo left on (`pileTop`), so piles keep their look, its name close under the pile as drawn (`drawnBottom`); a roll
+  opened from Home is gathered to the screen's middle over the ground, its name and a bar under it while it opens and
+  its tiles are drawn, then every print is dealt onto its own tile in a shuffled order led by the pile's top photo
+  (`RollArrival`), the grid showing as they land; going back, the pile's top photo's tile flies onto it; a swipe down
+  from near fit covers the photo where the stage shows it.
 - **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
   from Home's pile, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will

@@ -5,7 +5,6 @@ import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -47,9 +46,7 @@ internal fun cover(m: RollModel, path: String, least: Int = Int.MAX_VALUE): List
                 ?: files.mapNotNull { decoded(it, least) }.also { Kept.tiles.put(key, stamp to it) }
         }
     }
-    // The open roll's photo as the screen last showed it is its cover until the one written since has been read.
-    val own = m.lastCover?.second?.takeIf { path == m.folder && m.covered <= m.coveredAt }
-    return remember(own, tiles) { if (own != null) listOf(own) + tiles.drop(1) else tiles }
+    return tiles
 }
 
 /** `file` read at the coarsest halving that keeps `least` pixels on its long side. */

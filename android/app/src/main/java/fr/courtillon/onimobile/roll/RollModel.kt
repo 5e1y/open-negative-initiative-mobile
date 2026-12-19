@@ -629,9 +629,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         private set
     /** The photo whose first frame has landed since it opened: a surface made again under it is no photo loading. */
     private var landedOn by mutableStateOf<Int?>(null)
-    /** The open photo as the screen showed it when the editor was left, and the cover count it was taken at. */
-    var lastCover by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
-    var coveredAt = 0
     private val landing = Landing()
 
     /** What stands for photo `i` until its first frame: its tile, converted as the grid shows it (r29), none until drawn. */
@@ -1158,13 +1155,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         call(on = strip) { it.frames() }?.let { marks = it }
     }
 
-    /** The photos the open roll's pile shows, top first (home.md §6.2); none for a roll not open. */
+    /**
+     * The photos the open roll's pile shows, top first (home.md §6.2): spaced through the roll and never the photo left
+     * on, so a pile keeps its face from one visit to the next (owner, r31); none for a roll not open.
+     */
     private fun pileChoice(): List<Int> {
         val r = roll ?: return emptyList()
         val f = flat
         val count = r.photos.indices.count { it != f }
-        return pileTiles(r.photos.size, photo?.index?.toInt(), f, r.prepared, marks.map { it.edited }, pileDepth(count))
+        return pileTiles(r.photos.size, null, f, r.prepared, emptyList(), pileDepth(count))
     }
+
+    /** The photo on the open roll's pile's top print: the grid's tile that flies onto it going Home. */
+    fun pileTop(): Int? = pileChoice().firstOrNull()
 
     /** The strip's tiles of `under` held now, each with its photo. */
     private fun held(under: List<Int>): List<Pair<Int, Bitmap>> = under.mapNotNull { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
@@ -1258,7 +1261,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             val snap = snapshot()
             launch { keepTiles(path, kept, snap, r) }
             // The strip's tile kept at once, then the photo drawn at the cover's size, which a cold launch shows whole.
-            if (step == Step.EDITOR && open != null && engine != null) launch {
+            if (step == Step.EDITOR && open != null && open == kept.firstOrNull()?.first && engine != null) launch {
                 val main = call { core -> runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }?.image()?.asAndroidBitmap() ?: return@launch
                 if (folder == path && photo?.index?.toInt() == open) keepTiles(path, listOf(open to main) + kept.filter { it.first != open }, snap, r)
             }
@@ -2312,7 +2315,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         photoAsks++
         laid = null
         displayed = null
-        lastCover = null
         landedOn = null
         readPlace(index, ask)
         // Its neighbours read now, the hand free to chain on; the photo left waits for this open to write its sidecar.

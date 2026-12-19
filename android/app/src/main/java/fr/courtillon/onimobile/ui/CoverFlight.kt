@@ -1,9 +1,7 @@
 package fr.courtillon.onimobile.ui
 
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -22,26 +20,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Constraints
-import androidx.lifecycle.viewModelScope
 import fr.courtillon.onimobile.ds.Corners
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Flight
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalMotion
-import fr.courtillon.onimobile.ds.PrintLook
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.flightTarget
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.roll.coverOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 import kotlin.math.roundToInt
-import fr.courtillon.onimobile.roll.SNAPSHOT
-import fr.courtillon.onimobile.roll.Snapshot
 
 /**
  * The app's one flight, held at its root: the cover tapped leaves as its roll opens on the photo it shows, and any
@@ -85,36 +74,28 @@ internal fun Flight.stills(m: RollModel): Boolean {
 internal fun coverCorners(@Suppress("UNUSED_PARAMETER") tiles: Int) = Corners(DS.Corner.tile - DS.Stroke.emphasis)
 
 /**
- * Arms the flight of roll `path`'s top print, `tiles` as shown, lying as `look`, to the photo it was left on; the
- * print's picture is read whole while the roll opens.
+ * The open photo as it leaves the stage: its key, the rect it flies from, its index, its preview when zoomed, and what
+ * of it the stage shows, which the ground covers while it is in the air.
  */
-internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: List<ImageBitmap>, look: PrintLook) {
-    val index = m.leftOn(path)
-    val shown = tiles.firstOrNull()
-    val prepared = (m.meta(path)?.ready ?: 0) > 0
-    if (!arm(path, prepared, index, shown, look, prints = tiles) || shown == null) return
-    m.viewModelScope.launch {
-        val photos = withContext(Dispatchers.IO) { runCatching { Snapshot.of(File(coverOf(context, path), SNAPSHOT).readText())?.tiles }.getOrNull() }
-        if (photos != null) spread(path, photos)
-        val full = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(coverOf(context, path), "0.jpg").path)?.asImageBitmap() } ?: return@launch
-        sharpen(path, shown, full)
-    }
-}
+internal class Leaving(val key: String, val from: Rect, val open: Int, val zoomed: ImageBitmap?, val seen: Rect)
 
-/** The open photo as it leaves the stage: its key, its fitted rect, its index, and its preview when zoomed. */
-internal class Leaving(val key: String, val from: Rect, val open: Int, val zoomed: ImageBitmap?)
-
-/** The photo that may fly home now: prepared, motion on; a zoomed one leaves from its fitted rect as its preview. */
+/**
+ * The photo that may fly home now: prepared, motion on. At fit, or near enough for a swipe to take it, it leaves from
+ * where it lies; zoomed, from its fitted rect as its preview.
+ */
 private fun Flight.leaving(m: RollModel): Leaving? {
     val key = flightKey(m.folder)
     val open = m.photo?.index?.toInt() ?: return null
     if (m.roll?.prepared?.getOrNull(open) != true || !able()) return null
-    if (m.zoom?.fitted == false) {
+    val shown = m.displayed?.let { d -> d.photo.rect().intersect(d.stage.rect()) }?.takeUnless { it.isEmpty }
+    if (!atFit(m.zoom?.fitted, m.magnified())) {
         val preview = m.tiles[open] ?: return null
         val area = stage ?: return null
-        return Leaving(key, fitted(area, preview.width.toFloat() / preview.height), open, preview)
+        val from = fitted(area, preview.width.toFloat() / preview.height)
+        return Leaving(key, from, open, preview, shown ?: from)
     }
-    return Leaving(key, target(key) ?: return null, open, null)
+    val from = target(key) ?: return null
+    return Leaving(key, from, open, null, shown ?: from)
 }
 
 /** The open photo as it leaves for the grid, and what of it flies: the same as for Home. */
@@ -128,12 +109,6 @@ private fun Flight.picture(m: RollModel, l: Leaving, done: (ImageBitmap?) -> Uni
     else -> copied(l.from, done)
 }
 
-/** The print the roll's pile shows until its own is written: the photo as it left. */
-private fun covers(m: RollModel, l: Leaving, copy: ImageBitmap) {
-    m.lastCover = l.open to copy
-    m.coveredAt = m.covered
-}
-
 /**
  * Leaves the editor for the home screen: the photo, copied as it shows, flies back onto its pile's top print scaled
  * 1.03 and sets down. Unprepared or uncopied, the photo is not flown and the screens just change.
@@ -144,7 +119,7 @@ internal fun Flight.back(m: RollModel) {
     picture(m, l) { copy ->
         // A second Back pressed while the copy was read has already left.
         if (m.step == Step.EDITOR) {
-            if (copy != null && back(l.key, copy, l.from)) covers(m, l, copy)
+            if (copy != null) back(l.key, copy, l.from)
             m.home()
         }
     }
@@ -159,11 +134,7 @@ internal fun Flight.peek(m: RollModel) {
 
 /** The back swipe let go: the photo held goes on to its pile at the swipe's speed; with none held, Back as a key. */
 internal fun Flight.commit(m: RollModel) {
-    val key = flightKey(m.folder)
-    val open = m.photo?.index?.toInt()
-    val held = held(key)
     if (!release()) return back(m)
-    if (held != null && open != null) covers(m, Leaving(key, Rect.Zero, open, null), held)
     m.home()
 }
 

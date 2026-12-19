@@ -185,7 +185,8 @@ fun Button(
         }
         return
     }
-    val depth by pressDepth(enabled && (down || pressed || on))
+    // A simple key (owner, r31): pressed, its face takes a flat veil; it never sinks or moves.
+    val depth by fade(enabled && (down || pressed || on))
     val capColour = if (on) DS.ButtonStyle.on else capFace(drawn, enabled)
     // The cap and the hollow are two layers whose opacities cross, so neither is drawn again on the way.
     val sink by fade(sunk)
@@ -204,7 +205,7 @@ fun Button(
             if (sink > 0f) {
                 Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.inset(DS.ButtonStyle.sunk).hollow(hollowRadius, floor = DS.Colour.hollow))
             }
-            Box(Modifier.padding(top = DS.ButtonStyle.travel * depth * (1f - sink) * 2)) { words() }
+            words()
             if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
             // Laid over the key at its size, so the bar never widens it.
             if (working != null) Box(Modifier.matchParentSize()) {
@@ -243,17 +244,12 @@ internal fun Quiet(text: String, icon: ImageVector?, tone: Tone = Tone.INK2, mod
     }
 }
 
-/**
- * A keycap of `face` in its socket `margin` inside the box, its corners `radius`, the ring widening and the cap sinking
- * as `depth` goes from rest to pressed.
- */
+/** A key of `face` in its socket `margin` inside the box, its corners `radius`, veiled as `depth` goes to pressed. */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.cap(face: Color, depth: Float, margin: Float = 0f, radius: Float = DS.ButtonStyle.radius.toPx()) {
     drawRoundRect(DS.Colour.hollow, Offset(margin, margin), Size(size.width - 2 * margin, size.height - 2 * margin), CornerRadius(radius))
     val ring = margin + DS.ButtonStyle.ring.toPx()
-    val sunk = ring + DS.ButtonStyle.pressInset.toPx() * depth
-    val at = Offset(sunk, sunk + DS.ButtonStyle.travel.toPx() * depth)
     val rest = Size(size.width - 2 * ring, size.height - 2 * ring)
-    cap(face, at, Size(size.width - 2 * sunk, size.height - 2 * sunk), radius - DS.ButtonStyle.ring.toPx(), depth, rest)
+    cap(face, Offset(ring, ring), rest, radius - DS.ButtonStyle.ring.toPx(), depth)
 }
 
 /** Held to its box's least width only, its own height whatever the box's. */

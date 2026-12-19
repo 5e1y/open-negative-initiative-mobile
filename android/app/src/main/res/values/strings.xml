@@ -507,7 +507,7 @@
     <string name="effect_position">%1$d of %2$d</string>
     <string name="effect_next">Next effect</string>
     <string name="effect_previous">Previous effect</string>
-    <string name="keys_by_hand">By hand</string>
+    <string name="keys_by_hand">Custom</string>
     <string name="choice_previous">Previous option</string>
     <string name="choice_next">Next option</string>
     <string name="base_reposition">Reposition</string>

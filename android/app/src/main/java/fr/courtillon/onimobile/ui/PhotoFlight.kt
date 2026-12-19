@@ -74,8 +74,9 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     private var picture by mutableStateOf<ImageBitmap?>(null)
     /** Toward the editor: the flying picture hands off to the stage's own as it lands. */
     private var inward = true
-    /** Where the photo left the stage on its way back; empty on the way in. */
+    /** Where the photo left the stage on its way back, and what of it the stage showed; empty on the way in. */
     private var from = Rect.Zero
+    private var seen = Rect.Zero
     /** A swipe down holding the photo: the finger's travel, and the share of the way it has gone (r29). */
     private var following by mutableStateOf(false)
     private var held by mutableStateOf(Offset.Zero)
@@ -133,18 +134,23 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         picture = left[i] ?: shown
         inward = true
         from = Rect.Zero
+        seen = Rect.Zero
         letGo = Rect.Zero
         following = false
         go(0f, 1f, 0f)
     }
 
-    /** The open photo `i` leaves the stage at `rect` as `stand`, held for a swipe to carry; the lift's ticket. */
-    fun lift(i: Int, stand: ImageBitmap?, rect: Rect): Int {
+    /**
+     * The open photo `i` leaves the stage at `rect` as `stand`, held for a swipe to carry, the stage's `shown` part of it
+     * covered meanwhile; the lift's ticket.
+     */
+    fun lift(i: Int, stand: ImageBitmap?, rect: Rect, shown: Rect = rect): Int {
         job?.cancel()
         index = i
         picture = stand
         inward = false
         from = rect
+        seen = shown
         letGo = Rect.Zero
         carried = Rect.Zero
         following = false
@@ -244,7 +250,8 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         val i = index ?: return
         if (reduced()) return
         val pic = picture ?: m.tiles[i] ?: return
-        val target = place(m, flight, pic.width.toFloat() / pic.height, Rect(origin, size))
+        // Leaving, the whole of the photo the stage shows is covered, wherever it lay; arriving, the place it will lie.
+        val target = seen.takeUnless { it.isEmpty || inward } ?: place(m, flight, pic.width.toFloat() / pic.height, Rect(origin, size))
         drawRect(DS.Colour.ground, target.topLeft - origin, target.size, alpha = 1f - hand())
     }
 
@@ -381,7 +388,7 @@ internal fun GridFlight.lifting(m: RollModel, flight: Flight, then: () -> Unit =
     val leaving = flight.leavingPhoto(m)
     // The grid shows the tile until a fresher copy comes: no older copy of the photo flashes in its place.
     left.remove(i)
-    val ticket = lift(i, m.tiles[i], leaving?.from ?: Rect.Zero)
+    val ticket = lift(i, m.tiles[i], leaving?.from ?: Rect.Zero, leaving?.seen ?: Rect.Zero)
     then()
     if (leaving != null) flight.pictureOf(m, leaving) { copy -> if (copy != null) sharpen(ticket, i, copy) }
     return true

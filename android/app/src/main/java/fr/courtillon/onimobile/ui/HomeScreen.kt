@@ -50,6 +50,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.findRootCoordinates
+import kotlin.math.roundToInt
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.drawnBottom
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -549,10 +555,13 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
         },
     )
     val progress = m.progress?.takeIf { it.total > 0u }
+    val pileBox = remember { mutableStateOf(Rect.Zero) }
+    val foot = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val face = PileFace(shown.prints, path.hashCode(), shown.stock, shown.film, shown.developed, name)
     Column(
         Modifier.fillMaxWidth()
             .then(if (first) Modifier.focusRequester(p.first) else Modifier)
-            .pressable(m, p, path, gone, tiles, shown.positive, opens)
+            .pressable(m, p, path, gone, shown.positive && promise(meta) != Promise.PREPARE, opens) { pileBox.value to face }
             .clearAndSetSemantics {
                 contentDescription = described
                 role = Role.Button
@@ -561,16 +570,20 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             }
             .then(if (wait?.shown == true) Modifier.told(wait.opening) else Modifier),
     ) {
-        Box(Modifier.fillMaxWidth()) {
+        val arrival = LocalArrival.current
+        // The box ends where the pile is drawn, so its name sits close under it, nearer its own pile than the next (r31).
+        Box(Modifier.fillMaxWidth().trimmed { foot.floatValue }.onGloballyPositioned { pileBox.value = it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false) }) {
             val flight = LocalFlight.current
             val key = flightKey(path)
             val hooked = gone == null && shown.positive
             RollPile(
                 shown.prints, path.hashCode(), shown.stock, shown.film, shown.developed,
-                Modifier.pileDispersing(key).graphicsLayer { alpha = dim },
+                // The arrival lays the pile again over the screens as it leaves: this one stays unseen meanwhile.
+                Modifier.graphicsLayer { alpha = if (arrival?.holds(path) == true) 0f else dim },
                 top = if (hooked) Modifier.flightSource(key, topPrint) else Modifier,
                 over = { can -> if (hooked) Modifier.flightCover(key, CoverLook(can.image, can.shadow, can.shadowOffset, PileStyle.canisterLean)) else Modifier },
                 under = { k, lean -> if (hooked) Modifier.flightUnder(flight, key, k, lean) else Modifier },
+                after = { laid -> foot.floatValue = laid.box.height - laid.drawnBottom() },
             )
             GhostDisc(gone, Modifier.align(Alignment.TopStart))
         }
@@ -582,6 +595,12 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             Progress(fraction, Modifier.fillMaxWidth().under(PileStyle.barGap))
         }
     }
+}
+
+/** Laid `cut()` pixels shorter than it measures, its foot left to draw over what follows. */
+private fun Modifier.trimmed(cut: () -> Float): Modifier = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints)
+    layout(placed.width, (placed.height - cut().roundToInt()).coerceAtLeast(0)) { placed.place(0, 0) }
 }
 
 /** Laid `gap` under what precedes it with no height of its own: it draws into the row's gap, so nothing moves. */
@@ -609,17 +628,17 @@ private fun goneWords(gone: Presence): String = stringResource(if (gone == Prese
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, tiles: List<ImageBitmap>, positive: Boolean, opens: String): Modifier {
+private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, dealt: Boolean, opens: String, pile: () -> Pair<Rect, PileFace>): Modifier {
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
     val mine = p.wait?.opening?.path == path
     val lifted = p.hold.menu == path
     val depth by pressDepth((down || mine) && !lifted)
     val lift by animatePress(lifted)
-    val flight = LocalFlight.current
-    val context = LocalContext.current
+    val arrival = LocalArrival.current
     val rows = rollRows(m, path, gone != null, p.acts)
     val haptics = LocalHaptics.current
+    val reducedMotion = reducedMotion()
     val options = stringResource(R.string.roll_options)
     return graphicsLayer {
         val scale = 1f + (DS.HomeStyle.pressed - 1f) * depth + lift * (RollStyle.lift - 1f)
@@ -635,7 +654,8 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
                 p.hold.lift(path)
             },
         ) {
-            if (gone == null && positive) flight.arm(m, context, path, tiles, topPrint)
+            // A roll that opens on its grid is gathered to the middle, then dealt onto it (owner, r31).
+            if (gone == null && dealt && !reducedMotion) pile().let { (box, face) -> arrival?.begin(path, face, box) }
             p.hold.tap(m, path) { p.resume(it, From.CARD) }
         }
 }

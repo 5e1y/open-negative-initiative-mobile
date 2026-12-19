@@ -94,12 +94,14 @@ import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.LocalShutter
 import fr.courtillon.onimobile.ui.Shutter
 import fr.courtillon.onimobile.ui.ProvideFlight
+import fr.courtillon.onimobile.ui.Arrival
+import fr.courtillon.onimobile.ui.ArrivalLayer
+import fr.courtillon.onimobile.ui.LocalArrival
 import fr.courtillon.onimobile.ui.back
 import fr.courtillon.onimobile.ui.commit
 import fr.courtillon.onimobile.ui.gridBack
 import fr.courtillon.onimobile.ui.gridCollapsing
 import fr.courtillon.onimobile.ui.gridSwipe
-import fr.courtillon.onimobile.ui.homeDepth
 import fr.courtillon.onimobile.ui.homeOverGrid
 import fr.courtillon.onimobile.ui.peek
 import fr.courtillon.onimobile.ui.stills
@@ -343,7 +345,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) {
+        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }) {
             val flight = LocalFlight.current
             Moments(roll)
             // What the person asked while access was missing, run once they come back with it and its check is seen.
@@ -476,7 +478,7 @@ class MainActivity : ComponentActivity() {
                 Over(roll) {
                     Scenes(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll) && !roll.grid) { scene ->
                         Box(Modifier.fillMaxSize()) {
-                            val home = @Composable { Box(Modifier.fillMaxSize().homeDepth()) { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) } }
+                            val home = @Composable { Box(Modifier.fillMaxSize()) { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) } }
                             when (scene) {
                                 Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) { RollScene(roll) { home() } }
                                 Scene.HOME -> home()
@@ -490,9 +492,10 @@ class MainActivity : ComponentActivity() {
                     ToldNotices(roll, ::crashLog)
                     RelinkDoubt(roll, relink)
                 }
+                ArrivalLayer(roll)
                 FlightLayer()
             }
-        } } } }
+        } } } } }
     }
 
     /** The log handed on after a crash, its body saying what happened. */

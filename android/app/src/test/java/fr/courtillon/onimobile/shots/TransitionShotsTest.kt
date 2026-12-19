@@ -17,7 +17,6 @@ import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.gridCollapsing
-import fr.courtillon.onimobile.ui.homeDepth
 import fr.courtillon.onimobile.ui.homeOverGrid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,31 +24,6 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
-
-/** Home → grid held at `p`: the cover on its way to its tile, Home sinking, the tiles coming ring by ring. */
-private fun Paparazzi.homeToGrid(name: String, p: Float) {
-    val m = model(context, step = Step.EDITOR)
-    m.grid = true
-    val path = m.folder!!
-    val cover = placeholder(900, 600, grey = tileSeed(3))
-    val flight = Flight { false }
-    flight.arm(path, prepared = true, index = 3, bitmap = cover, look = pileLook)
-    flight.frozen = p
-    snapshot(name) {
-        Screen {
-            CompositionLocalProvider(LocalFlight provides flight) {
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().homeDepth()) { Home(m) }
-                    // The scene's own fade-through, pinned here as the progress has it.
-                    Surface(Modifier.fillMaxSize().graphicsLayer { alpha = ((p - FADE_THROUGH) / FADE_THROUGH).coerceIn(0f, 1f) }, ground = Ground.GROUND) {
-                        GridScreen(m, back = {}) {}
-                    }
-                    FlightLayer(frozen = p)
-                }
-            }
-        }
-    }
-}
 
 /** Grid → Home held at `p`: the open tile on its way back onto its pile, the grid collapsing toward it, Home coming. */
 private fun Paparazzi.gridToHome(name: String, p: Float) {
@@ -94,9 +68,6 @@ class TransitionShotsTest {
     @After
     fun after() = done()
 
-    @Test fun homeToGrid25() = paparazzi.homeToGrid("home_grid_25", 0.25f)
-    @Test fun homeToGrid50() = paparazzi.homeToGrid("home_grid_50", 0.5f)
-    @Test fun homeToGrid75() = paparazzi.homeToGrid("home_grid_75", 0.75f)
     @Test fun gridToHome25() = paparazzi.gridToHome("grid_home_25", 0.25f)
     @Test fun gridToHome50() = paparazzi.gridToHome("grid_home_50", 0.5f)
     @Test fun gridToHome75() = paparazzi.gridToHome("grid_home_75", 0.75f)

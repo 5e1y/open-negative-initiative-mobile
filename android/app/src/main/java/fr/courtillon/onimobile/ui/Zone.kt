@@ -356,7 +356,10 @@ private fun Options(m: RollModel, label: String, names: List<String>, groups: Li
 /** A row of keys as a band (a `Keys` control, or a slider's keys on a tile of their own). */
 @Composable
 private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band)) {
-    Options(m, label, keys.map { it.label }, keys.map { "" }, keys.indexOfFirst { it.pressed }, size, modifier) { m.press(keys[it].id) }
+    // Temperature or Tint moved by hand leaves no key pressed: the list then ends on Custom, chosen (owner, r31).
+    val held = keys.indexOfFirst { it.pressed }
+    val names = keys.map { it.label } + if (held < 0) listOf(stringResource(R.string.keys_by_hand)) else emptyList()
+    Options(m, label, names, names.map { "" }, if (held < 0) keys.size else held, size, modifier) { keys.getOrNull(it)?.let { k -> m.press(k.id) } }
 }
 
 /** A hue as the phone's ramps paint it: physical and muted, never the accent. */

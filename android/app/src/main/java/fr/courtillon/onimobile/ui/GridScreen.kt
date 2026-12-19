@@ -94,15 +94,14 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
                 horizontalArrangement = Arranged.grid,
                 verticalArrangement = Arranged.grid,
             ) {
-                val landing = frames.indexOf(at)
-                items(frames, key = { it }) { i -> GridTile(m, i, Cell(frames.indexOf(i), landing, columns), open) }
+                items(frames, key = { it }) { i -> GridTile(m, i, frames.indexOf(i), columns, open) }
             }
         }
     }
 }
 
 @Composable
-private fun GridTile(m: RollModel, i: Int, cell: Cell, open: (Int) -> Unit) {
+private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> Unit) {
     val tile = gridPicture(m, i)
     val mark = when {
         i in m.failed -> GridMark.UNREAD
@@ -118,7 +117,7 @@ private fun GridTile(m: RollModel, i: Int, cell: Cell, open: (Int) -> Unit) {
             GridMark.NONE -> null
         },
     ).joinToString(", ")
-    val base = Modifier.gridArrival(m, i, cell).flightPlace(i).gridTile(i).fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
+    val base = Modifier.arrivalTile(k, columns).gridArrival(m, i).flightPlace(i).gridTile(i).fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.
     val shown = fade(tile != null)

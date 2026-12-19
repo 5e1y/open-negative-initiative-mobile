@@ -333,13 +333,11 @@ object DS {
         val iconGap = Space.s
         val smallIcon = Touch.chevron
         val lamp = phone(Studio.Sliders.lamp)
-        /** A keycap's socket ring, lit top wall and foot, and how far a press sinks it. */
+        /** A keycap's socket ring, lit top wall and foot. */
         val ring = Studio.Keys.keyRing.dp
         // The desktop's small cap's walls, unscaled: on a phone's dense screen the full walls read as a thick rim.
         val wall = Studio.Keys.smallWall.dp
         val foot = Studio.Keys.smallFoot.dp
-        val travel = Studio.Keys.keyTravel.dp
-        val pressInset = Studio.Keys.keyPressInset.dp
         /** The hollow a key that is on sinks into, concentric in its cap's place. */
         val sunk = 40.dp
         /** How far a lit toggle's glyph sits lower in its well. */

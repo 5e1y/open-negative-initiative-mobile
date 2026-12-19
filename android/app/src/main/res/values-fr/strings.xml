@@ -506,7 +506,7 @@
     <string name="effect_position">%1$d sur %2$d</string>
     <string name="effect_next">Effet suivant</string>
     <string name="effect_previous">Effet précédent</string>
-    <string name="keys_by_hand">À la main</string>
+    <string name="keys_by_hand">Personnalisé</string>
     <string name="choice_previous">Option précédente</string>
     <string name="choice_next">Option suivante</string>
     <string name="base_reposition">Repositionner</string>

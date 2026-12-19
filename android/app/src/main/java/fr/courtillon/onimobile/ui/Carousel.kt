@@ -429,8 +429,8 @@ private fun EffectItem(
                     drawRect(ToolsStyle.dividerInk, Offset(this.size.width / 2 - tall / 2, gap.toPx() / 2), Size(tall, hair))
                     return@drawBehind
                 }
-                val middle = ToolsStyle.ringTop.toPx() + ringSide.toPx() / 2
-                drawRect(ToolsStyle.dividerInk, Offset(gap.toPx() / 2, middle - tall / 2), Size(hair, tall))
+                // Centred in the tier's height (owner, r31).
+                drawRect(ToolsStyle.dividerInk, Offset(gap.toPx() / 2, this.size.height / 2 - tall / 2), Size(hair, tall))
             }
             .then(if (vertical) Modifier.padding(top = gap) else Modifier.padding(start = gap)),
     ) {

@@ -73,6 +73,17 @@ fun pileLayout(w: Float, aspects: List<Float>, seed: Int, minCanister: Float, ma
     return PileLayout(Size(w, h), prints, PilePlace(square, s.canisterLean))
 }
 
+/** How far down its box the pile draws: its lowest print, leant, or the canister's foot. */
+fun PileLayout.drawnBottom(): Float {
+    val prints = prints.maxOfOrNull { p ->
+        val turn = Math.toRadians(p.lean.toDouble())
+        val half = (kotlin.math.abs(kotlin.math.sin(turn)) * p.rect.width + kotlin.math.abs(kotlin.math.cos(turn)) * p.rect.height).toFloat() / 2
+        p.rect.center.y + half
+    } ?: 0f
+    val c = canister.rect
+    return maxOf(prints, c.top + PileStyle.artBottom * c.height)
+}
+
 /** The canister's side for a pile box `w` wide. */
 fun pileCanisterSide(w: Dp): Dp = (w * PileStyle.canisterShare).coerceIn(PileStyle.canisterMin, PileStyle.canisterMax)
 
