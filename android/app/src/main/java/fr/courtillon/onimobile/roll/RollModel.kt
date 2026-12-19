@@ -952,6 +952,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             if (level < ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) return
             val deep = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
             Thread { runCatching { core.trim(deep) } }.start()
+            // Hidden, the tiles keep only what the screen comes back to; cached, only those in sight.
+            viewModelScope.launch(Dispatchers.Main) { letGo(if (deep) 0 else TILE_REACH / 2) }
         }
 
         override fun onConfigurationChanged(newConfig: Configuration) {}
@@ -2572,7 +2574,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The frame in the strip's gate and the tiles in sight: the tiles are drawn outward from it, those in sight first. */
     fun want(gate: Int, seen: IntRange = gate - 2..gate + 2) {
         wanted = gate to seen
+        letGo(TILE_REACH)
         develop()
+    }
+
+    /** The tiles lying farther than twice `reach` from those in sight let go, the open photo's kept: drawn again if come back to. */
+    private fun letGo(reach: Int) {
+        val open = photo?.index?.toInt()
+        for (i in farTiles(tiles.keys.toList(), wanted.second, reach)) if (i != open) {
+            tiles.remove(i)
+            stale.remove(i)
+        }
     }
 
     /** What the strip kept of the tiles just cleared goes with them, their worker too. */
@@ -2610,7 +2622,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun nextWanted(): Int? {
         val count = roll?.photos?.size ?: return null
         val (gate, seen) = wanted
-        return firstAsked.firstOrNull() ?: nextTile(count, gate, seen) { tiles.containsKey(it) && it !in stale || it in failed }
+        return firstAsked.firstOrNull() ?: nextTile(count, gate, seen, TILE_REACH) { tiles.containsKey(it) && it !in stale || it in failed }
     }
 
     /** Tile `i` drawn: shown in its turn among those landing with it, its shape its own where no header gave one. */
