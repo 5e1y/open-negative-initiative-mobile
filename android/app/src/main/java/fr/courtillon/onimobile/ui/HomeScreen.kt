@@ -235,7 +235,8 @@ fun HomeScreen(
     val toldLine = told?.let { t -> @Composable { ToldLine(t, { (t as? Ended.Prepare)?.let { m.prepareAgain(it.path) } }, details) } }
     val first = remember { FocusRequester() }
     Returned(grid, first, rolls.isNotEmpty())
-    val parts = Parts(m, covers, resume, wait, stop, hold, acts, allow, carded, first)
+    // One instance while its inputs hold, so no pile recomposes for a Home recomposition alone.
+    val parts = remember(m, covers, resume, wait, stop, hold, acts, allow, carded, first) { Parts(m, covers, resume, wait, stop, hold, acts, allow, carded, first) }
     // The status bar's room kept while it comes back from a roll on the phone's side, so nothing jumps under it.
     val top = steadyTop()
     val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
@@ -563,7 +564,8 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
     val joined = { first: String -> if (day == null) first else words.getString(R.string.roll_said, first, day) }
     // The roll preparing behind Home says how far it is, live, in place of its state.
     val running = m.prepRunning && path == m.folder
-    val p = m.progress
+    // Only the roll preparing reads the progress, so its ticks recompose no other pile.
+    val p = if (running) m.progress else null
     val total = p?.total?.toInt()?.takeIf { it > 0 } ?: meta?.count ?: 0
     val line = if (running) words.getString(R.string.roll_preparing, maxOf(m.measured.size, p?.done?.toInt() ?: 0).coerceAtMost(total), total) else when (promise(meta)) {
         Promise.PREPARE -> joined(words.getQuantityString(R.plurals.roll_prepare_count, meta!!.count, meta.count))
@@ -611,7 +613,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             else -> R.string.roll_open
         },
     )
-    val progress = m.progress?.takeIf { it.total > 0u }
+    val progress = if (wait?.shown == true) m.progress?.takeIf { it.total > 0u } else null
     val pileBox = remember { mutableStateOf(Rect.Zero) }
     val foot = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val face = PileFace(shown.prints, path.hashCode(), shown.stock, shown.film, shown.developed, name)

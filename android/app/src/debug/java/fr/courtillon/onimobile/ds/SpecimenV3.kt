@@ -244,6 +244,32 @@ internal fun MenuCardShelf() {
     }
 }
 
+/** The menu grown from its key, open in its own room: a caption, rows, a rule, a band and a row out of use. */
+@Composable
+internal fun PopoverShelf() {
+    Shelf(R.string.specimen_popover, null) {
+        Box(Modifier.fillMaxWidth().height(PopoverStyle.row * 6)) {
+            Popover(true, stringResource(R.string.menu_title), {}, anchor = { null }, back = false) {
+                PopoverCaption(stringResource(R.string.menu_scope_photo))
+                PopoverRow(stringResource(R.string.share_tiffs), Icons.share) {}
+                PopoverRule()
+                PopoverRow(stringResource(R.string.rotate), Icons.rotate, trailing = "90°") {}
+                PopoverBand()
+                PopoverRow(stringResource(R.string.share_as_jpeg), Icons.export, enabled = false, why = stringResource(R.string.not_measured)) {}
+            }
+        }
+    }
+}
+
+/** A slider's face alone, its contents handed over on it: opened from its centre, and at rest. */
+@Composable
+internal fun BlobShelf() {
+    Shelf(R.string.specimen_blob, DS.Material.HOLLOW) {
+        BlobFace(Modifier.fillMaxWidth().height(BlobStyle.tall), opening = true) { Label(stringResource(R.string.specimen_plus)) }
+        BlobFace(Modifier.fillMaxWidth().height(BlobStyle.tall)) { Label(stringResource(R.string.specimen_zero)) }
+    }
+}
+
 /** A snackbar alone and with its action. */
 @Composable
 internal fun SnackbarShelf() {

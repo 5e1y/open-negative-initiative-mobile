@@ -88,6 +88,8 @@
     <string name="specimen_picker">Picker</string>
     <string name="specimen_counters">Counters</string>
     <string name="specimen_menu">Menu</string>
+    <string name="specimen_popover">Menu from its key</string>
+    <string name="specimen_blob">Slider face</string>
     <string name="specimen_departed">moved since</string>
 
 

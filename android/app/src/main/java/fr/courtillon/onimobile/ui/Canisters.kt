@@ -42,7 +42,12 @@ import fr.courtillon.onimobile.ds.fade
 import java.nio.ByteBuffer
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.canister
 
@@ -67,6 +72,17 @@ class Canister(val image: ImageBitmap, val shadow: ImageBitmap, val shadowOffset
 /** The canisters made, kept for the process: about 6 MB at 24. */
 private val made = LruCache<String, Canister>(24)
 
+/** The canisters being made, so twenty piles of one film share one drawing; each leaves as it ends. */
+private val making = ConcurrentHashMap<String, Deferred<Canister?>>()
+private val drawing = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+private suspend fun shared(key: String, make: () -> Canister?): Canister? {
+    made[key]?.let { return it }
+    val job = making.computeIfAbsent(key) { drawing.async(start = CoroutineStart.LAZY) { make()?.also { made.put(key, it) } } }
+    job.invokeOnCompletion { making.remove(key, job) }
+    return job.await()
+}
+
 /** `stock`'s canister (else `film`'s generic) on a square `side` wide, read on the screen's own pixels. */
 @Composable
 fun rememberCanister(stock: String?, film: Film?, side: Dp): Canister? {
@@ -79,7 +95,7 @@ fun rememberCanister(stock: String?, film: Film?, side: Dp): Canister? {
     // A shot, or fixtures drawn by hand, take one frame: the can is drawn at once.
     if (LocalInspectionMode.current || source !== EngineCanisters) return remember(key) { made[key] ?: make(source, stock, film, px, blur, drop)?.also { made.put(key, it) } }
     val can by produceState(made[key], key) {
-        value = made[key] ?: withContext(Dispatchers.Default) { make(source, stock, film, px, blur, drop) }?.also { made.put(key, it) }
+        value = shared(key) { make(source, stock, film, px, blur, drop) }
     }
     return can
 }
@@ -90,6 +106,7 @@ private fun make(source: CanisterSource, stock: String?, film: Film?, px: Int, b
     val at = IntArray(2)
     val alpha = art.extractAlpha(Paint().apply { if (blur > 0f) maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL) }, at)
     art.prepareToDraw()
+    alpha.prepareToDraw()
     return Canister(art.asImageBitmap(), alpha.asImageBitmap(), IntOffset(at[0], at[1] + drop))
 }
 

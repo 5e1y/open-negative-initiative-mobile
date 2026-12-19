@@ -711,7 +711,7 @@ fun model(
         for (i in 0 until 9) tiles[i] = placeholder((64 * aspects[i]).toInt(), 64, grey = tileSeed(i))
         tiles.remove(STRIP_UNDRAWN)
         tiles.remove(STRIP_FAILED)
-        failed.add(STRIP_FAILED)
+        failed[STRIP_FAILED] = Unit
         revealed.addAll(tiles.keys)
         // One frame the roll has not measured.
         roll = roll().let { it.copy(prepared = it.prepared.mapIndexed { i, p -> p && i != STRIP_UNMEASURED }) }

@@ -1439,6 +1439,9 @@ object DS {
         val bar = Touch.row
         val barEdge = StepHeadStyle.keyEdge
         val markInset = Space.xs
+        /** A tile still to draw breathes slowly down to this share of its ground and back, so the grid reads as at work. */
+        const val waitLow = 0.6f
+        const val waitMs = 900
     }
 
     /**

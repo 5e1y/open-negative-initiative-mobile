@@ -391,7 +391,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Each photo's shape as its tile shows it, its width over its height. */
     val aspects = mutableStateListOf<Float>()
     /** The tiles that could not be drawn, and the quarter turns a tile's picture lags its photo by until it is drawn again. */
-    val failed = mutableStateListOf<Int>()
+    val failed = mutableStateMapOf<Int, Unit>()
     val lagging = mutableStateMapOf<Int, Int>()
     /** The tiles the strip has shown once, which come at once from then on, and when each landed may first show. */
     val revealed = mutableSetOf<Int>()
@@ -2608,7 +2608,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 val tile = quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image()
                 if (g != generation) return@launch
                 // A photo turned while its tile was drawn is asked again: this picture may be either side of the turn.
-                if (tile == null) { if (i !in failed) failed.add(i) } else if (lagging[i] == lag) landed(i, tile)
+                if (tile == null) failed[i] = Unit else if (lagging[i] == lag) landed(i, tile)
             }
         }
     }
@@ -3545,7 +3545,8 @@ fun decoded(file: File, least: Int): ImageBitmap? {
     BitmapFactory.decodeFile(file.path, bounds)
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (2 * sample) >= least) sample *= 2
-    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+    // Uploaded ahead, so its first frame on screen waits on no texture.
+    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.apply { prepareToDraw() }?.asImageBitmap()
 }
 
 /** The access kept in `saved`, or none asked yet. */

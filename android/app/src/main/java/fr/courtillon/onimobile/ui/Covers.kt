@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,10 +8,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.roll.COVER_TILES
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.coverOf
+import fr.courtillon.onimobile.roll.decoded
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,29 +38,32 @@ private object Kept {
 
 /**
  * A roll's cover tiles as its last visit kept them, read off the main thread, each no larger than `least` pixels on its
- * long side needs, and decoded again only when its files changed; none for a roll never left.
+ * long side needs (the screen's long side unless said), and decoded again only when its files changed; none for a roll
+ * never left.
  */
 @Composable
-internal fun cover(m: RollModel, path: String, least: Int = Int.MAX_VALUE): List<ImageBitmap> {
+internal fun cover(m: RollModel, path: String, least: Int = screenSide()): List<ImageBitmap> {
     LocalCovers.current?.let { return it(path) }
     val context = LocalContext.current
-    val key = "$path|$least"
+    // Sizes bucketed, so a turn of the phone reads the covers it already holds.
+    val key = "$path|${bucketed(least)}"
     val tiles by produceState(Kept.any(path, key) ?: emptyList(), key, m.covered) {
         value = withContext(Dispatchers.IO) {
             val files = (0 until COVER_TILES).map { File(coverOf(context, path), "$it.jpg") }.filter { it.isFile }
             val stamp = files.fold(files.size.toLong()) { a, f -> a * 31 + f.lastModified() + f.length() }
             Kept.tiles[key]?.takeIf { it.first == stamp }?.second
-                ?: files.mapNotNull { decoded(it, least) }.also { Kept.tiles.put(key, stamp to it) }
+                ?: files.mapNotNull { decoded(it, bucketed(least)) }.also { Kept.tiles.put(key, stamp to it) }
         }
     }
     return tiles
 }
 
-/** `file` read at the coarsest halving that keeps `least` pixels on its long side. */
-private fun decoded(file: File, least: Int): ImageBitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.path, bounds)
-    var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / (2 * sample) >= least) sample *= 2
-    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+/** `least` rounded up to a whole step of 256 pixels. */
+private fun bucketed(least: Int): Int = (least + 255) / 256 * 256
+
+/** The screen's long side in pixels: no cover is drawn larger. */
+@Composable
+private fun screenSide(): Int {
+    val c = LocalConfiguration.current
+    return with(LocalDensity.current) { maxOf(c.screenWidthDp, c.screenHeightDp).dp.roundToPx() }
 }

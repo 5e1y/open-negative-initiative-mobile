@@ -88,6 +88,8 @@
     <string name="specimen_picker">Sélecteur</string>
     <string name="specimen_counters">Compteurs</string>
     <string name="specimen_menu">Menu</string>
+    <string name="specimen_popover">Menu depuis sa touche</string>
+    <string name="specimen_blob">Face du curseur</string>
     <string name="specimen_departed">modifié depuis</string>
 
 
