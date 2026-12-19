@@ -1683,7 +1683,7 @@ object DS {
     /** A progress: a fill near white on a track of white's sixth, legible on the canvas and on a sheet alike. */
     /**
      * Progress (direction §4.7): one determinate bar 4 dp, full radius, track `chosen`, fill `ink` (4.9:1 to the track);
-     * indeterminate, a 30 % fill sliding linearly in `sweepMs`, the only loop.
+     * indeterminate, a soft-ended 30 % light passing eased in `sweepMs`, the only loop.
      */
     object ProgressStyle {
         val height = Space.xs
@@ -1692,6 +1692,9 @@ object DS {
         val fill = Colour.ink
         /** Its line above it: Body Medium `ink` left, Body `ink2` right, 8 above the bar. */
         val lineGap = Space.s
+        /** The editor's work signal: the same light passing under the print, finer, its gap from the print's foot. */
+        val pass = Stroke.emphasis
+        val passGap = Space.s
     }
 
     object StatusStyle {

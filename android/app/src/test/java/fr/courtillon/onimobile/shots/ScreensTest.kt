@@ -420,12 +420,31 @@ class ScreensTest {
     }
 
 
-    /** Work under way: the photo left clean, the work signal along the bar's foot. */
+    /** Work under way: the photo left clean, the work signal a light passing under the print, caught mid-pass. */
     @Test
     fun editorBusy() {
         m.busy = true
         m.signalling = true
-        paparazzi.snapshot("editor_busy") { Screen { EditorScreen(m) } }
+        m.displayed = uniffi.oni_mobile_ffi.Displayed(
+            uniffi.oni_mobile_ffi.Bounds(22.0, 355.0, 1058.0, 1045.0),
+            uniffi.oni_mobile_ffi.Bounds(0.0, 0.0, 1080.0, 1400.0),
+            0.17, 0.17, true, 6000.0, 4000.0, 0u, false, 4.0,
+        )
+        paparazzi.snapshot("editor_busy") { Screen { Inspected { EditorScreen(m) } } }
+    }
+
+    /** Work under way zoomed: the light passes along the stage's foot, over the print that runs past it. */
+    @Test
+    fun editorBusyZoomed() {
+        m.busy = true
+        m.signalling = true
+        m.zoom = Zoom(fitted = false, scale = 1.0)
+        m.displayed = uniffi.oni_mobile_ffi.Displayed(
+            uniffi.oni_mobile_ffi.Bounds(-2460.0, -1640.0, 3540.0, 2360.0),
+            uniffi.oni_mobile_ffi.Bounds(0.0, 0.0, 1080.0, 1400.0),
+            1.0, 0.18, false, 6000.0, 4000.0, 0u, false, 4.0,
+        )
+        paparazzi.snapshot("editor_busy_zoomed") { Screen { Inspected { EditorScreen(m) } } }
     }
 
     /** Zoomed, the photo's picture runs under the status bar, the bar and the tools, no band of canvas left above or below. */
@@ -1288,13 +1307,13 @@ class ScreensLandscapeTest {
     }
 
 
-    /** Work under way on its side: the work signal down the rail's right edge. */
+    /** Work under way on its side: the work signal a light passing under the print, caught mid-pass. */
     @Test
     fun editorBusy() {
         val m = model(paparazzi.context)
         m.busy = true
         m.signalling = true
-        paparazzi.snapshot("editor_busy_landscape") { Screen { EditorScreen(m) } }
+        paparazzi.snapshot("editor_busy_landscape") { Screen { Inspected { EditorScreen(m) } } }
     }
 
     @Test

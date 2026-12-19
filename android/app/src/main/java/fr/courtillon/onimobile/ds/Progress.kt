@@ -11,6 +11,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -18,7 +20,7 @@ import androidx.compose.ui.semantics.semantics
 
 /**
  * `ds::progress`: a lit fill on a track of the ground's own light, filled to `fraction` as the work goes and never
- * back while it runs; unknown, a lit stretch travels along it, one way. No blue: the hand-over is the next key's.
+ * back while it runs; unknown, a scanner's light passes along it, one way (`lightPass`). No blue: the hand-over is the next key's.
  */
 @Composable
 fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
@@ -52,9 +54,20 @@ fun Progress(fraction: Float?, modifier: Modifier = Modifier) {
                     if (w > 0f) drawRoundRect(s.fill, size = Size(w.coerceAtLeast(h), h), cornerRadius = r)
                     return@drawBehind
                 }
-                val w = size.width * s.segment
-                val x = -w + (size.width + w) * (swing?.value ?: 0f)
-                clipRect { drawRoundRect(s.fill, Offset(x, 0f), Size(w, h), r) }
+                lightPass(0f, 0f, size.width, h, swing?.value ?: 0f)
             },
     )
+}
+
+/**
+ * A scanner's light passing along `width` from `x`: a stretch of `ProgressStyle.segment` of it, soft at both ends, at
+ * `phase` of its pass (0 enters at the start, 1 leaves at the end), `alpha` of its ink. Every wait with no count shows it.
+ */
+fun DrawScope.lightPass(x: Float, y: Float, width: Float, height: Float, phase: Float, alpha: Float = 1f) {
+    val w = width * DS.ProgressStyle.segment
+    val at = x - w + (width + w) * phase
+    val ink = DS.ProgressStyle.fill
+    val lit = ink.copy(alpha = ink.alpha * alpha)
+    val light = Brush.horizontalGradient(0f to lit.copy(alpha = 0f), 0.5f to lit, 1f to lit.copy(alpha = 0f), startX = at, endX = at + w)
+    clipRect(x, y, x + width, y + height) { drawRect(light, Offset(at, y), Size(w, height)) }
 }

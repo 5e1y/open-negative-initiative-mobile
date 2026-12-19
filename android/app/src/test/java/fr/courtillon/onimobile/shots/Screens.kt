@@ -1125,3 +1125,7 @@ fun Paparazzi.settled(name: String, ms: Long, content: @Composable () -> Unit) {
 
 /** How often a settled run is drawn: enough to step its timers, few enough to stay quick. */
 private const val SETTLE_FPS = 4
+
+/** `content` as a preview lays it: a wait's loop caught mid-pass, as one frame shows it. */
+@Composable
+fun Inspected(content: @Composable () -> Unit) = CompositionLocalProvider(LocalInspectionMode provides true, content = content)

@@ -125,6 +125,9 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.id
 import java.lang.ref.WeakReference
+import fr.courtillon.onimobile.ds.sweep
+import fr.courtillon.onimobile.ds.lightPass
+import androidx.compose.ui.platform.LocalInspectionMode
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -216,6 +219,8 @@ internal fun EditorScreen(
             } else PicturesUnder(m, staged, Modifier.shifted(pager))
             // Its ground and still stand for the photo on the surface: they move with it, under the overlay.
             Box(Modifier.fillMaxSize().shifted(pager)) { Handoff(m, staged, held) }
+            // Over all of the photo's layers, its pictures' rects the stage's own, the surface's the window's.
+            WorkPass(m, staged, Modifier.shifted(pager)) { if (m.pictures) staged.stage.topLeft else Offset.Zero }
         }
         val chrome = turned(side)
         // The chrome comes just after a cover's picture has left for the photo's place, and after a turn; it takes no
@@ -232,7 +237,7 @@ internal fun EditorScreen(
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
         val sunk = exporting
-        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt); WorkLine(m, Modifier.align(Alignment.BottomCenter)) } } }
+        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } } }
         // A notice always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize ->
             CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, down.then(faded).noticeFloor()) }
@@ -270,7 +275,7 @@ internal fun EditorScreen(
             val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
             // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
-                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) }; WorkLine(m, Modifier.align(Alignment.BottomCenter)) }
+                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
@@ -767,9 +772,30 @@ private fun StagePlace(m: RollModel, staged: Staged, key: String) {
     if (!m.grid) PhotoPlace(at, aspect, key)
 }
 
-/** The work signal on the chrome's edge (the bar's foot, the rail's): an edit, a paste or the roll's open under way. */
+/**
+ * The work signal (an edit, a paste or the roll's open under way): a scanner's light passing just under the print, as
+ * wide as the print shows in its stage, so the wait stands where its result lands; `by` shifts the engine's rects.
+ */
 @Composable
-private fun WorkLine(m: RollModel, modifier: Modifier = Modifier) {
-    val shown by fade(m.signalling)
-    if (shown > 0f) Progress(null, modifier.fillMaxWidth().graphicsLayer { alpha = shown })
+private fun WorkPass(m: RollModel, staged: Staged, modifier: Modifier = Modifier, by: () -> Offset) {
+    val faded by fade(m.signalling)
+    // A shot draws one frame: the signal there at once.
+    val shown = if (LocalInspectionMode.current) (if (m.signalling) 1f else 0f) else faded
+    if (shown <= 0f) return
+    val phase = sweep()
+    Spacer(
+        modifier.fillMaxSize().drawBehind {
+            // Before the engine has laid the photo (a restored editor waking), along the stage's foot.
+            val d = m.displayed
+            val o = by()
+            val stage = d?.stage?.rect()?.translate(o) ?: staged.stage
+            val print = d?.photo?.rect()?.translate(o) ?: stage
+            val left = maxOf(print.left, stage.left)
+            val right = minOf(print.right, stage.right)
+            if (right <= left) return@drawBehind
+            val h = DS.ProgressStyle.pass.toPx()
+            val gap = DS.ProgressStyle.passGap.toPx()
+            lightPass(left, minOf(print.bottom + gap, stage.bottom - gap - h), right - left, h, phase.value, shown)
+        },
+    )
 }

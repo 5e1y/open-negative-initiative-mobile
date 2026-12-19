@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -115,7 +116,8 @@ private val SCREEN_IN = Run(DS.Motion.screenInMs, LinearOutSlowInEasing)
 private val SCREEN_OUT = Run(DS.Motion.screenOutMs, FastOutLinearInEasing)
 // The fade while the system's animations are off; the indeterminate progress's pass, the only loop.
 private val CROSSFADE = Run(DS.Motion.crossfadeMs, LinearEasing)
-private val SWEEP = Run(DS.Motion.sweepMs, LinearEasing)
+// Eased as a scanner's head: it gathers speed off one end and slows into the other.
+private val SWEEP = Run(DS.Motion.sweepMs, FastOutSlowInEasing)
 
 /** Where a spring of a share may stop. */
 private const val FLOAT = 0.001f
@@ -338,6 +340,8 @@ suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Un
 /** The one loop while real work runs, 0 to 1 on SWEEP and again, one way: kept when animations are off, the work's only sign. */
 @Composable
 fun sweep(): State<Float> {
+    // A shot draws one frame: the light caught mid-pass, where it shows.
+    if (LocalInspectionMode.current) return midPass
     val phase = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         withContext(Motion.Driven) {
@@ -349,6 +353,8 @@ fun sweep(): State<Float> {
     }
     return phase.asState()
 }
+
+private val midPass: State<Float> = mutableStateOf(0.5f)
 
 /** `content` while `shown`, FADE_IN as it comes and FADE_OUT as it leaves, held until it has gone. */
 @Composable
