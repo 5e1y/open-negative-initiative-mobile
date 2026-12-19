@@ -56,8 +56,8 @@ fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifie
 }
 
 /**
- * A step's head as one bar: Back's disc on the gutter, the title on its line right of it, one line as a Title. Without
- * `back` its room is kept, so the title never moves.
+ * A step's head as one bar: Back's disc on the gutter, the title right of it as a Headline, wrapping rather than cut.
+ * Without `back` its room is kept, so the title never moves.
  */
 @Composable
 fun BarHead(title: String, back: (() -> Unit)?, modifier: Modifier = Modifier) {
@@ -67,7 +67,7 @@ fun BarHead(title: String, back: (() -> Unit)?, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (back != null) BackKey(back) else Box(Modifier.size(DS.Touch.target))
-        Label(title, Modifier.weight(1f).padding(start = s.titleGap), role = TextRole.TITLE)
+        Label(title, Modifier.weight(1f).padding(start = s.titleGap), role = TextRole.HEADLINE, wrap = true)
     }
 }
 

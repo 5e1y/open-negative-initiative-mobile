@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.gutters
@@ -326,6 +327,8 @@ private fun Strip(
     // The film stands where the roll is from its first frame, a turned phone's new layout included.
     list: LazyListState = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1)),
     modifier: Modifier = Modifier.fillMaxWidth(),
+    // Room before the first frame where it comes to rest: a faded end's, so the frame lands clear of it.
+    lead: Dp = DS.Space.none,
 ) {
     val s = DS.FilmStyle
     val t = PreparingStyle
@@ -348,7 +351,7 @@ private fun Strip(
             // each hole stands on whole pixels of the film.
             val cell = (frameW + gap).roundToPx().toFloat()
             val pitch = cell / ((s.frameWidth + s.frameGap) / s.holePitch).roundToInt()
-            val pad = (gap / 2).roundToPx().toFloat()
+            val pad = (gap / 2 + lead).roundToPx().toFloat()
             val (hw, hh) = holeW.toPx() to holeH.toPx()
             val round = CornerRadius((s.holeRadius * k).toPx())
             val tops = floatArrayOf((railTop.toPx() - hh) / 2, (railTop + frameH + holeDrop).toPx())
@@ -360,7 +363,7 @@ private fun Strip(
             }
         },
         state = list,
-        contentPadding = PaddingValues(horizontal = gap / 2),
+        contentPadding = PaddingValues(start = gap / 2 + lead, end = gap / 2),
     ) {
         items(photos, key = { it }) { i ->
             val word = if (i == m.flat) flat else null
@@ -377,7 +380,7 @@ private fun Strip(
                     // The figures stand on their cap height, centred in the band.
                     val cap = t.printCap * with(fixed) { print.fontSize.toPx() }
                     val baseline = band + (printBand.toPx() + cap) / 2
-                    val one = Offset(left + t.printFirst * frame - first.size.width / 2f, baseline - first.firstBaseline)
+                    val one = Offset(left + (if (word != null) t.printOnly else t.printFirst) * frame - first.size.width / 2f, baseline - first.firstBaseline)
                     val two = second?.let { Offset(left + t.printSecond * frame - it.size.width / 2f, baseline - it.firstBaseline) }
                     // The arrow is drawn: the faces hold no such glyph, and another face's would break the print.
                     val tip = one.x - (t.arrowGap * k).toPx()
@@ -406,13 +409,14 @@ private fun Strip(
 
 /**
  * The strip on a phone on its side: inside its pane's margins, both ends always melting into the canvas, so no frame
- * is cut hard.
+ * is cut hard, the frames at rest laid clear of the melt.
  */
 @Composable
 private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?, finish: Finish, modifier: Modifier = Modifier) {
     val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
     Box(modifier.fillMaxWidth().gutters()) {
-        Strip(m, photos, latest, finish, list, Modifier.fillMaxWidth().fadeEnds(vertical = false, 1f, 1f))
+        val melt = PreparingStyle.sideFade
+        Strip(m, photos, latest, finish, list, Modifier.fillMaxWidth().fadeEnds(vertical = false, 1f, 1f, reach = melt), lead = melt)
     }
 }
 
