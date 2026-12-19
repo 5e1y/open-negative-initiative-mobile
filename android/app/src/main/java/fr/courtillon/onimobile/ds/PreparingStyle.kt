@@ -17,7 +17,7 @@ object PreparingStyle {
     val progressTop = DS.Rhythm.content
     val leaveTop = DS.Rhythm.sectionBelow
     /** The film as large as its room: the frame measured across all but this each side, where its neighbours peek. */
-    val peek = DS.Space.xxl
+    val peek = DS.Space.l
     /** On its side, the film's ends melt over this, inside the neighbours' peek so the frame measured is never dimmed. */
     val sideFade = DS.Space.l
 

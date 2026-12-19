@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -164,8 +165,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     // The run outlives this screen: Back goes Home with it running on, Stop alone ends it; once ready, Back opens the roll.
     BackHandler(m.step == Step.PREPARING) { if (m.finale != null) m.handOver() else m.leavePrepare() }
     val rollName = m.roll?.name?.takeIf { it.isNotBlank() } ?: m.folder?.substringAfterLast('/').orEmpty()
-    // The roll's name on Back's line, the screen's one bar.
-    val head = @Composable { BarHead(rollName, back = if (finale == null) m::leavePrepare else null) }
+    // The roll's name on Back's line, the screen's one bar; once ready Back stays, opening the roll as the system's does.
+    val head = @Composable { BarHead(rollName, back = { if (m.finale != null) m.handOver() else m.leavePrepare() }) }
     // The key turns blue as the finale settles; until then the status says it is finishing, never Ready beside a grey key.
     val lit = { finale != null && (if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t())) >= 1f }
     val progress = @Composable { modifier: Modifier ->
@@ -229,10 +230,12 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             },
         ) else Column(Modifier.fillMaxSize()) {
             head()
-            // The film fills the band between the bar and the progress, the leave line right under the progress.
-            Strip(m, photos, latest, finish, modifier = Modifier.weight(1f).fillMaxWidth())
-            progress(Modifier.padding(top = PreparingStyle.progressTop))
-            leave()
+            // The film as large as the band allows, the progress and the leave line under it, the three centred as one.
+            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+                Strip(m, photos, latest, finish, modifier = Modifier.weight(1f, fill = false).fillMaxWidth())
+                progress(Modifier.padding(top = PreparingStyle.progressTop))
+                leave()
+            }
             foot()
         }
     }
