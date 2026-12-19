@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,15 +52,13 @@ import fr.courtillon.onimobile.ds.Figure
 import fr.courtillon.onimobile.ds.FigureRole
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.Knob
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Pass
-import fr.courtillon.onimobile.ds.Rail
+import fr.courtillon.onimobile.ds.Blob
 import fr.courtillon.onimobile.ds.SliderFill
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.StepHand
-import fr.courtillon.onimobile.ds.StepKey
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
@@ -88,7 +85,7 @@ import uniffi.oni_mobile_ffi.Lit
 internal class ZoneAsks(val listed: (String) -> Unit, val why: () -> Unit)
 
 /**
- * The open effect (owner, r24): a slider's value centred over its − track +, a choice's or a switch's band, keys, or
+ * The open effect (owner, r27): a slider's blob (− value + inside it), a choice's or a switch's band, keys, or
  * the idle reason; no ↺ (a double tap on the track or the block's menu resets), no name. Another passes in.
  */
 @Composable
@@ -138,25 +135,19 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.Geometry -> geometryName(e.mirror)
 }
 
-/** One control open: its band weighted; a slider's value centred over its − track +. */
+/** One control open: its band weighted; a slider the blob holding its − value +. */
 @Composable
 private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arriving: Boolean, asks: ZoneAsks, keysOnLine: Boolean) {
     val why = c.why()
     if (why != null) return RowIdle(m, why, c.id())
     val size = ToolsStyle.sized(false, 1f)
     when (c) {
-        is Control.Slider -> Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.CAPTION, centred = true)
-            Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                if (keysOnLine) c.keys.forEach { k ->
-                    LineKey(m, k)
-                    Spacer(Modifier.width(ToolsStyle.lineGap))
-                }
-                val stepper = rememberStepper(m, c)
-                StepKey(Icons.minus, stringResource(R.string.effect_less), stepper.able, stepper.hand(-1))
-                SliderBand(m, c, state, arriving, Modifier.weight(1f).fillMaxHeight())
-                StepKey(Icons.plus, stringResource(R.string.effect_more), stepper.able, stepper.hand(1))
+        is Control.Slider -> Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+            if (keysOnLine) c.keys.forEach { k ->
+                LineKey(m, k)
+                Spacer(Modifier.width(ToolsStyle.lineGap))
             }
+            SliderBand(m, c, state, arriving, Modifier.weight(1f))
         }
         is Control.Choice -> {
             Options(
@@ -179,18 +170,18 @@ private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arrivi
 }
 
 /**
- * − and + on slider `c`: one fine notch a press (the fine readout's last place), each its own undo step; a held key
- * repeats inside one gesture. Taps faster than the engine reads back step on from the last aim.
+ * − and + on slider `c`: one step of the shown readout's last place a press, from where the slider stands, so every
+ * press changes what is read; a press is one gesture (held, it repeats), one undo step. Faster taps step on from the last aim.
  */
 private class Stepper(val m: RollModel, var c: Control.Slider) {
     var aim: Double? = null
     var aimedAt = 0L
-    val able get() = figureOf(c.fine) != null
+    val able get() = figureOf(c.readout) != null && figureOf(c.fine) != null
 
     private fun next(by: Int, held: Boolean) {
         val now = SystemClock.uptimeMillis()
-        val from = aim?.takeIf { now - aimedAt < ToolsStyle.stepAimMs } ?: figureOf(c.fine) ?: return
-        val to = from + by * stepOf(c.fine)
+        val from = aim?.takeIf { now - aimedAt < ToolsStyle.stepAimMs } ?: figureOf(c.readout) ?: return
+        val to = from + by * stepOf(c.readout)
         aim = to
         aimedAt = now
         m.enter(c.id, to, held)
@@ -205,7 +196,6 @@ private class Stepper(val m: RollModel, var c: Control.Slider) {
         override fun repeated() = next(by, held = true)
         override fun lifted() {
             m.release()
-            aim = null
         }
     }
 }
@@ -247,13 +237,14 @@ private fun LineKey(m: RollModel, k: Key) {
     Button(k.label, size = ButtonSize.SMALL, kind = ButtonKind.NEUTRAL, on = k.pressed) { m.press(k.id) }
 }
 
-/** The slider band: the rail, its track traced from rest and its knob glided out when it `arriving`. */
+/** The slider band: the blob, − value +, its fill traced from rest when it is `arriving`. */
 @Composable
 private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier) {
     val said = listOfNotNull(c.readout.lean, c.readout.text()).joinToString(" ")
     val resetWord = stringResource(R.string.effect_reset)
     val reduced = reducedMotion()
-    Rail(
+    val stepper = rememberStepper(m, c)
+    Blob(
         c.label,
         said,
         // The photo this zone was laid for: its change of frame glides the knob to the next one's value.
@@ -273,17 +264,23 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
                 m.rest(c.id)
             }
         },
-        modifier.semantics {
+        modifier = modifier.semantics {
             customActions = listOfNotNull(
                 if (!c.atRest) CustomAccessibilityAction(resetWord) { m.rest(c.id); true } else null,
             ) + c.keys.map { k -> CustomAccessibilityAction(k.label) { m.press(k.id); true } }
         },
+        less = stepper.hand(-1),
+        more = stepper.hand(1),
+        lessHelp = stringResource(R.string.effect_less),
+        moreHelp = stringResource(R.string.effect_more),
+        lessGlyph = Icons.minus,
+        moreGlyph = Icons.plus,
+        stepping = stepper.able,
         fill = painted(c.lit),
-        knob = when (c.knob) { Ink.WHITE -> Knob.WHITE; Ink.BLACK -> Knob.BLACK; else -> Knob.GREY },
         rest = c.rest,
         notches = c.notches,
         arriving = arriving && !reduced,
-    )
+    ) { Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.BODY, centred = true) }
 }
 
 /** A choice or a row of keys as a band: one row of tabs when every name fits whole, else the stepper and its list. */

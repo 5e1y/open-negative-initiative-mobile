@@ -20,7 +20,7 @@ interface over it (UniFFI).
   ever moving. The parameters are one freely scrolling list of equal swatches (icon over a one-line name, no ground): a tap opens
   one, the open one ringed all round, scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
-  call, 2026-12-18 list); a slider's value sits centred over −, track, +, no ↺ (owner, r24: a double tap on the track
+  call, 2026-12-18 list); a slider is one long squircle blob, − value + inside it (an amount filled flat from its rest, a middle one a ruler under a fixed index, owner r27), no ↺ (owner, r24: a double tap on the track
   or the block's menu resets); a long press on an icon offers its block's menu; notices on the photo have no fade.
   The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
   Film nu open lays a point on the photo (photo space), dragged within its reach with the loupe over it; nothing is picked until Valider, and a set base shows Repositionner, then Valider or Annuler (owner, 2026-12-18).
@@ -32,7 +32,7 @@ interface over it (UniFFI).
   effects with 12 of air each side, on its side between rail, photo and effects (owner's calls, 2026-12-18). On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control, nothing drawn
   on it, the effects standing (owner's call, 2026-12-18). No name or section is shown over
-  the control or the effects, upright or on its side (owner's list, 2026-12-18). No typed entry: − and + step one fine notch (searched out from the slider's place, never a far end drawn), held they repeat
+  the control or the effects, upright or on its side (owner's list, 2026-12-18). No typed entry: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
   edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by a swipe of
   the photo at fit, the neighbour's preview sliding in beside it, the roll's ends a rubber band with a tick. More, at the screen's foot, holds the copy
