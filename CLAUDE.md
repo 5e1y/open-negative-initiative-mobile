@@ -12,7 +12,7 @@ interface over it (UniFFI).
   roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19); the editor is the photo
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18). Every screen follows the phone's turn,
   the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on; on its
-  side the system's bars hide and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and
+  side the system's bars hide on the roll's editor and grid alike (r33) and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and
   black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
@@ -55,8 +55,8 @@ interface over it (UniFFI).
   equal pile of its own prints (1 to 4, kept in the app's cache, `coverOf`) with its film's canister, the desktop's art
   drawn by the engine (`canister()`), over the top print's corner; one column from the top (400 dp at most, centred),
   its name centred under it and no other line (r29); the last opened first, no hero. A roll opens on
-  its grid of photos (owner's call, 2026-12-18, as the Photos app), dealt from its pile (r31); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the mark and the key hold a rail at the left, the
-  piles the rest.
+  its grid of photos (owner's call, 2026-12-18, as the Photos app), dealt from its pile (r31); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the piles lie in one row scrolled across, each as
+  wide as lets it and its name stand between the mark and the key, the row centred while it fits (r33).
 - **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
   fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face.
   The canisters keep their 3D art, the pile's prints their table shadow.
@@ -67,7 +67,7 @@ interface over it (UniFFI).
   travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
   on; tabs take a sliding finger; a held switch's thumb stretches; Reposition splits into Validate and Cancel; screens
   grow from 0.96 as they fade in; grid tiles arriving in sight fade in; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll;
-  menu rows sink when held and fade out of use; a side sheet can be pushed closed; the phone's turn crossfades.
+  menu rows sink when held and fade out of use; a side sheet can be pushed closed; the phone's turn is the system's quarter turn, no crossfade (r33).
 - **Owner's list r31** (2026-12-19): a key is a plain flat face, a press laying its veil, never sinking; the white
   balance's keys end on Custom (`keys_by_hand`), chosen, once Temperature or Tint moved by hand; the dividers between
   sections stand in the middle of the tier's height; a pile's face is its roll's own, never the photo left on
