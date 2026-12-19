@@ -126,46 +126,6 @@ class SheetHold(initial: Rest) {
     }
 }
 
-/**
- * `hold`'s sheet in this orientation (`key`): a state made at the rest asked, so a turn of the phone lays it where it
- * was; `settled` told each rest a hand leaves it on, and whether that hand is still on it.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun rememberResting(
-    hold: SheetHold,
-    key: Any?,
-    vertical: Boolean = true,
-    draggable: Boolean = true,
-    confirm: (Rest) -> Boolean = { true },
-    settled: (Rest, Boolean) -> Unit = { _, _ -> },
-): Resting {
-    val state = rememberSheetState(hold.asked, key, confirm)
-    val scope = rememberCoroutineScope()
-    val dragged = remember(key) { MutableInteractionSource() }
-    val told by rememberUpdatedState(settled)
-    SideEffect {
-        hold.state = state
-        hold.scope = scope
-    }
-    val resting = remember(state) { Resting(state, hold, dragged, scope, vertical) }
-    SideEffect { resting.draggable = draggable }
-    LaunchedEffect(resting) {
-        dragged.interactions.collect {
-            resting.held = it is DragInteraction.Start
-            if (resting.held) hold.handled = true
-        }
-    }
-    LaunchedEffect(state) {
-        snapshotFlow { state.settledValue }.drop(1).collect {
-            hold.settled(it)
-            told(it, hold.handled)
-            hold.handled = false
-        }
-    }
-    return resting
-}
-
 /** A resting sheet as its scaffold drags it: its state, its hold, the drags its grip takes. */
 @OptIn(ExperimentalFoundationApi::class)
 @Stable
@@ -247,42 +207,6 @@ class Resting internal constructor(
         }
         return by
     }
-}
-
-/**
- * A resting sheet laid in its slot, `float` in from its sides and above its foot, its top where its state holds it:
- * as tall as its content when `byContent` (its one rest OPEN), else down to the slot's foot from its top, never less
- * than a peek, sliding out below it rather than squashing; the slot clips what slides out.
- */
-@OptIn(ExperimentalFoundationApi::class)
-fun Modifier.restingIn(sheet: Resting, byContent: Boolean, float: Dp, least: Dp, air: Dp, gone: Dp): Modifier = layout { measurable, c ->
-    val room = c.maxHeight.toFloat()
-    val (f, l, a, g) = listOf(float.toPx(), least.toPx(), air.toPx(), gone.toPx())
-    val width = max(0, c.maxWidth - 2 * f.roundToInt())
-    val spare = max(0f, if (room < g) room - f else room - f - a - l).roundToInt()
-    val natural = if (byContent) measurable.measure(Constraints(width, width, 0, spare)) else null
-    val anchors = rests(room, natural?.height?.toFloat(), l, a, f, g)
-    sheet.anchor(anchors)
-    val top = sheet.edge(room)
-    val placeable = natural ?: run {
-        val peek = room - f - anchors.positionOf(Rest.PEEK)
-        measurable.measure(Constraints.fixed(width, max(peek, room - f - top).roundToInt().coerceAtLeast(0)))
-    }
-    layout(c.maxWidth, c.maxHeight) { placeable.place(f.roundToInt(), top.roundToInt()) }
-}
-
-/**
- * A resting card standing down a slot's end on a phone on its side, `width` wide, `inset` from the slot's top and foot
- * and `end` from its end edge; its left edge where its state holds it, the slot's width once gone (its one rest OPEN).
- */
-@OptIn(ExperimentalFoundationApi::class)
-fun Modifier.restingBeside(sheet: Resting, width: Dp, inset: Dp, end: () -> Float): Modifier = layout { measurable, c ->
-    val room = c.maxWidth.toFloat()
-    val (w, i) = width.toPx() to inset.toPx()
-    val open = room - end() - w
-    sheet.anchor(DraggableAnchors { Rest.CLOSED at room; Rest.OPEN at open })
-    val placeable = measurable.measure(Constraints.fixed(w.roundToInt(), max(0, c.maxHeight - 2 * i.roundToInt())))
-    layout(c.maxWidth, c.maxHeight) { placeable.place(sheet.edge(room).roundToInt(), i.roundToInt()) }
 }
 
 /** What drags a resting sheet: its head and the band its handle lies in, along its own axis. */

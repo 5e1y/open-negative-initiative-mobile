@@ -23,12 +23,3 @@ internal class CentrePosition(private val lead: () -> (Int) -> Int, private val 
         return layoutSize / 2 - beforeContentPadding - before - anchor()(itemIndex, itemSize - before)
     }
 }
-
-/** A list's fling resting an item's anchor (by default its middle) on the viewport's, as the strip rests a frame in its gate. */
-@Composable
-fun centreFling(list: LazyListState, lead: (Int) -> Int, anchor: ((Int, Int) -> Int)? = null): FlingBehavior {
-    val leads by rememberUpdatedState(lead)
-    val anchors by rememberUpdatedState(anchor ?: bodyMiddle)
-    val provider = remember(list) { SnapLayoutInfoProvider(list, CentrePosition({ leads }, { anchors })) }
-    return rememberSnapFlingBehavior(provider)
-}

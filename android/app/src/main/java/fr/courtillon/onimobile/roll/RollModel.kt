@@ -637,9 +637,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** What the stage lays for photo `i` while it waits: its tile. */
     fun standIn(i: Int): ImageBitmap? = tiles[i]
 
-    /** The photo roll `path` was left on, as kept when it was opened. */
-    fun leftOn(path: String): Int? = storedPhoto(path).takeIf { it >= 0 }
-
     private fun storedPhoto(path: String): Int = (unwritten["photo:$path"] as? Int) ?: prefs.getInt("photo:$path", -1)
 
     /** Settings a hand changes often (the photo, the dial, the folds), written together once the hand rests. */
@@ -711,11 +708,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var sheetRest by mutableStateOf(prefs.getString("sheet_rest", null)?.let { runCatching { Rest.valueOf(it) }.getOrNull() } ?: Rest.HALF)
         private set
 
-    fun keepRest(rest: Rest) {
-        if (rest != Rest.PEEK && rest != Rest.HALF) return
-        sheetRest = rest
-        prefs.edit().putString("sheet_rest", rest.name).apply()
-    }
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     /** A count bumped each time the hand changes the zoom, which the readout shows awhile. */
@@ -776,9 +768,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The process's export while it is this roll's, running or ended: another roll's shows nothing here. */
     val exportJob: ExportJob? get() = Exports.job?.takeIf { it.folder == folder }
     val exporting: Boolean get() = exportJob?.running == true
-    val exportProgress: Progress? get() = exportJob?.takeIf { it.running }?.progress
-    /** The photos the export writes, in order, and its end: what it wrote and where. */
-    val exportNames: List<String> get() = exportJob?.names ?: emptyList()
     val exported: Exported? get() = exportJob?.ended
     /** Whether the export sheet lies open on the editor. */
     var exportShown by mutableStateOf(false)
@@ -1115,12 +1104,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Whether roll `path` was read-only as it was left, which its cover says. */
     fun locked(path: String): Boolean = prefs.getBoolean("readonly:$path", false)
-
-    /** The read-only roll's card read and closed: it is not laid again unless its pill asks. */
-    fun readOnlyTold() {
-        readOnlyCard = false
-        folder?.let { prefs.edit().putBoolean("readonly_told:$it", true).apply() }
-    }
 
     /**
      * Back on the screen: a folder that refused writes is tried again, and the edits held meanwhile written once it
@@ -2141,7 +2124,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return begun
     }
 
-    fun prepare() = viewModelScope.launch {
+    fun prepare() {
+        // A second tap before the screen shows the Prepare under way starts nothing: one run at a time.
+        if (prepRunning) return
+        prepRunning = stock != null
+        prepareRun()
+    }
+
+    private fun prepareRun() = viewModelScope.launch {
         val chosen = stock ?: return@launch
         val t = ticket
         stopWanted = false
@@ -2462,9 +2452,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         scrubbing = i
         i?.let { tile(it) }
     }
-
-    /** Photo `i`'s stand-in as a scrub shows it: its tile. */
-    fun readShot(i: Int): ImageBitmap? = tiles[i]
 
     /** Photo `index` opened in the engine, the screen left as it is; false where it was refused. */
     private suspend fun openInEngine(index: Int, t: Int = ticket): Boolean {
@@ -3153,9 +3140,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (!pictures) engine?.compare(t.toDouble())
     }
 
-    /** The photo before any edit laid over it by `t`, 0 the photo alone, 1 the one before whole. */
-    fun compareAt(t: Float) = fade(t)
-
     /**
      * The photo without control `id` while a finger holds it, crossfading in as Before does; null brings the edit back.
      * Nothing is written and no step is made; a control already at rest says so awhile instead.
@@ -3406,8 +3390,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             notify(NoticeKind.PHOTO_EXPORTED, e.written.values.firstOrNull()?.let { NoticeAction.View(it) }, on = null)
         }
     }
-
-    fun stopExport() = Exports.stop()
 
     /** The editor of the roll the process's export is of, its sheet open: where its notification leads; false with none to show. */
     fun showExport(): Boolean {

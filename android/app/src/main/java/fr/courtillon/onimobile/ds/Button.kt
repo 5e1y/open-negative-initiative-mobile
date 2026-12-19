@@ -69,12 +69,6 @@ enum class ButtonKind { ACCENT, NEUTRAL, DESTRUCTIVE, QUIET }
  */
 enum class ButtonSize { REGULAR, SMALL, COMPACT, BAR, DOCK, CHIP }
 
-/** A key's face. */
-fun buttonFill(kind: ButtonKind, on: Boolean, @Suppress("UNUSED_PARAMETER") pressed: Boolean): Color = when {
-    on -> DS.ButtonStyle.on
-    else -> capFace(kind, true)
-}
-
 /** The words' ink on a key of `kind`; `inkOff` when it cannot act. */
 fun buttonInk(kind: ButtonKind, @Suppress("UNUSED_PARAMETER") on: Boolean, enabled: Boolean = true): Tone = when {
     !enabled -> Tone.OFF

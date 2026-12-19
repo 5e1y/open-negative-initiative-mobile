@@ -427,17 +427,3 @@ internal fun cut(text: String, n: Int, start: Boolean = false): String {
     val head = (n + 1) / 2
     return text.take(head) + "…" + text.takeLast(n - head)
 }
-
-/**
- * A body that changes with `phase`: the old handed over to the new, the sheet's height following on SETTLE; `key`
- * says which phases are one, so a phase that only moves on (a count) is drawn as it goes, not handed over.
- */
-@Composable
-fun <P> Phased(phase: P, key: (P) -> Any?, modifier: Modifier = Modifier, content: @Composable (P) -> Unit) {
-    // The latest phase seen under each key: the one shown under it, whether it stays or leaves.
-    val latest = remember { HashMap<Any?, Any?>() }
-    val k = key(phase)
-    latest[k] = phase
-    @Suppress("UNCHECKED_CAST")
-    Handover(k, modifier.settleSize()) { shown -> content((latest[shown] ?: phase) as P) }
-}

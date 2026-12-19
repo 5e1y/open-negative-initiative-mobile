@@ -98,8 +98,6 @@ private fun Flight.leaving(m: RollModel): Leaving? {
     return Leaving(key, from, open, null, shown ?: from)
 }
 
-/** The open photo as it leaves for the grid, and what of it flies: the same as for Home. */
-internal fun Flight.leavingPhoto(m: RollModel): Leaving? = leaving(m)
 internal fun Flight.pictureOf(m: RollModel, l: Leaving, done: (ImageBitmap?) -> Unit) = picture(m, l, done)
 
 /** What flies for `l`: its preview when zoomed, else the stage's own picture or a copy of the screen. */

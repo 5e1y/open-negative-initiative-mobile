@@ -52,9 +52,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** A corner of the window held by no finger: what a shot of the loupe is taken with. */
-class LoupeProbe(val right: Boolean, val bottom: Boolean)
-
 /** The loupe's lengths in pixels at one density. */
 internal class LoupeGauge(density: Density) {
     private val large = with(density) { LoupeStyle.diameter.toPx() }

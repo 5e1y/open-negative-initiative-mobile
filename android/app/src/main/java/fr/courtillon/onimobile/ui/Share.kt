@@ -93,7 +93,4 @@ fun shareLog(context: Context, title: String, text: String) {
     share(context, listOfNotNull(log.takeIf { it.isFile }), "ONI mobile ${versionOf(context)} · $title", text)
 }
 
-/** A folder as the person finds it in their files: from the phone's shared storage, not the system's mount. */
-fun shownFolder(folder: String): String = folder.removePrefix(SHARED)
-
 private const val SHARED = "/storage/emulated/0/"

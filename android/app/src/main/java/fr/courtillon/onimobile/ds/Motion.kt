@@ -739,9 +739,6 @@ class Ghost internal constructor() {
     }
 }
 
-@Composable
-fun rememberGhost(): Ghost = remember { Ghost() }
-
 /** A share its owner keeps across frames and moves only through the verbs below. */
 typealias Share = Animatable<Float, AnimationVector1D>
 
@@ -801,10 +798,6 @@ fun Modifier.shake(trigger: Int): Modifier = composed {
     }
     graphicsLayer { translationX = x.value * density }
 }
-
-/** A stroke drawn to `target` over `ms`, easing out: a check written in. */
-@Composable
-fun animateStroke(target: Float, ms: Int): State<Float> = Run(ms, EaseOutCubic).let { runTo(target, it, it) }
 
 /** A grid item moved to its new place on CHROME as the grid around it changes. */
 fun LazyGridItemScope.placed(): Modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = null)

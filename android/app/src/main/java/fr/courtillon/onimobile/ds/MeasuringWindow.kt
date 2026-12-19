@@ -148,36 +148,6 @@ fun DrawScope.measuringWindow(
     drawPath(whites, s.ink, alpha = ink)
 }
 
-/**
- * The decided window, measured in while Prepare runs: the film it leaves out under its veil, a hairline on its edge,
- * then an L at each corner, its arms as long as the placing handles', at `alpha`.
- */
-fun DrawScope.decidedWindow(picture: Rect, window: Rect, paths: WindowPaths, alpha: Float = 1f) {
-    val s = DS.WindowStyle
-    clipRect(picture.left, picture.top, picture.right, picture.bottom) {
-        clipRect(window.left, window.top, window.right, window.bottom, ClipOp.Difference) { drawRect(s.decidedVeil, picture.topLeft, picture.size) }
-    }
-    val line = DS.Stroke.hairline.toPx()
-    drawRect(s.decidedEdge, window.topLeft + Offset(line / 2, line / 2), Size(window.width - line, window.height - line), style = Stroke(line))
-    val whites = paths.whites
-    whites.rewind()
-    val stroke = s.bracket.toPx()
-    val arm = min(s.cornerArm.toPx(), min(window.width, window.height) / 3)
-    val (l, t, r, b) = window
-    for (n in 0 until 4) {
-        val right = (n and 1) != 0
-        val bottom = (n and 2) != 0
-        val x = if (right) r - arm else l
-        val y = if (bottom) b - stroke else t
-        whites.box(x, y, x + arm, y + stroke, 0f)
-        val vx = if (right) r - stroke else l
-        val vy = if (bottom) b - arm else t
-        // The upright arm stops at the flat one, so the corner is laid once and reads at one ink.
-        if (bottom) whites.box(vx, vy, vx + stroke, b - stroke, 0f) else whites.box(vx, t + stroke, vx + stroke, vy + arm, 0f)
-    }
-    drawPath(whites, s.bracketInk, alpha = alpha)
-}
-
 private val corners = listOf(Grip.TL, Grip.TR, Grip.BL, Grip.BR)
 private val edges = listOf(Grip.T, Grip.B, Grip.L, Grip.R)
 

@@ -71,6 +71,7 @@ class WorkingService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         launch {
             combine(s.run, s.readyBy) { r, e -> r to e }.conflate().collect { (r, e) ->
+                hold()
                 if (exporting() == null) manager.notify(ONGOING, notice(r, e))
                 delay(NOTICE_MS)
             }
@@ -130,10 +131,10 @@ class WorkingService : Service() {
     /** What the notification shows of the work: an export's photo in flight and its count, else nothing that moves. */
     private fun state(): Any? = exporting()?.let { Triple(it.began, it.progress?.done, it.progress?.at) }
 
-    /** The processor kept awake while an export runs, for a while each time it moves: one that hangs lets go by itself. */
+    /** The processor kept awake while an export or a Prepare runs, for a while each time it moves: one that hangs lets go by itself. */
     private fun hold() {
-        if (exporting() != null) {
-            val lock = awake ?: getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "oni:export")
+        if (exporting() != null || Reason.PREPARE in wanted) {
+            val lock = awake ?: getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "oni:work")
                 .apply { setReferenceCounted(false) }.also { awake = it }
             lock.acquire(AWAKE_MS)
         } else awake?.takeIf { it.isHeld }?.release()

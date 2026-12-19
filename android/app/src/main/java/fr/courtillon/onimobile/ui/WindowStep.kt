@@ -118,8 +118,6 @@ internal class WindowHand(val m: RollModel, val grips: WindowGrips, private val 
     var line by mutableStateOf(said(m.windowSource))
     /** The window a reset left, offered back for a while. */
     var undo by mutableStateOf<Window?>(null)
-    /** Whether a failure's details show over the step. */
-    var detailing by mutableStateOf(false)
     private var gliding: Job? = null
 
     fun glide(to: Window, word: Word) {

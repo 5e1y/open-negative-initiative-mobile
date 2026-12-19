@@ -35,17 +35,3 @@ internal fun held(bw: Float, bh: Float, margin: Float, own: Float, last: Float):
 internal fun Glimpse(picture: ImageBitmap, modifier: Modifier) {
     Image(picture, null, modifier.graphicsLayer { alpha = GlimpseStyle.high }, contentScale = ContentScale.FillBounds)
 }
-
-/**
- * A frame's opacity over what stood in for it: none while it is read, risen on HANDOVER as it lands, whole at once
- * for a frame already there. With the system's animations off the run is a cut.
- */
-@Composable
-internal fun frameRise(frame: ImageBitmap?): State<Float> {
-    val rise = remember { motionShare(if (frame == null) 0f else 1f) }
-    val reduced = reducedMotion()
-    LaunchedEffect(frame) {
-        if (frame == null) rise.snapTo(0f) else rise.handTo(1f, reduced)
-    }
-    return rise.asState()
-}

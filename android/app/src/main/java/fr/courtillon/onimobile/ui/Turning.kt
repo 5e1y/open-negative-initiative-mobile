@@ -90,9 +90,6 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
 
     fun rotate() = tapped(RIGHT)
 
-    /** A quarter counter-clockwise on the screen. */
-    fun rotateLeft() = tapped(LEFT)
-
     fun mirror() = tapped(MIRROR)
 
     /** The overlay dropped at once: the open photo changed or the surface went, the stand-in covering the photo. */

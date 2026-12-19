@@ -141,7 +141,6 @@ object Icons {
     )
     /** The two ways a finger slides on the photo: along the carousel, and across a value. */
     val slideVertical = trinil(24f, 1.5f, "M12 2.25V21.75M12 2.25L7.5 6.75M12 2.25L16.5 6.75M12 21.75L7.5 17.25M12 21.75L16.5 17.25")
-    val slideHorizontal = trinil(24f, 1.5f, "M2.25 12H21.75M2.25 12L6.75 7.5M2.25 12L6.75 16.5M21.75 12L17.25 7.5M21.75 12L17.25 16.5")
     /** The docked key's plus, drawn at its 20 dp with a 2 dp stroke to stand beside semibold words. */
     val plusBold = trinil(20f, 2f, "M10 2.5V17.5M2.5 10H17.5")
     /** A slider's `−` and `+`. */

@@ -46,9 +46,6 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ink
 import fr.courtillon.onimobile.roll.RollModel
 
-/** Whether a bar `inner` wide holds the pill's round beside its seven keys; else the stage's head takes it. */
-internal fun barHoldsPill(inner: Dp): Boolean = 8 * DS.Touch.target <= inner
-
 /**
  * A read-only roll's chip beside Back: it comes once the roll's first photo has landed, grows a breath the first time
  * the roll is changed, raises the card that explains it, and fades once the folder takes a write again. `bare`, its
@@ -105,14 +102,6 @@ internal fun RollMeta(said: String, locked: Boolean, role: TextRole, tone: Tone)
         Icon(Icons.lock, Modifier.size(DS.ChipStyle.glyph), ink(Tone.INK2))
         Label(words, role = role, tone = Tone.INK2)
     }
-}
-
-/** Where a read-only roll's exports are written, under the export sheet's choices. */
-@Composable
-internal fun ExportsNote(m: RollModel) {
-    val name = m.roll?.name ?: return
-    if (m.readOnly == null) return
-    Note(stringResource(R.string.export_readonly, name), Modifier.padding(start = DS.SectionStyle.inset, end = DS.SectionStyle.inset, bottom = DS.SectionStyle.after))
 }
 
 /** The read-only chip's entry, its mark and its leave. */

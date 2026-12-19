@@ -149,13 +149,6 @@ class FilmScroll(initial: Float = 0f, releasedAt: Long = 0L) {
     }
 }
 
-/** A scroll that first shows frame `at` at the film's start. */
-@Composable
-fun rememberFilmScroll(at: Int = 0): FilmScroll {
-    val density = LocalDensity.current
-    return remember { FilmScroll(at * with(density) { (DS.FilmStyle.frameWidth + DS.FilmStyle.frameGap).toPx() }) }
-}
-
 /**
  * A strip of film drawn as one piece: its base, its perforations at one pitch from end to end, each frame pending,
  * landed or the flat-field's, the gauge under it from the first frame to the last landed one, both ends fading to the

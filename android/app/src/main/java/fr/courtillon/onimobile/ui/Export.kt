@@ -120,22 +120,6 @@ internal fun ExportSheet(
     }
 }
 
-/**
- * Export in the island on a phone on its side, under the island's own title: its body scrolls, its keys stay pinned
- * under it, so the one blue never lies below the fold.
- */
-@Composable
-internal fun ExportPane(m: RollModel, modifier: Modifier, @Suppress("UNUSED_PARAMETER") closed: () -> Unit) {
-    val parts = exportParts(m, true, titled = false)
-    Box(modifier) {
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).gutters()) { parts.body() }
-            Box(Modifier.fillMaxWidth().gutters().padding(top = DS.Rhythm.keyFoot, bottom = DS.Rhythm.keyFoot)) { parts.foot() }
-        }
-        parts.over()
-    }
-}
-
 /** What an export shows: its title, its body and its pinned keys, read from the session and the ending as they move. */
 private class ExportParts(
     val title: String,
@@ -364,91 +348,6 @@ private fun Foot(m: RollModel, session: ExportSession) {
     Button(label, Modifier.fillMaxWidth(), icon = Icons.export, kind = ButtonKind.ACCENT, enabled = free) {
         val which = if (changed) p.which else null
         if (session.roll) ask { session.start(open, which) } else session.start(open, which)
-    }
-}
-
-/**
- * A strip tile as an export marks it, read from `session` as it draws: waiting dimmed, the one being written traced
- * round in `ink` from its top-left corner as its file goes, written checked as the trace fades, changed since
- * ringed, the flat-field set aside; `ringed` the open photo's ring, which the trace replaces while it runs.
- */
-@Composable
-internal fun Modifier.exportMark(i: Int, session: ExportSession, ringed: Boolean, running: Boolean = true): Modifier {
-    val s = DS.ExportStyle
-    val trace = remember(session) { motionShare(0f) }
-    val traced = remember(session) { motionShare(0f) }
-    val check = remember(session) { motionShare(if (session.marks.getOrNull(i) == ExportMark.WRITTEN) 1f else 0f) }
-    LaunchedEffect(session, i) {
-        var was = session.marks.getOrNull(i)
-        snapshotFlow { session.marks.getOrNull(i) to (session.phase as? ExportPhase.Running)?.takeIf { it.at == i }?.stage }.collect { (mark, stage) ->
-            when (mark) {
-                ExportMark.WRITING -> {
-                    traced.snapTo(1f)
-                    launch { trace.settleOn(stageShare(stage)) }
-                }
-                ExportMark.WRITTEN -> if (was != ExportMark.WRITTEN) {
-                    // The trace closes and fades as the check settles in: no swell, no pop.
-                    launch {
-                        trace.runTo(1f, s.closeMs)
-                        traced.runTo(0f, s.fadeMs)
-                        trace.snapTo(0f)
-                    }
-                    launch { check.settleOn(1f) }
-                }
-                else -> {
-                    traced.snapTo(0f)
-                    trace.snapTo(0f)
-                    check.snapTo(0f)
-                }
-            }
-            was = mark
-        }
-    }
-    // Once the run is over its marks give way to the strip's own.
-    if (!running) return this
-    return graphicsLayer {
-        alpha = when (session.marks.getOrNull(i)) {
-            ExportMark.WAITING -> s.waitingAlpha
-            ExportMark.ASIDE -> s.asideAlpha
-            else -> 1f
-        }
-    }.drawWithCache {
-        val line = s.stroke.toPx()
-        val out = DS.StripStyle.ringGap.toPx() + line / 2
-        val outline = outline(Rect(-out, -out, size.width + out, size.height + out), DS.StripStyle.radius.toPx() + out)
-        val measure = PathMeasure().apply { setPath(outline, false) }
-        val part = Path()
-        val ring = DS.StripStyle.ring.toPx()
-        val ringOut = DS.StripStyle.ringGap.toPx() + ring / 2
-        val disc = s.check.toPx()
-        val inset = s.checkInset.toPx()
-        val centre = Offset(size.width - inset - disc / 2, size.height - inset - disc / 2)
-        val tick = Path().apply {
-            moveTo(centre.x - disc * 0.22f, centre.y + disc * 0.02f)
-            lineTo(centre.x - disc * 0.06f, centre.y + disc * 0.17f)
-            lineTo(centre.x + disc * 0.22f, centre.y - disc * 0.14f)
-        }
-        onDrawWithContent {
-            drawContent()
-            val mark = session.marks.getOrNull(i)
-            if (traced.value > 0f) {
-                part.rewind()
-                measure.getSegment(0f, measure.length * trace.value, part, true)
-                drawPath(part, DS.Colour.ink, alpha = traced.value, style = Stroke(line, cap = StrokeCap.Round))
-            } else if (ringed) drawRoundRect(
-                DS.StripStyle.ringInk, Offset(-ringOut, -ringOut), Size(size.width + 2 * ringOut, size.height + 2 * ringOut),
-                CornerRadius(DS.StripStyle.radius.toPx() + ringOut), style = Stroke(ring),
-            )
-            val c = check.value
-            if (c > 0f && mark == ExportMark.WRITTEN) {
-                val r = disc / 2 * c
-                drawCircle(s.checkDisc, r, centre)
-                if (c > 0.5f) drawPath(tick, DS.Colour.white, alpha = (c - 0.5f) * 2f, style = Stroke(s.checkStroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            if (mark == ExportMark.CHANGED) {
-                drawCircle(DS.Colour.white.copy(alpha = s.changedInk), s.changed.toPx() / 2, centre, style = Stroke(DS.Stroke.emphasis.toPx()))
-            }
-        }
     }
 }
 

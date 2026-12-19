@@ -258,9 +258,6 @@ class Flight(private val reduced: () -> Boolean) {
     /** Whether the print `k` deep in pile `key` is in the air. */
     fun spreads(key: String, k: Int): Boolean = matesOf == key && mates.any { it.k == k }
 
-    /** Whether photo `index`'s place in pile `key`'s grid waits for a print in the air. */
-    fun awaitedPlace(key: String, index: Int): Boolean = matesOf == key && mates.any { it.index == index }
-
     fun disarm() {
         armed = null
     }
@@ -306,11 +303,6 @@ class Flight(private val reduced: () -> Boolean) {
 
     /** How far the print `key` still has to set down, 1 just landed to 0 at rest. */
     fun setDown(key: String): Float = downs[key]?.value ?: 0f
-
-    /** The print `key` held `v` of the way from landed to rest, for a picture of it. */
-    internal fun holdSetDown(key: String, v: Float) {
-        downs[key] = Animatable(v)
-    }
 
     /** Where the photo `key` lies in the editor, in the root's pixels, once laid. */
     fun target(key: String): Rect? = aim?.takeIf { it.first == key }?.third

@@ -1753,13 +1753,6 @@ object DS {
         const val stillMs = 160L
     }
 
-    /** The view's own zoom: a scale within `detent` of Fit is Fit, a double tap goes from there to 100 %. */
-    object ViewStyle {
-        const val detent = 0.04f
-        /** The deepest zoom of the pictures, in fitted scales. */
-        const val most = 8f
-    }
-
 }
 
 /** A spring's stiffness from its response, the seconds one oscillation takes undamped: (2π / response)². */

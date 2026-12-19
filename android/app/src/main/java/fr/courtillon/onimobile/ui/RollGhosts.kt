@@ -205,18 +205,6 @@ internal fun GhostDisc(gone: Presence?, modifier: Modifier = Modifier) {
     }
 }
 
-/** A cover's last line: what the roll `holds` in `tone`, with its lock, or why it is out of reach, one fading into the other. */
-@Composable
-internal fun GhostMeta(gone: Presence?, holds: String, role: TextRole, tone: Tone, locked: Boolean = false) {
-    Crossfade(gone, animationSpec = Motion.timed(RollStyle.markMs, reducedMotion()), label = "meta") { why ->
-        when (why) {
-            null, Presence.LIVE -> RollMeta(holds, locked, role, tone)
-            Presence.CARD_OUT -> Label(stringResource(R.string.roll_card_out), role = TextRole.CAPTION, tone = Tone.INK2)
-            Presence.MOVED -> Label(stringResource(R.string.roll_moved), role = TextRole.CAPTION, tone = Tone.INK2)
-        }
-    }
-}
-
 /** How much light is left to what lies under a cover's menu while one is up; all of it to `path`'s own cover. */
 @Composable
 private fun dim(held: RollHold, path: String?): State<Float> =

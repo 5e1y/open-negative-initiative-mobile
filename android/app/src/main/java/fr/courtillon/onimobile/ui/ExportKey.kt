@@ -87,19 +87,6 @@ internal fun ringOf(job: ExportJob?): Ring? = when {
 /** The quarter of the work an export has passed, 25, 50 or 75, which a screen reader is told once each; 0 before the first. */
 internal fun quarter(fraction: Float): Int = (fraction * 4).toInt().coerceIn(0, 3) * 25
 
-/** Seconds since `began`, on the clock that never jumps, ticking here alone so the sheet around it is not composed again. */
-@Composable
-internal fun elapsed(began: Long): Int {
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(began) {
-        while (true) {
-            now = SystemClock.elapsedRealtime()
-            delay(DS.Motion.tickMs)
-        }
-    }
-    return ((now - began) / 1000).toInt().coerceAtLeast(0)
-}
-
 /** An export halted short of its end is seen once its summary shows: its key then lets go of the frozen ring. */
 @Composable
 internal fun Seen(job: ExportJob) {

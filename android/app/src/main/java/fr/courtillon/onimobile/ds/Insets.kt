@@ -72,27 +72,6 @@ fun Modifier.clearsCutout(): Modifier = windowInsetsPadding(cutout().only(Window
 @Immutable
 data class Bleed(val start: Dp, val end: Dp)
 
-/** The run past the gutters on either side, as `gutters` keeps them where this is composed. */
-@Composable
-fun bleed(): Bleed {
-    val cut = cutout()
-    val side = gutter()
-    val density = LocalDensity.current
-    val direction = LocalLayoutDirection.current
-    return with(density) {
-        val (left, right) = cut.getLeft(density, direction).toDp() to cut.getRight(density, direction).toDp()
-        if (direction == LayoutDirection.Ltr) Bleed(side + left, side + right) else Bleed(side + right, side + left)
-    }
-}
-
-/** Laid wider than its parent by `run` on either side, so it reaches the screen's edges past the gutters. */
-fun Modifier.bleeding(run: Bleed): Modifier = layout { row, c ->
-    val (start, end) = run.start.roundToPx() to run.end.roundToPx()
-    val wide = c.maxWidth + start + end
-    val p = row.measure(c.copy(minWidth = wide, maxWidth = wide))
-    layout(c.maxWidth, p.height) { p.placeRelative(-start, 0) }
-}
-
 /**
  * Keys at a screen's foot, as far above it as the larger of `Rhythm.keyFoot` and the system's gestures' inset; with
  * `under`, they follow content and keep a control's foot of air above them.
