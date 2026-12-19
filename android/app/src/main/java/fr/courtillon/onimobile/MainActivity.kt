@@ -75,6 +75,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import java.io.File
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import fr.courtillon.onimobile.ds.flightKey
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -185,6 +187,13 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
     val gridThere by remember { derivedStateOf { grid.alpha.value > 0f } }
     val gf = rememberGridFlight(m)
     GridBack(m, gf, flight)
+    // The grid's pile-top tile out of sight still leaves for its pile, from the edge of the grid nearest it.
+    SideEffect {
+        flight.reckon = { key ->
+            if (key != flightKey(m.folder)) null
+            else m.pileTop()?.let { top -> gf.reckoned(top, m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()) }
+        }
+    }
     CompositionLocalProvider(LocalGridFlight provides gf) {
         Box(Modifier.fillMaxSize()) {
             // Under the grid or Home the editor is neither seen nor read: TalkBack never walks into it.
@@ -203,7 +212,8 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
                 }
             }
             // Opaque, and every touch its own: nothing of the editor under it shows or answers.
-            if (there) Surface(
+            // Home laid, unseen, while a print flies back to it: its pile is where the flight lands.
+            if (there || flight.aloft()?.second == false) Surface(
                 Modifier.fillMaxSize().graphicsLayer {
                     this.alpha = alpha()
                     scaleX = scale()

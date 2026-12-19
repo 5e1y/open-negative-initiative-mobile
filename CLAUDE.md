@@ -69,8 +69,8 @@ interface over it (UniFFI).
   menu rows sink when held and fade out of use; a side sheet can be pushed closed; the phone's turn crossfades.
 - **Owner's list r31** (2026-12-19): a key is a plain flat face, a press laying its veil, never sinking; the white
   balance's keys end on Custom (`keys_by_hand`), chosen, once Temperature or Tint moved by hand; the dividers between
-  sections stand in the middle of the tier's height; a pile's face is its roll's own, spaced through it and never the
-  photo left on (`pileTop`), so piles keep their look, its name close under the pile as drawn (`drawnBottom`); a roll
+  sections stand in the middle of the tier's height; a pile's face is its roll's own, never the photo left on
+  (`pileTop`), so piles keep their look, its name close under the pile as drawn (`drawnBottom`); a roll
   opened from Home is gathered to the screen's middle over the ground, its name and a bar under it while it opens and
   its tiles are drawn, then every print is dealt onto its own tile in a shuffled order led by the pile's top photo
   (`RollArrival`), the grid showing as they land; going back, the pile's top photo's tile flies onto it; a swipe down
@@ -81,6 +81,9 @@ interface over it (UniFFI).
   photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal. The white
   balance's keys turn on the paper's wheel. The film base's point placed owns the stage: a drag anywhere moves it by
   the finger's travel, a tap sets it there, nothing pages, pans or zooms meanwhile; a crosshair round its ring.
+  A pile shows its roll's first photos in the roll's order, the first on top (`pileTiles`); going Home from the grid,
+  Home is laid unseen as soon as the print flies so its pile is there to land on, and a pile-top tile out of the grid's
+  sight leaves from the edge of the grid nearest its place (`Flight.reckon`).
 - **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
   from Home's pile, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will

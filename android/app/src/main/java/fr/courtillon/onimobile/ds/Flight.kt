@@ -315,6 +315,9 @@ class Flight(private val reduced: () -> Boolean) {
     /** Where the photo `key` lies in the editor, in the root's pixels, once laid. */
     fun target(key: String): Rect? = aim?.takeIf { it.first == key }?.third
 
+    /** Where `key`'s photo stands when no place has told it, out of sight on a list: reckoned by its screen. */
+    var reckon: ((String) -> Rect?)? = null
+
     internal fun lies(key: String, owner: Any, at: Rect, look: PrintLook, shade: Brush?) {
         owners[key] = owner
         looks[key] = Look(look, shade)

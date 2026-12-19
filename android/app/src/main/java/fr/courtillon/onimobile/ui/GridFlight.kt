@@ -75,7 +75,8 @@ private fun Flight.tileLeaving(m: RollModel): Triple<String, Rect, androidx.comp
     // The pile's own top photo goes back onto it, so the pile keeps its face (owner, r31).
     val i = m.pileTop() ?: return null
     if (m.roll?.prepared?.getOrNull(i) != true || !able()) return null
-    val at = target(key) ?: return null
+    // Out of the grid's sight its tile is reckoned on the grid's pitch, brought to the nearest edge in sight.
+    val at = target(key) ?: reckon?.invoke(key) ?: return null
     val picture = m.leftEditor[i] ?: m.tiles[i] ?: return null
     return Triple(key, at, picture)
 }

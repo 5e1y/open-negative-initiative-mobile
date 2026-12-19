@@ -1165,7 +1165,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val r = roll ?: return emptyList()
         val f = flat
         val count = r.photos.indices.count { it != f }
-        return pileTiles(r.photos.size, null, f, r.prepared, emptyList(), pileDepth(count))
+        return pileTiles(r.photos.size, f, r.prepared, pileDepth(count))
     }
 
     /** The photo on the open roll's pile's top print: the grid's tile that flies onto it going Home. */
@@ -1191,7 +1191,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val left = opened
         val f = flat
         val count = r.photos.indices.count { it != f }
-        val under = pileTiles(r.photos.size, null, f, r.prepared, emptyList(), pileDepth(count))
+        val under = pileTiles(r.photos.size, f, r.prepared, pileDepth(count))
         negativesJob = viewModelScope.launch {
             val kept = mutableListOf<Pair<Int, Bitmap>>()
             for (i in under) {

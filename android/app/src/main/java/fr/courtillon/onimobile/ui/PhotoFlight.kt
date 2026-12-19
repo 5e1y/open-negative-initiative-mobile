@@ -261,6 +261,30 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         return Rect(x(r.left), y(r.top), x(r.right), y(r.bottom))
     }
 
+    /**
+     * Photo `i`'s tile in the root, the grid's places in `frames`: laid, else reckoned on the pitch of those laid and
+     * brought within them, so a tile out of sight leaves from the edge of the grid nearest its place.
+     */
+    fun reckoned(i: Int, frames: List<Int>): Rect? {
+        tile(i)?.let { return it }
+        val place = frames.withIndex().associate { (k, j) -> j to k }
+        val laid = tiles.entries.mapNotNull { (j, r) -> place[j]?.let { it to r } }.sortedBy { it.first }
+        val (k0, r0) = laid.firstOrNull() ?: return null
+        val k = place[i] ?: return null
+        val cols = laid.count { abs(it.second.top - r0.top) < 1f }.coerceAtLeast(1)
+        val across = laid.getOrNull(1)?.takeIf { abs(it.second.top - r0.top) < 1f }?.let { it.second.left - r0.left } ?: r0.width
+        val down = laid.firstOrNull { it.first == k0 + cols }?.let { it.second.top - r0.top } ?: r0.height
+        val r = r0.translate((k % cols - k0 % cols) * across, (k / cols - k0 / cols) * down)
+        val top = laid.minOf { it.second.top }
+        val bottom = laid.maxOf { it.second.bottom }
+        val dy = when {
+            r.top < top -> top - r.top
+            r.bottom > bottom -> bottom - r.bottom
+            else -> 0f
+        }
+        return r.translate(gridAt.left, gridAt.top + dy)
+    }
+
     /** Whether tile `i` is the picture in the air, unseen meanwhile; with no picture to fly it stays. */
     fun hides(i: Int) = index == i && !reduced() && picture != null
 

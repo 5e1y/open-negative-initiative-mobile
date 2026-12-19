@@ -10,7 +10,7 @@ object FlightStyle {
     /** The editor's bar and strip wait this long after take-off, then fade in. */
     const val chromeDelayMs = 120L
     /** The frames a photo flown back waits for its print to be laid before it fades where it stands. */
-    const val patience = 3
+    const val patience = 12
     /** The print turning into the photo's preview as it leaves, the desktop's tile cross-fade. */
     const val crossFadeMs = 150
     /** A still of the flight shows the print turned whole by this share of the way, its cross-fade's in a flight. */
