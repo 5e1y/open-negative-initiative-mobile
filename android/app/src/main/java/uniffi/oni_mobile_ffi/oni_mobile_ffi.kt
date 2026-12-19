@@ -698,6 +698,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_trim(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_orient_roll(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_orientation(
@@ -732,13 +736,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_paste_settings(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_default_stock(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_export_record(
     ): Int
@@ -766,17 +772,11 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_placed(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_probe_base(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_refusal(
     ): Int
@@ -897,6 +897,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_stop(`ptr`: Long,uniffi_out_er
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_trim(`ptr`: Long,`deep`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: RustBuffer.ByValue,`jpeg`: Byte,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_ready_export(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_orient_roll(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_orientation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -931,13 +935,15 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_copy_settings(`ptr`: Long,unif
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_paste_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,`indices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: RustBuffer.ByValue,`stock`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_awaiting(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_default_stock(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: RustBuffer.ByValue,`jpeg`: Byte,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_export_record(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -965,18 +971,12 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_pick_base(`ptr`: Long,`x`: Dou
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_placed(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: RustBuffer.ByValue,`stock`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Int
-external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_glimpse(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_picture(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_probe_base(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_ready_export(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_refusal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_render(`ptr`: Long,`side`: Int,`compare`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -1205,6 +1205,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_trim() != 26952) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 47129) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 15430) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orient_roll() != 32650) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1256,6 +1262,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paste_settings() != 27549) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 61502) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure() != 53619) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 16932) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1263,9 +1275,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_default_stock() != 59004) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 58485) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export_record() != 41460) {
@@ -1307,12 +1316,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_placed() != 21102) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 46757) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure() != 16078) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse() != 20777) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1320,9 +1323,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_probe_base() != 51008) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 65377) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_refusal() != 65337) {
@@ -2037,6 +2037,18 @@ public interface CoreInterface {
     fun `trim`(`deep`: kotlin.Boolean)
     
     /**
+     * The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
+     * to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
+     */
+    fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean, `to`: kotlin.String?): Exported
+    
+    /**
+     * The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
+     * once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
+     */
+    fun `readyExport`()
+    
+    /**
      * The open photo's quarter turns and mirror laid on every frame of the roll standing otherwise, its flat-field left
      * out, each crop turning with its frame, as one step; how many frames it turned.
      */
@@ -2117,6 +2129,17 @@ public interface CoreInterface {
     fun `pasteSettings`(`settings`: CopiedSettings, `indices`: List<kotlin.UInt>?): kotlin.UInt
     
     /**
+     * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
+     * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
+     */
+    fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window): kotlin.UInt
+    
+    /**
+     * Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
+     */
+    fun `prepareFailure`(): PrepareFailure?
+    
+    /**
      * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
      * Never waits on a step under way, so it is asked as the hand moves.
      */
@@ -2131,12 +2154,6 @@ public interface CoreInterface {
      * The stock a roll of `film` takes when none is chosen.
      */
     fun `defaultStock`(`film`: Film): kotlin.String?
-    
-    /**
-     * The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
-     * to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
-     */
-    fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean, `to`: kotlin.String?): Exported
     
     /**
      * The open roll's last export: when it ended, how many photos changed since and how many stand exported; none
@@ -2212,17 +2229,6 @@ public interface CoreInterface {
     fun `placed`(`index`: kotlin.UInt): Displayed?
     
     /**
-     * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
-     * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
-     */
-    fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window): kotlin.UInt
-    
-    /**
-     * Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
-     */
-    fun `prepareFailure`(): PrepareFailure?
-    
-    /**
      * Photo `index` as Prepare showed it last on `film` and the flat-field now chosen, else its strip tile while that
      * shows its file unconverted; none otherwise. Read from the disk alone, no decode and no GPU, so a step opens on it.
      */
@@ -2239,14 +2245,6 @@ public interface CoreInterface {
      * colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
      */
     fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe?
-    
-    /**
-     * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
-     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
-     * The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
-     * once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
-     */
-    fun `readyExport`()
     
     /**
      * Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
@@ -2675,6 +2673,40 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
+     * to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
+     */
+    @Throws(OniException::class)override fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean, `to`: kotlin.String?): Exported {
+            return FfiConverterTypeExported.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_export(
+        it,
+        FfiConverterSequenceUInt.lower(`indices`),FfiConverterBoolean.lower(`jpeg`),FfiConverterOptionalString.lower(`to`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
+     * once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
+     */override fun `readyExport`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_ready_export(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
      * The open photo's quarter turns and mirror laid on every frame of the roll standing otherwise, its flat-field left
      * out, each crop turning with its frame, as one step; how many frames it turned.
      */
@@ -2945,6 +2977,40 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
+     * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
+     */
+    @Throws(OniException::class)override fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare(
+        it,
+        FfiConverterTypeFilm.lower(`film`),FfiConverterString.lower(`stock`),FfiConverterTypeWindow.lower(`window`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
+     */override fun `prepareFailure`(): PrepareFailure? {
+            return FfiConverterOptionalTypePrepareFailure.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
      * Never waits on a step under way, so it is asked as the hand moves.
      */override fun `askPhoto`(`index`: kotlin.UInt)
@@ -2985,24 +3051,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_default_stock(
         it,
         FfiConverterTypeFilm.lower(`film`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
-     * to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
-     */
-    @Throws(OniException::class)override fun `export`(`indices`: List<kotlin.UInt>, `jpeg`: kotlin.Boolean, `to`: kotlin.String?): Exported {
-            return FfiConverterTypeExported.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_export(
-        it,
-        FfiConverterSequenceUInt.lower(`indices`),FfiConverterBoolean.lower(`jpeg`),FfiConverterOptionalString.lower(`to`),_status)
 }
     }
     )
@@ -3234,40 +3282,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
-     * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
-     */
-    @Throws(OniException::class)override fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare(
-        it,
-        FfiConverterTypeFilm.lower(`film`),FfiConverterString.lower(`stock`),FfiConverterTypeWindow.lower(`window`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
-     */override fun `prepareFailure`(): PrepareFailure? {
-            return FfiConverterOptionalTypePrepareFailure.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Photo `index` as Prepare showed it last on `film` and the flat-field now chosen, else its strip tile while that
      * shows its file unconverted; none otherwise. Read from the disk alone, no decode and no GPU, so a step opens on it.
      */override fun `prepareGlimpse`(`index`: kotlin.UInt, `film`: Film): Picture? {
@@ -3316,24 +3330,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
-    
-
-    
-    /**
-     * The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
-     * the files written. Blocks until done: `progress` counts it, `stop` ends it.
-     * The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
-     * once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
-     */override fun `readyExport`()
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_ready_export(
-        it,
-        _status)
-}
-    }
-    
     
 
     
