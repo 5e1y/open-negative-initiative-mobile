@@ -250,7 +250,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * On its side the editor gives the photo its whole height (owner's call): the system's bars hide, a swipe from an
-     * edge brings them back awhile. Every other screen keeps them, laid edge to edge inside their insets.
+     * edge brings them back awhile; its grid hides them too, so going between the two moves nothing (r33). Every other
+     * screen keeps them, laid edge to edge inside their insets.
      */
     private fun bars() {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
@@ -258,7 +259,7 @@ class MainActivity : ComponentActivity() {
         if (photoWhole()) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
     }
 
-    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && roll.step == Step.EDITOR && !roll.grid
+    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && roll.step == Step.EDITOR
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         // The photo's still is taken and the bars change before the new layout, so one frame commits them all.
@@ -312,8 +313,8 @@ class MainActivity : ComponentActivity() {
         // The bars lie over the app's own black: no scrim of the system's between them.
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
-        // The phone turned, the screen crossfades into its new layout rather than turning a picture of the old one.
-        window.attributes = window.attributes.apply { rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE }
+        // The phone turned, the old screen turns a quarter with it as the new one turns in (owner, r33: no crossfade).
+        window.attributes = window.attributes.apply { rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE }
         // The JPEG copies the last run made to be shared are let go.
         fr.courtillon.onimobile.roll.sweepShared(this)
         facing = resources.configuration.orientation
@@ -445,8 +446,8 @@ class MainActivity : ComponentActivity() {
                 }
                 onDispose { if (long) WorkingService.release(WorkingService.Reason.PREPARE) }
             }
-            // The bars follow the screen as well as the turn: only the editor on its side hides them.
-            LaunchedEffect(roll.step, roll.grid) { bars() }
+            // The bars follow the screen as well as the turn: only the roll's editor and grid on its side hide them.
+            LaunchedEffect(roll.step) { bars() }
             // Preparing handles its own Back (it asks to stop); a restored roll's Back stops its open. Prepare's steps shrink with the
             // swipe; the editor's photo is scrubbed toward its pile, and once let go flies onto it.
             val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW)

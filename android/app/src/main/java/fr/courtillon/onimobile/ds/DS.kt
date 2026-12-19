@@ -1482,6 +1482,20 @@ object DS {
         val cardLines = DS.Space.xs
         val countGap = Space.s
 
+        /**
+         * On its side: a pile's name under it (its gap and the opening bar's room past its lines), the share of the
+         * band a pile and its name take, the height its prints are drawn over as a share of its width, its least width.
+         */
+        val acrossName = Space.s + PileStyle.barGap + Space.xs
+        const val acrossFill = 0.9f
+        const val acrossDrawn = 0.5f
+        /** On its side, the room a pile takes in its row as a share of its box's width, the rest air its neighbours share. */
+        const val acrossSlot = 0.78f
+        val acrossLeast = 120.dp
+
+        /** On its side, a pile's width: its prints and its name standing in `band`, between its least and its most. */
+        fun acrossCell(band: Dp, name: Dp): Dp = ((band * acrossFill - name) / acrossDrawn).coerceIn(acrossLeast, PileStyle.mostCell)
+
         /** The grid's columns in a pane this wide: as many whole cells of `PileStyle.mostCell` as fit, one at least (r29). */
         fun columns(pane: Dp): Int = maxOf(1, ((pane + columnGap) / (PileStyle.mostCell + columnGap)).toInt())
     }

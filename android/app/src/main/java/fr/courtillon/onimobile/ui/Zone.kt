@@ -2,7 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.BoxWithConstraints
 import fr.courtillon.onimobile.ds.BlobFace
 import fr.courtillon.onimobile.ds.LocalControlFace
 import androidx.compose.runtime.CompositionLocalProvider
@@ -109,42 +109,46 @@ internal fun interface ZoneAsks { fun why() }
 internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier, row: Boolean = false) {
     // Sliders and wheels pass on one face kept, a slider to the next on one blob, its value alone moving (owner, r33).
     val kept = remember { FaceKept() }
-    val room = zoneRoom(row)
-    val faced = open?.let { it.onBlob() != null || it.wheeled(room) } == true
-    if (faced) kept.key = open?.key
-    open?.takeIf { it.onBlob() != null }?.let { kept.blob = it.key }
-    val real = { k: String? -> if (k == FACE) kept.key else k }
-    // Upright the zone passes sideways; on its side the column moves vertically, the newcomer from where it rose or fell.
-    val toward = if (!row) { _: String?, _: String? -> state.toward } else { from: String?, to: String? ->
-        val a = effects.indexOfFirst { it.key == real(from) }
-        val b = effects.indexOfFirst { it.key == real(to) }
-        if (a < 0 || b < 0) 0f else ToolsStyle.passShare * sign((b - a).toFloat())
-    }
-    // Its sliders, wheels, tabs and keys on the swatches' own quiet ground (owner, r33).
-    CompositionLocalProvider(LocalControlFace provides ToolsStyle.swatchGround) {
-        Pass(if (faced) FACE else open?.key, if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone), toward = toward, vertical = row) { key ->
-            val e = effects.firstOrNull { it.key == real(key) }
-            Box(
-                Modifier.fillMaxSize().then(if (row) Modifier.padding(horizontal = ToolsStyle.sideRowGutter) else Modifier.gutters()),
-                contentAlignment = Alignment.Center,
-            ) {
-                val said = e?.let { rowName(it) }.orEmpty()
-                Row(
-                    Modifier
-                        .widthIn(max = ToolsStyle.sideRowMost)
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                        .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
-                    verticalAlignment = Alignment.CenterVertically,
+    val edge = if (row) ToolsStyle.sideRowGutter else gutter()
+    // The room is the zone's own, under the photo on its side, never the window's.
+    BoxWithConstraints(if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone)) {
+        val room = (maxWidth - edge * 2).coerceAtMost(ToolsStyle.sideRowMost)
+        val faced = open?.let { it.onBlob() != null || it.wheeled(room) } == true
+        if (faced) kept.key = open?.key
+        open?.takeIf { it.onBlob() != null }?.let { kept.blob = it.key }
+        val real = { k: String? -> if (k == FACE) kept.key else k }
+        // Upright the zone passes sideways; on its side the column moves vertically, the newcomer from where it rose or fell.
+        val toward = if (!row) { _: String?, _: String? -> state.toward } else { from: String?, to: String? ->
+            val a = effects.indexOfFirst { it.key == real(from) }
+            val b = effects.indexOfFirst { it.key == real(to) }
+            if (a < 0 || b < 0) 0f else ToolsStyle.passShare * sign((b - a).toFloat())
+        }
+        // Its sliders, wheels, tabs and keys on the swatches' own quiet ground (owner, r33).
+        CompositionLocalProvider(LocalControlFace provides ToolsStyle.swatchGround) {
+            Pass(if (faced) FACE else open?.key, Modifier.fillMaxSize(), toward = toward, vertical = row) { key ->
+                val e = effects.firstOrNull { it.key == real(key) }
+                Box(
+                    Modifier.fillMaxSize().then(if (row) Modifier.padding(horizontal = ToolsStyle.sideRowGutter) else Modifier.gutters()),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (key == FACE && e != null && (e.onBlob() != null || e.wheeled(room))) FaceRow(m, e, effects, state, size, asks, state.arriving == e.key, kept) else when (e) {
-                        // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
-                        null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
-                        is Effect.Live -> RowLive(m, e.control, asks)
-                        is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
-                        is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
-                        Effect.Base -> RowBase(m, asks)
-                        is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
+                    val said = e?.let { rowName(it) }.orEmpty()
+                    Row(
+                        Modifier
+                            .widthIn(max = ToolsStyle.sideRowMost)
+                            .fillMaxWidth()
+                            .fillMaxHeight()
+                            .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (key == FACE && e != null && (e.onBlob() != null || e.wheeled(room))) FaceRow(m, e, effects, state, size, asks, state.arriving == e.key, kept) else when (e) {
+                            // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
+                            null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
+                            is Effect.Live -> RowLive(m, e.control, asks)
+                            is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
+                            is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
+                            Effect.Base -> RowBase(m, asks)
+                            is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
+                        }
                     }
                 }
             }
@@ -160,14 +164,6 @@ private const val BLOB = "\u0000blob"
 private class FaceKept {
     var key: String? = null
     var blob: String? = null
-}
-
-/** The room a control has across the zone: its width less its gutters, at most a side row's. */
-@Composable
-private fun zoneRoom(row: Boolean): Dp {
-    val wide = LocalConfiguration.current.screenWidthDp.dp
-    val side = if (row) ToolsStyle.sideRowGutter else gutter()
-    return (wide - side * 2).coerceAtMost(ToolsStyle.sideRowMost)
 }
 
 /** Whether `e` turns on the wheel: a slider's keys (Auto), or a choice whose names do not all fit one row of tabs. */

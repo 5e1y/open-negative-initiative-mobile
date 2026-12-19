@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -122,6 +124,7 @@ import fr.courtillon.onimobile.ds.Mark
 import fr.courtillon.onimobile.ds.NoticeCapsule
 import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PileStyle
+import fr.courtillon.onimobile.ds.steadyTop
 import fr.courtillon.onimobile.ds.PrintLook
 import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Rise
@@ -232,11 +235,13 @@ fun HomeScreen(
     val first = remember { FocusRequester() }
     Returned(grid, first, rolls.isNotEmpty())
     val parts = Parts(m, covers, resume, wait, stop, hold, acts, allow, carded, first)
-    val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    // The status bar's room kept while it comes back from a roll on the phone's side, so nothing jumps under it.
+    val top = steadyTop()
     val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val side = gutter()
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val across = maxWidth > maxHeight
         // Upright or on its side one start edge: the Mark over the grid at the gutter, the open pill centred at the foot.
         Box(Modifier.fillMaxSize()) {
             val dir = LocalLayoutDirection.current
@@ -244,8 +249,10 @@ fun HomeScreen(
             val (start, end) = cut.calculateStartPadding(dir) to cut.calculateEndPadding(dir)
             val dock = rememberDockState()
             val pad = PaddingValues(start = side + start, end = side + end, top = top + s.head + DS.Space.s, bottom = dock.reserve)
-            if (rolls.isEmpty()) Empty(parts, PaddingValues(start = side + start, end = side + end, top = top + s.head, bottom = dock.reserve)) else Rolls(rolls, parts, grid, pad, toldLine)
-            HeadBar(top, start, if (rolls.isEmpty()) null else grid)
+            // On its side the piles lie in one row across, as tall as the room between the Mark and the key (r33).
+            if (rolls.isEmpty()) Empty(parts, PaddingValues(start = side + start, end = side + end, top = top + s.head, bottom = dock.reserve))
+            else if (across) RollsAcross(rolls, parts, grid, pad, toldLine) else Rolls(rolls, parts, grid, pad, toldLine)
+            HeadBar(top, start, if (rolls.isEmpty() || across) null else grid)
             Dock(dock) { Foot(m, key, neutral, wait, stop, browse) }
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
@@ -445,6 +452,50 @@ private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: 
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
                 Box(placed().place(p.m, p.hold, path)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
+            }
+        }
+    }
+}
+
+/**
+ * The piles on the phone's side: one row scrolled across, each pile as wide as lets it and its name's lines stand in
+ * the room's height, the row centred while it fits; `told` and the access card lead it.
+ */
+@Composable
+private fun RollsAcross(rolls: List<String>, p: Parts, state: LazyGridState, padding: PaddingValues, told: (@Composable () -> Unit)?) {
+    val s = DS.HomeStyle
+    // The row melts into the ground at an end while more lies past it.
+    val back by fade(state.canScrollBackward)
+    val ahead by fade(state.canScrollForward)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val dir = LocalLayoutDirection.current
+        val (start, end) = padding.calculateStartPadding(dir) to padding.calculateEndPadding(dir)
+        val (top, bottom) = padding.calculateTopPadding() to padding.calculateBottomPadding()
+        val pane = maxWidth - start - end
+        val band = maxHeight - top - bottom
+        val name = with(LocalDensity.current) { DS.Type.body.lineHeight.toDp() } * PileStyle.nameLines + s.acrossName
+        val cell = s.acrossCell(band, name)
+        val leads = (if (told != null) 1 else 0) + (if (p.carded) 1 else 0)
+        // A pile's box keeps air about its prints: across, the boxes overlap by it, the piles a gap apart.
+        val slot = cell * s.acrossSlot
+        val whole = slot * rolls.size + s.toldMax * leads + s.columnGap * (rolls.size + leads - 1)
+        val inset = ((pane - whole) / 2).coerceAtLeast(DS.Space.none)
+        val least = with(LocalDensity.current) { cell.roundToPx() }
+        LazyHorizontalGrid(
+            GridCells.Fixed(1),
+            Modifier.fillMaxSize().fadeEnds(vertical = false, back, ahead, s.headFade),
+            state = state,
+            contentPadding = PaddingValues(start = start + inset, end = end + inset, top = top, bottom = bottom),
+            horizontalArrangement = Arrangement.spacedBy(s.columnGap),
+        ) {
+            if (told != null) item(key = "told") { Box(placed().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { told() } }
+            if (p.carded) item(key = "access") {
+                Box(placed().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
+            }
+            itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
+                Box(placed().place(p.m, p.hold, path).width(slot).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.requiredWidth(cell)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
+                }
             }
         }
     }
