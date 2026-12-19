@@ -40,7 +40,7 @@ interface over it (UniFFI).
   through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
   on the canvas #0d0d0d, the status and navigation bars transparent with no contrast scrim, every screen laid inside
-  the safe area, but for the editor's photo, whose surface is the whole window: zoomed it runs under the bar and the tools,
+  the safe area, but for the editor's photo, whose surface (or its pictures, with no surface) is the whole window: zoomed it runs under the bar and the tools,
   which have no ground of their own, the tools' foot a token off the safe area's (owner's list, 2026-12-18); upright, sheets rise from the bottom on the tools' ground, their top corners rounded. On its side a
   sheet comes from the right: a full-height side sheet against the window's end edge, sliding in and back out
   horizontally (a cross-fade under reduced motion), its start corners alone rounded, its ground under the end cutout and

@@ -55,11 +55,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -92,6 +89,8 @@ import fr.courtillon.onimobile.roll.signal
 import fr.courtillon.onimobile.ds.Overlay
 import fr.courtillon.onimobile.ds.SheetKind
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.max
 import fr.courtillon.onimobile.ds.sidePaneOf
@@ -212,7 +211,7 @@ internal fun EditorScreen(
                 val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
                 if (!m.grid) PhotoPlace(at, aspect, key)
                 TurnOverlay(turning)
-            }
+            } else PicturesUnder(m, staged)
             Handoff(m, staged, held)
         }
         val chrome = turned(side)
@@ -613,30 +612,18 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         }
         // Only a picture shown whole has a place a flight can leave from.
         if (m.zoom?.fitted != false && !m.grid) PhotoPlace(m.displayed?.photo?.rect(), shown.width.toFloat() / shown.height, key)
-        Image(
-            shown,
-            null,
-            Modifier
-                .fillMaxSize()
-                .pointerInput(loupe, m.picking) {
-                    val zoom: (Offset) -> Unit = { at ->
-                        if (!model.veiled) {
-                            loupe.toggle(at)
-                            haptics.tick()
-                        }
+        // The picture and Before lie under the chrome (`PicturesUnder`); taps, holds and swipes are `stageHand`'s.
+        Box(
+            Modifier.fillMaxSize().pointerInput(loupe, m.picking) {
+                val zoom: (Offset) -> Unit = { at ->
+                    if (!model.veiled) {
+                        loupe.toggle(at)
+                        haptics.tick()
                     }
-                    // Taps, holds and swipes are the stage's one recogniser's (`stageHand`).
-                    if (model.picking) pressToPick(haptics, { model.loupeAt(it.x, it.y) }, model::loupeLift, zoom)
                 }
-                .graphicsLayer { laid(model, shown) },
-            contentScale = ContentScale.FillBounds,
+                if (model.picking) pressToPick(haptics, { model.loupeAt(it.x, it.y) }, model::loupeLift, zoom)
+            },
         )
-        // Before over the photo in the same place: whole while held, left of a split's seam once it opens; one
-        // control's Before as a hold on it lays it.
-        val over = m.before
-        if ((m.comparing || m.peeking != null) && over != null) {
-            Image(over, null, Modifier.fillMaxSize().graphicsLayer { laid(model, shown) }.drawWithContent { before(model) }, contentScale = ContentScale.FillBounds)
-        }
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         stand?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = standing }, contentScale = ContentScale.Fit) }
         BaseLoupe(m)
@@ -644,26 +631,37 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
     }
 }
 
-/** A picture stretched over the box brought to the photo's rect; whole in the box until one is told. */
-private fun GraphicsLayerScope.laid(m: RollModel, shown: ImageBitmap) {
-    val at = m.displayed?.photo?.rect() ?: wholeIn(size, shown.width, shown.height)
-    transformOrigin = TransformOrigin(0f, 0f)
-    scaleX = at.width / size.width
-    scaleY = at.height / size.height
-    translationX = at.left
-    translationY = at.top
+/**
+ * The engine's picture and Before over it in the editor's whole box, under the chrome as the surface lies: zoomed, the
+ * photo runs under the bar and the tools; its rects are the stage's, laid where the stage lies in the box.
+ */
+@Composable
+private fun PicturesUnder(m: RollModel, staged: Staged) {
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val shown = m.picture ?: return@drawBehind
+            val stage = staged.stage.takeUnless { it.isEmpty } ?: return@drawBehind
+            val at = (m.displayed?.photo?.rect() ?: wholeIn(stage.size, shown.width, shown.height)).translate(stage.topLeft)
+            stretched(shown, at)
+            val over = m.before
+            if ((m.comparing || m.peeking != null) && over != null) before(m, over, at, stage.left)
+        },
+    )
 }
 
-/** Before as the held split lays it on a picture stretched to the photo: `blend` of it left of the seam, less right of it. */
-private fun ContentDrawScope.before(m: RollModel) {
-    val seam = m.splitAt
-    if (seam == null) return faded(m.blend) { drawContent() }
-    // The seam in the box, brought into the picture's own width before its stretch.
-    val at = m.displayed?.photo?.rect() ?: return faded(m.blend) { drawContent() }
-    val x = (seam - at.left) / at.width * size.width
-    clipRect(right = x) { faded(m.blend) { this@before.drawContent() } }
+/** `picture` stretched over `at`. */
+private fun DrawScope.stretched(picture: ImageBitmap, at: Rect) {
+    val (l, t) = at.left.roundToInt() to at.top.roundToInt()
+    drawImage(picture, dstOffset = IntOffset(l, t), dstSize = IntSize(at.right.roundToInt() - l, at.bottom.roundToInt() - t))
+}
+
+/** Before as the held split lays it on the photo at `at`: `blend` of it left of the seam (the stage's, `left` in), less right. */
+private fun DrawScope.before(m: RollModel, over: ImageBitmap, at: Rect, left: Float) {
+    val seam = m.splitAt ?: return faded(m.blend) { stretched(over, at) }
+    val x = seam + left
+    clipRect(right = x) { faded(m.blend) { stretched(over, at) } }
     val right = m.blend * (1f - m.splitAfter)
-    if (right > 0f) clipRect(left = x) { faded(right) { this@before.drawContent() } }
+    if (right > 0f) clipRect(left = x) { faded(right) { stretched(over, at) } }
 }
 
 /** `draw` at `alpha`, through a layer only when it is short of whole. */
