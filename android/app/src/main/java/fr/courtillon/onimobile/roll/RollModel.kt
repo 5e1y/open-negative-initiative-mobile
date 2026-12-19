@@ -2587,6 +2587,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
+    /** The tiles that could not be drawn asked once more, as the grid comes back: a photo may read now that could not. */
+    fun retryFailed() {
+        if (failed.isEmpty()) return
+        failed.clear()
+        develop()
+    }
+
     /** What the strip kept of the tiles just cleared goes with them, their worker too. */
     private fun undeveloped() {
         developing?.cancel()
@@ -2816,7 +2823,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun switch(id: String, on: Boolean) = edited { it.switch(id, on) }
 
-    fun press(id: String) = launchBusy { edited { it.press(id) }.join() }
+    /** The key whose reading of the photo runs: it shows it working, and no key is pressed again until it lands. */
+    var pressing by mutableStateOf<String?>(null)
+        private set
+
+    fun press(id: String) {
+        if (pressing != null) return
+        pressing = id
+        launchBusy { try { edited { it.press(id) }.join() } finally { pressing = null } }
+    }
 
     // Undone or redone, never under a held Before of one control: the step would land under the photo without it.
     fun undo(): Job? = if (peeking == null) stepped(redo = false) { it.undo() } else null
@@ -3102,10 +3117,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         loupeLift(false)
     }
 
+    /** The film base under a pick validated: Validate shows it working until the roll is laid on it. */
+    var basing by mutableStateOf(false)
+        private set
+
     fun pickAt(x: Double, y: Double) {
         picking = false
+        basing = true
         launchBusy {
-            edited { it.pickBase(x, y) }.join()
+            try { edited { it.pickBase(x, y) }.join() } finally { basing = false }
             if (photo?.awaitingBase == false) {
                 basePicked++
                 notify(NoticeKind.BASE_SET)
@@ -3240,14 +3260,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (Exports.running) return
         weighing?.cancel()
         weighing = viewModelScope.launch {
-            free = withContext(Dispatchers.IO) { runCatching { StatFs(path).availableBytes }.getOrNull() }
-            val all = r.photos.indices.filter { it != flat }.map { it.toUInt() }
-            for ((scope, which) in listOf(false to listOf(open), true to all)) {
-                // An estimate refused leaves the format's purpose alone on the line: the export itself says what is wrong.
-                withContext(scales) { runCatching { core.weigh(which) } }
-                    .onSuccess { weights = weights + (scope to it) }
-                    .onFailure { appendLog(getApplication(), "weigh refused: ${(it as? OniException.Failed)?.reason ?: it}") }
-            }
+            weighingNow = true
+            try { weighed(core, r, open, path) } finally { if (weighing === coroutineContext[Job]) weighingNow = false }
+        }
+    }
+
+    /** True while the sheet's estimates are read, which its line says in their place. */
+    var weighingNow by mutableStateOf(false)
+        private set
+
+    private suspend fun weighed(core: Core, r: Roll, open: UInt, path: String) {
+        free = withContext(Dispatchers.IO) { runCatching { StatFs(path).availableBytes }.getOrNull() }
+        val all = r.photos.indices.filter { it != flat }.map { it.toUInt() }
+        for ((scope, which) in listOf(false to listOf(open), true to all)) {
+            // An estimate refused leaves the format's purpose alone on the line: the export itself says what is wrong.
+            withContext(scales) { runCatching { core.weigh(which) } }
+                .onSuccess { weights = weights + (scope to it) }
+                .onFailure { appendLog(getApplication(), "weigh refused: ${(it as? OniException.Failed)?.reason ?: it}") }
         }
     }
 

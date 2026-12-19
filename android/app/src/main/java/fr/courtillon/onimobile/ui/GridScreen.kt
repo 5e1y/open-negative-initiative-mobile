@@ -78,6 +78,7 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
         val cell = info.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
         state.scrollToItem(i, -(info.viewportSize.height - cell) / 2)
     }
+    LaunchedEffect(m) { m.retryFailed() }
     LaunchedEffect(state, frames) {
         snapshotFlow { state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index to v.lastOrNull()?.index } }.collect { (a, b) ->
             if (a == null || b == null || frames.isEmpty()) return@collect

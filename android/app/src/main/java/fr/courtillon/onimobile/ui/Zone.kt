@@ -8,6 +8,7 @@ import fr.courtillon.onimobile.ds.LocalControlFace
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.graphicsLayer
 import fr.courtillon.onimobile.ds.animateChrome
+import fr.courtillon.onimobile.ds.shownWorking
 import androidx.compose.runtime.mutableIntStateOf
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Handover
@@ -323,7 +324,7 @@ private fun RowBase(m: RollModel, asks: ZoneAsks) {
     val awaiting = m.photo?.awaitingBase == true
     LaunchedEffect(m.photo?.index, awaiting) { if (awaiting) m.placePoint() else m.cancelPoint() }
     DisposableEffect(m) { onDispose { m.cancelPoint() } }
-    val placing = m.basePoint != null
+    val placing = m.basePoint != null || m.basing
     Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
         Label(stringResource(if (placing || awaiting) R.string.base_note_short else R.string.notice_base_set), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
@@ -337,7 +338,10 @@ private fun RowBase(m: RollModel, asks: ZoneAsks) {
                 }
             }
             // Neutral as its siblings: Export stays the editor's one accent, placing a point or not.
-            Appear(placing) { Button(stringResource(R.string.base_validate), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.validatePoint() } }
+            Appear(placing) {
+                val validate = stringResource(R.string.base_validate)
+                Button(validate, kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing, working = validate.takeIf { shownWorking(m.basing) }) { m.validatePoint() }
+            }
         }
     }
 }
@@ -347,7 +351,7 @@ private enum class BaseKey { REPOSITION, SKIP, CANCEL }
 /** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */
 @Composable
 private fun LineKey(m: RollModel, k: Key) {
-    Button(k.label, size = ButtonSize.SMALL, kind = ButtonKind.NEUTRAL, on = k.pressed) { m.press(k.id) }
+    Button(k.label, size = ButtonSize.SMALL, kind = ButtonKind.NEUTRAL, on = k.pressed, working = k.label.takeIf { shownWorking(m.pressing == k.id) }) { m.press(k.id) }
 }
 
 /** The slider band: the blob, − value +, its fill traced from rest when it is `arriving`. */

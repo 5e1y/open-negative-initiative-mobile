@@ -125,7 +125,9 @@ class ExportSession(
 
     private val ticker = scope.launch { follow(runs, readies, now) }
     private var stale = false
-    private var stopWanted = false
+    /** Stop asked, the export ending once the photo in hand is written. */
+    var stopWanted by mutableStateOf(false)
+        private set
     private var begun = false
     private var job: Job? = null
 

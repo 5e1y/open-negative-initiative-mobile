@@ -305,7 +305,9 @@ private fun WhatLine(m: RollModel, session: ExportSession, n: Int) {
     // A read-only roll's photos go to the phone's Pictures, whose folder keeps its English name in every language.
     val to = if (m.readOnly != null) stringResource(R.string.export_pictures, EXPORTS_HOME) else stringResource(R.string.export_folder, name)
     val about = stringResource(R.string.export_about)
-    val line = listOfNotNull(pluralStringResource(R.plurals.photos, n, n), bytes?.let { weightText(it, format, about) }, to).joinToString(" · ")
+    // While the estimate is read its place says so, so the line keeps its words as it lands.
+    val weighs = bytes?.let { weightText(it, format, about) } ?: stringResource(R.string.export_weighing).takeIf { m.weighingNow }
+    val line = listOfNotNull(pluralStringResource(R.plurals.photos, n, n), weighs, to).joinToString(" · ")
     Label(line, Modifier.padding(top = DS.Space.xs), tone = Tone.INK2, wrap = true)
 }
 
@@ -338,7 +340,9 @@ private fun Running(session: ExportSession, p: ExportPhase.Running) {
 /** While a run writes, its Stop: a neutral key, the files written kept. */
 @Composable
 private fun StopKey(session: ExportSession) {
-    Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL) { session.stop() }
+    // Stop takes effect once the photo in hand is written: the key says it is stopping until then.
+    val stopping = stringResource(R.string.stopping).takeIf { session.stopWanted }
+    Button(stringResource(R.string.stop), Modifier.fillMaxWidth(), kind = ButtonKind.NEUTRAL, enabled = stopping == null, working = stopping) { session.stop() }
 }
 
 /** The idle sheet's one key: it says what it will do (this photo, the roll's count, the changed ones, again). */

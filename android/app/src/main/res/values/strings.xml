@@ -65,6 +65,7 @@
     </plurals>
     <string name="finale_open">Open the roll</string>
     <string name="stop">Stop</string>
+    <string name="stopping">Stopping…</string>
     <string name="skip_base">Skip · blacks estimated</string>
     <string name="base_uneven">Uneven spot: grain or dust</string>
     <string name="undo">Undo</string>
@@ -384,6 +385,7 @@
     <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
     <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
     <string name="export_about">about\u00A0%1$s</string>
+    <string name="export_weighing">weighing…</string>
     <string name="export_folder">%1$s\u00A0›\u00A0exports</string>
     <string name="mark_written">written</string>
     <string name="mark_writing">being written</string>

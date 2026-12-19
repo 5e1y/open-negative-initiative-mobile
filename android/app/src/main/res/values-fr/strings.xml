@@ -64,6 +64,7 @@
     </plurals>
     <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
+    <string name="stopping">Arrêt…</string>
     <string name="skip_base">Passer · noirs estimés</string>
     <string name="base_uneven">Zone irrégulière\u202F: grain ou poussière</string>
     <string name="undo">Annuler</string>
@@ -383,6 +384,7 @@
     <string name="export_footer">sRGB · pleine définition · dossier exports du rouleau</string>
     <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
     <string name="export_about">env.\u00A0%1$s</string>
+    <string name="export_weighing">pesée…</string>
     <string name="export_folder">%1$s\u00A0›\u00A0exports</string>
     <string name="mark_written">écrite</string>
     <string name="mark_writing">en cours</string>
