@@ -452,7 +452,7 @@ fun magnified(side: Int, dusty: Boolean): ImageBitmap {
 /** The roll on the screens: 24 frames, its flat-field last. */
 val frames = (412..434).map { "IMG_0$it.CR3" } + "IMG_0435_flat.CR3"
 
-fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "portra400", "Portra 400")
+fun roll() = Roll("2024-11 Portra 400", frames, frames.map { true }, null, Film.COLOUR, "kodak-portra400", "Portra 400")
 
 /** The system's words for a card the phone cannot write to. */
 const val READ_ONLY = "Read-only file system (os error 30)"
@@ -474,9 +474,9 @@ fun rollFolders(): List<String> {
 }
 
 fun brands() = listOf(
-    Brand("Kodak", listOf(Stock("portra160", "Portra 160"), Stock("portra400", "Portra 400"), Stock("ektar100", "Ektar 100"), Stock("gold200", "Gold 200"))),
-    Brand("Fujifilm", listOf(Stock("pro400h", "Pro 400H"), Stock("superia400", "Superia X-TRA 400"))),
-    Brand("Cinestill", listOf(Stock("800t", "800T"))),
+    Brand("Kodak", listOf(Stock("kodak-portra160", "Portra 160"), Stock("kodak-portra400", "Portra 400"), Stock("kodak-ektar100", "Ektar 100"), Stock("kodak-gold200", "Gold 200"))),
+    Brand("Fujifilm", listOf(Stock("fujifilm-pro400h", "Pro 400H"), Stock("fujifilm-superia-xtra400", "Superia X-TRA 400"))),
+    Brand("Cinestill", listOf(Stock("cinestill-800t", "800T"))),
 )
 
 /** A slider resting at its track's middle, `departed` from that rest on this frame as the engine tells it. */
@@ -692,7 +692,7 @@ fun model(
         flat = frames.lastIndex
         film = Film.COLOUR
         brands = brands()
-        stock = "portra400"
+        stock = "kodak-portra400"
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false, hasBase = true)
         blocks = blocks(french)
         glyphs.putAll(fixtureGlyphs)
@@ -740,7 +740,7 @@ fun RollModel.opened(i: Int) = apply {
 
 /** The model on a roll of one photo, open. */
 fun RollModel.single() = apply {
-    roll = Roll("2024-12 Portra 400", frames.take(1), listOf(true), null, Film.COLOUR, "portra400", "Portra 400")
+    roll = Roll("2024-12 Portra 400", frames.take(1), listOf(true), null, Film.COLOUR, "kodak-portra400", "Portra 400")
     flat = null
     opened(0)
 }

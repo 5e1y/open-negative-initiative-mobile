@@ -110,7 +110,7 @@ class PrepareEndsTest {
         assertEquals(PrepareFault.UNMEASURED, m.prepFault)
         assertEquals(2, m.shown)
         assertEquals(Film.COLOUR, m.film)
-        assertEquals("portra400", m.stock)
+        assertEquals("kodak-portra400", m.stock)
         assertEquals(window, m.window)
         assertEquals(1, m.flat)
         assertNull(m.trouble)
