@@ -1,5 +1,9 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
+import fr.courtillon.onimobile.ds.BlobFace
 import fr.courtillon.onimobile.ds.LocalControlFace
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,6 +79,7 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.fitsOneRow
+import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.reducedMotion
@@ -102,10 +107,13 @@ internal fun interface ZoneAsks { fun why() }
  */
 @Composable
 internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier, row: Boolean = false) {
-    // Effects on the blob pass on one blob kept, their value alone moving (owner, r33); it stands for the last of them.
-    val blob = remember { BlobKept() }
-    open?.takeIf { it.onBlob() != null }?.let { blob.key = it.key }
-    val real = { k: String? -> if (k == BLOB) blob.key else k }
+    // Sliders and wheels pass on one face kept, a slider to the next on one blob, its value alone moving (owner, r33).
+    val kept = remember { FaceKept() }
+    val room = zoneRoom(row)
+    val faced = open?.let { it.onBlob() != null || it.wheeled(room) } == true
+    if (faced) kept.key = open?.key
+    open?.takeIf { it.onBlob() != null }?.let { kept.blob = it.key }
+    val real = { k: String? -> if (k == FACE) kept.key else k }
     // Upright the zone passes sideways; on its side the column moves vertically, the newcomer from where it rose or fell.
     val toward = if (!row) { _: String?, _: String? -> state.toward } else { from: String?, to: String? ->
         val a = effects.indexOfFirst { it.key == real(from) }
@@ -114,7 +122,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
     }
     // Its sliders, wheels, tabs and keys on the swatches' own quiet ground (owner, r33).
     CompositionLocalProvider(LocalControlFace provides ToolsStyle.swatchGround) {
-        Pass(if (open?.onBlob() != null) BLOB else open?.key, if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone), toward = toward, vertical = row) { key ->
+        Pass(if (faced) FACE else open?.key, if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone), toward = toward, vertical = row) { key ->
             val e = effects.firstOrNull { it.key == real(key) }
             Box(
                 Modifier.fillMaxSize().then(if (row) Modifier.padding(horizontal = ToolsStyle.sideRowGutter) else Modifier.gutters()),
@@ -129,7 +137,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                         .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (key == BLOB && e?.onBlob() != null) BlobRow(m, e, effects, state, state.arriving == e.key) else when (e) {
+                    if (key == FACE && e != null && (e.onBlob() != null || e.wheeled(room))) FaceRow(m, e, effects, state, size, asks, state.arriving == e.key, kept) else when (e) {
                         // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
                         null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
                         is Effect.Live -> RowLive(m, e.control, asks)
@@ -144,12 +152,30 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
     }
 }
 
-/** The zone's one key for every effect on the blob. */
+/** The zone's one key for every effect on the face, and the face's one key for every slider. */
+private const val FACE = "\u0000face"
 private const val BLOB = "\u0000blob"
 
-/** The effect on the blob last open, which the kept blob stands for while it leaves. */
-private class BlobKept {
+/** The effects on the face and on the blob last open, which the kept face and blob stand for while they leave. */
+private class FaceKept {
     var key: String? = null
+    var blob: String? = null
+}
+
+/** The room a control has across the zone: its width less its gutters, at most a side row's. */
+@Composable
+private fun zoneRoom(row: Boolean): Dp {
+    val wide = LocalConfiguration.current.screenWidthDp.dp
+    val side = if (row) ToolsStyle.sideRowGutter else gutter()
+    return (wide - side * 2).coerceAtMost(ToolsStyle.sideRowMost)
+}
+
+/** Whether `e` turns on the wheel: a slider's keys (Auto), or a choice whose names do not all fit one row of tabs. */
+@Composable
+private fun Effect.wheeled(room: Dp): Boolean = when (this) {
+    is Effect.KeysOf -> true
+    is Effect.Live -> (control as? Control.Choice)?.takeIf { it.why() == null }?.let { c -> !fitsOneRow(c.options.map { it.name }, room) } == true
+    else -> false
 }
 
 /** The slider `e` opens on the blob, live or the frame's angle; none for an idle control. */
@@ -160,16 +186,28 @@ private fun Effect.onBlob(): Control.Slider? = when (this) {
 }
 
 /**
- * A control on the blob, live or the frame's angle: one blob kept from one to the next, its value traced again from rest,
- * opening from its centre where none lay; right of it its Auto keys or the quarter turn, handed over, its width gliding.
+ * A slider or a wheel on the face kept: a slider to the next on one blob, its value traced again from rest; a slider to a
+ * wheel handed over on the face, the drum turning in; the face opening from its centre where none lay. Right of a
+ * slider its Auto keys or the quarter turn, handed over, its width gliding.
  */
 @Composable
-private fun RowScope.BlobRow(m: RollModel, e: Effect, effects: List<Effect>, state: ToolsState, arriving: Boolean) {
-    val c = e.onBlob() ?: return
-    val turn = e is Effect.Geometry
+private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, state: ToolsState, size: ToolsSize, asks: ZoneAsks, arriving: Boolean, kept: FaceKept) {
+    val c = e.onBlob()
     Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-        SliderBand(m, c, state, arriving, Modifier.weight(1f), opening = arriving) { if (turn) m.straightening = it }
-        val beside = e.key.takeIf { turn || (c.keys.isNotEmpty() && effects.none { it is Effect.KeysOf && it.slider.id == e.key }) }
+        BlobFace(Modifier.weight(1f), opening = arriving) {
+            Handover(if (c != null) BLOB else e.key, align = Alignment.Center) { k ->
+                val f = effects.firstOrNull { it.key == (if (k == BLOB) kept.blob else k) }
+                val slider = f?.onBlob()
+                val here = state.arriving == f?.key
+                when {
+                    f == null -> Unit
+                    slider != null -> SliderBand(m, slider, state, here, Modifier.fillMaxWidth()) { if (f is Effect.Geometry) m.straightening = it }
+                    f is Effect.KeysOf -> KeysBand(m, f.slider.label, f.slider.keys, size, asks, f.key, Modifier.fillMaxWidth(), arriving = here)
+                    f is Effect.Live -> (f.control as? Control.Choice)?.let { ch -> ChoiceWheel(m, ch, size, here) }
+                }
+            }
+        }
+        val beside = e.key.takeIf { c != null && (e is Effect.Geometry || (c.keys.isNotEmpty() && effects.none { it is Effect.KeysOf && it.slider.id == e.key })) }
         Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
             Handover(beside, align = Alignment.CenterStart) { key ->
                 val b = effects.firstOrNull { it.key == key }
@@ -184,6 +222,14 @@ private fun RowScope.BlobRow(m: RollModel, e: Effect, effects: List<Effect>, sta
                 }
             }
         }
+    }
+}
+
+/** A choice on the wheel, its drum turning in when it is `arriving`. */
+@Composable
+private fun ChoiceWheel(m: RollModel, c: Control.Choice, size: ToolsSize, arriving: Boolean) {
+    Options(m, c.label, c.options.map { it.name }, c.options.map { it.group }, c.options.indexOfFirst { it.key == c.chosen }, size, Modifier.fillMaxWidth(), wheel = true, arriving = arriving) {
+        m.choose(c.id, c.options[it].key)
     }
 }
 
@@ -310,7 +356,7 @@ private fun LineKey(m: RollModel, k: Key) {
 
 /** The slider band: the blob, − value +, its fill traced from rest when it is `arriving`. */
 @Composable
-private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier, opening: Boolean = false, held: (Boolean) -> Unit = {}) {
+private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier, held: (Boolean) -> Unit = {}) {
     val said = listOfNotNull(c.readout.lean, c.readout.text()).joinToString(" ")
     val resetWord = stringResource(R.string.effect_reset)
     val reduced = reducedMotion()
@@ -353,7 +399,6 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
         rest = c.rest,
         notches = c.notches,
         arriving = arriving && !reduced,
-        opening = opening,
     ) { Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.BODY, centred = true) }
 }
 
@@ -386,7 +431,7 @@ private fun TurnKey(m: RollModel) {
  * always the wheel, as the paper's.
  */
 @Composable
-private fun Options(m: RollModel, label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), wheel: Boolean = false, picked: (Int) -> Unit) {
+private fun Options(m: RollModel, label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), wheel: Boolean = false, arriving: Boolean = false, picked: (Int) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         if (!wheel && fitsOneRow(names, maxWidth)) return@BoxWithConstraints Tabs(names, chosen, Modifier.fillMaxWidth(), grab = { m.grab() }, release = { m.release() }, picked = picked)
         val name = names.getOrNull(chosen) ?: stringResource(R.string.keys_by_hand)
@@ -401,6 +446,7 @@ private fun Options(m: RollModel, label: String, names: List<String>, groups: Li
             said = listOfNotNull(group?.takeIf { it.isNotBlank() && it != name }, name).joinToString(", "),
             grab = { m.grab() },
             release = { m.release() },
+            arriving = arriving,
             picked = picked,
         )
     }
@@ -408,12 +454,12 @@ private fun Options(m: RollModel, label: String, names: List<String>, groups: Li
 
 /** A row of keys as a band (a `Keys` control, or a slider's keys on a tile of their own). */
 @Composable
-private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band)) {
+private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), arriving: Boolean = false) {
     // Temperature or Tint moved by hand leaves no key pressed: the list then ends on Custom, chosen, on the paper's own
     // wheel (owner, r31, r32).
     val held = keys.indexOfFirst { it.pressed }
     val names = keys.map { it.label } + if (held < 0) listOf(stringResource(R.string.keys_by_hand)) else emptyList()
-    Options(m, label, names, names.map { "" }, if (held < 0) keys.size else held, size, modifier, wheel = true) { keys.getOrNull(it)?.let { k -> m.press(k.id) } }
+    Options(m, label, names, names.map { "" }, if (held < 0) keys.size else held, size, modifier, wheel = true, arriving = arriving) { keys.getOrNull(it)?.let { k -> m.press(k.id) } }
 }
 
 /** A hue as the phone's ramps paint it: physical and muted, never the accent. */

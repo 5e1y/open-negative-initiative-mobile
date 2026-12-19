@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.draw.drawBehind
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.TransformOrigin
@@ -36,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -125,7 +125,6 @@ internal fun Blob(
     rest: Float? = null,
     notches: List<Float> = emptyList(),
     arriving: Boolean = false,
-    opening: Boolean = false,
     value: @Composable () -> Unit,
 ) {
     val haptics = LocalHaptics.current
@@ -161,9 +160,6 @@ internal fun Blob(
     val drawn = trace(whole = !arriving || rest == null, key = label)
     val face = LocalControlFace.current ?: BlobStyle.face
     val middle = middleRest(rest)
-    // Come where no blob lay, the face opens from its centre, its contents uncovered as it widens.
-    val open = remember { motionShare(if (opening && !still) 0f else 1f) }
-    LaunchedEffect(open) { open.settleOn(1f, still) }
     Box(
         modifier
             .fillMaxWidth()
@@ -186,11 +182,7 @@ internal fun Blob(
                     transformOrigin = TransformOrigin(if (k > 0f) 0f else 1f, 0.5f)
                 }
             }
-            .drawWithContent {
-                val inset = (size.width * (1f - open.value) / 2).coerceIn(0f, size.width / 2)
-                drawBlob(face, fill, at(), rest, middle, notches, drawn.value, inset)
-                if (inset <= 0f) drawContent() else clipRect(left = inset, right = size.width - inset) { this@drawWithContent.drawContent() }
-            }
+            .drawBehind { drawBlob(face, fill, at(), rest, middle, notches, drawn.value) }
             .pointerInput(Unit) {
                 // The ends' keys take their own touches first; the rest of the blob is the track.
                 awaitEachGesture {
@@ -281,6 +273,27 @@ internal fun Blob(
     }
 }
 
+/**
+ * The blob's face under a slider or a wheel, kept while one hands over to the other so the face never fades (owner,
+ * r33); come where no face lay, it opens from its centre, uncovering what it holds as it widens.
+ */
+@Composable
+fun BlobFace(modifier: Modifier = Modifier, opening: Boolean = false, content: @Composable () -> Unit) {
+    val colour = LocalControlFace.current ?: BlobStyle.face
+    val still = reducedMotion()
+    val open = remember { motionShare(if (opening && !still) 0f else 1f) }
+    LaunchedEffect(open) { open.settleOn(1f, still) }
+    Box(
+        modifier.drawWithContent {
+            val inset = (size.width * (1f - open.value) / 2).coerceIn(0f, size.width / 2)
+            val face = squircle(Rect(inset, 0f, size.width - inset, size.height), minOf(BlobStyle.radius.toPx(), size.height / 2, (size.width - 2 * inset) / 2))
+            drawPath(face, colour)
+            if (inset <= 0f) drawContent() else clipPath(face) { this@drawWithContent.drawContent() }
+        },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
 /** The slop's race against a hold: the drag it grabbed, none for a tap or a touch another hand took. */
 private class BlobRace(val change: PointerInputChange?)
 
@@ -336,11 +349,10 @@ private fun BlobEnd(icon: ImageVector, help: String, enabled: Boolean, hand: Ste
     }
 }
 
-/** The blob's flat squircle face, `inset` in from each side while it opens, its fill and, for a middle control, its ruler and index. */
-private fun DrawScope.drawBlob(face: Color, fill: SliderFill, at: Float, rest: Float?, middle: Boolean, notches: List<Float>, drawn: Float, inset: Float) {
+/** The blob's flat squircle face, its fill and, for a middle control, its ruler and index. */
+private fun DrawScope.drawBlob(face: Color, fill: SliderFill, at: Float, rest: Float?, middle: Boolean, notches: List<Float>, drawn: Float) {
     val foot = BlobStyle.foot.toPx()
-    val box = Rect(inset, 0f, size.width - inset, size.height)
-    val clip = squircle(box, min(BlobStyle.radius.toPx(), box.minDimension / 2))
+    val clip = squircle(Rect(Offset.Zero, size), min(BlobStyle.radius.toPx(), size.height / 2))
     val from = rest ?: 0f
     val shown = from + (at - from) * drawn
     val span = size.width * BlobStyle.rulerReach

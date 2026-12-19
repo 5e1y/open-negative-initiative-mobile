@@ -1,5 +1,11 @@
 package fr.courtillon.onimobile.ds
 
+import kotlin.math.max
+import kotlin.math.floor
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -52,8 +58,11 @@ import kotlin.math.roundToInt
 
 /** The wheel's own measures: how much of its middle one option takes, and how its neighbours fade. */
 object WheelStyle {
-    /** One option's pitch, as a share of the room between the chevrons. */
+    /** One option's least pitch, as a share of the room between the chevrons; longer names stand `gap` apart, whole. */
     const val pitch = 0.36f
+    val gap = DS.Space.xl
+    /** Come in place of another control, the drum turns in from this many options off (owner, r33). */
+    const val arrive = 0.6f
     /** A neighbour one option off reads at this opacity; past `seen` options off, none is drawn. */
     const val neighbour = 0.28f
     const val seen = 1.4f
@@ -80,9 +89,11 @@ fun Wheel(
     said: String = names.getOrNull(chosen).orEmpty(),
     grab: () -> Unit = {},
     release: () -> Unit = {},
+    arriving: Boolean = false,
     picked: (Int) -> Unit,
 ) {
     val haptics = LocalHaptics.current
+    val density = LocalDensity.current
     val face = LocalControlFace.current ?: BlobStyle.face
     val measurer = rememberTextMeasurer()
     val style = textStyle(TextRole.BODY, Tone.INK, centred = true)
@@ -91,12 +102,23 @@ fun Wheel(
     val count by rememberUpdatedState(names.size)
     val held by rememberUpdatedState(chosen)
     // The wheel's place in options, the chosen one under the middle at rest; a drag carries it between them.
-    val turn = remember { motionShare(chosen.toFloat()) }
     val reduced = reducedMotion()
+    val turn = remember { motionShare(if (arriving && !reduced) chosen + WheelStyle.arrive else chosen.toFloat()) }
+    var arrived by remember { mutableStateOf(!arriving || reduced) }
+    LaunchedEffect(Unit) {
+        if (!arrived) turn.settleOn(held.toFloat(), reduced)
+        arrived = true
+    }
     var turning by remember { mutableStateOf(false) }
     // Where a flick has turned the wheel, frame by frame, while it runs on by itself.
     var flung by remember { mutableStateOf<Float?>(null) }
-    if (!turning && !turn.isRunning && turn.value != chosen.toFloat()) scope.launch { turn.snapTo(chosen.toFloat()) }
+    if (arrived && !turning && !turn.isRunning && turn.value != chosen.toFloat()) scope.launch { turn.snapTo(chosen.toFloat()) }
+    // The names laid whole along the drum, once a size: the chosen one never cut short of the room.
+    val endPx = with(density) { BlobStyle.end.roundToPx() }
+    var room by remember { mutableIntStateOf(0) }
+    val gap = with(density) { WheelStyle.gap.toPx() }
+    val drum = remember(names, style, room, gap) { Drum.laid(names, room, gap) { name, most -> measurer.measure(name, style, overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = most)) } }
+    val drumNow by rememberUpdatedState(drum)
     val step = { by: Int ->
         val to = (held + by).coerceIn(0, count - 1)
         if (to == held) haptics.edge() else {
@@ -109,14 +131,13 @@ fun Wheel(
         modifier
             .fillMaxWidth()
             .heightIn(min = BlobStyle.tall)
+            .onSizeChanged { room = (it.width - 2 * endPx).coerceAtLeast(0) }
             .semantics {
                 contentDescription = label
                 stateDescription = said
             }
             .drawBehind {
                 val end = BlobStyle.end.toPx()
-                val room = (size.width - 2 * end).coerceAtLeast(1f)
-                val pitch = room * WheelStyle.pitch
                 clipPath(squircle(Rect(Offset.Zero, size), min(BlobStyle.radius.toPx(), size.height / 2))) {
                     drawRect(face)
                     clipRect(end, 0f, size.width - end, size.height) {
@@ -124,11 +145,12 @@ fun Wheel(
                         val room = Rect(end, 0f, size.width - end, size.height)
                         drawContext.canvas.saveLayer(room, Paint())
                         val at = flung ?: turn.value
-                        for (k in names.indices) {
+                        val here = drum.place(at)
+                        for (k in drum.laid.indices) {
                             val off = k - at
                             if (abs(off) > WheelStyle.seen) continue
-                            val laid = measurer.measure(names[k], style, overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = pitch.roundToInt().coerceAtLeast(1)))
-                            val x = size.width / 2 + off * pitch - laid.size.width / 2
+                            val laid = drum.laid[k]
+                            val x = size.width / 2 + drum.centres[k] - here - laid.size.width / 2
                             val alpha = 1f - (1f - WheelStyle.neighbour) * min(1f, abs(off))
                             drawText(laid, topLeft = Offset(x, (size.height - laid.size.height) / 2), alpha = alpha * (1f - (abs(off) - 1f).coerceIn(0f, 1f)))
                         }
@@ -145,14 +167,15 @@ fun Wheel(
                     val down = awaitFirstDown(requireUnconsumed = true)
                     var dx = 0f
                     val grabbed = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over -> change.consume(); dx = over } ?: return@awaitEachGesture
-                    val pitch = ((size.width - 2 * BlobStyle.end.toPx()) * WheelStyle.pitch).coerceAtLeast(1f)
+                    val laid = drumNow
                     val start = held
+                    val from = laid.place(start.toFloat())
                     var at = held
                     val speed = VelocityTracker()
                     speed.addPosition(grabbed.uptimeMillis, grabbed.position)
                     turning = true
                     grab()
-                    val follow = { scope.launch { turn.snapTo((start - dx / pitch).coerceIn(-0.4f, count - 0.6f)) } }
+                    val follow = { scope.launch { turn.snapTo(laid.option(from - dx).coerceIn(-0.4f, count - 0.6f)) } }
                     follow()
                     try {
                         horizontalDrag(grabbed.id) { change ->
@@ -160,7 +183,7 @@ fun Wheel(
                             speed.addPosition(change.uptimeMillis, change.position)
                             change.consume()
                             follow()
-                            val now = (start - dx / pitch).roundToInt().coerceIn(0, count - 1)
+                            val now = laid.option(from - dx).roundToInt().coerceIn(0, count - 1)
                             if (now != at) {
                                 at = now
                                 haptics.tick()
@@ -169,7 +192,7 @@ fun Wheel(
                         }
                     } finally {
                         // A flick runs on through the options, each taken with its tick, in the same one step.
-                        val options = -speed.calculateVelocity().x / pitch
+                        val options = -speed.calculateVelocity().x / laid.pitch(turn.value)
                         scope.launch {
                             if (!reduced && abs(options) >= WheelStyle.flingFrom) {
                                 val from = turn.value
@@ -200,6 +223,42 @@ fun Wheel(
             WheelEnd(Icons.chevronLeft, lessHelp, chosen > 0) { step(-1) }
             Box(Modifier.weight(1f))
             WheelEnd(Icons.chevronRight, moreHelp, chosen < names.lastIndex) { step(1) }
+        }
+    }
+}
+
+/** The names laid on the drum, each whole up to the room, and each one's centre along it from the first's. */
+private class Drum(val laid: List<TextLayoutResult>, val centres: FloatArray, private val least: Float) {
+    private val last = centres.size - 1
+
+    /** Where option `at` stands along the drum, the end pitches carried on past either end. */
+    fun place(at: Float): Float {
+        if (last <= 0) return at * least
+        val i = floor(at).toInt().coerceIn(0, last - 1)
+        return centres[i] + (at - i) * (centres[i + 1] - centres[i])
+    }
+
+    /** The option standing at `x` along the drum. */
+    fun option(x: Float): Float {
+        if (last <= 0) return x / least
+        var i = 0
+        while (i < last - 1 && x > centres[i + 1]) i++
+        return i + (x - centres[i]) / (centres[i + 1] - centres[i])
+    }
+
+    /** The drum's pitch about option `at`. */
+    fun pitch(at: Float): Float = if (last <= 0) least else floor(at).toInt().coerceIn(0, last - 1).let { centres[it + 1] - centres[it] }
+
+    companion object {
+        /** `names` measured at most the room less its fades, `gap` apart and never closer than the least pitch. */
+        fun laid(names: List<String>, room: Int, gap: Float, measure: (String, Int) -> TextLayoutResult): Drum {
+            val least = (room * WheelStyle.pitch).coerceAtLeast(1f)
+            if (room <= 0) return Drum(emptyList(), FloatArray(0), least)
+            val most = (room * (1f - 2 * WheelStyle.fade)).roundToInt().coerceAtLeast(1)
+            val laid = names.map { measure(it, most) }
+            val centres = FloatArray(names.size)
+            for (k in 1 until names.size) centres[k] = centres[k - 1] + max(least, laid[k - 1].size.width / 2f + gap + laid[k].size.width / 2f)
+            return Drum(laid, centres, least)
         }
     }
 }
