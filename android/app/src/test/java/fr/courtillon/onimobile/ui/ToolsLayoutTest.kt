@@ -54,6 +54,19 @@ class ToolsLayoutTest {
     }
 
     @Test
+    fun twoNameLinesStayInsideTheRingWithTheGlyphsAirUnderThem() {
+        for (compact in listOf(false, true)) for (scale in listOf(1f, 1.3f, 2f)) {
+            val size = ToolsStyle.sized(compact, scale)
+            val glyph = if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph
+            val air = ToolsStyle.swatchAir(size.ring, glyph)
+            val bottom = ToolsStyle.labelTop(size.ring, glyph) + (DS.Type.caption.lineHeight.value * scale * size.labelLines).dp
+            // The name's last line ends the glyph's air above the ring's inner edge, that air at least the side padding.
+            assertTrue("$compact at $scale", bottom + air <= size.carousel - ToolsStyle.swatchWithin)
+            assertTrue("$compact at $scale", air >= ToolsStyle.labelPad)
+        }
+    }
+
+    @Test
     fun theSideColumnAndRowHangOnTheFontScaleOnly() {
         assertEquals(104.dp, ToolsStyle.sideColumn(1f))
         assertEquals(120.dp, ToolsStyle.sideColumn(1.15f))
