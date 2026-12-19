@@ -40,6 +40,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
+import fr.courtillon.onimobile.roll.SNAPSHOT
+import fr.courtillon.onimobile.roll.Snapshot
 
 /**
  * The app's one flight, held at its root: the cover tapped leaves as its roll opens on the photo it shows, and any
@@ -90,8 +92,10 @@ internal fun Flight.arm(m: RollModel, context: Context, path: String, tiles: Lis
     val index = m.leftOn(path)
     val shown = tiles.firstOrNull()
     val prepared = (m.meta(path)?.ready ?: 0) > 0
-    if (!arm(path, prepared, index, shown, look) || shown == null) return
+    if (!arm(path, prepared, index, shown, look, prints = tiles) || shown == null) return
     m.viewModelScope.launch {
+        val photos = withContext(Dispatchers.IO) { runCatching { Snapshot.of(File(coverOf(context, path), SNAPSHOT).readText())?.tiles }.getOrNull() }
+        if (photos != null) spread(path, photos)
         val full = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(coverOf(context, path), "0.jpg").path)?.asImageBitmap() } ?: return@launch
         sharpen(path, shown, full)
     }

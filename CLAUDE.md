@@ -18,7 +18,7 @@ interface over it (UniFFI).
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
   window alone, then the open control, then the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
-  ever moving. The parameters are one freely scrolling list of equal swatches (icon over a name of up to two lines, no ground): a tap opens
+  ever moving. The parameters are one freely scrolling list of equal square swatches (84 dp, 76 compact; icon over a name of up to two lines, never bold, no ground; owner, r28): a tap opens
   one, the open one ringed 2 dp all round, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list); a slider is one long squircle blob, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
@@ -35,8 +35,8 @@ interface over it (UniFFI).
   on it, the effects standing (owner's call, 2026-12-18). No name or section is shown over
   the control or the effects, upright or on its side (owner's list, 2026-12-18). No typed entry: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
-  edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before; photos change by a swipe of
-  the photo at fit, the neighbour's preview sliding in beside it, the roll's ends a rubber band with a tick. More, at the screen's foot, holds the copy
+  edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
+  to the grid, the photo following the finger into its tile (owner, r28); photos change by a swipe of the photo at fit, the neighbour's preview sliding in beside it, the roll's ends a rubber band with a tick. More, at the screen's foot, holds the copy
   and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again. A hand's sweep
   through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
@@ -50,11 +50,12 @@ interface over it (UniFFI).
 - **The home screen is the rolls' piles** (owner's call, 2026-12-18): ONI's mark and its one key; every roll an
   equal pile of its own prints (1 to 4, kept in the app's cache, `coverOf`) with its film's canister, the desktop's art
   drawn by the engine (`canister()`), over the top print's corner; the last opened first, no hero. A roll opens on
-  its grid of photos (owner's call, 2026-12-18, as the Photos app); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the mark and the key hold a rail at the left, the
+  its grid of photos (owner's call, 2026-12-18, as the Photos app), each of its pile's prints flying to its own tile, the
+  others arriving ring by ring round the top one's (r28); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the mark and the key hold a rail at the left, the
   piles the rest.
-- **A keycap is one shape** (owner's call, 2026-12-17): a round rect in its socket, filled with the dished face, its
-  walls only the light and shade each throws inside the edge, a Gaussian 3 dp wide in its wall's own tint (`Caps`), so
-  no line parts the face from a wall; the slider's and the switch's knobs are drawn the same.
+- **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
+  fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face.
+  The canisters keep their 3D art, the pile's prints their table shadow.
 - **A photo loads on its own preview** (owner's call, 2026-12-18): while a photo opens in the editor (from the strip,
   from Home's pile, on a cold launch) the stage shows the file's own picture, a RAW's embedded JPEG exactly as the
   file holds it, turned upright and framed as the photo is (`Core::photo_preview`), a JPEG or TIFF scan read small:

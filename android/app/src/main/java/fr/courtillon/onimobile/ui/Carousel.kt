@@ -122,7 +122,7 @@ internal suspend fun LazyListState.reveal(index: Int, glide: Boolean) {
 }
 
 /** Each effect's swatch width in the row: one token whatever its name (owner's list, 2026-12-18). */
-internal fun swatchOf(size: ToolsSize): Dp = if (size.compact) ToolsStyle.swatchCompact else ToolsStyle.swatch
+internal fun swatchOf(size: ToolsSize): Dp = size.carousel
 
 /** A row label breaks for balance, a word too long for the swatch hyphenated at a syllable, never cut anywhere. */
 private fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto)
@@ -219,13 +219,13 @@ private fun StandingCarousel(
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    // On its side a swatch is as tall as the row's: one swatch, upright or standing.
-    val tall = size.carousel
     val ringSide = size.ring
     EdgeFelt(list)
     BoxWithConstraints(modifier.then(if (across == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(across)).fillMaxHeight()) {
         // The column's end off the screen's side, as the row's ends are: the open ring never on the glass.
         val wide = maxWidth - ToolsStyle.swatchEnds
+        // On its side a swatch is a square of the column's width, as upright it is one of the row's height.
+        val tall = wide
         LazyColumn(
             Modifier
                 .fillMaxSize()
@@ -452,17 +452,17 @@ private fun EffectItem(
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = markInk) }
             }
-            // The name hugs the glyph and stops the glyph's air short of the ring: two lines never touch it.
+            // The name hugs the glyph, its height never bounded short of its two lines: the square is sized to hold them.
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = ToolsStyle.labelTop(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad, bottom = ToolsStyle.labelFoot(ringSide, glyph)),
+                    .padding(top = ToolsStyle.labelTop(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 BasicText(
                     name,
-                    style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true, emphasis = lit == Lit.OPEN)),
+                    style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true)),
                     color = { labelInk() },
                     maxLines = size.labelLines,
                     overflow = TextOverflow.Ellipsis,

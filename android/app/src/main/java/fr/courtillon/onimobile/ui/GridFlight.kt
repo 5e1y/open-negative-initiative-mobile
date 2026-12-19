@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import fr.courtillon.onimobile.ds.DS
 
 /** Home ↔ grid, all of it read off the flight's one progress (draw phase only): what it alone measures. */
 private object GridFlightStyle {
@@ -73,13 +74,20 @@ internal fun Modifier.gridArrival(m: RollModel, i: Int, cell: Cell): Modifier {
     if (i == m.photo?.index?.toInt() && m.grid) return this.flightTarget(key).flightHidden(flight, key)
     val s = GridFlightStyle
     val start = s.firstRing + s.ringStep * cell.ring
+    val drift = DS.Space.s
     return graphicsLayer {
+        // A print under the pile's top one flies to this place: it stands for the tile until it lands.
+        if (flight.awaitedPlace(key, i)) {
+            alpha = 0f
+            return@graphicsLayer
+        }
         val p = flight.between(key, out = true) ?: return@graphicsLayer
         val k = ((p - start) / s.arrive).coerceIn(0f, 1f)
         alpha = k
         val g = s.tileFrom + (1f - s.tileFrom) * k
         scaleX = g
         scaleY = g
+        translationY = drift.toPx() * (1f - k)
     }
 }
 

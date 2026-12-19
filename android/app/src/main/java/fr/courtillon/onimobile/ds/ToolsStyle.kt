@@ -15,8 +15,9 @@ object ToolsStyle {
     /** The zone: a slider's value over its line of − track + (r24), or one band; no name over it. */
     val zoneBand = DS.Touch.target + DS.Space.ml
     val zoneBandCompact = DS.Touch.target + DS.Space.m
-    val carousel = 88.dp
-    val carouselCompact = DS.Space.xxl + DS.Space.xl
+    /** The row: one square swatch tall (r28), its glyph and two caption lines at font scale 1. */
+    val carousel = 84.dp
+    val carouselCompact = 76.dp
     /** The air from the control down to the row, taken from the row's foot: control and row read as one group. */
     val rowRise = DS.Space.s
     val rowRiseCompact = DS.Space.xs
@@ -49,10 +50,7 @@ object ToolsStyle {
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
     const val stageFloor = 0.25f
     val fade = DS.Space.l
-    // Effect swatches (owner's lists, 2026-12-18, r27): every one the same size whatever its name, up to two lines.
-    /** A swatch's width: about five show at 411; its height is the row's. */
-    val swatch = 80.dp
-    val swatchCompact = 72.dp
+    // Effect swatches (owner's lists, 2026-12-18, r27, r28): every one a square of the row's height, its name up to two lines.
     /** The open swatch's ring: a 2 dp ink line all round, inset from the swatch, no fill; no ground on any swatch. */
     val swatchInset = DS.Space.xs / 2
     val swatchCorner = DS.Corner.well
@@ -65,7 +63,8 @@ object ToolsStyle {
     /** The open item's glyph box and the press veil's side. */
     val ring = DS.Touch.bar
     val ringCompact = DS.Space.xl + DS.Space.xs
-    val ringTop = DS.Space.xs
+    /** The glyph box from the swatch's top: the glyph then has the air inside the ring that its name has below. */
+    val ringTop = DS.Space.xs / 2
     val labelGap = DS.Space.xs
     val glyph = DS.Touch.glyph
     val glyphCompact = DS.Touch.chevron
@@ -142,7 +141,7 @@ object ToolsStyle {
         val caption = DS.Type.caption.lineHeight.value * fontScale
         val band = maxOf(if (compact) zoneBandCompact else zoneBand, (caption + DS.Touch.target.value).dp)
         val ringSide = if (compact) ringCompact else ring
-        // A swatch's name takes two lines: they fit the 88 (80 compact) at 1.0; larger type grows every swatch alike.
+        // A swatch's name takes two lines: they fit the 84 (76 compact) at 1.0; larger type grows every square alike.
         val least = if (compact) carouselCompact else carousel
         val glyphSide = if (compact) glyphCompact else glyph
         val lines = labelLines

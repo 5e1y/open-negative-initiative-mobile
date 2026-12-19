@@ -176,13 +176,16 @@ private fun ExportDisc(m: RollModel, exporting: Boolean, enabled: Boolean, expor
 @Composable
 private fun BackDisc(m: RollModel) {
     val flight = LocalFlight.current
+    val gf = LocalGridFlight.current
+    // Back leads to the roll's grid, the photo shrinking into its tile, as the system's Back does (owner, r28).
+    val back = { if (gf != null && m.live) gf.back(m, flight) else m.grid = true }
     val said = backSaid(m)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(
         Modifier
             .size(DS.Touch.target)
-            .clickable(interaction, null, role = Role.Button) { flight.back(m) }
+            .clickable(interaction, null, role = Role.Button) { back() }
             .semantics { contentDescription = said },
         contentAlignment = Alignment.Center,
     ) {

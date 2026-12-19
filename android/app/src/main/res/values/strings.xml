@@ -37,8 +37,8 @@
     <string name="no_flat">None</string>
     <string name="next">Next</string>
     <string name="back">Back</string>
-    <string name="back_where">Back to rolls, %1$s, photo %2$d of %3$d</string>
-    <string name="back_roll">Back to rolls, %1$s</string>
+    <string name="back_where">Back to the photos of %1$s, photo %2$d of %3$d</string>
+    <string name="back_roll">Back to the photos of %1$s</string>
     <string name="window_title">Measuring window</string>
     <string name="window_note">Crop to the photo alone, without the film border.</string>
     <string name="film_colour">Colour</string>

@@ -14,23 +14,23 @@ class ToolsLayoutTest {
     private val small = 568.dp
 
     @Test
-    fun theToolsAre172AndCompact152() {
+    fun theToolsAre168AndCompact148() {
         // The zone holds a slider's value over its − track + line (r24): a target and 20 of air, 16 compact.
         assertEquals(68.dp, ToolsStyle.sized(false, 1f).zone)
         assertEquals(64.dp, ToolsStyle.sized(true, 1f).zone)
-        assertEquals(88.dp, ToolsStyle.sized(false, 1f).carousel)
-        assertEquals(80.dp, ToolsStyle.sized(true, 1f).carousel)
+        assertEquals(84.dp, ToolsStyle.sized(false, 1f).carousel)
+        assertEquals(76.dp, ToolsStyle.sized(true, 1f).carousel)
         assertEquals(2, ToolsStyle.sized(true, 1f).labelLines)
         assertEquals(2, ToolsStyle.sized(false, 1.3f).labelLines)
         // The tools: the zone, the rise to the row, the row and its foot.
-        assertEquals(68.dp + 8.dp + 88.dp + 8.dp, toolsHeight(tall, 1f))
-        assertEquals(64.dp + 4.dp + 80.dp + 4.dp, toolsHeight(small, 1f))
+        assertEquals(68.dp + 8.dp + 84.dp + 8.dp, toolsHeight(tall, 1f))
+        assertEquals(64.dp + 4.dp + 76.dp + 4.dp, toolsHeight(small, 1f))
         // No strip (r24): the stage is what the bar, the tools, four tiers of air and the tools' foot leave.
-        assertEquals(tall - DS.EditorStyle.bar - 172.dp - 12.dp * 4 - 4.dp, stageHeight(tall, toolsHeight(tall, 1f)))
-        assertEquals(small - DS.EditorStyle.bar - 152.dp - 12.dp * 4 - 4.dp, stageHeight(small, toolsHeight(small, 1f)))
+        assertEquals(tall - DS.EditorStyle.bar - 168.dp - 12.dp * 4 - 4.dp, stageHeight(tall, toolsHeight(tall, 1f)))
+        assertEquals(small - DS.EditorStyle.bar - 148.dp - 12.dp * 4 - 4.dp, stageHeight(small, toolsHeight(small, 1f)))
         // Twin: just under 700 between the insets is compact, at 700 it is not.
-        assertEquals(152.dp, toolsHeight(699.dp, 1f))
-        assertEquals(172.dp, toolsHeight(700.dp, 1f))
+        assertEquals(148.dp, toolsHeight(699.dp, 1f))
+        assertEquals(168.dp, toolsHeight(700.dp, 1f))
     }
 
     @Test
@@ -44,13 +44,13 @@ class ToolsLayoutTest {
     }
 
     @Test
-    fun twoLabelLinesHoldTheRowAt88AndLargerTypeGrowsEverySwatch() {
-        // Two label lines fill the 88 at 1.0; larger type grows the row (every swatch alike), the photo keeps the rest.
-        assertEquals(88.dp, ToolsStyle.sized(false, 1f).carousel)
-        assertEquals(98.dp, ToolsStyle.sized(false, 1.3f).carousel)
-        assertEquals(120.dp, ToolsStyle.sized(false, 2f).carousel)
+    fun twoLabelLinesHoldTheRowAt84AndLargerTypeGrowsEverySwatch() {
+        // Two label lines fill the 84 at 1.0; larger type grows the row (every swatch alike), the photo keeps the rest.
+        assertEquals(84.dp, ToolsStyle.sized(false, 1f).carousel)
+        assertEquals(94.dp, ToolsStyle.sized(false, 1.3f).carousel)
+        assertEquals(116.dp, ToolsStyle.sized(false, 2f).carousel)
         // Only the row's two lines grow it: the same tools with a one-line row stand 32 lower at 2.0.
-        assertEquals(32.dp, toolsHeight(tall, 2f) - ToolsStyle.sized(false, 2f).copy(carousel = 88.dp).total)
+        assertEquals(32.dp, toolsHeight(tall, 2f) - ToolsStyle.sized(false, 2f).copy(carousel = 84.dp).total)
         assertEquals(88.dp, DS.StripStyle.bandOf(1f))
         assertEquals(93.dp, DS.StripStyle.bandOf(1.3f))
         assertEquals(104.dp, DS.StripStyle.bandOf(2f))
@@ -64,9 +64,9 @@ class ToolsLayoutTest {
             val glyph = if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph
             val air = ToolsStyle.swatchAir(size.ring, glyph)
             val bottom = ToolsStyle.labelTop(size.ring, glyph) + (DS.Type.caption.lineHeight.value * scale * size.labelLines).dp
-            // The name's last line ends the glyph's air above the ring's inner edge, that air at least the side padding.
+            // The name's last line ends the glyph's air above the ring's inner edge, that air at least the name's off the ring's sides.
             assertTrue("$compact at $scale", bottom + air <= size.carousel - ToolsStyle.swatchWithin)
-            assertTrue("$compact at $scale", air >= ToolsStyle.labelPad)
+            assertTrue("$compact at $scale", air >= ToolsStyle.labelPad - ToolsStyle.swatchWithin)
         }
     }
 

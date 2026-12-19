@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -390,15 +391,11 @@ private fun Modifier.rise(by: Dp): Modifier = if (by <= 0.dp) this else layout {
     layout(p.width, p.height - up) { p.place(0, -up) }
 }
 
-/** The relief's share `deep` of the way from rest to under the finger. */
-private fun relief(deep: Float) = Studio.Sliders.reliefAtRest + (1f - Studio.Sliders.reliefAtRest) * deep
-
 /** The rail's brushes that hang on its size alone, made once for it rather than at every frame drawn. */
 private class RailInks(fill: SliderFill, size: Size, thick: Float, val rest: Float?) {
     val top = (size.height - thick) / 2
-    val metal = Brush.verticalGradient(
-        0f to DS.SliderStyle.metalDark, 1f / 3 to DS.SliderStyle.metalLight, 2f / 3 to DS.SliderStyle.metalLight, 1f to DS.SliderStyle.metalDark, startY = top, endY = top + thick,
-    )
+    // Flat (owner, r28): the metal's light alone, no turn across the rail.
+    val metal: Brush = SolidColor(DS.SliderStyle.metalLight)
     val ramp = when (fill) {
         is SliderFill.Bipolar -> Brush.horizontalGradient(listOf(fill.low, fill.high))
         is SliderFill.Ramp -> Brush.horizontalGradient(listOf(DS.SliderStyle.trackFill, fill.tint))

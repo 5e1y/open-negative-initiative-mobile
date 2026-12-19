@@ -563,12 +563,8 @@ object DS {
 
     /** The phone's keycap of one shape (`cap`): its walls are blurred inner shadows in each wall's tint. */
     object CapStyle {
-        /** The walls' blur, Android's radius: its Gaussian's sigma is `sigma` of it, moved `reach` of it inward. */
-        val blur = 3.dp
-        const val sigma = 0.577f
-        const val reach = 0.6f
-        /** A pressed cap's walls, as a share of its rest's blur. */
-        const val pressed = 0.7f
+        /** A pressed key's face, laid flat over its own at the press's depth (owner, r28: flat, no walls). */
+        val press = Color.White.copy(alpha = 0.12f)
         /** Caps made and kept, one a colour and size. */
         const val kept = 48
         /** The gap between keycaps laid side by side. */
@@ -1067,6 +1063,9 @@ object DS {
         /** A drag pages once its run along is this share of its run down; a view this near fit counts as fitted. */
         const val pageLean = 0.6f
         const val pageFitSlack = 0.01
+        /** A swipe down at fit: this share of the stage's height takes the photo all the way to its tile, past this one it goes. */
+        const val dropReach = 0.6f
+        const val dropCommit = 0.2f
         /** Between two controls of an open block: clearly more than from a label to its track. */
         val rowGap = Rhythm.content
         /** A slider row: its label line, then its 48 band. */

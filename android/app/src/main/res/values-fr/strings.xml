@@ -36,8 +36,8 @@
     <string name="no_flat">Aucun</string>
     <string name="next">Suivant</string>
     <string name="back">Retour</string>
-    <string name="back_where">Retour aux rouleaux, %1$s, photo %2$d sur %3$d</string>
-    <string name="back_roll">Retour aux rouleaux, %1$s</string>
+    <string name="back_where">Retour aux photos de %1$s, photo %2$d sur %3$d</string>
+    <string name="back_roll">Retour aux photos de %1$s</string>
     <string name="window_title">Fenêtre de mesure</string>
     <string name="window_note">Cadrez la photo seule, sans le bord du film.</string>
     <string name="film_colour">Couleur</string>

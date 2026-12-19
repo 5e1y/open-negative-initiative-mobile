@@ -127,11 +127,12 @@ internal fun RollPile(
     modifier: Modifier = Modifier,
     top: Modifier = Modifier,
     over: @Composable (Canister) -> Modifier = { Modifier },
+    under: (k: Int, lean: Float) -> Modifier = { _, _ -> Modifier },
     after: @Composable BoxScope.(PileLayout) -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val can = rememberCanister(stock, film, pileCanisterSide(maxWidth))
         val hooked = can?.let { over(it) } ?: Modifier
-        Pile(prints, seed, top = top, over = hooked, after = after) { CanisterArt(can, developed) }
+        Pile(prints, seed, top = top, over = hooked, under = under, after = after) { CanisterArt(can, developed) }
     }
 }

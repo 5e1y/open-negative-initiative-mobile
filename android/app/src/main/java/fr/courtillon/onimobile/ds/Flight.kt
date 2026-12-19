@@ -147,7 +147,20 @@ class Flight(private val reduced: () -> Boolean) {
      * A print's picture waiting for roll `path` to open on photo `index`, with the look it wears there, and the
      * photo's own preview it turns into as it leaves, once read.
      */
-    data class Armed(val path: String, val index: Int, val bitmap: ImageBitmap, val look: PrintLook, val shade: Brush?, val preview: ImageBitmap? = null)
+    data class Armed(
+        val path: String,
+        val index: Int,
+        val bitmap: ImageBitmap,
+        val look: PrintLook,
+        val shade: Brush?,
+        val preview: ImageBitmap? = null,
+        /** The pile's prints, top first, and the photo each shows once read: those under the top fly to their own places. */
+        val prints: List<ImageBitmap> = emptyList(),
+        val photos: List<Int> = emptyList(),
+    )
+
+    /** A print under the top one, `k` deep, flying from `from` (unrotated, leaning `lean`) to photo `index`'s place. */
+    private class Mate(val k: Int, val index: Int, val bitmap: ImageBitmap, val from: Rect, val lean: Float, val share: Animatable<Float, AnimationVector1D>)
 
     /** What a print lays on its picture; none while flying back, when the print it lands on is asked as it stands. */
     private class Look(val print: PrintLook, val shade: Brush?)
@@ -168,6 +181,15 @@ class Flight(private val reduced: () -> Boolean) {
     private val covers = mutableStateMapOf<String, Pair<Rect, CoverLook>>()
     private val coverOwners = HashMap<String, Any>()
     private var aim by mutableStateOf<Triple<String, Any, Rect>?>(null)
+    /** Where each pile's prints under the top one lie, unrotated, and their lean, by the pile's key then depth. */
+    private val unders = HashMap<String, HashMap<Int, Pair<Rect, Float>>>()
+    /** Each photo's place in the roll's grid while it is laid, for the prints under the top one. */
+    private val places = mutableStateMapOf<Int, Rect>()
+    private val placeOwners = HashMap<Int, Any>()
+    /** The prints under the top one in the air, and the key of their pile. */
+    private var mates by mutableStateOf<List<Mate>>(emptyList())
+    private var matesOf: String? = null
+    private var matesJob: Job? = null
 
     val rect = Animatable(Rect.Zero, Rect.VectorConverter, EDGE)
     /** How far the flight is, 0 to 1 and a hair past: its look follows it. */
@@ -213,10 +235,29 @@ class Flight(private val reduced: () -> Boolean) {
      * Arms `bitmap`'s flight from roll `path`'s top print to its photo `index`: only for a prepared roll whose print
      * shows that photo, with motion on. Anything else disarms, and the screens change as they always do.
      */
-    fun arm(path: String, prepared: Boolean, index: Int?, bitmap: ImageBitmap?, look: PrintLook, shade: Brush? = null): Boolean {
-        armed = if (prepared && index != null && bitmap != null && able()) Armed(path, index, bitmap, look, shade) else null
+    fun arm(
+        path: String,
+        prepared: Boolean,
+        index: Int?,
+        bitmap: ImageBitmap?,
+        look: PrintLook,
+        shade: Brush? = null,
+        prints: List<ImageBitmap> = emptyList(),
+    ): Boolean {
+        armed = if (prepared && index != null && bitmap != null && able()) Armed(path, index, bitmap, look, shade, prints = prints) else null
         return armed != null
     }
+
+    /** The photos roll `path`'s pile shows, top first, read: its prints under the top one fly to them as it opens. */
+    fun spread(path: String, photos: List<Int>) {
+        armed?.takeIf { it.path == path }?.let { armed = it.copy(photos = photos) }
+    }
+
+    /** Whether the print `k` deep in pile `key` is in the air. */
+    fun spreads(key: String, k: Int): Boolean = matesOf == key && mates.any { it.k == k }
+
+    /** Whether photo `index`'s place in pile `key`'s grid waits for a print in the air. */
+    fun awaitedPlace(key: String, index: Int): Boolean = matesOf == key && mates.any { it.index == index }
 
     fun disarm() {
         armed = null
@@ -297,6 +338,74 @@ class Flight(private val reduced: () -> Boolean) {
         covers.remove(key)
     }
 
+    internal fun liesUnder(key: String, k: Int, at: Rect, lean: Float) {
+        unders.getOrPut(key) { HashMap() }[k] = at to lean
+    }
+
+    internal fun placed(index: Int, owner: Any, at: Rect) {
+        placeOwners[index] = owner
+        if (places[index] != at) places[index] = at
+    }
+
+    internal fun unplaced(index: Int, owner: Any) {
+        if (placeOwners[index] !== owner) return
+        placeOwners.remove(index)
+        places.remove(index)
+    }
+
+    /** The armed pile's prints under its top one leave too, each a beat after the one above, for its own photo's place. */
+    private fun scatter(a: Armed, key: String, scope: CoroutineScope) {
+        val under = unders[key].orEmpty()
+        val flying = (1 until a.prints.size).mapNotNull { k ->
+            val i = a.photos.getOrNull(k)?.takeIf { it != a.index } ?: return@mapNotNull null
+            val (from, lean) = under[k] ?: return@mapNotNull null
+            Mate(k, i, a.prints[k], from, lean, Animatable(0f))
+        }
+        matesJob?.cancel()
+        matesOf = key
+        mates = flying
+        if (flying.isEmpty()) return
+        matesJob = scope.launch {
+            try {
+                coroutineScope {
+                    flying.forEach { mate ->
+                        launch {
+                            delay(FlightStyle.mateLagMs * mate.k)
+                            mate.share.animateTo(1f, CHROME)
+                        }
+                    }
+                }
+            } finally {
+                mates = emptyList()
+                matesOf = null
+            }
+        }
+    }
+
+    /** The prints under the top one, in the air: drawn under it, deepest first, each shedding its print's look. */
+    private fun DrawScope.drawMates(origin: Offset) {
+        val p = PileStyle
+        for (mate in mates.asReversed()) {
+            val to = places[mate.index] ?: continue
+            val q = mate.share.value
+            val box = lerp(mate.from, to, q).translate(-origin)
+            if (box.width <= 0f || box.height <= 0f) continue
+            val w = 1f - q.coerceIn(0f, 1f)
+            val radius = p.printRadius.toPx() * w
+            val border = p.printBorder.toPx() * w
+            rotate(mate.lean * w, box.center) {
+                if (border > 0f) drawRoundRect(p.printEdge, box.topLeft, box.size, CornerRadius(radius))
+                val inner = box.deflate(border)
+                clipPath(Path().apply { addRoundRect(RoundRect(inner, CornerRadius((radius - border).coerceAtLeast(0f)))) }) {
+                    val fill = max(inner.width / mate.bitmap.width, inner.height / mate.bitmap.height)
+                    translate(inner.center.x - mate.bitmap.width * fill / 2, inner.center.y - mate.bitmap.height * fill / 2) {
+                        scale(fill, fill, Offset.Zero) { drawImage(mate.bitmap) }
+                    }
+                }
+            }
+        }
+    }
+
     internal fun aimed(key: String, owner: Any, at: Rect) {
         if (aim?.let { it.first == key && it.third == at } != true) aim = Triple(key, owner, at)
     }
@@ -323,6 +432,7 @@ class Flight(private val reduced: () -> Boolean) {
             raised.snapTo(1f)
             air = null
             flown = Flown(key, a.bitmap, Look(a.look, a.shade), out = true, a.preview, from)
+            scatter(a, key, scope)
             armed = null
             phase = Phase.OUT
             turn.snapTo(0f)
@@ -458,6 +568,7 @@ class Flight(private val reduced: () -> Boolean) {
 
     /** The flight ended where it is, at once: the screen it flew over turned, or went. */
     fun cut() {
+        matesJob?.cancel()
         if (peeking) {
             peeking = false
             ticket++
@@ -563,6 +674,7 @@ class Flight(private val reduced: () -> Boolean) {
 
     /** The picture in the air, drawn in a layer whose top left lies at `origin` in the root. */
     internal fun DrawScope.drawFlight(origin: Offset) {
+        if (mates.isNotEmpty()) drawMates(origin)
         val still = frozen
         val waiting = armed
         val flying = flown
@@ -682,6 +794,21 @@ fun Modifier.flightSource(key: String, look: PrintLook): Modifier {
             }
         }
         .plain()
+}
+
+/** A print `k` deep under a pile's top one, leaning `lean`: registers its unrotated rect, hidden while it flies. OUTERMOST. */
+fun Modifier.flightUnder(flight: Flight, key: String, k: Int, lean: Float): Modifier =
+    onGloballyPositioned { flight.liesUnder(key, k, it.wholeInRoot(), lean) }
+        .drawWithContent { if (!flight.spreads(key, k)) drawContent() }
+        .plain()
+
+/** Photo `index`'s place in its roll's grid, told to the flight: a print under the top one lands on it. */
+@Composable
+fun Modifier.flightPlace(index: Int): Modifier {
+    val flight = LocalFlight.current
+    val owner = remember { Any() }
+    DisposableEffect(flight, index) { onDispose { flight.unplaced(index, owner) } }
+    return onGloballyPositioned { flight.placed(index, owner, it.wholeInRoot()) }
 }
 
 /** The canister over that print: registers its unrotated rect and look for the over-layer. Apply OUTERMOST. */

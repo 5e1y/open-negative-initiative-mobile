@@ -106,6 +106,8 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     private var moving: Job? = null
     /** The photo a release opened, the current one until its open lands. */
     private var opened: Int? = null
+    /** The photo a release sent the hand to, while the photos still settle before it is opened. */
+    private var committing: Int? = null
     /** Whether a release sent the photo left away: from then its stand-in moves, never the stage. */
     private var gone by mutableStateOf(false)
     /** The last pictures of photos left, as the screen showed them, so going back shows them edited. */
@@ -167,8 +169,11 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
 
     /** A drag along the photo began; during a settle it carries on from where the photos stand. */
     fun begin() {
-        val at = current() ?: return
+        // A swipe sent away and still settling goes on to its photo at once, so swipes chain as fast as the hand.
+        val sent = committing
         moving?.cancel()
+        if (sent != null) send(sent)
+        val at = current() ?: return
         val was = from
         if (was != null && was != at) {
             // The open already went to `at`: the shift taken against it, its neighbour now the one left behind.
@@ -204,28 +209,36 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         val goes = next != null && commits(raw, speed, room, flingPx, openable(next))
         val sc = scope ?: return reset()
         moving?.cancel()
+        committing = if (goes) next else null
         moving = sc.launch {
             val gap = room + gapPx
             val end = if (!goes) 0f else if (raw < 0f) -gap else gap
             if (reduced) shift = end else catchOn(shift, end, speed) { shift = it }
             if (!goes || next == null) return@launch reset()
-            gone = true
-            m.scrub(null)
-            opened = next
-            m.open(next)
+            send(next)
             try {
                 // The neighbour holds the stage till this ask's own stand-in or frame is laid, or the ask has ended.
                 snapshotFlow { handedOver(m.develop, m.askedPhoto, m.waiting, m.photo?.index?.toInt(), m.pictured(), next) }.first { it }
             } finally {
-                opened = null
+                if (opened == next) opened = null
             }
             if (reduced) alpha = 0f else letGo(DS.Motion.fadeOutMs) { alpha = it }
             if (from == at) reset()
         }
     }
 
+    /** The photo left sent away and `next` opened: from then the stage stands still and its stand-in moves. */
+    private fun send(next: Int) {
+        committing = null
+        gone = true
+        m.scrub(null)
+        opened = next
+        m.open(next)
+    }
+
     /** The gesture cut off: the photo back in its place at once. */
     fun reset() {
+        committing = null
         m.scrub(null)
         shift = 0f
         raw = 0f
@@ -244,7 +257,16 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
 }
 
 /** What one hand on the stage is doing, once it is told. */
-private enum class Hand { UNTOLD, IDLE, FRAME, PAGE, HOLD }
+private enum class Hand { UNTOLD, IDLE, FRAME, PAGE, HOLD, DROP }
+
+/** The photo swiped down at fit, following the finger back into its tile in the roll's grid (owner, r28). */
+internal interface Drop {
+    /** The swipe taken: false when the photo cannot leave. */
+    fun begin(): Boolean
+    /** The share of the way down, 0 to 1. */
+    fun drag(progress: Float)
+    fun end(toGrid: Boolean)
+}
 
 /**
  * The stage's one recogniser, so none steals another's events: two fingers, or one once zoomed, frame the photo; one
@@ -260,6 +282,7 @@ internal suspend fun PointerInputScope.stageHand(
     released: (Offset) -> Unit,
     doubleTap: (Offset) -> Unit,
     shift: () -> Offset,
+    drop: Drop? = null,
 ) {
     var lastTap = 0L
     var lastAt = Offset.Zero
@@ -278,6 +301,9 @@ internal suspend fun PointerInputScope.stageHand(
         var hand = Hand.UNTOLD
         var travel = Offset.Zero
         var along = 0f
+        var fallen = 0f
+        val paceY = VelocityTracker()
+        val reach = size.height * DS.EditorStyle.dropReach
         var panned = Offset.Zero
         var at = down.position
         var now = down.uptimeMillis
@@ -302,6 +328,7 @@ internal suspend fun PointerInputScope.stageHand(
                 if (fingers > 1 && hand != Hand.FRAME) {
                     // A second finger: what one finger did ends, the hand frames.
                     if (hand == Hand.PAGE) pager.release(0f)
+                    if (hand == Hand.DROP) drop?.end(false)
                     if (hand == Hand.HOLD) compare.onHeldEnd()
                     hand = Hand.FRAME
                 }
@@ -314,6 +341,7 @@ internal suspend fun PointerInputScope.stageHand(
                             taken -> Hand.IDLE
                             zoomed() -> Hand.FRAME
                             pages(travel.x, travel.y) && pageable() -> Hand.PAGE.also { pager.begin() }
+                            travel.y > 0f && pageable() && drop?.begin() == true -> Hand.DROP.also { fallen = travel.y }
                             else -> Hand.IDLE
                         }
                     }
@@ -322,6 +350,12 @@ internal suspend fun PointerInputScope.stageHand(
                         along += dx
                         paceX.addPosition(c.uptimeMillis, Offset(along, 0f))
                         pager.drag(dx)
+                        c.consume()
+                    }
+                    Hand.DROP -> {
+                        fallen += c.positionChange().y
+                        paceY.addPosition(c.uptimeMillis, Offset(0f, fallen))
+                        drop?.drag((fallen / reach).coerceIn(0f, 1f))
                         c.consume()
                     }
                     Hand.HOLD -> {
@@ -342,6 +376,12 @@ internal suspend fun PointerInputScope.stageHand(
             closed = true
             when (hand) {
                 Hand.PAGE -> pager.release(paceX.calculateVelocity().x)
+                Hand.DROP -> {
+                    // Past a share of the way or flung down it goes; flung back up it stays.
+                    val v = paceY.calculateVelocity().y
+                    val fling = DS.EditorStyle.pageFling.toPx()
+                    drop?.end(v > fling || v > -fling && fallen > reach * DS.EditorStyle.dropCommit)
+                }
                 Hand.FRAME -> released(panPace.calculateVelocity().let { Offset(it.x, it.y) })
                 Hand.HOLD -> compare.onHeldEnd()
                 Hand.UNTOLD -> if (!taken) {
@@ -361,6 +401,7 @@ internal suspend fun PointerInputScope.stageHand(
             // A gesture cut off (the phone turned, the editor left) still lets everything come to rest.
             if (!closed) when (hand) {
                 Hand.PAGE -> pager.release(0f)
+                Hand.DROP -> drop?.end(false)
                 Hand.FRAME -> released(Offset.Zero)
                 Hand.HOLD -> compare.cut()
                 else -> Unit

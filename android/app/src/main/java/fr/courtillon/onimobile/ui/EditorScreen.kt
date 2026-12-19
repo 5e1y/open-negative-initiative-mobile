@@ -414,7 +414,22 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
     // One recogniser owns the stage (pinch and pan, double tap, hold, swipe), so none steals another's events.
     // Read as the gesture runs, never a key: an open landing mid-swipe must not restart the recogniser under the finger.
     val framable = { model.unmeasured == null && model.live }
-    val hand = Modifier.pointerInput(pager, compare, loupe) {
+    val gf = LocalGridFlight.current
+    val flight = LocalFlight.current
+    // A swipe down at fit is Back to the grid, the photo following the finger into its tile.
+    val drop = remember(gf, flight) {
+        gf?.let { g ->
+            object : Drop {
+                override fun begin() = model.live && g.lifting(model, flight)
+                override fun drag(progress: Float) = g.follow(progress)
+                override fun end(toGrid: Boolean) {
+                    if (toGrid) model.grid = true
+                    g.release(toGrid)
+                }
+            }
+        }
+    }
+    val hand = Modifier.pointerInput(pager, compare, loupe, drop) {
         val fitted = { atFit(model.zoom?.fitted, model.magnified()) }
         stageHand(
             pager,
@@ -427,6 +442,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             released = { if (framable()) loupe.release(it) },
             doubleTap = { at -> if (!model.picking && !model.veiled) { loupe.toggle(surfaced(at)); haptics.tick() } },
             shift = { if (model.pictures) Offset.Zero else staged.origin },
+            drop = drop,
         )
     }
     Box(modifier) {

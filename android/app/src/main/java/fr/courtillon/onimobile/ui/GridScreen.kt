@@ -44,6 +44,7 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.roll.RollModel
 import java.io.File
 import kotlin.math.max
+import fr.courtillon.onimobile.ds.flightPlace
 
 /** A grid tile's corner mark: retouched, or a picture never read. */
 private enum class GridMark { NONE, EDITED, UNREAD }
@@ -114,7 +115,7 @@ private fun GridTile(m: RollModel, i: Int, cell: Cell, open: (Int) -> Unit) {
             GridMark.NONE -> null
         },
     ).joinToString(", ")
-    val base = Modifier.gridArrival(m, i, cell).gridTile(i).fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
+    val base = Modifier.gridArrival(m, i, cell).flightPlace(i).gridTile(i).fillMaxWidth().aspectRatio(1f).background(DS.StripStyle.skeleton)
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     if (tile != null) Image(tile, null, base.gridMark(mark), contentScale = ContentScale.Crop)
     else Box(base.gridMark(mark))

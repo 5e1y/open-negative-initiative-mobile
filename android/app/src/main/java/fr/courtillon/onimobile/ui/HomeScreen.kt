@@ -131,6 +131,7 @@ import fr.courtillon.onimobile.ds.fadeEnds
 import fr.courtillon.onimobile.ds.flightCover
 import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.flightSource
+import fr.courtillon.onimobile.ds.flightUnder
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.noticeFloor
 import fr.courtillon.onimobile.ds.placed
@@ -558,6 +559,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             .then(if (wait?.shown == true) Modifier.told(wait.opening) else Modifier),
     ) {
         Box(Modifier.fillMaxWidth()) {
+            val flight = LocalFlight.current
             val key = flightKey(path)
             val hooked = gone == null && shown.positive
             RollPile(
@@ -565,6 +567,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
                 Modifier.pileDispersing(key).graphicsLayer { alpha = dim },
                 top = if (hooked) Modifier.flightSource(key, topPrint) else Modifier,
                 over = { can -> if (hooked) Modifier.flightCover(key, CoverLook(can.image, can.shadow, can.shadowOffset, PileStyle.canisterLean)) else Modifier },
+                under = { k, lean -> if (hooked) Modifier.flightUnder(flight, key, k, lean) else Modifier },
             )
             GhostDisc(gone, Modifier.align(Alignment.TopStart))
         }

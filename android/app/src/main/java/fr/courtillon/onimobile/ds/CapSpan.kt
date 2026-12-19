@@ -10,19 +10,18 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * A keycap of `face` in `box` at `at` whose length changes every frame, along x, or y when `vertical`: one cap made at
+ * A key of `face` in `box` at `at` whose length changes every frame, along x, or y when `vertical`: one cap made at
  * its shortest, its two ends drawn as they are and its middle stretched between them, so none is made as it grows.
  */
 fun DrawScope.capSpan(face: Color, at: Offset, box: Size, r: Float, vertical: Boolean, alpha: Float = 1f) {
-    val blur = DS.CapStyle.blur.toPx()
     val across = (if (vertical) box.width else box.height).roundToInt()
     val length = (if (vertical) box.height else box.width).roundToInt()
-    // An end holds its corner and the walls' whole shade; two pixels of plain face between them are what stretches.
-    val end = ceil(r + 2 * blur).toInt()
+    // An end holds its corner; two pixels of plain face between them are what stretches.
+    val end = ceil(r).toInt() + 1
     val least = 2 * end + 2
     if (across <= 0 || length <= 0) return
     val (w, h) = if (vertical) across to least else least to across
-    val image = Caps.image(face, w, h, r.coerceAtMost(across / 2f), blur, h / density / DS.PHONE)
+    val image = Caps.image(face, w, h, r.coerceAtMost(across / 2f))
     val (x, y) = at.x.roundToInt() to at.y.roundToInt()
     // Shorter than the cap made, it is that cap pressed to the length: a pixel or two, never a cap of its own.
     if (length <= least) {

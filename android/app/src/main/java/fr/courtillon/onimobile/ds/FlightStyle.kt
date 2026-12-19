@@ -21,6 +21,8 @@ object FlightStyle {
     const val peekReach = 0.35f
     /** The swipe's progress by which Home has wholly covered the editor. */
     const val peekChrome = 0.6f
+    /** Each print under a pile's top one leaves this long after the one above it, for its own photo's place. */
+    const val mateLagMs = 45L
     /** A print in the air is this much larger than at rest; it sets down from it. */
     const val lift = RollStyle.lift
     /** A print in the air's shadow (direction §2.2's floating shadow). */

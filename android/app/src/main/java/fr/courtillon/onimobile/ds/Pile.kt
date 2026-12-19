@@ -100,8 +100,9 @@ sealed interface PilePrint {
 
 /**
  * A roll as a pile (direction §4.11): `prints` top first, as wide as it is given and 0.8 of that tall, the
- * `canister` slot over the top print's corner, `after` over all, given the layout. `top` and `over` go outermost on
- * the top print and the canister, where the flight hooks. Nothing in it is focusable or speaks: its cell does.
+ * `canister` slot over the top print's corner, `after` over all, given the layout. `top`, `over` and `under` go
+ * outermost on the top print, the canister and each print below, where the flight hooks. Nothing in it is focusable or
+ * speaks: its cell does.
  */
 @Composable
 fun Pile(
@@ -110,6 +111,7 @@ fun Pile(
     modifier: Modifier = Modifier,
     top: Modifier = Modifier,
     over: Modifier = Modifier,
+    under: (k: Int, lean: Float) -> Modifier = { _, _ -> Modifier },
     after: @Composable BoxScope.(PileLayout) -> Unit = {},
     canister: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -124,7 +126,7 @@ fun Pile(
         // Bottom print first, the top one last, then the canister over them.
         for (k in shown.indices.reversed()) {
             val place = laid.prints[k]
-            PrintNode(shown[k], place, if (k == 0) top else Modifier)
+            PrintNode(shown[k], place, if (k == 0) top else under(k, place.lean))
         }
         val can = laid.canister
         Box(Modifier.at(can.rect).then(over).graphicsLayer { rotationZ = can.lean }, content = canister)

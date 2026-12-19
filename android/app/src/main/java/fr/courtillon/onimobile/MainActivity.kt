@@ -218,10 +218,11 @@ private fun Modifier.backSwiped(share: () -> Float): Modifier {
     }
 }
 
-/** Every touch on this layer kept by it, none reaching what lies under it. */
-private fun Modifier.ownTouches() = pointerInput(Unit) {
-    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
-}
+/**
+ * Every touch on this layer kept by it: a hit here ends the hit test, so nothing under it answers. Nothing is consumed,
+ * which would cancel its own lists' drags still under the touch slop.
+ */
+private fun Modifier.ownTouches() = pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
 
 class MainActivity : ComponentActivity() {
     private val roll: RollModel by viewModels()
