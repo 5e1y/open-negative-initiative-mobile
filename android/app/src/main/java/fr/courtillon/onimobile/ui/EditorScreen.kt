@@ -513,7 +513,8 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
     val haptics = LocalHaptics.current
     // TalkBack's way round the gestures: the photo named, 100 % or fitted, Before, and the base taken at the centre.
     val named = stringResource(R.string.stage_photo, (m.photo?.index?.toInt() ?: 0) + 1, m.roll?.photos?.size ?: 0)
-    val zoomWord = stringResource(if (m.zoom?.fitted == false) R.string.stage_fit else R.string.stage_zoom)
+    val zoomed by remember(m) { derivedStateOf { m.zoom?.fitted == false } }
+    val zoomWord = stringResource(if (zoomed) R.string.stage_fit else R.string.stage_zoom)
     val compareWord = stringResource(R.string.stage_compare)
     val pickWord = stringResource(R.string.stage_pick)
     val centre = { staged.stage.center }
@@ -638,6 +639,8 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
         // The photo's tile, converted (r29), drawn until its picture comes, then faded under.
         val awaited = m.waiting?.let { m.tiles[it] }
+        // Read as fitted or not alone, so a pinch's every step recomposes nothing here.
+        val whole by remember(m) { derivedStateOf { m.zoom?.fitted != false } }
         var stand by remember { mutableStateOf<ImageBitmap?>(null) }
         if (awaited != null && shown == null) stand = awaited
         val standing by paced(if (shown == null) 1f else 0f, DevelopStyle.surfaceMs)
@@ -649,7 +652,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
             return@Box
         }
         // Only a picture shown whole has a place a flight can leave from.
-        if (m.zoom?.fitted != false && !m.grid) PhotoPlace(m.displayed?.photo?.rect(), shown.width.toFloat() / shown.height, key)
+        if (whole && !m.grid) PhotoPlace(m.displayed?.photo?.rect(), shown.width.toFloat() / shown.height, key)
         // The picture and Before lie under the chrome (`PicturesUnder`); taps, holds and swipes are `stageHand`'s.
         Box(
             Modifier.fillMaxSize().pointerInput(loupe, m.picking) {

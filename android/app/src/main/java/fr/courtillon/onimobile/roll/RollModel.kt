@@ -719,9 +719,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The view's zoom as last told, and a count bumped each time the hand changes it, which the readout shows awhile. */
     var zoom by mutableStateOf<Zoom?>(null)
     /** A count bumped each time the hand changes the zoom, which the readout shows awhile. */
-    var zoomTold by mutableStateOf(0)
     var zoomSaid by mutableStateOf(false)
     private var zoomSaying: Job? = null
+    private var zoomQuiet = 0L
     /** Where the screen last laid the photo, its stage and its scale, as the engine told it. */
     var displayed by mutableStateOf<Displayed?>(null)
     /** A finger turns the frame's angle: the stage lays its framing guides over the photo meanwhile. */
@@ -914,8 +914,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             viewModelScope.launch(Dispatchers.Main) { bare = false }
         }
 
+        // Told on the main thread by a gesture, laid at once with no post; from the screen's thread, posted.
         override fun displayed(at: Displayed) {
-            viewModelScope.launch(Dispatchers.Main) { this@RollModel.displayed = at }
+            viewModelScope.launch(Dispatchers.Main.immediate) { this@RollModel.displayed = at }
         }
 
         override fun refused(reason: String) {
@@ -1322,10 +1323,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** A pinch and a drag on the photo, in screen pixels, and what the engine says the hand felt of it. */
     fun gesture(zoom: Float, x: Float, y: Float, dx: Float, dy: Float): Felt? {
         val e = engine ?: return null
-        // Untold, the view stands fitted: its scale then is what a pinch is measured against.
-        if (this.zoom == null) e.zoom().let { if (it.fitted) fit = it.scale }
+        // Untold, the view stands fitted: its scale then is what a pinch is measured against, read once a photo.
+        if (this.zoom == null && fit <= 0.0) e.zoom().let { if (it.fitted) fit = it.scale }
         val felt = e.gesture(zoom.toDouble(), x.toDouble(), y.toDouble(), dx.toDouble(), dy.toDouble())
-        if (zoom != 1f) told(e)
+        if (zoom != 1f) told(Zoom(felt.fitted, felt.scale))
         return felt
     }
 
@@ -1358,15 +1359,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var photoAsks = 0
         private set
 
-    private fun told(e: Core) {
-        val z = e.zoom()
+    /** The pinch's zoom kept and said, the figure leaving once the pinch has rested `ZOOM_SAID_MS`: one wait a pinch. */
+    private fun told(z: Zoom) {
         if (z.fitted) fit = z.scale
         zoom = z
-        zoomTold++
         zoomSaid = true
-        zoomSaying?.cancel()
+        zoomQuiet = SystemClock.uptimeMillis() + ZOOM_SAID_MS
+        if (zoomSaying?.isActive == true) return
         zoomSaying = viewModelScope.launch {
-            delay(ZOOM_SAID_MS)
+            while (true) {
+                val left = zoomQuiet - SystemClock.uptimeMillis()
+                if (left <= 0) break
+                delay(left)
+            }
             zoomSaid = false
         }
     }
@@ -1374,7 +1379,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The pictures' own zoom told, as the engine's is: fitted, or its scale against the full resolution. */
     fun framed(fitted: Boolean, scale: Double) {
         zoom = Zoom(fitted, scale)
-        zoomTold++
     }
 
     /** The mat the photo is fitted in from now on, in the surface's pixels. */
@@ -1459,13 +1463,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun settle() {
         val e = engine ?: return
         e.settle()
-        if (e.zoom() != zoom) told(e)
+        e.zoom().let { if (it != zoom) told(it) }
     }
 
     fun toggleZoom(x: Float, y: Float) {
         val e = engine ?: return
         e.toggleZoom(x.toDouble(), y.toDouble())
-        told(e)
+        told(e.zoom())
     }
 
     /** The last frame asked of the screen and the last one it laid: an edit's frame is in once the second reaches the first. */
@@ -2363,6 +2367,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         blend = 0f
         engine?.compare(0.0)
         zoom = null
+        fit = 0.0
         // The pictures stand in for the surface, which lands no first frame to lift the wait.
         waiting = if (pictures) null else index
         // An open still queued when another photo is asked never reaches the engine: only the latest ask opens. Its panel
@@ -2466,6 +2471,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         splitAt = null
         peeking = null
         zoom = null
+        fit = 0.0
         // The engine opens the photo asked last.
         engine?.askPhoto(index.toUInt())
         val p = call(OTHER) { it.openPhoto(index.toUInt()) } ?: return false
@@ -2474,7 +2480,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         photo = p
         unweigh()
         // The loupe the engine kept from the frame left is said as this one lands; a fitted view says nothing.
-        engine?.let { e -> e.zoom().let { if (it.fitted) zoom = it else told(e) } }
+        engine?.let { e -> e.zoom().let { if (it.fitted) zoom = it else told(it) } }
         laid = Laid(index, engine?.displayed())
         // The pictures await no first frame: their place is read as the open lands.
         if (pictures && displayed == null) displayed = laid?.at

@@ -73,13 +73,15 @@ internal fun Tags(m: RollModel, modifier: Modifier = Modifier, origin: () -> Off
             ?: tagIn(m.picture?.let { wholeIn(stage, it.width, it.height) } ?: Rect(Offset.Zero, stage), corner, tag, inset)
     }
     val crowded by remember(m, crowd) { derivedStateOf { m.displayed?.let { crowded(it, crowd) } == true } }
-    val zoom = m.zoom
+    // The figure as said, a whole percent, so a pinch recomposes the tag only when the figure changes; -1 is Fit.
+    val said by remember(m) { derivedStateOf { m.zoom?.let { if (it.fitted) -1 else (it.scale * 100).roundToInt() } } }
     Box(modifier.fillMaxSize().onSizeChanged { stage = it.toSize() }) {
         Pinned(stringResource(R.string.tag_before), m.comparing && m.splitAt == null, Corner.TOP_LEFT, seat, plate = true)
         // No figure for a photo whose picture is not in yet.
-        if (zoom != null && m.pictured()) {
-            val figure = if (zoom.fitted) stringResource(R.string.tag_fit) else stringResource(R.string.percent, (zoom.scale * 100).roundToInt())
-            Pinned(figure, m.zoomSaid && !(crowded && m.comparing), Corner.TOP_RIGHT, seat)
+        val figure = said
+        if (figure != null && m.pictured()) {
+            val text = if (figure < 0) stringResource(R.string.tag_fit) else stringResource(R.string.percent, figure)
+            Pinned(text, m.zoomSaid && !(crowded && m.comparing), Corner.TOP_RIGHT, seat)
         }
     }
 }

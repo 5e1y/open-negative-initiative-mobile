@@ -448,7 +448,6 @@ class ScreensTest {
         m.tiles[3] = placeholder(900, 600, grey = tileSeed(3))
         m.zoom = Zoom(fitted = false, scale = 0.5)
         m.zoomSaid = true
-        m.zoomTold = 1
         paparazzi.snapshot("editor_standin") { Screen { EditorScreen(m) } }
     }
 
