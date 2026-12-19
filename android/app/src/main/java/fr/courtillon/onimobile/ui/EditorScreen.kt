@@ -205,7 +205,7 @@ internal fun EditorScreen(
                 }
                 // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it. Over the
                 // bare ground Handoff lays before a first frame, so a restored photo stands on its own tile.
-                DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key), staged.stage)
+                DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key).shifted(pager), staged.stage)
                 // The paged photo and its neighbour over the develop-in, till the neighbour's open has laid its own.
                 PagerOverlay(m, pager, Modifier.zIndex(1f), staged.stage)
                 // Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage.
@@ -215,7 +215,8 @@ internal fun EditorScreen(
                 if (!m.grid) PhotoPlace(at, aspect, key)
                 TurnOverlay(turning)
             }
-            Handoff(m, staged, held)
+            // Its ground and still stand for the photo on the surface: they move with it, under the overlay.
+            Box(Modifier.fillMaxSize().shifted(pager)) { Handoff(m, staged, held) }
         }
         val chrome = turned(side)
         // The chrome comes just after a cover's picture has left for the photo's place, and after a turn; it takes no
