@@ -53,11 +53,10 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.gutters
-import fr.courtillon.onimobile.ds.settleTo
+import fr.courtillon.onimobile.ds.glideToItem
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
@@ -90,6 +89,7 @@ import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.readyText
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
@@ -219,7 +219,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     BoxWithConstraints(Modifier.fillMaxSize().safeVertical().then(skip)) {
         // On its side the film holds the left pane, centred, the rest a column whose words scroll over Stop.
         if (sideBySide(maxWidth, maxHeight)) TwoPane(
-            film = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedStrip(m, photos, latest, finish) } },
+            film = { ContainedStrip(m, photos, latest, finish) },
             column = {
                 PaneColumn(foot = foot, modifier = Modifier.cardLane()) {
                     head()
@@ -229,8 +229,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             },
         ) else Column(Modifier.fillMaxSize()) {
             head()
-            // The film centred in the band between the bar and the progress, the leave line right under the progress.
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Strip(m, photos, latest, finish) }
+            // The film fills the band between the bar and the progress, the leave line right under the progress.
+            Strip(m, photos, latest, finish, modifier = Modifier.weight(1f).fillMaxWidth())
             progress(Modifier.padding(top = PreparingStyle.progressTop))
             leave()
             foot()
@@ -314,9 +314,9 @@ private fun took(f: Finale): String =
 private class Finish(val finale: Finale?, val t: () -> Float, val reduced: Boolean = false)
 
 /**
- * The roll as a strip of bare film in a neutral base, its perforations even along both rails, `PreparingStyle.scale`
- * times the film's own size: each frame carries its edge print and takes its negative as it lands; the strip runs on
- * to keep the last landed in view.
+ * The roll as a strip of bare film in a neutral base, its perforations even along both rails, as large as its room
+ * allows: the frame being measured centred across all but `PreparingStyle.peek` each side, its neighbours peeking in.
+ * Each frame carries its edge print and takes its negative as it lands; the strip glides one frame along to the last.
  */
 @Composable
 private fun Strip(
@@ -325,45 +325,46 @@ private fun Strip(
     latest: Shown?,
     finish: Finish,
     // The film stands where the roll is from its first frame, a turned phone's new layout included.
-    list: LazyListState = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1)),
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    // Room before the first frame where it comes to rest: a faded end's, so the frame lands clear of it.
-    lead: Dp = DS.Space.none,
-) {
+    list: LazyListState = rememberLazyListState(latest?.photo ?: 0),
+    modifier: Modifier = Modifier.fillMaxSize(),
+) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val s = DS.FilmStyle
     val t = PreparingStyle
-    val k = t.scale
+    // The film's scale: its frame across the room less the peeks, the whole strip within the room's height.
+    val k = min((maxWidth - t.peek * 2) / (s.frameWidth + s.frameGap), maxHeight / (t.railTop + s.frameHeight + t.railBottom)).coerceAtLeast(1f)
     val (frameW, frameH, gap) = Triple(s.frameWidth * k, s.frameHeight * k, s.frameGap * k)
     val (holeW, holeH, holeDrop) = Triple(s.holeWidth * k, s.holeHeight * k, t.railHoleDrop * k)
     val (railTop, printGap, printBand) = Triple(t.railTop * k, t.printGap * k, t.printBand * k)
+    // Room before the first frame and after the last, so either can stand centred.
+    val side = ((maxWidth - frameW - gap) / 2).coerceAtLeast(DS.Space.none)
     val landed = remember(m.measured.size) { m.measured.associateBy { it.photo } }
-    LaunchedEffect(latest?.photo) { latest?.let { list.settleTo(max(0, it.photo - 1)) } }
+    LaunchedEffect(latest?.photo) { latest?.let { list.glideToItem(it.photo, finish.reduced) } }
     // The frames in view, told to the model, which asks their positives for the finale.
     LaunchedEffect(list) { snapshotFlow { list.layoutInfo.visibleItemsInfo.map { it.index } }.collect { m.stripSeen = it } }
     val tall = (t.railTop + s.frameHeight + t.railBottom) * k
     val measurer = rememberTextMeasurer()
-    val print = t.stripPrint
+    val print = t.printAt(k)
     val flat = stringResource(R.string.prep_flat)
     LazyRow(
-        modifier.height(tall).clearAndSetSemantics {}.drawBehind {
+        Modifier.fillMaxWidth().height(tall).clearAndSetSemantics {}.drawBehind {
             drawRect(s.bare)
             // The perforations, drawn once under the whole film at the scroll's own phase: no frame parts them, and
             // each hole stands on whole pixels of the film.
             val cell = (frameW + gap).roundToPx().toFloat()
             val pitch = cell / ((s.frameWidth + s.frameGap) / s.holePitch).roundToInt()
-            val pad = (gap / 2 + lead).roundToPx().toFloat()
+            val pad = side.roundToPx().toFloat()
             val (hw, hh) = holeW.toPx() to holeH.toPx()
             val round = CornerRadius((s.holeRadius * k).toPx())
             val tops = floatArrayOf((railTop.toPx() - hh) / 2, (railTop + frameH + holeDrop).toPx())
-            var k = 0
+            var n = 0
             while (true) {
-                val x = holeX(k++, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset.toFloat(), cell, pad, pitch, hw).roundToInt().toFloat()
+                val x = holeX(n++, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset.toFloat(), cell, pad, pitch, hw).roundToInt().toFloat()
                 if (x >= size.width) break
                 for (top in tops) drawRoundRect(s.hole, Offset(x, top), Size(hw, hh), round)
             }
         },
         state = list,
-        contentPadding = PaddingValues(start = gap / 2 + lead, end = gap / 2),
+        contentPadding = PaddingValues(horizontal = side),
     ) {
         items(photos, key = { it }) { i ->
             val word = if (i == m.flat) flat else null
@@ -401,24 +402,19 @@ private fun Strip(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val finale = finish.finale
-                Frame(landed[i], Modifier.padding(top = railTop).size(frameW, frameH), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t(), i - list.firstVisibleItemIndex, finish.reduced) }
+                Frame(landed[i], Modifier.padding(top = railTop).size(frameW, frameH), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t(), i - list.firstVisibleItemIndex + 1, finish.reduced) }
             }
         }
     }
 }
 
 /**
- * The strip on a phone on its side: inside its pane's margins, both ends always melting into the canvas, so no frame
- * is cut hard, the frames at rest laid clear of the melt.
+ * The strip on a phone on its side, the same within its pane's margins: both ends melting into the canvas over the
+ * neighbours' peek, so no frame is cut hard and the frame measured stands whole.
  */
 @Composable
-private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?, finish: Finish, modifier: Modifier = Modifier) {
-    val list = rememberLazyListState(max(0, (latest?.photo ?: 0) - 1))
-    Box(modifier.fillMaxWidth().gutters()) {
-        val melt = PreparingStyle.sideFade
-        Strip(m, photos, latest, finish, list, Modifier.fillMaxWidth().fadeEnds(vertical = false, 1f, 1f, reach = melt), lead = melt)
-    }
-}
+private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?, finish: Finish) =
+    Strip(m, photos, latest, finish, modifier = Modifier.fillMaxSize().gutters().fadeEnds(vertical = false, 1f, 1f, reach = PreparingStyle.sideFade))
 
 /** One frame of the strip, sized by `modifier`: blank film until measured, its negative faded in then; its `positive` over it by `reveal`. */
 @Composable

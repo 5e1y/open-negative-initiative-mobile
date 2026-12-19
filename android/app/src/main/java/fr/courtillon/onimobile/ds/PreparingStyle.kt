@@ -16,9 +16,9 @@ object PreparingStyle {
     /** Under the film: the progress, the caption on leaving under it. */
     val progressTop = DS.Rhythm.content
     val leaveTop = DS.Rhythm.sectionBelow
-    /** The film in the middle of the screen, this many times its own size: two frames and a part across a phone. */
-    const val scale = 1.75f
-    /** On its side, the film's ends melt over this, the first frame laid just past it so no measured frame is dimmed. */
+    /** The film as large as its room: the frame measured across all but this each side, where its neighbours peek. */
+    val peek = DS.Space.xxl
+    /** On its side, the film's ends melt over this, inside the neighbours' peek so the frame measured is never dimmed. */
     val sideFade = DS.Space.l
 
     /** The film's rails. Under the frame: a gap, the hole row, a gap, the edge print's band, a margin. */
@@ -37,8 +37,8 @@ object PreparingStyle {
     /** A word printed once, the flat-field frame's, is centred on its frame so it never runs past it. */
     const val printOnly = 0.5f
     val print = TextStyle(color = DS.FilmStyle.print, fontFamily = DS.Type.family, fontWeight = FontWeight.Medium, fontSize = printSize, letterSpacing = printTracking, fontFeatureSettings = "tnum")
-    /** The edge print at the film's size on this screen. */
-    val stripPrint = print.copy(fontSize = printSize * scale)
+    /** The edge print at the film's scale on this screen. */
+    fun printAt(scale: Float): TextStyle = print.copy(fontSize = printSize * scale)
     /** The arrow before a frame's number. */
     val arrowWidth = 4.dp
     val arrowHeight = 5.dp
