@@ -27,6 +27,10 @@ private object Kept {
         override fun sizeOf(key: String, value: Pair<Long, List<ImageBitmap>>) =
             value.second.sumOf { it.asAndroidBitmap().byteCount / 1024 }.coerceAtLeast(1)
     }
+
+    /** `path`'s tiles at `key`, else at any size kept, so a new size starts on the pictures rather than on none. */
+    fun any(path: String, key: String): List<ImageBitmap>? =
+        tiles[key]?.second ?: tiles.snapshot().entries.firstOrNull { it.key.startsWith("$path|") }?.value?.second
 }
 
 /**
@@ -38,7 +42,7 @@ internal fun cover(m: RollModel, path: String, least: Int = Int.MAX_VALUE): List
     LocalCovers.current?.let { return it(path) }
     val context = LocalContext.current
     val key = "$path|$least"
-    val tiles by produceState(Kept.tiles[key]?.second ?: emptyList(), key, m.covered) {
+    val tiles by produceState(Kept.any(path, key) ?: emptyList(), key, m.covered) {
         value = withContext(Dispatchers.IO) {
             val files = (0 until COVER_TILES).map { File(coverOf(context, path), "$it.jpg") }.filter { it.isFile }
             val stamp = files.fold(files.size.toLong()) { a, f -> a * 31 + f.lastModified() + f.length() }

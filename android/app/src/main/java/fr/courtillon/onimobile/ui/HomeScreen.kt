@@ -173,6 +173,7 @@ import fr.courtillon.onimobile.roll.promise
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Film
@@ -585,6 +586,11 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
     val meta = m.meta(path)
     val facts = pileFacts(m, path)
     val shown = pileShown(m, path, tiles, facts)
+    // A visited roll's prints are read off the main thread: its pile fades in on them, never on drawn negatives first,
+    // unless they are not there within a wait's grace.
+    var graced by remember(path) { mutableStateOf(false) }
+    LaunchedEffect(path) { delay(DS.Motion.waitMs); graced = true }
+    val come by fade(tiles.isNotEmpty() || graced || facts == null)
     val wait = p.wait?.takeIf { it.opening.path == path }
     val name = File(path).name
     val line = greyLine(m, path, meta, facts, gone)
@@ -630,7 +636,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             RollPile(
                 shown.prints, path.hashCode(), shown.stock, shown.film, shown.developed,
                 // The arrival lays the pile again over the screens as it leaves: this one stays unseen meanwhile.
-                Modifier.graphicsLayer { alpha = if (arrival?.holds(path) == true) 0f else dim },
+                Modifier.graphicsLayer { alpha = if (arrival?.holds(path) == true) 0f else dim * come },
                 top = if (hooked) Modifier.flightSource(key, topPrint) else Modifier,
                 over = { can -> if (hooked) Modifier.flightCover(key, CoverLook(can.image, can.shadow, can.shadowOffset, PileStyle.canisterLean)) else Modifier },
                 under = { k, lean -> if (hooked) Modifier.flightUnder(flight, key, k, lean) else Modifier },

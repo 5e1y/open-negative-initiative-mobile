@@ -825,7 +825,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             val asked = snapshotFlow {
                 when {
                     comparing -> Work.HIDDEN
-                    waiting != null || busy -> Work.UNDER_WAY
+                    // A restored editor stands drawn before its engine does: its touches wait, and say so.
+                    waiting != null || busy || (!live && step == Step.EDITOR) -> Work.UNDER_WAY
                     else -> Work.NONE
                 }
             }

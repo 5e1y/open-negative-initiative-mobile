@@ -10,11 +10,11 @@ internal fun aspectOf(size: Extent?): Float =
     if (size == null || size.width <= 0.0 || size.height <= 0.0) DS.StripStyle.aspectUnknown else (size.width / size.height).toFloat()
 
 /**
- * The tile to draw next among `count`: the nearest to `gate` that `done` does not hold, one in `seen` before one out
- * of sight as far, the frame ahead before the one behind; none when every tile is drawn.
+ * The tile to draw next among `count`, `done` passed over: every one in `seen` first, then the rest, each the nearest
+ * to `gate`, the frame ahead before the one behind; none when every tile is drawn.
  */
 internal fun nextTile(count: Int, gate: Int, seen: IntRange, done: (Int) -> Boolean): Int? =
-    (0 until count).filterNot(done).minWithOrNull(compareBy<Int>({ abs(it - gate) }, { it !in seen }, { it < gate }))
+    (0 until count).filterNot(done).minWithOrNull(compareBy<Int>({ it !in seen }, { abs(it - gate) }, { it < gate }))
 
 /**
  * When a tile landed at `now` may show: at once, or `revealStaggerMs` after the last one shown when that one landed

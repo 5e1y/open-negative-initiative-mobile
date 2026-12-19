@@ -232,7 +232,7 @@ internal fun EditorScreen(
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
         val sunk = exporting
-        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } } }
+        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt); WorkLine(m, Modifier.align(Alignment.BottomCenter)) } } }
         // A notice always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize ->
             CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, down.then(faded).noticeFloor()) }
@@ -270,7 +270,7 @@ internal fun EditorScreen(
             val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
             // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
-                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
+                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) }; WorkLine(m, Modifier.align(Alignment.BottomCenter)) }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
@@ -762,4 +762,11 @@ private fun StagePlace(m: RollModel, staged: Staged, key: String) {
     val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
     val at = m.displayed?.photo?.rect() ?: placed ?: aspect?.let { a -> staged.stage.takeUnless { it.isEmpty }?.let { fitted(it, a) } }
     if (!m.grid) PhotoPlace(at, aspect, key)
+}
+
+/** The work signal on the chrome's edge (the bar's foot, the rail's): an edit, a paste or the roll's open under way. */
+@Composable
+private fun WorkLine(m: RollModel, modifier: Modifier = Modifier) {
+    val shown by fade(m.signalling)
+    if (shown > 0f) Progress(null, modifier.fillMaxWidth().graphicsLayer { alpha = shown })
 }

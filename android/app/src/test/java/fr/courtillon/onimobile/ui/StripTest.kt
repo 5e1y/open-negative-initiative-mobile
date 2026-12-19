@@ -110,6 +110,8 @@ class StripTest {
         assertEquals(6, nextTile(9, gate = 4, seen = 0..8) { it in setOf(3, 4, 5) })
         // A tile already drawn is passed over.
         assertEquals(1, nextTile(9, gate = 4, seen = 0..4) { it in setOf(2, 3, 4, 5, 6) })
+        // A grid's foot in sight goes before the frames just above its first row.
+        assertEquals(21, nextTile(40, gate = 10, seen = 10..33) { it in 10..20 })
     }
 
     @Test
