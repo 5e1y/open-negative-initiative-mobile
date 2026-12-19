@@ -121,7 +121,14 @@ object Exports {
         begun = false
         job = fresh
         WorkingService.want(WorkingService.Reason.EXPORT)
-        around.began(fresh)
+        // A service the system refuses to start leaves no export running for ever, every later one refused behind it.
+        try {
+            around.began(fresh)
+        } catch (e: RuntimeException) {
+            job = null
+            WorkingService.release(WorkingService.Reason.EXPORT)
+            return false
+        }
         scope.launch {
             val watch = launch {
                 while (isActive) {

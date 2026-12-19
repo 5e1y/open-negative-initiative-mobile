@@ -71,7 +71,8 @@ internal fun Retile(m: RollModel, glass: Glass) {
             delay(DS.EditorStyle.retileMs)
             m.releasing?.join()
             val i = m.photo?.index?.toInt() ?: return@collectLatest
-            if (m.comparing) return@collectLatest
+            // Only the photo landed and drawn, still on show: a copy read across a change of photo is another's.
+            if (m.comparing || m.grid || m.askedPhoto != null || m.waiting != null || m.unmeasured != null) return@collectLatest
             val tile = if (m.pictures) m.picture?.asAndroidBitmap()?.let { shown ->
                 val (w, h) = scaledTo(shown.width, shown.height, TILE)
                 withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(shown, w, h, true) }

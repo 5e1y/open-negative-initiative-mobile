@@ -58,7 +58,8 @@ internal fun atFit(fitted: Boolean?, magnified: Double?): Boolean =
     fitted != false || (magnified != null && abs(magnified - 1.0) <= DS.EditorStyle.pageFitSlack)
 
 /** Whether a run of `dx` along and `dy` down, past the slop, is a page rather than nothing. */
-internal fun pages(dx: Float, dy: Float): Boolean = abs(dx) >= abs(dy) * DS.EditorStyle.pageLean
+internal fun pages(dx: Float, dy: Float): Boolean =
+    abs(dx) >= abs(dy) * if (dy > 0f) DS.EditorStyle.pageLeanDown else DS.EditorStyle.pageLean
 
 /**
  * Whether the neighbour a swipe opened (`next`) gives the stage up: its own preview covers it (the bare plate never
@@ -236,6 +237,19 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         m.open(next)
     }
 
+    /** Whether no hand or settle moves the photos. */
+    fun idle(): Boolean = from == null && moving?.isActive != true
+
+    /** The photos set down at once where they were going: a swipe sent away opens its photo, any other comes back. */
+    fun settleNow() {
+        if (idle()) return
+        val sent = committing
+        moving?.cancel()
+        moving = null
+        if (sent != null) send(sent)
+        reset()
+    }
+
     /** The gesture cut off: the photo back in its place at once. */
     fun reset() {
         committing = null
@@ -283,11 +297,14 @@ internal suspend fun PointerInputScope.stageHand(
     doubleTap: (Offset) -> Unit,
     shift: () -> Offset,
     drop: Drop? = null,
+    owned: () -> Boolean = { false },
 ) {
     var lastTap = 0L
     var lastAt = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        // The base's point placed owns the stage: no page, pan, zoom, hold or drop under it (owner, r32).
+        if (owned()) return@awaitEachGesture
         // A control over the photo took the finger (the pick's press among them): only two fingers frame then.
         val taken = down.isConsumed
         val slop = viewConfiguration.touchSlop
@@ -340,8 +357,18 @@ internal suspend fun PointerInputScope.stageHand(
                         hand = when {
                             taken -> Hand.IDLE
                             zoomed() -> Hand.FRAME
-                            pages(travel.x, travel.y) && pageable() -> Hand.PAGE.also { pager.begin() }
-                            travel.y > 0f && pageable() && drop?.begin() == true -> Hand.DROP.also { fallen = travel.y }
+                            pages(travel.x, travel.y) && pageable() -> Hand.PAGE.also {
+                                pager.begin()
+                                // The run before the slop counts toward the flick's pace, so a short quick one flings.
+                                along = travel.x
+                                paceX.addPosition(down.uptimeMillis, Offset.Zero)
+                                paceX.addPosition(now, Offset(along, 0f))
+                            }
+                            travel.y > 0f && pageable() && drop?.begin() == true -> Hand.DROP.also {
+                                fallen = travel.y
+                                paceY.addPosition(down.uptimeMillis, Offset.Zero)
+                                paceY.addPosition(now, Offset(0f, fallen))
+                            }
                             else -> Hand.IDLE
                         }
                     }

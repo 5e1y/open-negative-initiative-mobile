@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +45,7 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.roll.RollModel
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlin.math.max
 import fr.courtillon.onimobile.ds.flightPlace
 
@@ -60,12 +61,15 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
     val s = DS.GridStyle
     val roll = m.roll
     val frames = remember(roll, m.flat) { roll?.photos?.indices?.filter { it != m.flat } ?: emptyList() }
-    val at = m.photo?.index?.toInt()
+    // The photo the editor stands on, an open still pending included: its tile is the one flown to.
+    val at = m.onStage()
     val state = rememberLazyGridState(initialFirstVisibleItemIndex = max(0, frames.indexOf(at)))
     // The open photo stands in the grid's middle unless it is in sight whole: paged in the editor, its tile is where it lands.
     LaunchedEffect(state, at, frames) {
         val i = frames.indexOf(at)
         if (i < 0) return@LaunchedEffect
+        // Measured first: before its first layout the grid has no height to centre the tile in.
+        snapshotFlow { state.layoutInfo.viewportSize.height }.first { it > 0 }
         val info = state.layoutInfo
         val seen = info.visibleItemsInfo.firstOrNull { it.index == i }
         if (seen != null && seen.offset.y >= 0 && seen.offset.y + seen.size.height <= info.viewportEndOffset) return@LaunchedEffect
@@ -94,7 +98,7 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
                 horizontalArrangement = Arranged.grid,
                 verticalArrangement = Arranged.grid,
             ) {
-                items(frames, key = { it }) { i -> GridTile(m, i, frames.indexOf(i), columns, open) }
+                itemsIndexed(frames, key = { _, i -> i }) { k, i -> GridTile(m, i, k, columns, open) }
             }
         }
     }

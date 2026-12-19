@@ -179,6 +179,9 @@ internal fun EditorScreen(
     val flight = LocalFlight.current
     val key = flightKey(m.folder)
     val gridFlight = LocalGridFlight.current
+    // Leaving for the grid, a swipe still settling sets down first: the photo lifted is the one the stage stands on.
+    SideEffect { gridFlight?.settle = pager::settleNow }
+    LaunchedEffect(m.grid, shown) { if (m.grid || !shown) pager.settleNow() }
     val others = { menuing = false; exporting = false; baseWhy = false; blockMenu = null }
     val exportTapped = { val was = exporting; others(); exporting = !was }
     val asks = ToolsAsks(
@@ -399,7 +402,10 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
     val drop = remember(gf, flight) {
         gf?.let { g ->
             object : Drop {
-                override fun begin() = model.live && g.lifting(model, flight)
+                override fun begin(): Boolean {
+                    if (!model.live || g.arriving()) return false
+                    return g.lifting(model, flight)
+                }
                 override fun drag(progress: Float, moved: Offset) = g.follow(progress, moved)
                 override fun end(toGrid: Boolean) {
                     if (toGrid) model.grid = true
@@ -422,11 +428,12 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             doubleTap = { at -> if (!model.picking && !model.veiled) { loupe.toggle(surfaced(at)); haptics.tick() } },
             shift = { if (model.pictures) Offset.Zero else staged.origin },
             drop = drop,
+            owned = { model.basePoint != null },
         )
     }
     Box(modifier) {
         Box(
-            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it) }.then(hand),
+            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it); gf?.laidStage(it) }.then(hand),
             contentAlignment = Alignment.Center,
         ) {
             Viewer(m, turning, compare, loupe, staged, pager)

@@ -190,8 +190,11 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
             if (gridThere || gf.flying) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
                     GridScreen(m, back = { flight.gridBack(m) }) { i ->
+                        // A tile tapped while another is still in the air waits for it to land.
+                        if (gf.flying) return@GridScreen
                         gf.open(i, m.tiles[i])
-                        if (i != m.photo?.index?.toInt() || m.unmeasured != null) m.open(i)
+                        // Compared with the photo the stage stands on, a pending open included, not the one last landed.
+                        if (i != m.onStage() || m.unmeasured != null) m.open(i)
                         m.grid = false
                     }
                 }

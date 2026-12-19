@@ -681,6 +681,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun arrived(i: Int) {
         waiting = null
         landedOn = i
+        // The engine tells the photo's place only when it moves: one laid where the last lay is read here.
+        if (displayed == null) displayed = engine?.displayed()
     }
     /** The photo on show that its roll never measured, its tile on the stage; the engine keeps the photo left, its donor. */
     var unmeasured by mutableStateOf<Int?>(null)
@@ -1720,7 +1722,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 if (openJob === coroutineContext[Job]) {
                     openJob = null
                     opening = null
-                    busy = false
+                    // Other work may still run (a paste, a press): its wait stays.
+                    busy = running > 0
                 }
             }
         }
@@ -1737,7 +1740,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val job = openJob ?: return
         openJob = null
         opening = null
-        busy = false
+        busy = running > 0
         job.cancel()
     }
 
@@ -2301,6 +2304,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         scrubbing = null
         val left = if (anew) null else photo?.index?.toInt()
         if (left != index) editsOn = 0
+        // An Undo offered on the photo left would take back a step of this one.
+        if (left != index && notice?.action is NoticeAction.Undo) notice = null
         picking = false
         comparing = false
         closeOffer()
@@ -2355,6 +2360,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         keepSetting("photo:$folder", index)
         unweigh()
         laid = Laid(index, engine?.displayed())
+        // The pictures await no first frame: their place is read as the open lands.
+        if (pictures && displayed == null) displayed = laid?.at
         if (step == Step.PREPARING) readied++
         step = Step.EDITOR
         blocks = o.panel.getOrElse { raise(Trouble(OTHER, reasonOf(it), fault = true)); listOf() }
@@ -2430,6 +2437,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The loupe the engine kept from the frame left is said as this one lands; a fitted view says nothing.
         engine?.let { e -> e.zoom().let { if (it.fitted) zoom = it else told(e) } }
         laid = Laid(index, engine?.displayed())
+        // The pictures await no first frame: their place is read as the open lands.
+        if (pictures && displayed == null) displayed = laid?.at
         keepSetting("photo:$folder", index)
         return true
     }
@@ -2460,6 +2469,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         photo = p
         laid = Laid(i, engine?.displayed())
+        // The pictures await no first frame: their place is read as the open lands.
+        if (pictures && displayed == null) displayed = laid?.at
         roll = roll?.let { r -> r.copy(prepared = r.prepared.mapIndexed { k, was -> was || k == i }) }
         unmeasured = null
         keepSetting("photo:$folder", i)
@@ -2541,7 +2552,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun nextWanted(): Int? {
         val count = roll?.photos?.size ?: return null
         val (gate, seen) = wanted
-        return firstAsked.firstOrNull() ?: nextTile(count, gate, seen) { tiles.containsKey(it) || it in failed }
+        return firstAsked.firstOrNull() ?: nextTile(count, gate, seen) { tiles.containsKey(it) && it !in stale || it in failed }
     }
 
     /** Tile `i` drawn: shown in its turn among those landing with it, its shape its own where no header gave one. */
@@ -2552,16 +2563,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (unread.remove(i) && i in aspects.indices && tile.height > 0) aspects[i] = tile.width.toFloat() / tile.height
         failed.remove(i)
         lagging.remove(i)
+        stale.remove(i)
         tiles[i] = tile
+        leftEditor.remove(i)
     }
 
     /** The open photo's tile taken from what the screen shows of it, with no render asked. */
     fun retile(i: Int, tile: ImageBitmap) {
-        if (photo?.index?.toInt() != i) return
+        if (onStage() != i || askedPhoto != null || waiting != null || unmeasured != null) return
         failed.remove(i)
         lagging.remove(i)
+        stale.remove(i)
         tiles[i] = tile
+        leftEditor.remove(i)
     }
+
+    /** The photo the editor stands on: the one asked while its open runs, else the one landed. */
+    fun onStage(): Int? = askedPhoto ?: unmeasured ?: waiting ?: photo?.index?.toInt()
 
     /** The open photo turned or mirrored: its tile's shape at once, its old picture turned with it until the new one lands. */
     private fun turned(core: Core, quarters: Int) {
@@ -2583,6 +2601,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (g == generation) {
             tiles[i] = tile
             stale.remove(i)
+            leftEditor.remove(i)
         }
     }
 
@@ -2970,7 +2989,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         for (i in besides().keys.sortedBy { kotlin.math.abs(it - open) }) viewModelScope.launch {
             val tile = call(on = strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return@launch
             // A tile drawn for a turn since taken back is dropped: the later one draws it as it stands.
-            if (g == generation && serial == waves) tiles[i] = tile
+            if (g == generation && serial == waves) {
+                tiles[i] = tile
+                leftEditor.remove(i)
+            }
         }
     }
 

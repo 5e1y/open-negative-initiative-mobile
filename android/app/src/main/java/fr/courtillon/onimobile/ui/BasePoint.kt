@@ -5,8 +5,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -14,18 +12,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.IntOffset
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.roll.RollModel
-import kotlin.math.roundToInt
 
 /**
- * The film base's point on the photo while it is placed: it follows zoom and pan, and a finger within its reach drags
- * it, the loupe showing what lies under it; elsewhere the stage keeps its touches. `image` is the photo's rect here.
+ * The film base's point on the photo while it is placed, the stage's every touch its own (owner, r32): a drag anywhere
+ * moves it by the finger's travel, so the finger never hides it, a tap sets it where it lands; the loupe shows what
+ * lies under it all the while. Nothing pages, pans or zooms meanwhile. `image` is the photo's rect here.
  */
 @Composable
 internal fun BasePoint(m: RollModel, image: () -> Rect?) {
@@ -41,48 +39,67 @@ internal fun BasePoint(m: RollModel, image: () -> Rect?) {
     Spacer(
         Modifier.fillMaxSize().drawBehind {
             val r = st.ring.toPx()
+            val (a, b) = r + st.tickGap.toPx() to r + st.tickGap.toPx() + st.tick.toPx()
+            // A crosshair round the ring, so the point reads on any film: its ticks, then the ring, then the dot.
+            for ((dx, dy) in listOf(1f to 0f, -1f to 0f, 0f to 1f, 0f to -1f)) {
+                val from = p + Offset(dx * a, dy * a)
+                val to = p + Offset(dx * b, dy * b)
+                drawLine(st.rimInk, from, to, st.stroke.toPx() + 2 * st.rim.toPx(), StrokeCap.Round)
+                drawLine(st.ink, from, to, st.stroke.toPx(), StrokeCap.Round)
+            }
             drawCircle(st.rimInk, r, p, style = Stroke(st.stroke.toPx() + 2 * st.rim.toPx()))
             drawCircle(st.ink, r, p, style = Stroke(st.stroke.toPx()))
             drawCircle(st.rimInk, st.dot.toPx() + st.rim.toPx(), p)
             drawCircle(st.ink, st.dot.toPx(), p)
         },
     )
-    // Only the point's reach takes a touch: pinch, pan, swipe and hold stay the stage's around it.
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .offset { IntOffset((p.x - st.reach.toPx()).roundToInt(), (p.y - st.reach.toPx()).roundToInt()) }
-                .size(st.reach * 2)
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        down.consume()
-                        haptics.tick()
-                        try {
-                            // The loupe comes as the finger lands, over the point as it stands.
-                            val r0 = place
-                            val a0 = model.basePoint
-                            if (r0 != null && a0 != null) model.dragPoint(a0, Offset(r0.left + a0.x * r0.width, r0.top + a0.y * r0.height), r0.size)
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                if (event.changes.count { it.pressed } > 1) break
-                                val c = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!c.pressed) break
-                                val r = place ?: break
-                                val from = model.basePoint ?: break
-                                val d = c.positionChange()
-                                c.consume()
-                                val q = Offset(
-                                    (from.x + d.x / r.width).coerceIn(0f, 1f),
-                                    (from.y + d.y / r.height).coerceIn(0f, 1f),
-                                )
-                                model.dragPoint(q, Offset(r.left + q.x * r.width, r.top + q.y * r.height), r.size)
-                            }
-                        } finally {
-                            model.dropPoint()
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+                val start = place ?: return@awaitEachGesture
+                val first = model.basePoint ?: return@awaitEachGesture
+                // The loupe comes as the finger lands, over the point as it stands.
+                fun moveTo(q: Offset, r: Rect) {
+                    val c = Offset(q.x.coerceIn(0f, 1f), q.y.coerceIn(0f, 1f))
+                    model.dragPoint(c, Offset(r.left + c.x * r.width, r.top + c.y * r.height), r.size)
+                }
+                moveTo(first, start)
+                var travel = Offset.Zero
+                var dragging = false
+                var lifted = false
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { it.consume() }
+                        val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!c.pressed) {
+                            lifted = true
+                            break
+                        }
+                        val r = place ?: break
+                        val from = model.basePoint ?: break
+                        val d = c.positionChange()
+                        travel += d
+                        if (!dragging && travel.getDistance() > viewConfiguration.touchSlop) {
+                            dragging = true
+                            haptics.tick()
+                        }
+                        if (dragging) moveTo(Offset(from.x + d.x / r.width, from.y + d.y / r.height), r)
+                    }
+                    // A tap sets the point where the finger landed, on the photo.
+                    if (lifted && !dragging) {
+                        val r = place ?: return@awaitEachGesture
+                        if (r.width > 0f && r.height > 0f) {
+                            moveTo(Offset((down.position.x - r.left) / r.width, (down.position.y - r.top) / r.height), r)
+                            haptics.tick()
                         }
                     }
-                },
-        )
-    }
+                } finally {
+                    model.dropPoint()
+                }
+            }
+        },
+    )
 }

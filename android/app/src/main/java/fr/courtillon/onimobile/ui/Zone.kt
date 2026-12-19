@@ -331,11 +331,14 @@ private fun RowScope.TurnRow(m: RollModel, angle: Control.Slider?, state: ToolsS
     }
 }
 
-/** A choice or a row of keys as a band: one row of tabs when every name fits whole, else the wheel (owner, r29). */
+/**
+ * A choice or a row of keys as a band: one row of tabs when every name fits whole, else the wheel (owner, r29); `wheel`
+ * always the wheel, as the paper's.
+ */
 @Composable
-private fun Options(m: RollModel, label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), picked: (Int) -> Unit) {
+private fun Options(m: RollModel, label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), wheel: Boolean = false, picked: (Int) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        if (fitsOneRow(names, maxWidth)) return@BoxWithConstraints Tabs(names, chosen, Modifier.fillMaxWidth(), grab = { m.grab() }, release = { m.release() }, picked = picked)
+        if (!wheel && fitsOneRow(names, maxWidth)) return@BoxWithConstraints Tabs(names, chosen, Modifier.fillMaxWidth(), grab = { m.grab() }, release = { m.release() }, picked = picked)
         val name = names.getOrNull(chosen) ?: stringResource(R.string.keys_by_hand)
         val group = groups.getOrNull(chosen)
         Wheel(
@@ -356,10 +359,11 @@ private fun Options(m: RollModel, label: String, names: List<String>, groups: Li
 /** A row of keys as a band (a `Keys` control, or a slider's keys on a tile of their own). */
 @Composable
 private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band)) {
-    // Temperature or Tint moved by hand leaves no key pressed: the list then ends on Custom, chosen (owner, r31).
+    // Temperature or Tint moved by hand leaves no key pressed: the list then ends on Custom, chosen, on the paper's own
+    // wheel (owner, r31, r32).
     val held = keys.indexOfFirst { it.pressed }
     val names = keys.map { it.label } + if (held < 0) listOf(stringResource(R.string.keys_by_hand)) else emptyList()
-    Options(m, label, names, names.map { "" }, if (held < 0) keys.size else held, size, modifier) { keys.getOrNull(it)?.let { k -> m.press(k.id) } }
+    Options(m, label, names, names.map { "" }, if (held < 0) keys.size else held, size, modifier, wheel = true) { keys.getOrNull(it)?.let { k -> m.press(k.id) } }
 }
 
 /** A hue as the phone's ramps paint it: physical and muted, never the accent. */

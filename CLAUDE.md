@@ -75,6 +75,12 @@ interface over it (UniFFI).
   its tiles are drawn, then every print is dealt onto its own tile in a shuffled order led by the pile's top photo
   (`RollArrival`), the grid showing as they land; going back, the pile's top photo's tile flies onto it; a swipe down
   from near fit covers the photo where the stage shows it.
+- **Owner's list r32** (2026-12-19): the photo lifted to the grid is the one the stage stands on (`onStage`, an open
+  still pending included), from the engine's own rects, the ground covering the whole stage, never a guessed place; a
+  copy of the screen counts only for the lift and photo it was read for, and gives way to the tile drawn again as the
+  photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal. The white
+  balance's keys turn on the paper's wheel. The film base's point placed owns the stage: a drag anywhere moves it by
+  the finger's travel, a tap sets it there, nothing pages, pans or zooms meanwhile; a crosshair round its ring.
 - **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
   from Home's pile, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will

@@ -514,7 +514,7 @@
     <string name="base_validate">Validate</string>
     <string name="base_cancel">Cancel</string>
     <string name="base_tile">Bare film</string>
-    <string name="base_note_short">Drag the point onto bare film, between two photos.</string>
+    <string name="base_note_short">Slide anywhere on the photo to move the point onto bare film, or tap where it goes.</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>

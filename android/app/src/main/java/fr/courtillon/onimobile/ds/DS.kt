@@ -1064,6 +1064,8 @@ object DS {
         const val pageEndAt = 0.08f
         /** A drag pages once its run along is this share of its run down; a view this near fit counts as fitted. */
         const val pageLean = 0.6f
+        /** Going down, the drag pages only nearer the horizontal, so a thumb's arc down is Back to the grid. */
+        const val pageLeanDown = 1f
         const val pageFitSlack = 0.01
         /** The framing guides over the photo while its angle turns: its thirds, and a finer grid under them. */
         val guide = Colour.ink.copy(alpha = 0.55f)
@@ -1570,7 +1572,8 @@ object DS {
         val stroke = 2.dp
         val rim = 1.dp
         val dot = 2.dp
-        val reach = 28.dp
+        val tick = 6.dp
+        val tickGap = 3.dp
         val ink = Color(0xFFFFFFFF)
         val rimInk = Color(0x99000000)
     }
