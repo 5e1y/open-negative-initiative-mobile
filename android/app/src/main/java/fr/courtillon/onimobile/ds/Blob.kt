@@ -317,7 +317,7 @@ private fun DrawScope.drawBlob(fill: SliderFill, at: Float, rest: Float?, middle
 }
 
 /** A rectangle with superellipse corners of `radius`: the curvature runs on into the sides, no circular arc. */
-private fun squircle(r: Rect, radius: Float): Path = Path().apply {
+internal fun squircle(r: Rect, radius: Float): Path = Path().apply {
     val n = BlobStyle.corner
     val steps = BlobStyle.cornerSteps
     // Corner centres, each swept a quarter turn from its own start angle, clockwise from the top left.

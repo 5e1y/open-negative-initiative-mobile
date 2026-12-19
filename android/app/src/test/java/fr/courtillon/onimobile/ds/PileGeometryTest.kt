@@ -75,6 +75,6 @@ class PileGeometryTest {
 
     @Test
     fun homeColumnsFitTheirCells() {
-        assertEquals(listOf(2, 2, 3, 5), listOf(320, 371, 560, 800).map { DS.HomeStyle.columns(it.dp) })
+        assertEquals(listOf(1, 1, 1, 1, 2), listOf(320, 371, 560, 800, 900).map { DS.HomeStyle.columns(it.dp) })
     }
 }

@@ -146,25 +146,6 @@ internal fun toolsHeight(tall: Dp, fontScale: Float): Dp = ToolsStyle.sized(tall
 internal fun stageHeight(tall: Dp, tools: Dp, fontScale: Float = 1f): Dp =
     (tall - DS.EditorStyle.bar - tools - DS.EditorStyle.tierAir * 4 - DS.EditorStyle.toolsFoot).coerceAtLeast(DS.EditorStyle.flush)
 
-/** Whether a slider's keys leave its line for a tile of their own: past the line's room with a track kept usable. */
-@Composable
-private fun keysLeave(zone: Dp, side: Boolean): (Control.Slider) -> Boolean {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val key = textStyle(TextRole.CAPTION, emphasis = true)
-    val value = textStyle(TextRole.BODY, figures = true)
-    return { c ->
-        with(density) {
-            val keys = c.keys.sumOf { measurer.measure(it.label, key, maxLines = 1).size.width + (DS.ButtonStyle.smallPadding * 2).roundToPx() } +
-                (ToolsStyle.lineGap * c.keys.size).roundToPx()
-            val shown = measurer.measure(listOfNotNull(c.readout.lean, c.readout.widest + c.readout.unit).joinToString(" "), value, maxLines = 1).size.width
-            // The keys share the line with −, the track, + and ↺: they leave a track under sideTrackLeast.
-            val room = (zone - DS.Touch.target * 3 - ToolsStyle.sideTrackLeast - ToolsStyle.lineGap * (c.keys.size + 1)).roundToPx() - shown
-            keys > room
-        }
-    }
-}
-
 /** What the tools ask of the editor's sheets: a choice's list, the base's why, a block's menu (an item held). */
 internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
 
@@ -198,8 +179,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // The film base's pick, the one roll-wide setting in the row, always its first item where the roll has one (owner, 2026-12-18).
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
-    val leave = keysLeave(zone, side)
-    val list = effects(blocks, base, geometry = m.photo != null, sibling = leave)
+    // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
+    val list = effects(blocks, base, geometry = m.photo != null)
     // Asked for the first time on this roll, the base's item is open from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
@@ -278,8 +259,8 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
             Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
-            // The open control ruled off from the effects, in air (owner, 2026-12-18).
-            Box(Modifier.fillMaxWidth().height(size.rise + DS.EditorStyle.tierAir * 2).tierRule(side = false, middle = true))
+            // The open control set off from the effects by air alone (r29: no rule).
+            Spacer(Modifier.height(size.rise + DS.EditorStyle.tierAir * 2))
             Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"), held = held(asks))
         }
     }

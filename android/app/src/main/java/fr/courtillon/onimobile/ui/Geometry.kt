@@ -8,11 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.Button
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Switch
-import fr.courtillon.onimobile.ds.TrinilPaths
-import fr.courtillon.onimobile.ds.trinilAt
 import fr.courtillon.onimobile.roll.RollModel
 
 /** The editor's turns, so Pivoter and Miroir in the zone move the photo as the editor's turn does. */
@@ -22,7 +18,7 @@ internal val LocalTurning = staticCompositionLocalOf<Turning?> { null }
 @Composable
 internal fun geometryName(mirror: Boolean): String = stringResource(if (mirror) R.string.mirror else R.string.menu_rotate)
 
-/** Pivoter's two keys or Miroir's switch, laid in `RowScope`'s width; each action one undo step. */
+/** Miroir's switch, laid in `RowScope`'s width, one undo step; Pivoter is the zone's `TurnRow`. */
 @Composable
 internal fun RowScope.GeometryRow(m: RollModel, mirror: Boolean) {
     val turning = LocalTurning.current
@@ -32,9 +28,5 @@ internal fun RowScope.GeometryRow(m: RollModel, mirror: Boolean) {
         val name = stringResource(R.string.mirror)
         val word = stringResource(if (on) R.string.switch_on else R.string.switch_off)
         Switch(word, on, Modifier.weight(1f).semantics { contentDescription = name }, enabled = live) { if (it != on) turning?.mirror() }
-        return
     }
-    val glyph = DS.Touch.glyph
-    Button(stringResource(R.string.rotate_left), Modifier.weight(1f), icon = trinilAt(TrinilPaths.ARROW_ROTATE_CCW, glyph), enabled = live, wide = true) { turning?.rotateLeft() }
-    Button(stringResource(R.string.rotate_right), Modifier.weight(1f), icon = trinilAt(TrinilPaths.ARROW_ROTATE_CW, glyph), enabled = live, wide = true) { turning?.rotate() }
 }

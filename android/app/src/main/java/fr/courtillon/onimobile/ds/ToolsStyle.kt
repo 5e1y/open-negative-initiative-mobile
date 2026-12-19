@@ -29,8 +29,6 @@ object ToolsStyle {
     // On its side (landscape §10)
     /** Under this height between the insets the side tools take their compact anatomy. */
     val sideCompactBelow = 400.dp
-    val sideColumnLeast = 104.dp
-    val sideColumnMost = 160.dp
     /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */
     val sideRow = zoneBand + DS.Space.s
     val sideRowCompact = zoneBandCompact + DS.Space.s
@@ -53,7 +51,8 @@ object ToolsStyle {
     // Effect swatches (owner's lists, 2026-12-18, r27, r28): every one a square of the row's height, its name up to two lines.
     /** The open swatch's ring: a 2 dp ink line all round, inset from the swatch, no fill; no ground on any swatch. */
     val swatchInset = DS.Space.xs / 2
-    val swatchCorner = DS.Corner.well
+    /** The ring's superellipse corners, as the slider's blob has them (r29). */
+    val swatchCorner = DS.Corner.sheet
     val swatchRing = DS.Stroke.emphasis
     val swatchEdge = DS.Colour.ink2
     /** The ring's inner edge off the swatch's sides: its inset and its line. */
@@ -90,10 +89,6 @@ object ToolsStyle {
     val groupGap = 28.dp
     val divider = 28.dp
     val dividerInk = Color(0x24FFFFFF)
-    /** The glyphs of the sections not open, and their dots: 3.4:1 on the ground. */
-    val dim = Color(0xFF666666)
-    /** The labels of the sections not open: 4.5:1 on the ground, a clear step under the open section's ink2. */
-    val dimLabel = Color(0xFF7A7A7A)
     /** An idle effect's name: 5.6:1 on the ground; its glyph, at [idleGlyph], carries the idle state. */
     val idleLabel = Color(0xFF8C8C8C)
     const val idleGlyph = 0.55f
@@ -123,11 +118,8 @@ object ToolsStyle {
     /** The stepper's chevron under its name. */
     val stepperChevron = DS.Space.m
 
-    /** The effects column's width on its side: 104 grown by the font scale to a multiple of 8, at most 160. */
-    fun sideColumn(fontScale: Float): Dp {
-        val grown = ceil(sideColumnLeast.value * fontScale / DS.Space.s.value) * DS.Space.s.value
-        return grown.coerceIn(sideColumnLeast.value, sideColumnMost.value).dp
-    }
+    /** The effects column's width on its side: the upright swatch (r29), whatever the window's height, and the list's end. */
+    fun sideColumn(fontScale: Float): Dp = sized(false, fontScale).carousel + swatchEnds
 
     /** The row's height on its side: one Body line and its air, never under its floor. */
     fun sideRowOf(compact: Boolean, fontScale: Float): Dp {

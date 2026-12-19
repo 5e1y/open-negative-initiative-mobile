@@ -105,6 +105,14 @@ object Icons {
     )
     /** A done step's check. */
     val check = oni("M4 12.5L9.5 18L20 6.5")
+    /** A look copied: two leaves, the copy over its source. */
+    val copy = oni("M10.5 8.5H18.5A2 2 0 0 1 20.5 10.5V18.5A2 2 0 0 1 18.5 20.5H10.5A2 2 0 0 1 8.5 18.5V10.5A2 2 0 0 1 10.5 8.5ZM15.5 8.5V5.5A2 2 0 0 0 13.5 3.5H5.5A2 2 0 0 0 3.5 5.5V13.5A2 2 0 0 0 5.5 15.5H8.5")
+    /** A look laid down: the clipboard. */
+    val paste = oni("M8.5 4.5H6.5A2 2 0 0 0 4.5 6.5V18.5A2 2 0 0 0 6.5 20.5H17.5A2 2 0 0 0 19.5 18.5V6.5A2 2 0 0 0 17.5 4.5H15.5M9.5 3H14.5A1 1 0 0 1 15.5 4V5A1 1 0 0 1 14.5 6H9.5A1 1 0 0 1 8.5 5V4A1 1 0 0 1 9.5 3Z")
+    /** Prepare again: the scan. */
+    val scan = trinil(24f, 1.5f, TrinilPaths.SCAN)
+    /** A paste on the whole roll. */
+    val roll = trinil(24f, 1.5f, TrinilPaths.FILM_ROLL)
     /** A value sent back to its rest. */
     val reset = oni("M3.5 4.75V10H8.75M5.26 14.44A7.5 7.5 0 1 0 6.75 7.68L3.5 10")
     val cross = oni(IconStyle.close) { line("M4 4L14 14M14 4L4 14") }

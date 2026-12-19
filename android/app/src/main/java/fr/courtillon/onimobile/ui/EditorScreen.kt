@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -68,6 +69,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -128,9 +130,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Block
-import fr.courtillon.onimobile.ds.ChoiceList
 import fr.courtillon.onimobile.ds.LazySheet
-import fr.courtillon.onimobile.ds.Listed
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
@@ -149,7 +149,6 @@ internal fun EditorScreen(
     export: Boolean = false,
     held: Float? = null,
     shown: Boolean = true,
-    listing: String? = null,
     blockOf: String? = null,
     sliding: Boolean = false,
 ) {
@@ -159,8 +158,7 @@ internal fun EditorScreen(
     var menuing by rememberSaveable { mutableStateOf(menu) }
     // The tools' scrolls are the roll's: they outlive a change of frame and of orientation.
     val tools = rememberToolsState(m.folder, m.rollKey)
-    // A choice's list, the film base's why and a category's block menu, each over the tools.
-    var choosing by rememberSaveable { mutableStateOf(listing) }
+    // The film base's why and a category's block menu, each over the tools.
     var baseWhy by rememberSaveable { mutableStateOf(false) }
     var blockMenu by rememberSaveable { mutableStateOf(blockOf) }
     val haptics = LocalHaptics.current
@@ -181,10 +179,10 @@ internal fun EditorScreen(
     val flight = LocalFlight.current
     val key = flightKey(m.folder)
     val gridFlight = LocalGridFlight.current
-    val others = { menuing = false; exporting = false; choosing = null; baseWhy = false; blockMenu = null }
+    val others = { menuing = false; exporting = false; baseWhy = false; blockMenu = null }
     val exportTapped = { val was = exporting; others(); exporting = !was }
     val asks = ToolsAsks(
-        ZoneAsks({ id -> others(); choosing = id }, { others(); baseWhy = true }),
+        ZoneAsks { others(); baseWhy = true },
     ) { key -> others(); blockMenu = key }
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -221,21 +219,26 @@ internal fun EditorScreen(
         // The chrome comes just after a cover's picture has left for the photo's place, and after a turn; it takes no
         // touch while Before is held or a restored roll waits.
         // Under a sheet, what lies behind it is hidden from TalkBack, so a swipe never leaves the sheet.
-        val sheeted = exporting || menuing || choosing != null || baseWhy || blockMenu != null
+        val sheeted = exporting || menuing || baseWhy || blockMenu != null
         val behind = if (sheeted) Modifier.clearAndSetSemantics {} else Modifier
-        val faded = Modifier.flightChrome(flight).gridChrome(gridFlight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
+        // Back to the grid each part leaves off its own edge of the screen: the bar up, the tools down, on its side out sideways.
+        val up = Modifier.gridChrome(gridFlight, Offset(0f, -1f))
+        val down = Modifier.gridChrome(gridFlight, Offset(0f, 1f))
+        val start = Modifier.gridChrome(gridFlight, Offset(if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f, 0f))
+        val end = Modifier.gridChrome(gridFlight, Offset(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f, 0f))
+        val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
-        val sunk = exporting || choosing != null
-        val bar = @Composable { Box(faded) { EditorBar(m, sunk, menuTapped, exportTapped) } }
+        val sunk = exporting
+        val bar = @Composable { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped) } }
         // A notice always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize ->
-            CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, faded.noticeFloor()) }
+            CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, down.then(faded).noticeFloor()) }
         }
         // What lies over the parameters and the strip: Export's sheet or the menu, a tap above them closing them.
-        val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, clear: (() -> Rect?)? ->
-            Sheets(m, top, rise, side, shown, exporting, menuing, pane, clear, { exporting = false }, { menuing = false })
-            ToolSheets(m, top, shown, choosing, baseWhy, blockMenu, pane, clear, { choosing = null }, { baseWhy = false }, { blockMenu = null })
+        val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, half: Dp?, clear: (() -> Rect?)? ->
+            Sheets(m, top, rise, side, shown, exporting, menuing, pane, half, clear, { exporting = false }, { menuing = false })
+            ToolSheets(m, top, shown, baseWhy, blockMenu, pane, clear, { baseWhy = false }, { blockMenu = null })
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
         remember(side) { tools.laid = false }
@@ -265,16 +268,16 @@ internal fun EditorScreen(
             val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
             // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
-                Box(faded.laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { EditorRail(m, sunk, menuTapped, exportTapped) }
-                Column(Modifier.weight(1f).fillMaxHeight().tierRule(side = true).then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
+                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { EditorRail(m, sunk, menuTapped, exportTapped) }
+                Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
                     }
-                    CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, faded.laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
+                    CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, down.then(faded).laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
                         .onGloballyPositioned { rowAt = it.boundsInWindow() }
                         .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none)) }
                 }
-                SideColumn(m, logic, tools, ToolsStyle.sized(compact, fontScale), across, asks, faded.padding(start = e.tierAir).width(across).fillMaxHeight().tierRule(side = true)
+                SideColumn(m, logic, tools, ToolsStyle.sized(false, fontScale), across, asks, end.then(faded).padding(start = e.tierAir).width(across).fillMaxHeight()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
             }
             // The sheets slide in from the end as one full-height side sheet; their scrim leaves only the photo uncovered.
@@ -287,7 +290,9 @@ internal fun EditorScreen(
                 }
             }
             // The whole window: the side sheet's fill runs under the bars, its content kept clear of them.
-            Box(Modifier.fillMaxSize()) { sheets(DS.Space.none, DS.Space.none, pane) { photoAt } }
+            // Export's pane takes half the window, over the photo if it must (r29); the others keep clear of it.
+            val half = max(pane, maxWidth / 2)
+            Box(Modifier.fillMaxSize()) { sheets(DS.Space.none, DS.Space.none, pane, half) { photoAt } }
         } else {
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
@@ -299,15 +304,15 @@ internal fun EditorScreen(
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.
                 Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged)
                 // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
-                // Each tier ruled off from the one above, edge to edge, in air (owner, 2026-12-18).
+                // Each tier set off from the one above by air alone (r29: no rule).
                 // Its foot a token off the safe area's (owner, 2026-12-18: no dead band under the row).
                 Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) {
-                    Box(Modifier.fillMaxWidth().height(e.tierAir * 2).gridChrome(gridFlight).tierRule(side = false, middle = true))
+                    Spacer(Modifier.height(e.tierAir * 2))
                     parameters(size)
                 }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, e.bar, null, null) }
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, e.bar, null, null, null) }
         }
     }
 }
@@ -326,41 +331,13 @@ private fun ToolSheets(
     m: RollModel,
     top: Dp,
     live: Boolean,
-    choosing: String?,
     baseWhy: Boolean,
     blockMenu: String?,
     pane: Dp?,
     clear: (() -> Rect?)?,
-    chose: () -> Unit,
     whyClosed: () -> Unit,
     menued: () -> Unit,
 ) {
-    val controls = m.blocks.flatMap(Block::controls)
-    val control = choosing?.let { id -> controls.firstOrNull { it.id() == controlOf(id) } }
-    // A slider's keys listed as its own effect, or a choice's options, or a keys control's keys.
-    val listed: Triple<String, List<Listed>, Int>? = when (control) {
-        is Control.Choice -> Triple(control.label, control.options.map { Listed(it.group, it.name) }, control.options.indexOfFirst { it.key == control.chosen })
-        is Control.Keys -> Triple(control.label, control.keys.map { Listed("", it.label) }, control.keys.indexOfFirst { it.pressed })
-        is Control.Slider -> Triple(control.label, control.keys.map { Listed("", it.label) }, control.keys.indexOfFirst { it.pressed })
-        else -> null
-    }
-    val shownList = remember { mutableStateOf<Triple<String, List<Listed>, Int>?>(null) }
-    if (listed != null) shownList.value = listed
-    Overlay(listed != null, shownList.value?.first.orEmpty(), chose, top = top, back = live, pane = pane, clear = clear) {
-        shownList.value?.let { (title, options, current) ->
-            ChoiceList(title, options, current, { i ->
-                when (control) {
-                    is Control.Choice -> m.choose(control.id, control.options[i].key)
-                    is Control.Keys -> m.press(control.keys[i].id)
-                    is Control.Slider -> m.press(control.keys[i].id)
-                    else -> Unit
-                }
-                chose()
-            }, chose, Modifier.fillMaxWidth(), lead = (control as? Control.Choice)?.takeIf { m.glyphs[it.id] == CANISTER }?.let { c ->
-                { i -> CanisterArt(rememberCanister(c.options.getOrNull(i)?.key, null, ToolsStyle.canisterRow), true, Modifier.size(ToolsStyle.canisterRow)) }
-            })
-        }
-    }
     Overlay(baseWhy, stringResource(R.string.flat_why), whyClosed, top = top, back = live, pane = pane, clear = clear) {
         LazySheet(stringResource(R.string.flat_why), Modifier.fillMaxWidth().height(IntrinsicSize.Min), kind = SheetKind.DOCKED, closed = whyClosed) {
             for (paragraph in listOf(R.string.base_why_1, R.string.base_why_2)) item { Note(stringResource(paragraph)) }
@@ -386,11 +363,12 @@ private fun Sheets(
     exporting: Boolean,
     menuing: Boolean,
     pane: Dp?,
+    half: Dp?,
     clear: (() -> Rect?)?,
     exported: () -> Unit,
     menued: () -> Unit,
 ) {
-    Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, pane = pane, clear = clear) {
+    Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, pane = half ?: pane, clear = clear) {
         ExportSheet(m, Modifier.fillMaxWidth().then(if (side) Modifier else Modifier.capped(windowWidth(), DS.EditorStyle.sheetMost)).noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
     }
     // In the side pane the menu is the pane's one surface, never a card inside it.
@@ -421,7 +399,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
         gf?.let { g ->
             object : Drop {
                 override fun begin() = model.live && g.lifting(model, flight)
-                override fun drag(progress: Float) = g.follow(progress)
+                override fun drag(progress: Float, moved: Offset) = g.follow(progress, moved)
                 override fun end(toGrid: Boolean) {
                     if (toGrid) model.grid = true
                     g.release(toGrid)
@@ -451,6 +429,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             contentAlignment = Alignment.Center,
         ) {
             Viewer(m, turning, compare, loupe, staged, pager)
+            if (m.straightening) Guides { m.displayed?.photo?.rect()?.translate(-origin()) }
             if (m.pictures) PagerOverlay(m, pager, Modifier.zIndex(1f))
             Opening(m)
             Tags(m, origin = origin)
@@ -459,6 +438,28 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             Unmeasured(m, null)
         }
     }
+}
+
+/** The framing guides over the photo at `at` (the stage's pixels) while its angle turns: its thirds over a finer grid. */
+@Composable
+private fun Guides(at: () -> Rect?) {
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val r = at() ?: return@drawBehind
+            val e = DS.EditorStyle
+            val line = DS.Stroke.hairline.toPx()
+            fun grid(count: Int, ink: Color) {
+                for (k in 1 until count) {
+                    val x = r.left + r.width * k / count
+                    val y = r.top + r.height * k / count
+                    drawLine(ink, Offset(x, r.top), Offset(x, r.bottom), line)
+                    drawLine(ink, Offset(r.left, y), Offset(r.right, y), line)
+                }
+            }
+            grid(e.guideFineCount, e.guideFine)
+            grid(3, e.guide)
+        },
+    )
 }
 
 /** Whether the stage holds a picture of the photo: the engine's picture, or a frame on its surface. */
@@ -618,14 +619,14 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.
         DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key))
-        // The photo's own preview (a RAW's embedded JPEG), else its tile, drawn until its picture comes, then faded under.
-        val awaited = m.waiting?.let { m.preview(it) ?: m.tiles[it] }
+        // The photo's tile, converted (r29), drawn until its picture comes, then faded under.
+        val awaited = m.waiting?.let { m.tiles[it] }
         var stand by remember { mutableStateOf<ImageBitmap?>(null) }
         if (awaited != null && shown == null) stand = awaited
         val standing by paced(if (shown == null) 1f else 0f, DevelopStyle.surfaceMs)
         SideEffect { if (standing == 0f) stand = null }
         if (shown == null) {
-            // The photo's own preview stands for its picture until the engine has rendered it, where it will lie.
+            // The photo's tile stands for its picture until the engine has rendered it, where it will lie.
             if (awaited != null && !m.grid) PhotoPlace(m.displayed?.photo?.rect() ?: m.laid?.takeIf { it.photo == m.waiting }?.at?.photo?.rect(), awaited.width.toFloat() / awaited.height, key)
             stand?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
             return@Box
@@ -734,9 +735,3 @@ private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
     }
 }
 
-/** The tier's rule along its start edge, on its `side`, else along its top, or across its `middle`: one physical pixel. */
-internal fun Modifier.tierRule(side: Boolean, middle: Boolean = false): Modifier = drawWithContent {
-    drawContent()
-    if (side) drawRect(DS.EditorStyle.tierRule, Offset.Zero, Size(1f, size.height))
-    else drawRect(DS.EditorStyle.tierRule, Offset(0f, if (middle) (size.height / 2).let { floor(it) } else 0f), Size(size.width, 1f))
-}

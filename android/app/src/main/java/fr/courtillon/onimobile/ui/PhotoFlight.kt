@@ -71,11 +71,23 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     /** The photo in the air, from tap or Back to landing: the grid is laid meanwhile. */
     var index by mutableStateOf<Int?>(null)
         private set
-    private var picture: ImageBitmap? = null
+    private var picture by mutableStateOf<ImageBitmap?>(null)
     /** Toward the editor: the flying picture hands off to the stage's own as it lands. */
     private var inward = true
     /** Where the photo left the stage on its way back; empty on the way in. */
     private var from = Rect.Zero
+    /** A swipe down holding the photo: the finger's travel, and the share of the way it has gone (r29). */
+    private var following by mutableStateOf(false)
+    private var held by mutableStateOf(Offset.Zero)
+    private var drawn by mutableFloatStateOf(0f)
+    /** Where the photo was let go, in the root, and the progress then: the flight goes on from there. */
+    private var letGo = Rect.Zero
+    private var letAt = 1f
+    private var homing = true
+    /** The photo's rect as last drawn on its way back, in the root. */
+    private var carried = Rect.Zero
+    /** Bumped by each lift: a copy of the screen read for an earlier one is dropped. */
+    private var lifts = 0
     /** The pictures the photos left the editor as, their tiles' until the roll changes. */
     var left: MutableMap<Int, ImageBitmap> = mutableStateMapOf()
     /** Each tile laid, in the grid's own unscaled box. */
@@ -101,6 +113,12 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     fun gridScale(): Float = if (reduced()) 1f else lerp(1f, PhotoFlightStyle.gridScale, p().coerceIn(0f, 1f))
     private fun hand(): Float = if (inward) share(p(), PhotoFlightStyle.handFrom, 1f) else 0f
 
+    /** The flying picture once a copy of the screen has come for lift `ticket`; the grid's tile shows it after. */
+    fun sharpen(ticket: Int, i: Int, copy: ImageBitmap) {
+        left[i] = copy
+        if (ticket == lifts && index == i && !inward) picture = copy
+    }
+
     fun pin(pin: GridPin) {
         pinned = pin.progress
         index = pin.index
@@ -115,33 +133,46 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         picture = left[i] ?: shown
         inward = true
         from = Rect.Zero
+        letGo = Rect.Zero
+        following = false
         go(0f, 1f, 0f)
     }
 
-    /** The open photo `i` leaves the stage at `rect` as `copy`, held for a back swipe to scrub. */
-    fun lift(i: Int, copy: ImageBitmap?, rect: Rect) {
+    /** The open photo `i` leaves the stage at `rect` as `stand`, held for a swipe to carry; the lift's ticket. */
+    fun lift(i: Int, stand: ImageBitmap?, rect: Rect): Int {
         job?.cancel()
         index = i
-        picture = copy
+        picture = stand
         inward = false
         from = rect
-        copy?.let { left[i] = it }
+        letGo = Rect.Zero
+        carried = Rect.Zero
+        following = false
+        held = Offset.Zero
+        return ++lifts
     }
 
-    /** The back swipe at `progress`: the photo follows the finger toward its tile. */
-    fun follow(progress: Float) {
+    /** The swipe at `progress`, the finger `moved` so far: the photo goes with it, smaller as it goes, and the grid comes. */
+    fun follow(progress: Float, moved: Offset = Offset.Zero) {
         val now = System.nanoTime()
         val p = 1f - progress * PhotoFlightStyle.reach
         if (lastAt != 0L && now > lastAt) pace = (p - last) / ((now - lastAt) / 1e9f)
         last = p
         lastAt = now
         at = p
+        drawn = progress
+        held = moved
+        following = true
     }
 
-    /** Let go: on to the grid at the finger's pace, or back onto the stage. */
+    /** Let go: on to the grid at the finger's pace from where the photo is, or back onto the stage. */
     fun release(toGrid: Boolean) {
         asked++
         lastAt = 0L
+        letGo = carried
+        letAt = at
+        homing = toGrid
+        following = false
         go(at, if (toGrid) 0f else 1f, pace)
     }
 
@@ -159,6 +190,9 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         at = to
         index = null
         picture = null
+        following = false
+        held = Offset.Zero
+        letGo = Rect.Zero
     }
 
     fun forget() {
@@ -195,8 +229,8 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         return Rect(x(r.left), y(r.top), x(r.right), y(r.bottom))
     }
 
-    /** Whether tile `i` is the picture in the air, unseen meanwhile. */
-    fun hides(i: Int) = index == i && !reduced()
+    /** Whether tile `i` is the picture in the air, unseen meanwhile; with no picture to fly it stays. */
+    fun hides(i: Int) = index == i && !reduced() && picture != null
 
     /** The photo's place on the stage: where it left, the place the editor lays, else its aspect fitted in `stage`. */
     private fun place(m: RollModel, flight: Flight, aspect: Float, stage: Rect): Rect {
@@ -209,7 +243,7 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     fun DrawScope.drawCover(m: RollModel, flight: Flight, origin: Offset) {
         val i = index ?: return
         if (reduced()) return
-        val pic = m.preview(i) ?: picture ?: return
+        val pic = picture ?: m.tiles[i] ?: return
         val target = place(m, flight, pic.width.toFloat() / pic.height, Rect(origin, size))
         drawRect(DS.Colour.ground, target.topLeft - origin, target.size, alpha = 1f - hand())
     }
@@ -218,7 +252,7 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     fun DrawScope.drawFlying(m: RollModel, flight: Flight, origin: Offset) {
         val i = index ?: return
         if (reduced()) return
-        val pic = (if (inward) m.preview(i) else null) ?: picture ?: return
+        val pic = picture ?: return
         val aspect = pic.width.toFloat() / pic.height
         val whole = place(m, flight, aspect, Rect(origin, size)).translate(-origin)
         val square = (tile(i) ?: Rect(gridAt.center, whole.minDimension / 3f)).translate(-origin)
@@ -226,10 +260,28 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         val side = square.width
         val full = if (aspect >= 1f) Size(side * aspect, side) else Size(side, side / aspect)
         val cropped = Rect(square.center - Offset(full.width / 2, full.height / 2), full)
-        // Inward, the picture is in place by the hand-off, which is a dissolve on the spot: no ghost of two rects.
-        val p = if (inward) share(p(), 0f, PhotoFlightStyle.handFrom) else p()
-        val photo = lerpRect(cropped, whole, p)
-        val clip = lerpRect(square, whole, p)
+        val (photo, clip) = when {
+            // Inward, the picture is in place by the hand-off, which is a dissolve on the spot: no ghost of two rects.
+            inward -> share(p(), 0f, PhotoFlightStyle.handFrom).let { lerpRect(cropped, whole, it) to lerpRect(square, whole, it) }
+            // Held, it goes with the finger, smaller the further down.
+            following -> {
+                val s = lerp(1f, PhotoFlightStyle.held, drawn)
+                val r = Rect(whole.center + held - Offset(whole.width * s / 2, whole.height * s / 2), Size(whole.width * s, whole.height * s))
+                r to r
+            }
+            else -> {
+                // Let go, from where it was: into its tile, or back onto the stage.
+                val gone = letGo.takeUnless { it.isEmpty }?.translate(-origin) ?: whole
+                if (homing) {
+                    val t = if (letAt > 0f) (p() / letAt).coerceIn(0f, 1f) else 0f
+                    lerpRect(cropped, gone, t) to lerpRect(square, gone, t)
+                } else {
+                    val t = if (letAt < 1f) ((1f - p()) / (1f - letAt)).coerceIn(0f, 1f) else 0f
+                    lerpRect(whole, gone, t).let { it to it }
+                }
+            }
+        }
+        if (!inward) carried = clip.translate(origin)
         val alpha = 1f - hand()
         if (alpha <= 0f) return
         clipRect(clip.left, clip.top, clip.right, clip.bottom) {
@@ -268,11 +320,17 @@ internal fun Modifier.gridTile(i: Int): Modifier {
 @Composable
 internal fun gridPicture(m: RollModel, i: Int): ImageBitmap? = LocalGridFlight.current?.left?.get(i) ?: m.tiles[i]
 
-/** The editor's chrome as the grid flight lets it: rising in once the photo is mostly there, leaving first. */
-internal fun Modifier.gridChrome(gf: GridFlight?): Modifier = if (gf == null) this else graphicsLayer {
+/**
+ * The editor's chrome as the grid flight lets it: leaving first, off the screen `away` (a unit step: up for the bar, down
+ * for the tools), and coming back from there once the photo is mostly in.
+ */
+internal fun Modifier.gridChrome(gf: GridFlight?, away: Offset): Modifier = if (gf == null) this else graphicsLayer {
     val c = gf.chrome()
     alpha = c
-    translationY = (1f - c) * PhotoFlightStyle.rise.toPx()
+    val off = 1f - c
+    val clear = PhotoFlightStyle.clear.toPx()
+    translationX = off * away.x * (size.width + clear)
+    translationY = off * away.y * (size.height + clear)
 }
 
 /**
@@ -313,24 +371,19 @@ internal fun GridFlight.back(m: RollModel, flight: Flight) {
     if (!going) m.grid = true
 }
 
-/** A back swipe's first progress: the photo copied, then held for the swipe to scrub; false when none can be. */
+/**
+ * A back swipe's first progress: the photo lifted at once on its tile, held for the swipe to carry, the copy of the
+ * screen sharpening it when it comes; false when no photo is open.
+ */
 internal fun GridFlight.lifting(m: RollModel, flight: Flight, then: () -> Unit = {}): Boolean {
     val i = m.photo?.index?.toInt() ?: return false
     if (m.step != Step.EDITOR) return false
-    val ticket = ++asked
     val leaving = flight.leavingPhoto(m)
-    if (leaving == null) {
-        lift(i, null, Rect.Zero)
-        follow(0f)
-        then()
-        return true
-    }
-    flight.pictureOf(m, leaving) { copy ->
-        if (m.step == Step.EDITOR && asked == ticket) {
-            lift(i, copy, leaving.from)
-            then()
-        }
-    }
+    // The grid shows the tile until a fresher copy comes: no older copy of the photo flashes in its place.
+    left.remove(i)
+    val ticket = lift(i, m.tiles[i], leaving?.from ?: Rect.Zero)
+    then()
+    if (leaving != null) flight.pictureOf(m, leaving) { copy -> if (copy != null) sharpen(ticket, i, copy) }
     return true
 }
 

@@ -54,7 +54,6 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.StateFlow
@@ -125,9 +124,7 @@ internal const val TILE = 256
 /** The side the finale develops the editor's first photo at: the Preparing screen shows it large, then the editor's wait. */
 private const val HERO_SIDE = 1024
 /** A preview's long side, in quarters of the screen's: the stage shows the photo no larger. */
-private const val PREVIEW_SHARE = 3
 /** Previews kept for the strip's scrub: a few dozen at screen size, the neighbours of the frames lately passed. */
-private const val SCRUB_KEPT = 24
 
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
@@ -354,12 +351,10 @@ internal object Engines {
 class RollModel @JvmOverloads constructor(app: Application, private val saved: SavedStateHandle = SavedStateHandle()) : AndroidViewModel(app) {
     private val work = engineThread("oni-work")
     private val strip = engineThread("oni-strip", batch = true)
-    /** The previews' own thread: a photo's own picture is read while its open runs on `work`. */
+    /** A photo's place is read here while its open runs on `work`. */
     private val reading = engineThread("oni-preview")
     /** The frames' shown sizes are read here: their scan waits on the engine's lock, which no preview or open waits behind. */
     private val sizing = engineThread("oni-size")
-    /** The strip's scrub reads previews on its own thread, never queued behind an open's. */
-    private val scrubReading = engineThread("oni-scrub")
     /** The estimates' own thread: weighing an export renders a sample, which no edit waits behind. */
     private val scales = engineThread("oni-weigh", batch = true)
     /** Prepare's own thread, which its minutes of reading take under the screen's animations. */
@@ -625,9 +620,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var laid by mutableStateOf<Laid?>(null)
     /** The surface as it stands has shown no frame yet: nothing lies there to hold while one is awaited. */
     private var bare by mutableStateOf(true)
-    /** The open photo's and its neighbours' own pictures, by photo, as their files hold them, read for `previewed`. */
-    val previews = mutableStateMapOf<Int, ImageBitmap>()
-    private var previewed = generation
     /** The photo last asked to open while its open runs, none once it has landed or been refused; the strip follows it. */
     var askedPhoto by mutableStateOf<Int?>(null)
         private set
@@ -635,12 +627,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The frame a finger holds under the strip's gate while the roll moves, and its preview once read. */
     var scrubbing by mutableStateOf<Int?>(null)
         private set
-    var scrubShot by mutableStateOf<Pair<Int, ImageBitmap>?>(null)
-        private set
-    private val scrubbed = Recent<ImageBitmap>(SCRUB_KEPT)
-    private var scrubGen = generation
-    private val scrubWant = MutableStateFlow<Int?>(null)
-    private var scrubReader: Job? = null
     /** The photo whose first frame has landed since it opened: a surface made again under it is no photo loading. */
     private var landedOn by mutableStateOf<Int?>(null)
     /** The open photo as the screen showed it when the editor was left, and the cover count it was taken at. */
@@ -648,11 +634,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var coveredAt = 0
     private val landing = Landing()
 
-    /** What stands for photo `i` until its first frame: its own preview, a RAW's embedded JPEG, none until read. */
-    fun preview(i: Int): ImageBitmap? = previews[i].takeIf { previewed == generation }
+    /** What stands for photo `i` until its first frame: its tile, converted as the grid shows it (r29), none until drawn. */
+    fun preview(i: Int): ImageBitmap? = tiles[i]
 
-    /** What the stage lays for photo `i` while it waits: its preview, else, restored with no engine yet, its kept tile. */
-    fun standIn(i: Int): ImageBitmap? = preview(i) ?: tiles[i]?.takeIf { !live }
+    /** What the stage lays for photo `i` while it waits: its tile. */
+    fun standIn(i: Int): ImageBitmap? = tiles[i]
 
     /** The photo roll `path` was left on, as kept when it was opened. */
     fun leftOn(path: String): Int? = storedPhoto(path).takeIf { it >= 0 }
@@ -739,6 +725,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private var zoomSaying: Job? = null
     /** Where the screen last laid the photo, its stage and its scale, as the engine told it. */
     var displayed by mutableStateOf<Displayed?>(null)
+    /** A finger turns the frame's angle: the stage lays its framing guides over the photo meanwhile. */
+    var straightening by mutableStateOf(false)
     /** A turn's snapshot covers the photo: the stage takes no gesture, so nothing edits a photo that cannot be seen. */
     var veiled by mutableStateOf(false)
     /** The effect a Prepare opened from its idle reason comes back on, and the Prepare step it opened at. */
@@ -2317,13 +2305,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         laid = null
         displayed = null
         lastCover = null
-        // The photo left may have been turned: its preview is read again once the open has written it.
-        if (left != null && left != index) {
-            previews.remove(left)
-            scrubbed.remove(left)
-        }
         landedOn = null
-        readPreview(index, ask)
+        readPlace(index, ask)
         // Its neighbours read now, the hand free to chain on; the photo left waits for this open to write its sidecar.
         ahead(index, ask, but = left)
         blend = 0f
@@ -2377,24 +2360,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /**
-     * Photo `index`'s place and preview read beside its open, on `reading`: where the engine will lay it, then its own
-     * picture, so the preview lands where its first frame will; what lands for an open since abandoned is dropped.
+     * Photo `index`'s place read beside its open, on `reading`, so its tile stands where its first frame will land, the
+     * tile asked if not drawn; what lands for an open since abandoned is dropped.
      */
-    private fun readPreview(index: Int, ask: Int) {
-        if (previewed != generation) {
-            previews.clear()
-            previewed = generation
-        }
-        // A preview the strip's scrub has read stands at once.
-        if (previews[index] == null && scrubGen == generation) scrubbed[index]?.let { previews[index] = it }
+    private fun readPlace(index: Int, ask: Int) {
         val g = generation
         viewModelScope.launch {
             // Reads for a photo the hand has already left never start, so the latest ask's come next on `reading`.
             val at = attempt(reading) { core -> asks.whileCurrent(ask) { core.placed(index.toUInt()) } }.getOrNull()
             if (g == generation && laid == null && waiting == index) laid = Laid(index, at)
-            if (previews[index] != null) return@launch
-            attempt(reading) { core -> asks.whileCurrent(ask) { core.photoPreview(index.toUInt(), previewSide().toUInt()) } }.getOrNull()?.image()?.let { if (g == generation) previews[index] = it }
         }
+        tile(index)
     }
 
     /**
@@ -2409,66 +2385,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** Photo `index`'s neighbours read ahead while its ask is the latest, the next first, `but` not yet; the rest let go. */
+    /** Photo `index`'s neighbours' tiles asked ahead while its ask is the latest, the next first, `but` not yet. */
     private fun ahead(index: Int, ask: Int, but: Int? = null) {
-        val near = listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat }
-        // Only the latest ask lets previews go: a stale one would drop the stand-in of the photo the hand rests on.
         if (!asks.current(ask)) return
-        previews.keys.filter { it != index && it !in near }.forEach { previews.remove(it) }
-        val g = generation
-        viewModelScope.launch {
-            for (i in near) {
-                if (!asks.current(ask) || g != generation) return@launch
-                if (i == but || previews[i] != null) continue
-                attempt(reading) { core -> asks.whileCurrent(ask) { core.photoPreview(i.toUInt(), previewSide().toUInt()) } }.getOrNull()?.image()?.let { if (g == generation) previews[i] = it }
-            }
-        }
+        listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat && it != but }.forEach { tile(it) }
     }
 
     /**
-     * Frame `i` passes under the strip's gate as a finger moves the roll: its preview shown, read off the main thread
-     * and kept, then its neighbours ahead; nothing is opened, decoded or rendered for it. None ends the scrub.
+     * Frame `i` passes under a finger as it moves the roll: its tile shown, asked if not drawn; nothing is opened,
+     * decoded or rendered for it. None ends the scrub.
      */
     fun scrub(i: Int?) {
-        if (scrubGen != generation) {
-            scrubbed.clear()
-            scrubGen = generation
-            scrubShot = null
-        }
         scrubbing = i
-        if (i == null) {
-            scrubWant.value = null
-            return
-        }
-        scrubbed[i]?.let { scrubShot = i to it }
-        if (scrubReader == null) scrubReader = viewModelScope.launch { scrubWant.collectLatest { w -> if (w != null) readScrub(w) } }
-        scrubWant.value = i
+        i?.let { tile(it) }
     }
 
-    /** Photo `i`'s preview as a scrub read and kept it, none if not read. */
-    fun readShot(i: Int): ImageBitmap? = scrubbed[i]
-
-    /** Frame `w`'s preview read if not kept, shown while it is still the one scrubbed, then its neighbours, those ahead first. */
-    private suspend fun readScrub(w: Int) {
-        val g = generation
-        val from = previous ?: w
-        previous = w
-        val dir = if (w < from) -1 else 1
-        for (i in listOf(w, w + dir, w - dir, w + 2 * dir)) {
-            val r = roll ?: return
-            if (i !in r.photos.indices || !r.prepared.getOrElse(i) { false } || i == flat) continue
-            val b = scrubbed[i] ?: previews[i].takeIf { previewed == g }
-                ?: attempt(scrubReading) { it.photoPreview(i.toUInt(), previewSide().toUInt()) }.getOrNull()?.image()
-                ?: continue
-            if (g != generation) return
-            scrubbed[i] = b
-            if (scrubbing == i) scrubShot = i to b
-        }
-    }
-    private var previous: Int? = null
-
-    /** The side a preview is read at: three quarters of the screen's long side, as sharp as the stage shows it. */
-    private fun previewSide(): Int = longSide(getApplication()) * PREVIEW_SHARE / 4
+    /** Photo `i`'s stand-in as a scrub shows it: its tile. */
+    fun readShot(i: Int): ImageBitmap? = tiles[i]
 
     /** Photo `index` opened in the engine, the screen left as it is; false where it was refused. */
     private suspend fun openInEngine(index: Int): Boolean {

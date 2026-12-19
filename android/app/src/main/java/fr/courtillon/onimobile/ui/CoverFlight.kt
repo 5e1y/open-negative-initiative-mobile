@@ -110,7 +110,7 @@ private fun Flight.leaving(m: RollModel): Leaving? {
     val open = m.photo?.index?.toInt() ?: return null
     if (m.roll?.prepared?.getOrNull(open) != true || !able()) return null
     if (m.zoom?.fitted == false) {
-        val preview = m.preview(open) ?: return null
+        val preview = m.tiles[open] ?: return null
         val area = stage ?: return null
         return Leaving(key, fitted(area, preview.width.toFloat() / preview.height), open, preview)
     }

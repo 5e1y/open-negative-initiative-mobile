@@ -98,7 +98,7 @@ private fun Paparazzi.editorFlightMid(name: String, tile: Rect) {
     // The photo's own preview read: the print has turned into it by half way, and lands where it will lie.
     val preview = negative(900, 600, 3)
     m.waiting = 3
-    m.previews[3] = preview
+    m.tiles[3] = preview
     flight.develop(flightKey(path), 3, preview)
     flight.frozen = MID
     snapshot(name) {

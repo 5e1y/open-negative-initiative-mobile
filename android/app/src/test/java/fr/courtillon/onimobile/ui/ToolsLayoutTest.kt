@@ -72,10 +72,10 @@ class ToolsLayoutTest {
 
     @Test
     fun theSideColumnAndRowHangOnTheFontScaleOnly() {
-        assertEquals(104.dp, ToolsStyle.sideColumn(1f))
-        assertEquals(120.dp, ToolsStyle.sideColumn(1.15f))
-        assertEquals(136.dp, ToolsStyle.sideColumn(1.3f))
-        assertEquals(160.dp, ToolsStyle.sideColumn(2f))
+        // The upright swatch and the list's end (r29): 84 and 8 at 1.0, every square grown alike past it.
+        for (scale in listOf(1f, 1.15f, 1.3f, 2f)) assertEquals(ToolsStyle.sized(false, scale).carousel + ToolsStyle.swatchEnds, ToolsStyle.sideColumn(scale))
+        assertEquals(92.dp, ToolsStyle.sideColumn(1f))
+        assertEquals(124.dp, ToolsStyle.sideColumn(2f))
         // The row on its side holds the zone and 8 of air (r24), until a Body line and its air outgrow it.
         assertEquals(76.dp, ToolsStyle.sideRowOf(false, 1f))
         assertEquals(72.dp, ToolsStyle.sideRowOf(true, 1f))

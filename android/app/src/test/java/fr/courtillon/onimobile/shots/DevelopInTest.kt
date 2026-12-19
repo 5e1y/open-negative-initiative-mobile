@@ -24,7 +24,7 @@ private fun loupe() = Displayed(Bounds(-2460.0, -1300.0, 3540.0, 2700.0), Bounds
  */
 private fun loading(m: RollModel, phase: DevelopPhase, at: Displayed? = null) {
     m.waiting = 3
-    m.previews[3] = negative(900, 600, 3)
+    m.tiles[3] = negative(900, 600, 3)
     m.develop = if (phase == DevelopPhase.SURFACING) Develop(phase, 3, DevelopPhase.PREVIEW) else Develop(phase, 3)
     m.laid = Laid(3, at)
 }

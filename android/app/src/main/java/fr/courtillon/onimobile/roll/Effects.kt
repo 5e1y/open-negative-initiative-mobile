@@ -76,8 +76,8 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
-    /** The photo's geometry, in its own trailing group: Pivoter, or Miroir where `mirror`. */
-    data class Geometry(val mirror: Boolean) : Effect {
+    /** The photo's geometry, in its own trailing group: Pivoter with the frame's `angle` the engine lays, or Miroir. */
+    data class Geometry(val mirror: Boolean, val angle: Control.Slider? = null) : Effect {
         override val key get() = if (mirror) "geometry:mirror" else "geometry:rotate"
         override val category get() = "geometry"
         override val block: Block? get() = null
@@ -92,7 +92,7 @@ sealed interface Effect {
 fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (base) add(Effect.Base)
     for (b in blocks) {
-        if (b.controls.isEmpty() || b.roll) continue
+        if (b.controls.isEmpty() || b.roll || b.frame) continue
         val whys = b.controls.map { it.idleWhy() }
         val first = whys.first()
         if (first != null && whys.all { it == first }) {
@@ -105,7 +105,8 @@ fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, sibli
         }
     }
     if (geometry && isNotEmpty()) {
-        add(Effect.Geometry(mirror = false))
+        val angle = blocks.filter { it.frame }.flatMap { it.controls }.firstNotNullOfOrNull { it as? Control.Slider }
+        add(Effect.Geometry(mirror = false, angle = angle))
         add(Effect.Geometry(mirror = true))
     }
 }
@@ -115,7 +116,8 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.Live -> control.id() == id
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
-    Effect.Base, is Effect.Geometry -> false
+    is Effect.Geometry -> angle?.id == id
+    Effect.Base -> false
 }
 
 /**

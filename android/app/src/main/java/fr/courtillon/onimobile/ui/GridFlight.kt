@@ -150,7 +150,7 @@ private fun Flight.tileLeaving(m: RollModel): Triple<String, Rect, androidx.comp
     val i = m.photo?.index?.toInt() ?: return null
     if (m.roll?.prepared?.getOrNull(i) != true || !able()) return null
     val at = target(key) ?: return null
-    val picture = m.leftEditor[i] ?: m.preview(i) ?: m.tiles[i] ?: return null
+    val picture = m.leftEditor[i] ?: m.tiles[i] ?: return null
     return Triple(key, at, picture)
 }
 

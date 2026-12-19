@@ -71,8 +71,6 @@
     <string name="reset">Réinitialiser</string>
     <string name="rotate">Pivoter 90°</string>
     <string name="mirror">Miroir</string>
-    <string name="rotate_left">À gauche</string>
-    <string name="rotate_right">À droite</string>
     <string name="export">Exporter</string>
     <string name="format">Format</string>
     <string name="export_which">Photos</string>
@@ -511,7 +509,6 @@
     <string name="keys_by_hand">À la main</string>
     <string name="choice_previous">Option précédente</string>
     <string name="choice_next">Option suivante</string>
-    <string name="choice_all">Toutes les options</string>
     <string name="base_reposition">Repositionner</string>
     <string name="base_validate">Valider</string>
     <string name="base_cancel">Annuler</string>

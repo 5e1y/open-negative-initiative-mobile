@@ -17,7 +17,7 @@ class Asks {
     fun <T> whileCurrent(token: Int, f: () -> T): T? = if (current(token)) f() else null
 }
 
-/** The last `capacity` pictures read while the strip scrubs, by photo, the least lately used let go first. */
+/** The last `capacity` pictures kept, by photo, the least lately used let go first. */
 class Recent<T>(private val capacity: Int) {
     private val held = object : LinkedHashMap<Int, T>(capacity, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, T>?): Boolean = size > capacity

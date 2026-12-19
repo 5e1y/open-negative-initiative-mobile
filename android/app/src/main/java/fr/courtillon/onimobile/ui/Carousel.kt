@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,6 +44,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import fr.courtillon.onimobile.ds.squircle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -160,7 +162,6 @@ internal fun Carousel(
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
     val wide = swatchOf(size)
-    val section = open?.let { effects.getOrNull(it) }?.category
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
@@ -188,11 +189,7 @@ internal fun Carousel(
         verticalAlignment = Alignment.Top,
     ) {
         itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
-            val ink = when {
-                i == open -> Lit.OPEN
-                e.category == section -> Lit.SECTION
-                else -> Lit.DIM
-            }
+            val ink = if (i == open) Lit.OPEN else Lit.SECTION
             EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, held = held?.let { h -> { h(e) } }) { tapped(e) }
         }
     }
@@ -215,7 +212,6 @@ private fun StandingCarousel(
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
-    val section = open?.let { effects.getOrNull(it) }?.category
     val n = effects.size
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
@@ -246,11 +242,7 @@ private fun StandingCarousel(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
-                val ink = when {
-                    i == open -> Lit.OPEN
-                    e.category == section -> Lit.SECTION
-                    else -> Lit.DIM
-                }
+                val ink = if (i == open) Lit.OPEN else Lit.SECTION
                 EffectItem(m, e, names[i], i, n, ink, size, wide, tall, with(density) { gaps[i].toDp() }, standing = 1, held = held?.let { h -> { h(e) } }) { tapped(e) }
             }
         }
@@ -278,8 +270,8 @@ private fun DrawScope.blanks(ringSide: Dp, compact: Boolean, wide: Dp, tall: Dp,
 /** A blank label's share of a swatch's width. */
 private const val BLANK_LABEL = 0.6f
 
-/** How an item is lit: open (ringed), in the open section, or in another section. */
-private enum class Lit { OPEN, SECTION, DIM }
+/** How an item is lit: open (ringed), or as every other (r29: one grey for every section). */
+private enum class Lit { OPEN, SECTION }
 
 /** The row or a list reaching its first or last item under a fling: `edge`, once. */
 @Composable
@@ -319,7 +311,7 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
 
 /**
  * One effect's swatch, `wide` by `tall` whatever its name: a bare glyph over a name of up to two lines, no ground, a
- * 2 dp ring round the open one. A dot while off its rest, a lock while idle; `ink` while open, `ink2` in its section, dim elsewhere.
+ * 2 dp ring round the open one. A dot while off its rest, a lock while idle; `ink` while open, `ink2` elsewhere.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -338,15 +330,15 @@ private fun EffectItem(
         is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
-    val near = fade(lit != Lit.DIM)
     val dot = fade(changed)
     // Inks resolved in the draw phase, so a fade redraws its item without recomposing it.
-    val labelInk = { if (idle) ToolsStyle.idleLabel else lerp(lerp(ToolsStyle.dimLabel, DS.Colour.ink2, near.value), DS.Colour.ink, open.value) }
+    // Every section in the same grey (r29): the open swatch alone stands out.
+    val labelInk = { if (idle) ToolsStyle.idleLabel else lerp(DS.Colour.ink2, DS.Colour.ink, open.value) }
     val glyphInk = {
-        if (idle) lerp(ToolsStyle.dim, DS.Colour.inkOff, near.value).let { it.copy(alpha = it.alpha * ToolsStyle.idleGlyph) }
-        else lerp(lerp(ToolsStyle.dim, DS.Colour.ink2, near.value), DS.Colour.ink, open.value)
+        if (idle) DS.Colour.inkOff.let { it.copy(alpha = it.alpha * ToolsStyle.idleGlyph) }
+        else lerp(DS.Colour.ink2, DS.Colour.ink, open.value)
     }
-    val markInk = { lerp(ToolsStyle.dim, DS.Colour.ink, near.value) }
+    val markInk = { DS.Colour.ink }
     val idleSaid = when (e) { is Effect.IdleBlock -> e.idle.said; is Effect.Live -> e.control.why()?.said; else -> null }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -375,14 +367,14 @@ private fun EffectItem(
                 .width(wide)
                 .height(tall)
                 .drawWithContent {
-                    // The open swatch ringed all round by a 2 dp line, its outer edge at the inset; no fill, the others bare.
+                    // The open swatch ringed all round by a 2 dp superellipse, its outer edge at the inset; no fill, the others bare.
                     val o = open.value
                     if (o > 0f) {
                         val line = ToolsStyle.swatchRing.toPx()
                         val inset = ToolsStyle.swatchInset.toPx() + line / 2
-                        val corner = CornerRadius(ToolsStyle.swatchCorner.toPx() - line / 2)
-                        val box = Size(this.size.width - inset * 2, this.size.height - inset * 2)
-                        drawRoundRect(ToolsStyle.swatchEdge.copy(alpha = o), Offset(inset, inset), box, corner, style = Stroke(line))
+                        val box = Rect(inset, inset, this.size.width - inset, this.size.height - inset)
+                        val corner = minOf(ToolsStyle.swatchCorner.toPx() - line / 2, box.minDimension / 2)
+                        drawPath(squircle(box, corner), ToolsStyle.swatchEdge.copy(alpha = o), style = Stroke(line))
                     }
                     val r = ringSide.toPx() / 2
                     val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
@@ -452,16 +444,16 @@ private fun EffectItem(
                         .size(ToolsStyle.lock),
                 ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = markInk) }
             }
-            // The name hugs the glyph, its height never bounded short of its two lines: the square is sized to hold them.
+            // The name centred in its two lines' room under the glyph (r29); never cut short: the square is sized to hold them.
             Box(
                 Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .padding(top = ToolsStyle.labelTop(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad),
-                contentAlignment = Alignment.TopCenter,
+                    .fillMaxSize()
+                    .padding(top = ToolsStyle.labelTop(ringSide, glyph), bottom = ToolsStyle.labelFoot(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad),
+                contentAlignment = Alignment.Center,
             ) {
                 BasicText(
                     name,
+                    Modifier.wrapContentHeight(unbounded = true),
                     style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true)),
                     color = { labelInk() },
                     maxLines = size.labelLines,

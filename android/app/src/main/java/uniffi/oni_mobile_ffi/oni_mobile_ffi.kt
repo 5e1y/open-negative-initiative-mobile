@@ -3962,6 +3962,11 @@ data class Block (
     var `controls`: List<Control>
     , 
     var `roll`: kotlin.Boolean = false 
+    , 
+    /**
+     * Its controls frame the photo (the Crop tab's angle): the phone lays them with its turn, not as effects.
+     */
+    var `frame`: kotlin.Boolean = false 
     
 ){
     
@@ -3983,6 +3988,7 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.read(buf),
             FfiConverterSequenceTypeControl.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -3991,7 +3997,8 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.allocationSize(value.`name`) +
             FfiConverterString.allocationSize(value.`caps`) +
             FfiConverterSequenceTypeControl.allocationSize(value.`controls`) +
-            FfiConverterBoolean.allocationSize(value.`roll`)
+            FfiConverterBoolean.allocationSize(value.`roll`) +
+            FfiConverterBoolean.allocationSize(value.`frame`)
     )
 
     override fun write(value: Block, buf: ByteBuffer) {
@@ -4000,6 +4007,7 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.write(value.`caps`, buf)
             FfiConverterSequenceTypeControl.write(value.`controls`, buf)
             FfiConverterBoolean.write(value.`roll`, buf)
+            FfiConverterBoolean.write(value.`frame`, buf)
     }
 }
 

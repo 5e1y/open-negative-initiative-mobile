@@ -18,25 +18,28 @@ interface over it (UniFFI).
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
   window alone, then the open control, then the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
-  ever moving. The parameters are one freely scrolling list of equal square swatches (84 dp, 76 compact; icon over a name of up to two lines, never bold, no ground; owner, r28): a tap opens
-  one, the open one ringed 2 dp all round, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
-  slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
-  call, 2026-12-18 list); a slider is one long squircle blob, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
+  ever moving. The parameters are one freely scrolling list of equal square swatches (84 dp, 76 compact; icon over a name of up to two lines centred in their room, never bold, no ground, every section the same grey; owner, r28, r29): a tap opens
+  one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
+  slider, tabs, wheel or switch shown in a fixed zone just above the row, no name or section over it (owner's
+  call, 2026-12-18 list); a choice too long for tabs is a wheel on the slider's face, turned by a drag with a tick per option or by its ‹ ›, no list (r29); a slider's keys (Auto) stand at its right (r29); a slider is one long squircle blob, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
   or the block's menu resets); a long press on an icon offers its block's menu; notices on the photo have no fade.
   The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
   Film nu open lays a point on the photo (photo space), dragged within its reach with the loupe over it; nothing is picked until Valider, and a set base shows Repositionner, then Valider or Annuler (owner, 2026-12-18).
   The row holds the photo's effects, led on a negative roll by the film base's pick (`Photo::has_base`), always its
   first item and set apart by a short hairline: the one roll-wide setting in it, as on the desktop (owner's call,
   2026-12-18); the roll's other settings (the engine's `Block::roll`: the Roll tab, the film's stock) are out of it for
-  now, and Pivoter (a quarter left or right) and Miroir close it as
-  their own group. A discreet one-pixel hairline runs edge to edge between the tiers: upright between photo, control and
-  effects with 12 of air each side, on its side between rail, photo and effects (owner's calls, 2026-12-18). On its side, left to right:
+  now, and Pivoter (the straightening slider, −45° to +45°, the frame fitted to the photo as it turns, framing guides over
+  the photo while a finger holds it, and a 90° key at its right; r29) and Miroir close it as
+  their own group. The tiers are set apart by air alone, no rule (r29). On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control, nothing drawn
   on it, the effects standing (owner's call, 2026-12-18). No name or section is shown over
   the control or the effects, upright or on its side (owner's list, 2026-12-18). No typed entry: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
   edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
-  to the grid, the photo following the finger into its tile (owner, r28); photos change by a swipe of the photo at fit, the neighbour's preview sliding in beside it, the roll's ends a rubber band with a tick. More, at the screen's foot, holds the copy
+  to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
+  top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
+  tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick. More, at the screen's foot, is a list of keys, each a flat fill with its
+  glyph under its scope's caption, a key out of use bare with its reason (r29): the copy
   and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again. A hand's sweep
   through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge
@@ -46,28 +49,28 @@ interface over it (UniFFI).
   sheet comes from the right: a full-height side sheet against the window's end edge, sliding in and back out
   horizontally (a cross-fade under reduced motion), its start corners alone rounded, its ground under the end cutout and
   the system's bars while its content keeps to the safe area, as wide as the room right of the photo (280 to 400 dp),
-  never over the photo (owner's call, 2026-12-18). Screens change by a fade-through.
-- **The home screen is the rolls' piles** (owner's call, 2026-12-18): ONI's mark and its one key; every roll an
+  never over the photo (owner's call, 2026-12-18), but Export's, which takes half the window over the photo (r29). Screens change by a fade-through.
+- **The home screen is the rolls' piles** (owner's call, 2026-12-18): ONI's mark centred and its one key; every roll an
   equal pile of its own prints (1 to 4, kept in the app's cache, `coverOf`) with its film's canister, the desktop's art
-  drawn by the engine (`canister()`), over the top print's corner; the last opened first, no hero. A roll opens on
+  drawn by the engine (`canister()`), over the top print's corner; one column from the top (400 dp at most, centred),
+  its name centred under it and no other line (r29); the last opened first, no hero. A roll opens on
   its grid of photos (owner's call, 2026-12-18, as the Photos app), each of its pile's prints flying to its own tile, the
   others arriving ring by ring round the top one's (r28); a tap opens the editor, whose Back returns to the grid, the grid's Home. On its side the mark and the key hold a rail at the left, the
   piles the rest.
 - **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
   fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face.
   The canisters keep their 3D art, the pile's prints their table shadow.
-- **A photo loads on its own preview** (owner's call, 2026-12-18): while a photo opens in the editor (from the strip,
-  from Home's pile, on a cold launch) the stage shows the file's own picture, a RAW's embedded JPEG exactly as the
-  file holds it, turned upright and framed as the photo is (`Core::photo_preview`), a JPEG or TIFF scan read small:
-  no inversion, no tile, no grey shape, the bare canvas until it is read. It lies on the very rect the render will
+- **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
+  from Home's pile, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
+  unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
   does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
-  While a finger swipes the photo (owner's list, 2026-12-18) it keeps its last render, never its preview, and the
+  While a finger swipes the photo (owner's list, 2026-12-18) it keeps its last render, never its tile, and the
   stage itself moves with the finger, no copy of it awaited (2026-12-19: the surface follows its view's place frame by
   frame), the neighbour's best picture sliding in beside it past the gap; one recogniser owns the stage (pinch, double tap, hold for Before
   from any point, swipe); swipes chain at any speed while an open is pending, the neighbour held until its own
-  preview or ask lands, never the bare plate; only the photo landed on is opened (settings, RAW, render): an open or
-  preview read queued for a photo left never starts, and one ending late lands nothing, never moving the strip or stage.
+  tile or ask lands, never the bare plate; only the photo landed on is opened (settings, RAW, render): an open or
+  place read queued for a photo left never starts, and one ending late lands nothing, never moving the strip or stage.
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one sheet says it, and "Rouleau
   exporté" ends a whole roll's export.

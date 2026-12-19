@@ -134,10 +134,10 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     /** The neighbour the photo moves toward, `raw` its direction. */
     fun toward(): Int? = from?.let { if (raw < 0f || shift < 0f) it + 1 else it - 1 }
 
-    /** What stands for photo `i`: its last picture as shown, else its preview, else one a scrub read, else its tile. */
+    /** What stands for photo `i`: its last picture as shown, else its tile. */
     fun picture(i: Int): ImageBitmap? {
-        if (keptOf !== m.roll) return m.preview(i) ?: m.scrubShot?.takeIf { it.first == i }?.second ?: m.readShot(i) ?: m.tiles[i]
-        return kept[i] ?: m.preview(i) ?: m.scrubShot?.takeIf { it.first == i }?.second ?: m.readShot(i) ?: m.tiles[i]
+        if (keptOf !== m.roll) return m.tiles[i]
+        return kept[i] ?: m.tiles[i]
     }
 
     /** A finger came down on the photo at fit: the stage as shown copied now, so the drag never waits for it. */
@@ -195,7 +195,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         val next = toward() ?: return
         val beyond = !openable(next)
         shift = if (beyond) raw * DS.EditorStyle.pageBand else raw
-        if (!beyond && m.preview(next) == null && m.scrubbing != next) m.scrub(next)
+        if (!beyond && m.tiles[next] == null && m.scrubbing != next) m.scrub(next)
         if (beyond && !ended && abs(raw) > room * DS.EditorStyle.pageEndAt) {
             ended = true
             haptics.edge()
@@ -263,8 +263,8 @@ private enum class Hand { UNTOLD, IDLE, FRAME, PAGE, HOLD, DROP }
 internal interface Drop {
     /** The swipe taken: false when the photo cannot leave. */
     fun begin(): Boolean
-    /** The share of the way down, 0 to 1. */
-    fun drag(progress: Float)
+    /** The share of the way down, 0 to 1, and the finger's travel since it touched. */
+    fun drag(progress: Float, moved: Offset)
     fun end(toGrid: Boolean)
 }
 
@@ -353,9 +353,10 @@ internal suspend fun PointerInputScope.stageHand(
                         c.consume()
                     }
                     Hand.DROP -> {
+                        travel += c.positionChange()
                         fallen += c.positionChange().y
                         paceY.addPosition(c.uptimeMillis, Offset(0f, fallen))
-                        drop?.drag((fallen / reach).coerceIn(0f, 1f))
+                        drop?.drag((fallen / reach).coerceIn(0f, 1f), travel)
                         c.consume()
                     }
                     Hand.HOLD -> {

@@ -33,8 +33,8 @@ import fr.courtillon.onimobile.roll.blockOf
 import kotlinx.coroutines.launch
 
 /**
- * The bar's ⋯ (direction §3.1): a menu card docked at the foot, laid in its `Overlay`. Copier leaves it open, its pastes
- * coming in; any other row, a tap away or Back puts it away. Pivoter and Miroir are effects of the row (2026-12-18).
+ * The bar's ⋯ (direction §3.1): a menu card docked at the foot, laid in its `Overlay`, every action a key with its glyph
+ * under its scope's caption (r29). Copier leaves it open, its pastes coming in; any other key, a tap away or Back puts it away.
  */
 @Composable
 internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
@@ -47,10 +47,10 @@ internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
         val scroll = rememberScrollState()
         Column(Modifier.weight(1f, fill = false).cut(scroll).verticalScroll(scroll).safeBottom().padding(bottom = MenuStyle.foot)) {
             MenuCaption(stringResource(R.string.menu_scope_photo))
-            MenuRow(stringResource(R.string.copy_look), enabled = live && p != null) { m.copyLook() }
+            MenuRow(stringResource(R.string.copy_look), Icons.copy, enabled = live && p != null) { m.copyLook() }
             // The paste only once a look is held: nothing to lay before.
             if (m.copied != null) {
-                MenuRow(stringResource(R.string.paste_here), enabled = live && p != null && !m.busy) {
+                MenuRow(stringResource(R.string.paste_here), Icons.paste, enabled = live && p != null && !m.busy) {
                     closed()
                     m.pasteHere()
                 }
@@ -67,7 +67,7 @@ internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
                     m.restBlock(block)
                 }
             }
-            MenuRow(stringResource(R.string.reset_photo), enabled = live && !m.rested, why = stringResource(R.string.reset_photo_none).takeIf { m.rested }) {
+            MenuRow(stringResource(R.string.reset_photo), Icons.reset, enabled = live && !m.rested, why = stringResource(R.string.reset_photo_none).takeIf { m.rested }) {
                 closed()
                 scope.launch {
                     m.reset().join()
@@ -76,17 +76,17 @@ internal fun EditorMenu(m: RollModel, closed: () -> Unit) {
             }
             MenuRule()
             MenuCaption(stringResource(R.string.menu_scope_roll))
-            MenuRow(stringResource(R.string.orient_roll), enabled = live && m.readOnly == null) {
+            MenuRow(stringResource(R.string.orient_roll), Icons.rotate, enabled = live && m.readOnly == null) {
                 m.orientRoll()
                 closed()
             }
             if (m.copied != null) {
-                MenuRow(stringResource(R.string.paste_roll), enabled = live && m.readOnly == null && !m.busy) {
+                MenuRow(stringResource(R.string.paste_roll), Icons.roll, enabled = live && m.readOnly == null && !m.busy) {
                     closed()
                     m.pasteRoll()
                 }
             }
-            MenuRow(stringResource(R.string.prepare_again), trailing = stringResource(R.string.prepare_again_note), enabled = !m.busy && !m.exporting) {
+            MenuRow(stringResource(R.string.prepare_again), Icons.scan, trailing = stringResource(R.string.prepare_again_note), enabled = !m.busy && !m.exporting) {
                 closed()
                 m.startPrepare()
             }

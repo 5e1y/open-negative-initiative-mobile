@@ -56,9 +56,6 @@ class SideTest {
     }
 
     @Test
-    fun list() = paparazzi.snapshot("side_list") { Screen { EditorScreen(m, listing = "balance") } }
-
-    @Test
     fun menu() = paparazzi.snapshot("side_menu") { Screen { EditorScreen(m, menu = true) } }
 
     @Test

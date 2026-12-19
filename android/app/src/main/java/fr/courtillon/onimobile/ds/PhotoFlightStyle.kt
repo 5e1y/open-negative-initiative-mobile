@@ -12,8 +12,10 @@ object PhotoFlightStyle {
     const val chromeFrom = 0.6f
     /** The flying picture hands off to the stage's own over the last part of the way in. */
     const val handFrom = 0.92f
-    /** How far below its place the chrome rises from. */
-    val rise = 16.dp
+    /** How far past the screen's edge the chrome leaves to, beyond its own size (r29: off the screen, not faded on it). */
+    val clear = 48.dp
+    /** The photo's size at the end of a swipe down's way, held under the finger. */
+    const val held = 0.55f
     /** How much of the photo's way back a whole back swipe takes it. */
     const val reach = 0.7f
 }

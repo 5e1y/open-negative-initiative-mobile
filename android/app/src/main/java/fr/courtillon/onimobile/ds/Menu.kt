@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -98,29 +100,34 @@ fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, foot: Boole
 }
 
 /**
- * A menu's row: a 20 dp `glyph` in `ink2`, its words Body Medium `ink` (two lines at most), `trailing` state under them in
- * Caption `ink2`, a check in `ink` on the `current` one; the row fill under the finger. Disabled, `why` says why in Caption.
+ * A menu's row, one flat key (r29): its `glyph` and words Body Medium `ink` (two lines at most) on the control's fill,
+ * `trailing` state under them in Caption `ink2`, a check on the `current` one; the press veil under the finger.
+ * Disabled, it loses its fill, so only what acts looks like a key, and `why` says why in Caption.
  */
 @Composable
 fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, current: Boolean = false, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val lit by fade(interaction.collectIsPressedAsState().value)
     val haptics = LocalHaptics.current
+    val shape = RoundedCornerShape(MenuStyle.key)
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = DS.Rhythm.rowInset, vertical = MenuStyle.keyGap / 2)
             .heightIn(min = MenuStyle.row)
-            .rowFill({ lit }, DS.Colour.control)
+            .clip(shape)
+            .then(if (enabled) Modifier.background(DS.Colour.control) else Modifier.border(DS.Stroke.hairline, DS.Colour.hairline, shape))
+            .drawBehind { if (lit > 0f) drawRect(DS.CapStyle.press, alpha = lit) }
             .clickable(interaction, null, enabled = enabled, role = Role.Button) {
                 haptics.tick()
                 clicked()
             }
             .semantics { if (current) selected = true }
-            .padding(horizontal = MenuStyle.inset, vertical = DS.Space.xs),
+            .padding(horizontal = DS.Rhythm.rowText, vertical = DS.Space.xs),
         horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.rowText),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (glyph != null) Icon(glyph, Modifier.size(MenuStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
+        if (glyph != null) Icon(glyph, Modifier.size(MenuStyle.glyph), if (enabled) DS.Colour.ink else DS.Colour.inkOff)
         // The trailing state under the words, never beside them: a long section name cannot squeeze them.
         Column(Modifier.weight(1f)) {
             Label(text, tone = if (enabled) Tone.INK else Tone.OFF, emphasis = true, lines = 2)
@@ -142,8 +149,8 @@ fun MenuCaption(text: String) {
     )
 }
 
-/** One inset hairline between a menu's groups. */
+/** The air between a menu's groups: no line, its keys already apart (r29). */
 @Composable
 fun MenuRule() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = MenuStyle.inset, vertical = DS.Space.xs).height(DS.Stroke.hairline).background(DS.Colour.hairline))
+    Box(Modifier.fillMaxWidth().height(MenuStyle.groupGap))
 }

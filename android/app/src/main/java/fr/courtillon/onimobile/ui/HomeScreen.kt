@@ -91,6 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.courtillon.onimobile.R
@@ -279,10 +280,10 @@ private class Parts(
     val first: FocusRequester,
 )
 
-/** The Mark in its row, at the gutter. */
+/** The Mark in its row, centred (r29). */
 @Composable
 private fun Head(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(DS.HomeStyle.head), contentAlignment = Alignment.CenterStart) { Mark() }
+    Box(modifier.fillMaxWidth().height(DS.HomeStyle.head), contentAlignment = Alignment.Center) { Mark() }
 }
 
 /** The Mark's row over the grid upright: bare at rest, on the ground with a fade under it once the grid has scrolled. */
@@ -298,7 +299,7 @@ private fun HeadBar(top: Dp, start: Dp, grid: LazyGridState?) {
             drawRect(DS.Colour.ground, size = Size(size.width, solid), alpha = ground)
             val fall = Brush.verticalGradient(listOf(DS.Colour.ground, DS.Colour.ground.copy(alpha = 0f)), startY = solid, endY = solid + s.headFade.toPx())
             drawRect(fall, Offset(0f, solid), Size(size.width, s.headFade.toPx()), alpha = ground)
-        }.padding(start = gutter() + start, top = top),
+        }.padding(start = gutter() + start, end = gutter(), top = top),
     ) { Head() }
 }
 
@@ -404,10 +405,10 @@ private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: 
         val dir = LocalLayoutDirection.current
         val pane = maxWidth - padding.calculateStartPadding(dir) - padding.calculateEndPadding(dir)
         val columns = s.columns(pane)
-        val cell = (pane - s.columnGap * (columns - 1)) / columns
-        // Fewer piles than columns sit centred across, at their cell's width; a told line or card keeps the full width.
+        val cell = min((pane - s.columnGap * (columns - 1)) / columns, PileStyle.mostCell)
+        // The piles sit centred across at their cell's width; a told line or card keeps the full width.
         val used = if (told != null || p.carded) columns else rolls.size.coerceIn(1, columns)
-        val inset = (cell + s.columnGap) * (columns - used) / 2
+        val inset = ((pane - cell * used - s.columnGap * (used - 1)) / 2).coerceAtLeast(DS.Space.none)
         val laid = PaddingValues(
             start = padding.calculateStartPadding(dir) + inset, end = padding.calculateEndPadding(dir) + inset,
             top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(),
@@ -420,8 +421,8 @@ private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: 
             state = state,
             contentPadding = laid,
             horizontalArrangement = Arrangement.spacedBy(s.columnGap),
-            // A few rolls rest in the middle of the room between the Mark and the key, not on its top edge.
-            verticalArrangement = Arrangement.spacedBy(s.rowGap, Alignment.CenterVertically),
+            // The rolls start under the Mark, however few (r29).
+            verticalArrangement = Arrangement.spacedBy(s.rowGap),
         ) {
             if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed()) { told() } }
             if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
@@ -483,12 +484,12 @@ private fun visit(at: Long?): String? {
 }
 
 /**
- * A roll's grey line (home.md §9.1): why a ghost is out of reach, else its state and its last visit's day, an export
- * in place of both; read-only appended.
+ * A roll's state, said to a screen reader alone (r29): why a ghost is out of reach, else its state and its last visit's
+ * day, an export in place of both; read-only appended.
  */
 @Composable
-private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?, gone: Presence?): Pair<String, String?> {
-    if (gone != null) return goneWords(gone) to null
+private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?, gone: Presence?): String {
+    if (gone != null) return goneWords(gone)
     val words = LocalContext.current.resources
     val day = visit(facts?.seenAt)
     val export = exported(m, path)
@@ -504,14 +505,7 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
         Promise.COUNT -> export ?: joined(words.getQuantityString(R.plurals.roll_ready_all, meta!!.count, meta.count))
         Promise.OPEN -> day.orEmpty()
     }
-    // The slot that asks for a hand: the state of a roll to prepare, the count of photos to export again.
-    val changed = remember(path, m.covered) { m.exportedRecord(path) }?.second ?: 0
-    val strong = when {
-        running || promise(meta) == Promise.PREPARE -> line.substringBefore('·').trim()
-        export != null && changed > 0 && line == export -> line.substringAfter('·').trim()
-        else -> null
-    }?.takeIf { it.isNotEmpty() }
-    return (if (line.isNotEmpty() && m.locked(path)) words.getString(R.string.roll_meta_readonly, line) else line) to strong
+    return if (line.isNotEmpty() && m.locked(path)) words.getString(R.string.roll_meta_readonly, line) else line
 }
 
 /**
@@ -527,7 +521,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
     val shown = pileShown(m, path, tiles, facts)
     val wait = p.wait?.takeIf { it.opening.path == path }
     val name = File(path).name
-    val (line, strong) = greyLine(m, path, meta, facts, gone)
+    val line = greyLine(m, path, meta, facts, gone)
     val opening = if (wait != null && wait.phase >= WaitPhase.WORDS) reading(m) else null
     val dim = ghostDim(gone)
     val dimName = ghostDim(gone, RollStyle.ghostName)
@@ -572,14 +566,12 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
             GhostDisc(gone, Modifier.align(Alignment.TopStart))
         }
         Spacer(Modifier.height(DS.Space.s))
-        Label(name, Modifier.graphicsLayer { alpha = dimName }, emphasis = true, wrap = true, lines = PileStyle.nameLines)
-        Spacer(Modifier.height(DS.Rhythm.under))
-        Said(line, opening, strong)
+        // Its name alone, centred under the pile (r29): its state and its place are said to a screen reader only.
+        Label(name, Modifier.fillMaxWidth().graphicsLayer { alpha = dimName }, emphasis = true, centred = true, wrap = true, lines = PileStyle.nameLines)
         if (wait?.shown == true) {
             val fraction = progress?.let { it.done.toFloat() / it.total.toFloat() }
             Progress(fraction, Modifier.fillMaxWidth().under(PileStyle.barGap))
         }
-        if (twin != null) Label(stringResource(R.string.roll_twin, twin), Modifier.padding(top = DS.Rhythm.under), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
     }
 }
 
@@ -600,36 +592,6 @@ private fun twin(path: String, rolls: List<String>): String? {
 /** Why a ghost is out of reach, in its own words. */
 @Composable
 private fun goneWords(gone: Presence): String = stringResource(if (gone == Presence.CARD_OUT) R.string.roll_card_out else R.string.roll_moved)
-
-/**
- * The grey line `said`, Caption `ink2` on two lines at most, its `strong` slot in Caption Medium ink; handing over to
- * `words` while an open gives them.
- */
-@Composable
-private fun Said(said: String, words: String?, strong: String? = null) {
-    val loud = textStyle(TextRole.CAPTION, Tone.INK, emphasis = true).toSpanStyle()
-    val marked = remember(said, strong, loud) {
-        buildAnnotatedString {
-            append(said)
-            val at = strong?.let { said.indexOf(it) } ?: -1
-            if (at >= 0) addStyle(loud, at, at + strong!!.length)
-        }
-    }
-    // The share is read in draw only; composition sees just which lines are laid.
-    val t = animateArrival(if (words != null) 1f else 0f)
-    val leaving by remember(t) { derivedStateOf { t.value < 1f } }
-    val coming by remember(t) { derivedStateOf { t.value > 0f } }
-    val last = remember { arrayOfNulls<String>(1) }
-    if (words != null) last[0] = words
-    Box {
-        if (leaving && said.isNotEmpty()) BasicText(marked, Modifier.graphicsLayer { alpha = 1f - t.value }, style = grey(), maxLines = PileStyle.lineLines, overflow = TextOverflow.Ellipsis)
-        last[0]?.takeIf { coming }?.let { BasicText(it, Modifier.graphicsLayer { alpha = t.value }, style = grey(), maxLines = PileStyle.lineLines, overflow = TextOverflow.Ellipsis) }
-    }
-}
-
-/** The grey line's style. */
-@Composable
-private fun grey() = textStyle(TextRole.CAPTION, Tone.INK2)
 
 /**
  * A pile as a key: sunk a hair under the finger on the press spring and held so while its roll opens; held a moment,

@@ -1048,9 +1048,7 @@ object DS {
         const val retileMs = 600L
         /** No gap: a row laid against the next. */
         val flush = 0.dp
-        /** The rule between the editor's tiers, edge to edge (owner, 2026-12-18): one physical pixel in the hairline's ink. */
-        val tierRule = Colour.hairline
-        /** The air each side of a tier's rule, so it never touches the photo or the controls (owner, 2026-12-18). */
+        /** The air between the editor's tiers, which no rule divides (r29). */
         val tierAir = Space.sm
         /** The tools' foot off the safe area's bottom, upright: no dead band under the row (owner, 2026-12-18). */
         val toolsFoot = Space.xs
@@ -1063,6 +1061,10 @@ object DS {
         /** A drag pages once its run along is this share of its run down; a view this near fit counts as fitted. */
         const val pageLean = 0.6f
         const val pageFitSlack = 0.01
+        /** The framing guides over the photo while its angle turns: its thirds, and a finer grid under them. */
+        val guide = Colour.ink.copy(alpha = 0.55f)
+        val guideFine = Colour.ink.copy(alpha = 0.18f)
+        const val guideFineCount = 9
         /** A swipe down at fit: this share of the stage's height takes the photo all the way to its tile, past this one it goes. */
         const val dropReach = 0.6f
         const val dropCommit = 0.2f
@@ -1469,8 +1471,8 @@ object DS {
         val cardLines = DS.Space.xs
         val countGap = Space.s
 
-        /** The grid's columns in a pane this wide: as many cells of `PileStyle.minCell` as fit, never under 2. */
-        fun columns(pane: Dp): Int = maxOf(2, ((pane + columnGap) / (PileStyle.minCell + columnGap)).toInt())
+        /** The grid's columns in a pane this wide: as many whole cells of `PileStyle.mostCell` as fit, one at least (r29). */
+        fun columns(pane: Dp): Int = maxOf(1, ((pane + columnGap) / (PileStyle.mostCell + columnGap)).toInt())
     }
 
     /** The key docked at a screen's foot, over a fade of the ground, its height reported to what scrolls under it. */

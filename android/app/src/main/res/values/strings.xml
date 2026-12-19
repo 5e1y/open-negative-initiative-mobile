@@ -72,8 +72,6 @@
     <string name="reset">Reset</string>
     <string name="rotate">Rotate 90°</string>
     <string name="mirror">Mirror</string>
-    <string name="rotate_left">Left</string>
-    <string name="rotate_right">Right</string>
     <string name="export">Export</string>
     <string name="format">Format</string>
     <string name="export_which">Photos</string>
@@ -512,7 +510,6 @@
     <string name="keys_by_hand">By hand</string>
     <string name="choice_previous">Previous option</string>
     <string name="choice_next">Next option</string>
-    <string name="choice_all">All options</string>
     <string name="base_reposition">Reposition</string>
     <string name="base_validate">Validate</string>
     <string name="base_cancel">Cancel</string>

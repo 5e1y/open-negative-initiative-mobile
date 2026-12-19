@@ -34,8 +34,8 @@ class ToolsShotsTest {
     @After
     fun after() = done()
 
-    private fun shot(name: String, listing: String? = null, blockOf: String? = null) =
-        paparazzi.snapshot(name) { Screen { EditorScreen(m, listing = listing, blockOf = blockOf) } }
+    private fun shot(name: String, blockOf: String? = null) =
+        paparazzi.snapshot(name) { Screen { EditorScreen(m, blockOf = blockOf) } }
 
     /** Couleur › Température, off its rest: the ring on its tile, ↺ live. */
     @Test
@@ -108,12 +108,13 @@ class ToolsShotsTest {
         shot("tools_stepper")
     }
 
-    /** The stepper's list sheet, open on the current stock. */
+    /** A choice too long for tabs: the wheel, on the current stock. */
     @Test
-    fun listSheet() {
-        m.blocks = listOf(stockBlock(true)) + m.blocks
+    fun wheel() {
+        // A photo's own choice too long for tabs: the stock's list stands for it.
+        m.blocks = listOf(stockBlock(true).copy(roll = false)) + m.blocks
         m.pick("film.stock")
-        shot("tools_list_sheet", listing = "film.stock")
+        shot("tools_wheel")
     }
 
     /** An idle slider beside live ones: its reason and Préparer à nouveau. */

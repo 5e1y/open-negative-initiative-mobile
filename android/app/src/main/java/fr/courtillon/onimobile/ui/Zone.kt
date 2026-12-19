@@ -48,7 +48,6 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
-import fr.courtillon.onimobile.ds.ChoiceStepper
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Figure
 import fr.courtillon.onimobile.ds.FigureRole
@@ -82,9 +81,12 @@ import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Lit
+import fr.courtillon.onimobile.ds.Wheel
+import fr.courtillon.onimobile.ds.TrinilPaths
+import fr.courtillon.onimobile.ds.trinilAt
 
 /** What the zone asks of the editor: a choice's list, the film base's why. */
-internal class ZoneAsks(val listed: (String) -> Unit, val why: () -> Unit)
+internal fun interface ZoneAsks { fun why() }
 
 /**
  * The open effect (owner, r27): a slider's blob (− value + inside it), a choice's or a switch's band, keys, or
@@ -120,7 +122,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                     is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                     is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                     Effect.Base -> RowBase(m, asks)
-                    is Effect.Geometry -> GeometryRow(m, e.mirror)
+                    is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m, e.angle, state, state.arriving == e.key)
                 }
             }
         }
@@ -144,22 +146,22 @@ private fun RowScope.RowLive(m: RollModel, c: Control, state: ToolsState, arrivi
     if (why != null) return RowIdle(m, why, c.id())
     val size = ToolsStyle.sized(false, 1f)
     when (c) {
+        // Its keys (Auto) right of the blob, on its line (owner, r29).
         is Control.Slider -> Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            if (keysOnLine) c.keys.forEach { k ->
-                LineKey(m, k)
-                Spacer(Modifier.width(ToolsStyle.lineGap))
-            }
             SliderBand(m, c, state, arriving, Modifier.weight(1f))
+            if (keysOnLine) c.keys.forEach { k ->
+                Spacer(Modifier.width(ToolsStyle.lineGap))
+                LineKey(m, k)
+            }
         }
         is Control.Choice -> {
             Options(
+                m,
                 c.label,
                 c.options.map { it.name },
                 c.options.map { it.group },
                 c.options.indexOfFirst { it.key == c.chosen },
                 size,
-                asks,
-                c.id,
                 Modifier.weight(1f).fillMaxHeight(),
             ) { m.choose(c.id, c.options[it].key) }
         }
@@ -249,7 +251,7 @@ private fun LineKey(m: RollModel, k: Key) {
 
 /** The slider band: the blob, − value +, its fill traced from rest when it is `arriving`. */
 @Composable
-private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier) {
+private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier, held: (Boolean) -> Unit = {}) {
     val said = listOfNotNull(c.readout.lean, c.readout.text()).joinToString(" ")
     val resetWord = stringResource(R.string.effect_reset)
     val reduced = reducedMotion()
@@ -262,12 +264,14 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
         object : SliderHand {
             override fun grab() {
                 state.sliding = true
+                held(true)
                 m.pick(c.id)
                 m.grab()
             }
             override fun slide(position: Float) = m.slide(c.id, position)
             override fun release() {
                 state.sliding = false
+                held(false)
                 m.release()
             }
             override fun reset() {
@@ -293,22 +297,39 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
     ) { Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.BODY, centred = true) }
 }
 
-/** A choice or a row of keys as a band: one row of tabs when every name fits whole, else the stepper and its list. */
+/**
+ * Pivoter (owner, r29): the frame's angle as a blob, the framing guides over the photo while the finger turns it, and
+ * right of it one key turning the photo a quarter clockwise.
+ */
 @Composable
-private fun Options(label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), picked: (Int) -> Unit) {
+private fun RowScope.TurnRow(m: RollModel, angle: Control.Slider?, state: ToolsState, arriving: Boolean) {
+    val turning = LocalTurning.current
+    val live = m.unmeasured == null && m.live && m.photo != null
+    if (angle != null) {
+        SliderBand(m, angle, state, arriving, Modifier.weight(1f)) { m.straightening = it }
+        Spacer(Modifier.width(ToolsStyle.lineGap))
+    } else Spacer(Modifier.weight(1f))
+    GlyphKey(trinilAt(TrinilPaths.ROTATE_90, DS.Touch.glyph), stringResource(R.string.rotate), enabled = live) { turning?.rotate() }
+}
+
+/** A choice or a row of keys as a band: one row of tabs when every name fits whole, else the wheel (owner, r29). */
+@Composable
+private fun Options(m: RollModel, label: String, names: List<String>, groups: List<String>, chosen: Int, size: ToolsSize, modifier: Modifier = Modifier.fillMaxWidth().height(size.band), picked: (Int) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         if (fitsOneRow(names, maxWidth)) return@BoxWithConstraints Tabs(names, chosen, Modifier.fillMaxWidth(), picked = picked)
-        val byHand = stringResource(R.string.keys_by_hand)
-        val name = names.getOrNull(chosen) ?: byHand
+        val name = names.getOrNull(chosen) ?: stringResource(R.string.keys_by_hand)
         val group = groups.getOrNull(chosen)
-        ChoiceStepper(
-            name,
-            group,
-            back = if (chosen > 0) ({ picked(chosen - 1) }) else null,
-            on = if (chosen < names.lastIndex) ({ picked((chosen + 1).coerceAtLeast(0)) }) else null,
-            listed = { asks.listed(id) },
-            Modifier.fillMaxSize(),
-            said = listOfNotNull(label, group?.takeIf { it.isNotBlank() && it != name }, name).joinToString(", "),
+        Wheel(
+            label,
+            names,
+            chosen,
+            lessHelp = stringResource(R.string.choice_previous),
+            moreHelp = stringResource(R.string.choice_next),
+            modifier = Modifier.fillMaxWidth(),
+            said = listOfNotNull(group?.takeIf { it.isNotBlank() && it != name }, name).joinToString(", "),
+            grab = { m.grab() },
+            release = { m.release() },
+            picked = picked,
         )
     }
 }
@@ -316,7 +337,7 @@ private fun Options(label: String, names: List<String>, groups: List<String>, ch
 /** A row of keys as a band (a `Keys` control, or a slider's keys on a tile of their own). */
 @Composable
 private fun KeysBand(m: RollModel, label: String, keys: List<Key>, size: ToolsSize, asks: ZoneAsks, id: String, modifier: Modifier = Modifier.fillMaxWidth().height(size.band)) {
-    Options(label, keys.map { it.label }, keys.map { "" }, keys.indexOfFirst { it.pressed }, size, asks, id, modifier) { m.press(keys[it].id) }
+    Options(m, label, keys.map { it.label }, keys.map { "" }, keys.indexOfFirst { it.pressed }, size, modifier) { m.press(keys[it].id) }
 }
 
 /** A hue as the phone's ramps paint it: physical and muted, never the accent. */

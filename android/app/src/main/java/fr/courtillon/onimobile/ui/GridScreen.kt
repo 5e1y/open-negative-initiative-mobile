@@ -60,14 +60,15 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
     val frames = remember(roll, m.flat) { roll?.photos?.indices?.filter { it != m.flat } ?: emptyList() }
     val at = m.photo?.index?.toInt()
     val state = rememberLazyGridState(initialFirstVisibleItemIndex = max(0, frames.indexOf(at)))
-    // Back on the grid, the open photo stands in its middle; the tiles in sight are drawn first.
-    LaunchedEffect(state) {
+    // The open photo stands in the grid's middle unless it is in sight whole: paged in the editor, its tile is where it lands.
+    LaunchedEffect(state, at, frames) {
         val i = frames.indexOf(at)
-        if (i > 0) {
-            val info = state.layoutInfo
-            val cell = info.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
-            state.scrollToItem(i, -(info.viewportSize.height - cell) / 2)
-        }
+        if (i < 0) return@LaunchedEffect
+        val info = state.layoutInfo
+        val seen = info.visibleItemsInfo.firstOrNull { it.index == i }
+        if (seen != null && seen.offset.y >= 0 && seen.offset.y + seen.size.height <= info.viewportEndOffset) return@LaunchedEffect
+        val cell = info.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
+        state.scrollToItem(i, -(info.viewportSize.height - cell) / 2)
     }
     LaunchedEffect(state, frames) {
         snapshotFlow { state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index to v.lastOrNull()?.index } }.collect { (a, b) ->
