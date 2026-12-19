@@ -49,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -197,10 +196,13 @@ internal fun EditorScreen(
         // grounds; the bands tell it what the chrome covers, so at fit it stays in the stage.
         Box(Modifier.fillMaxSize().onGloballyPositioned { staged.box(it) }) {
             if (!m.pictures) {
-                Live(m, staged, glass, turning)
-                // A dark frame keeps its edge: a line just outside the print, while it holds still.
-                val line = stillness { m.displayed?.photo }
-                Box(Modifier.fillMaxSize().drawBehind { m.displayed?.let { hairline(it, line.value) } })
+                // The surface itself moves with a swipe's finger: it follows its view's place in step with each frame.
+                Box(Modifier.fillMaxSize().paged(pager)) {
+                    Live(m, staged, glass, turning)
+                    // A dark frame keeps its edge: a line just outside the print, while it holds still.
+                    val line = stillness { m.displayed?.photo }
+                    Box(Modifier.fillMaxSize().drawBehind { m.displayed?.let { hairline(it, line.value) } })
+                }
                 // Laid on the surface, whose pixels the engine's rects are in; unseen while a cover flies to it. Over the
                 // bare ground Handoff lays before a first frame, so a restored photo stands on its own tile.
                 DevelopIn(m.develop, m::standIn, m.laid, Modifier.zIndex(1f).flightHidden(flight, key), staged.stage)
@@ -432,7 +434,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it) }.then(hand),
             contentAlignment = Alignment.Center,
         ) {
-            Viewer(m, turning, compare, loupe, staged)
+            Viewer(m, turning, compare, loupe, staged, pager)
             if (m.pictures) PagerOverlay(m, pager, Modifier.zIndex(1f))
             Opening(m)
             Tags(m, origin = origin)
@@ -471,9 +473,9 @@ private fun Opening(m: RollModel) {
  * Until its first frame lands, what the phone already held of it stands in for it, and no wait is drawn on the photo.
  */
 @Composable
-private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe, staged: Staged) {
+private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe, staged: Staged, pager: Pager) {
     val model by rememberUpdatedState(m)
-    if (m.pictures) return Pictures(m, turning, compare, loupe)
+    if (m.pictures) return Pictures(m, turning, compare, loupe, pager)
     val haptics = LocalHaptics.current
     // TalkBack's way round the gestures: the photo named, 100 % or fitted, Before, and the base taken at the centre.
     val named = stringResource(R.string.stage_photo, (m.photo?.index?.toInt() ?: 0) + 1, m.roll?.photos?.size ?: 0)
@@ -591,11 +593,11 @@ internal fun wholeIn(box: Size, w: Int, h: Int): Rect {
  * lies; Before over it in the same place, left of a split's seam once it opens.
  */
 @Composable
-private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe) {
+private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe, pager: Pager) {
     val shown = m.picture
     val model by rememberUpdatedState(m)
     val haptics = LocalHaptics.current
-    Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { model.stage(it.width, it.height) }, contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().paged(pager).onSizeChanged { model.stage(it.width, it.height) }, contentAlignment = Alignment.Center) {
         val flight = LocalFlight.current
         val key = flightKey(m.folder)
         // Laid here, above the picture, so the one overlay runs on as the awaited picture takes the last one's place.

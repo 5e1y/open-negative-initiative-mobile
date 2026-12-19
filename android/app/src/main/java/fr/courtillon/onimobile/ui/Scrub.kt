@@ -11,10 +11,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -104,6 +106,8 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     private var moving: Job? = null
     /** The photo a release opened, the current one until its open lands. */
     private var opened: Int? = null
+    /** Whether a release sent the photo left away: from then its stand-in moves, never the stage. */
+    private var gone by mutableStateOf(false)
     /** The last pictures of photos left, as the screen showed them, so going back shows them edited. */
     private val kept = Recent<ImageBitmap>(KEPT)
     private var keptOf: Any? = null
@@ -119,8 +123,11 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     private fun landed(at: Int): Boolean =
         opened == null && m.askedPhoto == null && m.waiting == null && m.photo?.index?.toInt() == at && m.pictured()
 
-    /** Whether the stage itself still shows the photo left while the overlay has no copy of it. */
-    fun bare(): Boolean = here == null && from?.let(::landed) == true
+    /** Whether the stage itself shows the photo left, so it moves with the finger, whatever copy of it is in. */
+    fun moves(): Boolean = !gone && from?.let(::landed) == true
+
+    /** How far the stage itself stands from its place: the shift while it shows the photo left, else none. */
+    fun stageShift(): Float = if (moves()) shift else 0f
 
     /** The neighbour the photo moves toward, `raw` its direction. */
     fun toward(): Int? = from?.let { if (raw < 0f || shift < 0f) it + 1 else it - 1 }
@@ -173,6 +180,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         raw = shift
         alpha = 1f
         ended = false
+        gone = false
     }
 
     /** The finger moved `dx` along. */
@@ -201,6 +209,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
             val end = if (!goes) 0f else if (raw < 0f) -gap else gap
             if (reduced) shift = end else catchOn(shift, end, speed) { shift = it }
             if (!goes || next == null) return@launch reset()
+            gone = true
             m.scrub(null)
             opened = next
             m.open(next)
@@ -225,6 +234,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         hereAt = null
         hereOf = null
         opened = null
+        gone = false
         alpha = 1f
     }
 
@@ -369,11 +379,14 @@ internal fun PagerOverlay(m: RollModel, pager: Pager, modifier: Modifier = Modif
         val room = stage?.takeUnless { it.isEmpty } ?: box
         Box(
             Modifier.matchParentSize().drawBehind {
+                val moves = pager.moves()
+                // The stage moving itself shows nowhere past its room.
+                if (moves) clipRect(room.left, room.top, room.right, room.bottom, ClipOp.Difference) { drawRect(DS.Colour.ground) }
                 clipRect(room.left, room.top, room.right, room.bottom) {
                     val s = pager.shift
                     val gap = room.width + DS.EditorStyle.pageGap.toPx()
-                    // Until the copy of the photo as shown is in, the stage under shows it: never its bare preview.
-                    if (!pager.bare()) {
+                    // While the stage shows the photo left it moves itself; once sent away, its stand-in moves.
+                    if (!moves) {
                         drawRect(DS.Colour.ground, room.topLeft, room.size)
                         val here = pager.here
                         if (here != null) picture(here, box, room, s, pager.hereAt) else pager.picture(at)?.let { picture(it, box, room, s, null) }
@@ -388,6 +401,9 @@ internal fun PagerOverlay(m: RollModel, pager: Pager, modifier: Modifier = Modif
         )
     }
 }
+
+/** The stage that shows the photo moved with the pager's finger, never seen past its own bounds. */
+internal fun Modifier.paged(pager: Pager): Modifier = clipToBounds().graphicsLayer { translationX = pager.stageShift() }
 
 /** A frame with nothing read yet: the ground with its number, moved `dx` along. */
 private fun DrawScope.numbered(i: Int, room: Rect, dx: Float, measurer: TextMeasurer) {

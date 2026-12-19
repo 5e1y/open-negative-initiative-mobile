@@ -61,7 +61,8 @@ interface over it (UniFFI).
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
   does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
   While a finger swipes the photo (owner's list, 2026-12-18) it keeps its last render, never its preview, and the
-  neighbour's best picture slides in beside it; one recogniser owns the stage (pinch, double tap, hold for Before
+  stage itself moves with the finger, no copy of it awaited (2026-12-19: the surface follows its view's place frame by
+  frame), the neighbour's best picture sliding in beside it past the gap; one recogniser owns the stage (pinch, double tap, hold for Before
   from any point, swipe); swipes chain at any speed while an open is pending, the neighbour held until its own
   preview or ask lands, never the bare plate; only the photo landed on is opened (settings, RAW, render): an open or
   preview read queued for a photo left never starts, and one ending late lands nothing, never moving the strip or stage.
