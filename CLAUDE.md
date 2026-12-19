@@ -17,8 +17,8 @@ interface over it (UniFFI).
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
   window alone, then the open control, then the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
-  ever moving. The parameters are one freely scrolling list of equal swatches (icon over a one-line name, no ground): a tap opens
-  one, the open one ringed all round, scrolling never opens anything (owner's list, 2026-12-18), its
+  ever moving. The parameters are one freely scrolling list of equal swatches (icon over a name of up to two lines, no ground): a tap opens
+  one, the open one ringed 2 dp all round, no fill (r27), scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, stepper or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list); a slider's value sits centred over −, track, +, no ↺ (owner, r24: a double tap on the track
   or the block's menu resets); a long press on an icon offers its block's menu; notices on the photo have no fade.

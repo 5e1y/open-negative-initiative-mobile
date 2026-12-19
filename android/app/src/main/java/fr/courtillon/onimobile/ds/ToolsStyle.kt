@@ -51,14 +51,14 @@ object ToolsStyle {
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
     const val stageFloor = 0.25f
     val fade = DS.Space.l
-    // Effect swatches (owner's list, 2026-12-18): every one the same size whatever its name, one line.
-    /** A swatch's width: about five and a half show at 411; its height is the row's. */
-    val swatch = 72.dp
-    val swatchCompact = 64.dp
-    /** The open swatch's ring: a soft fill and an ink hairline all round, inset from the swatch, no ground on others. */
+    // Effect swatches (owner's lists, 2026-12-18, r27): every one the same size whatever its name, up to two lines.
+    /** A swatch's width: about five show at 411; its height is the row's. */
+    val swatch = 80.dp
+    val swatchCompact = 72.dp
+    /** The open swatch's ring: a 2 dp ink line all round, inset from the swatch, no fill; no ground on any swatch. */
     val swatchInset = DS.Space.xs / 2
     val swatchCorner = DS.Corner.well
-    val swatchFill = DS.Colour.surface
+    val swatchRing = DS.Stroke.emphasis
     val swatchEdge = DS.Colour.ink2
     /** The list's ends off the screen's sides. */
     val swatchEnds = DS.Space.s
@@ -75,8 +75,10 @@ object ToolsStyle {
     val canisterCompact = DS.Touch.glyph
     /** A film stock's canister leading its row in the list sheet. */
     val canisterRow = 40.dp
-    /** A label's air either side inside its item. */
-    val labelPad = DS.Space.xs
+    /** A label's air either side inside its swatch (r27: more than the ring's inset, the name clear of the ring). */
+    val labelPad = DS.Space.s
+    /** A swatch's name: up to two lines, centred, an ellipsis only past the second. */
+    const val labelLines = 2
     /** Between two sections: the air holding their divider, 1 by 28 at 14 % white. */
     val groupGap = 28.dp
     val divider = 28.dp
@@ -132,18 +134,18 @@ object ToolsStyle {
         val caption = DS.Type.caption.lineHeight.value * fontScale
         val band = maxOf(if (compact) zoneBandCompact else zoneBand, (caption + DS.Touch.target.value).dp)
         val ringSide = if (compact) ringCompact else ring
-        // A swatch's name takes one line: larger type never takes the photo's room.
+        // A swatch's name takes two lines: they fit the 88 (80 compact) at 1.0; larger type grows every swatch alike.
         val least = if (compact) carouselCompact else carousel
         val bare = ringTop + ringSide + labelGap + itemBottom
-        val lines = 1
-        val row = maxOf(least, bare + (lines * caption).dp)
+        val lines = labelLines
+        val row = maxOf(least, bare + ceil(lines * caption).dp)
         return ToolsSize(compact, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines, if (compact) rowRiseCompact else rowRise)
     }
 }
 
 /** The tools' bands as laid: the zone, the ring, the row and the ground under it. */
 data class ToolsSize(
-    val compact: Boolean, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp, val labelLines: Int = 1,
+    val compact: Boolean, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp, val labelLines: Int = ToolsStyle.labelLines,
     val rise: Dp = 0.dp,
 ) {
     val zone: Dp get() = band
