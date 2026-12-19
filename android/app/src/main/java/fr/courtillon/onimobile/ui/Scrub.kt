@@ -403,7 +403,10 @@ internal fun PagerOverlay(m: RollModel, pager: Pager, modifier: Modifier = Modif
 }
 
 /** The stage that shows the photo moved with the pager's finger, never seen past its own bounds. */
-internal fun Modifier.paged(pager: Pager): Modifier = clipToBounds().graphicsLayer { translationX = pager.stageShift() }
+internal fun Modifier.paged(pager: Pager): Modifier = clipToBounds().shifted(pager)
+
+/** What stands for the photo on the stage (a still, the develop-in's plate) moved with it, in step. */
+internal fun Modifier.shifted(pager: Pager): Modifier = graphicsLayer { translationX = pager.stageShift() }
 
 /** A frame with nothing read yet: the ground with its number, moved `dx` along. */
 private fun DrawScope.numbered(i: Int, room: Rect, dx: Float, measurer: TextMeasurer) {
