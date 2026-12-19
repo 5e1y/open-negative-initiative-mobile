@@ -312,7 +312,7 @@ sealed interface Slip {
     data class Nothing(override val path: String, override val from: From, val look: Look) : Slip
 }
 
-/** A roll opening at the person's ask: its folder, where it was asked, and when, on the clock that never jumps. */
+/** A roll opening: its folder, the pile or key it waits on, and when, on the clock that never jumps. */
 data class Opening(val path: String, val from: From, val since: Long)
 
 data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
@@ -1749,7 +1749,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             }
         }
         openJob = job
-        opening = Opening(path, from, SystemClock.uptimeMillis()).takeIf { from != From.LAUNCH }
+        // A launch with no snapshot to stand on waits on its pile, as a tap there would; a snapshot's open shows the roll.
+        val shown = if (from != From.LAUNCH) from else if (path == rolls.firstOrNull()) From.HERO else From.CARD
+        opening = Opening(path, shown, SystemClock.uptimeMillis()).takeUnless { from == From.LAUNCH && keep }
         grid = from != From.LAUNCH
         busy = true
         job.start()

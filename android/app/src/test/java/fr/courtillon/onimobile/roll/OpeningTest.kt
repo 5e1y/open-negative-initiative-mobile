@@ -105,4 +105,24 @@ class OpeningTest {
         assertNull(m.opening)
         assertFalse(m.busy)
     }
+
+    @Test
+    fun aLaunchWithNoSnapshotWaitsOnItsPile() = alone {
+        val (gate, asked) = CountDownLatch(1) to CountDownLatch(1)
+        val m = opening(gate, asked) { roll() }
+        val path = rollFolders()[1]
+        val job = m.openRoll(path)
+        // Its wait is drawn on the pile it opens, as a tap there would draw it, and Back stops it.
+        assertEquals(path, m.opening?.path)
+        assertTrue(m.opening?.from == From.HERO || m.opening?.from == From.CARD)
+        m.cancelOpen()
+        gate.countDown()
+        settle(job)
+        // Twin: a launch standing on its snapshot shows the roll itself, no wait on Home.
+        val kept = opening(CountDownLatch(0), CountDownLatch(1)) { roll() }
+        val again = kept.openRoll(path, keep = true)
+        assertNull(kept.opening)
+        kept.cancelOpen()
+        settle(again)
+    }
 }

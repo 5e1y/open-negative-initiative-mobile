@@ -64,6 +64,7 @@ import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.TwoPane
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.ds.WindowLook
 import fr.courtillon.onimobile.ds.cardLane
@@ -224,12 +225,25 @@ private fun FilmChoice(m: RollModel) {
     }
 }
 
-/** The stock in a value row that opens its list; with none for the type, the row idle and its reason under it. */
+/**
+ * The stock in a value row that opens its list; with none for the type, the row idle and its reason under it. While a
+ * new type's stocks are asked the row waits, its spinner turning, and says no reason.
+ */
 @Composable
 private fun StockValue(m: RollModel, open: () -> Unit) {
-    val name = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name
-    ValueRow(stringResource(R.string.stock), name ?: stringResource(R.string.choose_stock), enabled = m.brands.isNotEmpty(), stacked = true, opened = open)
-    if (m.brands.isEmpty()) Reason(stringResource(R.string.no_stock_for_type))
+    val asking = m.asked != null
+    // The last type's stock is not this one's: no name stands while the list is asked.
+    val name = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name?.takeUnless { asking }
+    val spinner: @Composable () -> Unit = { Spinner() }
+    ValueRow(
+        stringResource(R.string.stock),
+        name ?: stringResource(R.string.choose_stock),
+        enabled = m.brands.isNotEmpty() && !asking,
+        stacked = true,
+        trailing = spinner.takeIf { asking },
+        opened = open,
+    )
+    if (m.brands.isEmpty() && !asking) Reason(stringResource(R.string.no_stock_for_type))
 }
 
 /**
