@@ -236,7 +236,8 @@ private fun RowBase(m: RollModel, asks: ZoneAsks) {
             awaiting -> Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint(); m.skipBase() }
             else -> Button(stringResource(R.string.base_cancel), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint() }
         }
-        if (placing) Button(stringResource(R.string.base_validate), kind = ButtonKind.ACCENT, size = ButtonSize.SMALL) { m.validatePoint() }
+        // Neutral as its siblings: Export stays the editor's one accent, placing a point or not.
+        if (placing) Button(stringResource(R.string.base_validate), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.validatePoint() }
     }
 }
 
