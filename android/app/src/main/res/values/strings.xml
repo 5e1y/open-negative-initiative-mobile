@@ -469,7 +469,6 @@
     <string name="reset_photo">Reset this photo</string>
     <string name="reset_photo_none">No edits of its own on this photo</string>
     <string name="copy_look">Copy settings</string>
-    <string name="copy_held">Ready to paste</string>
     <string name="paste_here">Paste on this photo</string>
     <string name="paste_roll">Paste on the whole roll</string>
     <string name="export_title">Export</string>

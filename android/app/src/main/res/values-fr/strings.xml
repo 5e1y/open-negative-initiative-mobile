@@ -468,7 +468,6 @@
     <string name="reset_photo">Réinitialiser cette photo</string>
     <string name="reset_photo_none">Aucune retouche propre à cette photo</string>
     <string name="copy_look">Copier les réglages</string>
-    <string name="copy_held">Prêts à coller</string>
     <string name="paste_here">Coller sur cette photo</string>
     <string name="paste_roll">Coller sur tout le rouleau</string>
     <string name="export_title">Export</string>

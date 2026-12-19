@@ -40,7 +40,7 @@ interface over it (UniFFI).
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
   tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick. More is a compact menu grown from its ⋯ (owner, r33): under the key upright, beside the rail on its side, the window
   dimmed lightly; rows of a glyph then words, no line anywhere (owner, r34): the photo's group and the roll's set apart by air and a
-  small caption naming each, a row's press a rounded fill concentric with the card, a row out of use greyed with its reason: the copy
+  small caption naming each, a row's press a rounded fill concentric with the card, no description under a row, one out of use greyed, its reason read aloud alone: the copy
   and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again. A hand's sweep
   through a choice is one undo step (`Core::begin_gesture` holds every command until it lifts).
 - **One ground under every screen and the system's bars** (owner's call, 2026-12-17): the window is drawn edge to edge

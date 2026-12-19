@@ -252,7 +252,7 @@ internal fun PopoverShelf() {
             Popover(true, stringResource(R.string.menu_title), {}, anchor = { null }, back = false) {
                 PopoverCaption(stringResource(R.string.menu_scope_photo), first = true)
                 PopoverRow(stringResource(R.string.share_tiffs), Icons.share) {}
-                PopoverRow(stringResource(R.string.rotate), Icons.rotate, trailing = "90°") {}
+                PopoverRow(stringResource(R.string.rotate), Icons.rotate) {}
                 PopoverCaption(stringResource(R.string.menu_scope_roll))
                 PopoverRow(stringResource(R.string.share_as_jpeg), Icons.export, enabled = false, why = stringResource(R.string.not_measured)) {}
             }

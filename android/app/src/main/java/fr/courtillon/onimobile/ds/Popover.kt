@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -154,11 +155,11 @@ fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> 
 }
 
 /**
- * A popover's row: its `glyph` leading in `ink2`, its words Body `ink` (two lines at most) and under them `trailing` in
- * Caption `ink2`; out of use, glyph and words in `inkOff` and `why` said under them. A press lights its rounded fill.
+ * A popover's row: its `glyph` leading in `ink2`, its words Body `ink` (two lines at most), nothing under them; out of
+ * use, glyph and words in `inkOff`, `why` read aloud alone. A press lights its rounded fill.
  */
 @Composable
-fun PopoverRow(text: String, glyph: ImageVector? = null, trailing: String? = null, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
+fun PopoverRow(text: String, glyph: ImageVector? = null, enabled: Boolean = true, why: String? = null, clicked: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val lit by fade(pressed)
@@ -174,6 +175,8 @@ fun PopoverRow(text: String, glyph: ImageVector? = null, trailing: String? = nul
                 haptics.tick()
                 clicked()
             }
+            // Why a row is out of use is read aloud alone: the menu shows its words, never a description.
+            .semantics { if (!enabled && why != null) stateDescription = why }
             .padding(horizontal = PopoverStyle.rowPad, vertical = PopoverStyle.rowRoom),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -181,11 +184,7 @@ fun PopoverRow(text: String, glyph: ImageVector? = null, trailing: String? = nul
             Icon(glyph, Modifier.size(PopoverStyle.glyph), if (enabled) DS.Colour.ink2 else DS.Colour.inkOff)
             Spacer(Modifier.width(PopoverStyle.glyphGap))
         }
-        Column(Modifier.weight(1f)) {
-            Label(text, tone = if (enabled) Tone.INK else Tone.OFF, lines = 2)
-            if (trailing != null) Label(trailing, role = TextRole.CAPTION, tone = Tone.INK2, lines = 2)
-            if (!enabled && why != null) Label(why, role = TextRole.CAPTION, tone = Tone.INK2, lines = 2)
-        }
+        Label(text, Modifier.weight(1f), tone = if (enabled) Tone.INK else Tone.OFF, lines = 2)
     }
 }
 

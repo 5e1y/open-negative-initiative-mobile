@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The bar's ⋯ (owner, r34): a menu grown from its key, the photo's group then the roll's, each row its glyph then its
- * words, a row out of use saying why. Copier leaves it open, its pastes coming in; any other row, a tap away
+ * words, no description under them (owner, r34). Copier leaves it open, its pastes coming in; any other row, a tap away
  * or Back puts it away.
  */
 @Composable
@@ -31,7 +31,7 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
     val p = m.photo
     PopoverCaption(stringResource(R.string.menu_scope_photo), first = true)
     val held = m.copied != null
-    PopoverRow(stringResource(R.string.copy_look), Icons.copy, trailing = stringResource(R.string.copy_held).takeIf { held }, enabled = live && p != null) { m.copyLook() }
+    PopoverRow(stringResource(R.string.copy_look), Icons.copy, enabled = live && p != null) { m.copyLook() }
     // The paste only once a look is held, unfolding under Copy as it comes: nothing to lay before.
     Fold(held) {
         PopoverRow(stringResource(R.string.paste_here), Icons.paste, enabled = live && p != null && !m.busy) {
@@ -43,10 +43,7 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
     val block = m.blocks.firstOrNull { it.name == m.dialBlock } ?: blockOf(m.blocks, m.dial)
     if (block != null) {
         val moved = block.controls.count { !it.atRest() }
-        PopoverRow(
-            stringResource(R.string.block_reset), Icons.restore, trailing = block.name, enabled = live && moved > 0,
-            why = stringResource(R.string.block_at_rest).takeIf { moved == 0 },
-        ) {
+        PopoverRow(stringResource(R.string.block_reset), Icons.restore, enabled = live && moved > 0, why = stringResource(R.string.block_at_rest).takeIf { moved == 0 }) {
             closed()
             redraw { m.restBlock(block) }
         }
@@ -69,7 +66,7 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
             redraw { m.pasteRoll() }
         }
     }
-    PopoverRow(stringResource(R.string.prepare_again), Icons.scan, trailing = stringResource(R.string.prepare_again_note), enabled = !m.busy && !m.exporting) {
+    PopoverRow(stringResource(R.string.prepare_again), Icons.scan, enabled = !m.busy && !m.exporting) {
         closed()
         m.startPrepare()
     }
