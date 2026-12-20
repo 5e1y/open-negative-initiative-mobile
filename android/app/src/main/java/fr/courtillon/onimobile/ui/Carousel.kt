@@ -141,6 +141,7 @@ internal fun nameOf(e: Effect): String = when (e) {
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
     Effect.Base -> stringResource(R.string.base_tile)
+    Effect.Profile -> stringResource(R.string.profile_tile)
     is Effect.Geometry -> geometryName(e.mirror)
 }
 
@@ -367,7 +368,7 @@ internal fun EdgeFelt(list: LazyListState) {
 
 /** What an item says: its name and section, its value, changed or idle, its place among the effects. */
 @Composable
-private fun said(e: Effect, name: String, i: Int, n: Int): String {
+private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String {
     val words = ValueWords(stringResource(R.string.switch_on), stringResource(R.string.switch_off), stringResource(R.string.keys_by_hand))
     val position = stringResource(R.string.effect_position, i + 1, n)
     val section = e.block?.name
@@ -382,6 +383,7 @@ private fun said(e: Effect, name: String, i: Int, n: Int): String {
         is Effect.KeysOf -> listOfNotNull(name, section, e.slider.keys.firstOrNull { it.pressed }?.label ?: words.byHand)
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
         Effect.Base -> listOf(name, stringResource(R.string.base_note_short))
+        Effect.Profile -> listOf(name, profileName(m.photo?.generic != false))
         is Effect.Geometry -> listOf(name)
     }
     return (parts + position).joinToString(", ")
@@ -406,7 +408,7 @@ private fun EffectItem(
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
         Effect.Base -> m.photo?.awaitingBase == true
-        is Effect.Geometry -> false
+        Effect.Profile, is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
     val dot = fade(changed)
@@ -422,7 +424,7 @@ private fun EffectItem(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
-    val description = said(e, name, i, n)
+    val description = said(m, e, name, i, n)
     val reset = stringResource(R.string.effect_reset)
     val ringSide = size.ring
     val glyph = if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph
@@ -487,7 +489,7 @@ private fun EffectItem(
                 contentAlignment = Alignment.Center,
             ) {
                 val control = when (e) {
-                    Effect.Base, is Effect.Geometry -> null
+                    Effect.Base, Effect.Profile, is Effect.Geometry -> null
                     is Effect.Live -> e.control
                     is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
                     is Effect.IdleBlock -> e.block.controls.first()
@@ -501,6 +503,7 @@ private fun EffectItem(
                         val vector = when {
                             e is Effect.IdleBlock -> categoryIcon(m.blockGlyphs[e.category], glyph)
                             e is Effect.Base -> baseIcon(glyph)
+                            e is Effect.Profile -> profileIcon(glyph)
                             e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
                             else -> named?.let(::effectIcon) ?: kindIcon(kindOf(control), glyph)
                         }

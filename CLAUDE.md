@@ -8,7 +8,7 @@ interface over it (UniFFI).
 ## Decisions
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
-  Prepare is full-screen steps (film type, stock and flat-field, then the measuring window, then the progress: the
+  Prepare is full-screen steps (film type, stock and flat-field, then for black and white or a measure the window, then the progress: the
   roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19), each step's title
   in Back's bar and its step under it, no roll name, count or row label; the stock list shows each stock's canister
   under a search field; the flat-field is any file on the phone, taken in the system's picker opened at the roll's
@@ -105,6 +105,13 @@ interface over it (UniFFI).
 - **Owner's calls, 2026-12-17**: a folder holding several rolls opens the system's picker inside it, no in-app list; a
   roll card to share comes later; a switch that is on is neutral grey, never the accent; a cold launch lands on the
   last photo of the last roll, and Back leads to its grid.
+- **A colour roll is prepared as single images** (owner's call, 2026-12-19): every new roll and every Prepare of a colour
+  negative ends on its film step, PREPARE laying every photo on the generic C-41 film through the camera's colour matrix,
+  no window and no photo read (`Core::prepare_generic`), the base picked in the editor as before; black and white keeps
+  the window. Once the base is answered, a card at the photo's foot offers to enhance colour accuracy across the roll:
+  Dismiss leaves it for that roll, Begin opens Prepare on its window and measures the roll as before. The row's Colour
+  profile, beside the film base and roll-wide as it, switches Generic C-41 and Measured on the roll, each keeping its own
+  pick (`Core::set_colour_profile`); Measured on a roll never measured opens that window.
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error

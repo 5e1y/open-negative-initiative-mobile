@@ -1924,6 +1924,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         grid = false
         step = Step.EDITOR
         prepareAt = null
+        measuringRoll = false
         returnTo?.let(::pick)
     }
 
@@ -1936,6 +1937,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun startPrepare(anew: Boolean = false, at: PrepareStep? = null, back: String? = null): Job {
         prepareAt = at
         returnTo = back
+        measuringRoll = false
         return launchBusy {
             // The engine counts one long step at a time: a Prepare waits for the export under way, of any roll.
             if (Exports.running) {
@@ -1987,6 +1989,91 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         settled()
         prep.backToFilm()
         step = Step.FILM
+    }
+
+    /** Whether Prepare was opened to measure the roll across its photos: its film step goes on to the window. */
+    var measuringRoll by mutableStateOf(false)
+        private set
+
+    /** The film step's key: a colour roll is laid on the generic film at once, unless Prepare came to measure it. */
+    fun filmNext() {
+        if (film == Film.COLOUR && !measuringRoll) prepareGeneric() else toWindow()
+    }
+
+    private var laying = false
+
+    /** A colour roll written on the generic film and the stock chosen, no photo read, then its first photo opened. */
+    private fun prepareGeneric() {
+        val chosen = stock ?: return
+        if (laying) return
+        laying = true
+        launchBusy { try { laidGeneric(chosen) } finally { laying = false } }
+    }
+
+    private suspend fun laidGeneric(chosen: String) {
+        // A flat-field the engine refuses keeps the step, said on it, as the window's way does.
+        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
+        flatUnread = !read
+        if (!read) return
+        flatSent = true
+        given = flatFile
+        flatGiven = true
+        settled()
+        val t = ticket
+        val tried = attempt(preparing) { it.prepareGeneric(chosen) }
+        val path = folder
+        if (t != ticket || path == null) return
+        tried.exceptionOrNull()?.let { e ->
+            val res = getApplication<Application>().resources
+            val why = attempt { it.prepareFailure() }.getOrNull()?.reason ?: reasonOf(e)
+            return notify(NoticeKind.PREP_FAILED, NoticeAction.Details(why), Step.FILM, res.getString(R.string.prep_unwritten))
+        }
+        prep.prepared()
+        call(OTHER) { it.openRoll(path) }?.let {
+            roll = it
+            readOnly = it.refusal
+            keepPile(path, it)
+        }
+        readMarks()
+        tiles.clear()
+        stale.clear()
+        generation++
+        undeveloped()
+        val first = roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto()
+        if (!openInEngine(first, t) || t != ticket) return
+        readPanel()
+        toEditor()
+        redraw()
+    }
+
+    /** The roll on its generic or measured colour profile; the measured one of a roll never measured opens Prepare to measure it. */
+    fun chooseProfile(generic: Boolean) {
+        val p = photo ?: return
+        if (p.generic == generic) return
+        if (!generic && !p.measured) return measureRoll()
+        edited { it.setColourProfile(generic) }
+    }
+
+    /** Prepare opened on its window to measure the roll through every photo, the generic profile kept beside it. */
+    fun measureRoll() {
+        startPrepare(at = PrepareStep.WINDOW)
+        measuringRoll = true
+    }
+
+    /** The rolls whose offer to measure was dismissed. */
+    var accuracyDismissed by mutableStateOf(prefs.getStringSet("accuracyDismissed", emptySet())!!.toSet())
+        private set
+
+    /** The offer to measure the roll: a colour roll on the generic film, never measured, its base answered, not dismissed. */
+    val accuracyOffered: Boolean get() {
+        val p = photo ?: return false
+        return p.profiled && p.generic && !p.measured && !p.awaitingBase && unmeasured == null && folder?.let { it !in accuracyDismissed } == true
+    }
+
+    fun dismissAccuracy() {
+        val path = folder ?: return
+        accuracyDismissed = accuracyDismissed + path
+        keepSetting("accuracyDismissed", accuracyDismissed)
     }
 
     /** The window laid anew by the hand: a choice of its own, so the last Prepare's end is no longer told. */

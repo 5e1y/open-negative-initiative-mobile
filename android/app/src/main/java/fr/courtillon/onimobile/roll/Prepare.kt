@@ -132,10 +132,22 @@ class Prepare(
         step = Step.WINDOW
         windowLaid = true
         write()
+        remember()
+    }
+
+    /** This type's stock and the type, which the next roll starts from. */
+    private fun remember() {
         prefs.edit().apply {
             choice.stock?.let { putString("stock:last:${choice.film.name}", it) }
             putString("film:last", choice.film.name)
         }.apply()
+    }
+
+    /** Written with no window, on the generic film: the type and its stock are remembered for the next roll, as `toWindow` does. */
+    fun prepared() {
+        step = Step.FILM
+        write()
+        remember()
     }
 
     /** The window moved: written once the hand rests `DEBOUNCE_MS`. */

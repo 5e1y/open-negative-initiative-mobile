@@ -779,15 +779,6 @@ fun turn(ms: Int): State<Float> {
 
 private val still: State<Float> = mutableStateOf(0f)
 
-/** A breath, 1 down to `low` and back each `ms` twice over: a wait on a ground; at 1 when animations are off. */
-@Composable
-fun breath(low: Float, ms: Int): State<Float> {
-    val share = rememberInfiniteTransition(label = "breath").animateFloat(1f, low, infiniteRepeatable(tween(ms), RepeatMode.Reverse), label = "breath")
-    return if (LocalMotion.current.reduced) whole else share
-}
-
-private val whole: State<Float> = mutableStateOf(1f)
-
 /**
  * Shaken sideways through `DS.Shake`'s offsets, the refusal felt, each time `trigger` rises: an impossible act refused
  * on the object it started from. A trigger that falls (to 0 while not this object's) shakes nothing.

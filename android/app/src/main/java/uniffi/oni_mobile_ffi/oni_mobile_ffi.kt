@@ -740,6 +740,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
@@ -785,6 +787,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_render_without(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_colour_profile(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_flat(
     ): Int
@@ -939,6 +943,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: Ru
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_generic(`ptr`: Long,`stock`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_awaiting(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -984,6 +990,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_render(`ptr`: Long,`side`: Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_render_without(`ptr`: Long,`side`: Int,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_colour_profile(`ptr`: Long,`generic`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -1268,6 +1276,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure() != 53619) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic() != 62761) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 16932) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1335,6 +1346,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 13317) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_colour_profile() != 30698) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 15245) {
@@ -2143,6 +2157,12 @@ public interface CoreInterface {
     fun `prepareFailure`(): PrepareFailure?
     
     /**
+     * A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
+     * negative and `stock`, each waiting on its base's pick; the number of photos written.
+     */
+    fun `prepareGeneric`(`stock`: kotlin.String): kotlin.UInt
+    
+    /**
      * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
      * Never waits on a step under way, so it is asked as the hand moves.
      */
@@ -2270,6 +2290,12 @@ public interface CoreInterface {
      * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
      */
     fun `rotate`(`quarters`: kotlin.Int): Photo
+    
+    /**
+     * The roll on its generic or measured colour profile, every frame of it one step, each profile with its own pick;
+     * refused where the measured profile is asked of a roll never measured, which Prepare's window measures.
+     */
+    fun `setColourProfile`(`generic`: kotlin.Boolean): Photo
     
     /**
      * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
@@ -3018,6 +3044,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
+     * negative and `stock`, each waiting on its base's pick; the number of photos written.
+     */
+    @Throws(OniException::class)override fun `prepareGeneric`(`stock`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare_generic(
+        it,
+        FfiConverterString.lower(`stock`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
      * Never waits on a step under way, so it is asked as the hand moves.
      */override fun `askPhoto`(`index`: kotlin.UInt)
@@ -3402,6 +3446,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_rotate(
         it,
         FfiConverterInt.lower(`quarters`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The roll on its generic or measured colour profile, every frame of it one step, each profile with its own pick;
+     * refused where the measured profile is asked of a roll never measured, which Prepare's window measures.
+     */
+    @Throws(OniException::class)override fun `setColourProfile`(`generic`: kotlin.Boolean): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_colour_profile(
+        it,
+        FfiConverterBoolean.lower(`generic`),_status)
 }
     }
     )
@@ -4995,6 +5057,18 @@ data class Photo (
      * Whether its roll has a film base to pick (a negative roll), asked for or already picked or skipped.
      */
     var `hasBase`: kotlin.Boolean = false 
+    , 
+    /**
+     * Whether its roll is a colour negative's, read on a chosen profile: the generic film's or the one measured on it.
+     */
+    var `profiled`: kotlin.Boolean = false 
+    , 
+    /**
+     * Whether that profile is the generic film's, and whether the roll was measured, its profile laid or kept.
+     */
+    var `generic`: kotlin.Boolean = false 
+    , 
+    var `measured`: kotlin.Boolean = false 
     
 ){
     
@@ -5019,6 +5093,9 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterUInt.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -5030,7 +5107,10 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.allocationSize(value.`canRedo`) +
             FfiConverterUInt.allocationSize(value.`quarterTurns`) +
             FfiConverterBoolean.allocationSize(value.`mirrored`) +
-            FfiConverterBoolean.allocationSize(value.`hasBase`)
+            FfiConverterBoolean.allocationSize(value.`hasBase`) +
+            FfiConverterBoolean.allocationSize(value.`profiled`) +
+            FfiConverterBoolean.allocationSize(value.`generic`) +
+            FfiConverterBoolean.allocationSize(value.`measured`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -5042,6 +5122,9 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterUInt.write(value.`quarterTurns`, buf)
             FfiConverterBoolean.write(value.`mirrored`, buf)
             FfiConverterBoolean.write(value.`hasBase`, buf)
+            FfiConverterBoolean.write(value.`profiled`, buf)
+            FfiConverterBoolean.write(value.`generic`, buf)
+            FfiConverterBoolean.write(value.`measured`, buf)
     }
 }
 

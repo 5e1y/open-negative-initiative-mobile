@@ -48,7 +48,7 @@ fun Control.idleWhy(): Idle? = when (this) {
     is Control.Keys -> null
 }
 
-/** One tile of the tools' carousel: a control, a slider's keys, a block idle as a whole, or the film base asked. */
+/** One tile of the tools' carousel: a control, a slider's keys, a block idle as a whole, the film base or the colour profile. */
 sealed interface Effect {
     val key: String
     /** Its category's key; none for the film base, which stands under no category. */
@@ -76,6 +76,13 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
+    /** The colour negative roll's profile, the generic film's or the one measured on the roll: roll-wide, as the base. */
+    data object Profile : Effect {
+        override val key get() = "profile"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+
     /** The photo's geometry, in its own trailing group: Pivoter with the frame's `angle` the engine lays, or Miroir. */
     data class Geometry(val mirror: Boolean, val angle: Control.Slider? = null) : Effect {
         override val key get() = if (mirror) "geometry:mirror" else "geometry:rotate"
@@ -85,12 +92,14 @@ sealed interface Effect {
 }
 
 /**
- * The carousel's tiles, `blocks` in their order: the film base's pick first where `base`, then each photo block's controls
+ * The carousel's tiles, `blocks` in their order: the film base's pick first where `base`, the colour profile where
+ * `profile`, then each photo block's controls
  * (the roll's own are left out), a slider's keys after it where `sibling` says; a block idle for one reason is one tile;
  * Pivoter and Miroir last where `geometry`.
  */
-fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profile: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (base) add(Effect.Base)
+    if (profile) add(Effect.Profile)
     for (b in blocks) {
         if (b.controls.isEmpty() || b.roll || b.frame) continue
         val whys = b.controls.map { it.idleWhy() }
@@ -111,13 +120,16 @@ fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, sibli
     }
 }
 
+/** Whether the effect is the roll's own, laid on every frame: the film base or the colour profile. */
+val Effect.rollWide: Boolean get() = this is Effect.Base || this is Effect.Profile
+
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.Live -> control.id() == id
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
     is Effect.Geometry -> angle?.id == id
-    Effect.Base -> false
+    Effect.Base, Effect.Profile -> false
 }
 
 /**
@@ -136,7 +148,7 @@ fun openOf(effects: List<Effect>, dial: String?, dialBlock: String?, lastIn: Map
         lastIn[category]?.let { last -> effects.indexOfFirst { it.key == last }.takeIf { it >= 0 }?.let { return it } }
         return effects.indexOfFirst { it.category == category }
     }
-    return effects.indexOfFirst { it !is Effect.Base }.takeIf { it >= 0 } ?: 0
+    return effects.indexOfFirst { !it.rollWide }.takeIf { it >= 0 } ?: 0
 }
 
 /** The words a value borrows: a switch on and off, keys none of which is pressed. */

@@ -83,6 +83,8 @@ object Arranged {
     val halves = Arrangement.spacedBy(DS.EditorStyle.menuInset)
     /** A section head over its control and the caption under it. */
     val headed = Arrangement.spacedBy(DS.Rhythm.label)
+    /** A card's keys side by side at its end. */
+    val endKeys = Arrangement.spacedBy(DS.Rhythm.keys, Alignment.End)
 }
 
 private data class Played(val part: Part, val fill: Boolean) : ModifierNodeElement<PlayedNode>() {

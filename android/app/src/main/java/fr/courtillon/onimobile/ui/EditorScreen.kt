@@ -450,6 +450,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             // A split's tags take the Before tag's place.
             if (m.comparing && m.splitAt != null) SplitTags(m, compare, origin)
             Unmeasured(m, null)
+            Accuracy(m)
         }
     }
 }

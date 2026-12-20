@@ -279,7 +279,6 @@
     <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
     <string name="readonly">Lecture seule</string>
     <string name="roll_meta_readonly">%1$s · lecture seule</string>
-    <string name="export_readonly">Écrit dans Pictures/ONI/%1$s\u202F: le dossier du rouleau est en lecture seule.</string>
     <string name="writing_restored">Écriture rétablie · retouches enregistrées</string>
 
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
@@ -516,4 +515,12 @@
     <string name="export_show_first">Corriger la 1re</string>
     <string name="film_colour_short">négatif couleur</string>
     <string name="film_bw_short">négatif noir et blanc</string>
+    <!-- The colour negative roll's profile, and the offer to measure it across the roll. -->
+    <string name="profile_tile">Profil couleur</string>
+    <string name="profile_generic">C-41 générique</string>
+    <string name="profile_measured">Mesuré sur le rouleau</string>
+    <string name="accuracy_title">Affiner les couleurs sur tout le rouleau</string>
+    <string name="accuracy_note">ONI lit chaque photo dans une même fenêtre pour apprendre les couleurs propres à ce rouleau.</string>
+    <string name="accuracy_dismiss">Ignorer</string>
+    <string name="accuracy_begin">Commencer</string>
 </resources>

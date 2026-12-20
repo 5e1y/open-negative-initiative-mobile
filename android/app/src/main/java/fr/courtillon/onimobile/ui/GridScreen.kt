@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import fr.courtillon.onimobile.ds.breath
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -81,8 +79,6 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
         state.scrollToItem(i, -(info.viewportSize.height - cell) / 2)
     }
     LaunchedEffect(m) { m.retryFailed() }
-    // One breath shared by every tile still to draw, read in their drawing alone.
-    val breath = breath(s.waitLow, s.waitMs)
     LaunchedEffect(state, frames) {
         snapshotFlow { state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index to v.lastOrNull()?.index } }.collect { (a, b) ->
             if (a == null || b == null || frames.isEmpty()) return@collect
@@ -105,14 +101,14 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
                 horizontalArrangement = Arranged.grid,
                 verticalArrangement = Arranged.grid,
             ) {
-                itemsIndexed(frames, key = { _, i -> i }) { k, i -> GridTile(m, i, k, columns, breath, open) }
+                itemsIndexed(frames, key = { _, i -> i }) { k, i -> GridTile(m, i, k, columns, open) }
             }
         }
     }
 }
 
 @Composable
-private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, breath: State<Float>, open: (Int) -> Unit) {
+private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> Unit) {
     // Read through derived states: a tile landing elsewhere in the roll changes the maps, not this tile.
     val gf = LocalGridFlight.current
     val tile by remember(m, gf, i) { derivedStateOf { gf?.left?.get(i) ?: m.tiles[i] } }
@@ -135,7 +131,7 @@ private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, breath: State<F
         },
     ).joinToString(", ")
     val base = Modifier.arrivalTile(k, columns).gridArrival(m, i).flightPlace(i).gridTile(i).fillMaxWidth().aspectRatio(1f)
-        .drawBehind { drawRect(DS.StripStyle.skeleton, alpha = if (tile == null && mark != GridMark.UNREAD) breath.value else 1f) }
+        .drawBehind { drawRect(DS.StripStyle.skeleton) }
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.
     val shown = fade(tile != null)

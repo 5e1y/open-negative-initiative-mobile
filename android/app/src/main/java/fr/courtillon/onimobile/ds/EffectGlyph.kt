@@ -75,6 +75,9 @@ fun kindIcon(kind: String, size: Dp): ImageVector = trinilAt(
 /** Film nu, the film base: a target. */
 fun baseIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.TARGET, size)
 
+/** The roll's colour profile: a palette. */
+fun profileIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.COLOR_PALETTE, size)
+
 /** An idle effect's lock, its line 1 dp so it stands small beside a glyph. */
 fun lockIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.LOCK_LOCKED, size, 1.dp)
 

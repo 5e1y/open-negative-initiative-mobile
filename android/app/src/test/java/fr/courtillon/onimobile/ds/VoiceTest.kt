@@ -110,7 +110,7 @@ class VoiceTest {
      * The names English writes in capitals, the phone's Files and Pictures among them; every other word after a
      * sentence's first is lower case.
      */
-    private val names = listOf("Open Negative Initiative", "ONI", "JPEG", "TIFF", "RAW", "sRGB", "B&W", "USB", "Files", "Pictures")
+    private val names = listOf("Open Negative Initiative", "ONI", "JPEG", "TIFF", "RAW", "sRGB", "B&W", "C-41", "USB", "Files", "Pictures")
 
     /** The film's edge print, in capitals as film prints it. */
     private val printed = setOf("strip_colour", "strip_bw")

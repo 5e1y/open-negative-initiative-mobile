@@ -148,6 +148,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Base -> RowBase(m, asks)
+                            Effect.Profile -> RowProfile(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
                         }
                     }
@@ -237,7 +238,17 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
     Effect.Base -> stringResource(R.string.base_tile)
+    Effect.Profile -> stringResource(R.string.profile_tile)
     is Effect.Geometry -> geometryName(e.mirror)
+}
+
+/** The colour profile's two tabs: the generic film's, and the one measured on the roll, which a roll never measured measures. */
+@Composable
+private fun RowScope.RowProfile(m: RollModel) {
+    val names = listOf(profileName(true), profileName(false))
+    Options(m, stringResource(R.string.profile_tile), names, names, if (m.photo?.generic != false) 0 else 1, ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
+        m.chooseProfile(generic = it == 0)
+    }
 }
 
 /** One control open: its band weighted; a slider the blob holding its − value +. */

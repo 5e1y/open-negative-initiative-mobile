@@ -339,23 +339,27 @@ internal fun StepFoot(modifier: Modifier = Modifier, wide: Boolean = false, key:
     Box(modifier.fillMaxWidth().gutters().padding(top = over).footKeys(under = false)) { key() }
 }
 
-/** The one key: Continue, never greyed, at work a bar along its foot. With no stock it opens the stocks instead. */
+/**
+ * The one key, never greyed, at work a bar along its foot: Prepare for a colour roll, laid on the generic film at once,
+ * else Continue to the window. With no stock it opens the stocks instead.
+ */
 @Composable
 private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> Unit) {
     val none = m.stock == null
+    val generic = m.film == Film.COLOUR && !m.measuringRoll
     // A roll that cannot keep its edits is prepared knowingly.
-    val next = if (m.readOnly != null) R.string.prepare_anyway else R.string.continue_step
+    val next = if (m.readOnly != null) R.string.prepare_anyway else if (generic) R.string.roll_prepare_action else R.string.continue_step
     val words = stringResource(if (none) R.string.choose_stock else next)
     StepFoot(modifier, wide) {
         Button(
             words,
             Modifier.fillMaxWidth(),
-            icon = if (none) null else Icons.chevronRight,
+            icon = if (none || generic) null else Icons.chevronRight,
             iconAfter = true,
             wide = true,
             kind = ButtonKind.ACCENT,
             working = words.takeIf { shownWorking(m.busy) },
-        ) { if (none) choose() else m.toWindow() }
+        ) { if (none) choose() else m.filmNext() }
     }
 }
 

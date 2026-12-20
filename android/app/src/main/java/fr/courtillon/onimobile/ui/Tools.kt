@@ -86,6 +86,7 @@ import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.categoryKey
 import fr.courtillon.onimobile.roll.controlOf
 import fr.courtillon.onimobile.roll.effects
+import fr.courtillon.onimobile.roll.rollWide
 import fr.courtillon.onimobile.roll.holds
 import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.openOf
@@ -104,8 +105,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var arriving by mutableStateOf<String?>(null)
     /** Where the zone's newcomer comes from, a share of its width, signed by the side its item lay. */
     var toward = 0f
-    /** The film base's item open by the hand or by itself, over the effect the model keeps open. */
-    var onBase by mutableStateOf(false)
+    /** The roll's own item open (the film base, by the hand or by itself, or the colour profile), over the effect the model keeps open. */
+    var onRoll by mutableStateOf<Effect?>(null)
     /** Whether the roll's base was still asked when last seen: its answer gives the row back to the open effect. */
     var awaited = false
     /** Whether the row was brought to its open item once since it was laid. */
@@ -179,12 +180,16 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // The film base's pick, the one roll-wide setting in the row, always its first item where the roll has one (owner, 2026-12-18).
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
+    // The colour negative roll's profile beside it, roll-wide as the base.
+    val profile = m.photo?.profiled == true && m.unmeasured == null
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
-    val list = effects(blocks, base, geometry = m.photo != null)
+    val list = effects(blocks, base, geometry = m.photo != null, profile = profile)
     // Asked for the first time on this roll, the base's item is open from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
-    val at = if (base && (state.onBase || asked)) 0 else openOf(list.filter { it !is Effect.Base }, m.dial, m.dialBlock, state.lastIn).let { i ->
-        if (i < 0) -1 else i + (if (base) 1 else 0)
+    val lead = list.count { it.rollWide }
+    val onRoll = if (asked) Effect.Base else state.onRoll
+    val at = list.indexOf(onRoll).takeIf { onRoll != null && it >= 0 } ?: openOf(list.drop(lead), m.dial, m.dialBlock, state.lastIn).let { i ->
+        if (i < 0) -1 else i + lead
     }
     val open = list.getOrNull(at)
     val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
@@ -194,9 +199,9 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val opening = { e: Effect, arriving: Boolean ->
         state.toward = 0f
         state.arriving = if (arriving) e.key else null
-        state.onBase = e is Effect.Base
+        state.onRoll = e.takeIf { it.rollWide }
         e.category?.let { state.lastIn[it] = e.key }
-        if (e !is Effect.Base) m.pick(e.key)
+        if (!e.rollWide) m.pick(e.key)
     }
     // A tap opens its swatch at once; scrolling the list never opens anything.
     val tapped = { e: Effect ->
@@ -213,11 +218,11 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
     LaunchedEffect(base, awaiting, m.folder) {
         val folder = m.folder ?: return@LaunchedEffect
-        if (!base) state.onBase = false
+        if (!base && state.onRoll == Effect.Base) state.onRoll = null
         else if (awaiting && folder !in m.baseShown) {
             m.baseShown(folder)
-            state.onBase = true
-        } else if (!awaiting && state.awaited) state.onBase = false
+            state.onRoll = Effect.Base
+        } else if (!awaiting && state.awaited && state.onRoll == Effect.Base) state.onRoll = null
         state.awaited = awaiting
     }
     // The open swatch kept in view, the list moved just enough: laid still on entering, else glided on CHROME.
