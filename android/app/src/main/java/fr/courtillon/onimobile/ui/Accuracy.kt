@@ -28,6 +28,13 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.ColourProfile
+import uniffi.oni_mobile_ffi.SpanMethod
+
+/** A window width method's name: the film's proportions fitted to the longest channel, or each channel's own extreme. */
+internal fun widthName(method: SpanMethod): Int = when (method) {
+    SpanMethod.PRESET -> R.string.width_film
+    SpanMethod.EXTREMES -> R.string.width_extremes
+}
 
 /** A colour profile's name: the stock's data sheet or the generic film's, the one measured on the roll, or the black alone. */
 @Composable

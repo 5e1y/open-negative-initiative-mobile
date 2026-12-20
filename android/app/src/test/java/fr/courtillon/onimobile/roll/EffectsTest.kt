@@ -45,6 +45,15 @@ class EffectsTest {
     }
 
     @Test
+    fun aSinglePhotosWidthStandsAfterTheBaseAmongTheLeadingOnes() {
+        val e = effects(laid, base = true, width = true, stock = true, kind = true)
+        assertEquals(listOf(Effect.Kind, Effect.Base, Effect.Width, Effect.Stock), e.take(4))
+        assertTrue(e.take(4).all { it.rollWide } && e.drop(4).none { it.rollWide })
+        // Twin: a photo of a roll, whose width its measure places, is offered none.
+        assertTrue(effects(laid, base = true).none { it is Effect.Width })
+    }
+
+    @Test
     fun aSinglePhotosTypeLeadsTheBaseAndItsFilm() {
         val e = effects(laid, base = true, stock = true, kind = true)
         assertEquals(listOf(Effect.Kind, Effect.Base, Effect.Stock), e.take(3))

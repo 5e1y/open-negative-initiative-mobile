@@ -101,6 +101,13 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
+    /** A single photo's window width, placed by the film's proportions or by its own extremes: its own, as no roll holds it. */
+    data object Width : Effect {
+        override val key get() = "width"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+
     /** A single photo's film, the stock whose reference it stands on: its own, as no roll holds it. */
     data object Stock : Effect {
         override val key get() = "stock"
@@ -118,15 +125,16 @@ sealed interface Effect {
 
 /**
  * The carousel's tiles, `blocks` in their order: a single photo's type first where `kind`, the film base's pick where
- * `base`, the colour profile where `profile`, its camera matrix where `matrix`, a single photo's film where `stock`, then each photo block's controls
+ * `base`, the colour profile where `profile`, its camera matrix where `matrix`, a single photo's window width where `width`, a single photo's film where `stock`, then each photo block's controls
  * (the roll's own are left out), a slider's keys after it where `sibling` says; a block idle for one reason is one tile;
  * Pivoter and Miroir last where `geometry`.
  */
-fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profile: Boolean = false, matrix: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profile: Boolean = false, matrix: Boolean = false, width: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (kind) add(Effect.Kind)
     if (base) add(Effect.Base)
     if (profile) add(Effect.Profile)
     if (matrix) add(Effect.Matrix)
+    if (width) add(Effect.Width)
     if (stock) add(Effect.Stock)
     for (b in blocks) {
         if (b.controls.isEmpty() || b.roll || b.frame) continue
@@ -149,7 +157,7 @@ fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profi
 }
 
 /** Whether the effect leads the row, set apart from the photo's own: a single photo's type, the film base, the colour profile, its film. */
-val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Base || this is Effect.Profile || this is Effect.Matrix || this is Effect.Stock
+val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Base || this is Effect.Profile || this is Effect.Matrix || this is Effect.Width || this is Effect.Stock
 
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
@@ -157,7 +165,7 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
     is Effect.Geometry -> angle?.id == id
-    Effect.Kind, Effect.Base, Effect.Profile, Effect.Matrix, Effect.Stock -> false
+    Effect.Kind, Effect.Base, Effect.Profile, Effect.Matrix, Effect.Width, Effect.Stock -> false
 }
 
 /**

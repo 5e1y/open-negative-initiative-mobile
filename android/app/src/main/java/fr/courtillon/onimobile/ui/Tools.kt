@@ -184,11 +184,13 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val profile = m.photo?.profiled == true && m.unmeasured == null
     // Its camera matrix beside the profile, on a RAW whose profile is laid with no frame read (owner, 2026-12-20).
     val matrix = m.photo?.matrix != null && m.unmeasured == null
+    // Its window width, placed by the film's proportions or by its own extremes, once its base is answered (owner, 2026-12-20).
+    val width = m.photo?.span != null && m.unmeasured == null
     // A single photo's film, its own as no roll holds it, after the base (owner, 2026-12-20).
     val stock = m.loose && m.photo?.laidFilm != null
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner, 2026-12-20).
-    val list = effects(blocks, base, geometry = m.photo != null, profile = profile, matrix = matrix, stock = stock, kind = stock)
+    val list = effects(blocks, base, geometry = m.photo != null, profile = profile, matrix = matrix, width = width, stock = stock, kind = stock)
     // Asked for the first time on this roll, the base's item is open from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }

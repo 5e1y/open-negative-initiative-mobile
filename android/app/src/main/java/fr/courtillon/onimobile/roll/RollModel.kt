@@ -2103,6 +2103,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         edited { it.setColourProfile(profile) }
     }
 
+    /** The open single photo's window width placed by `method`, its blacks kept. */
+    fun chooseWidth(method: uniffi.oni_mobile_ffi.SpanMethod) {
+        if (photo?.span == method) return
+        edited { it.setSpanMethod(method) }
+    }
+
     /** Turns each time the camera's matrix is turned, its base then asked again. */
     var matrixTurned by mutableIntStateOf(0)
         private set

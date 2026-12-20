@@ -98,6 +98,7 @@ import fr.courtillon.onimobile.roll.figureOf
 import fr.courtillon.onimobile.roll.stepOf
 import fr.courtillon.onimobile.roll.id
 import uniffi.oni_mobile_ffi.ColourProfile
+import uniffi.oni_mobile_ffi.SpanMethod
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Key
@@ -158,6 +159,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Base -> RowBase(m, asks)
                             Effect.Profile -> RowProfile(m)
                             Effect.Matrix -> RowMatrix(m)
+                            Effect.Width -> RowWidth(m)
                             Effect.Stock -> RowStock(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
                         }
@@ -251,6 +253,7 @@ private fun rowName(e: Effect): String = when (e) {
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Profile -> stringResource(R.string.profile_tile)
     Effect.Matrix -> stringResource(R.string.matrix_tile)
+    Effect.Width -> stringResource(R.string.width_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
@@ -286,6 +289,15 @@ private fun RowScope.RowMatrix(m: RollModel) {
     val word = stringResource(if (on) R.string.switch_on else R.string.switch_off)
     val label = stringResource(R.string.matrix_tile)
     Switch(word, on, Modifier.weight(1f).semantics { contentDescription = label }) { m.chooseMatrix(it) }
+}
+
+/** A single photo's window width in two tabs: the film's proportions fitted to its longest channel, or each channel's own extreme. */
+@Composable
+private fun RowScope.RowWidth(m: RollModel) {
+    val names = SpanMethod.values().map { stringResource(widthName(it)) }
+    Options(m, stringResource(R.string.width_tile), names, names, SpanMethod.values().indexOf(m.photo?.span), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
+        m.chooseWidth(SpanMethod.values()[it])
+    }
 }
 
 /** A single photo's film: its canister and name in a value row that opens the stocks of its type. */

@@ -800,6 +800,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_flat(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_span_method(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_skip_base(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stocks(
@@ -1011,6 +1013,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_set_colour_profile(`ptr`: Long
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_span_method(`ptr`: Long,`method`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_skip_base(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_stocks(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1380,6 +1384,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 15245) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_span_method() != 51019) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 61934) {
@@ -2356,6 +2363,13 @@ public interface CoreInterface {
      * roll's photos; none takes none.
      */
     fun `setFlat`(`path`: kotlin.String?)
+    
+    /**
+     * The open photo's window width read from the photo alone, its blacks kept: each channel's white on its own tail, or
+     * its film's spans scaled onto its longest channel; no other photo is read. A roll's frames share one reference, which
+     * its measure fits instead.
+     */
+    fun `setSpanMethod`(`method`: SpanMethod): Photo
     
     /**
      * Skip: the roll goes on with the blacks its frames read.
@@ -3613,6 +3627,25 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * The open photo's window width read from the photo alone, its blacks kept: each channel's white on its own tail, or
+     * its film's spans scaled onto its longest channel; no other photo is read. A roll's frames share one reference, which
+     * its measure fits instead.
+     */
+    @Throws(OniException::class)override fun `setSpanMethod`(`method`: SpanMethod): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_span_method(
+        it,
+        FfiConverterTypeSpanMethod.lower(`method`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -5224,6 +5257,11 @@ data class Photo (
      * on a RAW; none elsewhere.
      */
     var `matrix`: kotlin.Boolean? = null 
+    , 
+    /**
+     * How a photo standing alone has its window width placed, offered once its base is answered; none elsewhere.
+     */
+    var `span`: SpanMethod? = null 
     
 ){
     
@@ -5257,6 +5295,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
             FfiConverterOptionalBoolean.read(buf),
+            FfiConverterOptionalTypeSpanMethod.read(buf),
         )
     }
 
@@ -5277,7 +5316,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.allocationSize(value.`stock`) +
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
-            FfiConverterOptionalBoolean.allocationSize(value.`matrix`)
+            FfiConverterOptionalBoolean.allocationSize(value.`matrix`) +
+            FfiConverterOptionalTypeSpanMethod.allocationSize(value.`span`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -5298,6 +5338,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.write(value.`stockName`, buf)
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
             FfiConverterOptionalBoolean.write(value.`matrix`, buf)
+            FfiConverterOptionalTypeSpanMethod.write(value.`span`, buf)
     }
 }
 
@@ -6648,6 +6689,43 @@ public object FfiConverterTypePrepareStep: FfiConverterRustBuffer<PrepareStep> {
 
 
 /**
+ * How a photo's window width is read from the photo alone.
+ */
+
+enum class SpanMethod {
+    
+    EXTREMES,
+    PRESET;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpanMethod: FfiConverterRustBuffer<SpanMethod> {
+    override fun read(buf: ByteBuffer) = try {
+        SpanMethod.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: SpanMethod) = 4UL
+
+    override fun write(value: SpanMethod, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Where the frame a step waits on stands; an export says it, Prepare never does.
  */
 
@@ -7312,6 +7390,38 @@ public object FfiConverterOptionalTypePrepareStep: FfiConverterRustBuffer<Prepar
         } else {
             buf.put(1)
             FfiConverterTypePrepareStep.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeSpanMethod: FfiConverterRustBuffer<SpanMethod?> {
+    override fun read(buf: ByteBuffer): SpanMethod? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSpanMethod.read(buf)
+    }
+
+    override fun allocationSize(value: SpanMethod?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSpanMethod.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SpanMethod?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSpanMethod.write(value, buf)
         }
     }
 }
