@@ -3,6 +3,8 @@ package fr.courtillon.onimobile.roll
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Film
 import fr.courtillon.onimobile.R
+import uniffi.oni_mobile_ffi.ColourProfile
+import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Idle
 
@@ -200,4 +202,12 @@ fun kindName(f: Film): Int = when (f) {
     Film.COLOUR -> R.string.film_colour
     Film.MONOCHROME -> R.string.film_bw
     Film.DIGITAL -> R.string.film_digital
+}
+
+/** The profile the photo stands on: the black alone, the generic film's or sheet's, else the one measured. */
+val Photo?.profile: ColourProfile get() = when {
+    this == null -> ColourProfile.GENERIC
+    plain -> ColourProfile.PLAIN
+    generic -> ColourProfile.GENERIC
+    else -> ColourProfile.MEASURED
 }

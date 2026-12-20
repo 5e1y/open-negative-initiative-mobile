@@ -116,15 +116,18 @@ interface over it (UniFFI).
   (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
   the window. Once the base is answered, a card at the photo's foot offers to enhance colour accuracy across the roll:
   Dismiss leaves it for that roll, Begin opens Prepare on its window and measures the roll as before. The row's Colour
-  profile, beside the film base and roll-wide as it, switches Generic C-41 (Data sheet on such a stock) and Measured on the roll, each keeping its own
-  pick (`Core::set_colour_profile`); Measured on a roll never measured opens that window.
+  profile, beside the film base and roll-wide as it, switches Generic C-41 (Data sheet on such a stock), Measured on the
+  roll and Black only (owner's call, 2026-12-20: the picked black, no curve of any film, one span on every channel),
+  each keeping its own pick (`Core::set_colour_profile`); Measured on a roll never measured opens that window. A single
+  photo has the row too, without Measured. Étirement (red, green, blue), a photo's own block, narrows or widens a
+  channel's window from the anchored black, the hand's way to tune Black only; a pick again keeps it.
 - **Single photos** (owner's call, 2026-12-20): Home's foot holds Open a roll (the blue key) and Open photos, which
   asks Gallery (the system's photo picker) or Files (several documents), several photos at once, each read in place
   through all-files access (`photoPathOf`), one a cloud alone holds said to be downloaded first. They gather in one
   pile, "Photos seules", a folder of the app's own (`RollModel.apart`) holding their list and sidecars, never beside
   the photo (`Core::open_photos`); each is laid as its picture reads: a negative, colour or black and white, on its own
   generic film, a colour picture under no orange mask a digital photo shot on the neutral film (owner, 2026-12-20: the
-  digital pipe), its Film block's effects in the row; no Prepare, no profile and no offer to measure. Its row leads with
+  digital pipe), its Film block's effects in the row; no Prepare and no offer to measure. Its row leads with
   Type de photo, the three types in tabs, a photo misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
   the base (a negative's), then Pellicule, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
   photo misread read again) over that type's stocks (`Core::set_stock`, the base kept), opened by itself once the base

@@ -85,6 +85,7 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.*
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.profile
 import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.ValueWords
 import fr.courtillon.onimobile.roll.atRest
@@ -387,7 +388,7 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
         Effect.Kind -> listOf(name, m.photo?.laidFilm?.let { stringResource(kindName(it)) }.orEmpty())
         Effect.Base -> listOf(name, stringResource(R.string.base_note_short))
-        Effect.Profile -> listOf(name, profileName(m.photo?.generic != false, m.photo?.sheet == true))
+        Effect.Profile -> listOf(name, profileName(m.photo.profile, m.photo?.sheet == true))
         Effect.Stock -> listOf(name, m.photo?.stockName ?: stringResource(R.string.choose_stock))
         is Effect.Geometry -> listOf(name)
     }

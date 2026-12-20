@@ -90,12 +90,14 @@ import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.profile
 import fr.courtillon.onimobile.roll.KINDS
 import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.figureOf
 import fr.courtillon.onimobile.roll.stepOf
 import fr.courtillon.onimobile.roll.id
+import uniffi.oni_mobile_ffi.ColourProfile
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Key
@@ -261,15 +263,17 @@ private fun RowScope.RowKind(m: RollModel) {
 }
 
 /**
- * The colour profile's two tabs: the stock's data sheet or the generic film's, and the one measured on the roll, which a
- * roll never measured measures.
+ * The colour profile's tabs: the stock's data sheet or the generic film's, the one measured on the roll (a roll's alone,
+ * which a roll never measured measures), and the picked black alone, every curve left to the hand's stretch.
  */
 @Composable
 private fun RowScope.RowProfile(m: RollModel) {
     val sheet = m.photo?.sheet == true
-    val names = listOf(profileName(true, sheet), profileName(false, sheet))
-    Options(m, stringResource(R.string.profile_tile), names, names, if (m.photo?.generic != false) 0 else 1, ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
-        m.chooseProfile(generic = it == 0)
+    // A single photo has no roll to measure: its two tabs are the film's and the black alone.
+    val profiles = ColourProfile.values().filter { it != ColourProfile.MEASURED || !m.loose }
+    val names = profiles.map { profileName(it, sheet) }
+    Options(m, stringResource(R.string.profile_tile), names, names, profiles.indexOf(m.photo.profile), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
+        m.chooseProfile(profiles[it])
     }
 }
 

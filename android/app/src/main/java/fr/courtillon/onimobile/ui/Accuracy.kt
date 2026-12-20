@@ -27,12 +27,14 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.RollModel
+import uniffi.oni_mobile_ffi.ColourProfile
 
-/** A colour profile's name: the stock's data sheet or the generic film's, else the one measured on the roll. */
+/** A colour profile's name: the stock's data sheet or the generic film's, the one measured on the roll, or the black alone. */
 @Composable
-internal fun profileName(generic: Boolean, sheet: Boolean): String = stringResource(
+internal fun profileName(profile: ColourProfile, sheet: Boolean): String = stringResource(
     when {
-        !generic -> R.string.profile_measured
+        profile == ColourProfile.MEASURED -> R.string.profile_measured
+        profile == ColourProfile.PLAIN -> R.string.profile_plain
         sheet -> R.string.profile_sheet
         else -> R.string.profile_generic
     },

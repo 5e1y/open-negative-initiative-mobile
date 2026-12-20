@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
 import uniffi.oni_mobile_ffi.BaseProbe
+import uniffi.oni_mobile_ffi.ColourProfile
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.AndroidViewModel
@@ -2094,12 +2095,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         edited { it.setStock(key) }
     }
 
-    /** The roll on its generic or measured colour profile; the measured one of a roll never measured opens Prepare to measure it. */
-    fun chooseProfile(generic: Boolean) {
+    /** The roll on its generic, measured or plain colour profile; the measured one of a roll never measured opens Prepare to measure it. */
+    fun chooseProfile(profile: ColourProfile) {
         val p = photo ?: return
-        if (p.generic == generic) return
-        if (!generic && !p.measured) return measureRoll()
-        edited { it.setColourProfile(generic) }
+        if (p.profile == profile) return
+        if (profile == ColourProfile.MEASURED && !p.measured) return measureRoll()
+        edited { it.setColourProfile(profile) }
     }
 
     /** Prepare opened on its window to measure the roll through every photo, the generic profile kept beside it. */

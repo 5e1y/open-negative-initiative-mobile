@@ -181,7 +181,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
     // The colour negative roll's profile beside it, roll-wide as the base.
-    val profile = m.photo?.profiled == true && m.unmeasured == null && !m.loose
+    val profile = m.photo?.profiled == true && m.unmeasured == null
     // A single photo's film, its own as no roll holds it, after the base (owner, 2026-12-20).
     val stock = m.loose && m.photo?.laidFilm != null
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.

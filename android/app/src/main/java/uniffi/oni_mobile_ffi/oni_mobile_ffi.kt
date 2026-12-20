@@ -1003,7 +1003,7 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_render_without(`ptr`: Long,`si
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_set_colour_profile(`ptr`: Long,`generic`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_colour_profile(`ptr`: Long,`profile`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -1369,7 +1369,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 13317) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_colour_profile() != 30698) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_colour_profile() != 32511) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 15245) {
@@ -2336,7 +2336,7 @@ public interface CoreInterface {
      * The roll on its generic or measured colour profile, every frame of it one step, each profile with its own pick;
      * refused where the measured profile is asked of a roll never measured, which Prepare's window measures.
      */
-    fun `setColourProfile`(`generic`: kotlin.Boolean): Photo
+    fun `setColourProfile`(`profile`: ColourProfile): Photo
     
     /**
      * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
@@ -3554,13 +3554,13 @@ open class Core: Disposable, AutoCloseable, CoreInterface
      * The roll on its generic or measured colour profile, every frame of it one step, each profile with its own pick;
      * refused where the measured profile is asked of a roll never measured, which Prepare's window measures.
      */
-    @Throws(OniException::class)override fun `setColourProfile`(`generic`: kotlin.Boolean): Photo {
+    @Throws(OniException::class)override fun `setColourProfile`(`profile`: ColourProfile): Photo {
             return FfiConverterTypePhoto.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_colour_profile(
         it,
-        FfiConverterBoolean.lower(`generic`),_status)
+        FfiConverterTypeColourProfile.lower(`profile`),_status)
 }
     }
     )
@@ -5161,9 +5161,12 @@ data class Photo (
     var `profiled`: kotlin.Boolean = false 
     , 
     /**
-     * Whether that profile is the generic film's, and whether the roll was measured, its profile laid or kept.
+     * Whether that profile is the generic film's, whether it is the plain one (the picked black alone, no film's
+     * curve), and whether the roll was measured, its profile laid or kept.
      */
     var `generic`: kotlin.Boolean = false 
+    , 
+    var `plain`: kotlin.Boolean = false 
     , 
     var `measured`: kotlin.Boolean = false 
     , 
@@ -5212,6 +5215,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
@@ -5229,6 +5233,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.allocationSize(value.`hasBase`) +
             FfiConverterBoolean.allocationSize(value.`profiled`) +
             FfiConverterBoolean.allocationSize(value.`generic`) +
+            FfiConverterBoolean.allocationSize(value.`plain`) +
             FfiConverterBoolean.allocationSize(value.`measured`) +
             FfiConverterBoolean.allocationSize(value.`sheet`) +
             FfiConverterOptionalString.allocationSize(value.`stock`) +
@@ -5247,6 +5252,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.write(value.`hasBase`, buf)
             FfiConverterBoolean.write(value.`profiled`, buf)
             FfiConverterBoolean.write(value.`generic`, buf)
+            FfiConverterBoolean.write(value.`plain`, buf)
             FfiConverterBoolean.write(value.`measured`, buf)
             FfiConverterBoolean.write(value.`sheet`, buf)
             FfiConverterOptionalString.write(value.`stock`, buf)
@@ -5813,6 +5819,44 @@ public object FfiConverterTypeBlockGlyph: FfiConverterRustBuffer<BlockGlyph> {
     override fun allocationSize(value: BlockGlyph) = 4UL
 
     override fun write(value: BlockGlyph, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * The curves a colour negative's reference lays under its black.
+ */
+
+enum class ColourProfile {
+    
+    GENERIC,
+    MEASURED,
+    PLAIN;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeColourProfile: FfiConverterRustBuffer<ColourProfile> {
+    override fun read(buf: ByteBuffer) = try {
+        ColourProfile.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ColourProfile) = 4UL
+
+    override fun write(value: ColourProfile, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
