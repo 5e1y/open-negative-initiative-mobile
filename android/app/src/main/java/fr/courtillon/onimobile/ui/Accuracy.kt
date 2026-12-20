@@ -60,7 +60,7 @@ private fun Card(m: RollModel) {
         Spacer(Modifier.height(AccuracyStyle.keysGap))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.endKeys) {
             Button(stringResource(R.string.accuracy_dismiss), kind = ButtonKind.QUIET, size = ButtonSize.SMALL) { m.dismissAccuracy() }
-            Button(stringResource(R.string.accuracy_begin), kind = ButtonKind.ACCENT, size = ButtonSize.SMALL) { m.measureRoll() }
+            Button(stringResource(R.string.accuracy_begin), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.measureRoll() }
         }
     }
 }

@@ -203,7 +203,9 @@ internal fun stepLine(step: Int, fact: String): String = stringResource(R.string
 private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: WindowHand? = null) {
     val beside = Modifier
     PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
-        StepHead(stringResource(R.string.prepare_title), stringResource(R.string.step_of, 1, 2), if (wide) null else m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
+        // A colour roll prepared on the generic film has this one step: no count under the title.
+        val steps = if (m.film == Film.COLOUR && !m.measuringRoll) null else stringResource(R.string.step_of, 1, 2)
+        StepHead(stringResource(R.string.prepare_title), steps, if (wide) null else m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
         // Its height its own, right under the head: the room it leaves goes over the foot, not around the picture.
         if (hand != null) BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = DS.PrepareStyle.pictureTop)) {

@@ -26,15 +26,15 @@ import fr.courtillon.onimobile.R
  * A full-screen step's head (direction §3.4): a 56 bar with Back's disc on the gutter, the title beside it as a
  * Headline and `end` at the bar's end, then its one grey line under the title. `wide` (a phone on its side) keeps the
  * height: Back in its own gutter, the title beside it on the column's content edge (`StepHeadStyle.besideBack` in from
- * the gutter). Without `back`, no bar: the title alone, 24 under the top.
+ * the gutter). Without `back`, no bar: the title alone, 24 under the top. A step alone has no `line`.
  */
 @Composable
-fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifier = Modifier, wide: Boolean = false, end: @Composable () -> Unit = {}) {
+fun StepHead(title: String, line: String?, back: (() -> Unit)?, modifier: Modifier = Modifier, wide: Boolean = false, end: @Composable () -> Unit = {}) {
     val s = DS.StepHeadStyle
     val words = @Composable { m: Modifier ->
         Column(m) {
             Label(title, role = TextRole.HEADLINE, wrap = true)
-            BasicText(line, Modifier.padding(top = DS.Rhythm.under), style = textStyle(TextRole.BODY, Tone.INK2))
+            if (line != null) BasicText(line, Modifier.padding(top = DS.Rhythm.under), style = textStyle(TextRole.BODY, Tone.INK2))
         }
     }
     if (wide || back == null) {
@@ -51,7 +51,7 @@ fun StepHead(title: String, line: String, back: (() -> Unit)?, modifier: Modifie
             Label(title, Modifier.weight(1f).padding(start = s.titleGap), role = TextRole.HEADLINE, wrap = true)
             end()
         }
-        BasicText(line, Modifier.padding(start = DS.Rhythm.gutter + s.besideBack, end = DS.Rhythm.gutter), style = textStyle(TextRole.BODY, Tone.INK2))
+        if (line != null) BasicText(line, Modifier.padding(start = DS.Rhythm.gutter + s.besideBack, end = DS.Rhythm.gutter), style = textStyle(TextRole.BODY, Tone.INK2))
     }
 }
 
