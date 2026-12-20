@@ -71,6 +71,8 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Pass
 import fr.courtillon.onimobile.ds.Blob
+import fr.courtillon.onimobile.ds.Steps
+import fr.courtillon.onimobile.ds.nearestStep
 import fr.courtillon.onimobile.ds.SliderFill
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.StepHand
@@ -409,6 +411,7 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
     val resetWord = stringResource(R.string.effect_reset)
     val reduced = reducedMotion()
     val stepper = rememberStepper(m, c)
+    if (c.notches.size > 1) return StepsBand(m, c, state, said, modifier, held)
     Blob(
         c.label,
         said,
@@ -448,6 +451,81 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
         notches = c.notches,
         arriving = arriving && !reduced,
     ) { Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.BODY, centred = true) }
+}
+
+/** A slider on notches alone (a digital photo's film effects): its steps as dots, − and + a step each. */
+@Composable
+private fun StepsBand(m: RollModel, c: Control.Slider, state: ToolsState, said: String, modifier: Modifier, held: (Boolean) -> Unit) {
+    val steps = remember(c.notches) { c.notches.sorted() }
+    val stepper = remember(m, c.id) { NotchStepper(m, c) }.also { it.c = c }
+    Steps(
+        c.label,
+        said,
+        c.position,
+        steps,
+        object : SliderHand {
+            override fun grab() {
+                state.sliding = true
+                held(true)
+                m.pick(c.id)
+                m.grab()
+            }
+            override fun slide(position: Float) = m.slide(c.id, position)
+            override fun release() {
+                state.sliding = false
+                held(false)
+                m.release()
+            }
+            override fun reset() {
+                m.rest(c.id)
+            }
+        },
+        less = stepper.hand(-1),
+        more = stepper.hand(1),
+        lessHelp = stringResource(R.string.effect_less),
+        moreHelp = stringResource(R.string.effect_more),
+        lessGlyph = Icons.minus,
+        moreGlyph = Icons.plus,
+        modifier = modifier,
+        rest = c.rest,
+    ) { Figure(c.readout, Modifier.clearAndSetSemantics {}, role = FigureRole.BODY, centred = true) }
+}
+
+/**
+ * − and + on a notched slider: one notch a press from the one it stands on, held it walks on a notch each repeat; the
+ * press is one gesture, one undo step.
+ */
+private class NotchStepper(val m: RollModel, var c: Control.Slider) {
+    private var at: Int? = null
+
+    private fun next(by: Int) {
+        val steps = c.notches.sorted()
+        if (steps.size < 2) return
+        val from = at ?: nearestStep(steps, c.position)
+        val to = (from + by).coerceIn(0, steps.lastIndex)
+        at = to
+        if (to != from) m.slide(c.id, steps[to])
+    }
+
+    fun hand(by: Int) = object : StepHand {
+        override fun tapped() {
+            m.pick(c.id)
+            m.grab()
+            next(by)
+            m.release()
+            at = null
+        }
+        override fun held() {
+            m.pick(c.id)
+            m.grab()
+            next(by)
+        }
+        override fun repeated() = next(by)
+        override fun lifted() {
+            m.release()
+            at = null
+        }
+    }
 }
 
 /**

@@ -71,6 +71,16 @@ class ToolsShotsTest {
         shot("tools_slider_amount")
     }
 
+    /** A slider on notches alone (a film effect of a digital photo): its steps as dots, the one stood on a pill. */
+    @Test
+    fun sliderSteps() {
+        m.blocks = m.blocks.map { b ->
+            b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "saturation") c.copy(rest = 0.25f, notches = listOf(0f, 0.25f, 0.5f, 0.75f, 1f), position = 0.75f) else c })
+        }
+        m.pick("saturation")
+        shot("tools_slider_steps")
+    }
+
     /** A menu row whose trailing section name is long: the name under the row's own words, both whole. */
     @Test
     fun menuLongTrailing() {

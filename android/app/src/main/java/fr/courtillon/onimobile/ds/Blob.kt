@@ -305,7 +305,7 @@ private class BlobLift(val up: PointerInputChange?)
  * press is one gesture (`held` then `lifted`), so one undo step.
  */
 @Composable
-private fun BlobEnd(icon: ImageVector, help: String, enabled: Boolean, hand: StepHand) {
+internal fun BlobEnd(icon: ImageVector, help: String, enabled: Boolean, hand: StepHand) {
     val haptics = LocalHaptics.current
     val owner by rememberUpdatedState(hand)
     var pressed by remember { mutableStateOf(false) }
