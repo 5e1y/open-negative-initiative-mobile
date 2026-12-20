@@ -31,7 +31,7 @@ interface over it (UniFFI).
   The row holds the photo's effects, led on a negative roll by the film base's pick (`Photo::has_base`), always its
   first item and set apart by a short hairline: the one roll-wide setting in it, as on the desktop (owner's call,
   2026-12-18); the roll's other settings (the engine's `Block::roll`: the Roll tab, the film's stock) are out of it for
-  now, and Pivoter (the straightening slider, −45° to +45°, the frame fitted to the photo as it turns, framing guides over
+  now, but for each channel's gain (Filtration, the photo's own: owner, 2026-12-20), and Pivoter (the straightening slider, −45° to +45°, the frame fitted to the photo as it turns, framing guides over
   the photo while a finger holds it, and a 90° key at its right; r29) and Miroir close it as
   their own group. The tiers are set apart by air alone, no rule (r29). On its side, left to right:
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control, nothing drawn
