@@ -188,7 +188,7 @@ private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolea
 /** The first step's sheet over whichever layout holds it. */
 @Composable
 private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
-    StockSheet(sheets.stocks.value, m.film, m.brands, m.stock, { sheets.stocks.value = false }, m::chooseStock)
+    StockSheet(sheets.stocks.value, m.film, m.brands, m.stock, { sheets.stocks.value = false }, choose = m::chooseStock)
 }
 
 /** The step's grey line: where it stands, then `fact`. */
@@ -368,10 +368,20 @@ private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> 
 
 /**
  * Every stock of the film type under its maker's name, each with its canister, the chosen one lifted with a check; a
- * search field over them keeps those whose maker and name hold every word typed. A pick lands, then it goes.
+ * search field over them keeps those whose maker and name hold every word typed. A pick lands, then it goes. With
+ * `films`, the type's tabs lead it, a single photo's film read again from another.
  */
 @Composable
-internal fun StockSheet(open: Boolean, film: Film, brands: List<Brand>, chosen: String?, close: () -> Unit, choose: (String) -> Unit) {
+internal fun StockSheet(
+    open: Boolean,
+    film: Film,
+    brands: List<Brand>,
+    chosen: String?,
+    close: () -> Unit,
+    films: List<Film>? = null,
+    chooseFilm: (Film) -> Unit = {},
+    choose: (String) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHaptics.current
     val focus = LocalFocusManager.current
@@ -380,8 +390,26 @@ internal fun StockSheet(open: Boolean, film: Film, brands: List<Brand>, chosen: 
     LaunchedEffect(open) { if (!open) query = "" }
     val words = folded(query).split(' ').filter { it.isNotEmpty() }
     // The type folded into the title, so nothing stands unexplained beside the close key.
-    val type = stringResource(if (film == Film.MONOCHROME) R.string.film_bw_short else R.string.film_colour_short)
-    Sheet(open, stringResource(R.string.stock) + stringResource(R.string.dot_between) + type, close) {
+    val type = stringResource(
+        when (film) {
+            Film.MONOCHROME -> R.string.film_bw_short
+            Film.DIGITAL -> R.string.film_digital_short
+            Film.COLOUR -> R.string.film_colour_short
+        },
+    )
+    Sheet(open, if (films != null) stringResource(R.string.stock) else stringResource(R.string.stock) + stringResource(R.string.dot_between) + type, close) {
+        if (films != null) {
+            val names = films.map {
+                stringResource(
+                    when (it) {
+                        Film.MONOCHROME -> R.string.film_bw
+                        Film.DIGITAL -> R.string.film_digital
+                        Film.COLOUR -> R.string.film_colour
+                    },
+                )
+            }
+            Tabs(names, films.indexOf(film), Modifier.padding(horizontal = DS.SheetStyle.rowInset).padding(bottom = DS.SheetStyle.brandBottom)) { chooseFilm(films[it]) }
+        }
         TextField(
             query,
             stringResource(R.string.stock_search),

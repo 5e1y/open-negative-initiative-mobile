@@ -46,6 +46,7 @@
     <string name="window_note">Cadrez la photo seule, sans le bord du film.</string>
     <string name="film_colour">Couleur</string>
     <string name="film_bw">N&amp;B</string>
+    <string name="film_digital">Numérique</string>
     <plurals name="photos">
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
@@ -520,6 +521,7 @@
     <string name="export_show_first">Corriger la 1re</string>
     <string name="film_colour_short">négatif couleur</string>
     <string name="film_bw_short">négatif noir et blanc</string>
+    <string name="film_digital_short">photo numérique</string>
     <!-- The colour negative roll's profile, and the offer to measure it across the roll. -->
     <string name="profile_tile">Profil couleur</string>
     <string name="profile_generic">C-41 générique</string>

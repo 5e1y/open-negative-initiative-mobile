@@ -2075,6 +2075,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         viewModelScope.launch { call { it.stocks(f) }?.let { looseBrands = it } }
     }
 
+    /** The open single photo read as `f` where its picture misread it, the stocks of that type listed then. */
+    fun chooseLooseFilm(f: Film) {
+        if (photo?.laidFilm == f) return
+        looseBrands = emptyList()
+        viewModelScope.launch {
+            edited { it.setFilm(f) }.join()
+            call { it.stocks(f) }?.let { looseBrands = it }
+        }
+    }
+
     /** The stock list of the open single photo's Film setting up. */
     var stockShown by mutableStateOf(false)
 

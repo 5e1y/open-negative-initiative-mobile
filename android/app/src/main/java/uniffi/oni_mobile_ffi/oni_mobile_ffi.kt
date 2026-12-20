@@ -704,6 +704,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photos(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_film(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_stock(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_orient_roll(
@@ -910,6 +912,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: 
 external fun uniffi_oni_mobile_ffi_fn_method_core_ready_export(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_open_photos(`ptr`: Long,`apart`: RustBuffer.ByValue,`added`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_film(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_stock(`ptr`: Long,`stock`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1188,7 +1192,7 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
-    if (lib.uniffi_oni_mobile_ffi_checksum_func_canister() != 60542) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_canister() != 18350) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_func_block_glyph() != 900) {
@@ -1227,10 +1231,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 15430) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photos() != 32678) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photos() != 62674) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 19208) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_film() != 37839) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 61930) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orient_roll() != 32650) {
@@ -2078,14 +2085,21 @@ public interface CoreInterface {
     
     /**
      * The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
-     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid on its film's generic
-     * reference, colour or black and white as its preview reads, its base asked.
+     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid as its preview reads, a
+     * negative on its film's generic reference, its base asked, a digital photo on the neutral film.
      */
     fun `openPhotos`(`apart`: kotlin.String, `added`: List<kotlin.String>): Roll
     
     /**
-     * The open photo's film named `stock`: its reference laid with no frame read becomes that stock's sheet where its
-     * file keeps one for rolls, else the generic film's, the base picked kept; every photo sharing it follows.
+     * The open single photo read as `film` where its preview misread it: a negative laid on that film's generic
+     * reference, its base asked again, a digital photo on the neutral film; one step.
+     */
+    fun `setFilm`(`film`: Film): Photo
+    
+    /**
+     * The open photo's film named `stock`: a digital photo shot on that stock's virtual film; a negative's reference
+     * laid with no frame read becomes that stock's sheet where its file keeps one for rolls, else the generic film's,
+     * the base picked kept; every photo sharing it follows.
      */
     fun `setStock`(`stock`: kotlin.String): Photo
     
@@ -2765,8 +2779,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     /**
      * The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
-     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid on its film's generic
-     * reference, colour or black and white as its preview reads, its base asked.
+     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid as its preview reads, a
+     * negative on its film's generic reference, its base asked, a digital photo on the neutral film.
      */
     @Throws(OniException::class)override fun `openPhotos`(`apart`: kotlin.String, `added`: List<kotlin.String>): Roll {
             return FfiConverterTypeRoll.lift(
@@ -2783,8 +2797,27 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's film named `stock`: its reference laid with no frame read becomes that stock's sheet where its
-     * file keeps one for rolls, else the generic film's, the base picked kept; every photo sharing it follows.
+     * The open single photo read as `film` where its preview misread it: a negative laid on that film's generic
+     * reference, its base asked again, a digital photo on the neutral film; one step.
+     */
+    @Throws(OniException::class)override fun `setFilm`(`film`: Film): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_film(
+        it,
+        FfiConverterTypeFilm.lower(`film`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo's film named `stock`: a digital photo shot on that stock's virtual film; a negative's reference
+     * laid with no frame read becomes that stock's sheet where its file keeps one for rolls, else the generic film's,
+     * the base picked kept; every photo sharing it follows.
      */
     @Throws(OniException::class)override fun `setStock`(`stock`: kotlin.String): Photo {
             return FfiConverterTypePhoto.lift(
@@ -5148,7 +5181,7 @@ data class Photo (
     var `stockName`: kotlin.String? = null 
     , 
     /**
-     * The film type of that reference, whose stocks its Film setting lists.
+     * The film type its Film setting lists the stocks of: a digital photo's, or that of its reference laid with no frame read.
      */
     var `laidFilm`: Film? = null 
     
@@ -6093,13 +6126,14 @@ public object FfiConverterTypeDetent: FfiConverterRustBuffer<Detent> {
 
 
 /**
- * The film a roll is prepared on: the phone reads negatives alone.
+ * The film a roll is prepared on, negatives alone; a single photo may also be a digital one, shot on a virtual film.
  */
 
 enum class Film {
     
     COLOUR,
-    MONOCHROME;
+    MONOCHROME,
+    DIGITAL;
 
     
 
@@ -7682,7 +7716,7 @@ public object FfiConverterSequenceOptionalTypeExtent: FfiConverterRustBuffer<Lis
     }
 }
         /**
-         * The canister of `stock`, else of `film`'s generic, else the colour negative's, on a square `side` pixels wide (16 to
+         * The canister of `stock`, else of `film`'s generic (a digital photo's the neutral film's), else the colour negative's, on a square `side` pixels wide (16 to
          * 512), centred as its 48-unit artwork is: premultiplied RGBA, rows top first; none if no SVG resolves or parses.
          */ fun `canister`(`stock`: kotlin.String?, `film`: Film?, `side`: kotlin.UInt): Picture? {
             return FfiConverterOptionalTypePicture.lift(

@@ -386,7 +386,10 @@ private fun Sheets(
     Popover(menuing, stringResource(R.string.menu_title), menued, anchor = { moreAt.rect }, beside = side, back = live) { EditorMenu(m, menued) }
     // A single photo's stocks, of the film type it reads, asked as its Film setting's list rises.
     LaunchedEffect(m.stockShown) { if (m.stockShown) m.askLooseStocks() }
-    StockSheet(m.stockShown && m.loose, m.photo?.laidFilm ?: Film.COLOUR, m.looseBrands, m.photo?.stock, { m.stockShown = false }, m::chooseLooseStock)
+    StockSheet(
+        m.stockShown && m.loose, m.photo?.laidFilm ?: Film.COLOUR, m.looseBrands, m.photo?.stock, { m.stockShown = false },
+        films = listOf(Film.COLOUR, Film.MONOCHROME, Film.DIGITAL), chooseFilm = m::chooseLooseFilm, choose = m::chooseLooseStock,
+    )
 }
 
 /**

@@ -16,7 +16,7 @@ interface over it (UniFFI).
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18). Every screen follows the phone's turn,
   the rotation lock respected (`fullUser`), the activity kept across it so a Prepare or an export runs on; on its
   side the system's bars hide on the roll's editor and grid alike (r33) and the photo takes the whole height, the editor's bar heading a column at its right. Negatives alone, colour and
-  black and white; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
+  black and white, a single photo also a digital one; sRGB alone. Left to the desktop: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
@@ -119,9 +119,12 @@ interface over it (UniFFI).
   asks Gallery (the system's photo picker) or Files (several documents), several photos at once, each read in place
   through all-files access (`photoPathOf`), one a cloud alone holds said to be downloaded first. They gather in one
   pile, "Photos seules", a folder of the app's own (`RollModel.apart`) holding their list and sidecars, never beside
-  the photo (`Core::open_photos`); each is laid on its own generic film, colour or black and white as its picture
-  reads, no Prepare, no profile and no offer to measure. Its row leads with the base, then Pellicule, the stock list
-  of its film type in a sheet (`Core::set_stock`, the base kept), opened by itself once the base is picked.
+  the photo (`Core::open_photos`); each is laid as its picture reads: a negative, colour or black and white, on its own
+  generic film, a colour picture under no orange mask a digital photo shot on the neutral film (owner, 2026-12-20: the
+  digital pipe), its Film block's effects in the row; no Prepare, no profile and no offer to measure. Its row leads with
+  the base (a negative's), then Pellicule, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
+  photo misread read again) over that type's stocks (`Core::set_stock`, the base kept), opened by itself once the base
+  is picked.
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error
