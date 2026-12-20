@@ -2120,6 +2120,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         matrixTurned++
     }
 
+    /** How the measure places the roll's whites: on each channel's own extreme, or on the film's proportions. */
+    var widthMethod by mutableStateOf(uniffi.oni_mobile_ffi.SpanMethod.EXTREMES)
+
     /** Prepare opened on its window to measure the roll through every photo, the generic profile kept beside it. */
     fun measureRoll() {
         startPrepare(at = PrepareStep.WINDOW)
@@ -2386,7 +2389,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // What the engine's thread was asked before (the flat-field chosen) lands first.
         withContext(work) {}
         // Prepare's end is its own to tell on the window step: a stop or a failure is a notice there, never a card.
-        val tried = try { attempt(preparing) { it.prepare(film, chosen, window) } } finally { prepRunning = false }
+        val tried = try { attempt(preparing) { it.prepare(film, chosen, window, widthMethod) } } finally { prepRunning = false }
         watch.cancel()
         progress = null
         // The roll forgotten or left meanwhile: its run ends with it, no screen of its own to show.

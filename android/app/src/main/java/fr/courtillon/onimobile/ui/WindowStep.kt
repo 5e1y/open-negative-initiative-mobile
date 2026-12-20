@@ -59,11 +59,14 @@ import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.reveal
 import fr.courtillon.onimobile.ds.settleSize
 import fr.courtillon.onimobile.ds.shownWorking
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.PaneColumn
+import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.centred
 import fr.courtillon.onimobile.ds.filmRect
 import fr.courtillon.onimobile.roll.Step
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.SpanMethod
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.Counter
@@ -419,17 +422,23 @@ private fun ResetKey(undoing: Boolean, reset: () -> Unit, undo: () -> Unit) {
 internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val ready = m.frame != null
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val long = pluralStringResource(R.plurals.prepare_photos, count, count)
-        val fitted = fittingLabel(long, stringResource(R.string.prepare_short), textStyle(TextRole.LABEL), maxWidth - DS.ButtonStyle.padding * 2)
-        val label = if (m.retrying) stringResource(R.string.try_again) else fitted
-        Button(
-            label,
-            Modifier.fillMaxWidth().alpha(if (ready) 1f else DS.WindowStyle.waiting),
-            wide = true,
-            kind = ButtonKind.ACCENT,
-            working = label.takeIf { shownWorking(m.busy) },
-        ) { if (ready) m.prepare() }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arranged.keys) {
+        if (m.film != Film.DIGITAL) {
+            val methods = SpanMethod.values()
+            Tabs(methods.map { stringResource(widthName(it)) }, methods.indexOf(m.widthMethod)) { m.widthMethod = methods[it] }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val long = pluralStringResource(R.plurals.prepare_photos, count, count)
+            val fitted = fittingLabel(long, stringResource(R.string.prepare_short), textStyle(TextRole.LABEL), maxWidth - DS.ButtonStyle.padding * 2)
+            val label = if (m.retrying) stringResource(R.string.try_again) else fitted
+            Button(
+                label,
+                Modifier.fillMaxWidth().alpha(if (ready) 1f else DS.WindowStyle.waiting),
+                wide = true,
+                kind = ButtonKind.ACCENT,
+                working = label.takeIf { shownWorking(m.busy) },
+            ) { if (ready) m.prepare() }
+        }
     }
 }
 

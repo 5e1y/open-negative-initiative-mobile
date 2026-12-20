@@ -19,6 +19,7 @@ import org.junit.Test
 import uniffi.oni_mobile_ffi.Core
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Measured
+import uniffi.oni_mobile_ffi.SpanMethod
 import uniffi.oni_mobile_ffi.NoHandle
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Picture
@@ -49,7 +50,7 @@ private class FakeCore(
     override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16))
     override fun prepareFailure(): PrepareFailure? = failure
 
-    override fun prepare(film: Film, stock: String, window: Window): UInt {
+    override fun prepare(film: Film, stock: String, window: Window, span: SpanMethod): UInt {
         running = true
         failure = null
         for (p in photos) landed.add(Measured(p.toUInt(), null, true))

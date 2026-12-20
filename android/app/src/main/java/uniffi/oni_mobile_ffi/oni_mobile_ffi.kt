@@ -959,7 +959,7 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_copy_settings(`ptr`: Long,unif
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_paste_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,`indices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: RustBuffer.ByValue,`stock`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: RustBuffer.ByValue,`stock`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,`span`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1307,7 +1307,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paste_settings() != 27549) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 61502) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 52563) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure() != 53619) {
@@ -2218,7 +2218,7 @@ public interface CoreInterface {
      * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
      * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
      */
-    fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window): kotlin.UInt
+    fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window, `span`: SpanMethod): kotlin.UInt
     
     /**
      * Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
@@ -3163,13 +3163,13 @@ open class Core: Disposable, AutoCloseable, CoreInterface
      * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
      * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
      */
-    @Throws(OniException::class)override fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window): kotlin.UInt {
+    @Throws(OniException::class)override fun `prepare`(`film`: Film, `stock`: kotlin.String, `window`: Window, `span`: SpanMethod): kotlin.UInt {
             return FfiConverterUInt.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare(
         it,
-        FfiConverterTypeFilm.lower(`film`),FfiConverterString.lower(`stock`),FfiConverterTypeWindow.lower(`window`),_status)
+        FfiConverterTypeFilm.lower(`film`),FfiConverterString.lower(`stock`),FfiConverterTypeWindow.lower(`window`),FfiConverterTypeSpanMethod.lower(`span`),_status)
 }
     }
     )
