@@ -524,6 +524,7 @@
     <string name="film_bw_short">black and white negative</string>
     <string name="film_digital_short">digital photo</string>
     <!-- The colour negative roll's profile, and the offer to measure it across the roll. -->
+    <string name="kind_tile">Photo type</string>
     <string name="profile_tile">Colour profile</string>
     <string name="profile_generic">Generic C-41</string>
     <string name="profile_sheet">Data sheet</string>

@@ -75,6 +75,9 @@ fun kindIcon(kind: String, size: Dp): ImageVector = trinilAt(
 /** Film nu, the film base: a target. */
 fun baseIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.TARGET, size)
 
+/** A single photo's type, negative or positive: a half-filled disc. */
+fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.CONTRAST, size)
+
 /** The roll's colour profile: a palette. */
 fun profileIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.COLOR_PALETTE, size)
 

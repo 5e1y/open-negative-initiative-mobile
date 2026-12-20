@@ -185,7 +185,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // A single photo's film, its own as no roll holds it, after the base (owner, 2026-12-20).
     val stock = m.loose && m.photo?.laidFilm != null
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
-    val list = effects(blocks, base, geometry = m.photo != null, profile = profile, stock = stock)
+    // A single photo's type leads, the one question its picture may have answered wrong (owner, 2026-12-20).
+    val list = effects(blocks, base, geometry = m.photo != null, profile = profile, stock = stock, kind = stock)
     // Asked for the first time on this roll, the base's item is open from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }

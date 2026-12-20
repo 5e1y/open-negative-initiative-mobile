@@ -36,6 +36,15 @@ class EffectsTest {
     }
 
     @Test
+    fun aSinglePhotosTypeLeadsTheBaseAndItsFilm() {
+        val e = effects(laid, base = true, stock = true, kind = true)
+        assertEquals(listOf(Effect.Kind, Effect.Base, Effect.Stock), e.take(3))
+        assertTrue(e.take(3).all { it.rollWide } && e.drop(3).none { it.rollWide })
+        // Twin: a roll's photo, whose type its Prepare set, has none.
+        assertTrue(effects(laid, base = true).none { it is Effect.Kind })
+    }
+
+    @Test
     fun theRollsOwnSettingsLeaveTheRowAndTheGeometryCloses() {
         val roll = laid.first().copy(roll = true)
         val e = effects(listOf(roll) + laid.drop(1), base = false, geometry = true)

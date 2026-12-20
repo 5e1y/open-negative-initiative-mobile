@@ -85,6 +85,7 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.*
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.ValueWords
 import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.id
@@ -140,6 +141,7 @@ internal fun nameOf(e: Effect): String = when (e) {
     is Effect.Live -> e.control.tileName()
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
+    Effect.Kind -> stringResource(R.string.kind_tile)
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Profile -> stringResource(R.string.profile_tile)
     Effect.Stock -> stringResource(R.string.stock)
@@ -383,6 +385,7 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
         )
         is Effect.KeysOf -> listOfNotNull(name, section, e.slider.keys.firstOrNull { it.pressed }?.label ?: words.byHand)
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
+        Effect.Kind -> listOf(name, m.photo?.laidFilm?.let { stringResource(kindName(it)) }.orEmpty())
         Effect.Base -> listOf(name, stringResource(R.string.base_note_short))
         Effect.Profile -> listOf(name, profileName(m.photo?.generic != false, m.photo?.sheet == true))
         Effect.Stock -> listOf(name, m.photo?.stockName ?: stringResource(R.string.choose_stock))
@@ -410,7 +413,7 @@ private fun EffectItem(
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
         Effect.Base -> m.photo?.awaitingBase == true
-        Effect.Profile, Effect.Stock, is Effect.Geometry -> false
+        Effect.Kind, Effect.Profile, Effect.Stock, is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
     val dot = fade(changed)
@@ -491,7 +494,7 @@ private fun EffectItem(
                 contentAlignment = Alignment.Center,
             ) {
                 val control = when (e) {
-                    Effect.Base, Effect.Profile, Effect.Stock, is Effect.Geometry -> null
+                    Effect.Kind, Effect.Base, Effect.Profile, Effect.Stock, is Effect.Geometry -> null
                     is Effect.Live -> e.control
                     is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
                     is Effect.IdleBlock -> e.block.controls.first()
@@ -506,6 +509,7 @@ private fun EffectItem(
                     else -> {
                         val vector = when {
                             e is Effect.IdleBlock -> categoryIcon(m.blockGlyphs[e.category], glyph)
+                            e is Effect.Kind -> kindOfPhotoIcon(glyph)
                             e is Effect.Base -> baseIcon(glyph)
                             e is Effect.Profile -> profileIcon(glyph)
                             e is Effect.Geometry -> geometryIcon(e.mirror, glyph)

@@ -88,6 +88,8 @@ import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.KINDS
+import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.figureOf
 import fr.courtillon.onimobile.roll.stepOf
@@ -148,6 +150,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.Live -> RowLive(m, e.control, asks)
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
+                            Effect.Kind -> RowKind(m)
                             Effect.Base -> RowBase(m, asks)
                             Effect.Profile -> RowProfile(m)
                             Effect.Stock -> RowStock(m)
@@ -239,10 +242,20 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.Live -> e.control.label()
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
+    Effect.Kind -> stringResource(R.string.kind_tile)
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Profile -> stringResource(R.string.profile_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
+}
+
+/** A single photo's type in three tabs, each reading the photo again as that type. */
+@Composable
+private fun RowScope.RowKind(m: RollModel) {
+    val names = KINDS.map { stringResource(kindName(it)) }
+    Options(m, stringResource(R.string.kind_tile), names, names, KINDS.indexOf(m.photo?.laidFilm), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
+        m.chooseLooseFilm(KINDS[it])
+    }
 }
 
 /**

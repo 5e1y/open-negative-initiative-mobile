@@ -122,6 +122,7 @@ interface over it (UniFFI).
   the photo (`Core::open_photos`); each is laid as its picture reads: a negative, colour or black and white, on its own
   generic film, a colour picture under no orange mask a digital photo shot on the neutral film (owner, 2026-12-20: the
   digital pipe), its Film block's effects in the row; no Prepare, no profile and no offer to measure. Its row leads with
+  Type de photo, the three types in tabs, a photo misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
   the base (a negative's), then Pellicule, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
   photo misread read again) over that type's stocks (`Core::set_stock`, the base kept), opened by itself once the base
   is picked.

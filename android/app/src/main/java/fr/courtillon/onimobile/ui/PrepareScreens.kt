@@ -91,6 +91,7 @@ import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.shownWorking
 import fr.courtillon.onimobile.roll.PrepEnd
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
 import kotlinx.coroutines.delay
@@ -399,15 +400,7 @@ internal fun StockSheet(
     )
     Sheet(open, if (films != null) stringResource(R.string.stock) else stringResource(R.string.stock) + stringResource(R.string.dot_between) + type, close) {
         if (films != null) {
-            val names = films.map {
-                stringResource(
-                    when (it) {
-                        Film.MONOCHROME -> R.string.film_bw
-                        Film.DIGITAL -> R.string.film_digital
-                        Film.COLOUR -> R.string.film_colour
-                    },
-                )
-            }
+            val names = films.map { stringResource(kindName(it)) }
             Tabs(names, films.indexOf(film), Modifier.padding(horizontal = DS.SheetStyle.rowInset).padding(bottom = DS.SheetStyle.brandBottom)) { chooseFilm(films[it]) }
         }
         TextField(

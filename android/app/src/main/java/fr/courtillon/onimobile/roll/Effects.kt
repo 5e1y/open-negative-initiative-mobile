@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.roll
 
 import uniffi.oni_mobile_ffi.Block
+import uniffi.oni_mobile_ffi.Film
+import fr.courtillon.onimobile.R
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Idle
 
@@ -70,6 +72,13 @@ sealed interface Effect {
         override val category get() = categoryKey(block)
     }
 
+    /** A single photo's type, colour or black and white negative or digital photo, which its picture may misread. */
+    data object Kind : Effect {
+        override val key get() = "kind"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+
     data object Base : Effect {
         override val key get() = "base"
         override val category: String? get() = null
@@ -99,12 +108,13 @@ sealed interface Effect {
 }
 
 /**
- * The carousel's tiles, `blocks` in their order: the film base's pick first where `base`, the colour profile where
- * `profile`, a single photo's film where `stock`, then each photo block's controls
+ * The carousel's tiles, `blocks` in their order: a single photo's type first where `kind`, the film base's pick where
+ * `base`, the colour profile where `profile`, a single photo's film where `stock`, then each photo block's controls
  * (the roll's own are left out), a slider's keys after it where `sibling` says; a block idle for one reason is one tile;
  * Pivoter and Miroir last where `geometry`.
  */
-fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profile: Boolean = false, stock: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profile: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+    if (kind) add(Effect.Kind)
     if (base) add(Effect.Base)
     if (profile) add(Effect.Profile)
     if (stock) add(Effect.Stock)
@@ -128,8 +138,8 @@ fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profi
     }
 }
 
-/** Whether the effect leads the row, set apart from the photo's own: the film base, the colour profile, a single photo's film. */
-val Effect.rollWide: Boolean get() = this is Effect.Base || this is Effect.Profile || this is Effect.Stock
+/** Whether the effect leads the row, set apart from the photo's own: a single photo's type, the film base, the colour profile, its film. */
+val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Base || this is Effect.Profile || this is Effect.Stock
 
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
@@ -137,7 +147,7 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
     is Effect.Geometry -> angle?.id == id
-    Effect.Base, Effect.Profile, Effect.Stock -> false
+    Effect.Kind, Effect.Base, Effect.Profile, Effect.Stock -> false
 }
 
 /**
@@ -180,4 +190,14 @@ fun figureOf(r: uniffi.oni_mobile_ffi.Readout): Double? =
 fun stepOf(r: uniffi.oni_mobile_ffi.Readout): Double {
     val places = r.value.substringAfterLast(',', "").ifEmpty { r.value.substringAfterLast('.', "") }.count { it.isDigit() }
     return Math.pow(10.0, -places.toDouble())
+}
+
+/** A single photo's types, in its Type tabs' order. */
+val KINDS = listOf(Film.COLOUR, Film.MONOCHROME, Film.DIGITAL)
+
+/** Type `f`'s short name, as its tab reads it. */
+fun kindName(f: Film): Int = when (f) {
+    Film.COLOUR -> R.string.film_colour
+    Film.MONOCHROME -> R.string.film_bw
+    Film.DIGITAL -> R.string.film_digital
 }
