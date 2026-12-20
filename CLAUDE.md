@@ -84,7 +84,9 @@ interface over it (UniFFI).
   copy of the screen counts only for the lift and photo it was read for, and gives way to the tile drawn again as the
   photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal. The white
   balance's keys turn on the paper's wheel. The film base's point placed owns the stage: a drag anywhere moves it by
-  the finger's travel, a tap sets it there, nothing pages, pans or zooms meanwhile; a crosshair round its ring.
+  the finger's travel, nothing pages, pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
+  as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame
+  (owner, 2026-12-20: no tap sets it, so nothing jumps under the finger).
   A pile shows its roll's first photos in the roll's order, the first on top (`pileTiles`); going Home from the grid,
   Home is laid unseen as soon as the print flies so its pile is there to land on, and a pile-top tile out of the grid's
   sight leaves from the edge of the grid nearest its place (`Flight.reckon`).

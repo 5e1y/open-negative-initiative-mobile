@@ -553,7 +553,7 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                     if (model.picking) pressToPick(haptics, { model.loupeAt(it.x + staged.origin.x, it.y + staged.origin.y, it) }, model::loupeLift, zoom)
                 },
         )
-        BaseLoupe(m) { model.displayed?.photo?.rect()?.translate(-staged.origin) }
+        BaseLoupe(m) { model.photoRect()?.translate(-staged.origin) }
     }
 }
 
@@ -675,7 +675,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         )
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         stand?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = standing }, contentScale = ContentScale.Fit) }
-        BaseLoupe(m)
+        BaseLoupe(m) { model.photoRect() }
         TurnOverlay(turning)
     }
 }

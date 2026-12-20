@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,6 +106,7 @@ import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_PHOTO
 import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_ROLL
 import fr.courtillon.onimobile.roll.Trouble.Kind.OTHER
 import fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY
+import fr.courtillon.onimobile.ui.rect
 
 /** A gesture told once over the photo, each under its own preference: Before by holding it, 100 % by a double tap; the strip's marks. */
 enum class Whisper(val key: String, val kind: NoticeKind) {
@@ -208,8 +210,11 @@ data class Loupe(
     val committed: Boolean = false,
 )
 
-/** Where the loupe is asked for: the photo's point, its shown size, the picture to crop when pictures stand in. */
-private data class Aim(val press: Int, val fx: Double, val fy: Double, val shown: Size, val source: ImageBitmap?)
+/**
+ * Where the loupe is asked for: the photo's point, its shown size, the picture to crop when pictures stand in, and the
+ * frame on show, so a render landing under a still loupe is read again.
+ */
+private data class Aim(val press: Int, val fx: Double, val fy: Double, val shown: Size, val source: ImageBitmap?, val frame: Displayed?)
 
 /** An export just ended: the photos it wrote, whose marks pop in the strip, told apart by `serial`. */
 data class Reward(val photos: List<Int>, val serial: Int)
@@ -1496,7 +1501,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val l = loupe
         loupe = if (l == null || l.leaving) Loupe(++presses, finger, fx, fy, shown, null, Offset(fx.toFloat(), fy.toFloat()), null, false)
         else l.copy(finger = finger, fx = fx, fy = fy, shown = shown)
-        aimed.value = Aim(presses, fx, fy, shown, source)
+        aimed.value = Aim(presses, fx, fy, shown, source, displayed)
     }
 
     /** The finger lifted: the base picked where the loupe stood when `commit`, else nothing; the loupe leaves either way. */
@@ -3206,21 +3211,31 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         basePoint = photo?.index?.toInt()?.let { basePlaces[it] } ?: Offset(0.5f, 0.5f)
     }
 
-    /** The point dragged to `at` on the photo, its loupe over it at `finger`, the photo `shown` that large. */
-    fun dragPoint(at: Offset, finger: Offset, shown: Size) {
-        basePoint = at
+    /** The point moved by `by`, a share of the photo across and down, kept on the photo. */
+    fun dragPoint(by: Offset) {
+        val at = basePoint ?: return
+        basePoint = Offset((at.x + by.x).coerceIn(0f, 1f), (at.y + by.y).coerceIn(0f, 1f))
+    }
+
+    /** The point's loupe, open all the while it stands, over it at `finger`, the photo `shown` that large. */
+    fun aimPoint(finger: Offset, shown: Size) {
+        val at = basePoint ?: return
         if (!veiled) aim(finger, at.x.toDouble(), at.y.toDouble(), shown, if (pictures) picture else null)
     }
 
-    /** The point let go: its loupe leaves, nothing picked. */
-    fun dropPoint() = loupeLift(false)
+    /** Where the open photo lies: its frame on show, else the place read for it before its open. */
+    fun photoRect(): Rect? = displayed?.photo?.rect() ?: laid?.takeIf { it.photo == photo?.index?.toInt() }?.at?.photo?.rect()
 
-    /** Validate: the base picked under the point, which goes. */
+    /** Validate: the base picked under the point, which goes, its loupe shrinking into it. */
     fun validatePoint() {
         val at = basePoint ?: return
-        cancelPoint()
+        basePoint = null
         photo?.index?.toInt()?.let { basePlaces[it] = at }
-        pickAt(at.x.toDouble(), at.y.toDouble())
+        val l = loupe
+        if (l != null && !l.leaving && l.fx == at.x.toDouble() && l.fy == at.y.toDouble()) loupeLift(true) else {
+            loupeLift(false)
+            pickAt(at.x.toDouble(), at.y.toDouble())
+        }
     }
 
     /** The point taken away, the base as it stood: nothing sent. */
