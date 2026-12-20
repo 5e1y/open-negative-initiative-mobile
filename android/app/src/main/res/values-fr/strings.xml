@@ -528,6 +528,7 @@
     <string name="profile_generic">C-41 générique</string>
     <string name="profile_sheet">Fiche technique</string>
     <string name="profile_measured">Mesuré sur le rouleau</string>
+    <string name="matrix_tile">Matrice de l’appareil</string>
     <string name="profile_plain">Noir seul</string>
     <string name="accuracy_title">Affiner les couleurs sur tout le rouleau</string>
     <string name="accuracy_note">ONI lit chaque photo dans une même fenêtre pour apprendre les couleurs propres à ce rouleau.</string>

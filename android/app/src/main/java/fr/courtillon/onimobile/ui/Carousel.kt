@@ -145,6 +145,7 @@ internal fun nameOf(e: Effect): String = when (e) {
     Effect.Kind -> stringResource(R.string.kind_tile)
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Profile -> stringResource(R.string.profile_tile)
+    Effect.Matrix -> stringResource(R.string.matrix_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
@@ -389,6 +390,7 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
         Effect.Kind -> listOf(name, m.photo?.laidFilm?.let { stringResource(kindName(it)) }.orEmpty())
         Effect.Base -> listOf(name, stringResource(R.string.base_note_short))
         Effect.Profile -> listOf(name, profileName(m.photo.profile, m.photo?.sheet == true))
+        Effect.Matrix -> listOf(name, stringResource(if (m.photo?.matrix == true) R.string.switch_on else R.string.switch_off))
         Effect.Stock -> listOf(name, m.photo?.stockName ?: stringResource(R.string.choose_stock))
         is Effect.Geometry -> listOf(name)
     }
@@ -414,6 +416,7 @@ private fun EffectItem(
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
         Effect.Base -> m.photo?.awaitingBase == true
+        Effect.Matrix -> m.photo?.matrix == false
         Effect.Kind, Effect.Profile, Effect.Stock, is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
@@ -495,7 +498,7 @@ private fun EffectItem(
                 contentAlignment = Alignment.Center,
             ) {
                 val control = when (e) {
-                    Effect.Kind, Effect.Base, Effect.Profile, Effect.Stock, is Effect.Geometry -> null
+                    Effect.Kind, Effect.Base, Effect.Profile, Effect.Matrix, Effect.Stock, is Effect.Geometry -> null
                     is Effect.Live -> e.control
                     is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
                     is Effect.IdleBlock -> e.block.controls.first()
@@ -513,6 +516,7 @@ private fun EffectItem(
                             e is Effect.Kind -> kindOfPhotoIcon(glyph)
                             e is Effect.Base -> baseIcon(glyph)
                             e is Effect.Profile -> profileIcon(glyph)
+                            e is Effect.Matrix -> matrixIcon(glyph)
                             e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
                             else -> named?.let(::effectIcon) ?: kindIcon(kindOf(control), glyph)
                         }

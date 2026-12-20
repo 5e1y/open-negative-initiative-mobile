@@ -157,6 +157,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Kind -> RowKind(m)
                             Effect.Base -> RowBase(m, asks)
                             Effect.Profile -> RowProfile(m)
+                            Effect.Matrix -> RowMatrix(m)
                             Effect.Stock -> RowStock(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
                         }
@@ -249,6 +250,7 @@ private fun rowName(e: Effect): String = when (e) {
     Effect.Kind -> stringResource(R.string.kind_tile)
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Profile -> stringResource(R.string.profile_tile)
+    Effect.Matrix -> stringResource(R.string.matrix_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
@@ -275,6 +277,15 @@ private fun RowScope.RowProfile(m: RollModel) {
     Options(m, stringResource(R.string.profile_tile), names, names, profiles.indexOf(m.photo.profile), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
         m.chooseProfile(profiles[it])
     }
+}
+
+/** The camera's colour matrix, on or off: off, the frames read the RAW's own channels and the base is asked again. */
+@Composable
+private fun RowScope.RowMatrix(m: RollModel) {
+    val on = m.photo?.matrix ?: return
+    val word = stringResource(if (on) R.string.switch_on else R.string.switch_off)
+    val label = stringResource(R.string.matrix_tile)
+    Switch(word, on, Modifier.weight(1f).semantics { contentDescription = label }) { m.chooseMatrix(it) }
 }
 
 /** A single photo's film: its canister and name in a value row that opens the stocks of its type. */

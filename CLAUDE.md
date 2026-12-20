@@ -119,7 +119,7 @@ interface over it (UniFFI).
   profile, beside the film base and roll-wide as it, switches Generic C-41 (Data sheet on such a stock), Measured on the
   roll and Black only (owner's call, 2026-12-20: the picked black, no curve of any film, one span on every channel),
   each keeping its own pick (`Core::set_colour_profile`); Measured on a roll never measured opens that window. A single
-  photo has the row too, without Measured. Étirement (red, green, blue), a photo's own block, narrows or widens a
+  photo has the row too, without Measured. Beside it, on a RAW laid with no frame read, the camera's matrix on or off (`Core::set_camera_matrix`, owner's call, 2026-12-20): the other decode asks the film base again. Étirement (red, green, blue), a photo's own block, narrows or widens a
   channel's window from the anchored black, the hand's way to tune Black only; a pick again keeps it.
 - **Single photos** (owner's call, 2026-12-20): Home's foot holds Open a roll (the blue key) and Open photos, which
   asks Gallery (the system's photo picker) or Files (several documents), several photos at once, each read in place

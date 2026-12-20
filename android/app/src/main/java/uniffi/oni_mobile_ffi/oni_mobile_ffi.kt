@@ -794,6 +794,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_camera_matrix(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_colour_profile(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_flat(
@@ -1002,6 +1004,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_render(`ptr`: Long,`side`: Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_render_without(`ptr`: Long,`side`: Int,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_camera_matrix(`ptr`: Long,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_colour_profile(`ptr`: Long,`profile`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1367,6 +1371,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 13317) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_camera_matrix() != 43578) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_colour_profile() != 32511) {
@@ -2331,6 +2338,12 @@ public interface CoreInterface {
      * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
      */
     fun `rotate`(`quarters`: kotlin.Int): Photo
+    
+    /**
+     * The roll's profile read through the camera's colour matrix or on the RAW's own channels, every frame of it; its
+     * base waits on a pick again, as the bare film reads otherwise on the other decode.
+     */
+    fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo
     
     /**
      * The roll on its generic or measured colour profile, every frame of it one step, each profile with its own pick;
@@ -3543,6 +3556,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_rotate(
         it,
         FfiConverterInt.lower(`quarters`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The roll's profile read through the camera's colour matrix or on the RAW's own channels, every frame of it; its
+     * base waits on a pick again, as the bare film reads otherwise on the other decode.
+     */
+    @Throws(OniException::class)override fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_camera_matrix(
+        it,
+        FfiConverterBoolean.lower(`on`),_status)
 }
     }
     )
@@ -5187,6 +5218,12 @@ data class Photo (
      * The film type its Film setting lists the stocks of: a digital photo's, or that of its reference laid with no frame read.
      */
     var `laidFilm`: Film? = null 
+    , 
+    /**
+     * Whether its frames read through the camera's colour matrix, offered where its profile is laid with no frame read
+     * on a RAW; none elsewhere.
+     */
+    var `matrix`: kotlin.Boolean? = null 
     
 ){
     
@@ -5219,6 +5256,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
+            FfiConverterOptionalBoolean.read(buf),
         )
     }
 
@@ -5238,7 +5276,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.allocationSize(value.`sheet`) +
             FfiConverterOptionalString.allocationSize(value.`stock`) +
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
-            FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`)
+            FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
+            FfiConverterOptionalBoolean.allocationSize(value.`matrix`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -5258,6 +5297,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.write(value.`stock`, buf)
             FfiConverterOptionalString.write(value.`stockName`, buf)
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
+            FfiConverterOptionalBoolean.write(value.`matrix`, buf)
     }
 }
 

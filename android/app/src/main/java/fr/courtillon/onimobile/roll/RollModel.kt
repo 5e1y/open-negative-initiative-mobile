@@ -2103,6 +2103,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         edited { it.setColourProfile(profile) }
     }
 
+    /** Turns each time the camera's matrix is turned, its base then asked again. */
+    var matrixTurned by mutableIntStateOf(0)
+        private set
+
+    /** The roll's profile read through the camera's matrix or on the RAW's own channels, its base asked again. */
+    fun chooseMatrix(on: Boolean) {
+        if (photo?.matrix == on) return
+        edited { it.setCameraMatrix(on) }
+        matrixTurned++
+    }
+
     /** Prepare opened on its window to measure the roll through every photo, the generic profile kept beside it. */
     fun measureRoll() {
         startPrepare(at = PrepareStep.WINDOW)

@@ -529,6 +529,7 @@
     <string name="profile_generic">Generic C-41</string>
     <string name="profile_sheet">Data sheet</string>
     <string name="profile_measured">Measured on the roll</string>
+    <string name="matrix_tile">Camera matrix</string>
     <string name="profile_plain">Black only</string>
     <string name="accuracy_title">Enhance colour accuracy across the roll</string>
     <string name="accuracy_note">ONI reads every photo through one window to learn this roll’s own colours.</string>
