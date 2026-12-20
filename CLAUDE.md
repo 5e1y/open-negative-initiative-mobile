@@ -37,7 +37,10 @@ interface over it (UniFFI).
   a rail of keys (Back, the capsule standing, Export a round key), the photo over its open control, nothing drawn
   on it, the effects standing (owner's call, 2026-12-18). No name or section is shown over
   the control or the effects, upright or on its side (owner's list, 2026-12-18). No typed entry: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
-  as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. Undo and Redo open the effect they changed. The photo takes no
+  as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed. A slider on notches alone (a digital photo's grain, halation,
+  bloom and exposure) is the stepped slider (`ds/Steps.kt`; owner, 2026-12-20): its notches as evenly spaced dots on the blob's
+  foot, the rest's ringed, the one stood on a pill; a drag walks a notch per dot's spacing with a tick, a tap lands on the dot
+  under it, − and + a notch each. Undo and Redo open the effect they changed. The photo takes no
   edit: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
