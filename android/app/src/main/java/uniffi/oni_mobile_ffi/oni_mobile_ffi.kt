@@ -764,6 +764,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_heal(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_improve_widths(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror(
@@ -807,6 +809,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stocks(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_thumbnail(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_widths_ready(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_asked_frame(
     ): Int
@@ -977,6 +981,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_frames(`ptr`: Long,uniffi_out_
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_heal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_improve_widths(`ptr`: Long,`with`: RustBuffer.ByValue,`method`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_measure_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_mirror(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1020,6 +1026,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_skip_base(`ptr`: Long,uniffi_o
 external fun uniffi_oni_mobile_ffi_fn_method_core_stocks(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_thumbnail(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_widths_ready(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_asked_frame(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -1332,6 +1340,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_heal() != 38414) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_improve_widths() != 47222) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_photo() != 63726) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1396,6 +1407,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_thumbnail() != 3856) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_widths_ready() != 28643) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_asked_frame() != 16918) {
@@ -2263,6 +2277,13 @@ public interface CoreInterface {
     fun `heal`(): kotlin.String?
     
     /**
+     * The open single photo's window width and those of the photos `with`, read together: each one's own tails read, the
+     * roll's spans placed from them the way `method` places a photo's, each photo standing that far over its own black
+     * on a reference of its own, none made a roll.
+     */
+    fun `improveWidths`(`with`: List<kotlin.UInt>, `method`: SpanMethod): Photo
+    
+    /**
      * Photo `index`, which its roll's Prepare left out, joined to the roll and opened: the roll's preparation and settings
      * laid on it from the open photo, else the roll's first prepared one, its own look kept, written outside the undo.
      */
@@ -2386,6 +2407,11 @@ public interface CoreInterface {
      * disk and drawn again only once the photo's sidecar no longer depicts it, so a roll reopens on its tiles at once.
      */
     fun `thumbnail`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture
+    
+    /**
+     * The photos of the pile whose base is answered, which `improve_widths` may take along: each on a reference of its own.
+     */
+    fun `widthsReady`(): List<kotlin.Boolean>
     
     /**
      * The last frame asked of the screen, counted from one: an edit's frame is in once `painted_frame` reaches it.
@@ -3319,6 +3345,25 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * The open single photo's window width and those of the photos `with`, read together: each one's own tails read, the
+     * roll's spans placed from them the way `method` places a photo's, each photo standing that far over its own black
+     * on a reference of its own, none made a roll.
+     */
+    @Throws(OniException::class)override fun `improveWidths`(`with`: List<kotlin.UInt>, `method`: SpanMethod): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_improve_widths(
+        it,
+        FfiConverterSequenceUInt.lower(`with`),FfiConverterTypeSpanMethod.lower(`method`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Photo `index`, which its roll's Prepare left out, joined to the roll and opened: the roll's preparation and settings
      * laid on it from the open photo, else the roll's first prepared one, its own look kept, written outside the undo.
      */
@@ -3693,6 +3738,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_thumbnail(
         it,
         FfiConverterUInt.lower(`index`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The photos of the pile whose base is answered, which `improve_widths` may take along: each on a reference of its own.
+     */override fun `widthsReady`(): List<kotlin.Boolean> {
+            return FfiConverterSequenceBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_widths_ready(
+        it,
+        _status)
 }
     }
     )

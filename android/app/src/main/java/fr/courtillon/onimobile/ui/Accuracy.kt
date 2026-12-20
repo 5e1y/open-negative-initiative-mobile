@@ -69,13 +69,13 @@ private fun Card(m: RollModel) {
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(AccuracyStyle.padding),
     ) {
-        Label(stringResource(R.string.accuracy_title), role = TextRole.BODY, wrap = true)
+        Label(stringResource(if (m.loose) R.string.accuracy_title_alone else R.string.accuracy_title), role = TextRole.BODY, wrap = true)
         Spacer(Modifier.height(AccuracyStyle.noteGap))
-        Label(stringResource(R.string.accuracy_note), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        Label(stringResource(if (m.loose) R.string.accuracy_note_alone else R.string.accuracy_note), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
         Spacer(Modifier.height(AccuracyStyle.keysGap))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.endKeys) {
             Button(stringResource(R.string.accuracy_dismiss), kind = ButtonKind.QUIET, size = ButtonSize.SMALL) { m.dismissAccuracy() }
-            Button(stringResource(R.string.accuracy_begin), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.measureRoll() }
+            Button(stringResource(if (m.loose) R.string.accuracy_choose else R.string.accuracy_begin), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.improveAccuracy() }
         }
     }
 }

@@ -2130,16 +2130,62 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var accuracyDismissed by mutableStateOf(prefs.getStringSet("accuracyDismissed", emptySet())!!.toSet())
         private set
 
-    /** The offer to measure the roll: a colour roll on the generic film, never measured, its base answered, not dismissed. */
+    /** What the offer is dismissed under: the roll's folder, or a single photo's own file. */
+    private val offerKey: String? get() = if (loose) photo?.index?.toInt()?.let { i -> roll?.photos?.getOrNull(i)?.let { "$folder/$it" } } else folder
+
+    /**
+     * The offer to improve accuracy with the roll: a colour roll on the generic film, never measured, its base answered,
+     * or a single photo whose width stands on its own, not dismissed.
+     */
     val accuracyOffered: Boolean get() {
         val p = photo ?: return false
-        return !loose && p.profiled && p.generic && !p.measured && !p.awaitingBase && unmeasured == null && folder?.let { it !in accuracyDismissed } == true
+        val open = if (loose) p.span != null else p.profiled && p.generic && !p.measured
+        return open && !p.awaitingBase && unmeasured == null && offerKey?.let { it !in accuracyDismissed } == true
     }
 
     fun dismissAccuracy() {
-        val path = folder ?: return
-        accuracyDismissed = accuracyDismissed + path
+        val key = offerKey ?: return
+        accuracyDismissed = accuracyDismissed + key
         keepSetting("accuracyDismissed", accuracyDismissed)
+    }
+
+    /** The photos of the pile that can take the roll's widths, asked as the gathering opens. */
+    var gatherable by mutableStateOf<List<Boolean>>(emptyList())
+        private set
+
+    /** The photos picked to be read with the open one; none while the sheet is shut. */
+    var gathered by mutableStateOf<Set<Int>>(emptySet())
+        private set
+
+    var gathering by mutableStateOf(false)
+
+    /** The offer's key: a roll opens Prepare's window; a single photo opens the choice of the others to read with it. */
+    fun improveAccuracy() {
+        if (!loose) return measureRoll()
+        gathered = emptySet()
+        gathering = true
+        viewModelScope.launch { gatherable = call(OTHER) { it.widthsReady() } ?: emptyList() }
+    }
+
+    fun gather(index: Int) {
+        if (gatherable.getOrNull(index) != true) return
+        gathered = if (index in gathered) gathered - index else gathered + index
+    }
+
+    /** The open photo and those picked read together, each keeping its own reference with the roll's widths laid on it. */
+    fun improveWidths() {
+        val method = photo?.span ?: uniffi.oni_mobile_ffi.SpanMethod.PRESET
+        val with = gathered.map { it.toUInt() }
+        gathering = false
+        dismissAccuracy()
+        changed()
+        launchBusy {
+            val p = call(OTHER) { it.improveWidths(with, method) } ?: return@launchBusy
+            photo = p
+            call(OTHER) { it.panel() }?.let { blocks = it }
+            redraw()
+            keepSoon()
+        }
     }
 
     /** The window laid anew by the hand: a choice of its own, so the last Prepare's end is no longer told. */

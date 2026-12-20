@@ -538,4 +538,10 @@
     <string name="accuracy_note">ONI reads every photo through one window to learn this roll’s own colours.</string>
     <string name="accuracy_dismiss">Dismiss</string>
     <string name="accuracy_begin">Begin</string>
+    <string name="accuracy_title_alone">Improve accuracy with the roll</string>
+    <string name="accuracy_note_alone">Choose other photos from the same roll: ONI reads them together to fit each photo’s tones.</string>
+    <string name="accuracy_choose">Choose photos</string>
+    <string name="gather_title">Select other photos from the roll</string>
+    <string name="gather_none">No other photo can be read with this one.</string>
+    <string name="gather_read">Read</string>
 </resources>

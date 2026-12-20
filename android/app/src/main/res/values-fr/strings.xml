@@ -537,4 +537,10 @@
     <string name="accuracy_note">ONI lit chaque photo dans une même fenêtre pour apprendre les couleurs propres à ce rouleau.</string>
     <string name="accuracy_dismiss">Ignorer</string>
     <string name="accuracy_begin">Commencer</string>
+    <string name="accuracy_title_alone">Améliorer la précision grâce au rouleau</string>
+    <string name="accuracy_note_alone">Choisissez d’autres photos du même rouleau : ONI les lit ensemble pour caler les tons de chacune.</string>
+    <string name="accuracy_choose">Choisir des photos</string>
+    <string name="gather_title">Sélectionner d’autres photos du rouleau</string>
+    <string name="gather_none">Aucune autre photo ne peut être lue avec celle-ci.</string>
+    <string name="gather_read">Mesurer</string>
 </resources>
