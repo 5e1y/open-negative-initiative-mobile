@@ -383,7 +383,7 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
         is Effect.KeysOf -> listOfNotNull(name, section, e.slider.keys.firstOrNull { it.pressed }?.label ?: words.byHand)
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
         Effect.Base -> listOf(name, stringResource(R.string.base_note_short))
-        Effect.Profile -> listOf(name, profileName(m.photo?.generic != false))
+        Effect.Profile -> listOf(name, profileName(m.photo?.generic != false, m.photo?.sheet == true))
         is Effect.Geometry -> listOf(name)
     }
     return (parts + position).joinToString(", ")

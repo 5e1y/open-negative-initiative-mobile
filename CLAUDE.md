@@ -107,10 +107,11 @@ interface over it (UniFFI).
   last photo of the last roll, and Back leads to its grid.
 - **A colour roll is prepared as single images** (owner's call, 2026-12-19): every new roll and every Prepare of a colour
   negative ends on its film step, PREPARE laying every photo on the generic C-41 film through the camera's colour matrix,
-  no window and no photo read (`Core::prepare_generic`), the base picked in the editor as before; black and white keeps
+  no window and no photo read (`Core::prepare_generic`), or on its stock's own data sheet where the stock's file says so
+  (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
   the window. Once the base is answered, a card at the photo's foot offers to enhance colour accuracy across the roll:
   Dismiss leaves it for that roll, Begin opens Prepare on its window and measures the roll as before. The row's Colour
-  profile, beside the film base and roll-wide as it, switches Generic C-41 and Measured on the roll, each keeping its own
+  profile, beside the film base and roll-wide as it, switches Generic C-41 (Data sheet on such a stock) and Measured on the roll, each keeping its own
   pick (`Core::set_colour_profile`); Measured on a roll never measured opens that window.
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.

@@ -5069,6 +5069,11 @@ data class Photo (
     var `generic`: kotlin.Boolean = false 
     , 
     var `measured`: kotlin.Boolean = false 
+    , 
+    /**
+     * Whether its profile laid with no frame read stands on its stock's own sheet rather than the generic film.
+     */
+    var `sheet`: kotlin.Boolean = false 
     
 ){
     
@@ -5096,6 +5101,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -5110,7 +5116,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.allocationSize(value.`hasBase`) +
             FfiConverterBoolean.allocationSize(value.`profiled`) +
             FfiConverterBoolean.allocationSize(value.`generic`) +
-            FfiConverterBoolean.allocationSize(value.`measured`)
+            FfiConverterBoolean.allocationSize(value.`measured`) +
+            FfiConverterBoolean.allocationSize(value.`sheet`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -5125,6 +5132,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.write(value.`profiled`, buf)
             FfiConverterBoolean.write(value.`generic`, buf)
             FfiConverterBoolean.write(value.`measured`, buf)
+            FfiConverterBoolean.write(value.`sheet`, buf)
     }
 }
 

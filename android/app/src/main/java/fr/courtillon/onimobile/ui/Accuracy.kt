@@ -28,9 +28,15 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.RollModel
 
-/** A colour profile's name: the generic film's, or the one measured on the roll. */
+/** A colour profile's name: the stock's data sheet or the generic film's, else the one measured on the roll. */
 @Composable
-internal fun profileName(generic: Boolean): String = stringResource(if (generic) R.string.profile_generic else R.string.profile_measured)
+internal fun profileName(generic: Boolean, sheet: Boolean): String = stringResource(
+    when {
+        !generic -> R.string.profile_measured
+        sheet -> R.string.profile_sheet
+        else -> R.string.profile_generic
+    },
+)
 
 /**
  * The offer to measure a roll laid on the generic film, at the photo's foot once its base is answered: what measuring

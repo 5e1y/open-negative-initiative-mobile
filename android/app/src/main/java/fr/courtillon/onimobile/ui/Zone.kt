@@ -242,10 +242,14 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.Geometry -> geometryName(e.mirror)
 }
 
-/** The colour profile's two tabs: the generic film's, and the one measured on the roll, which a roll never measured measures. */
+/**
+ * The colour profile's two tabs: the stock's data sheet or the generic film's, and the one measured on the roll, which a
+ * roll never measured measures.
+ */
 @Composable
 private fun RowScope.RowProfile(m: RollModel) {
-    val names = listOf(profileName(true), profileName(false))
+    val sheet = m.photo?.sheet == true
+    val names = listOf(profileName(true, sheet), profileName(false, sheet))
     Options(m, stringResource(R.string.profile_tile), names, names, if (m.photo?.generic != false) 0 else 1, ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
         m.chooseProfile(generic = it == 0)
     }
