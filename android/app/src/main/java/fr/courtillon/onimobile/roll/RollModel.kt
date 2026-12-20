@@ -2051,6 +2051,39 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         redraw()
     }
 
+    /** The folder of the app's own listing single photos, their sidecars kept there and never beside the photo. */
+    val apart: String = File(app.filesDir, "Photos").path
+
+    /** Whether the open roll is the single photos', each on its own film, no Prepare and no roll to measure. */
+    val loose: Boolean get() = folder == apart
+
+    /** Photos picked one by one, laid on the film each reads and opened among the single photos. */
+    fun openPhotos(paths: List<String>) {
+        if (paths.isEmpty()) return
+        viewModelScope.launch {
+            call(OPEN_ROLL) { it.openPhotos(apart, paths) } ?: return@launch
+            openRoll(apart, From.KEY)
+        }
+    }
+
+    /** The stocks the open single photo's Film setting lists, of its own film type. */
+    var looseBrands by mutableStateOf<List<Brand>>(emptyList())
+        private set
+
+    fun askLooseStocks() {
+        val f = photo?.laidFilm ?: return
+        viewModelScope.launch { call { it.stocks(f) }?.let { looseBrands = it } }
+    }
+
+    /** The stock list of the open single photo's Film setting up. */
+    var stockShown by mutableStateOf(false)
+
+    /** The open single photo laid on stock `key`'s film, its base kept. */
+    fun chooseLooseStock(key: String) {
+        if (photo?.stock == key) return
+        edited { it.setStock(key) }
+    }
+
     /** The roll on its generic or measured colour profile; the measured one of a roll never measured opens Prepare to measure it. */
     fun chooseProfile(generic: Boolean) {
         val p = photo ?: return
@@ -2072,7 +2105,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The offer to measure the roll: a colour roll on the generic film, never measured, its base answered, not dismissed. */
     val accuracyOffered: Boolean get() {
         val p = photo ?: return false
-        return p.profiled && p.generic && !p.measured && !p.awaitingBase && unmeasured == null && folder?.let { it !in accuracyDismissed } == true
+        return !loose && p.profiled && p.generic && !p.measured && !p.awaitingBase && unmeasured == null && folder?.let { it !in accuracyDismissed } == true
     }
 
     fun dismissAccuracy() {

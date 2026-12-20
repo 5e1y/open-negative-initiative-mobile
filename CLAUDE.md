@@ -115,6 +115,13 @@ interface over it (UniFFI).
   Dismiss leaves it for that roll, Begin opens Prepare on its window and measures the roll as before. The row's Colour
   profile, beside the film base and roll-wide as it, switches Generic C-41 (Data sheet on such a stock) and Measured on the roll, each keeping its own
   pick (`Core::set_colour_profile`); Measured on a roll never measured opens that window.
+- **Single photos** (owner's call, 2026-12-20): Home's foot holds Open a roll (the blue key) and Open photos, which
+  asks Gallery (the system's photo picker) or Files (several documents), several photos at once, each read in place
+  through all-files access (`photoPathOf`), one a cloud alone holds said to be downloaded first. They gather in one
+  pile, "Photos seules", a folder of the app's own (`RollModel.apart`) holding their list and sidecars, never beside
+  the photo (`Core::open_photos`); each is laid on its own generic film, colour or black and white as its picture
+  reads, no Prepare, no profile and no offer to measure. Its row leads with the base, then Pellicule, the stock list
+  of its film type in a sheet (`Core::set_stock`, the base kept), opened by itself once the base is picked.
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error

@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.BoxWithConstraints
+import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.ds.BlobFace
 import fr.courtillon.onimobile.ds.LocalControlFace
 import androidx.compose.runtime.CompositionLocalProvider
@@ -149,6 +150,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Base -> RowBase(m, asks)
                             Effect.Profile -> RowProfile(m)
+                            Effect.Stock -> RowStock(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
                         }
                     }
@@ -239,6 +241,7 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.IdleBlock -> e.block.name
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Profile -> stringResource(R.string.profile_tile)
+    Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
 
@@ -253,6 +256,23 @@ private fun RowScope.RowProfile(m: RollModel) {
     Options(m, stringResource(R.string.profile_tile), names, names, if (m.photo?.generic != false) 0 else 1, ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
         m.chooseProfile(generic = it == 0)
     }
+}
+
+/** A single photo's film: its canister and name in a value row that opens the stocks of its type. */
+@Composable
+private fun RowScope.RowStock(m: RollModel) {
+    val p = m.photo
+    val can: @Composable () -> Unit = {
+        CanisterArt(rememberCanister(p?.stock, p?.laidFilm, ToolsStyle.canister), developed = true, Modifier.size(ToolsStyle.canister))
+    }
+    ValueRow(
+        stringResource(R.string.stock),
+        p?.stockName ?: stringResource(R.string.choose_stock),
+        Modifier.weight(1f),
+        enabled = p?.laidFilm != null && !m.busy,
+        labelled = false,
+        leading = can,
+    ) { m.stockShown = true }
 }
 
 /** One control open: its band weighted; a slider the blob holding its − value +. */

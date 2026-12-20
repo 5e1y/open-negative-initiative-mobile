@@ -702,6 +702,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photos(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_stock(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_orient_roll(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_orientation(
@@ -905,6 +909,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_ready_export(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_open_photos(`ptr`: Long,`apart`: RustBuffer.ByValue,`added`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_stock(`ptr`: Long,`stock`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_orient_roll(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_orientation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1217,6 +1225,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 15430) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photos() != 32678) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 19208) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orient_roll() != 32650) {
@@ -2063,6 +2077,19 @@ public interface CoreInterface {
     fun `readyExport`()
     
     /**
+     * The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
+     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid on its film's generic
+     * reference, colour or black and white as its preview reads, its base asked.
+     */
+    fun `openPhotos`(`apart`: kotlin.String, `added`: List<kotlin.String>): Roll
+    
+    /**
+     * The open photo's film named `stock`: its reference laid with no frame read becomes that stock's sheet where its
+     * file keeps one for rolls, else the generic film's, the base picked kept; every photo sharing it follows.
+     */
+    fun `setStock`(`stock`: kotlin.String): Photo
+    
+    /**
      * The open photo's quarter turns and mirror laid on every frame of the roll standing otherwise, its flat-field left
      * out, each crop turning with its frame, as one step; how many frames it turned.
      */
@@ -2733,6 +2760,43 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
+     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid on its film's generic
+     * reference, colour or black and white as its preview reads, its base asked.
+     */
+    @Throws(OniException::class)override fun `openPhotos`(`apart`: kotlin.String, `added`: List<kotlin.String>): Roll {
+            return FfiConverterTypeRoll.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_open_photos(
+        it,
+        FfiConverterString.lower(`apart`),FfiConverterSequenceString.lower(`added`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo's film named `stock`: its reference laid with no frame read becomes that stock's sheet where its
+     * file keeps one for rolls, else the generic film's, the base picked kept; every photo sharing it follows.
+     */
+    @Throws(OniException::class)override fun `setStock`(`stock`: kotlin.String): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_stock(
+        it,
+        FfiConverterString.lower(`stock`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -5074,6 +5138,19 @@ data class Photo (
      * Whether its profile laid with no frame read stands on its stock's own sheet rather than the generic film.
      */
     var `sheet`: kotlin.Boolean = false 
+    , 
+    /**
+     * The stock its reference was laid for with no frame read and its name, which its Film setting shows; none where
+     * it has no such reference or names none.
+     */
+    var `stock`: kotlin.String? = null 
+    , 
+    var `stockName`: kotlin.String? = null 
+    , 
+    /**
+     * The film type of that reference, whose stocks its Film setting lists.
+     */
+    var `laidFilm`: Film? = null 
     
 ){
     
@@ -5102,6 +5179,9 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeFilm.read(buf),
         )
     }
 
@@ -5117,7 +5197,10 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.allocationSize(value.`profiled`) +
             FfiConverterBoolean.allocationSize(value.`generic`) +
             FfiConverterBoolean.allocationSize(value.`measured`) +
-            FfiConverterBoolean.allocationSize(value.`sheet`)
+            FfiConverterBoolean.allocationSize(value.`sheet`) +
+            FfiConverterOptionalString.allocationSize(value.`stock`) +
+            FfiConverterOptionalString.allocationSize(value.`stockName`) +
+            FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -5133,6 +5216,9 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.write(value.`generic`, buf)
             FfiConverterBoolean.write(value.`measured`, buf)
             FfiConverterBoolean.write(value.`sheet`, buf)
+            FfiConverterOptionalString.write(value.`stock`, buf)
+            FfiConverterOptionalString.write(value.`stockName`, buf)
+            FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
     }
 }
 

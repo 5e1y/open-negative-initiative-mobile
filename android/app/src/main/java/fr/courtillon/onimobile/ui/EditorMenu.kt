@@ -66,7 +66,8 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
             redraw { m.pasteRoll() }
         }
     }
-    PopoverRow(stringResource(R.string.prepare_again), Icons.scan, enabled = !m.busy && !m.exporting) {
+    // Single photos stand on no roll's Prepare: each reads its own film.
+    if (!m.loose) PopoverRow(stringResource(R.string.prepare_again), Icons.scan, enabled = !m.busy && !m.exporting) {
         closed()
         m.startPrepare()
     }

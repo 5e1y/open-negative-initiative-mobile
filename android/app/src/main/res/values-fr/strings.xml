@@ -14,6 +14,11 @@
 -->
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
+    <string name="open_photos">Ouvrir des photos</string>
+    <string name="photos_from">Ouvrir des photos depuis</string>
+    <string name="photos_gallery">Galerie</string>
+    <string name="photos_files">Fichiers</string>
+    <string name="photos_away">Ces photos ne sont pas sur le téléphone : téléchargez-les d’abord.</string>
     <string name="before">Avant</string>
     <string name="after">Après</string>
     <string name="tag_before">Avant</string>

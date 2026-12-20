@@ -142,6 +142,7 @@ internal fun nameOf(e: Effect): String = when (e) {
     is Effect.IdleBlock -> e.block.name
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Profile -> stringResource(R.string.profile_tile)
+    Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
 
@@ -384,6 +385,7 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
         Effect.Base -> listOf(name, stringResource(R.string.base_note_short))
         Effect.Profile -> listOf(name, profileName(m.photo?.generic != false, m.photo?.sheet == true))
+        Effect.Stock -> listOf(name, m.photo?.stockName ?: stringResource(R.string.choose_stock))
         is Effect.Geometry -> listOf(name)
     }
     return (parts + position).joinToString(", ")
@@ -408,7 +410,7 @@ private fun EffectItem(
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
         Effect.Base -> m.photo?.awaitingBase == true
-        Effect.Profile, is Effect.Geometry -> false
+        Effect.Profile, Effect.Stock, is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
     val dot = fade(changed)
@@ -489,7 +491,7 @@ private fun EffectItem(
                 contentAlignment = Alignment.Center,
             ) {
                 val control = when (e) {
-                    Effect.Base, Effect.Profile, is Effect.Geometry -> null
+                    Effect.Base, Effect.Profile, Effect.Stock, is Effect.Geometry -> null
                     is Effect.Live -> e.control
                     is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
                     is Effect.IdleBlock -> e.block.controls.first()
@@ -497,6 +499,8 @@ private fun EffectItem(
                 val named = control?.let { m.glyphs[it.id()] }
                 val canister = if (compact) ToolsStyle.canisterCompact else ToolsStyle.canister
                 when {
+                    e is Effect.Stock ->
+                        CanisterArt(rememberCanister(m.photo?.stock, m.photo?.laidFilm, canister), !idle, Modifier.size(canister))
                     named == CANISTER && control is Control.Choice ->
                         CanisterArt(rememberCanister(control.chosen, null, canister), !idle, Modifier.size(canister))
                     else -> {

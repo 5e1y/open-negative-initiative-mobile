@@ -54,6 +54,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import fr.courtillon.onimobile.ds.Popover
+import fr.courtillon.onimobile.ds.PopoverRow
 import androidx.compose.ui.layout.findRootCoordinates
 import kotlin.math.roundToInt
 import fr.courtillon.onimobile.ds.reducedMotion
@@ -201,6 +206,8 @@ fun HomeScreen(
     acts: RollActs = RollActs(),
     menu: String? = null,
     gone: String? = null,
+    gallery: () -> Unit = {},
+    files: () -> Unit = {},
 ) {
     val wait = waits.of(m.opening)
     val hold = remember { RollHold(menu, gone) }
@@ -229,6 +236,10 @@ fun HomeScreen(
         access.phase != Phase.GRANTED -> { { m.access = lost(access, PICK) } }
         else -> pick
     }
+    // Single photos come from the gallery or the files, asked in a menu grown from their key.
+    var choosing by remember { mutableStateOf(false) }
+    val photosAt = remember { KeyAt() }
+    val photos: () -> Unit = if (access.phase == Phase.GRANTED && !carded) { { choosing = true } } else key
     // A question, a menu or the access card holds the screen's one blue while it is up.
     val neutral = held || hold.sheet != null || hold.menu != null || access.lost != null || carded
     val told = m.ended?.takeIf { m.roll == null && !m.busy }
@@ -255,7 +266,12 @@ fun HomeScreen(
             if (rolls.isEmpty()) Empty(parts, PaddingValues(start = side + start, end = side + end, top = top + s.head, bottom = dock.reserve))
             else if (across) RollsAcross(rolls, parts, grid, pad, toldLine) else Rolls(rolls, parts, grid, pad, toldLine)
             HeadBar(top, start, if (rolls.isEmpty() || across) null else grid)
-            Dock(dock) { Foot(m, key, neutral, wait, stop, browse) }
+            Dock(dock) { Foot(m, key, neutral, wait, stop, browse, photos, photosAt) }
+        }
+        val close = { choosing = false }
+        Popover(choosing, stringResource(R.string.photos_from), close, anchor = { photosAt.rect }) {
+            PopoverRow(stringResource(R.string.photos_gallery)) { close(); gallery() }
+            PopoverRow(stringResource(R.string.photos_files), Icons.folder) { close(); files() }
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
         RollLayers(m, hold, acts)
@@ -331,11 +347,18 @@ private fun HeadBar(top: Dp, start: Dp, grid: LazyGridState?) {
  * The foot upright: the last open's slip or a roll taken off, said over the key; the key, and the Cancel of an open
  * beside it on one row, the pair as wide as its parts.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, browse: (String) -> Unit) {
+private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, browse: (String) -> Unit, photos: () -> Unit, photosAt: KeyAt) {
     Notices(m, browse)
-    Row(Modifier.settleSize(), horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap), verticalAlignment = Alignment.CenterVertically) {
+    // The two ways in side by side, a roll or photos one by one, stacked centred where they do not fit (owner, 2026-12-20).
+    FlowRow(
+        Modifier.settleSize(),
+        horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap),
+    ) {
         OpenKey(m, key, neutral)
+        PhotosKey(m, photos, Modifier.onGloballyPositioned { photosAt.rect = it.boundsInWindow() })
         StopKey(wait?.stoppable == true, stop)
     }
 }
@@ -352,6 +375,17 @@ private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean) {
         icon = Icons.plusBold,
         // While a roll opens the key steps back to a plain keycap: the Cancel beside it is the act on offer.
         kind = if (neutral || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT,
+        size = ButtonSize.DOCK,
+    ) { if (m.opening == null) pick() }
+}
+
+/** Photos opened one by one, from the gallery or the files: a plain keycap beside the roll's blue key. */
+@Composable
+private fun PhotosKey(m: RollModel, pick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        stringResource(R.string.open_photos),
+        modifier,
+        kind = ButtonKind.NEUTRAL,
         size = ButtonSize.DOCK,
     ) { if (m.opening == null) pick() }
 }

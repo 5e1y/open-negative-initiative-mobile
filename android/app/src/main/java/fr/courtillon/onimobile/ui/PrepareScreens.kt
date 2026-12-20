@@ -97,6 +97,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.Normalizer
+import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.PrepareStep
 
@@ -187,7 +188,7 @@ private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolea
 /** The first step's sheet over whichever layout holds it. */
 @Composable
 private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
-    StockSheet(m, sheets.stocks.value) { sheets.stocks.value = false }
+    StockSheet(sheets.stocks.value, m.film, m.brands, m.stock, { sheets.stocks.value = false }, m::chooseStock)
 }
 
 /** The step's grey line: where it stands, then `fact`. */
@@ -370,7 +371,7 @@ private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> 
  * search field over them keeps those whose maker and name hold every word typed. A pick lands, then it goes.
  */
 @Composable
-private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
+internal fun StockSheet(open: Boolean, film: Film, brands: List<Brand>, chosen: String?, close: () -> Unit, choose: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHaptics.current
     val focus = LocalFocusManager.current
@@ -379,7 +380,7 @@ private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
     LaunchedEffect(open) { if (!open) query = "" }
     val words = folded(query).split(' ').filter { it.isNotEmpty() }
     // The type folded into the title, so nothing stands unexplained beside the close key.
-    val type = stringResource(if (m.film == Film.MONOCHROME) R.string.film_bw_short else R.string.film_colour_short)
+    val type = stringResource(if (film == Film.MONOCHROME) R.string.film_bw_short else R.string.film_colour_short)
     Sheet(open, stringResource(R.string.stock) + stringResource(R.string.dot_between) + type, close) {
         TextField(
             query,
@@ -388,7 +389,7 @@ private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         ) { query = it }
-        val shown = m.brands.map { b -> b to b.stocks.filter { s -> folded(b.name + " " + s.name).let { hay -> words.all { it in hay } } } }
+        val shown = brands.map { b -> b to b.stocks.filter { s -> folded(b.name + " " + s.name).let { hay -> words.all { it in hay } } } }
         if (shown.all { it.second.isEmpty() }) Label(
             stringResource(R.string.stock_none_found),
             Modifier.padding(horizontal = DS.SheetStyle.gutter, vertical = DS.SheetStyle.brandTop),
@@ -401,9 +402,9 @@ private fun StockSheet(m: RollModel, open: Boolean, close: () -> Unit) {
                 Modifier.padding(start = DS.SheetStyle.gutter, top = DS.SheetStyle.brandTop, bottom = DS.SheetStyle.brandBottom),
                 role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true,
             )
-            for (s in stocks) StockRow(s.name, rememberCanister(s.key, m.film, DS.SheetStyle.can), s.key == m.stock, picked == s.key) {
+            for (s in stocks) StockRow(s.name, rememberCanister(s.key, film, DS.SheetStyle.can), s.key == chosen, picked == s.key) {
                 picked = s.key
-                m.chooseStock(s.key)
+                choose(s.key)
                 haptics.tick()
                 scope.launch {
                     delay(DS.SheetStyle.pickedMs)

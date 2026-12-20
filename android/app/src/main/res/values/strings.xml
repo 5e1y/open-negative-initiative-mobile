@@ -15,6 +15,11 @@
 <resources>
     <string name="app_name">ONI</string>
     <string name="open_roll">Open a roll</string>
+    <string name="open_photos">Open photos</string>
+    <string name="photos_from">Open photos from</string>
+    <string name="photos_gallery">Gallery</string>
+    <string name="photos_files">Files</string>
+    <string name="photos_away">These photos are not on the phone: download them first.</string>
     <string name="before">Before</string>
     <string name="after">After</string>
     <string name="tag_before">Before</string>

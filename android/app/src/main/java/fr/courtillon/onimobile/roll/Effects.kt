@@ -83,6 +83,13 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
+    /** A single photo's film, the stock whose reference it stands on: its own, as no roll holds it. */
+    data object Stock : Effect {
+        override val key get() = "stock"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+
     /** The photo's geometry, in its own trailing group: Pivoter with the frame's `angle` the engine lays, or Miroir. */
     data class Geometry(val mirror: Boolean, val angle: Control.Slider? = null) : Effect {
         override val key get() = if (mirror) "geometry:mirror" else "geometry:rotate"
@@ -93,13 +100,14 @@ sealed interface Effect {
 
 /**
  * The carousel's tiles, `blocks` in their order: the film base's pick first where `base`, the colour profile where
- * `profile`, then each photo block's controls
+ * `profile`, a single photo's film where `stock`, then each photo block's controls
  * (the roll's own are left out), a slider's keys after it where `sibling` says; a block idle for one reason is one tile;
  * Pivoter and Miroir last where `geometry`.
  */
-fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profile: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profile: Boolean = false, stock: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (base) add(Effect.Base)
     if (profile) add(Effect.Profile)
+    if (stock) add(Effect.Stock)
     for (b in blocks) {
         if (b.controls.isEmpty() || b.roll || b.frame) continue
         val whys = b.controls.map { it.idleWhy() }
@@ -120,8 +128,8 @@ fun effects(blocks: List<Block>, base: Boolean, geometry: Boolean = false, profi
     }
 }
 
-/** Whether the effect is the roll's own, laid on every frame: the film base or the colour profile. */
-val Effect.rollWide: Boolean get() = this is Effect.Base || this is Effect.Profile
+/** Whether the effect leads the row, set apart from the photo's own: the film base, the colour profile, a single photo's film. */
+val Effect.rollWide: Boolean get() = this is Effect.Base || this is Effect.Profile || this is Effect.Stock
 
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
@@ -129,7 +137,7 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
     is Effect.Geometry -> angle?.id == id
-    Effect.Base, Effect.Profile -> false
+    Effect.Base, Effect.Profile, Effect.Stock -> false
 }
 
 /**

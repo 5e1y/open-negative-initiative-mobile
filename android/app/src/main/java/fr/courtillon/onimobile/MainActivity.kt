@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
+import android.content.ContentResolver
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
@@ -15,6 +16,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -51,6 +53,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -130,6 +133,25 @@ fun pathOf(tree: Uri): String? = pathOfId(DocumentsContract.getTreeDocumentId(tr
 fun filePathOf(doc: Uri): String? {
     val id = runCatching { DocumentsContract.getDocumentId(doc) }.getOrNull() ?: return null
     return if (doc.authority == STORAGE || id.startsWith("raw:")) pathOfId(id) else null
+}
+
+/**
+ * The file a photo picked in the gallery or the files is, read in place through all-files access: a document of the
+ * storage, or a media item's own file; none for one only a cloud holds.
+ */
+fun photoPathOf(resolver: ContentResolver, uri: Uri): String? {
+    filePathOf(uri)?.let { return it }
+    val id = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+    // A media document names its item as `image:12`, a download as `msf:12`; the picker's and MediaStore's end on the number.
+    val media = id?.substringAfter(':', "")?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+        ?: uri.lastPathSegment?.takeIf { it.all(Char::isDigit) }
+        ?: return null
+    @Suppress("DEPRECATION")
+    val data = MediaStore.MediaColumns.DATA
+    return runCatching {
+        resolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), arrayOf(data), "${MediaStore.MediaColumns._ID}=?", arrayOf(media), null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }.getOrNull()?.takeIf { File(it).canRead() }
 }
 
 /** The system's own files' provider, whose documents are named by their volume and path. */
@@ -381,6 +403,14 @@ class MainActivity : ComponentActivity() {
             val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
                 uri?.let(::pathOf)?.let { roll.openRoll(it, From.KEY) }
             }
+            // Single photos from the gallery or the files, several at once, each read where it lies.
+            val picked: (List<Uri>) -> Unit = { uris ->
+                val paths = uris.mapNotNull { photoPathOf(contentResolver, it) }
+                if (paths.size < uris.size) roll.tell(getString(R.string.photos_away))
+                roll.openPhotos(paths)
+            }
+            val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(), picked)
+            val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), picked)
             // Rolls usually lie side by side: the picker opens beside the last one.
             val browse = { tree.launch(roll.folder?.let { File(it).parent }?.let(::documentOf)) }
             // A roll that could not open offers the picker again, at its own folder.
@@ -506,7 +536,11 @@ class MainActivity : ComponentActivity() {
                 Over(roll) {
                     Scenes(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll) && !roll.grid) { scene ->
                         Box(Modifier.fillMaxSize()) {
-                            val home = @Composable { Box(Modifier.fillMaxSize()) { HomeScreen(roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts) } }
+                            val home = @Composable { Box(Modifier.fillMaxSize()) { HomeScreen(
+                                roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts,
+                                gallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                files = { documents.launch(arrayOf("image/*", "application/octet-stream")) },
+                            ) } }
                             when (scene) {
                                 Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) { RollScene(roll) { home() } }
                                 Scene.HOME -> home()

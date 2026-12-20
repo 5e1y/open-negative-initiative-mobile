@@ -132,6 +132,7 @@ import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Block
 import fr.courtillon.onimobile.ds.LazySheet
@@ -383,6 +384,9 @@ private fun Sheets(
     }
     // The menu grows from ⋯: under it upright, beside the rail on its side (owner, r33).
     Popover(menuing, stringResource(R.string.menu_title), menued, anchor = { moreAt.rect }, beside = side, back = live) { EditorMenu(m, menued) }
+    // A single photo's stocks, of the film type it reads, asked as its Film setting's list rises.
+    LaunchedEffect(m.stockShown) { if (m.stockShown) m.askLooseStocks() }
+    StockSheet(m.stockShown && m.loose, m.photo?.laidFilm ?: Film.COLOUR, m.looseBrands, m.photo?.stock, { m.stockShown = false }, m::chooseLooseStock)
 }
 
 /**
