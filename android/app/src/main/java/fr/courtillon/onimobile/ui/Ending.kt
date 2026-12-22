@@ -66,7 +66,7 @@ internal val Ending.lone: Boolean get() = how == How.DONE && asked.size == 1
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Exported(m: RollModel, e: Ending) {
+internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val gone = stringResource(R.string.files_gone)
@@ -89,7 +89,7 @@ internal fun Exported(m: RollModel, e: Ending) {
         }
         FootKeys(Modifier.padding(top = DS.Space.s)) {
             Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
-            ShareKey(m, files, ButtonKind.ACCENT, it)
+            ShareKey(m, files, sharing, ButtonKind.ACCENT, it)
         }
     }
 }
@@ -177,7 +177,7 @@ private fun times(e: Ending): String? {
  * Changer de format behind "Plus".
  */
 @Composable
-internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
+internal fun EndingKeys(m: RollModel, e: Ending, sharing: Sharing, again: () -> Unit) {
     val n = e.written.size
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -217,7 +217,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, again: () -> Unit) {
         if (more) {
             if (n > 0) FootKeys(Modifier.padding(top = DS.Rhythm.keys)) {
                 Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
-                ShareKey(m, files, ButtonKind.NEUTRAL, it)
+                ShareKey(m, files, sharing, ButtonKind.NEUTRAL, it)
             }
             TextKey(stringResource(R.string.export_change), Modifier.padding(top = DS.Space.s)) { again() }
         }

@@ -144,8 +144,10 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         val most = maxHeight * ContactStyle.keysMost
         // A shot takes one frame: all of it is there at once.
         val seen = Modifier.graphicsLayer { alpha = if (still) 1f else scene.share }
+        val opening = LocalExportOpening.current.asked
+        val sharing = remember { Sharing(opening) }
         val keys = @Composable {
-            Column(seen.verticalScroll(rememberScrollState())) { Handover(now.at, align = Alignment.BottomCenter) { Keys(m, session, scene, it, now) } }
+            Column(seen.verticalScroll(rememberScrollState())) { Handover(now.at, align = Alignment.BottomCenter) { Keys(m, session, scene, it, now, sharing) } }
         }
         Box(Modifier.fillMaxSize().pointerInput(Unit) {}.semantics { paneTitle = title; isTraversalGroup = true }) {
             if (side) Row(Modifier.fillMaxSize()) {
@@ -162,6 +164,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
                 ) { keys() }
             }
             CloseDisc(Modifier.align(Alignment.TopStart).clearsCutout().padding(start = DS.StepHeadStyle.keyEdge, top = steadyTop() + DS.StepHeadStyle.keyEdge).then(seen)) { closed() }
+            ShareMenu(m, sharing)
         }
     }
 }
@@ -338,7 +341,7 @@ private fun Modifier.ground(scene: ExportScene) = drawBehind { drawRect(DS.Colou
 
 /** What stands under the pocket, one group of words and keys for each moment of the export. */
 @Composable
-private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: At, now: Now) {
+private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: At, now: Now, sharing: Sharing) {
     // Handed over, the last moment's keys keep what they said while they leave.
     val kept = remember { mutableStateOf(now) }
     if (now.at == at) SideEffect { kept.value = now }
@@ -353,11 +356,11 @@ private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: A
             }
             At.HALTED -> n.ending?.let { e ->
                 Halted(m, e, titled = e.how == How.STOPPED) { details = true }
-                EndingKeys(m, e) { session.reconsider() }
+                EndingKeys(m, e, sharing) { session.reconsider() }
                 if (details) EndingDetails(m, e) { details = false }
             }
             // Nothing is offered while the pocket shuts: its keys come once it holds every photo.
-            At.DONE -> n.ending?.let { e -> Appear(scene.shut || LocalInspectionMode.current) { Exported(m, e) } }
+            At.DONE -> n.ending?.let { e -> Appear(scene.shut || LocalInspectionMode.current) { Exported(m, e, sharing) } }
         }
     }
 }

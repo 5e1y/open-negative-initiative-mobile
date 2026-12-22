@@ -283,12 +283,12 @@ private fun MotionShelf() {
 /** Every shelf, in the order direction §2 and §4 name them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
     { InkShelf() }, { TypeShelf() }, { CommitShelf() }, { GlyphShelf() }, { SegmentedShelf() }, { RowShelf() },
-    { ProgressV3Shelf() }, { Switches() }, { StripShelf() }, { RollObjectShelf() }, { TagShelf() }, { MenuCardShelf() }, { PopoverShelf() }, { BlobShelf() },
+    { ProgressV3Shelf() }, { Switches() }, { StripShelf() }, { RollObjectShelf() }, { TagShelf() }, { PopoverShelf() }, { BlobShelf() },
     { SnackbarShelf() }, { FaultShelf() }, { HapticsShelf() }, { MotionShelf() },
     // The parts the screens still lay, until their screens move onto the components above.
     { Keys() }, { ValueRows() }, { Hollows() }, { Veils() }, { StepHeaders() },
     { SheetShelf() }, { DialogShelf() }, { NoticeShelf() }, { Chips() },
-    { Counters() }, { MenuShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Sheets() },
+    { Counters() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Sheets() },
     { Marks() }, { Panes() }, { DockShelf() }, { Prints() }, { Slips() }, { AccessShelf() },
 )
 

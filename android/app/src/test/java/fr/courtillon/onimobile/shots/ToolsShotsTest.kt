@@ -6,8 +6,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.MenuRow
-import fr.courtillon.onimobile.ds.MenuStyle
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.roll.Effect
@@ -91,14 +89,6 @@ class ToolsShotsTest {
         }
         m.pick("saturation")
         shot("tools_slider_steps")
-    }
-
-    /** A menu row whose trailing section name is long: the name under the row's own words, both whole. */
-    @Test
-    fun menuLongTrailing() {
-        paparazzi.snapshot("tools_menu_long_trailing") {
-            Screen { Column(Modifier.width(MenuStyle.widest)) { MenuRow("Revenir aux réglages préparés", Icons.restore, trailing = "Photo de la lumière seule") {} } }
-        }
     }
 
     /** A choice of three: one row of tabs. */
@@ -189,7 +179,7 @@ class ToolsShotsTest {
         shot("tools_far_category")
     }
 
-    /** Couleur's item held: its block's menu docked at the foot, its reset. */
+    /** Couleur's item held: its block's menu grown from it, its reset. */
     @Test
     fun blockMenu() {
         m.pick("saturation")

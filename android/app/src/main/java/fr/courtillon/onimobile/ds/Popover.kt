@@ -129,7 +129,8 @@ fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> 
     ) { measurables, constraints ->
         val edge = PopoverStyle.edge.roundToPx()
         val gap = PopoverStyle.gap.roundToPx()
-        val top = safe.getTop(this) + edge
+        // What the bars still take of its own room: a place already laid under them loses nothing more.
+        val top = (safe.getTop(this) - origin.y.roundToInt()).coerceAtLeast(0) + edge
         val foot = constraints.maxHeight - safe.getBottom(this) - edge
         val card = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth - 2 * edge, maxHeight = (foot - top).coerceAtLeast(0)))
         layout(constraints.maxWidth, constraints.maxHeight) {

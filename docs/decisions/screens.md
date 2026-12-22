@@ -80,4 +80,5 @@ The owner's list r30 (2026-12-19), with what later rounds changed:
 - One ring travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
   on; tabs take a sliding finger; a held switch's thumb stretches.
 - Grid tiles arriving in sight fade in; a pocket pressed gives a hair; Home's head ground follows the scroll.
-- A sheet's menu rows (`MenuRow`) sink when held and fade out of use; More's (`PopoverRow`) light a rounded fill instead (r34).
+- **Every menu is one component** (`Popover`, `PopoverRow`; owner, 2026-12-22): grown from what it acts on, a key, a pocket or a swatch, its
+  rows lighting a rounded fill (r34). A new menu goes through it.

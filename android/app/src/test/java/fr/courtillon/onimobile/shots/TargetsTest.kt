@@ -17,7 +17,7 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.MenuRow
+import fr.courtillon.onimobile.ds.PopoverRow
 import fr.courtillon.onimobile.ds.ProvideHaptics
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.ds.Switch
@@ -53,7 +53,7 @@ class TargetsTest {
             "close" to { m -> CloseDisc(m) {} },
             "segmented" to { m -> Tabs(listOf("A", "B"), 0, m) {} },
             "value" to { m -> ValueRow("Pellicule", "Portra 400", m) {} },
-            "menu" to { m -> Column(m) { MenuRow("Partager") {} } },
+            "menu" to { m -> Column(m) { PopoverRow("Partager") {} } },
             "switch" to { m -> Switch(false, m) {} },
         )
         paparazzi.snapshot("ds_targets") {
