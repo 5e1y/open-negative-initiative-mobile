@@ -59,14 +59,11 @@ import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.reveal
 import fr.courtillon.onimobile.ds.settleSize
 import fr.courtillon.onimobile.ds.shownWorking
-import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.PaneColumn
-import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.centred
 import fr.courtillon.onimobile.ds.filmRect
 import fr.courtillon.onimobile.roll.Step
 import uniffi.oni_mobile_ffi.Film
-import uniffi.oni_mobile_ffi.SpanMethod
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.Counter
@@ -206,8 +203,9 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
     Column(modifier.fillMaxWidth()) {
         StepHead(
             stringResource(R.string.window_title),
-            stepLine(2, stringResource(R.string.window_note)),
-            if (backed) hand.m::backToFilm else null,
+            // A measure asked from the editor is this one step: no count.
+            stringResource(R.string.window_note).let { if (hand.m.measureFor == null) stepLine(2, it) else it },
+            if (backed) hand.m::leaveWindow else null,
             wide = wide,
         )
         Box(Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)) {
@@ -415,30 +413,26 @@ private fun ResetKey(undoing: Boolean, reset: () -> Unit, undo: () -> Unit) {
 }
 
 /**
- * The step's one key: Prepare and the count of photos, the short verb where those words would not fit, Try again after a
+ * The step's one key: Prepare, or Measure on a roll prepared, and the count of photos, the short verb where those words would not fit, Try again after a
  * failure; the same key as the first step's Continuer. Before any frame is read it waits faint and takes no press.
  */
 @Composable
 internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val ready = m.frame != null
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arranged.keys) {
-        if (m.film != Film.DIGITAL) {
-            val methods = SpanMethod.values()
-            Tabs(methods.map { stringResource(widthName(it)) }, methods.indexOf(m.widthMethod)) { m.widthMethod = methods[it] }
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val long = pluralStringResource(R.plurals.prepare_photos, count, count)
-            val fitted = fittingLabel(long, stringResource(R.string.prepare_short), textStyle(TextRole.LABEL), maxWidth - DS.ButtonStyle.padding * 2)
-            val label = if (m.retrying) stringResource(R.string.try_again) else fitted
-            Button(
-                label,
-                Modifier.fillMaxWidth().alpha(if (ready) 1f else DS.WindowStyle.waiting),
-                wide = true,
-                kind = ButtonKind.ACCENT,
-                working = label.takeIf { shownWorking(m.busy) },
-            ) { if (ready) m.prepare() }
-        }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val measure = m.measureFor != null
+        val long = pluralStringResource(if (measure) R.plurals.measure_photos else R.plurals.prepare_photos, count, count)
+        val short = stringResource(if (measure) R.string.gather_read else R.string.prepare_short)
+        val fitted = fittingLabel(long, short, textStyle(TextRole.LABEL), maxWidth - DS.ButtonStyle.padding * 2)
+        val label = if (m.retrying) stringResource(R.string.try_again) else fitted
+        Button(
+            label,
+            Modifier.fillMaxWidth().alpha(if (ready) 1f else DS.WindowStyle.waiting),
+            wide = true,
+            kind = ButtonKind.ACCENT,
+            working = label.takeIf { shownWorking(m.busy) },
+        ) { if (ready) m.prepare() }
     }
 }
 

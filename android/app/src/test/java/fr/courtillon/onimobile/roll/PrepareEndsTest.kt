@@ -16,10 +16,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Measured
-import uniffi.oni_mobile_ffi.SpanMethod
 import uniffi.oni_mobile_ffi.NoHandle
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Picture
@@ -27,7 +27,9 @@ import uniffi.oni_mobile_ffi.PrepareFailure
 import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Stage
+import uniffi.oni_mobile_ffi.Stock
 import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Whites
 import uniffi.oni_mobile_ffi.Window
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -49,8 +51,19 @@ private class FakeCore(
     override fun stop() { stopped?.countDown() }
     override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16))
     override fun prepareFailure(): PrepareFailure? = failure
+    override fun stocks(film: Film): List<Brand> = listOf(Brand("Kodak", listOf(Stock("kodak-portra400", "Portra 400"))))
+    override fun defaultStock(film: Film): String = "kodak-portra400"
+    override fun setFlat(path: String?) {}
 
-    override fun prepare(film: Film, stock: String, window: Window, span: SpanMethod): UInt {
+    override fun prepare(film: Film, stock: String, window: Window): UInt = run("prepare")
+    override fun measureRoll(window: Window, whites: Whites): UInt = run(whites.name)
+
+    /** The last run asked, by its name. */
+    @Volatile var asked: String? = null
+        private set
+
+    private fun run(by: String): UInt {
+        asked = by
         running = true
         failure = null
         for (p in photos) landed.add(Measured(p.toUInt(), null, true))
@@ -168,5 +181,30 @@ class PrepareEndsTest {
         assertNull(m.notice)
         assertEquals(2, m.shown)
         assertTrue(m.retrying)
+    }
+
+    /** The extremes of a roll never measured measure it: no film chosen again, Back returning to its photo. */
+    @Test
+    fun aConversionThatNeedsTheRollsLightsMeasuresIt() = alone {
+        val core = FakeCore(listOf(0, 2, 3))
+        val (m, clock) = on(core)
+        m.step = Step.EDITOR
+        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
+        m.convert(Whites.EXTREMES)
+        clock.until { m.step == Step.WINDOW }
+        assertEquals(Whites.EXTREMES, m.measureFor)
+        m.leaveWindow()
+        clock.until { m.step == Step.EDITOR }
+        assertNull(m.measureFor)
+        m.convert(Whites.EXTREMES)
+        clock.until { m.step == Step.WINDOW }
+        m.prepare()
+        clock.until { m.prepEnd != null }
+        assertEquals("EXTREMES", core.asked)
+        // Twin: a roll prepared anew is laid on the film chosen.
+        m.chooseStock("kodak-portra400")
+        m.prepare()
+        clock.until { core.asked == "prepare" }
+        assertEquals("prepare", core.asked)
     }
 }

@@ -30,7 +30,7 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.roll.RollModel
 
 /**
- * The other photos of a single photo's pile to read with it: those that can take the roll's widths ticked at a tap, the
+ * The other photos of a single photo's pile to read with it: those that can be read with it ticked at a tap, the
  * rest left grey; Read hands them to the engine with the open one.
  */
 @Composable
@@ -46,7 +46,7 @@ internal fun GatherSheet(m: RollModel) {
         )
         for (i in others) GatherRow(names[i], i in m.gathered, m.gatherable.getOrNull(i) == true) { m.gather(i) }
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.SheetStyle.gutter, vertical = DS.SheetStyle.brandTop), horizontalArrangement = Arrangement.End) {
-            Button(stringResource(R.string.gather_read), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.improveWidths() }
+            Button(stringResource(R.string.gather_read), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.readTogether() }
         }
     }
 }

@@ -1,7 +1,6 @@
-# Prepare, the colour profiles and single photos
+# Prepare, the conversion and single photos
 
-Read before touching how a roll or a photo standing alone is laid: Prepare, the generic film, Colour profile, the widths,
-the camera's matrix. How the engine lays them is in its repository, `docs/decisions/rolls-and-files.md`.
+Read before touching how a roll or a photo standing alone is laid: Prepare, Conversion, the camera's matrix. How the engine lays them is in its repository, `docs/decisions/rolls-and-files.md`.
 
 ## A roll
 
@@ -11,20 +10,20 @@ the camera's matrix. How the engine lays them is in its repository, `docs/decisi
   (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
   the window.
 - **The accuracy card**: once the base is answered, a card at the photo's foot offers to enhance colour accuracy across the roll:
-  Dismiss leaves it for that roll, Begin opens Prepare on its window and measures the roll as before.
-- **The window step's two tabs** (Pellicule, Extrémités) say how the measure places the roll's whites: a roll's frames share one
-  reference, which its measure fits (`Core::prepare`'s width method, `RollModel.widthMethod`).
+  Dismiss leaves it for that roll, Begin opens the measuring window. The measure reads every photo's lights and changes nothing
+  else: the base, the conversion and every edit stay (`Core::measure_roll`).
+- **A measure asked from the editor is one screen** (`RollModel.measureFor`): the window, its key Mesurer, Back to the photo.
 
 ## The colour settings that lead the row
 
-- **Colour profile**, beside the film base and roll-wide as it, switches Generic C-41 (Data sheet on such a stock), Measured on the
-  roll and Black only (owner's call, 2026-12-20: the picked black, no curve of any film, one span on every channel),
-  each keeping its own pick (`Core::set_colour_profile`); Measured on a roll never measured opens that window. A single
-  photo has the row too, without Measured.
-- **The camera's matrix**, on or off, on a RAW laid with no frame read (`Core::set_camera_matrix`, owner's call, 2026-12-20): the other decode asks the film base again.
-- **Largeur de fenêtre**, a single photo's (`Core::set_span_method`, owner's call, 2026-12-20), places its whites on the film's proportions fitted to its longest channel (Pellicule, the first pick's own) or each on its own extreme (Extrémités).
+- **Conversion**, beside the film base, two tabs on a roll as on a single photo (owner's call, 2026-12-22, `Core::set_whites`):
+  Pellicule, the film's own proportions, or Extrémités, each colour on its own extremes. A roll's photos share the choice.
+  Extrémités on a roll never measured opens the measuring window; once measured, either tab answers at once.
+  Never a third tab, nor a second row for the same question.
+- **The camera's matrix**, on or off, on a RAW (`Core::set_camera_matrix`, owner's call, 2026-12-20): each way keeps
+  its own base, asked the first time only.
 - **Étirement** (red, green, blue), a photo's own block, narrows or widens a
-  channel's window from the anchored black, the hand's way to tune Black only; a pick again keeps it.
+  channel's window from the anchored black, the hand's own tuning; a pick or a conversion chosen again keeps it.
 
 ## Single photos
 
@@ -36,8 +35,8 @@ the camera's matrix. How the engine lays them is in its repository, `docs/decisi
 - **Each is laid as its picture reads**: a negative, colour or black and white, on its own
   generic film, a colour picture under no orange mask a digital photo shot on the neutral film (owner, 2026-12-20: the
   digital pipe), its Film block's effects in the row.
-- **No Prepare, and nothing to measure**: the accuracy card says Améliorer la précision grâce au rouleau instead and opens the choice of other photos (`ui/Gather.kt`, `Core::widths_ready`, `Core::improve_widths`, owner's call, 2026-12-20): each keeps its own reference, only its widths are those most of the chosen photos end at.
+- **No Prepare, and nothing to measure**: the accuracy card says Améliorer la précision grâce au rouleau instead and opens the choice of other photos (`ui/Gather.kt`, `Core::readable_together`, `Core::read_together`, owner's call, 2026-12-20): each keeps its own base and conversion on the lights of them all.
 - **Its row leads with Type de photo**, the three types in tabs, a photo misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
-  the base (a negative's), then, after the profile, the matrix and the width, **Pellicule**, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
+  the base (a negative's), then, after the conversion and the matrix, **Pellicule**, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
   photo misread read again) over that type's stocks (`Core::set_stock`, the base kept), opened by itself once the base
   is picked.

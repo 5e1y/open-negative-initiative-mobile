@@ -158,7 +158,7 @@ internal fun PrepareSide(
         )
         // Back over the photo's top-start corner, where the editor's rail holds it, whichever step is up.
         BackKey(
-            if (m.step == Step.FILM) m::leaveFilm else m::backToFilm,
+            if (m.step == Step.FILM) m::leaveFilm else m::leaveWindow,
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)).clearsCutout()
                 .padding(start = DS.EditorStyle.railEnd, top = DS.EditorStyle.railEnd),
         )
@@ -206,7 +206,7 @@ private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: Wi
     val beside = Modifier
     PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
         // A colour roll prepared on the generic film has this one step: no count under the title.
-        val steps = if (m.film == Film.COLOUR && !m.measuringRoll) null else stringResource(R.string.step_of, 1, 2)
+        val steps = if (m.film == Film.COLOUR && m.measureFor == null) null else stringResource(R.string.step_of, 1, 2)
         StepHead(stringResource(R.string.prepare_title), steps, if (wide) null else m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
         // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
         // Its height its own, right under the head: the room it leaves goes over the foot, not around the picture.
@@ -350,7 +350,7 @@ internal fun StepFoot(modifier: Modifier = Modifier, wide: Boolean = false, key:
 @Composable
 private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> Unit) {
     val none = m.stock == null
-    val generic = m.film == Film.COLOUR && !m.measuringRoll
+    val generic = m.film == Film.COLOUR && m.measureFor == null
     // A roll that cannot keep its edits is prepared knowingly.
     val next = if (m.readOnly != null) R.string.prepare_anyway else if (generic) R.string.roll_prepare_action else R.string.continue_step
     val words = stringResource(if (none) R.string.choose_stock else next)

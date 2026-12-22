@@ -417,6 +417,10 @@
     <string name="stock_search">Search stocks</string>
     <string name="stock_none_found">No stock matches.</string>
     <string name="no_stock_for_type">No stock for this film type.</string>
+    <plurals name="measure_photos">
+        <item quantity="one">Measure the photo</item>
+        <item quantity="other">Measure %d photos</item>
+    </plurals>
     <plurals name="prepare_photos">
         <item quantity="one">Prepare the photo</item>
         <item quantity="other">Prepare %d photos</item>
@@ -523,17 +527,12 @@
     <string name="film_colour_short">colour negative</string>
     <string name="film_bw_short">black and white negative</string>
     <string name="film_digital_short">digital photo</string>
-    <!-- The colour negative roll's profile, and the offer to measure it across the roll. -->
+    <!-- A negative's conversion, and the offer to read its photos together. -->
     <string name="kind_tile">Photo type</string>
-    <string name="profile_tile">Colour profile</string>
-    <string name="profile_generic">Generic C-41</string>
-    <string name="profile_sheet">Data sheet</string>
-    <string name="profile_measured">Measured on the roll</string>
+    <string name="conversion_tile">Conversion</string>
+    <string name="conversion_film">Film</string>
+    <string name="conversion_extremes">Extremes</string>
     <string name="matrix_tile">Camera matrix</string>
-    <string name="width_tile">Window width</string>
-    <string name="width_film">Film</string>
-    <string name="width_extremes">Extremes</string>
-    <string name="profile_plain">Black only</string>
     <string name="accuracy_title">Enhance colour accuracy across the roll</string>
     <string name="accuracy_note">ONI reads every photo through one window to learn this roll’s own colours.</string>
     <string name="accuracy_dismiss">Dismiss</string>

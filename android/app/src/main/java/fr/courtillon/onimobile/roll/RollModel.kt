@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
 import uniffi.oni_mobile_ffi.BaseProbe
-import uniffi.oni_mobile_ffi.ColourProfile
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.AndroidViewModel
@@ -100,6 +99,7 @@ import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Progress
 import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Weights
+import uniffi.oni_mobile_ffi.Whites
 import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.roll.Trouble.Kind.EXPORT
 import fr.courtillon.onimobile.roll.Trouble.Kind.KEEP
@@ -1930,7 +1930,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         grid = false
         step = Step.EDITOR
         prepareAt = null
-        measuringRoll = false
+        measureFor = null
         returnTo?.let(::pick)
     }
 
@@ -1943,7 +1943,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun startPrepare(anew: Boolean = false, at: PrepareStep? = null, back: String? = null): Job {
         prepareAt = at
         returnTo = back
-        measuringRoll = false
+        measureFor = null
         return launchBusy {
             // The engine counts one long step at a time: a Prepare waits for the export under way, of any roll.
             if (Exports.running) {
@@ -1997,13 +1997,21 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         step = Step.FILM
     }
 
-    /** Whether Prepare was opened to measure the roll across its photos: its film step goes on to the window. */
-    var measuringRoll by mutableStateOf(false)
+    /** The conversion a prepared roll is measured for, Prepare opened on its window alone; none for a roll prepared anew. */
+    var measureFor by mutableStateOf<Whites?>(null)
         private set
+
+    /** Back from the window: to the film's step, or to the photo a measure was asked from. */
+    fun leaveWindow() {
+        if (measureFor == null) return backToFilm()
+        framing?.cancel()
+        settled()
+        leaveFilm()
+    }
 
     /** The film step's key: a colour roll is laid on the generic film at once, unless Prepare came to measure it. */
     fun filmNext() {
-        if (film == Film.COLOUR && !measuringRoll) prepareGeneric() else toWindow()
+        if (film == Film.COLOUR && measureFor == null) prepareGeneric() else toWindow()
     }
 
     private var laying = false
@@ -2095,38 +2103,31 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         edited { it.setStock(key) }
     }
 
-    /** The roll on its generic, measured or plain colour profile; the measured one of a roll never measured opens Prepare to measure it. */
-    fun chooseProfile(profile: ColourProfile) {
+    /** The roll, or the open single photo, converted as `to` says; the extremes of a roll never measured measure it first. */
+    fun convert(to: Whites) {
         val p = photo ?: return
-        if (p.profile == profile) return
-        if (profile == ColourProfile.MEASURED && !p.measured) return measureRoll()
-        edited { it.setColourProfile(profile) }
+        if (p.whites == to) return
+        if (to == Whites.EXTREMES && !loose && !p.measured) return measureRoll(to)
+        edited { it.setWhites(to) }
     }
 
-    /** The open single photo's window width placed by `method`, its blacks kept. */
-    fun chooseWidth(method: uniffi.oni_mobile_ffi.SpanMethod) {
-        if (photo?.span == method) return
-        edited { it.setSpanMethod(method) }
-    }
-
-    /** Turns each time the camera's matrix is turned, its base then asked again. */
+    /** Turns each time the camera's matrix is turned to a side whose base was never picked, which then asks it. */
     var matrixTurned by mutableIntStateOf(0)
         private set
 
-    /** The roll's profile read through the camera's matrix or on the RAW's own channels, its base asked again. */
+    /** The photos read through the camera's matrix or on the RAW's own channels, each way on its own base. */
     fun chooseMatrix(on: Boolean) {
         if (photo?.matrix == on) return
-        edited { it.setCameraMatrix(on) }
-        matrixTurned++
+        viewModelScope.launch {
+            edited { it.setCameraMatrix(on) }.join()
+            if (photo?.awaitingBase == true) matrixTurned++
+        }
     }
 
-    /** How the measure places the roll's whites: on each channel's own extreme, or on the film's proportions. */
-    var widthMethod by mutableStateOf(uniffi.oni_mobile_ffi.SpanMethod.EXTREMES)
-
-    /** Prepare opened on its window to measure the roll through every photo, the generic profile kept beside it. */
-    fun measureRoll() {
+    /** Prepare opened on its window to read every photo's lights, the roll then converted as `to` says, its base kept. */
+    fun measureRoll(to: Whites) {
         startPrepare(at = PrepareStep.WINDOW)
-        measuringRoll = true
+        measureFor = to
     }
 
     /** The rolls whose offer to measure was dismissed. */
@@ -2137,12 +2138,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val offerKey: String? get() = if (loose) photo?.index?.toInt()?.let { i -> roll?.photos?.getOrNull(i)?.let { "$folder/$it" } } else folder
 
     /**
-     * The offer to improve accuracy with the roll: a colour roll on the generic film, never measured, its base answered,
-     * or a single photo whose width stands on its own, not dismissed.
+     * The offer to improve accuracy with the roll: a roll never measured, its base answered, or a single photo, whose
+     * lights are its own alone, not dismissed.
      */
     val accuracyOffered: Boolean get() {
         val p = photo ?: return false
-        val open = if (loose) p.span != null else p.profiled && p.generic && !p.measured
+        val open = p.whites != null && (loose || !p.measured)
         return open && !p.awaitingBase && unmeasured == null && offerKey?.let { it !in accuracyDismissed } == true
     }
 
@@ -2152,7 +2153,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         keepSetting("accuracyDismissed", accuracyDismissed)
     }
 
-    /** The photos of the pile that can take the roll's widths, asked as the gathering opens. */
+    /** The photos that can be read with the open one, asked as the gathering opens. */
     var gatherable by mutableStateOf<List<Boolean>>(emptyList())
         private set
 
@@ -2164,10 +2165,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The offer's key: a roll opens Prepare's window; a single photo opens the choice of the others to read with it. */
     fun improveAccuracy() {
-        if (!loose) return measureRoll()
+        if (!loose) return measureRoll(photo?.whites ?: return)
         gathered = emptySet()
         gathering = true
-        viewModelScope.launch { gatherable = call(OTHER) { it.widthsReady() } ?: emptyList() }
+        viewModelScope.launch { gatherable = call(OTHER) { it.readableTogether() } ?: emptyList() }
     }
 
     fun gather(index: Int) {
@@ -2175,15 +2176,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         gathered = if (index in gathered) gathered - index else gathered + index
     }
 
-    /** The open photo and those picked read together, each keeping its own reference with the roll's widths laid on it. */
-    fun improveWidths() {
-        val method = photo?.span ?: uniffi.oni_mobile_ffi.SpanMethod.PRESET
+    /** The open photo and those picked read together, each keeping its own base and conversion on the lights of them all. */
+    fun readTogether() {
         val with = gathered.map { it.toUInt() }
         gathering = false
         dismissAccuracy()
         changed()
         launchBusy {
-            val p = call(OTHER) { it.improveWidths(with, method) } ?: return@launchBusy
+            val p = call(OTHER) { it.readTogether(with) } ?: return@launchBusy
             photo = p
             call(OTHER) { it.panel() }?.let { blocks = it }
             redraw()
@@ -2221,6 +2221,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Another film type, its stocks asked of the engine; a later switch cancels this one. */
     fun chooseFilm(f: Film) {
+        measureFor = null
         asked = f
         launchLatest {
             val listed = call { it.stocks(f) } ?: listOf()
@@ -2238,7 +2239,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         framing = viewModelScope.launch { loadFrame() }
     }
 
-    fun chooseStock(key: String) = prep.stock(key)
+    fun chooseStock(key: String) {
+        measureFor = null
+        prep.stock(key)
+    }
 
     fun chooseFlat(file: String?) {
         flatUnread = false
@@ -2344,6 +2348,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     private fun prepareRun() = viewModelScope.launch {
         val chosen = stock ?: return@launch
+        val lights = measureFor
         val t = ticket
         stopWanted = false
         commitAsked = false
@@ -2389,7 +2394,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // What the engine's thread was asked before (the flat-field chosen) lands first.
         withContext(work) {}
         // Prepare's end is its own to tell on the window step: a stop or a failure is a notice there, never a card.
-        val tried = try { attempt(preparing) { it.prepare(film, chosen, window, widthMethod) } } finally { prepRunning = false }
+        val tried = try { attempt(preparing) { if (lights == null) it.prepare(film, chosen, window) else it.measureRoll(window, lights) } } finally { prepRunning = false }
         watch.cancel()
         progress = null
         // The roll forgotten or left meanwhile: its run ends with it, no screen of its own to show.
@@ -3662,6 +3667,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         finale = null
         returnTo = null
         prepareAt = null
+        measureFor = null
         settled()
         step = Step.HOME
         exportShown = false
