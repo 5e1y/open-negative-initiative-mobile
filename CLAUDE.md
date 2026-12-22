@@ -28,7 +28,7 @@ The owner's decisions, screen by screen, lie in these files, each with its date 
   and back. Files are read in place, never copied, never rewritten; a single photo's sidecar lies in the app's own
   folder, never beside the photo.
 - **Every value a screen draws with is in `ds/`**: no literal dp, sp, colour, gap or movement under `ui/` (`TokensTest` and
-  the `lint-rules` module refuse one). Everything is flat but the canisters, the pockets' stickers and the piles' shadow (owner's call, 2026-12-19, r28).
+  the `lint-rules` module refuse one). Everything is flat but the canisters, the pockets and the prints' shadow (owner's call, 2026-12-19, r28).
 - **The look is the owner's own, not Material's**: where a design skill or guide asks for Material components, colour roles,
   dynamic colour, an emulator's capture or a `DESIGN.md`, the decisions files and `ds/README.md` win and stand in for it.
 - **Nothing is out of reach** (owner's call, 2026-12-17), and nothing of the tools ever moves; what is left to the desktop is
@@ -42,16 +42,22 @@ The owner's decisions, screen by screen, lie in these files, each with its date 
 
 ## Build and test
 
+**No change waits on a build** (owner's hard rule, 2026-12-22): seconds, or only the part that changed is built, tested or
+checked. Never the whole suite, the whole APK or a CI run between two steps, nor a turn spent waiting on one; say what was
+left out, it runs whole at a milestone. A step that goes past a minute is a fault of the tooling, to fix at its source.
+
 `scripts/gradle` prints what failed, one line, and the log's path; it finds the SDK, waits its turn beside other worktrees,
 and reads Maven Central's mirror in a cloud container.
 
 | Command | What it does |
 |---|---|
 | `scripts/gradle kotlin` | Compiles the app: the loop's command |
+| `scripts/gradle touched [BASE]` | The tests a change reaches, the nearest first, and what it leaves out: the loop's tests |
 | `scripts/gradle test [CLASS...]` | Unit tests, all or those whose class holds the word |
 | `scripts/gradle shots [CLASS...]` | Screens drawn on the JVM into `android/app/src/test/snapshots/images`, to look at |
 | `scripts/build-android-rust.sh` | The engine for arm64 and its Kotlin bindings, after any change of `oni-mobile-ffi`; `--ship` for a published APK alone |
-| `scripts/gradle apk` | The APK the owner runs, `android/app/build/outputs/apk/release/app-release.apk` |
+| `scripts/gradle apk` | The APK of a change to try: the release without R8 nor its lint, `android/app/build/outputs/apk/day/app-day.apk` |
+| `scripts/gradle ship` | The APK to publish, whole and shrunk, `android/app/build/outputs/apk/release/app-release.apk` |
 | `scripts/gradle debug-apk` | The debug one, several times slower on the phone: for a debugger alone |
 
 The app runs on the owner's phone alone, never on an emulator here: say what only the phone can show.

@@ -4,7 +4,6 @@ import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketPaper
 import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketTint
-import fr.courtillon.onimobile.shots.Memory
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -14,7 +13,7 @@ import org.junit.Test
 
 /** The pocket each roll wears: drawn once at random, then kept until a hand changes it. */
 class PocketLooksTest {
-    private val prefs = Memory()
+    private val prefs = Prefs()
 
     @Test
     fun aRollKeepsThePocketItWasDrawn() {
@@ -22,7 +21,7 @@ class PocketLooksTest {
         // The app opened again, its dice elsewhere: the same pocket.
         assertEquals(first, PocketLooks(prefs, Random(99)).of("/a"))
         // Twin: a roll never kept is drawn by those dice.
-        assertNotEquals(first, PocketLooks(Memory(), Random(99)).of("/a"))
+        assertNotEquals(first, PocketLooks(Prefs(), Random(99)).of("/a"))
     }
 
     @Test

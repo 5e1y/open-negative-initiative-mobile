@@ -90,7 +90,7 @@ internal class Lay(
 )
 
 /** A name and its count set in a pocket's own units, and how wide they stand. */
-internal class Words(val name: TextLayoutResult, val count: TextLayoutResult?, val size: Float, val wide: Float)
+internal class Lettering(val name: TextLayoutResult, val count: TextLayoutResult?, val size: Float, val wide: Float)
 
 /**
  * The bench a pocket's sheets are made on, once each, `scale` pixels a unit: paper lit from the top left, its grain laid
@@ -108,6 +108,8 @@ internal class PocketBench(
     val blur: (Paint, Float) -> Unit,
 ) {
     private var seed = label.hashCode().mod(997)
+    /** A pocket too small for its name wears no label either. */
+    val named = label.isNotEmpty()
     lateinit var canvas: Canvas
         private set
 
@@ -216,7 +218,7 @@ internal class PocketBench(
      * The roll's name `size` tall in `room` units: on one line down to `nameOne` of it, else on `lines` unbroken lines,
      * else smaller still, then cut. Its count is raised after its last word.
      */
-    fun words(size: Float, room: Float, lines: Int = PocketStyle.nameLines, grown: Boolean = true): Words {
+    fun words(size: Float, room: Float, lines: Int = PocketStyle.nameLines, grown: Boolean = true): Lettering {
         val s = PocketStyle
         val flat = Density(1f)
         fun set(style: TextStyle, text: String, px: Float, wide: Float, most: Int) = measurer.measure(
@@ -239,11 +241,11 @@ internal class PocketBench(
             generateSequence(s.nameOne) { it - s.nameStep }.takeWhile { it >= s.nameLeast }.map { set(DS.Type.pocket, label, size * it, room, lines) to it }
                 .firstOrNull { (set, at) -> set.unbroken(at) } ?: max(share, s.nameLeast).let { one(it, share >= s.nameLeast) to it }
         }
-        return Words(name, counted(at), size * at, (0 until name.lineCount).maxOf { name.getLineRight(it) } / scale + after(at))
+        return Lettering(name, counted(at), size * at, (0 until name.lineCount).maxOf { name.getLineRight(it) } / scale + after(at))
     }
 
     /** `words` pressed into the sheet, their last line standing on `y`. */
-    fun press(words: Words, x: Float, y: Float, ink: Color = colours.ink) {
+    fun press(words: Lettering, x: Float, y: Float, ink: Color = colours.ink) {
         val last = words.name.lineCount - 1
         press(words.name, x, y - words.name.getLineBaseline(last) / scale, ink)
         val count = words.count ?: return
@@ -251,7 +253,7 @@ internal class PocketBench(
         type(count, at, ink.copy(alpha = PocketStyle.countAlpha))
     }
 
-    /** Words stamped into paper: the far lip of each letter takes the light, the near one its shade. */
+    /** Lettering stamped into paper: the far lip of each letter takes the light, the near one its shade. */
     private fun press(text: TextLayoutResult, x: Float, y: Float, ink: Color) {
         type(text, Offset(x, y + 0.8f), lit(0.3f))
         type(text, Offset(x, y - 0.6f), shade(0.4f))

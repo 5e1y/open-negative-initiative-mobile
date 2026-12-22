@@ -34,7 +34,7 @@ enum class PocketShape(
     ;
 
     /** The room over the front its open fan and its raised flap stand in. */
-    val room = maxOf(PocketStyle.room, flap + PocketStyle.flapAir)
+    val room = maxOf(PocketStyle.room - minOf(sunk, 0f), flap + PocketStyle.flapAir)
     val tall = room + front + PocketStyle.foot
 
     companion object {

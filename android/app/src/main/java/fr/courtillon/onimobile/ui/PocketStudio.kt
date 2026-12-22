@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -74,6 +75,7 @@ import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.ds.slack
 import fr.courtillon.onimobile.ds.springTo
@@ -129,7 +131,10 @@ internal fun DressingBody(look: PocketLook, name: String, count: String?, shown:
         BoxWithConstraints(modifier.gutters(), contentAlignment = Alignment.Center) {
             // As large as the tallest of the shapes lets it be, so one tried after another never changes its size.
             val wide = min(min(maxWidth, s.most), (maxHeight - s.air * 2) * (PocketStyle.wide / PocketShape.tallest))
-            HeldPocket(name, look, count, shown, sticker, Modifier.width(wide))
+            // Every shape stands on the one line, so its foot never moves either.
+            Box(Modifier.width(wide).height(wide * (PocketShape.tallest / PocketStyle.wide)), contentAlignment = Alignment.BottomCenter) {
+                HeldPocket(name, look, count, shown, sticker, Modifier.fillMaxWidth())
+            }
         }
     }
     // Every touch its own: nothing of Home under it answers.
@@ -240,7 +245,7 @@ private fun Choices(look: PocketLook, film: PocketColours, modifier: Modifier, d
         PaperChoice(stringResource(it.said), look.copy(paper = it), film, it == look.paper) { dress(look.copy(paper = it)) }
     }
     val tints = PocketTint.entries
-    Tabs(tints.map { stringResource(it.said) }, tints.indexOf(look.tint), Modifier.gutters().part(Part.CONTROL)) { dress(look.copy(tint = tints[it])) }
+    Tabs(tints.map { stringResource(it.said) }, tints.indexOf(look.tint), Modifier.gutters().part(Part.FOOT)) { dress(look.copy(tint = tints[it])) }
 }
 
 /** One row of choices, scrolled across from edge to edge, the one taken in sight as it opens or is drawn at random. */
@@ -252,7 +257,7 @@ private fun <T> ChoiceRow(title: Int, all: List<T>, taken: T, choice: @Composabl
         val seen = state.layoutInfo
         val item = seen.visibleItemsInfo.firstOrNull { it.index == at }
         if (item != null && item.offset >= 0 && item.offset + item.size <= seen.viewportEndOffset) return@LaunchedEffect
-        state.animateScrollToItem((at - 1).coerceAtLeast(0))
+        state.settleTo((at - 1).coerceAtLeast(0))
     }
     val said = stringResource(title)
     LazyRow(

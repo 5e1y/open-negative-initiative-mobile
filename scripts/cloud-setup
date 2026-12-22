@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# What a cloud container needs to build here in seconds, laid once: the Android SDK and NDK, Gradle's caches, the engine's
+# first build. Run from the folder holding both checkouts by the environment's setup script, whose disk is then kept.
+set -uo pipefail
+# Past five minutes the container's disk is not kept: what is not done by then is left to the first build.
+limit=${ONI_SETUP_LIMIT:-270}
+mobile=$PWD/open-negative-initiative-mobile rs=$PWD/open-negative-initiative-rs
+# Outside the checkouts, which every session clones afresh.
+kept=/opt/oni
+sdk=/opt/android
+tools=https://dl.google.com/android/repository/commandlinetools-linux-14742923_latest.zip
+export ANDROID_HOME=$sdk CLAUDE_CODE_REMOTE=true
+mkdir -p "$kept"
+began=$(date +%s)
+say() { echo "[$(($(date +%s) - began)) s] $*"; }
+
+android() {
+    if [ ! -d "$sdk/platforms/android-35" ]; then
+        local zip
+        zip=$(mktemp)
+        curl -fsSL --retry 3 -o "$zip" "$tools" || { say "Android: dl.google.com refused, no SDK"; return 1; }
+        mkdir -p "$sdk/cmdline-tools"
+        unzip -q "$zip" -d "$sdk/cmdline-tools" && mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+        rm "$zip"
+        yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;34.0.0" "platform-tools" "ndk;27.2.12479018" >/dev/null
+    fi
+    say "Android: SDK and NDK laid"
+    "$mobile/scripts/gradle" :app:compileDebugUnitTestKotlin && say "Android: the app and its tests compiled"
+}
+
+engine() {
+    cd "$rs" || return
+    rustup target add aarch64-linux-android >/dev/null 2>&1
+    # The checkout's `target` leads there, now and in the session (`scripts/test`): cargo then finds the paths it wrote.
+    mkdir -p "$kept/target"
+    [ -e target ] || ln -s "$kept/target" target
+    cargo test -q --no-run --lib -p oni-mobile-ffi -p oni-engine >/dev/null 2>&1
+    say "Engine: built with its tests"
+}
+
+export -f android engine say
+export limit mobile rs kept sdk tools began
+timeout "$limit" bash -c android &
+timeout "$limit" bash -c engine &
+wait
+du -sh "$kept" 2>/dev/null
+say "done"

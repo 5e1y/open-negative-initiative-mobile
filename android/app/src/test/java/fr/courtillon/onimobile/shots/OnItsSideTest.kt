@@ -64,7 +64,7 @@ private fun shelf(context: Context, count: Int): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
     val stocks = listOf("Portra 400", "HP5 Plus", "Ektar 100", "Tri-X 400", "Gold 200", "Delta 3200", "CineStill 800T", "Fomapan 100", "Ultramax 400")
     val folders = stocks.take(count).mapIndexed { i, stock ->
-        File("build/shots-rolls", "2024-%02d %s".format(12 - i, stock)).apply { mkdirs() }.absolutePath
+        File(File(scratch, "rolls"), "2024-%02d %s".format(12 - i, stock)).apply { mkdirs() }.absolutePath
     }
     val app = FakeApp(context)
     val kept = app.getSharedPreferences("oni", 0).edit()
