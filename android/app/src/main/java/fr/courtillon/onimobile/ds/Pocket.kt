@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.lerp
@@ -80,8 +79,7 @@ internal class Shown(image: ImageBitmap, aspect: Float) {
  * `shut` how far it is closed on its prints, its flap over them, `tilt` how the eye sees it, `sway`, `lift` (each print's)
  * and `seat` (the sticker's), `away` how many units short of its place a print is, straight along its own lean: one on its
  * way in or out, not drawn at `Float.POSITIVE_INFINITY`. With `key`, its first print is where that flight lands and leaves from, the front drawn
- * over it. A look changed dissolves over the one before; one that `waits` is made that many milliseconds later, and `next` is made
- * ahead of being worn. It speaks of nothing.
+ * over it. A look changed dissolves over the one before; one that `waits` is made that many milliseconds later. It speaks of nothing.
  */
 @Composable
 fun Pocket(
@@ -94,7 +92,6 @@ fun Pocket(
     film: PocketColours? = sticker?.colours ?: PocketStyle.plain,
     key: String? = null,
     waits: Int = 0,
-    next: PocketLook? = null,
     open: () -> Float = { 1f },
     shut: () -> Float = { 0f },
     tilt: () -> Tilt = { Tilt() },
@@ -106,13 +103,11 @@ fun Pocket(
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.tall)) {
         val wide = with(LocalDensity.current) { maxWidth.roundToPx() }
         // The one before is worn until the new one is made, so a look tried never blinks.
-        val recipe = PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale)
-        val art = rememberPocketArt(recipe, waits)
-        if (next != null && !LocalInspectionMode.current) rememberPocketArt(recipe.copy(look = next), PocketStudioStyle.aheadAfter)
+        val art = rememberPocketArt(PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale), waits)
         val worn = remember { Worn(art) }
         LaunchedEffect(art) { if (art != null) worn.put(art) }
         val shown = prints.take(PocketStyle.prints)
-        val pictures = remember(shown.map { (it as? PilePrint.Photo)?.image }) { shown.map { p -> (p as? PilePrint.Photo)?.let { Shown(it.image, PocketStyle.printWide / PocketStyle.printTall) } } }
+        val pictures = remember(shown.map { (it as? PilePrint.Photo)?.image }) { pictured(shown) }
         val behind = remember(pictures) { windowed(prints) }
         val string = remember { PocketString() }
         val stood by rememberUpdatedState { it: PocketArt ->
@@ -169,13 +164,17 @@ private class Worn(first: PocketArt?) {
 }
 
 /** `draw` seen through as one picture, however far it stands out of its place. */
-private inline fun DrawScope.veiled(alpha: Float, draw: () -> Unit) {
+internal inline fun DrawScope.veiled(alpha: Float, draw: () -> Unit) {
     if (alpha <= 0f) return
     val canvas = drawContext.canvas
     canvas.saveLayer(Rect(Offset.Zero, size).inflate(size.height), Paint().apply { this.alpha = alpha })
     draw()
     canvas.restore()
 }
+
+/** Each print's picture as it is drawn, none for a blank. */
+internal fun pictured(prints: List<PilePrint>): List<Shown?> =
+    prints.map { p -> (p as? PilePrint.Photo)?.let { Shown(it.image, PocketStyle.printWide / PocketStyle.printTall) } }
 
 /** The picture a windowed pocket shows behind its film. */
 internal fun windowed(prints: List<PilePrint>): Shown? =
@@ -221,8 +220,8 @@ internal class Stand(
     /** The front, hinged at its foot. */
     fun hinged() = plane().move(s.across / 2, h).pitch(-mouth).move(-s.across / 2, -h)
 
-    /** Print `k`'s plane, its own middle at its origin: between the back and the front, sunk as the pocket shuts, `away` over its place. */
-    fun print(k: Int, sway: Float, lift: Float, away: Float = 0f): Plane {
+    /** Print `k`'s plane, its own middle at its origin: between the back and the front, sunk as the pocket shuts, `away` over its place along its lean, `up` straight up. */
+    fun print(k: Int, sway: Float, lift: Float, away: Float = 0f, up: Float = 0f): Plane {
         val at = l.print(k, n, open, sway * (1f - sink), lift)
         val flat = (at.rect.center - l.origin) / l.unit
         val fromLeft = n - 1 - k
@@ -230,9 +229,9 @@ internal class Stand(
         val x = lerp(flat.x, s.across / 2 + side * 1.5f, sink)
         val y = lerp(flat.y, h / 2 + 4f, sink)
         val lean = lerp(at.lean, if (fromLeft % 2 == 0) -0.5f else 0.7f, sink)
-        val low = y + s.printTall / 2 + 8f + s.printWide / 2 * abs(sin(Math.toRadians(lean.toDouble()))).toFloat()
+        val low = y - up + s.printTall / 2 + 8f + s.printWide / 2 * abs(sin(Math.toRadians(lean.toDouble()))).toFloat()
         val room = gap * (1f - low / h).coerceIn(0.05f, 1f)
-        return plane().move(x, y, room * (fromLeft + 1) / (s.prints + 1.5f)).roll(lean).move(0f, -away).grow(at.rect.width / (s.printWide * l.unit))
+        return plane().move(x, y - up, room * (fromLeft + 1) / (s.prints + 1.5f)).roll(lean).move(0f, -away).grow(at.rect.width / (s.printWide * l.unit))
     }
 
     /** Where the first print stands as the eye sees it, for the flight that lands on it. */
@@ -358,11 +357,11 @@ internal class Stand(
 }
 
 /** One print at its place: its white border and its picture, blank, or a ghost's outline; left out while its flight flies. */
-private fun DrawScope.print(print: PilePrint, picture: Shown?, s: Stand, at: Plane, flight: Flight, key: String?) {
-    if (key != null && flight.flies(key)) return
+internal fun DrawScope.print(print: PilePrint, picture: Shown?, s: Stand, at: Plane, flight: Flight? = null, key: String? = null) {
+    if (key != null && flight?.flies(key) == true) return
     val style = PocketStyle
-    val down = if (key == null) 0f else flight.setDown(key)
-    if (down > 0f) s.landing().let { with(flight) { drawAir(it.rect, it.lean, style.printCorner * s.l.unit, down) } }
+    val down = if (key == null || flight == null) 0f else flight.setDown(key)
+    if (down > 0f && flight != null) s.landing().let { with(flight) { drawAir(it.rect, it.lean, style.printCorner * s.l.unit, down) } }
     val grow = 1f + (FlightStyle.lift - 1f) * down
     val box = Rect(Offset(-style.printWide / 2, -style.printTall / 2), Size(style.printWide, style.printTall))
     withTransform({

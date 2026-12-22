@@ -265,6 +265,21 @@ suspend fun LazyListState.settleTo(index: Int, offset: Int = 0) {
     animateScrollBy((at.offset - offset).toFloat(), CHROME.spec(FLOAT))
 }
 
+/**
+ * A list of items about as wide as one another brought to `index` in one sweep of `ms`, quick then settling, with what it
+ * follows; cut at once when animations are off, and given up to the finger that takes it.
+ */
+suspend fun LazyListState.sweepTo(index: Int, ms: Int) {
+    val seen = layoutInfo.visibleItemsInfo
+    if (seen.size < 2) return scrollToItem(index)
+    val each = (seen.last().offset - seen.first().offset).toFloat() / (seen.last().index - seen.first().index)
+    val by = (index - firstVisibleItemIndex) * each - firstVisibleItemScrollOffset
+    scroll {
+        var was = 0f
+        animate(0f, by, animationSpec = tween(ms, easing = LinearOutSlowInEasing)) { v, _ -> scrollBy(v - was); was = v }
+    }
+}
+
 /** A glide of `by` on CHROME at the system's pace, `each` handed each step's share; cut at once when animations are off. */
 suspend fun glideBy(by: Float, each: (Float) -> Unit) {
     var was = 0f

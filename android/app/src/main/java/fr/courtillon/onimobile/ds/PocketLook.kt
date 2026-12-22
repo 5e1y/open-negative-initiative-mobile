@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import fr.courtillon.onimobile.R
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
@@ -75,7 +77,14 @@ data class PocketLook(val shape: PocketShape, val paper: PocketPaper) {
             )
         }
 
-        /** A look at random, cut otherwise than `but`, so a draw always shows. */
-        fun drawn(by: Random = Random, but: PocketShape? = null): PocketLook = PocketLook((PocketShape.entries - listOfNotNull(but)).random(by), PocketPaper.entries.random(by))
+        fun drawn(by: Random = Random): PocketLook = PocketLook(PocketShape.entries.random(by), PocketPaper.entries.random(by))
+
+        /** A look drawn in place of `from`, last, and those that pass before it: along the shapes' own row, far enough to be seen. */
+        fun drawn(from: PocketLook, by: Random = Random): List<PocketLook> {
+            val n = PocketStudioStyle.passes
+            val here = from.shape.ordinal
+            val far = PocketShape.entries.filter { abs(it.ordinal - here) >= n }.random(by).ordinal - here
+            return (1..n).map { PocketLook(PocketShape.entries[here + (far * it / n.toFloat()).roundToInt()], PocketPaper.entries.random(by)) }
+        }
     }
 }
