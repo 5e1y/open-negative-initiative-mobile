@@ -1,8 +1,10 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.layout.Spacer
+import fr.courtillon.onimobile.ds.developing
+import fr.courtillon.onimobile.ds.developed
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -51,7 +52,6 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PickMark
 import fr.courtillon.onimobile.ds.animatePress
-import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.roll.RollModel
@@ -123,7 +123,7 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
     val picking = home.picked.isNotEmpty()
     val picked = path in home.picked
     val sunk by animatePress(picked)
-    val shown = fade(tile != null)
+    val shown = developing(tile != null)
     val mark = if (unread) GridMark.UNREAD else GridMark.NONE
     val name = stringResource(R.string.single_photo, File(path).name)
     val said = if (unread) name + ", " + stringResource(R.string.tile_mark_unread) else name
@@ -165,7 +165,7 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
                 scaleY = scale
             }.drawBehind { drawRect(DS.StripStyle.skeleton) }.gridMark(mark),
         ) {
-            tile?.let { t -> Image(t, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop) }
+            tile?.let { t -> Spacer(Modifier.matchParentSize().developed(t) { shown.value }) }
         }
         PickMark(picking, picked, Modifier.align(Alignment.TopEnd).padding(DS.GridStyle.markInset))
     }

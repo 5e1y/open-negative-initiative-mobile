@@ -357,6 +357,7 @@ class MainActivity : ComponentActivity() {
         // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
         reduced.value = animationsOff(this)
+        openOnMark { reduced.value }
         // The edits reach their sidecars as the app leaves the screen; a roll made ready meanwhile waits for its return.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {

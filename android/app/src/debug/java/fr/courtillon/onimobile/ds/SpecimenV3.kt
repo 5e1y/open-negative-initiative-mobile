@@ -142,14 +142,16 @@ internal fun RowShelf() {
     }
 }
 
-/** A count's bar with its line, the wait with no count, and the bar alone. */
+/** The waits: a count in words, the drying line, the tank, the mark with a count. */
 @Composable
 internal fun ProgressV3Shelf() {
     Shelf(R.string.specimen_progress, null, shown = false) {
-        ProgressLine(stringResource(R.string.specimen_progress_words), 4f / 23f, time = stringResource(R.string.specimen_progress_time))
-        ProgressLine(stringResource(R.string.specimen_progress_wait), null)
+        DryingLine(23, 3, 0.6f) { null }
+        ProgressWords(stringResource(R.string.specimen_progress_words), stringResource(R.string.specimen_progress_time))
+        Waiting()
+        ProgressWords(stringResource(R.string.specimen_progress_wait))
         Name(R.string.specimen_known)
-        Progress(0.4f)
+        Spinner(fraction = 0.4f)
     }
 }
 

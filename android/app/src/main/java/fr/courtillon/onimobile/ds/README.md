@@ -20,6 +20,7 @@ alone keep their 3D art, the piles' prints their table shadow.
 | `DS.Type` | One family; tabular figures on live readouts only; the Mark alone stops growing with the system's font size |
 | `DS.Motion` | The springs and fades; `Motion.kt` holds the verbs that read them, each with its form under reduced motion |
 | `DS.<Component>Style`, `*Style.kt` | One object a component, built from the groups above |
+| `splash_mark.xml` | The opening's mark, written by `scripts/splash-mark.py` from the desktop's logo: never edit |
 | `Studio.kt` | The studio's tokens, written by `scripts/ds-studio.py`: never edit |
 
 ## Components
@@ -32,7 +33,8 @@ alone keep their 3D art, the piles' prints their table shadow.
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
 | Sheets and menus: `Sheet`, `LazySheet`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
 | Words: `Label`, `Head`, `Mark`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
-| Waits and faults: `Progress`, `ProgressLine`, `Spinner`, `NoticeCapsule`, `TroubleCard` | `Progress.kt`, `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
+| The waits, one darkroom: `bathed`, `bathPass`, `developed`, `safelight`; `filmPull`; `Tank`, `Waiting`; `DryingLine`; the small one, `Spinner` | `Bath.kt`, `FilmPull.kt`, `Tank.kt`, `DryingLine.kt`, `Spinner.kt`; their tokens in `DarkroomStyle.kt` |
+| A wait's words, notices, faults: `ProgressWords`, `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `Notice.kt`, `Trouble.kt` |
 | Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |
 | Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt` |

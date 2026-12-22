@@ -65,8 +65,8 @@ object PileStyle {
     /** A film not developed yet: its can grey, at this value. */
     const val undeveloped = 0.8f
 
-    /** A cell: its most width (r29: one column on a phone, centred past it), its name's lines, the opening bar under it. */
+    /** A cell: its most width (r29: one column on a phone, centred past it), its name's lines, the mark under it as it opens. */
     val mostCell = 400.dp
     const val nameLines = 2
-    val barGap = DS.Space.s
+    val markGap = DS.Space.xs
 }

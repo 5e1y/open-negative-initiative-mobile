@@ -4,9 +4,51 @@ name: Android
 # Run by hand only: every run spends the account's Actions minutes.
 on:
   workflow_dispatch:
+    inputs:
+      rs_ref:
+        description: The Rust repository's branch the engine is built from
+        default: claude/mobile-editor
+      shots:
+        description: Classes whose screens are drawn in place of the APK, such as Home; no engine is built
+        default: ""
 
 jobs:
+  # The screens drawn on the JVM, for a session whose network holds no Android SDK.
+  shots:
+    if: inputs.shots != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Draw the screens
+        run: scripts/gradle shots $SHOTS
+        env:
+          SHOTS: ${{ inputs.shots }}
+
+      - name: Print what failed
+        if: failure()
+        run: tail -c 60000 android/build/last-shots.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            android/app/src/test/snapshots/images
+            android/app/build/paparazzi/failures
+
   apk:
+    if: inputs.shots == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -17,6 +59,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: 5e1y/open-negative-initiative-rs
+          ref: ${{ inputs.rs_ref }}
           ssh-key: ${{ secrets.ONI_RS_DEPLOY_KEY }}
           path: open-negative-initiative-rs
 

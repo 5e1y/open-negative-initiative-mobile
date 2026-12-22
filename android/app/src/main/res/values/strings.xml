@@ -74,7 +74,6 @@
         <item quantity="other">%d photos</item>
     </plurals>
     <string name="prep_writing">Saving the roll…</string>
-    <string name="prep_flat">LIGHT</string>
     <string name="prep_ready">Ready</string>
     <string name="prep_finishing">Finishing…</string>
     <plurals name="prep_ready_partial">

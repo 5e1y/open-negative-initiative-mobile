@@ -1,5 +1,8 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.safelight
+import fr.courtillon.onimobile.ds.bathing
+import fr.courtillon.onimobile.ds.bathed
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,10 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -31,14 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -51,9 +45,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Density
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.gutters
@@ -69,14 +60,15 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.crossfade
 import fr.courtillon.onimobile.ds.PaneColumn
 import fr.courtillon.onimobile.ds.PreparingStyle
-import fr.courtillon.onimobile.ds.ProgressLine
+import fr.courtillon.onimobile.ds.ProgressWords
+import fr.courtillon.onimobile.ds.Waiting
+import androidx.compose.foundation.lazy.itemsIndexed
 import fr.courtillon.onimobile.ds.BarHead
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.TwoPane
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fadeEnds
-import fr.courtillon.onimobile.ds.holeX
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.sideBySide
@@ -99,9 +91,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The roll being prepared: its name in Back's bar, its film large in the middle filling with each negative as it is
- * measured, one progress with its count and its time, Stop at the foot. A stop is asked first, the question already up
- * when `asked`. Once ready, the film's frames crossfade to their positives, the clock frozen at `at` if given, then the
+ * The roll being prepared: its name in Back's bar, its scans end to end in one band, each negative landing as it is
+ * measured, under the safelight, its count and its time, Stop at the foot. A stop is asked first, the question already up
+ * when `asked`. Once ready, the photos come up in positive, the clock frozen at `at` if given, then the
  * editor.
  */
 @Composable
@@ -170,7 +162,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     // The key turns blue as the finale settles; until then the status says it is finishing, never Ready beside a grey key.
     val lit = { finale != null && (if (finale.held) Timeline.held(t()) else 1f - Timeline.marks(t())) >= 1f }
     val progress = @Composable { modifier: Modifier ->
-        // Before the engine has begun there is no count to show yet: the bar sweeps.
+        // Before the engine has begun there is no count to say yet.
         val fraction = when {
             finale != null -> 1f
             p?.begun != true -> null
@@ -215,9 +207,10 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         }
     }
     val finish = Finish(finale, t, reduced)
+    // The safelight is put out as the positives come: no photo is seen in its red.
     // Once ready, a tap anywhere opens the roll at once.
     val skip = if (finale != null) Modifier.pointerInput(finale) { detectTapGestures { skipToEnd() } } else Modifier
-    BoxWithConstraints(Modifier.fillMaxSize().safeVertical().then(skip)) {
+    BoxWithConstraints(Modifier.fillMaxSize().safelight { if (finale == null) 1f else Timeline.marks(t()) }.safeVertical().then(skip)) {
         // On its side the film holds the left pane, centred, the rest a column whose words scroll over Stop.
         if (sideBySide(maxWidth, maxHeight)) TwoPane(
             film = { ContainedStrip(m, photos, latest, finish) },
@@ -245,8 +238,8 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
 }
 
 /**
- * The one progress (direction §4.7) with what it counts: `words` and `time` over the bar; read aloud as `said`, no more
- * often than `countSayMs`, and as the bar's place.
+ * What the band has come to, in words: `words` and `time` under it, which shows the rest; read aloud as `said`, no more
+ * often than `countSayMs`, and as a progress's place.
  */
 @Composable
 private fun Counted(words: String, fraction: Float?, time: String?, said: String, modifier: Modifier = Modifier) {
@@ -258,15 +251,14 @@ private fun Counted(words: String, fraction: Float?, time: String?, said: String
             delay(PreparingStyle.countSayMs)
         }
     }
-    ProgressLine(
+    ProgressWords(
         words,
-        fraction,
+        time,
         modifier.clearAndSetSemantics {
             contentDescription = told
             liveRegion = LiveRegionMode.Polite
             progressBarRangeInfo = if (fraction == null) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(fraction, 0f..1f)
         },
-        time,
     )
 }
 
@@ -317,9 +309,9 @@ private fun took(f: Finale): String =
 private class Finish(val finale: Finale?, val t: () -> Float, val reduced: Boolean = false)
 
 /**
- * The roll as a strip of bare film in a neutral base, its perforations even along both rails, as large as its room
- * allows: the frame being measured centred across all but `PreparingStyle.peek` each side, its neighbours peeking in.
- * Each frame carries its edge print and takes its negative as it lands; the strip glides one frame along to the last.
+ * The roll as one band, its scans end to end as they are, with no film drawn round them: a scan already shows its own
+ * edges. The photo being measured stands centred across all but `PreparingStyle.peek` each side, its neighbours peeking
+ * in; each comes up behind the bath as it lands, and the band glides one photo along. Until the first, the tank turns.
  */
 @Composable
 private fun Strip(
@@ -327,88 +319,36 @@ private fun Strip(
     photos: Int,
     latest: Shown?,
     finish: Finish,
-    // The film stands where the roll is from its first frame, a turned phone's new layout included.
-    list: LazyListState = rememberLazyListState(latest?.photo ?: 0),
     modifier: Modifier = Modifier.fillMaxSize(),
 ) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-    val s = DS.FilmStyle
     val t = PreparingStyle
-    // The film's scale: its frame across the room less the peeks, the whole strip within the room's height.
-    val k = min((maxWidth - t.peek * 2) / (s.frameWidth + s.frameGap), maxHeight / (t.railTop + s.frameHeight + t.railBottom)).coerceAtLeast(1f)
-    val (frameW, frameH, gap) = Triple(s.frameWidth * k, s.frameHeight * k, s.frameGap * k)
-    val (holeW, holeH, holeDrop) = Triple(s.holeWidth * k, s.holeHeight * k, t.railHoleDrop * k)
-    val (railTop, printGap, printBand) = Triple(t.railTop * k, t.printGap * k, t.printBand * k)
-    // Room before the first frame and after the last, so either can stand centred.
-    val side = ((maxWidth - frameW - gap) / 2).coerceAtLeast(DS.Space.none)
+    // The flat-field's shot is no photo: the band has no hole where it stood.
+    val order = remember(photos, m.flat) { (0 until photos).filter { it != m.flat } }
+    val at = { photo: Int -> order.indexOf(photo).coerceAtLeast(0) }
+    // The band stands where the roll is from its first frame, a turned phone's new layout included.
+    val list = rememberLazyListState(latest?.let { at(it.photo) } ?: 0)
+    // The roll's own shape, read on its first scan; the screen shows nothing of it before.
+    val shape = m.measured.firstOrNull()?.negative?.let { it.width.toFloat() / it.height }?.coerceIn(t.shapeLeast, t.shape) ?: t.shape
+    val wide = min(maxWidth - t.peek * 2, maxHeight * shape).coerceAtLeast(DS.Space.xs)
+    val tall = wide / shape
+    // Room before the first photo and after the last, so either can stand centred.
+    val side = ((maxWidth - wide) / 2).coerceAtLeast(DS.Space.none)
     val landed = remember(m.measured.size) { m.measured.associateBy { it.photo } }
-    LaunchedEffect(latest?.photo) { latest?.let { list.glideToItem(it.photo, finish.reduced) } }
-    // The frames in view, told to the model, which asks their positives for the finale.
-    LaunchedEffect(list) { snapshotFlow { list.layoutInfo.visibleItemsInfo.map { it.index } }.collect { m.stripSeen = it } }
-    val tall = (t.railTop + s.frameHeight + t.railBottom) * k
-    val measurer = rememberTextMeasurer()
-    val print = t.printAt(k)
-    val flat = stringResource(R.string.prep_flat)
+    LaunchedEffect(latest?.photo) { latest?.let { list.glideToItem(at(it.photo), finish.reduced) } }
+    // The photos in view, told to the model, which asks their positives for the finale.
+    LaunchedEffect(list, order) { snapshotFlow { list.layoutInfo.visibleItemsInfo.mapNotNull { order.getOrNull(it.index) } }.collect { m.stripSeen = it } }
     LazyRow(
-        Modifier.fillMaxWidth().height(tall).clearAndSetSemantics {}.drawBehind {
-            drawRect(s.bare)
-            // The perforations, drawn once under the whole film at the scroll's own phase: no frame parts them, and
-            // each hole stands on whole pixels of the film.
-            val cell = (frameW + gap).roundToPx().toFloat()
-            val pitch = cell / ((s.frameWidth + s.frameGap) / s.holePitch).roundToInt()
-            val pad = side.roundToPx().toFloat()
-            val (hw, hh) = holeW.toPx() to holeH.toPx()
-            val round = CornerRadius((s.holeRadius * k).toPx())
-            val tops = floatArrayOf((railTop.toPx() - hh) / 2, (railTop + frameH + holeDrop).toPx())
-            var n = 0
-            while (true) {
-                val x = holeX(n++, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset.toFloat(), cell, pad, pitch, hw).roundToInt().toFloat()
-                if (x >= size.width) break
-                for (top in tops) drawRoundRect(s.hole, Offset(x, top), Size(hw, hh), round)
-            }
-        },
+        Modifier.fillMaxWidth().height(tall).clearAndSetSemantics {},
         state = list,
         contentPadding = PaddingValues(horizontal = side),
     ) {
-        items(photos, key = { it }) { i ->
-            val word = if (i == m.flat) flat else null
-            Box(
-                Modifier.width(frameW + gap).height(tall).drawWithCache {
-                    // The edge print, laid out once: the film's own marks, so the font's scale leaves it at its size.
-                    val fixed = Density(density, 1f)
-                    val first = measurer.measure(word ?: "${i + 1}", print, density = fixed)
-                    // The flat-field frame's word is printed once; a photo's number twice, as film prints it.
-                    val second = if (word != null) null else measurer.measure("${i + 1}A", print, density = fixed)
-                    val frame = frameW.toPx()
-                    val left = (size.width - frame) / 2
-                    val band = (railTop + frameH + holeDrop + holeH + printGap).toPx()
-                    // The figures stand on their cap height, centred in the band.
-                    val cap = t.printCap * with(fixed) { print.fontSize.toPx() }
-                    val baseline = band + (printBand.toPx() + cap) / 2
-                    val one = Offset(left + (if (word != null) t.printOnly else t.printFirst) * frame - first.size.width / 2f, baseline - first.firstBaseline)
-                    val two = second?.let { Offset(left + t.printSecond * frame - it.size.width / 2f, baseline - it.firstBaseline) }
-                    // The arrow is drawn: the faces hold no such glyph, and another face's would break the print.
-                    val tip = one.x - (t.arrowGap * k).toPx()
-                    val middle = baseline - cap / 2
-                    val (aw, ah) = (t.arrowWidth * k).toPx() to (t.arrowHeight * k).toPx()
-                    val arrow = Path().apply {
-                        moveTo(tip - aw, middle - ah / 2)
-                        lineTo(tip, middle)
-                        lineTo(tip - aw, middle + ah / 2)
-                        close()
-                    }
-                    onDrawBehind {
-                        drawPath(arrow, s.print)
-                        drawText(first, topLeft = one)
-                        if (second != null && two != null) drawText(second, topLeft = two)
-                    }
-                },
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                val finale = finish.finale
-                Frame(landed[i], Modifier.padding(top = railTop).size(frameW, frameH), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t(), i - list.firstVisibleItemIndex + 1, finish.reduced) }
-            }
+        itemsIndexed(order, key = { _, i -> i }) { place, i ->
+            val finale = finish.finale
+            Photo(landed[i], Modifier.size(wide, tall), finale?.let { m.tiles[i] }) { if (finale == null) 0f else Timeline.fade(finish.t(), place - list.firstVisibleItemIndex + 1, finish.reduced) }
         }
     }
+    val waiting by fade(latest == null && finish.finale == null)
+    if (waiting > 0f) Waiting(Modifier.graphicsLayer { alpha = waiting })
 }
 
 /**
@@ -419,23 +359,22 @@ private fun Strip(
 private fun ContainedStrip(m: RollModel, photos: Int, latest: Shown?, finish: Finish) =
     Strip(m, photos, latest, finish, modifier = Modifier.fillMaxSize().gutters().fadeEnds(vertical = false, 1f, 1f, reach = PreparingStyle.sideFade))
 
-/** One frame of the strip, sized by `modifier`: blank film until measured, its negative faded in then; its `positive` over it by `reveal`. */
+/** One photo of the band, sized by `modifier`: nothing until measured, its negative coming up behind the bath then; its `positive` over it the same way by `reveal`. */
 @Composable
-private fun Frame(shown: Shown?, modifier: Modifier = Modifier, positive: ImageBitmap? = null, reveal: () -> Float) {
-    val s = DS.FilmStyle
-    val landed by fade(shown != null)
-    Box(modifier.clip(RoundedCornerShape(s.frameRadius)).drawBehind { drawRect(s.blank) }) {
+private fun Photo(shown: Shown?, modifier: Modifier = Modifier, positive: ImageBitmap? = null, reveal: () -> Float) {
+    val landed = bathing(shown != null)
+    Box(modifier) {
         val negative = shown?.negative
         if (negative != null) {
             Image(
                 negative,
                 null,
-                Modifier.fillMaxSize().graphicsLayer { alpha = landed * if (shown.voted) 1f else s.unvoted },
+                Modifier.fillMaxSize().graphicsLayer { alpha = if (shown.voted) 1f else DS.FilmStyle.unvoted }.bathed { landed.value },
                 contentScale = ContentScale.Crop,
             )
         }
         if (positive != null && shown != null) {
-            Image(positive, null, Modifier.fillMaxSize().graphicsLayer { alpha = reveal() }, contentScale = ContentScale.Crop)
+            Image(positive, null, Modifier.fillMaxSize().bathed(reveal), contentScale = ContentScale.Crop)
         }
     }
 }

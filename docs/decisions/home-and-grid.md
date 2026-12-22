@@ -35,8 +35,8 @@ Read before touching Home's two spaces, the piles, the grids, or the way from on
   photos in the roll's order, the first on top (`pileTiles`, `pileTop`; r32).
 - **A roll opens on its grid of photos** (owner's call, 2026-12-18, as the Photos app); a tap opens the editor, whose Back
   returns to the grid, the grid's Home. The folder holding the single photos has no grid of its own: theirs is Home's.
-- **Opened from Home, a roll is dealt from its pile** (r31): gathered to the screen's middle over the ground, its name and a bar under it while it opens and
-  its tiles are drawn, then every print is dealt onto its own tile in a shuffled order led by the pile's top photo
+- **Opened from Home, a roll is dealt from its pile** (r31): gathered to the screen's middle over the ground, its name and its band of photos under it while it opens and
+  its tiles are drawn (`screens.md`, Waits), then every print is dealt onto its own tile in a shuffled order led by the pile's top photo
   (`RollArrival`), the grid showing as they land.
 - **Going back, the pile's top photo's tile flies onto it** (r31): Home is laid unseen as soon as the print flies so its pile
   is there to land on, and a pile-top tile out of the grid's

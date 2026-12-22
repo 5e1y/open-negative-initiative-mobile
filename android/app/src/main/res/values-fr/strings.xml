@@ -72,7 +72,6 @@
         <item quantity="other">%d photos</item>
     </plurals>
     <string name="prep_writing">Écriture des réglages…</string>
-    <string name="prep_flat">LUMIÈRE</string>
     <string name="prep_ready">Prêt</string>
     <string name="prep_finishing">Finalisation…</string>
     <plurals name="prep_ready_partial">

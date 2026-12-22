@@ -1,5 +1,13 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.runtime.mutableStateListOf
+import fr.courtillon.onimobile.ds.filmPull
+import fr.courtillon.onimobile.ds.FilmGauge
+import fr.courtillon.onimobile.ds.DarkroomStyle
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -14,7 +22,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,8 +57,6 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PileStyle
-import fr.courtillon.onimobile.ds.Progress
-import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.motionShare
@@ -81,8 +86,9 @@ private enum class Act { IDLE, GATHER, DEAL }
 private class Dealt(val i: Int, val k: Int, val picture: ImageBitmap, val to: Rect, val leaves: Float, val lean: Float, val bow: Float)
 
 /**
- * A roll opened from Home (owner, r31): its pile glides to the screen's middle over the ground, its name and a bar under
- * it while the roll opens and its tiles are drawn; then every print is dealt from the pile onto its own tile, in a
+ * A roll opened from Home (owner, r31): its pile glides to the screen's middle over the ground, its name under it. While
+ * the roll opens its film is drawn across the screen through a light, a frame for each tile there, a negative before it and
+ * its photo after (owner, 2026-12-22). Then every print is dealt from the pile onto its own tile, in a
  * shuffled order, each bowing, leaning and shedding its border on the way, the grid showing as they land.
  */
 @Stable
@@ -100,7 +106,11 @@ internal class Arrival {
     internal val move = motionShare(0f)
     /** The deal's share of its whole run. */
     internal val deal = motionShare(0f)
-    internal var bar by mutableFloatStateOf(0f)
+    /** The band drawn in, in photos. */
+    internal val pulled = motionShare(0f)
+    /** The photos on the film, in the order they came: a frame drawn out never changes its picture. */
+    internal val film = mutableStateListOf<ImageBitmap>()
+    private val filmed = HashSet<Int>()
     var ticket by mutableIntStateOf(0)
         private set
     private var dropped = false
@@ -123,7 +133,8 @@ internal class Arrival {
         this.face = face
         from = box
         dropped = false
-        bar = 0f
+        film.clear()
+        filmed.clear()
         act = Act.GATHER
         ticket++
     }
@@ -176,6 +187,7 @@ internal class Arrival {
         val led = launch { move.settleOn(1f, reduced) }
         val began = SystemClock.uptimeMillis()
         var gridSince: Long? = null
+        var filmSince: Long? = null
         var ready = false
         while (!ready) {
             withFrameNanos {}
@@ -185,14 +197,22 @@ internal class Arrival {
             if (dropped || elsewhere || refused) return@coroutineScope leave(reduced)
             val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
             val there = m.step == Step.EDITOR && m.grid && m.folder == p && m.waiting == null && laid.isNotEmpty() && frames.isNotEmpty()
-            if (!there) {
-                bar = ArrivalStyle.opened * (m.progress?.takeIf { it.total > 0u }?.let { it.done.toFloat() / it.total.toFloat() } ?: 0.5f)
-                continue
-            }
+            // The band's wait begins once the pile has settled.
+            if (filmSince == null && !led.isActive && now - began > ArrivalStyle.filmAfterMs) filmSince = now
+            if (!there) continue
             val since = gridSince ?: now.also { gridSince = it }
+            for (i in frames) if (i !in filmed) m.tiles[i]?.let {
+                filmed.add(i)
+                film.add(it)
+            }
+            // Each photo there draws the band on by its own width, through the light.
+            if (filmSince != null && pulled.targetValue < film.size) {
+                val to = film.size.toFloat()
+                launch { pulled.settleOn(to, reduced) }
+            }
             val done = frames.count { m.tiles[it] != null || it in m.failed }
-            bar = ArrivalStyle.opened + (1f - ArrivalStyle.opened) * done / frames.size
-            ready = (done == frames.size || now - since > ArrivalStyle.loadMostMs) && !led.isActive
+            val seen = filmSince?.let { now - it >= ArrivalStyle.filmHeldMs } ?: true
+            ready = (done == frames.size || now - since > ArrivalStyle.loadMostMs) && !led.isActive && seen
         }
         val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
         dealt = dealOf(m, p, frames).sortedByDescending { it.leaves }
@@ -239,6 +259,9 @@ internal class Arrival {
         veil.snapTo(0f)
         move.snapTo(0f)
         deal.snapTo(0f)
+        pulled.snapTo(0f)
+        film.clear()
+        filmed.clear()
     }
 
     /** The prints at the deal's time, those still in the deck under those in the air, the first gone on top. */
@@ -313,7 +336,7 @@ internal fun Modifier.arrivalTile(k: Int, columns: Int): Modifier {
 }
 
 /**
- * The arrival over every screen: the ground, the pile on its way to the middle with its name and bar, then the deal.
+ * The arrival over every screen: the ground, the pile on its way to the middle with its name, its film, then the deal.
  * Every touch under it is its own while it lasts.
  */
 @Composable
@@ -330,7 +353,7 @@ internal fun ArrivalLayer(m: RollModel) {
     val face = a.face
     var origin by remember { mutableStateOf(Offset.Zero) }
     val words = fade(a.active && !a.dealing && a.move.value >= 1f)
-    val bar by animateChrome(a.bar)
+    val count = m.roll?.photos?.size ?: 0
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned {
@@ -347,6 +370,24 @@ internal fun ArrivalLayer(m: RollModel) {
         if (!a.active || face == null) return@Box
         val density = LocalDensity.current
         val box = a.box(a.move.value, window.width, window.height).translate(-origin)
+        // The film's line: under the name, kept whole on the window, from one side of it to the other.
+        val nameTop = box.bottom + with(density) { ArrivalStyle.nameGap.toPx() }
+        val filmTall = with(density) { DarkroomStyle.film.toPx() }
+        val under = nameTop + with(density) { (DS.Type.bodyMedium.lineHeight.toDp() + ArrivalStyle.filmGap).toPx() } + filmTall / 2
+        val filmY = min(under, window.height - filmTall / 2 - with(density) { ArrivalStyle.filmFoot.toPx() })
+        val gauge = remember(filmTall) { FilmGauge(filmTall) }
+        val gate = window.width * DarkroomStyle.gateAt
+        Box(
+            Modifier.fillMaxSize()
+                .semantics { progressBarRangeInfo = if (count == 0) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(min(1f, a.film.size.toFloat() / count), 0f..1f) }
+                .drawBehind {
+                    val out = a.pulled.value
+                    // It runs off by its end as the prints are dealt, faster as it goes.
+                    val off = if (a.dealing) (a.deal.value / ArrivalStyle.filmOut).coerceIn(0f, 1f).let { it * it } * size.width else 0f
+                    if (out <= 0f || off >= size.width) return@drawBehind
+                    translate(off) { filmPull(gauge, Offset(0f, filmY), size.width, gate, out, count) { a.film.getOrNull(it) } }
+                },
+        )
         val pileOut = if (a.dealing) 1f - (a.deal.value / ArrivalStyle.pileOut).coerceIn(0f, 1f) else 1f
         if (pileOut > 0f) Box(
             Modifier.offset { IntOffset(box.left.roundToInt(), box.top.roundToInt()) }
@@ -359,21 +400,13 @@ internal fun ArrivalLayer(m: RollModel) {
             })
         }
         if (words.value > 0f) {
-            val under = box.bottom + with(density) { ArrivalStyle.nameGap.toPx() }
             Box(
-                Modifier.offset { IntOffset(box.left.roundToInt(), under.roundToInt()) }
+                Modifier.offset { IntOffset(box.left.roundToInt(), nameTop.roundToInt()) }
                     .width(with(density) { box.width.toDp() })
                     .graphicsLayer { alpha = words.value },
             ) {
                 Label(face.name, Modifier.fillMaxWidth(), emphasis = true, centred = true)
             }
-            val barWidth = min(box.width, with(density) { ArrivalStyle.barMost.toPx() })
-            val barTop = under + with(density) { (DS.Type.bodyMedium.lineHeight.toDp() + ArrivalStyle.barGap).toPx() }
-            Box(
-                Modifier.offset { IntOffset((box.center.x - barWidth / 2).roundToInt(), barTop.roundToInt()) }
-                    .width(with(density) { barWidth.toDp() })
-                    .graphicsLayer { alpha = words.value },
-            ) { Progress(bar) }
         }
         if (a.dealing) Box(
             Modifier.fillMaxSize().drawBehind {

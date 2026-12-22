@@ -6,4 +6,6 @@ object DevelopStyle {
     const val holdMs = 120L
     /** The preview dissolving over the frame landed, linear as the desktop's canvas dissolves it; a cut when reduced. */
     const val surfaceMs = 240
+    /** A photo nothing stood in for, its conversion just done: it comes up behind the bath's front, never a fade. */
+    const val bathMs = DarkroomStyle.bathMs
 }

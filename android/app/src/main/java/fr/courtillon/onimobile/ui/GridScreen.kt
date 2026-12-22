@@ -1,8 +1,8 @@
 package fr.courtillon.onimobile.ui
 
-import androidx.compose.ui.graphics.graphicsLayer
-import fr.courtillon.onimobile.ds.fade
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import fr.courtillon.onimobile.ds.developing
+import fr.courtillon.onimobile.ds.developed
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -139,10 +138,10 @@ private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> 
     val base = Modifier.arrivalTile(k, columns).gridArrival(m, i).flightPlace(i).gridTile(i).fillMaxWidth().aspectRatio(1f)
         .drawBehind { drawRect(DS.StripStyle.skeleton) }
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
-    // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.
-    val shown = fade(tile != null)
+    // A tile that comes while its cell is in sight comes up as a print in the developer; one already made when the cell is laid shows at once.
+    val shown = developing(tile != null)
     Box(base.gridMark(mark)) {
-        tile?.let { t -> Image(t, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop) }
+        tile?.let { t -> Spacer(Modifier.matchParentSize().developed(t) { shown.value }) }
     }
 }
 

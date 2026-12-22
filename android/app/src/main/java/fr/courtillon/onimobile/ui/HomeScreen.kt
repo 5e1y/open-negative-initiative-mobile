@@ -123,7 +123,7 @@ import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.steadyTop
 import fr.courtillon.onimobile.ds.PrintLook
-import fr.courtillon.onimobile.ds.Progress
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.Rise
 import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.Sheet
@@ -573,7 +573,7 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
 
 /**
  * One roll (home.md §3.1): its pile, its name, its grey line, where it lies when another has its name, and while it
- * opens a bar drawn into the gap under it. One node to a screen reader, its menu's rows its actions.
+ * opens the mark turning in the gap under it. One node to a screen reader, its menu's rows its actions.
  */
 @Composable
 private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: Parts, first: Boolean) {
@@ -645,7 +645,7 @@ private fun PileCell(path: String, tiles: List<ImageBitmap>, twin: String?, p: P
         Label(name, Modifier.fillMaxWidth().graphicsLayer { alpha = dimName }, emphasis = true, centred = true, wrap = true, lines = PileStyle.nameLines)
         if (wait?.shown == true) {
             val fraction = progress?.let { it.done.toFloat() / it.total.toFloat() }
-            Progress(fraction, Modifier.fillMaxWidth().under(PileStyle.barGap))
+            Spinner(Modifier.align(Alignment.CenterHorizontally).under(PileStyle.markGap), fraction)
         }
     }
 }

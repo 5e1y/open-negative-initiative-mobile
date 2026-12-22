@@ -6,7 +6,7 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
   Prepare is full-screen steps (film type, stock and flat-field, then for black and white or a measure the window, then the progress: the
-  roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19), each step's title
+  roll's name in Back's bar, its photos in one band large in the middle, no preview; owner's list, 2026-12-19), each step's title
   in Back's bar and its step under it, no roll name, count or row label; the stock list shows each stock's canister
   under a search field; the flat-field is any file on the phone, taken in the system's picker opened at the roll's
   folder (owner's list, 2026-12-19); the editor is the photo
@@ -48,5 +48,28 @@ The owner's list r30 (2026-12-19), with what later rounds changed:
   over (a crossfade only with animations off); the framing guides fade, lingering 300 ms after the finger.
 - One ring travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
   on; tabs take a sliding finger; a held switch's thumb stretches; Reposition splits into Validate and Cancel.
-- Grid tiles arriving in sight fade in; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll.
+- Grid tiles arriving in sight come up as prints in the developer; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll.
 - A sheet's menu rows (`MenuRow`) sink when held and fade out of use; More's (`PopoverRow`) light a rounded fill instead (r34).
+
+## Waits
+
+The owner asked on 2026-12-22 that every wait be a piece of motion design and none a loading bar. They are one world, the
+darkroom: each wait is the lab's own gesture for the work under way, on the roll's own photos, its pace the work's own.
+
+| Wait | What is seen |
+|---|---|
+| The app opens | The desktop's mark drawn dash by dash, then opened as an iris on the first screen (`OpeningMark.kt`); never waited for past 600 ms |
+| A roll opens | Its photos cross under its pile as one band, negatives until they run through a light |
+| Prepare | The photos in one band under the safelight, each negative coming up behind the bath; ready, the light goes out and the positives come up; the tank turns until the first |
+| A photo with nothing to show yet | The developing tank turned over, then the photo behind the bath |
+| An edit under way | The bath passing over the photo itself |
+| An export | The prints hung one by one on the drying line, each coming up on its paper |
+| A tile | A print coming up in the developer, its lights first |
+| A key, a pile | The mark, wound on; with a count its twelve dashes light in turn |
+
+- **No film is drawn round a scan**: a scan already shows its own edges, so a drawn frame makes edges within edges. Photos
+  lie end to end.
+- **No canister is drawn large**: its art is made for a pile's size.
+- **Nothing is staged**: a wait shows what has truly landed, and a short one shows nothing (`DS.Motion.waitMs`).
+- All of it is drawn in code, from shares read as it draws: no asset, nothing recomposed as it moves.
+- With animations off each has its still form: fades in place of the bath, the tank upright over a passing light.

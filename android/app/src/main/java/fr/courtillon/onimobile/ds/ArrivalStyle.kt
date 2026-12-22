@@ -1,20 +1,24 @@
 package fr.courtillon.onimobile.ds
 
 /**
- * A roll opened from Home (owner, r31): its pile glides to the screen's middle over a bar while its photos load, then
- * every one of its prints is dealt from the pile onto its own tile of the grid.
+ * A roll opened from Home (owner, r31, then 2026-12-22): its pile glides to the screen's middle, its film
+ * drawn under it through the light, a frame for each photo loaded, then every print is dealt from the pile onto its own tile of the grid.
  */
 object ArrivalStyle {
     /** Home goes under the ground as the pile leaves it. */
     const val veilInMs = 220
     /** The pile's middle at this share of the window's height, its name and bar under it. */
     const val centreY = 0.42f
-    /** The name, then the bar, this far under the pile, and the bar's width at most. */
+    /** The name, then the film, this far under the pile; the film at least this far from the screen's foot. */
     val nameGap = DS.Space.m
-    val barGap = DS.Space.m
-    val barMost = DS.Space.xxl * 4
-    /** The share of the bar the roll's own opening takes; its tiles drawn take the rest. */
-    const val opened = 0.15f
+    val filmGap = DS.Space.xl
+    val filmFoot = DS.Space.l
+    /** The film comes in only once the wait has lasted this long: a roll quickly read is dealt with no film. */
+    const val filmAfterMs = DS.Motion.waitMs
+    /** Once out, the film is seen for this long at least, so it never flickers. */
+    const val filmHeldMs = 500L
+    /** The film runs off by its end over this share of the deal. */
+    const val filmOut = 0.3f
     /** The longest the deal waits on tiles once the grid is there: the prints still drawn then stay out of it. */
     const val loadMostMs = 8000L
     /** The deal: each print leaves within `spreadMs`, in a shuffled order, and takes `flyMs` to land. */

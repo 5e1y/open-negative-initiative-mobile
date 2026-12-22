@@ -1,5 +1,10 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.part
+import fr.courtillon.onimobile.ds.Part
+import fr.courtillon.onimobile.ds.Stack
+import fr.courtillon.onimobile.ds.ProgressWords
+import fr.courtillon.onimobile.ds.DryingLine
 import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +38,6 @@ import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
-import fr.courtillon.onimobile.ds.ProgressLine
 import fr.courtillon.onimobile.ds.Resting
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.SheetKind
@@ -61,7 +65,7 @@ import kotlin.math.min
 
 /**
  * Export (direction §3.7), a sheet floating over the panel: idle, what comes out and where, one key; running, the one
- * Progress and Stop; done, the roll exported. It closes in every phase: an export runs on behind it.
+ * prints drying on their line and Stop; done, the roll exported. It closes in every phase: an export runs on behind it.
  */
 @Composable
 internal fun ExportSheet(
@@ -141,7 +145,7 @@ private fun exportParts(m: RollModel, side: Boolean, titled: Boolean, short: Boo
     val running = phase as? ExportPhase.Running
     return ExportParts(
         title,
-        body = { if (running != null) Running(session, running) else Choices(m, session) },
+        body = { if (running != null) Running(m, session, running) else Choices(m, session) },
         foot = { if (running != null) StopKey(session) else Foot(m, session) },
         running = running != null,
     )
@@ -284,20 +288,23 @@ internal fun stageShare(stage: Stage?): Float = when (stage) {
 }
 
 /**
- * The run: "Export · n sur N" over the one Progress, the finish at its right by the runs' one clock; a single photo,
- * its fill alone under its words.
+ * The run: its photos hung to dry one after the other, the one being written coming up on its paper; "Export · n sur N"
+ * under them, the finish at its right by the runs' one clock; a single photo, its print alone over its words.
  */
 @Composable
-private fun Running(session: ExportSession, p: ExportPhase.Running) {
+private fun Running(m: RollModel, session: ExportSession, p: ExportPhase.Running) {
     val n = p.which.size
     val ending = session.phase !is ExportPhase.Running
-    val fraction = if (ending) 1f else min(1f, (p.done + if (p.done < n) stageShare(p.stage) else 0f) / max(1, n))
+    val done = if (ending) n else min(p.done, n)
     val readyBy by session.readyBy.collectAsState()
     val context = LocalContext.current
     val wall = LocalWall.current
     val time = remember(readyBy, context) { readyBy.takeIf { n > 1 && it !is Estimate.Writing }?.let { readyText(context, it, wall()) } }
     val words = if (n > 1) stringResource(R.string.exporting_photo, min(p.done + 1, n), n) else stringResource(R.string.exporting_one)
-    ProgressLine(words, fraction, Modifier.padding(top = DS.Space.xs), time?.text)
+    Stack {
+        DryingLine(n, done, stageShare(p.stage), Modifier.part(Part.CONTROL)) { k -> p.which.getOrNull(k)?.let { m.leftAs(it) ?: m.tiles[it] } }
+        ProgressWords(words, time?.text)
+    }
 }
 
 /** While a run writes, its Stop: a neutral key, the files written kept. */

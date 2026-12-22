@@ -1,5 +1,8 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.roll.leavesMs
+import fr.courtillon.onimobile.ds.bathLeaves
+import fr.courtillon.onimobile.ds.BathPaths
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,26 +62,34 @@ private class Standing(val phase: DevelopPhase, val preview: ImageBitmap?, val a
 
 /**
  * The next photo developing in: the canvas over the stage, on it the photo's own preview on the rect its frame lands
- * on, dissolving over that frame; `stage` fits the photo while the engine tells no place, else the whole box.
+ * on, dissolving over that frame; with no preview, the frame comes up behind the bath's front. `stage` fits the photo while the engine tells no place, else the whole box.
  */
 @Composable
 fun DevelopIn(develop: Develop, preview: (Int) -> ImageBitmap?, laid: Laid?, modifier: Modifier = Modifier, stage: Rect? = null) {
     val covers = develop.phase.covers
-    val share = surfacing(covers)
+    val share = surfacing(covers, leavesMs(develop.left))
     val kept = remember { Ref<Standing>() }
     // A hand-over composed afresh dissolves from what stood there.
     val stood = if (covers) develop.phase else develop.left.takeIf { develop.phase == DevelopPhase.SURFACING && kept.value == null }
     if (stood != null && stood.covers) kept.value = Standing(stood, develop.photo?.let(preview), laid?.takeIf { it.photo == develop.photo }?.at)
     val there by remember { derivedStateOf { share.value > 0f } }
     val standing = kept.value?.takeIf { there } ?: return
+    val bath = remember { BathPaths() }
+    val bathed = standing.phase == DevelopPhase.PLATE && standing.at != null
     // The plate and the preview leave as one layer, so the frame never shows through one before the other.
-    BoxWithConstraints(modifier.fillMaxSize().graphicsLayer { alpha = share.value }) {
+    BoxWithConstraints(modifier.fillMaxSize().graphicsLayer { alpha = if (bathed) 1f else share.value }) {
         val box = Rect(0f, 0f, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val picture = standing.preview?.takeIf { standing.phase == DevelopPhase.PREVIEW }
         val room = stage?.takeUnless { it.isEmpty } ?: box
         val lay = lay(standing.at, picture?.let { Size(it.width.toFloat(), it.height.toFloat()) }, box, room)
         Box(
             Modifier.matchParentSize().drawBehind {
+                // The canvas taken off the photo as the bath crosses it, once its frame lies under.
+                if (bathed && share.value < 1f) {
+                    val on = lay?.seen() ?: return@drawBehind
+                    val photo = Rect(on.left.toFloat(), on.top.toFloat(), on.right.toFloat(), on.bottom.toFloat())
+                    return@drawBehind bathLeaves(bath, photo, 1f - share.value) { drawRect(DS.Colour.ground, photo.topLeft, photo.size) }
+                }
                 // The canvas over all the photo may cover: a wider or zoomed photo left never shows round a narrower one.
                 drawRect(DS.Colour.ground, box.topLeft, box.size)
                 val seen = lay?.seen() ?: return@drawBehind

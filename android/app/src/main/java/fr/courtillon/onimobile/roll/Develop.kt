@@ -30,6 +30,9 @@ fun awaiting(since: Long, hold: Long, preview: Boolean): DevelopPhase = when {
     else -> DevelopPhase.PLATE
 }
 
+/** How long what stood over the stage takes to leave: a preview dissolves, the bare canvas goes behind the bath. */
+fun leavesMs(left: DevelopPhase): Int = if (left == DevelopPhase.PLATE) DevelopStyle.bathMs else DevelopStyle.surfaceMs
+
 /** Tells each phase as it begins, following `awaited`, none once the frame has landed, on the clock `now`. */
 suspend fun develop(awaited: Flow<Awaited?>, now: () -> Long, tell: (Develop) -> Unit) {
     var shown = Develop()
@@ -47,7 +50,7 @@ suspend fun develop(awaited: Flow<Awaited?>, now: () -> Long, tell: (Develop) ->
             photo = null
             if (shown.phase.covers) {
                 say(Develop(DevelopPhase.SURFACING, shown.photo, shown.phase))
-                delay(DevelopStyle.surfaceMs.toLong())
+                delay(leavesMs(shown.left).toLong())
             }
             say(Develop())
             return@collectLatest

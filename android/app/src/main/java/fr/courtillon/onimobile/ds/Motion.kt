@@ -679,6 +679,19 @@ fun turn(ms: Int): State<Float> {
 
 private val still: State<Float> = mutableStateOf(0f)
 
+/** A picture coming up in the developer, from nothing to whole, once `there`; at once where it already was. */
+@Composable
+fun developing(there: Boolean): State<Float> = Run(DarkroomStyle.developMs, LinearOutSlowInEasing).let { runTo(if (there) 1f else 0f, it, FADE_OUT) }
+
+/** A picture coming up behind the bath's front once `there`, at the pace the bath crosses it. */
+@Composable
+fun bathing(there: Boolean): State<Float> = Run(DarkroomStyle.bathMs, FastOutSlowInEasing).let { runTo(if (there) 1f else 0f, it, FADE_OUT) }
+
+/** Whether one frame alone is drawn, a shot's or a preview's: what moves is then laid where it settles. */
+@Composable
+@ReadOnlyComposable
+fun stillPicture(): Boolean = LocalInspectionMode.current
+
 /** A grid item moved to its new place on CHROME as the grid around it changes; at once while not `moves`. */
 fun LazyGridItemScope.placed(moves: Boolean): Modifier =
     Modifier.animateItem(fadeInSpec = null, placementSpec = if (moves) CHROME.spec(IntOffset.VisibilityThreshold) else null, fadeOutSpec = null)

@@ -271,9 +271,9 @@ internal fun TextFields() {
 internal fun ProgressShelf() {
     Shelf(R.string.specimen_progress, null, shown = false) {
         Name(R.string.specimen_known)
-        Progress(0.4f)
+        Spinner(fraction = 0.4f)
         Name(R.string.specimen_unknown)
-        Progress(null)
+        Spinner()
     }
 }
 
@@ -389,7 +389,7 @@ internal fun DockShelf() {
         }
         Name(R.string.specimen_working)
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Rhythm.keys), verticalAlignment = Alignment.CenterVertically) {
-            Spinner(Modifier.size(DS.ButtonStyle.icon), DS.Colour.ink2)
+            Spinner(Modifier.size(DS.ButtonStyle.icon), ink = DS.Colour.ink2)
             Button(stringResource(R.string.open_roll), Modifier.weight(1f), icon = Icons.plus, kind = ButtonKind.NEUTRAL, working = stringResource(R.string.prep_reading)) {}
         }
     }

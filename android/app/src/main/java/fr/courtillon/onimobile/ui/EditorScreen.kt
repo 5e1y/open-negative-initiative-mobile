@@ -1,5 +1,9 @@
 package fr.courtillon.onimobile.ui
 
+import fr.courtillon.onimobile.ds.Waiting
+import fr.courtillon.onimobile.ds.DarkroomStyle
+import fr.courtillon.onimobile.ds.bathPass
+import fr.courtillon.onimobile.ds.BathPaths
 import fr.courtillon.onimobile.ds.Popover
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -100,7 +104,6 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.DevelopStyle
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightChrome
@@ -485,7 +488,7 @@ private fun Guides(turning: Boolean, at: () -> Rect?) {
 /** Whether the stage holds a picture of the photo: the engine's picture, or a frame on its surface. */
 internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else presented != null || handoff != null
 
-/** While no picture and no preview of the photo is in, a quiet line centred on the stage and the wait under it. */
+/** While no picture and no preview of the photo is in, the developing tank turned over at the stage's middle, its line under it. */
 @Composable
 private fun Opening(m: RollModel) {
     val at = m.waiting ?: m.photo?.index?.toInt()
@@ -498,9 +501,9 @@ private fun Opening(m: RollModel) {
     if (!on && shown.value == 0f) return
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentAlignment = Alignment.Center) {
         Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(stringResource(R.string.photo_opening), tone = Tone.INK2, centred = true)
+            Waiting(side = DarkroomStyle.tankSmall)
             Spacer(Modifier.height(DS.ProgressStyle.lineGap))
-            Progress(null)
+            Label(stringResource(R.string.photo_opening), tone = Tone.INK2, centred = true)
         }
     }
 }
@@ -783,8 +786,8 @@ private fun StagePlace(m: RollModel, staged: Staged, key: String) {
 }
 
 /**
- * The work signal (an edit, a paste or the roll's open under way): a scanner's light passing just under the print, as
- * wide as the print shows in its stage, so the wait stands where its result lands; `by` shifts the engine's rects.
+ * The work signal (an edit, a paste or the roll's open under way): the developer's front crossing the print itself, so
+ * the wait stands where its result lands; a light under the print alone when motion is reduced. `by` shifts the engine's rects.
  */
 @Composable
 private fun WorkPass(m: RollModel, staged: Staged, modifier: Modifier = Modifier, by: () -> Offset) {
@@ -793,6 +796,8 @@ private fun WorkPass(m: RollModel, staged: Staged, modifier: Modifier = Modifier
     val shown = if (LocalInspectionMode.current) (if (m.signalling) 1f else 0f) else faded
     if (shown <= 0f) return
     val phase = sweep()
+    val still = reducedMotion()
+    val bath = remember { BathPaths() }
     Spacer(
         modifier.fillMaxSize().drawBehind {
             // Before the engine has laid the photo (a restored editor waking), along the stage's foot.
@@ -803,6 +808,11 @@ private fun WorkPass(m: RollModel, staged: Staged, modifier: Modifier = Modifier
             val left = maxOf(print.left, stage.left)
             val right = minOf(print.right, stage.right)
             if (right <= left) return@drawBehind
+            if (!still && d != null) {
+                val seen = Rect(left, maxOf(print.top, stage.top), right, minOf(print.bottom, stage.bottom))
+                if (seen.height > 0f) bathPass(bath, seen, phase.value, shown)
+                return@drawBehind
+            }
             val h = DS.ProgressStyle.pass.toPx()
             val gap = DS.ProgressStyle.passGap.toPx()
             lightPass(left, minOf(print.bottom + gap, stage.bottom - gap - h), right - left, h, phase.value, shown)
