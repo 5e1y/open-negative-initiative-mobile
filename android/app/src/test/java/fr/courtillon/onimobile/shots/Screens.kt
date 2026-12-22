@@ -829,21 +829,21 @@ fun statesModel(context: Context, french: Boolean = true): RollModel {
 
 private const val DAY = 86_400_000L
 
-/** A shot roll's pile: its stock and film, which tiles are negatives, its last visit days before the shots' evening. */
+/** A shot roll's pocket: its stock and film, which tiles are negatives, its last visit days before the shots' evening. */
 private class ShotPile(val stock: String?, val film: Film?, val name: String?, val negatives: String, val daysAgo: Int?, val portrait: Boolean = false)
 
-/** Each shot roll's pile by its folder's name; a roll never seen has none. */
+/** Each shot roll's pocket by its folder's name; a roll never seen has none. */
 private val piles = mapOf(
-    "2024-11 Portra 400" to ShotPile("kodak-portra400", Film.COLOUR, "Kodak Portra 400", "0000", 0),
-    "2024-10 HP5 Plus" to ShotPile("ilford-hp5", Film.MONOCHROME, "Ilford HP5 Plus", "0000", 1),
-    "2024-09 Ektar 100" to ShotPile("kodak-ektar100", Film.COLOUR, "Kodak Ektar 100", "1111", 16),
-    "2024-08 Gold 200" to ShotPile("kodak-gold200", Film.COLOUR, "Kodak Gold 200", "0011", 15),
-    "2024-05 Portra 160" to ShotPile("kodak-portra160", Film.COLOUR, "Kodak Portra 160", "0000", 30, portrait = true),
-    "2024-03 Ektar 100" to ShotPile("kodak-ektar100", Film.COLOUR, "Kodak Ektar 100", "0000", 60),
-    "2024-07 Tri-X 400" to ShotPile("kodak-400tx", Film.MONOCHROME, "Kodak Tri-X 400", "0000", 20),
-    "2024-04 HP5 Plus" to ShotPile("ilford-hp5", Film.MONOCHROME, "Ilford HP5 Plus", "0000", 40),
+    "2024-11 Portra 400" to ShotPile("kodak-portra400", Film.COLOUR, "Kodak Portra 400", "00000", 0),
+    "2024-10 HP5 Plus" to ShotPile("ilford-hp5", Film.MONOCHROME, "Ilford HP5 Plus", "00000", 1),
+    "2024-09 Ektar 100" to ShotPile("kodak-ektar100", Film.COLOUR, "Kodak Ektar 100", "11111", 16),
+    "2024-08 Gold 200" to ShotPile("kodak-gold200", Film.COLOUR, "Kodak Gold 200", "00111", 15),
+    "2024-05 Portra 160" to ShotPile("kodak-portra160", Film.COLOUR, "Kodak Portra 160", "00000", 30, portrait = true),
+    "2024-03 Ektar 100" to ShotPile("kodak-ektar100", Film.COLOUR, "Kodak Ektar 100", "00000", 60),
+    "2024-07 Tri-X 400" to ShotPile("kodak-400tx", Film.MONOCHROME, "Kodak Tri-X 400", "00000", 20),
+    "2024-04 HP5 Plus" to ShotPile("ilford-hp5", Film.MONOCHROME, "Ilford HP5 Plus", "00000", 40),
     "2024-01 CineStill 800T" to ShotPile("cinestill-800t", Film.COLOUR, "CineStill 800T", "0", 400),
-    "2024-02 Gold 200" to ShotPile("kodak-gold200", Film.COLOUR, "Kodak Gold 200", "0111", 3),
+    "2024-02 Gold 200" to ShotPile("kodak-gold200", Film.COLOUR, "Kodak Gold 200", "01111", 3),
 )
 
 /** Roll `path`'s pile facts kept as the model writes them. */
@@ -861,7 +861,7 @@ private fun tilesOf(path: String): List<ImageBitmap> {
     val name = File(path).name
     val pile = piles[name] ?: return emptyList()
     val seed = name.hashCode().and(0x3F)
-    val shapes = listOf(if (pile.portrait) 600 to 900 else 900 to 600, 300 to 200, 200 to 300, 300 to 200)
+    val shapes = listOf(if (pile.portrait) 600 to 900 else 900 to 600, 300 to 200, 200 to 300, 300 to 200, 300 to 200)
     return pile.negatives.indices.map { k ->
         val (w, h) = shapes[k]
         toned(scene(w, h, seed + k * 11), pile.film == Film.MONOCHROME, pile.negatives[k] == '1')

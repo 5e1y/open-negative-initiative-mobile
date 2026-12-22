@@ -48,7 +48,6 @@ import fr.courtillon.onimobile.roll.RollModel
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlin.math.max
-import fr.courtillon.onimobile.ds.flightPlace
 
 /** Photo `i`'s number on the edge print, from 1 in the roll's order; the flat-field has none and takes none. */
 internal fun frameNumber(i: Int, flat: Int?): Int? = when {
@@ -136,7 +135,7 @@ private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> 
             GridMark.NONE -> null
         },
     ).joinToString(", ")
-    val base = Modifier.arrivalTile(k, columns).gridArrival(m, i).flightPlace(i).gridTile(i).fillMaxWidth().aspectRatio(1f)
+    val base = Modifier.arrivalTile(k, columns).gridArrival(m, i).gridTile(i).fillMaxWidth().aspectRatio(1f)
         .drawBehind { drawRect(DS.StripStyle.skeleton) }
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.

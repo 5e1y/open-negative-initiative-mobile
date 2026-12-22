@@ -174,12 +174,15 @@ internal fun StripShelf() {
     }
 }
 
-/** A roll as its pile: prepared, still to prepare, and gone missing. */
+/** A roll as its pocket, its fan open then shut, and as its pile: prepared, still to prepare, and gone missing. */
 @Composable
 internal fun RollObjectShelf() {
     val prints = remember { List(3) { swatch(120, 80, it / 3f) } }
     val name = stringResource(R.string.specimen_roll_name)
     Shelf(R.string.specimen_roll_object, null, shown = false) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
+            for (open in listOf(1f, 0f)) Pocket(prints.map { PilePrint.Photo(it, false) }, name, prints.size.toString(), null, Modifier.weight(1f), open = { open })
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
             Pile(prints.map { PilePrint.Photo(it, false) }, name.hashCode(), Modifier.weight(1f))
             Pile(List(3) { PilePrint.Drawn }, name.hashCode() + 1, Modifier.weight(1f))

@@ -66,8 +66,11 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.withFrameNanos
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.roundToInt
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -313,6 +316,30 @@ suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> B
 
 suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) {
     animate(from, to, velocity, RELEASE.spec(FLOAT)) { value, _ -> each(value) }
+}
+
+/** The longest step a swing takes at once, in seconds: a frame late moves it no further. */
+private const val SWING_STEP = 1f / 30f
+private const val SWING_REST = 0.005f
+
+/**
+ * What hangs from something moving: from `from`, on a spring of its own, after what `push` asks each frame, given the
+ * frame's length in seconds; back to nothing and at rest once it asks no more. `each` is told every frame.
+ */
+suspend fun swing(stiffness: Float, damping: Float, from: Float, push: (dt: Float) -> Float?, each: (Float) -> Unit) {
+    var at = from
+    var speed = 0f
+    var was = withFrameNanos { it }
+    while (true) {
+        val now = withFrameNanos { it }
+        val dt = ((now - was) / 1e9f).coerceIn(0f, SWING_STEP)
+        was = now
+        val goal = push(dt)
+        speed += (((goal ?: 0f) - at) * stiffness - 2f * damping * sqrt(stiffness) * speed) * dt
+        at += speed * dt
+        if (goal == null && abs(at) < SWING_REST && abs(speed) < SWING_REST) return each(0f)
+        each(at)
+    }
 }
 
 /** The one loop while real work runs, 0 to 1 on SWEEP and again, one way: kept when animations are off, the work's only sign. */

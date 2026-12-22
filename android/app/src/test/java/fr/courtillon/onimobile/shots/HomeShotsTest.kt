@@ -36,14 +36,14 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_empty$suffix") { Screen { Home(m) } }
     }
 
-    /** A single prepared roll: no hero, one pile at the top left, the pill. */
+    /** A single prepared roll: no hero, one pocket at the top, the key. */
     @Test
     fun homeOneRoll() {
         val m = model(paparazzi.context, french, Step.HOME).apply { rolls = rolls.take(1) }
         paparazzi.snapshot("home_one_roll$suffix") { Screen { Home(m) } }
     }
 
-    /** The second pile held down while it opens, counted: its words handed over, its bar under them, a Stop by the pill. */
+    /** The second pocket held down while it opens, counted: its words handed over, its bar under them, a Stop by the pill. */
     @Test
     fun homeOpeningPile() {
         val m = opening(model(paparazzi.context, french, Step.HOME), From.CARD, 1).apply { progress = reading() }
@@ -121,14 +121,14 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_slip_empty$suffix") { Screen { Home(m) } }
     }
 
-    /** Scrolled: the Mark's row on the ground, the grid fading under it. */
+    /** Scrolled: the status bar's room on the ground, the pockets fading under it. */
     @Test
     fun homeScrolled() {
         val m = statesModel(paparazzi.context, french)
         paparazzi.snapshot("home_scrolled$suffix") { Screen { Home(m, scrolled = 5) } }
     }
 
-    /** Every state a pile shows: colour and black and white, to prepare, partly, exported, read-only, ghosts, twins. */
+    /** Every state a pocket shows: colour and black and white, to prepare, partly, exported, read-only, ghosts, twins. */
     @Test
     fun homeStates() {
         val m = statesModel(paparazzi.context, french)
@@ -151,7 +151,7 @@ class HomeFrenchLandscapeTest : HomeShots("fr", true, "_landscape")
 class HomeEnglishTest : HomeShots("en", false, "_en")
 class HomeEnglishLandscapeTest : HomeShots("en", true, "_en_landscape")
 
-/** Home at a large font scale, upright and on its side: names wrap under their pile, no word is cut. */
+/** Home at a large font scale, upright and on its side: names shrink or wrap on their pocket, no word is cut. */
 abstract class HomeLargeText(landscape: Boolean, private val suffix: String, scale: Float = 1.5f, private val name: String = "large_text") {
     @get:Rule
     val paparazzi = paparazzi("fr", (if (landscape) phoneOnItsSide("fr") else phone("fr")).copy(fontScale = scale))
@@ -186,7 +186,7 @@ class HomeLargeTextLandscapeTest : HomeLargeText(true, "_landscape")
 class HomeHugeTextTest : HomeLargeText(false, "", 2f, "huge_text")
 class HomeHugeTextLandscapeTest : HomeLargeText(true, "_landscape", 2f, "huge_text")
 
-/** Home on the smallest phone held upright, 360 by 640 dp: four piles whole, the empty table smaller. */
+/** Home on the smallest phone held upright, 360 by 640 dp: the empty pocket smaller. */
 class HomeSmallTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = 945, screenHeight = 1680))

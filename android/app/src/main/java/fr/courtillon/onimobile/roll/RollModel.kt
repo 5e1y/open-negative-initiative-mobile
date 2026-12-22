@@ -137,8 +137,8 @@ private const val DEFAULT_ASPECT = 1.5f
 /** How long the zoom's tag stays after the view's last change of scale. */
 private const val ZOOM_SAID_MS = 1200L
 
-/** The tiles a roll's cover keeps, and their JPEG quality. */
-const val COVER_TILES = 4
+/** The tiles a roll's cover keeps, a pocket's fan of them, and their JPEG quality. */
+const val COVER_TILES = 5
 /** The long side the under prints of a pile are read at, in px: a 128 dp print at 3.5 px/dp. */
 const val PILE_SIDE = 480
 
