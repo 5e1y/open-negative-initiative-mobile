@@ -529,4 +529,11 @@
     <string name="gather_title">Sélectionner d’autres photos du rouleau</string>
     <string name="gather_none">Aucune autre photo ne peut être lue avec celle-ci.</string>
     <string name="gather_read">Mesurer</string>
+    <!-- The update key on Home, provisional. -->
+    <string name="update_key">Mettre à jour</string>
+    <string name="update_checking">Recherche…</string>
+    <string name="update_current">À jour (%1$d)</string>
+    <string name="update_downloading">Téléchargement %1$d %%</string>
+    <string name="update_installing">Installation…</string>
+    <string name="update_failed">Échec, réessayer</string>
 </resources>

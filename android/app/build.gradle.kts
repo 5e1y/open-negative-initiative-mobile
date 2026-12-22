@@ -14,8 +14,8 @@ android {
         // Environment.isExternalStorageManager and MANAGE_EXTERNAL_STORAGE exist from Android 11, and wgpu's swapchain waits for ever below it.
         minSdk = 30
         targetSdk = 35
-        // Rises with every CI run, so a newer APK installs over the last one.
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "45").toInt()
+        // Rises with every CI run, above the hand's builds, so a newer APK installs over the last one.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.let { 1000 + it.toInt() } ?: 45
         versionName = "0.9.20"
         ndk { abiFilters += "arm64-v8a" }
         // The instrumented checks, on the owner's phone alone: what only the real surface shows.
