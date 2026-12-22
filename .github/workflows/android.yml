@@ -1,22 +1,38 @@
 name: Android
 
-# Builds the APK people run, shrunk and optimised, signed with the committed debug key so each one installs over the last.
-# Run by hand only: every run spends the account's Actions minutes.
+# An APK, the tests a change reaches or some screens drawn, each asked by hand and alone: none waits for another.
+# What a run built is kept for the next, whatever its branch (scripts/ci-kept), so only what changed is built again.
 on:
   workflow_dispatch:
     inputs:
+      run:
+        description: apk to try a change, touched for the tests it reaches, tests for every one, ship for the APK to publish
+        type: choice
+        options: [apk, touched, tests, ship]
+        default: apk
+      shots:
+        description: Classes whose screens are drawn in place of all that, such as Home; no engine is built
+        default: ""
       rs_ref:
         description: The Rust repository's branch the engine is built from
         default: claude/mobile-editor
-      ship:
-        description: The engine optimised whole, minutes slower, for an APK to publish
-        type: boolean
-        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
+  ONI: ${{ github.workspace }}/open-negative-initiative-mobile
 
 jobs:
   apk:
+    if: inputs.shots == '' && (inputs.run == 'apk' || inputs.run == 'ship')
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      PROFILE: ${{ inputs.run == 'ship' && 'phone' || 'app' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,39 +50,72 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: Swatinem/rust-cache@v2
+      # The engine moves far less often than the screens: the one already built of these very sources is taken back.
+      - name: Engine already built
+        id: engine
+        run: |
+          key=engine-$(python3 "$ONI/scripts/engine-key.py" "$PROFILE")
+          echo "key=$key" >>"$GITHUB_OUTPUT"
+          "$ONI/scripts/ci-kept" get "$key" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Engine's last build
+        if: steps.engine.outputs.found != 'true'
+        id: target
+        run: |
+          "$ONI/scripts/ci-kept" get "engine-target-$PROFILE" | tee -a "$GITHUB_OUTPUT"
+          # Cargo judges a crate by the dates of its files and of the folders its build script watches: what that build
+          # read is dated before it, what changed since is dated now.
+          cd "$ONI_RS"
+          built=$(cat target/kept-sha 2>/dev/null || true)
+          if [ -n "$built" ] && git fetch -q --depth=1 origin "$built"; then
+            git config core.quotePath false
+            folders() { awk -F/ '{p = ""; for (i = 1; i < NF; i++) { p = p (i > 1 ? "/" : "") $i; print p } }' | sort -u; }
+            { git ls-files; git ls-files | folders; } | tr '\n' '\0' | xargs -0 touch -h -d '2000-01-01 00:00'
+            { git diff --name-only --diff-filter=d "$built" HEAD; git diff --name-only "$built" HEAD | folders; } |
+              while read -r f; do if [ -e "$f" ]; then touch -h "$f"; fi; done
+          fi
+
+      - uses: taiki-e/install-action@v2
+        if: steps.engine.outputs.found != 'true'
         with:
-          workspaces: open-negative-initiative-rs
+          tool: cargo-ndk
 
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
-
-      - name: Build the link library and its Kotlin bindings
+      - name: Build the engine and its Kotlin bindings
+        if: steps.engine.outputs.found != 'true'
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          open-negative-initiative-mobile/scripts/build-android-rust.sh ${{ inputs.ship && '--ship' || '' }}
-        env:
-          ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
+          "$ONI/scripts/build-android-rust.sh" ${{ inputs.run == 'ship' && '--ship' || '' }}
+          "$ONI/scripts/ci-kept" pack "${{ steps.engine.outputs.key }}" \
+            "$ONI/android/app/src/main/jniLibs" "$ONI/android/app/src/main/java/uniffi" "$ONI/android/build/symbols"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.engine.outputs.found != 'true'
+        with:
+          name: ${{ steps.engine.outputs.key }}
+          path: ${{ runner.temp }}/${{ steps.engine.outputs.key }}.tar.zst
+          compression-level: 0
+          retention-days: 30
 
       # The committed bindings and tokens must be what the Rust side generates, or the app was written
-      # against another API or another design system. Tokens.kt is not checked: its source left the Rust repository.
+      # against another API or another design system.
       - name: Check the committed bindings and tokens
         run: |
-          git -C open-negative-initiative-mobile diff --exit-code -- android/app/src/main/java/uniffi
-          python3 open-negative-initiative-mobile/scripts/ds-studio.py --check
-        env:
-          ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
+          git -C "$ONI" diff --exit-code -- android/app/src/main/java/uniffi
+          python3 "$ONI/scripts/ds-studio.py" --check
 
-      - name: Unit tests and APK
-        working-directory: open-negative-initiative-mobile/android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
-        env:
-          ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
+      - name: Gradle's last build
+        id: gradle
+        run: '"$ONI/scripts/ci-kept" get "gradle-${{ inputs.run }}" | tee -a "$GITHUB_OUTPUT"'
+
+      - name: APK
+        run: |
+          "$ONI/scripts/gradle" ${{ inputs.run }}
+          cp "$ONI"/android/app/build/outputs/apk/*/app-${{ inputs.run == 'ship' && 'release' || 'day' }}.apk "$RUNNER_TEMP/oni.apk"
 
       # What a phone installs, each part's bytes packed then whole, so a build that grows is seen.
       - name: Weigh the APK
         run: |
-          apk=open-negative-initiative-mobile/android/app/build/outputs/apk/release/app-release.apk
+          apk=$RUNNER_TEMP/oni.apk
           parts=$(unzip -lv "$apk" | awk 'NR > 3 && NF == 8 { print $3, $1, $8 }' | sort -n -r | head -12)
           { echo "**$(($(wc -c <"$apk") / 1000)) kB**"; echo '```'; echo "$parts"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
           echo "::notice title=APK, $(wc -c <"$apk") bytes::${parts//$'\n'/%0A}"
@@ -74,5 +123,90 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: oni-mobile-apk
-          path: open-negative-initiative-mobile/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+          path: ${{ runner.temp }}/oni.apk
+          compression-level: 0
+
+      # Past here the APK can be taken: the rest is for the runs to come.
+      - name: Keep Gradle's build
+        if: steps.gradle.outputs.keep == 'true'
+        run: |
+          (cd "$ONI/android" && ./gradlew --stop)
+          "$ONI/scripts/ci-kept" pack "gradle-${{ inputs.run }}" ~/.gradle/caches ~/.gradle/wrapper \
+            "$ONI/android/.gradle" "$ONI/android/app/build" "$ONI/android/lint-rules/build"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.gradle.outputs.keep == 'true'
+        with:
+          name: gradle-${{ inputs.run }}
+          path: ${{ runner.temp }}/gradle-${{ inputs.run }}.tar.zst
+          compression-level: 0
+          retention-days: 7
+
+      - name: Keep the engine's build
+        if: steps.engine.outputs.found != 'true' && steps.target.outputs.keep == 'true'
+        run: |
+          git -C "$ONI_RS" rev-parse HEAD >"$ONI_RS/target/kept-sha"
+          "$ONI/scripts/ci-kept" pack "engine-target-$PROFILE" ~/.cargo/registry "$ONI_RS/target" "$ONI_RS/tools/uniffi-bindgen/target"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.engine.outputs.found != 'true' && steps.target.outputs.keep == 'true'
+        with:
+          name: engine-target-${{ env.PROFILE }}
+          path: ${{ runner.temp }}/engine-target-${{ env.PROFILE }}.tar.zst
+          compression-level: 0
+          retention-days: 7
+
+  # The tests and the screens run on the JVM: no engine is built.
+  tests:
+    if: inputs.shots != '' || inputs.run == 'touched' || inputs.run == 'tests'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERB: ${{ inputs.shots != '' && 'shots' || inputs.run == 'touched' && 'touched' || 'test' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: open-negative-initiative-mobile
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle's last build
+        id: gradle
+        run: '"$ONI/scripts/ci-kept" get gradle-tests | tee -a "$GITHUB_OUTPUT"'
+
+      - name: Run
+        run: '"$ONI/scripts/gradle" "$VERB" $SHOTS'
+        env:
+          SHOTS: ${{ inputs.shots }}
+
+      - name: Print what failed
+        if: failure()
+        run: tail -c 60000 "$ONI/android/build/last-$VERB.log"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.shots != ''
+        with:
+          name: shots
+          path: |
+            ${{ env.ONI }}/android/app/src/test/snapshots/images
+            ${{ env.ONI }}/android/app/build/paparazzi/failures
+
+      - name: Keep Gradle's build
+        if: always() && steps.gradle.outputs.keep == 'true'
+        run: |
+          (cd "$ONI/android" && ./gradlew --stop)
+          "$ONI/scripts/ci-kept" pack gradle-tests ~/.gradle/caches ~/.gradle/wrapper \
+            "$ONI/android/.gradle" "$ONI/android/app/build" "$ONI/android/lint-rules/build"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gradle.outputs.keep == 'true'
+        with:
+          name: gradle-tests
+          path: ${{ runner.temp }}/gradle-tests.tar.zst
+          compression-level: 0
+          retention-days: 7

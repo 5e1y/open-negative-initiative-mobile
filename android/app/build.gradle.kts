@@ -46,6 +46,13 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
+        // The APK of a change to try on the phone: the release, but for R8, which reads the whole app again at each edit.
+        create("day") {
+            initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
@@ -88,6 +95,13 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 // The specimen, both waves' shelves, is one frame thousands of pixels tall, held several times over as Paparazzi compresses it.
+// The classes run side by side, a core left to the machine.
 tasks.withType<Test>().configureEach {
     maxHeapSize = "3g"
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+}
+
+// The release's own lint reads the whole app again: what is published runs it, not a change to try.
+tasks.configureEach {
+    if (name.startsWith("lintVital") && name.endsWith("Day")) enabled = false
 }

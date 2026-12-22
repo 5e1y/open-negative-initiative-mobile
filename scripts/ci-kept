@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# What a workflow's run keeps for those after it, whatever their branch: GitHub's own cache is closed from one branch to
+# another. Usage: ci-kept get NAME | pack NAME PATH... ; `pack` lays $RUNNER_TEMP/NAME.tar.zst, which the run then uploads.
+# `get` unpacks this branch's newest, else the newest of all; it prints `found=`, and `keep=` when a newer one is worth its upload.
+set -euo pipefail
+verb=$1 name=$2
+shift 2
+case "$verb" in
+    get)
+        # A fork's run can name a file as it likes: only this repository's own are read.
+        list=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100&name=$name" --jq "[.artifacts[]
+            | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)]")
+        pick=$(jq -r --arg branch "$GITHUB_REF_NAME" '(map(select(.workflow_run.head_branch == $branch))[0] // .[0] // empty)
+            | [.id, .workflow_run.head_branch == $branch and (.created_at | fromdate) > now - 21600] | @tsv' <<<"$list")
+        if [ -z "$pick" ]; then
+            printf 'found=false\nkeep=true\n'
+            exit 0
+        fi
+        read -r id fresh <<<"$pick"
+        zip=$RUNNER_TEMP/$name.zip
+        gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$zip"
+        unzip -p "$zip" | tar -x --zstd -P -C /
+        rm "$zip"
+        echo found=true
+        [ "$fresh" = true ] && echo keep=false || echo keep=true
+        ;;
+    pack)
+        there=()
+        for p in "$@"; do [ -e "$p" ] && there+=("$p"); done
+        tar -c -P "${there[@]}" | zstd -q -T0 -3 -f -o "$RUNNER_TEMP/$name.tar.zst"
+        du -h "$RUNNER_TEMP/$name.tar.zst" >&2
+        ;;
+    *) sed -n '2,4s/^# //p' "$0" >&2; exit 2 ;;
+esac

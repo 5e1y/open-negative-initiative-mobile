@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gradle with a short answer: what failed, then one line and the whole output's log.
-# Usage: scripts/gradle kotlin | test [CLASS...] | shots [CLASS...] | apk | debug-apk | any Gradle arguments
+# Usage: scripts/gradle kotlin | touched [BASE] | test [CLASS...] | shots [CLASS...] | apk | ship | debug-apk | any Gradle arguments
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/scripts/android-env.sh"
@@ -16,7 +16,14 @@ case "$verb" in
         [ "$verb" = shots ] && run=(:app:recordPaparazziDebug)
         for c in "$@"; do classes+=(--tests "*$c*"); done
         ;;
-    apk) run=(:app:assembleRelease "$@") ;;
+    # Only what the change reaches: `tests-touched.py` names it, or says there is nothing to run.
+    touched)
+        run=(:app:testDebugUnitTest)
+        while read -r name; do classes+=(--tests "$name"); done < <(python3 "$here/scripts/tests-touched.py" "$@")
+        [ ${#classes[@]} -gt 0 ] || { echo "touched: no test reads what changed"; exit 0; }
+        ;;
+    apk) run=(:app:assembleDay "$@") ;;
+    ship) run=(:app:assembleRelease "$@") ;;
     debug-apk) run=(:app:assembleDebug "$@") ;;
     "" | -h | --help) sed -n '3s/^# //p' "$0" >&2; exit 2 ;;
     *) run=("$verb" "$@") ;;
@@ -59,7 +66,7 @@ if [ $code -ne 0 ]; then
     ' "$log" | head -80
 fi
 ran=
-if [ "$verb" = test ] || [ "$verb" = shots ]; then
+if [ "$verb" = test ] || [ "$verb" = shots ] || [ "$verb" = touched ]; then
     count=$(find "$results" -name '*.xml' -newer "$mark" -exec sed -n 's/^<testsuite .* tests="\([0-9]*\)".*/\1/p' {} + 2>/dev/null | awk '{ n += $1 } END { print n + 0 }')
     ran=", $count tests ran"
     [ $code -eq 0 ] && [ "$count" -eq 0 ] && ran=", up to date, no test ran again"
