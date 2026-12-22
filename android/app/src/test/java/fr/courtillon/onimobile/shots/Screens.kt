@@ -1,5 +1,9 @@
 package fr.courtillon.onimobile.shots
 
+import fr.courtillon.onimobile.ui.HomeState
+import fr.courtillon.onimobile.roll.Space
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.Told
@@ -77,7 +81,6 @@ import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Whisper
 import fr.courtillon.onimobile.ui.Waits
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import androidx.lifecycle.viewModelScope
@@ -899,12 +902,30 @@ internal fun toned(image: ImageBitmap, mono: Boolean, negative: Boolean): ImageB
     return b.asImageBitmap()
 }
 
-/** The home screen as the shots lay it: the rolls' covers and their glow drawn at once, the grid scrolled to `scrolled`. */
+/**
+ * The home screen as the shots lay it: the rolls' covers drawn at once, the space the model stands on scrolled to
+ * `scrolled`, what the hand has `begun` there.
+ */
 @Composable
-fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }, offset: Int = 0) {
+internal fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Waits() }, offset: Int = 0, begun: HomeState.() -> Unit = {}) {
+    val home = remember { HomeState(PagerState(m.space.ordinal) { Space.entries.size }, LazyGridState(scrolled, offset), LazyGridState(scrolled, offset)).apply(begun) }
     CompositionLocalProvider(LocalInspectionMode provides true) {
-        HomeScreen(m, {}, { _, _ -> }, rememberLazyGridState(scrolled, offset), covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
+        HomeScreen(m, {}, { _, _ -> }, home, covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
     }
+}
+
+/** `n` single photos listed, their space in sight, the tiles of all but those of `blank` drawn: colour, grey and a few upright. */
+internal fun RollModel.singles(n: Int, blank: Set<Int> = emptySet()): List<String> {
+    val paths = List(n) { "/storage/emulated/0/Pictures/Scans/DSC_%04d.NEF".format(4210 - it) }
+    singles.list(paths)
+    singlesForget = {}
+    paths.forEachIndexed { i, path ->
+        if (i in blank) return@forEachIndexed
+        val (w, h) = if (i % 4 == 1) 240 to 360 else 360 to 240
+        singles.tiles[path] = toned(scene(w, h, 5 + i * 3), mono = i % 7 == 3, negative = false)
+    }
+    space = Space.PHOTOS
+    return paths
 }
 
 /** The export sheet's states. */

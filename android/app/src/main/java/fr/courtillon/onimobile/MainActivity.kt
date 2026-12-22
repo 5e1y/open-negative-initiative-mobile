@@ -86,6 +86,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.roll.PICK
+import fr.courtillon.onimobile.roll.PICK_PHOTOS
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.ToldNotices
@@ -124,6 +125,7 @@ import fr.courtillon.onimobile.ui.GridLayers
 import fr.courtillon.onimobile.ui.LocalGridFlight
 import fr.courtillon.onimobile.ui.rememberGridFlight
 import fr.courtillon.onimobile.ui.RollActs
+import fr.courtillon.onimobile.ui.rememberHomeState
 import fr.courtillon.onimobile.ui.Over
 
 /** The folder a document tree names, on the device's own storage or a card. */
@@ -180,17 +182,14 @@ fun documentOf(path: String): Uri? {
     return DocumentsContract.buildDocumentUri(STORAGE, id)
 }
 
-/** What [MainActivity] does once all-files access is granted, when it is a pick: else it is the roll's path. */
-
 /**
- * What the screen lays: the editor, its photo open or still awaited, and Home over a photo open are one scene, so the
- * editor and its surface are never laid again; each other step is its own.
+ * What the screen lays: Home, the roll's grid and the editor are one scene, so a photo open keeps its surface under
+ * them and a tile grows into the editor from either grid; each other step is its own.
  */
-internal enum class Scene { ROLL, HOME, OPENING, FILM, WINDOW, PREPARING }
+internal enum class Scene { ROLL, OPENING, FILM, WINDOW, PREPARING }
 
-internal fun sceneOf(step: Step, hasPhoto: Boolean): Scene = when (step) {
-    Step.HOME -> if (hasPhoto) Scene.ROLL else Scene.HOME
-    Step.EDITOR -> Scene.ROLL
+internal fun sceneOf(step: Step): Scene = when (step) {
+    Step.HOME, Step.EDITOR -> Scene.ROLL
     Step.OPENING -> Scene.OPENING
     Step.FILM -> Scene.FILM
     Step.WINDOW -> Scene.WINDOW
@@ -198,8 +197,8 @@ internal fun sceneOf(step: Step, hasPhoto: Boolean): Scene = when (step) {
 }
 
 /**
- * The open roll's editor, always laid so its surface is never torn down, and `home` over it while Home is the step:
- * Home comes by fade-through under a print flying back, or at a held back swipe's share.
+ * The open photo's editor, laid as long as one is open so its surface is never torn down, and `home` over it while Home
+ * is the step: Home comes by fade-through under a print flying back, or at a held back swipe's share.
  */
 @Composable
 internal fun RollScene(m: RollModel, home: @Composable () -> Unit) {
@@ -212,13 +211,15 @@ internal fun RollScene(m: RollModel, home: @Composable () -> Unit) {
 @Composable
 internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, home: @Composable () -> Unit) {
     val there by remember(alpha) { derivedStateOf { alpha() > 0f } }
-    // The editor fades out under Home, never both half seen; its photo is the flight's meanwhile.
-    val editor = leaving(m.step == Step.HOME)
     val flight = LocalFlight.current
+    val gf = rememberGridFlight(m)
+    // A single photo's tile lies on Home itself, which is then its grid: one progress between it and the editor.
+    val fromHome = m.loose
+    // The editor fades out under Home, never both half seen; its photo is the flight's meanwhile.
+    val editor = leaving(m.step == Step.HOME && !(fromHome && gf.flying))
     // The roll's grid over its editor, one progress between them: a tile tapped grows into the photo, Back shrinks it home.
     val grid = layered(m.step == Step.EDITOR && m.grid)
     val gridThere by remember { derivedStateOf { grid.alpha.value > 0f } }
-    val gf = rememberGridFlight(m)
     GridBack(m, gf, flight)
     // The grid's pile-top tile out of sight still leaves for its pile, from the edge of the grid nearest it.
     SideEffect {
@@ -231,8 +232,10 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
         Box(Modifier.fillMaxSize()) {
             // Under the grid or Home the editor is neither seen nor read: TalkBack never walks into it.
             val hidden = if (m.step == Step.HOME || m.grid) Modifier.clearAndSetSemantics {} else Modifier
-            Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }.then(hidden)) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
-            if (gridThere || gf.flying) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
+            if (m.photo != null || m.step == Step.EDITOR) {
+                Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }.then(hidden)) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
+            }
+            if (!fromHome && (gridThere || gf.flying)) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
                     GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }) { i ->
                         // A tile tapped while another is still in the air waits for it to land.
@@ -245,15 +248,15 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
                 }
             }
             // Opaque, and every touch its own: nothing of the editor under it shows or answers.
-            // Home laid, unseen, while a print flies back to it: its pile is where the flight lands.
-            if (there || flight.aloft()?.second == false) Surface(
-                Modifier.fillMaxSize().graphicsLayer {
-                    this.alpha = alpha()
-                    scaleX = scale()
-                    scaleY = scale()
-                }.ownTouches(),
-                ground = Ground.GROUND,
-            ) { home() }
+            // Home laid, unseen, while a print or a photo flies back to it: its pile or its tile is where the flight lands.
+            if (there || flight.aloft()?.second == false || fromHome && gf.flying) GridLayers(m, gf, alpha, Modifier.ownTouches(), mine = fromHome) {
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = scale()
+                        scaleY = scale()
+                    },
+                ) { home() }
+            }
         }
     }
 }
@@ -407,12 +410,13 @@ class MainActivity : ComponentActivity() {
             val picked: (List<Uri>) -> Unit = { uris ->
                 val paths = uris.mapNotNull { photoPathOf(contentResolver, it) }
                 if (paths.size < uris.size) roll.tell(getString(R.string.photos_away))
-                roll.openPhotos(paths)
+                roll.addPhotos(paths)
             }
             val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(), picked)
             val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), picked)
             // Rolls usually lie side by side: the picker opens beside the last one.
-            val browse = { tree.launch(roll.folder?.let { File(it).parent }?.let(::documentOf)) }
+            val browse = { tree.launch(roll.rolls.firstOrNull()?.let { File(it).parent }?.let(::documentOf)) }
+            val home = rememberHomeState(roll)
             // A roll that could not open offers the picker again, at its own folder.
             DisposableEffect(tree) {
                 roll.chooseAgain = { path -> tree.launch(documentOf(path)) }
@@ -431,6 +435,13 @@ class MainActivity : ComponentActivity() {
                 if (roll.holds(path)) roll.reenter()
                 else if (Environment.isExternalStorageManager()) roll.openRoll(path, from)
                 else roll.access = lost(roll.access, path)
+            }
+            // A single photo is read where it lies: with no access to it, the sheet rises for it.
+            val single: (String) -> Boolean = { path ->
+                if (Environment.isExternalStorageManager()) roll.openSingle(path) else {
+                    roll.access = lost(roll.access, path)
+                    false
+                }
             }
             // A roll's own actions on the home screen: prepared again, looked for where its folder was, shown in Files.
             val relink = rememberRelink(roll)
@@ -464,6 +475,8 @@ class MainActivity : ComponentActivity() {
                 when (target) {
                     null -> {}
                     PICK -> browse()
+                    PICK_PHOTOS -> home.choosing = true
+                    in roll.singles.paths -> single(target)
                     else -> if (roll.holds(target)) roll.reenter() else roll.openRoll(target, if (target == roll.rolls.firstOrNull()) From.HERO else From.CARD)
                 }
             }
@@ -493,12 +506,12 @@ class MainActivity : ComponentActivity() {
             // swipe; the editor's photo is scrubbed toward its pile, and once let go flies onto it.
             val stepBack = roll.live && (roll.step == Step.FILM || roll.step == Step.WINDOW)
             val editing = roll.live && roll.step == Step.EDITOR
-            // A restored editor's Back goes to its grid too (cold launch, before the engine stands behind it); its grid's stops the open.
+            // A restored editor's Back goes to its grid too (before the engine stands behind it); its grid's stops the open.
             BackHandler(!roll.live || (roll.step != Step.HOME && roll.step != Step.PREPARING && !stepBack && !editing)) {
-                if (!roll.live && roll.step == Step.EDITOR && !roll.grid) roll.grid = true else if (!roll.live) roll.abandon() else flight.back(roll)
+                if (!roll.live && roll.step == Step.EDITOR && !roll.grid) roll.leaveEditor() else if (!roll.live) roll.abandon() else flight.back(roll)
             }
-            // The editor's Back goes to the roll's grid (RollScene's GridBack shrinks its photo home, swipe or press), the grid's Home.
-            BackHandler(editing) { if (roll.grid) flight.gridBack(roll) else roll.grid = true }
+            // The editor's Back goes to its photo's grid (RollScene's GridBack shrinks it home, swipe or press), the roll's grid's to Home.
+            BackHandler(editing) { if (roll.grid) flight.gridBack(roll) else roll.leaveEditor() }
             // The grid's swipe is its open tile's: scrubbed toward its pile as the grid collapses after it.
             PredictiveBackHandler(editing && roll.grid) { progress -> flight.gridSwipe(roll, progress) }
             val swiping = remember { mutableFloatStateOf(0f) }
@@ -534,16 +547,18 @@ class MainActivity : ComponentActivity() {
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
                 // screen: the film stays while only the step's words change; under a picture in the air they only fade.
                 Over(roll) {
-                    Scenes(sceneOf(roll.step, roll.photo != null).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll) && !roll.grid) { scene ->
+                    Scenes(sceneOf(roll.step).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll) && !roll.grid) { scene ->
                         Box(Modifier.fillMaxSize()) {
-                            val home = @Composable { Box(Modifier.fillMaxSize()) { HomeScreen(
-                                roll, pick, resume, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts,
-                                gallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                files = { documents.launch(arrayOf("image/*", "application/octet-stream")) },
-                            ) } }
                             when (scene) {
-                                Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) { RollScene(roll) { home() } }
-                                Scene.HOME -> home()
+                                Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) {
+                                    RollScene(roll) {
+                                        HomeScreen(
+                                            roll, pick, resume, home, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts, single = single,
+                                            gallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                            files = { documents.launch(arrayOf("image/*", "application/octet-stream")) },
+                                        )
+                                    }
+                                }
                                 Scene.OPENING -> OpeningScreen(roll)
                                 Scene.FILM, Scene.WINDOW -> PrepareStage(roll)
                                 Scene.PREPARING -> PreparingStep(roll)

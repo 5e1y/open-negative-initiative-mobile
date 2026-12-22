@@ -1,7 +1,8 @@
 package fr.courtillon.onimobile.roll
 
-/** What an access asked for runs once it is given: the folder picker, unlike any roll's path. */
+/** What an access asked for runs once it is given: the folder picker, or where photos come from, unlike any path. */
 const val PICK = ""
+const val PICK_PHOTOS = "photos"
 
 /**
  * Where all-files access stands: never asked, asked and the person away in the system's page, refused (they came back
@@ -10,8 +11,8 @@ const val PICK = ""
 enum class Phase { UNASKED, AWAY, REFUSED, GRANTED }
 
 /**
- * Access as Home shows it: its `phase`; what to run once it is given, a roll's path or `PICK`; whether the system
- * showed its list of every app rather than ONI's own page; the roll a tap could not open while it was missing, raising
+ * Access as Home shows it: its `phase`; what to run once it is given, a roll's or a photo's path or a `PICK`; whether the system
+ * showed its list of every app rather than ONI's own page; the roll or photo a tap could not open while it was missing, raising
  * the sheet; and whether it was given just now, its check still being drawn.
  */
 data class AccessState(

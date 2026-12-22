@@ -1431,19 +1431,31 @@ object DS {
         val chip = Space.xs
     }
 
-    /** The roll's grid, as the Photos app: square tiles edge to edge, 2 apart, three across upright, more wider. */
+    /** A grid of photos, as the Photos app: square tiles edge to edge, 2 apart, three across upright, more wider. */
     object GridStyle {
         val gap = Stroke.emphasis
         val cellMost = 132.dp
         const val columnsLeast = 3
+        /** A few photos alone are laid larger, two across upright; one alone no wider than `cellAlone`. */
+        val cellRoomy = 200.dp
+        const val roomyLeast = 2
+        val cellAlone = 280.dp
         val bar = Touch.row
         val barEdge = StepHeadStyle.keyEdge
         val markInset = Space.xs
+        /** A tile picked, this share of its cell; its mark, a disc in ink with a check, a ring before it is picked. */
+        const val picked = 0.86f
+        val pick = 22.dp
+        val pickCheck = 14.dp
+        val pickRing = Stroke.emphasis
+        /** One of the empty grid's blank tiles, smaller on a short window. */
+        val blank = 72.dp
+        val blankShort = 48.dp
     }
 
     /**
-     * Home (direction §3.3): the Mark's row, the current roll's tile lit by its own cover, the other rolls as objects
-     * in a grid, the open pill floating at the foot.
+     * Home: the Mark's row, one of its two spaces, the rolls as piles or the single photos as tiles, and at the foot the
+     * spaces' tabs beside the key of the one in sight.
      */
     object HomeStyle {
         /** The top row under the status bar: the Mark at the gutter; the ground fading under it as the grid scrolls. */
@@ -1466,10 +1478,13 @@ object DS {
         val emptyWords = 360.dp
         /** A still roll, empty or opening, to its words, and its words to the bar under them. */
         val stillGap = Rhythm.content
-        /** A Stop beside the open pill, or above it on its side. */
-        val stopGap = Rhythm.keys
+        /** The foot's two spaces, this wide unless their names ask more, and the key beside them, or over them where the row is short. */
+        val spacesMost = 240.dp
+        val keyGap = Rhythm.keys
         /** The line saying how the last run ended: at most this wide, its glyph, its link under the words. */
         val toldMax = 480.dp
+        /** It, or the access card, to the photos it leads. */
+        val toldBelow = Rhythm.gutter
         val toldGlyph = 16.dp
         val toldGlyphTop = DS.Space.xs
         val toldLinkInset = toldGlyph + Rhythm.inline

@@ -61,6 +61,8 @@ fun Stack(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 /** The arrangements a row or a list of the screens may take, each named by what it spaces. */
 object Arranged {
     val keys = Arrangement.spacedBy(DS.Rhythm.keys)
+    /** Keys side by side at the middle of their room, on a second row where one does not hold them. */
+    val keysCentred = Arrangement.spacedBy(DS.Rhythm.keys, Alignment.CenterHorizontally)
     val inline = Arrangement.spacedBy(DS.Rhythm.inline)
     val lines = Arrangement.spacedBy(DS.Rhythm.under)
     /** Lines held together in the middle of their room. */

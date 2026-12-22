@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
@@ -805,13 +806,17 @@ fun Modifier.shake(trigger: Int): Modifier = composed {
     graphicsLayer { translationX = x.value * density }
 }
 
-/** A grid item moved to its new place on CHROME as the grid around it changes. */
-fun LazyGridItemScope.placed(): Modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = null)
+/** A grid item moved to its new place on CHROME as the grid around it changes; at once while not `moves`. */
+fun LazyGridItemScope.placed(moves: Boolean): Modifier =
+    Modifier.animateItem(fadeInSpec = null, placementSpec = if (moves) CHROME.spec(IntOffset.VisibilityThreshold) else null, fadeOutSpec = null)
 
 /** A grid brought to `index` on its own scroll. */
 suspend fun LazyGridState.settleTo(index: Int) {
     animateScrollToItem(index)
 }
+
+/** A pager turned to `page` on CHROME; at once if `reduced`. */
+suspend fun PagerState.turnTo(page: Int, reduced: Boolean) = if (reduced) scrollToPage(page) else animateScrollToPage(page, animationSpec = CHROME.spec(FLOAT))
 
 /** A lifted sheet's settle on CHROME, and the fling that carries it, for an anchored drag built where the sheet is. */
 fun sheetSpec(): FiniteAnimationSpec<Float> = RELEASE.spec(FLOAT)

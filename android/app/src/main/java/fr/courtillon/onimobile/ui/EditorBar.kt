@@ -186,13 +186,13 @@ private fun ExportDisc(m: RollModel, exporting: Boolean, enabled: Boolean, expor
     }
 }
 
-/** Back in a 48 dp `surface` disc with its lit hairline: Home, saying where the hand was. */
+/** Back in a 48 dp `surface` disc: the grid the photo came from, saying where the hand was. */
 @Composable
 private fun BackDisc(m: RollModel) {
     val flight = LocalFlight.current
     val gf = LocalGridFlight.current
-    // Back leads to the roll's grid, the photo shrinking into its tile, as the system's Back does (owner, r28).
-    val back = { if (gf != null && m.live) gf.back(m, flight) else m.grid = true }
+    // Back leads to the grid the photo lies on, the photo shrinking into its tile, as the system's Back does (owner, r28).
+    val back = { if (gf != null && m.live) gf.back(m, flight) else m.leaveEditor() }
     val said = backSaid(m)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -212,6 +212,7 @@ private fun BackDisc(m: RollModel) {
 /** Back's words: where it leads, and the roll and the photo the hand is on, so a screen reader never loses its place. */
 @Composable
 private fun backSaid(m: RollModel): String {
+    if (m.loose) return stringResource(R.string.back_photos)
     val name = m.folder?.takeIf { m.roll != null }?.let { java.io.File(it).name } ?: return stringResource(R.string.back)
     val where = m.where ?: return stringResource(R.string.back_roll, name)
     return stringResource(R.string.back_where, name, where.first, where.second)

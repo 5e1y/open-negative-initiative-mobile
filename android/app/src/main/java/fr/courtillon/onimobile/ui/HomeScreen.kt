@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,7 +40,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -54,9 +53,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import fr.courtillon.onimobile.ds.Popover
 import fr.courtillon.onimobile.ds.PopoverRow
 import androidx.compose.ui.layout.findRootCoordinates
@@ -105,13 +101,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
-import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Corners
 import fr.courtillon.onimobile.ds.CoverLook
 import fr.courtillon.onimobile.ds.DS
@@ -148,14 +144,13 @@ import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.flightSource
 import fr.courtillon.onimobile.ds.flightUnder
 import fr.courtillon.onimobile.ds.gutter
-import fr.courtillon.onimobile.ds.noticeFloor
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.ds.pressDepth
 import fr.courtillon.onimobile.ds.rememberDockState
-import fr.courtillon.onimobile.ds.settleSize
 import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.ds.takeOff
+import fr.courtillon.onimobile.ds.gallery
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Ended
@@ -164,12 +159,14 @@ import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.Meta
 import fr.courtillon.onimobile.roll.Opening
 import fr.courtillon.onimobile.roll.PICK
+import fr.courtillon.onimobile.roll.PICK_PHOTOS
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.PileFacts
 import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.roll.Promise
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Slip
+import fr.courtillon.onimobile.roll.Space
 import fr.courtillon.onimobile.roll.dismissed
 import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.pileDepth
@@ -187,16 +184,16 @@ import uniffi.oni_mobile_ffi.Film
 typealias Covers = @Composable (path: String, least: Int) -> List<ImageBitmap>
 
 /**
- * Home (direction §3.3, home.md): the Mark, every roll as an equal pile of its prints under its film's canister, the
- * last opened first, the open pill at the foot; on its side the same, past the cutout.
- * Access missing rises as a sheet, refused as a card.
+ * Home: the Mark, then one of its two spaces, turned by the tabs at the foot or a swipe. The rolls, each a pile of its
+ * prints, the last opened first; the single photos, each a tile that opens in the editor. The key at the foot adds to
+ * the space in sight. Access missing rises as a sheet, refused as a card.
  */
 @Composable
 fun HomeScreen(
     m: RollModel,
     pick: () -> Unit,
     resume: (String, From) -> Unit,
-    grid: LazyGridState = rememberLazyGridState(),
+    home: HomeState = rememberHomeState(m),
     covers: Covers = { path, least -> cover(m, path, least) },
     waits: Waits = remember { Waits() },
     browse: (String) -> Unit = {},
@@ -206,6 +203,7 @@ fun HomeScreen(
     acts: RollActs = RollActs(),
     menu: String? = null,
     gone: String? = null,
+    single: (String) -> Boolean = m::openSingle,
     gallery: () -> Unit = {},
     files: () -> Unit = {},
 ) {
@@ -220,8 +218,9 @@ fun HomeScreen(
         haptics.tick()
         stop()
     }
-    // A roll whose folder is gone, moved or its card out, stays in its place as a ghost; looked at each time the app comes back.
+    // A roll or a photo whose file is gone, moved or its card out: looked at each time the app comes back.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.look() }
+    Turning(m, home)
     val kept = listed(m)
     // A folder the pill picked that Home does not hold yet opens as the first pile.
     val picked = m.opening?.path?.takeIf { it !in kept }
@@ -230,47 +229,64 @@ fun HomeScreen(
     // Refused, one ask at a time: the sheet while it is up, else the card.
     val carded = access.phase == Phase.REFUSED && access.lost == null
     val scope = rememberCoroutineScope()
-    // Without access the key first says why, in the sheet; refused among rolls, it brings the card into view.
-    val key: () -> Unit = when {
-        carded && rolls.isNotEmpty() -> { { scope.launch { grid.settleTo(0) } } }
-        access.phase != Phase.GRANTED -> { { m.access = lost(access, PICK) } }
-        else -> pick
+    // Without access a key first says why, in the sheet; refused among rolls or photos, it brings the card into view.
+    fun gated(what: String, any: Boolean, grid: LazyGridState, act: () -> Unit): () -> Unit = when {
+        carded && any -> { { scope.launch { grid.settleTo(0) } } }
+        access.phase != Phase.GRANTED -> { { m.access = lost(access, what) } }
+        else -> act
     }
+    val key: () -> Unit = gated(PICK, rolls.isNotEmpty(), home.rolls, pick)
     // Single photos come from the gallery or the files, asked in a menu grown from their key.
-    var choosing by remember { mutableStateOf(false) }
     val photosAt = remember { KeyAt() }
-    val photos: () -> Unit = if (access.phase == Phase.GRANTED && !carded) { { choosing = true } } else key
+    val photos: () -> Unit = gated(PICK_PHOTOS, m.singles.shown.isNotEmpty(), home.photos) { home.choosing = true }
     // A question, a menu or the access card holds the screen's one blue while it is up.
     val neutral = held || hold.sheet != null || hold.menu != null || access.lost != null || carded
     val told = m.ended?.takeIf { m.roll == null && !m.busy }
     val toldLine = told?.let { t -> @Composable { ToldLine(t, { (t as? Ended.Prepare)?.let { m.prepareAgain(it.path) } }, details) } }
     val first = remember { FocusRequester() }
-    Returned(grid, first, rolls.isNotEmpty())
+    Returned(home.rolls, first, rolls.isNotEmpty() && home.space == Space.ROLLS)
     // One instance while its inputs hold, so no pile recomposes for a Home recomposition alone.
     val parts = remember(m, covers, resume, wait, stop, hold, acts, allow, carded, first) { Parts(m, covers, resume, wait, stop, hold, acts, allow, carded, first) }
     // The status bar's room kept while it comes back from a roll on the phone's side, so nothing jumps under it.
     val top = steadyTop()
-    val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val side = gutter()
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val across = maxWidth > maxHeight
-        // Upright or on its side one start edge: the Mark over the grid at the gutter, the open pill centred at the foot.
-        Box(Modifier.fillMaxSize()) {
-            val dir = LocalLayoutDirection.current
-            val cut = cutout().asPaddingValues()
-            val (start, end) = cut.calculateStartPadding(dir) to cut.calculateEndPadding(dir)
-            val dock = rememberDockState()
-            val pad = PaddingValues(start = side + start, end = side + end, top = top + s.head + DS.Space.s, bottom = dock.reserve)
-            // On its side the piles lie in one row across, as tall as the room between the Mark and the key (r33).
-            if (rolls.isEmpty()) Empty(parts, PaddingValues(start = side + start, end = side + end, top = top + s.head, bottom = dock.reserve))
-            else if (across) RollsAcross(rolls, parts, grid, pad, toldLine) else Rolls(rolls, parts, grid, pad, toldLine)
-            HeadBar(top, start, if (rolls.isEmpty() || across) null else grid)
-            Dock(dock) { Foot(m, key, neutral, wait, stop, browse, photos, photosAt) }
+        val dir = LocalLayoutDirection.current
+        val cut = cutout().asPaddingValues()
+        val (start, end) = cut.calculateStartPadding(dir) to cut.calculateEndPadding(dir)
+        val dock = rememberDockState()
+        val under = top + s.head + DS.Space.s
+        val pad = PaddingValues(start = side + start, end = side + end, top = under, bottom = dock.reserve)
+        val still = PaddingValues(start = side + start, end = side + end, top = top + s.head, bottom = dock.reserve)
+        // On its side the rolls lie in one row the finger slides across, so there the tabs alone turn the page.
+        HorizontalPager(home.pager, Modifier.fillMaxSize(), userScrollEnabled = !across && home.picked.isEmpty() && m.opening == null, key = { Space.entries[it] }) { page ->
+            when (Space.entries[page]) {
+                Space.ROLLS -> when {
+                    rolls.isEmpty() -> NoRoll(parts, still)
+                    // The piles lie in one row across, as tall as the room between the Mark and the key (r33).
+                    across -> RollsAcross(rolls, parts, home.rolls, pad, toldLine)
+                    else -> Rolls(rolls, parts, home.rolls, pad, toldLine)
+                }
+                Space.PHOTOS -> when {
+                    m.singles.shown.isNotEmpty() -> SinglesGrid(
+                        m, home, PaddingValues(start = start, end = end, top = under, bottom = dock.reserve),
+                        lead = if (carded) ({ AccessCard(access, { allow(access.pending) }, had = true) }) else toldLine, single,
+                    )
+                    // The list still to be read once is waited for in silence, never said to be empty.
+                    m.singles.known || access.phase != Phase.GRANTED -> NoPhoto(parts, still)
+                }
+            }
         }
-        val close = { choosing = false }
-        Popover(choosing, stringResource(R.string.photos_from), close, anchor = { photosAt.rect }) {
-            PopoverRow(stringResource(R.string.photos_gallery)) { close(); gallery() }
+        HeadBar(top, start, home, across, rolls.isNotEmpty())
+        Dock(dock) {
+            Notices(m, browse)
+            HomeFoot(m, home, HomeKeys(key, photos, stop, wait?.stoppable == true, neutral), photosAt)
+        }
+        val close = { home.choosing = false }
+        Popover(home.choosing, stringResource(R.string.photos_from), close, anchor = { photosAt.rect }) {
+            PopoverRow(stringResource(R.string.photos_gallery), Icons.gallery) { close(); gallery() }
             PopoverRow(stringResource(R.string.photos_files), Icons.folder) { close(); files() }
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
@@ -317,18 +333,20 @@ private fun Head(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(DS.HomeStyle.head), contentAlignment = Alignment.Center) { Mark() }
 }
 
-/** The Mark's row over the grid upright: bare at rest, on the ground with a fade under it once the grid has scrolled. */
+/** The Mark's row over the space in sight: bare at rest, on the ground with a fade under it once that space has scrolled. */
 @Composable
-private fun HeadBar(top: Dp, start: Dp, grid: LazyGridState?) {
-    // The ground comes with the thumb, over the first `headFade` of the scroll, never on a clock of its own.
+private fun HeadBar(top: Dp, start: Dp, home: HomeState, across: Boolean, piled: Boolean) {
+    // The ground comes with the thumb, over the first `headFade` of the scroll, never on a clock of its own; from one
+    // space to the other it is the page's own share of each.
     val reach = with(LocalDensity.current) { DS.HomeStyle.headFade.toPx() }
-    val ground by remember(grid, reach) {
+    val ground by remember(home, across, piled, reach) {
+        val scrolled = { grid: LazyGridState ->
+            if (grid.firstVisibleItemIndex > 0) 1f else (grid.firstVisibleItemScrollOffset / reach.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }
         derivedStateOf {
-            when {
-                grid == null -> 0f
-                grid.firstVisibleItemIndex > 0 -> 1f
-                else -> (grid.firstVisibleItemScrollOffset / reach.coerceAtLeast(1f)).coerceIn(0f, 1f)
-            }
+            val photos = (home.pager.currentPage + home.pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+            val rolls = if (across || !piled || photos == 1f) 0f else scrolled(home.rolls)
+            lerp(rolls, if (photos == 0f) 0f else scrolled(home.photos), photos)
         }
     }
     val s = DS.HomeStyle
@@ -343,69 +361,19 @@ private fun HeadBar(top: Dp, start: Dp, grid: LazyGridState?) {
     ) { Head() }
 }
 
-/**
- * The foot upright: the last open's slip or a roll taken off, said over the key; the key, and the Cancel of an open
- * beside it on one row, the pair as wide as its parts.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ColumnScope.Foot(m: RollModel, key: () -> Unit, neutral: Boolean, wait: Wait?, stop: () -> Unit, browse: (String) -> Unit, photos: () -> Unit, photosAt: KeyAt) {
-    Notices(m, browse)
-    // The two ways in side by side, a roll or photos one by one, stacked centred where they do not fit (owner, 2026-12-20).
-    FlowRow(
-        Modifier.settleSize(),
-        horizontalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(DS.HomeStyle.stopGap),
-    ) {
-        OpenKey(m, key, neutral)
-        PhotosKey(m, photos, Modifier.onGloballyPositioned { photosAt.rect = it.boundsInWindow() })
-        StopKey(wait?.stoppable == true, stop)
-    }
-}
-
-/**
- * The one key that opens a roll: the screen's one blue, a plain keycap while a question holds it or a roll opens; the
- * opening pile carries the open's words and bar.
- */
-@Composable
-private fun OpenKey(m: RollModel, pick: () -> Unit, neutral: Boolean) {
-    Button(
-        stringResource(R.string.open_roll),
-        Modifier.noticeFloor(DS.NoticeStyle.aboveKey),
-        icon = Icons.plusBold,
-        // While a roll opens the key steps back to a plain keycap: the Cancel beside it is the act on offer.
-        kind = if (neutral || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT,
-        size = ButtonSize.DOCK,
-    ) { if (m.opening == null) pick() }
-}
-
-/** Photos opened one by one, from the gallery or the files: a plain keycap beside the roll's blue key. */
-@Composable
-private fun PhotosKey(m: RollModel, pick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
-        stringResource(R.string.open_photos),
-        modifier,
-        kind = ButtonKind.NEUTRAL,
-        size = ButtonSize.DOCK,
-    ) { if (m.opening == null) pick() }
-}
-
-/** The Stop of an open under way: a neutral keycap, never the accent, fading in once the wait has lasted a second. */
-@Composable
-private fun StopKey(shown: Boolean, stop: () -> Unit, modifier: Modifier = Modifier) {
-    if (!shown) return
-    Appear(true, modifier) { Button(stringResource(R.string.stop_reading), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { stop() } }
-}
-
-/** What happened at the foot, over the key: a folder that held no roll, or a roll taken off with its undo. */
+/** What happened at the foot, over the key: a folder that held no roll, or a roll or photos taken off with their undo. */
 @Composable
 private fun Notices(m: RollModel, browse: (String) -> Unit) {
     val removed = m.removed
+    val out = m.singles.leaving.size
     val slip = m.slip
     val gap = Modifier.padding(bottom = DS.Rhythm.float)
     when {
         removed != null -> NoticeCapsule(
             stringResource(R.string.removed_home), Icons.takeOff, stringResource(R.string.undo), { m.undoRemove() }, { m.keepRemoval() }, gap,
+        )
+        out > 0 -> NoticeCapsule(
+            pluralStringResource(R.plurals.photos_removed, out, out), Icons.takeOff, stringResource(R.string.undo), { m.undoRemove() }, { m.keepRemoval() }, gap,
         )
         slip is Slip.Rolls -> NoticeCapsule(
             pluralStringResource(R.plurals.slip_rolls, slip.count, slip.count), Icons.folder, stringResource(R.string.slip_rolls_action),
@@ -454,11 +422,8 @@ private fun reading(m: RollModel): String {
  * as many columns as cells of `PileStyle.minCell` fit, never under two.
  */
 @Composable
-private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: PaddingValues, told: (@Composable () -> Unit)?, faded: Boolean = false) {
+private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: PaddingValues, told: (@Composable () -> Unit)?) {
     val s = DS.HomeStyle
-    // A pane with no dock over its foot melts its ends into the ground while more lies past them.
-    val back by fade(faded && state.canScrollBackward)
-    val ahead by fade(faded && state.canScrollForward)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val dir = LocalLayoutDirection.current
         val pane = maxWidth - padding.calculateStartPadding(dir) - padding.calculateEndPadding(dir)
@@ -473,21 +438,22 @@ private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: 
         )
         // A pile is a column wide, in pixels: its prints are read no larger.
         val least = with(LocalDensity.current) { cell.roundToPx() }
+        val moves = settledAt(cell)
         LazyVerticalGrid(
             GridCells.Fixed(used),
-            Modifier.fillMaxSize().then(if (faded) Modifier.fadeEnds(vertical = true, back, ahead, s.headFade) else Modifier),
+            Modifier.fillMaxSize(),
             state = state,
             contentPadding = laid,
             horizontalArrangement = Arrangement.spacedBy(s.columnGap),
             // The rolls start under the Mark, however few (r29).
             verticalArrangement = Arrangement.spacedBy(s.rowGap),
         ) {
-            if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed()) { told() } }
+            if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed(moves)) { told() } }
             if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
-                Box(placed()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
+                Box(placed(moves)) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
-                Box(placed().place(p.m, p.hold, path)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
+                Box(placed(moves).place(p.m, p.hold, path)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
             }
         }
     }
@@ -517,6 +483,7 @@ private fun RollsAcross(rolls: List<String>, p: Parts, state: LazyGridState, pad
         val whole = slot * rolls.size + s.toldMax * leads + s.columnGap * (rolls.size + leads - 1)
         val inset = ((pane - whole) / 2).coerceAtLeast(DS.Space.none)
         val least = with(LocalDensity.current) { cell.roundToPx() }
+        val moves = settledAt(cell)
         LazyHorizontalGrid(
             GridCells.Fixed(1),
             Modifier.fillMaxSize().fadeEnds(vertical = false, back, ahead, s.headFade),
@@ -524,12 +491,12 @@ private fun RollsAcross(rolls: List<String>, p: Parts, state: LazyGridState, pad
             contentPadding = PaddingValues(start = start + inset, end = end + inset, top = top, bottom = bottom),
             horizontalArrangement = Arrangement.spacedBy(s.columnGap),
         ) {
-            if (told != null) item(key = "told") { Box(placed().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { told() } }
+            if (told != null) item(key = "told") { Box(placed(moves).width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { told() } }
             if (p.carded) item(key = "access") {
-                Box(placed().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
+                Box(placed(moves).width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
-                Box(placed().place(p.m, p.hold, path).width(slot).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Box(placed(moves).place(p.m, p.hold, path).width(slot).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     Box(Modifier.requiredWidth(cell)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
                 }
             }
@@ -757,12 +724,26 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
 /** How a pile's top print lies, for the flight that leaves it and lands on it. */
 private val topPrint = PrintLook(Corners(PileStyle.printRadius), PileStyle.topLean, PileStyle.printBorder, PileStyle.printEdge)
 
-/**
- * No roll yet (home.md §5.10): the empty table, two blank prints under the colour negative's can, one Headline, one
- * grey line, and the question of a phone without scans, its answer unfolding under it; centred in what is left.
- */
+/** No roll yet: the empty table, two blank prints under the colour negative's can, and the question of a phone without scans. */
 @Composable
-private fun Empty(p: Parts, padding: PaddingValues) {
+private fun NoRoll(p: Parts, padding: PaddingValues) = Empty(
+    p, padding, stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_line),
+    picture = { short ->
+        Box(Modifier.width(if (short) DS.HomeStyle.emptyObjectShort else DS.HomeStyle.emptyObject)) {
+            RollPile(List(2) { PilePrint.Blank }, 0, null, null, developed = true)
+        }
+    },
+) { NoScans(p.m.slip != null) }
+
+/** No single photo yet: the grid's own tiles, blank. */
+@Composable
+private fun NoPhoto(p: Parts, padding: PaddingValues) = Empty(
+    p, padding, stringResource(R.string.photos_empty_title), stringResource(R.string.photos_empty_line), picture = { short -> BlankTiles(short) },
+)
+
+/** A space that holds nothing: its `picture`, one Headline, one grey line and what `more` adds; centred in what is left. */
+@Composable
+private fun Empty(p: Parts, padding: PaddingValues, title: String, line: String, picture: @Composable (short: Boolean) -> Unit, more: @Composable () -> Unit = {}) {
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val room = maxHeight
@@ -774,14 +755,12 @@ private fun Empty(p: Parts, padding: PaddingValues) {
             // Refused, the card says why in the words' place and holds the screen's blue.
             if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.widthIn(max = s.emptyWords))
             else {
-                Box(Modifier.width(if (room < s.shortBelow) s.emptyObjectShort else s.emptyObject).clearAndSetSemantics {}) {
-                    RollPile(List(2) { PilePrint.Blank }, 0, null, null, developed = true)
-                }
+                Box(Modifier.clearAndSetSemantics {}) { picture(room < s.shortBelow) }
                 Spacer(Modifier.height(s.stillGap))
                 Column(Modifier.widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
-                    Label(stringResource(R.string.home_empty_title), role = TextRole.HEADLINE, centred = true, wrap = true)
-                    Label(stringResource(R.string.home_empty_line), tone = Tone.INK2, centred = true, wrap = true)
-                    NoScans(p.m.slip != null)
+                    Label(title, role = TextRole.HEADLINE, centred = true, wrap = true)
+                    Label(line, tone = Tone.INK2, centred = true, wrap = true)
+                    more()
                 }
             }
         }
@@ -812,9 +791,9 @@ private fun NoScans(told: Boolean) {
 @Composable
 private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: () -> Unit) {
     val shown = state.lost != null
-    // A roll tapped means access was had and taken back; the folder picker, that it was never given. Kept as it sinks.
-    var roll by remember { mutableStateOf(false) }
-    if (shown) roll = state.lost != PICK
+    // A roll or photo tapped means access was had and taken back; a pick, that it was never given. Kept as it sinks.
+    var had by remember { mutableStateOf(false) }
+    if (shown) had = state.lost != PICK && state.lost != PICK_PHOTOS
     BackHandler(shown) { later() }
     Appear(shown, Modifier.matchParentSize()) {
         Box(Modifier.fillMaxSize().background(DS.Colour.scrim).clickable(remember { MutableInteractionSource() }, null) { later() })
@@ -823,7 +802,7 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
     val lift = with(LocalDensity.current) { DS.Space.xxl.roundToPx() }
     Rise(shown, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), from = lift) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { Sheet(
-            stringResource(if (roll) R.string.access_lost_title else R.string.step_allow),
+            stringResource(if (had) R.string.access_lost_title else R.string.step_allow),
             Modifier.widthIn(max = DS.DialogStyle.width).padding(start = DS.Rhythm.float, end = DS.Rhythm.float, bottom = foot + DS.Rhythm.float)
                 .clickable(remember { MutableInteractionSource() }, null) {},
             kind = SheetKind.FLOATING,
@@ -831,7 +810,7 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
             foot = { Button(stringResource(R.string.open_settings), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT) { allow() } },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(DS.Rhythm.content)) {
-                Label(stringResource(if (roll) R.string.access_refused else R.string.step_allow_note), tone = Tone.INK2, wrap = true)
+                Label(stringResource(if (had) R.string.access_refused else R.string.step_allow_note), tone = Tone.INK2, wrap = true)
                 AccessPicture(state.listed, allow)
             }
         } }

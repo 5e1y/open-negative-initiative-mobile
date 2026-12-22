@@ -15,10 +15,30 @@
 <resources>
     <string name="app_name">ONI</string>
     <string name="open_roll">Open a roll</string>
-    <string name="open_photos">Open photos</string>
-    <string name="photos_from">Open photos from</string>
+    <!-- Home's two spaces, and the key of each: what it says, and what it does for a screen reader. -->
+    <string name="space_rolls">Rolls</string>
+    <string name="space_photos">Photos</string>
+    <string name="key_open">Open</string>
+    <string name="key_add">Add</string>
+    <string name="add_photos">Add photos</string>
+    <string name="photos_from">Add photos from</string>
     <string name="photos_gallery">Gallery</string>
     <string name="photos_files">Files</string>
+    <string name="photos_adding">Adding photos</string>
+    <string name="photos_refused">ONI can’t read some of these files.</string>
+    <string name="photo_gone">This photo is no longer on the phone.</string>
+    <string name="single_photo">Photo %1$s</string>
+    <string name="pick_photo">Pick</string>
+    <plurals name="take_out">
+        <item quantity="one">Remove %1$d photo</item>
+        <item quantity="other">Remove %1$d photos</item>
+    </plurals>
+    <plurals name="photos_removed">
+        <item quantity="one">Photo removed. Its file is untouched.</item>
+        <item quantity="other">%1$d photos removed. Their files are untouched.</item>
+    </plurals>
+    <string name="photos_empty_title">Add photos</string>
+    <string name="photos_empty_line">Choose one photo or more, in the gallery or your files. ONI reads them where they are.</string>
     <string name="photos_away">These photos are not on the phone: download them first.</string>
     <string name="before">Before</string>
     <string name="after">After</string>
@@ -42,6 +62,7 @@
     <string name="next">Next</string>
     <string name="back">Back</string>
     <string name="back_where">Back to the photos of %1$s, photo %2$d of %3$d</string>
+    <string name="back_photos">Back to the photos</string>
     <string name="back_roll">Back to the photos of %1$s</string>
     <string name="window_title">Measuring window</string>
     <string name="window_note">Crop to the photo alone, without the film border.</string>
@@ -256,7 +277,7 @@
     <string name="export_stopped_at">Export stopped · %1$d of %2$d</string>
     <string name="export_failed_at">Export failed · %1$d of %2$d</string>
     <string name="roll_preparing">Preparing · %1$d of %2$d</string>
-    <string name="prepare_busy">A roll is being prepared. Open it to follow or stop it; another opens once it ends.</string>
+    <string name="prepare_busy">A roll is being prepared. Open it to follow or stop it; anything else opens once it ends.</string>
     <string name="prepare_waits">An export is running. Prepare waits until it ends.</string>
 
     <string name="export_no_room">Not enough space: %1$s needed, %2$s free</string>
@@ -296,7 +317,7 @@
     <string name="trouble_open_roll_kept">Nothing was changed.</string>
     <string name="trouble_open_roll_key">Choose another folder</string>
     <string name="trouble_open_photo_title">This photo couldn’t be opened</string>
-    <string name="trouble_open_photo_kept">The roll’s other photos are untouched.</string>
+    <string name="trouble_open_photo_kept">The other photos are untouched.</string>
     <string name="trouble_open_photo_key">Try again</string>
     <string name="trouble_open_photo_next">Go to the next one</string>
     <string name="trouble_export_title">The export stopped at photo %1$s\u00A0of\u00A0%2$s</string>

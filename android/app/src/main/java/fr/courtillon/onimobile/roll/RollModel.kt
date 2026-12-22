@@ -68,6 +68,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.max
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.glyph
+import uniffi.oni_mobile_ffi.forgetPhotos
+import uniffi.oni_mobile_ffi.loosePhotos
 import uniffi.oni_mobile_ffi.blockGlyph
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Change
@@ -385,14 +387,43 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             stepNow = value
             keepRecord()
         }
+    /** The folder of the app's own listing single photos, their sidecars kept there and never beside the photo. */
+    val apart: String = File(app.filesDir, "Photos").path
     /** The roll's grid over the editor: a roll opened from Home lands on it, and the editor's Back returns to it. */
     var grid by mutableStateOf(false)
     var roll by mutableStateOf<Roll?>(null)
     var folder by mutableStateOf(prefs.getString("folder", null))
-    /** Every roll opened on this phone, the last first. */
+    /** Every roll opened on this phone, the last first; the single photos are none of them. */
     var rolls by mutableStateOf(
-        (prefs.getString("rolls", null)?.split('\n') ?: listOfNotNull(folder)).filter { it.isNotEmpty() },
+        (prefs.getString("rolls", null)?.split('\n') ?: listOfNotNull(folder)).filter { it.isNotEmpty() && it != apart },
     )
+    /** The single photos, Home's other space. */
+    val singles = Singles(
+        prefs, File(app.cacheDir, "singles"), Dispatchers.IO,
+        // Under Home alone, on their grid, with no roll read, prepared or added to: a tile takes nothing from any.
+        free = { step == Step.HOME && space == Space.PHOTOS && !prepRunning && opening == null && !adding },
+        draw = { path -> quiet { it.looseTile(apart, path, SINGLE_SIDE.toUInt()) }?.image() },
+        landed = ::singleLanded,
+    )
+    private var spaceNow by mutableStateOf(
+        spaceAt(
+            prefs.getString("space", null)?.let { runCatching { Space.valueOf(it) }.getOrNull() } ?: if (folder == apart) Space.PHOTOS else null,
+            rolls.size, if (folder == apart) 1 else singles.paths.size,
+        ),
+    )
+    /** The space Home stands on, the one it opens on next. */
+    var space: Space
+        get() = spaceNow
+        set(value) {
+            if (value == spaceNow) return
+            spaceNow = value
+            prefs.edit().putString("space", value.name).apply()
+        }
+    /** The single photos the open roll lists, by their place in it; none for a roll. */
+    private var openList: List<String> = emptyList()
+    /** Whether photos just picked are being laid on their films. */
+    var adding by mutableStateOf(false)
+        private set
     val tiles = mutableStateMapOf<Int, ImageBitmap>()
     /** Each photo's shape as its tile shows it, its width over its height. */
     val aspects = mutableStateListOf<Float>()
@@ -477,6 +508,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private var openJob: Job? = null
     /** The engine's read of a roll's folder, on the engine's thread; a test lays its own. */
     internal var reader: (String) -> Roll = { core().openRoll(it) }
+    /** The single photos as the engine lists them, some added to them and some taken out; a test lays its own. */
+    internal var singlesRead: () -> List<String> = { loosePhotos(apart) }
+    internal var singlesAdd: (List<String>) -> Unit = { core().openPhotos(apart, it) }
+    internal var singlesForget: (List<String>) -> Unit = { forgetPhotos(apart, it) }
+    /** Whether the app may look for the photos' files; a test answers for the system. */
+    internal var allowed: () -> Boolean = { android.os.Environment.isExternalStorageManager() }
     var progress by mutableStateOf<Progress?>(null)
     private var accessNow by mutableStateOf(accessOf(saved))
     /**
@@ -964,7 +1001,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             val deep = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
             Thread { runCatching { core.trim(deep) } }.start()
             // Hidden, the tiles keep only what the screen comes back to; cached, only those in sight.
-            viewModelScope.launch(Dispatchers.Main) { letGo(if (deep) 0 else TILE_REACH / 2) }
+            viewModelScope.launch(Dispatchers.Main) {
+                letGo(if (deep) 0 else TILE_REACH / 2)
+                singles.letGo(if (deep) 0 else SINGLE_REACH / 2)
+            }
         }
 
         override fun onConfigurationChanged(newConfig: Configuration) {}
@@ -1264,7 +1304,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A roll left for the home screen has had its cover kept as it was left, from its photo drawn anew; a restored
         // one is the snapshot itself, never written over itself.
         val path = folder
-        if (step != Step.HOME && live && path != null) {
+        val single = photo?.index?.toInt()?.takeIf { loose && live && step == Step.EDITOR && waiting == null && askedPhoto == null }
+        if (single != null) launch {
+            // A cold launch shows the photo whole on its tile, so the tile kept is as large as a cover.
+            val main = attempt { it.render(COVER_SIDE.toUInt(), false) }.getOrNull()?.image()?.asAndroidBitmap() ?: return@launch
+            val file = openList.getOrNull(single)?.takeIf { photo?.index?.toInt() == single } ?: return@launch
+            withContext(Dispatchers.IO) { singles.keep(file, main) }
+        } else if (step != Step.HOME && live && path != null && !loose) {
             keepMeta()
             val open = photo?.index?.toInt()
             val r = roll
@@ -1283,7 +1329,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A read-only roll's refusal is its known state, said by its chip: no fault.
         if (engine != null) {
             keep(false)
-            if (step != Step.HOME) folder?.let { keepExported(it) }
+            if (step != Step.HOME && !loose) folder?.let { keepExported(it) }
         }
     }
 
@@ -1622,12 +1668,27 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 val mounted = mountedRoots(getApplication())
                 paths.associateWith { path -> presenceOf(path, { File(it).isDirectory }, mounted) }
             }
+            singles.retry()
+            listSingles()
         }
+    }
+
+    /** The single photos' list read again; unread, or with no access to look for their files, it stays as it was. */
+    private suspend fun listSingles() {
+        if (adding || !allowed()) return
+        val now = withContext(Dispatchers.IO) { runCatching { singlesRead() } }.getOrNull() ?: return
+        if (!adding && singles.leaving.isEmpty()) singles.list(now)
     }
 
     /** The roll just taken off the home screen, still listed until its removal is kept or undone. */
     var removed by mutableStateOf<String?>(null)
         private set
+
+    /** Single photos `out` leave the grid with nothing asked; a removal still waiting is kept first. */
+    fun takeOut(out: Collection<String>) {
+        keepRemoval()
+        singles.takeOut(out)
+    }
 
     /** Roll `path` leaves the home screen with nothing asked; a removal still waiting is kept first. */
     fun remove(path: String) {
@@ -1638,35 +1699,56 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The roll taken off comes back where it stood. */
     fun undoRemove() {
         removed = null
+        singles.undo()
     }
 
-    /** The waiting removal kept: the roll forgotten with all the phone held of it; its folder and sidecars are never touched. */
+    /** The waiting removal kept: the roll or the photos forgotten with all the phone held of them; no file of theirs is ever touched. */
     fun keepRemoval() {
+        keepTakenOut()
         val path = removed ?: return
         removed = null
         rolls = rolls - path
         if (folder == path) {
             // The roll forgotten is no longer the one open: its Prepare stopped, its opens dropped, Home shown.
             if (prepRunning) stop()
-            ticket = turns.open()
-            openJob?.cancel()
-            openJob = null
-            opening = null
-            firstOpen?.cancel()
-            firstOpen = null
-            finale = null
-            askedPhoto = null
-            unmeasured = null
-            scrubbing = null
-            blocks = listOf()
+            letRollGo()
             folder = null
-            leftEditor.clear()
-            dropped()
-            busy = running > 0
         }
         forget(prefs, path, rolls)
         val cover = coverOf(getApplication(), path)
         viewModelScope.launch(Dispatchers.IO) { cover.deleteRecursively() }
+    }
+
+    /** The photos taken out forgotten by the engine too, their edits kept should they come back. */
+    private fun keepTakenOut() {
+        val out = singles.settle()
+        if (out.isEmpty()) return
+        // The open list holds them still: the next photo tapped opens the list anew.
+        if (loose) letRollGo()
+        // On the engine's thread, ahead of any open asked after it.
+        viewModelScope.launch(work) {
+            runCatching { singlesForget(out) }.onFailure { log("single photos not taken out: ${reasonOf(it)}") }
+            singles.sweep(out)
+        }
+    }
+
+    /** The open roll let go under Home, its opens dropped: what the engine holds next is another. */
+    private fun letRollGo() {
+        ticket = turns.open()
+        openJob?.cancel()
+        openJob = null
+        opening = null
+        firstOpen?.cancel()
+        firstOpen = null
+        finale = null
+        askedPhoto = null
+        unmeasured = null
+        scrubbing = null
+        blocks = listOf()
+        readOnly = null
+        leftEditor.clear()
+        dropped()
+        busy = running > 0
     }
 
     /** Whether folder `new` holds too few of roll `old`'s photos to be taken for it without asking. */
@@ -1716,6 +1798,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         if (finale != null && path != folder) finale = null
         keepRemoval()
+        space = if (path == apart) Space.PHOTOS else Space.ROLLS
         // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
         ticket = turns.open()
         if (path != folder) leftEditor.clear()
@@ -1756,7 +1839,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A launch with no snapshot to stand on waits on its pile, as a tap there would; a snapshot's open shows the roll.
         val shown = if (from != From.LAUNCH) from else if (path == rolls.firstOrNull()) From.HERO else From.CARD
         opening = Opening(path, shown, SystemClock.uptimeMillis()).takeUnless { from == From.LAUNCH && keep }
-        grid = from != From.LAUNCH
+        // A single photo has no roll's grid under it: its own is Home's.
+        grid = from != From.LAUNCH && path != apart
         busy = true
         job.start()
         return job
@@ -1797,7 +1881,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val again = chooseAgain?.let { choose -> { choose(path) } }
         val way = route(path, ::look, { p ->
             withContext(work) { runCatching { reader(p) } }.getOrElse { e ->
-                raise(Trouble(OPEN_ROLL, reasonOf(e), fault = true, recover = again, retry = { openRoll(path, from, keep, prepare) }))
+                val retry = { openRoll(path, from, keep, prepare); Unit }
+                raise(
+                    if (path == apart) Trouble(OPEN_PHOTO, reasonOf(e), fault = true, recover = { reopenSingle() })
+                    else Trouble(OPEN_ROLL, reasonOf(e), fault = true, recover = again, retry = retry),
+                )
                 null
             }
         }) { it.photos.size }
@@ -1813,6 +1901,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 val met = meet(shown, at, way.roll)
                 if (met == Meeting.Gone) {
                     if (keep) drop(path)
+                    if (path == apart) goneSingle()
                     return
                 }
                 laid(way.path, way.roll, met == Meeting.Same, (met as? Meeting.Moved)?.index, prepare)
@@ -1823,7 +1912,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             }
             is Route.Empty -> {
                 if (keep) drop(path)
-                slipped(Slip.Nothing(path, from, way.look))
+                if (path == apart) goneSingle() else slipped(Slip.Nothing(path, from, way.look))
             }
             Route.Refused -> if (keep) drop(path)
         }
@@ -1851,13 +1940,21 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             }
         }
         folder = path
-        val all = listOf(path) + rolls.filter { it != path }
-        // A roll pushed off the home screen leaves its choices behind with it.
-        all.drop(ROLLS_KEPT).forEach { Prepare.forget(prefs, it) }
-        rolls = all.take(ROLLS_KEPT)
-        // Its photos' names are kept: a folder picked for it later is told from another roll's by them.
-        prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).putString("names:$path", r.photos.joinToString("\n"))
-            .putBoolean("readonly:$path", r.refusal != null).apply()
+        val asked = openList
+        openList = emptyList()
+        if (loose) {
+            openList = withContext(Dispatchers.IO) { runCatching { singlesRead() } }.getOrNull()?.takeIf { it.size == r.photos.size } ?: singles.paths
+            singles.list(openList)
+            prefs.edit().putString("folder", path).apply()
+        } else {
+            val all = listOf(path) + rolls.filter { it != path }
+            // A roll pushed off the home screen leaves its choices behind with it.
+            all.drop(ROLLS_KEPT).forEach { Prepare.forget(prefs, it) }
+            rolls = all.take(ROLLS_KEPT)
+            // Its photos' names are kept: a folder picked for it later is told from another roll's by them.
+            prefs.edit().putString("folder", path).putString("rolls", rolls.joinToString("\n")).putString("names:$path", r.photos.joinToString("\n"))
+                .putBoolean("readonly:$path", r.refusal != null).apply()
+        }
         // Nothing of the last roll is shown on this one: its tiles, its pictures, its frames, its export.
         finale = null
         if (!same) {
@@ -1882,8 +1979,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         frameFailed = false
         measured.clear()
         roll = r
-        keepPile(path, r)
-        seen(path)
+        if (!loose) {
+            keepPile(path, r)
+            seen(path)
+        }
         // Each frame's shape from its file's header, before the strip lays a tile: no pixel is read for it.
         val sizes = quiet { it.frameSizes() }
         unread.clear()
@@ -1894,9 +1993,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prep = Prepare(prefs, path, viewModelScope, lastStock).apply { open(r, ::exists) }
         export.close()
         export = session()
-        val hand = handAsked?.takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        // A single photo is known by its file, wherever the list now puts it.
+        val hand = if (loose) (handAsked?.let(asked::getOrNull) ?: storedSingle())?.let(openList::indexOf) else handAsked?.takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         handAsked = null
-        val last = (moved ?: hand ?: storedPhoto(path)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
+        val last = (if (loose) hand ?: 0 else moved ?: hand ?: storedPhoto(path)).takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         val ready = last ?: r.prepared.withIndex().firstOrNull { (i, p) -> p && i != flat }?.index
         readMarks()
         // The wait lasts until the next screen is there: the photo open, or Prepare's first step. The last roll's photo
@@ -2064,19 +2164,118 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         redraw()
     }
 
-    /** The folder of the app's own listing single photos, their sidecars kept there and never beside the photo. */
-    val apart: String = File(app.filesDir, "Photos").path
-
     /** Whether the open roll is the single photos', each on its own film, no Prepare and no roll to measure. */
     val loose: Boolean get() = folder == apart
 
-    /** Photos picked one by one, laid on the film each reads and opened among the single photos. */
-    fun openPhotos(paths: List<String>) {
-        if (paths.isEmpty()) return
+    /** The engine prepares one roll at a time: a photo opened or added meanwhile waits, and is told so. */
+    private fun preparingSaid(): Boolean {
+        if (prepRunning) notify(NoticeKind.PREPARE_WAITS, words = getApplication<Application>().getString(R.string.prepare_busy))
+        return prepRunning
+    }
+
+    /**
+     * Photos picked one by one, at the head of Home's grid at once and laid on the film each reads; one alone goes on to
+     * the editor, several stay on the grid.
+     */
+    fun addPhotos(picked: List<String>) {
+        if (picked.isEmpty() || preparingSaid()) return
+        keepRemoval()
+        // The engine holds the single photos from here: the roll it held is read again when tapped.
+        letRollGo()
+        space = Space.PHOTOS
+        adding = true
+        val added = picked.distinct()
+        singles.join(added)
+        val t = ticket
         viewModelScope.launch {
-            call(OPEN_ROLL) { it.openPhotos(apart, paths) } ?: return@launch
-            openRoll(apart, From.KEY)
+            val laid = withContext(work) { runCatching { singlesAdd(added) } }
+                .onFailure { raise(Trouble(OPEN_PHOTO, reasonOf(it), fault = true, recover = { addPhotos(picked) })) }.isSuccess
+            adding = false
+            listSingles()
+            val alone = added.singleOrNull()
+            when {
+                !laid -> {}
+                added.any { it !in singles.paths } -> tell(getApplication<Application>().getString(R.string.photos_refused))
+                alone != null && t == ticket && step == Step.HOME && space == Space.PHOTOS -> openSingle(alone)
+            }
         }
+    }
+
+    /**
+     * Single photo `path` in the editor, whose Back leads to Home's grid: at once when the engine holds the list as the
+     * grid shows it, else behind its own tile while the list opens. False when it is not to open now.
+     */
+    fun openSingle(path: String): Boolean {
+        if (preparingSaid()) return false
+        keepRemoval()
+        val list = singles.paths
+        val i = list.indexOf(path)
+        if (i < 0) return false
+        singles.want(i..i)
+        if (loose && live && roll != null && photo != null && openList == list) {
+            step = Step.EDITOR
+            if (i != onStage() || unmeasured != null) open(i)
+            return true
+        }
+        letRollGo()
+        rollKey++
+        undeveloped()
+        folder = apart
+        openList = list
+        prep = Prepare(prefs, apart, viewModelScope, lastStock)
+        list.forEachIndexed { k, p ->
+            val tile = singles.tiles[p] ?: return@forEachIndexed
+            tiles[k] = tile
+            if (!singles.current(p)) stale += k
+        }
+        aspects.clear()
+        aspects.addAll(List(list.size) { k -> tiles[k]?.let { it.width.toFloat() / it.height } ?: aspectOf(null) })
+        roll = Roll("", list.map { File(it).name }, List(list.size) { true }, null, null, null, null)
+        live = false
+        step = Step.EDITOR
+        waiting = i
+        handAsked = i
+        restoring = openRoll(apart, keep = true)
+        return true
+    }
+
+    /** The single photo last open, by its file. */
+    private fun storedSingle(): String? = (unwritten["single"] as? String) ?: prefs.getString("single", null)
+
+    /** The single photo last open tried again, or the first of them. */
+    private fun reopenSingle() {
+        (storedSingle()?.takeIf { it in singles.paths } ?: singles.paths.firstOrNull())?.let(::openSingle)
+    }
+
+    /** A single photo whose file has gone since the grid showed it: the grid reads its list again, and says so. */
+    private fun goneSingle() {
+        tell(getApplication<Application>().getString(R.string.photo_gone))
+        viewModelScope.launch { listSingles() }
+    }
+
+    /** Single photo `path`'s tile come to the grid: the editor's strip shows it too, `now` as the engine draws it. */
+    private fun singleLanded(path: String, tile: ImageBitmap, now: Boolean) {
+        val i = openList.indexOf(path).takeIf { it >= 0 && loose && roll != null && (now || it !in tiles) } ?: return
+        tiles[i] = tile
+        if (now) stale -= i else stale += i
+    }
+
+    /** What photo `i` left the editor as, for its tile until it is drawn again. */
+    fun leftAs(i: Int): ImageBitmap? = if (loose) null else leftEditor[i]
+
+    /** Photo `i` left the editor as `picture`, none for its own tile: a roll keeps it by its place, a single photo by its file. */
+    fun leave(i: Int, picture: ImageBitmap?) {
+        val path = if (loose) openList.getOrNull(i) else null
+        when {
+            path != null -> if (picture != null) singles.show(path, picture) else tiles[i]?.let { singles.passed(path, it) }
+            picture == null -> leftEditor.remove(i)
+            else -> leftEditor[i] = picture
+        }
+    }
+
+    /** The editor's Back: to its roll's grid, or for a single photo to Home, whose grid it lies on. */
+    fun leaveEditor() {
+        if (loose) home() else grid = true
     }
 
     /** The stocks the open single photo's Film setting lists, of its own film type. */
@@ -2615,7 +2814,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         parked?.let { (surface, width, height) -> attach(surface, width, height) }
         fullSize = null
         readSize(index, ask)
-        keepSetting("photo:$folder", index)
+        keepOpen(index)
         unweigh()
         laid = Laid(index, engine?.displayed())
         // The pictures await no first frame: their place is read as the open lands.
@@ -2697,9 +2896,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         laid = Laid(index, engine?.displayed())
         // The pictures await no first frame: their place is read as the open lands.
         if (pictures && displayed == null) displayed = laid?.at
-        keepSetting("photo:$folder", index)
+        keepOpen(index)
         return true
     }
+
+    /** Photo `index` kept as the one its roll, or the single photos, reopen on. */
+    private fun keepOpen(index: Int) = if (loose) openList.getOrNull(index)?.let { keepSetting("single", it) } else keepSetting("photo:$folder", index)
 
     /** The open photo's panel read, its last pictures dropped. */
     private suspend fun readPanel() {
@@ -2759,12 +2961,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val next = roll?.let { r -> (1 until r.photos.size).map { (index + it) % r.photos.size }.firstOrNull { r.prepared[it] && it != flat } }
         val onward = onwardAfter(times, next)
         val to = if (onward && next != null) next else index
-        raise(Trouble(OPEN_PHOTO, reason, fault = true, recover = { open(to, false, true) }, onward = onward), again)
+        // A single photo refused as its list opened left no editor behind it: its list opens again on it.
+        val recover = { if (loose && roll == null) openList.getOrNull(to)?.let(::openSingle) else open(to, false, true) }
+        raise(Trouble(OPEN_PHOTO, reason, fault = true, recover = { recover() }, onward = onward), again)
     }
 
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
         if (!fresh && tiles.containsKey(i) && i !in stale) return
+        if (fresh && loose) openList.getOrNull(i)?.let(singles::changed)
         if (i !in firstAsked) firstAsked.add(0, i)
         develop()
     }
@@ -2851,6 +3056,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         lagging.remove(i)
         stale.remove(i)
         tiles[i] = tile
+        if (loose) openList.getOrNull(i)?.let { singles.passed(it, tile) }
         leftEditor.remove(i)
     }
 
@@ -2861,6 +3067,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         lagging.remove(i)
         stale.remove(i)
         tiles[i] = tile
+        if (loose) openList.getOrNull(i)?.let { singles.passed(it, tile) }
         leftEditor.remove(i)
     }
 
@@ -3664,8 +3871,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun showExport(): Boolean {
         val job = Exports.job ?: return false
         if (step == Step.PREPARING) return false
+        keepRemoval()
         exportShown = true
-        if (roll != null && folder == job.folder && photo != null) step = Step.EDITOR else openRoll(job.folder)
+        when {
+            roll != null && folder == job.folder && photo != null -> step = Step.EDITOR
+            job.folder == apart -> reopenSingle()
+            else -> openRoll(job.folder)
+        }
         return true
     }
 
@@ -3677,7 +3889,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A restored roll the engine has not opened yet has nothing to write: its snapshot stays as it was.
         writeKept()
         if (!live) return abandon()
-        keepMeta()
         finale = null
         returnTo = null
         prepareAt = null
@@ -3688,8 +3899,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A photo open stays on its surface under Home, its first frame still awaited; with none, tiles wait for no frame.
         if (photo == null) waiting = null
         val path = folder ?: return
-        seen(path)
         val open = photo?.index?.toInt()
+        space = if (loose) Space.PHOTOS else Space.ROLLS
+        if (loose) return homeFromSingle(open)
+        keepMeta()
+        seen(path)
         val r = roll
         // An unprepared roll keeps the negatives laid as its pile; a prepared or partly prepared one is drawn anew.
         val choice = pileChoice().takeIf { r?.prepared?.any { it } == true }.orEmpty()
@@ -3724,6 +3938,17 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                     ?: small
             }
             keepTiles(path, listOfNotNull(first?.let { top!! to it }) + others, snap, r)
+        }
+    }
+
+    /** The edits of single photo `open` written, then its tile asked anew: drawn before them, it would show the photo as it was. */
+    private fun homeFromSingle(open: Int?) {
+        val left = opened
+        val path = open?.let(openList::getOrNull)
+        viewModelScope.launch {
+            val refusal = withContext(work) { runCatching { flusher() } }.getOrElse { reasonOf(it) }
+            if (opened == left) kept(refusal, false) else refusal?.let { log("edits of a photo left not saved: $it") }
+            path?.let(singles::changed)
         }
     }
 
@@ -3791,7 +4016,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A launch goes back to the roll left, on the photo left: drawn from its snapshot before the engine opens it,
         // or opened plainly when no whole snapshot was kept.
         val last = folder
-        if (last != null && File(last).isDirectory && android.os.Environment.isExternalStorageManager() && !restore(last)) openRoll(last)
+        // A list of rolls kept before the single photos had their own grid holds them as one, with its pile.
+        if (prefs.getString("rolls", null)?.split('\n')?.contains(apart) == true) {
+            forget(prefs, apart, rolls)
+            if (last == apart) prefs.edit().putString("folder", apart).apply()
+            viewModelScope.launch(Dispatchers.IO) { coverOf(app, apart).deleteRecursively() }
+        }
+        // Edits still unwritten as the process ended leave their photo's tile behind it.
+        if (prefs.getBoolean("dirty", false)) storedSingle()?.let(singles::changed)
+        singles.start(viewModelScope)
+        if (last != null && File(last).isDirectory && allowed()) {
+            if (last == apart) storedSingle()?.let(::openSingle) else if (!restore(last)) openRoll(last)
+        }
     }
 
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */

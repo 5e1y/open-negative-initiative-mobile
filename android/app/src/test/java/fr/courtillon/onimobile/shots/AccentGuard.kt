@@ -56,8 +56,8 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
             name.startsWith("home_over_roll_leaving") -> 2
             // A back swipe held: Home over the editor still seen under it, the one time both show.
             name.startsWith("back_peek") -> 2
-            // The grid and the editor crossfading under reduced motion, each with its own blue.
-            name.startsWith("grid_reduced") -> 2
+            // A grid and the editor crossfading under reduced motion, each with its own blue.
+            name.startsWith("grid_reduced") || name.startsWith("photo_reduced") -> 2
             name.startsWith("prepare_3_preparing") -> 0
             else -> 1
         }
