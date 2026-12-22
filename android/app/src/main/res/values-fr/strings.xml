@@ -265,7 +265,6 @@
     <string name="measure_photo">Mesurer cette photo</string>
     <string name="photo_unmeasured">Photo %1$d, pas encore mesurée</string>
 
-    <string name="prep_count">%1$d sur %2$d</string>
 
     <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
     <string name="readonly">Lecture seule</string>

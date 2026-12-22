@@ -57,9 +57,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **The engine opens behind Home's first frames** (`RollModel.warm`), so the first roll touched finds it ready.
 - **A roll opens on its grid of photos** (owner's call, 2026-12-18, as the Photos app); a tap opens the editor, whose Back
   returns to the grid, the grid's Home. The folder holding the single photos has no grid of its own: theirs is Home's.
-- **Opened from Home, a roll is dealt from its pocket** (r31): gathered to the screen's middle over the ground, its name and a bar under it while it opens and
-  its tiles are drawn, then every print is dealt onto its own tile in a shuffled order led by the pocket's top photo
-  (`RollArrival`), the grid showing as they land.
+- **Opened from Home, a roll's pocket dives to the foot and its photos fly to the grid** (owner's call, 2026-12-22; `RollArrival`,
+  `Pouring`): each rises straight and flat until its foot clears the pocket's lip, then turns onto its own tile. Only the
+  tiles in sight fly, so a half frame's 72 photos cost what 12 do; a tile not drawn yet stays in the pocket.
 - **Going back, the pocket's top photo's tile flies into it, behind its front** (r31): Home is laid unseen as soon as the print flies so its
   pocket is there to land in, and that tile out of the grid's
   sight leaves from the edge of the grid nearest its place (`Flight.reckon`; r32).

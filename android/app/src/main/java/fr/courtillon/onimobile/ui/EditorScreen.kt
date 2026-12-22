@@ -118,7 +118,6 @@ import fr.courtillon.onimobile.ds.stillness
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import java.lang.ref.WeakReference
-import fr.courtillon.onimobile.ds.sweep
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlin.math.floor
 import kotlin.math.min

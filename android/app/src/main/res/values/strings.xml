@@ -267,7 +267,6 @@
     <string name="measure_photo">Measure this photo</string>
     <string name="photo_unmeasured">Photo %1$d, not measured yet</string>
 
-    <string name="prep_count">%1$d of %2$d</string>
 
     <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
     <string name="readonly">Read-only</string>

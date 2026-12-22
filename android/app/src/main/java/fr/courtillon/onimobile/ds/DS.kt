@@ -249,8 +249,6 @@ object DS {
         const val sceneGrow = 0.96f
         /** A screen at the end of a back swipe, before it is let go (Material's predictive Back). */
         const val backScale = 0.9f
-        /** The indeterminate progress's one pass, linear: the only loop. */
-        const val sweepMs = 1200
         /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
         const val waitMs = 300L
         const val waitHeldMs = 400L

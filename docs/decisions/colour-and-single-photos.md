@@ -9,6 +9,9 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   no window and no photo read (`Core::prepare_generic`), or on its stock's own data sheet where the stock's file says so
   (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
   the window.
+- **Prepare is seen on the roll's own grid, one photo at a time** (owner's call, 2026-12-22): the grid fills with the negatives as
+  the files hold them, then each turns positive in its place, in turn, once it is really laid; the count and the engine's step stand in words
+  under the roll's name. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.
 - **The accuracy card**: once the base is answered, a card at the photo's foot offers to enhance colour accuracy across the roll:
   Dismiss leaves it for that roll, Begin opens the measuring window. The measure reads every photo's lights and changes nothing
   else: the base, the conversion and every edit stay (`Core::measure_roll`).

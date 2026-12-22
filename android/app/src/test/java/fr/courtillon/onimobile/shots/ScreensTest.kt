@@ -283,7 +283,7 @@ class ScreensTest {
         paparazzi.snapshot("editor_restored") { Screen { EditorScreen(m) } }
     }
 
-    /** A cold launch on a roll still to prepare: its name over the ground, a sweep under it. */
+    /** A cold launch on a roll still to prepare: its name over the ground, its pocket breathing. */
     @Test
     fun openingUnprepared() {
         m.step = Step.OPENING
