@@ -764,6 +764,10 @@ object DS {
         val veil = Colour.ground
         const val veilRest = 0.60f
         const val veilHeld = 0.68f
+        /** The slanted stripes over the film outside (owner, 2026-12-22): their ink, their line, from one to the next along the top. */
+        val stripeInk = DS.Colour.ink.copy(alpha = 0.22f)
+        val stripe = 1.5.dp
+        val stripeStep = 10.dp
         /** How much colour the film outside keeps: half its saturation. */
         const val outsideSaturation = 0.5f
         val cornerArm = 18.dp
