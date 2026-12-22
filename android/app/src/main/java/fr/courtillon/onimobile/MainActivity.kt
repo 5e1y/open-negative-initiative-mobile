@@ -92,6 +92,7 @@ import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.ToldNotices
 import fr.courtillon.onimobile.ui.shareLog
+import fr.courtillon.onimobile.ui.sharp
 import fr.courtillon.onimobile.roll.asked
 import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.resumed
@@ -129,6 +130,7 @@ import fr.courtillon.onimobile.ui.GridBack
 import fr.courtillon.onimobile.ui.GridLayers
 import fr.courtillon.onimobile.ui.LocalGridFlight
 import fr.courtillon.onimobile.ui.rememberGridFlight
+import fr.courtillon.onimobile.ui.sharp
 import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.rememberHomeState
 import fr.courtillon.onimobile.ui.Over
@@ -243,12 +245,12 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
             if (!fromHome && (gridThere || gf.flying)) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
                     GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }) { i ->
-                        // A tile tapped while another is still in the air waits for it to land.
-                        if (gf.flying) return@GridScreen
-                        gf.open(i, m.tiles[i])
+                        // A tile tapped while another is in the air waits for it to land; one still waiting gives way.
+                        if (gf.flying && !gf.waiting) return@GridScreen
                         // Compared with the photo the stage stands on, a pending open included, not the one last landed.
                         if (i != m.onStage() || m.unmeasured != null) m.open(i)
                         m.grid = false
+                        gf.open(i, m.tiles[i]) { m.sharp(i, flight) }
                     }
                 }
             }
@@ -363,6 +365,7 @@ class MainActivity : ComponentActivity() {
         // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
         reduced.value = animationsOff(this)
+        openOnMark { reduced.value }
         // The edits reach their sidecars as the app leaves the screen; a roll made ready meanwhile waits for its return.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {

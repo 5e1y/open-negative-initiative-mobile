@@ -149,14 +149,14 @@ internal fun RowShelf() {
     }
 }
 
-/** A count's bar with its line, the wait with no count, and the bar alone. */
+/** A wait's words, with a count and without, and the mark with one. */
 @Composable
 internal fun ProgressV3Shelf() {
     Shelf(R.string.specimen_progress, null, shown = false) {
         ProgressLine(stringResource(R.string.specimen_progress_words), 4f / 23f, time = stringResource(R.string.specimen_progress_time))
         ProgressLine(stringResource(R.string.specimen_progress_wait), null)
         Name(R.string.specimen_known)
-        Progress(0.4f)
+        Spinner(fraction = 0.4f)
     }
 }
 

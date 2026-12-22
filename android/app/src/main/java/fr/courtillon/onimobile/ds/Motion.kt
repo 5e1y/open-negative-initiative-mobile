@@ -315,6 +315,11 @@ suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> B
     if (stopped) state.velocity else 0f
 }
 
+/** A tile taken off its grid under the finger, from 0 to `to` on PRESS. */
+suspend fun pressOn(to: Float, each: (Float) -> Unit) {
+    animate(0f, to, 0f, PRESS.spec(FLOAT)) { value, _ -> each(value) }
+}
+
 suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) {
     animate(from, to, velocity, RELEASE.spec(FLOAT)) { value, _ -> each(value) }
 }

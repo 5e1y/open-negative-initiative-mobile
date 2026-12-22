@@ -43,8 +43,6 @@ object DS {
         val control = Color(0xFF383838)
         /** The chosen segment's flat face, the OFF switch's thumb and rim, every slider track. */
         val chosen = Color(0xFF404040)
-        /** A progress track: quiet, yet 3:1 on the ground so the bar reads before its fill moves. */
-        val progressTrack = Color(0xFF626262)
         /** The ON switch's track only: lit, yet dark enough that its `ink` knob stands 3.6:1 on it. */
         val switchOn = Color(0xFF7A7A7A)
         /** The owner's hollow: the segmented control's well and the switch's slot only. */
@@ -268,14 +266,24 @@ object DS {
         const val grantHoldMs = 300L
     }
 
-    /** A wait on a key: an ink arc turning in its glyph's box. */
+    /** The one small wait: ONI's own mark at work, its ring of perforations wound on a notch at a time round its half disc. */
     object SpinnerStyle {
-        val size = 16.dp
-        val stroke = Stroke.emphasis
-        const val sweep = 270f
-        /** The track's share of the arc's ink. */
-        const val track = 0.25f
-        const val turnMs = 900
+        val size = 18.dp
+        /** The mark's measures, as the desktop's logo draws it, in shares of its radius; a dash's reach in degrees. */
+        const val dashes = 12
+        const val ringAt = 0.914f
+        const val ringStroke = 0.172f
+        const val dash = 10.2f
+        const val disc = 0.61f
+        /** A dash whose turn has not come, as a share of the ink. */
+        const val unlit = 0.28f
+        /** Six notches a turn, the disc over once each, and the share of a notch they move for before they rest. */
+        const val turnMs = 4200
+        const val notches = 6
+        const val moving = 0.6f
+        /** On a photo it stands on a disc of the ground this large and this dense, clear of whatever the photo shows. */
+        val plate = 40.dp
+        const val plateInk = 0.55f
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -314,9 +322,6 @@ object DS {
         /** A key at work shows it after this, its ring for at least `workingLeastMs`, its stroke and side. */
         const val workingDelayMs = 300L
         const val workingLeastMs = 400L
-        /** A key at work: a Progress along its foot, `workingInset` in from its ends and its foot. */
-        val workingInset = Space.ml
-        val workingFoot = Space.s
         /** A key that is on: the chosen grey, never the accent. */
         val on = Colour.chosen
     }
@@ -1100,20 +1105,9 @@ object DS {
         val margin = Space.sm
     }
 
-    /**
-     * Progress (direction §4.7): one determinate bar 4 dp, full radius, track `chosen`, fill `ink` (4.9:1 to the track);
-     * indeterminate, a soft-ended 30 % light passing eased in `sweepMs`, the only loop.
-     */
+    /** A wait's words, and the air between their lines and what shows the work. */
     object ProgressStyle {
-        val height = Space.xs
-        const val segment = 0.3f
-        val track = Colour.progressTrack
-        val fill = Colour.ink
-        /** Its line above it: Body Medium `ink` left, Body `ink2` right, 8 above the bar. */
         val lineGap = Space.s
-        /** The editor's work signal: the same light passing under the print, finer, its gap from the print's foot. */
-        val pass = Stroke.emphasis
-        val passGap = Space.s
     }
 
     /**

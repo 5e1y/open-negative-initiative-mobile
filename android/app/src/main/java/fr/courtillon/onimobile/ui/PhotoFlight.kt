@@ -3,16 +3,19 @@ package fr.courtillon.onimobile.ui
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -35,16 +38,25 @@ import fr.courtillon.onimobile.ds.Flight
 import fr.courtillon.onimobile.ds.PhotoFlightStyle
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalMotion
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.catchOn
 import fr.courtillon.onimobile.ds.crossfade
+import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightKey
+import fr.courtillon.onimobile.ds.pressOn
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -60,9 +72,13 @@ internal val LocalGridFlight = staticCompositionLocalOf<GridFlight?> { null }
 
 private fun share(p: Float, from: Float, to: Float) = ((p - from) / (to - from)).coerceIn(0f, 1f)
 
+/** A photo fit to be shown whole: its picture, and where the engine lays it, empty while it has not said. */
+internal class Sharp(val picture: ImageBitmap?, val at: Rect = Rect.Zero)
+
 /**
- * The grid and the editor as one progress, 0 the grid, 1 the editor: the tile tapped grows from its square into the
- * photo's place, uncropping on the way, and shrinks back into it; the rest fades and scales around it.
+ * The grid and the editor as one progress, 0 the grid, 1 the editor: the tile tapped waits lifted in its place until its
+ * photo is sharp, grows from its square into the photo's place, uncropping on the way, and shrinks back into it; the
+ * rest fades and scales around it.
  */
 @Stable
 internal class GridFlight(
@@ -102,6 +118,14 @@ internal class GridFlight(
         private set
     private var gridAt = Rect.Zero
     private var job: Job? = null
+    /** The tile tapped, still on the grid until its photo can be shown sharp, and how far it is lifted. */
+    var waiting by mutableStateOf(false)
+        private set
+    private var risen by mutableFloatStateOf(0f)
+    /** Each part of the editor's chrome as it comes in on a spring of its own; read only while `settling`. */
+    private val parts = List(PhotoFlightStyle.parts) { mutableFloatStateOf(0f) }
+    private var settling by mutableStateOf(false)
+    private var chromeJob: Job? = null
     /** Bumped by each tap and release: a copy read for an earlier one is dropped. */
     var asked = 0
     private var last = 0f
@@ -116,8 +140,13 @@ internal class GridFlight(
     /** A tile still growing into the editor: no swipe lifts it back meanwhile. */
     fun arriving(): Boolean = index != null && inward && pinned == null
 
-    /** The editor's chrome: in after the photo is mostly there, out first. */
-    fun chrome(): Float = if (reduced() || index == null && pinned == null) 1f else share(p(), PhotoFlightStyle.chromeFrom, 1f)
+    /** The editor's chrome: in after the photo is mostly there, `part` after part from the bar down, out first and as one. */
+    fun chrome(part: Int = 0): Float = when {
+        reduced() -> 1f
+        settling -> parts[part].floatValue
+        index == null && pinned == null -> 1f
+        else -> share(p(), PhotoFlightStyle.chromeFrom, 1f)
+    }
     /** The grid's ground over the editor. */
     fun backdrop(): Float = if (reduced()) 1f - p() else 1f - share(p(), PhotoFlightStyle.chromeFrom, 1f)
     fun tilesAlpha(): Float = if (reduced()) 1f - p() else 1f - share(p(), 0f, PhotoFlightStyle.gridGone)
@@ -142,8 +171,8 @@ internal class GridFlight(
         inward = pin.inward
     }
 
-    /** The tile `i` tapped, its picture `shown`: it grows into the editor. */
-    fun open(i: Int, shown: ImageBitmap?) {
+    /** The tile `i` tapped, its picture `shown`: lifted at once, it grows into the editor when `sharp` has its photo. */
+    fun open(i: Int, shown: ImageBitmap?, sharp: suspend () -> Sharp? = { null }) {
         asked++
         lifts++
         still()
@@ -154,7 +183,37 @@ internal class GridFlight(
         seen = Rect.Zero
         letGo = Rect.Zero
         following = false
-        go(0f, 1f, 0f)
+        val s = scope ?: return land(1f)
+        chromeJob?.cancel()
+        settling = !reduced()
+        for (p in parts) p.floatValue = 0f
+        job?.cancel()
+        at = 0f
+        risen = 0f
+        waiting = true
+        job = s.launch {
+            val lift = launch { if (!reduced()) pressOn(1f) { risen = it } }
+            val photo = sharp()
+            lift.cancel()
+            photo?.picture?.let { picture = it }
+            photo?.at?.let { from = it }
+            waiting = false
+            fly(0f, 1f, 0f)
+        }
+    }
+
+    /** The chrome's parts coming in one after the other, once the photo is mostly there. */
+    private fun comeIn() {
+        val s = scope ?: return
+        chromeJob = s.launch {
+            parts.mapIndexed { k, part ->
+                launch {
+                    delay(k * PhotoFlightStyle.partMs)
+                    catchOn(0f, 1f, 0f) { part.floatValue = it }
+                }
+            }.joinAll()
+            settling = false
+        }
     }
 
     /**
@@ -163,6 +222,9 @@ internal class GridFlight(
      */
     fun lift(i: Int, stand: ImageBitmap?, rect: Rect, shown: Rect = rect): Int {
         job?.cancel()
+        chromeJob?.cancel()
+        settling = false
+        waiting = false
         // The grid shows the tile until a fresher copy comes: no older copy of the photo flashes in its place.
         leave(i, null)
         index = i
@@ -215,10 +277,16 @@ internal class GridFlight(
         job?.cancel()
         at = start
         val s = scope ?: return land(to)
-        job = s.launch {
-            if (reduced()) crossfade(start, to) { at = it } else catchOn(start, to, velocity) { at = it }
-            land(to)
+        job = s.launch { fly(start, to, velocity) }
+    }
+
+    private suspend fun fly(start: Float, to: Float, velocity: Float) {
+        if (reduced()) crossfade(start, to) { at = it }
+        else catchOn(start, to, velocity) {
+            at = it
+            if (inward && settling && chromeJob?.isActive != true && it >= PhotoFlightStyle.chromeFrom) comeIn()
         }
+        land(to)
     }
 
     private fun land(to: Float) {
@@ -288,6 +356,9 @@ internal class GridFlight(
         return r.translate(gridAt.left, gridAt.top + dy)
     }
 
+    /** The square of the tile waiting on the grid, as lifted, in the root. */
+    fun lifted(): Rect? = index?.let(::tile)?.let { it.inflate(it.width / 2 * PhotoFlightStyle.rise * risen) }
+
     /** Whether tile `i` is the picture in the air, unseen meanwhile; with no picture to fly it stays. */
     fun hides(i: Int) = index == i && !reduced() && picture != null
 
@@ -315,7 +386,7 @@ internal class GridFlight(
         val pic = picture ?: return
         val aspect = pic.width.toFloat() / pic.height
         val whole = place(m, flight, aspect, Rect(origin, size)).translate(-origin)
-        val square = (tile(i) ?: Rect(gridAt.center, whole.minDimension / 3f)).translate(-origin)
+        val square = (tile(i) ?: Rect(gridAt.center, whole.minDimension / 3f)).translate(-origin).let { it.inflate(it.width / 2 * PhotoFlightStyle.rise * risen * (1f - p())) }
         // The photo laid so its centred square is the tile: the crop opens out to the whole frame as it travels.
         val side = square.width
         val full = if (aspect >= 1f) Size(side * aspect, side) else Size(side, side / aspect)
@@ -375,12 +446,70 @@ internal fun Modifier.gridTile(i: Int): Modifier {
     return onGloballyPositioned { gf.laidTile(i, it) }.graphicsLayer { alpha = if (gf.hides(i) && gf.p() < 1f) 0f else 1f }
 }
 
+/** Tile `i`'s photo fit to fly: a picture of it large enough, else what the stage draws of it; none if it will not open. */
+internal suspend fun RollModel.sharp(i: Int, flight: Flight): Sharp? {
+    fun held() = (leftAs(i) ?: standIn(i))?.takeIf { max(it.width, it.height) >= SHARP_SIDE }
+    fun drawn() = onStage() == i && askedPhoto == null && waiting == null && photo?.index?.toInt() == i && pictured()
+    fun refused() = unmeasured == i || step != Step.EDITOR || onStage().let { it != null && it != i }
+    snapshotFlow { held() != null || drawn() || refused() }.first { it }
+    held()?.let { return Sharp(it) }
+    if (!drawn()) return null
+    val at = displayed?.takeIf { it.fitted }?.photo?.rect()?.takeUnless { it.isEmpty } ?: return null
+    val copy = withTimeoutOrNull(PhotoFlightStyle.copyMs) {
+        suspendCancellableCoroutine { c -> flight.pictureOf(this@sharp, Leaving(flightKey(folder), at, i, null, at)) { if (c.isActive) c.resume(it) } }
+    }
+    return copy?.let { Sharp(it, at) }
+}
+
+/** The least long side of a picture shown whole: a grid tile's is a quarter of it, and blurs. */
+private const val SHARP_SIDE = 800
+
+/** Over the tile lifted while its photo is read: it dims and the small mark turns on it, once the wait is worth saying. */
+@Composable
+private fun WaitingTile(gf: GridFlight, origin: () -> Offset) {
+    val on by produceState(false, gf.waiting) {
+        value = false
+        if (gf.waiting) {
+            delay(DS.Motion.waitMs)
+            value = true
+        }
+    }
+    val shown = fade(on)
+    if (!on && shown.value == 0f) return
+    val side = DS.SpinnerStyle.size
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val r = gf.lifted()?.translate(-origin()) ?: return@drawBehind
+            drawRect(DS.Colour.ground, r.topLeft, r.size, alpha = PhotoFlightStyle.dims * shown.value)
+        },
+    ) {
+        Spinner(
+            Modifier.offset {
+                val c = gf.lifted()?.center?.minus(origin()) ?: Offset.Zero
+                IntOffset((c.x - side.toPx() / 2).roundToInt(), (c.y - side.toPx() / 2).roundToInt())
+            }.graphicsLayer { alpha = shown.value },
+        )
+    }
+}
+
+/** A part of the chrome coming in after the one it lies in, `part` places from the bar: it follows from further off. */
+@Composable
+internal fun Modifier.gridFollows(part: Int): Modifier {
+    val gf = LocalGridFlight.current ?: return this
+    return graphicsLayer {
+        val (first, mine) = gf.chrome(1) to gf.chrome(part)
+        if (first == mine) return@graphicsLayer
+        translationY = (first - mine) * PhotoFlightStyle.partTravel.toPx()
+        alpha = (mine / first.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+    }
+}
+
 /**
  * The editor's chrome as the grid flight lets it: leaving first, off the screen `away` (a unit step: up for the bar, down
- * for the tools), and coming back from there once the photo is mostly in.
+ * for the tools), and coming back from there once the photo is mostly in, `part` places after the bar.
  */
-internal fun Modifier.gridChrome(gf: GridFlight?, away: Offset): Modifier = if (gf == null) this else graphicsLayer {
-    val c = gf.chrome()
+internal fun Modifier.gridChrome(gf: GridFlight?, away: Offset, part: Int = 0): Modifier = if (gf == null) this else graphicsLayer {
+    val c = gf.chrome(part)
     alpha = c
     val off = 1f - c
     val clear = PhotoFlightStyle.clear.toPx()
@@ -416,7 +545,10 @@ internal fun GridLayers(m: RollModel, gf: GridFlight, shown: () -> Float, touche
             ) { grid() }
         }
     }
-    if (flying()) Box(Modifier.fillMaxSize().drawBehind { with(gf) { drawFlying(m, flight, origin) } })
+    if (flying()) {
+        Box(Modifier.fillMaxSize().drawBehind { with(gf) { drawFlying(m, flight, origin) } })
+        WaitingTile(gf) { origin }
+    }
 }
 
 /** Back from the editor to the grid the photo came from: copied as it shows, it shrinks back into its tile. */

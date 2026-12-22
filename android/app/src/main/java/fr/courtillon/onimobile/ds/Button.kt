@@ -83,7 +83,7 @@ private fun capFace(kind: ButtonKind, enabled: Boolean, neutral: Color = DS.Butt
 /**
  * A key: a `cap()` sinking under the finger (`interaction`'s press), held down while `on`, given way to a hollow
  * holding its words while `sunk`. `state` is what TalkBack says it holds; `face` draws the words. A key `working` keeps
- * its face and words, never greyed: a Progress runs along its foot. Disabled, the cap stays and its words turn `inkOff`; `words` sets their ink otherwise (a discard's red text key). A `wide` key's cap fills its width, at a screen's foot.
+ * its face and its width, never greyed: the mark turns in its glyph's place, or in its words' where it has none. Disabled, the cap stays and its words turn `inkOff`; `words` sets their ink otherwise (a discard's red text key). A `wide` key's cap fills its width, at a screen's foot.
  */
 @Composable
 fun Button(
@@ -145,7 +145,8 @@ fun Button(
             if (state != null) stateDescription = state
         }
     val mark: @Composable () -> Unit = {
-        if (icon != null) Icon(icon, Modifier.size(if (bar && text.isEmpty()) DS.Touch.glyph else DS.ButtonStyle.icon), ink(tone))
+        if (icon != null && working != null) Spinner(ink = ink(tone))
+        else if (icon != null) Icon(icon, Modifier.size(if (bar && text.isEmpty()) DS.Touch.glyph else DS.ButtonStyle.icon), ink(tone))
     }
     val said = working ?: text
     val words: @Composable () -> Unit = {
@@ -190,14 +191,10 @@ fun Button(
             if (sink > 0f) {
                 Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.inset(DS.ButtonStyle.sunk).hollow(hollowRadius, floor = DS.Colour.hollow))
             }
-            words()
-            // Laid over the key at its size, so the bar never widens it.
-            if (working != null) Box(Modifier.matchParentSize()) {
-                Progress(
-                    null,
-                    Modifier.align(Alignment.BottomCenter).padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot),
-                )
-            }
+            // The words keep the key's width under the mark, so nothing beside it moves.
+            val at by fade(working != null && icon == null)
+            Box(Modifier.graphicsLayer { alpha = 1f - at }) { words() }
+            if (working != null && icon == null) Spinner(Modifier.graphicsLayer { alpha = at }, ink = ink(tone))
         }
     }
 }
