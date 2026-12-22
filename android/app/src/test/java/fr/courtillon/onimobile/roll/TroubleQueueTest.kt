@@ -86,4 +86,15 @@ class TroubleQueueTest {
         assertEquals(all.drop(17), left)
         assertEquals(23, done + left.size)
     }
+
+    @Test
+    fun aRunWrittenFromItsLastPhotoResumesOnThoseLeft() = alone {
+        val all = (0u until 23u).toList()
+        val written = all.takeLast(12).reversed()
+        val (rest, before) = resumed(all, written, 0)
+        assertEquals(12, before)
+        assertEquals(all.take(11), rest)
+        // Twin: dropping as many from the head would write again photos already written.
+        assertTrue(all.drop(written.size).any { it in written })
+    }
 }

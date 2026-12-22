@@ -72,6 +72,7 @@ import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Whisper
@@ -1158,3 +1159,10 @@ private const val SETTLE_FPS = 4
 /** `content` as a preview lays it: a wait's loop caught mid-pass, as one frame shows it. */
 @Composable
 fun Inspected(content: @Composable () -> Unit) = CompositionLocalProvider(LocalInspectionMode provides true, content = content)
+
+/** The export wholly open over the editor: its way in takes a second, a shot one frame. The roll has its session. */
+@Composable
+fun ExportOpen(m: RollModel) {
+    remember(m) { if (m.export.photos == 0) exports(m) }
+    Inspected { EditorScreen(m, export = true) }
+}

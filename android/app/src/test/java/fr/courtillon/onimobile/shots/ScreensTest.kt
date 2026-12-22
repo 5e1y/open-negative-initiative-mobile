@@ -492,27 +492,27 @@ class ScreensTest {
     @Test
     fun exportIdle() {
         exports(m, "roll;tiff")
-        paparazzi.snapshot("export_1_idle") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_1_idle") { Screen { ExportOpen(m) } }
     }
 
     /** Photos still awaiting their film base: told before the export, with the way to them. */
     @Test
     fun exportPreflight() {
         exports(m, "roll;jpeg").awaiting = listOf(2, 5, 6)
-        paparazzi.snapshot("export_1b_preflight") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_1b_preflight") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun exportSingle() {
         exports(m, "photo;jpeg")
-        paparazzi.snapshot("export_1c_single") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_1c_single") { Screen { ExportOpen(m) } }
     }
 
     /** The roll being written: four tiles checked, the fifth traced, the hold-to-stop key quiet. */
     @Test
     fun exportRunning() {
         exportRunning(m)
-        paparazzi.snapshot("export_2_running") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_2_running") { Screen { ExportOpen(m) } }
     }
 
     /** The whole roll developed: "Rouleau développé", its 23 counted, Partager the one blue. */
@@ -520,7 +520,7 @@ class ScreensTest {
     @Test
     fun exportDone() {
         exportDoneRoll(m)
-        paparazzi.snapshot("export_3_done") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3_done") { Screen { ExportOpen(m) } }
     }
 
     /** The open photo alone developed: no sheet, the notice "Photo exportée" with Voir at the foot. */
@@ -531,14 +531,14 @@ class ScreensTest {
     @Test
     fun exportFailed() {
         failedEnding(m)
-        paparazzi.snapshot(AccentGuard.FAILED) { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot(AccentGuard.FAILED) { Screen { ExportOpen(m) } }
     }
 
     /** A read-only roll's folder refused before any photo: Vers Pictures/ONI the one blue. */
     @Test
     fun exportFailedReadOnly() {
         readOnly(m)
-        paparazzi.snapshot(AccentGuard.READ_ONLY) { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot(AccentGuard.READ_ONLY) { Screen { ExportOpen(m) } }
     }
 
     /** The roll developed into Pictures/ONI, its own folder read-only, which a line under the chip says. */
@@ -546,7 +546,7 @@ class ScreensTest {
     fun exportElsewhere() {
         m.roll = m.roll?.copy(refusal = "Read-only file system")
         m.ending = elsewhereRoll()
-        paparazzi.snapshot("export_3f_elsewhere") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3f_elsewhere") { Screen { ExportOpen(m) } }
     }
 
     /** The roll exported but the photo passed after failing twice: "Export terminé", 22 / 23, 1 passée. */
@@ -554,7 +554,7 @@ class ScreensTest {
     fun exportSkipped() {
         m.marks = exportedMarks(unwritten = setOf(12))
         m.ending = skippedRoll()
-        paparazzi.snapshot("export_3g_skipped") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3g_skipped") { Screen { ExportOpen(m) } }
     }
 
     /** A failure's details sheet: the summary, the engine's text folded, Copier and Partager le journal. */
@@ -569,14 +569,14 @@ class ScreensTest {
     @Test
     fun exportChanged() {
         m.marks = exportedMarks(stale = setOf(2, 5, 9))
-        paparazzi.snapshot(AccentGuard.CHANGED) { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot(AccentGuard.CHANGED) { Screen { ExportOpen(m) } }
     }
 
     /** An export stopped after 12 photos: no fault, its files lent, the 11 left resumed in its one blue. */
     @Test
     fun exportStopped() {
         stoppedEnding(m)
-        paparazzi.snapshot(AccentGuard.STOPPED) { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot(AccentGuard.STOPPED) { Screen { ExportOpen(m) } }
     }
 
     /** The strip's work marks under its tiles: a dot retouched, a check exported, a ring changed since. */
@@ -608,20 +608,20 @@ class ScreensTest {
     @Test
     fun exportDoneSingle() {
         exportDoneSingle(m)
-        paparazzi.snapshot("export_3b_done_single") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3b_done_single") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun exportStoppedSheet() {
         exportStopped(m)
-        paparazzi.snapshot("export_3c_stopped") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3c_stopped") { Screen { ExportOpen(m) } }
     }
 
     /** Back to the choices after the roll: the key offers to do it again. */
     @Test
     fun exportAgain() {
         exportDoneRoll(m).reconsider()
-        paparazzi.snapshot("export_4_again") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_4_again") { Screen { ExportOpen(m) } }
     }
 
     /** The design system's colours: the stack nested, its inks on each, every ramp pair, the export key at rest and sunk. */
@@ -986,13 +986,13 @@ class ScreensEnglishTest {
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
         exportDoneRoll(m)
-        paparazzi.snapshot("export_3_done_en") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3_done_en") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun exportFailed() {
         val m = failedEnding(model(paparazzi.context, french = false))
-        paparazzi.snapshot("${AccentGuard.FAILED}_en") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("${AccentGuard.FAILED}_en") { Screen { ExportOpen(m) } }
     }
 
     @Test
@@ -1268,27 +1268,27 @@ class ScreensLandscapeTest {
     fun export() {
         val m = model(paparazzi.context)
         exports(m, "roll;tiff")
-        paparazzi.snapshot("export_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun exportChanged() {
         val m = model(paparazzi.context)
         m.marks = exportedMarks(stale = setOf(2, 5, 9))
-        paparazzi.snapshot("${AccentGuard.CHANGED}_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("${AccentGuard.CHANGED}_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun exportStopped() {
         val m = stoppedEnding(model(paparazzi.context))
-        paparazzi.snapshot("${AccentGuard.STOPPED}_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("${AccentGuard.STOPPED}_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun exportDone() {
         val m = model(paparazzi.context)
         m.ending = doneRoll()
-        paparazzi.snapshot("export_3_done_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3_done_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
@@ -1297,13 +1297,13 @@ class ScreensLandscapeTest {
     @Test
     fun exportFailed() {
         val m = failedEnding(model(paparazzi.context))
-        paparazzi.snapshot("${AccentGuard.FAILED}_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("${AccentGuard.FAILED}_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun exportFailedReadOnly() {
         val m = readOnly(model(paparazzi.context))
-        paparazzi.snapshot("${AccentGuard.READ_ONLY}_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("${AccentGuard.READ_ONLY}_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
@@ -1311,7 +1311,7 @@ class ScreensLandscapeTest {
         val m = model(paparazzi.context)
         m.roll = m.roll?.copy(refusal = "Read-only file system")
         m.ending = elsewhereRoll()
-        paparazzi.snapshot("export_3f_elsewhere_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3f_elsewhere_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
@@ -1319,7 +1319,7 @@ class ScreensLandscapeTest {
         val m = model(paparazzi.context)
         m.marks = exportedMarks(unwritten = setOf(12))
         m.ending = skippedRoll()
-        paparazzi.snapshot("export_3g_skipped_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3g_skipped_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
@@ -1351,7 +1351,7 @@ class ScreensLandscapeTest {
     fun exportRunning() {
         val m = model(paparazzi.context)
         exportRunning(m)
-        paparazzi.snapshot("export_2_running_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_2_running_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
@@ -1449,7 +1449,7 @@ class ScreensLandscapeFontScaleTest {
         val m = model(paparazzi.context)
         m.marks = exportedMarks(unwritten = setOf(12))
         m.ending = skippedRoll()
-        paparazzi.snapshot("export_3g_skipped_landscape_fontscale") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_3g_skipped_landscape_fontscale") { Screen { ExportOpen(m) } }
     }
 }
 

@@ -155,6 +155,7 @@ internal fun ProgressV3Shelf() {
     Shelf(R.string.specimen_progress, null, shown = false) {
         ProgressLine(stringResource(R.string.specimen_progress_words), 4f / 23f, time = stringResource(R.string.specimen_progress_time))
         ProgressLine(stringResource(R.string.specimen_progress_wait), null)
+        RunWords(stringResource(R.string.export_at, 12, 36), listOf(R.string.step_reading, R.string.step_demosaicing, R.string.step_rendering, R.string.step_jpeg, R.string.step_writing).map { stringResource(it) }, 1, 12f / 36f)
         Name(R.string.specimen_known)
         Spinner(fraction = 0.4f)
     }

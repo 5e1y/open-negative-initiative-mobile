@@ -66,10 +66,6 @@
     <string name="film_colour">Colour</string>
     <string name="film_bw">B&amp;W</string>
     <string name="film_digital">Digital</string>
-    <plurals name="photos">
-        <item quantity="one">%d photo</item>
-        <item quantity="other">%d photos</item>
-    </plurals>
     <string name="prep_writing">Saving the roll…</string>
     <string name="prep_finishing">Finishing…</string>
     <string name="stop">Stop</string>
@@ -84,11 +80,10 @@
     <string name="mirror">Mirror</string>
     <string name="export">Export</string>
     <string name="format">Format</string>
-    <string name="export_which">Photos</string>
-    <string name="export_photo">This photo</string>
-    <string name="export_roll">The whole roll</string>
+    <string name="export_photo">Photo</string>
+    <string name="export_roll">Roll</string>
     <string name="close">Close</string>
-    <string name="tiff">TIFF 16\u202Fbits</string>
+    <string name="tiff">TIFF</string>
     <string name="jpeg">JPEG</string>
     <string name="dur_s">%1$d\u202Fs</string>
     <string name="dur_min">%1$d\u202Fmin</string>
@@ -189,8 +184,6 @@
     <string name="skipped_photo">Photo %1$d not exported</string>
     <string name="retry_photo">Retry this photo</string>
     <string name="skipped_edit">Edit photo %1$d</string>
-    <string name="ending_where_roll">In the roll’s folder · %1$s · shown in the gallery</string>
-    <string name="ending_where_pictures">In Pictures/ONI · shown in the gallery</string>
     <string name="ending_nothing">Nothing was written and nothing in the roll changed.</string>
     <string name="elsewhere_note">The roll’s folder is read-only: the photos are in Pictures/ONI.</string>
     <string name="skip_photo">Skip photo %1$d</string>
@@ -281,8 +274,8 @@
     <string name="trouble_open_photo_next">Go to the next one</string>
     <string name="trouble_export_title">The export stopped at photo %1$s\u00A0of\u00A0%2$s</string>
     <plurals name="trouble_export_kept">
-        <item quantity="one">The first photo is in exports.</item>
-        <item quantity="other">The first %1$s are in exports.</item>
+        <item quantity="one">One photo is in exports.</item>
+        <item quantity="other">%1$s photos are in exports.</item>
     </plurals>
     <string name="trouble_export_kept_none">Nothing was written to exports.</string>
     <string name="trouble_export_key">Resume at %1$s\u00A0of\u00A0%2$s</string>
@@ -359,10 +352,7 @@
         <item quantity="other">%d photos will come out in estimated colours: bare film not picked yet</item>
     </plurals>
     <string name="export_footer">sRGB · full definition · the roll’s exports folder</string>
-    <string name="export_pictures">Pictures\u00A0›\u00A0%1$s</string>
     <string name="export_about">about\u00A0%1$s</string>
-    <string name="export_weighing">weighing…</string>
-    <string name="export_folder">%1$s\u00A0›\u00A0exports</string>
     <plurals name="slip_rolls">
         <item quantity="one">This folder holds %d roll. Open it.</item>
         <item quantity="other">This folder holds %d rolls. Open one of them.</item>
@@ -433,6 +423,18 @@
         <item quantity="other">Ready · %d photos</item>
     </plurals>
     <string name="exporting_photo">Export · %1$d of %2$d</string>
+    <!-- An export under way, in words: the photo in hand, the engine's step on it, which step that is; then where the photos lie. -->
+    <string name="export_at">Photo %1$d of %2$d</string>
+    <string name="step_reading">Reading</string>
+    <string name="step_demosaicing">Demosaicing</string>
+    <string name="step_rendering">Settings</string>
+    <string name="step_jpeg">Compressing</string>
+    <string name="step_tiff">Encoding</string>
+    <string name="step_writing">Writing</string>
+    <plurals name="export_in">
+        <item quantity="one">%1$d photo in %2$s</item>
+        <item quantity="other">%1$d photos in %2$s</item>
+    </plurals>
     <string name="share_log">Share the log</string>
     <string name="block_reset">Back to prepared settings</string>
     <plurals name="block_moved">
@@ -450,7 +452,6 @@
     <string name="paste_here">Paste on this photo</string>
     <string name="paste_roll">Paste on the whole roll</string>
     <string name="export_title">Export</string>
-    <string name="exporting_one">Exporting the photo</string>
     <string name="export_busy">Another roll is exporting: %1$s · %2$d of %3$d</string>
     <string name="photo_exported">Photo exported</string>
     <string name="share_copying">JPEG copies · %1$d of %2$d</string>
