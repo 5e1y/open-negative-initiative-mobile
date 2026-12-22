@@ -41,9 +41,9 @@ import fr.courtillon.onimobile.ui.decimal
 
 /**
  * The accents the specimen shows: the v3 commit key at rest, pressed and at work, the fault's commit (no typed entry now);
- * then the parts the screens still lay, their accent keys, the bar's Export, the dock, the bands' keys and the access card's.
+ * then the parts the screens still lay, their accent keys, the dock, the bands' keys and the access card's.
  */
-const val SPECIMEN_ACCENTS = 11
+const val SPECIMEN_ACCENTS = 9
 
 /** A finger held on a control for good: a source that has said `interaction` to whoever listens, and takes no other. */
 class Held(interaction: Interaction = PressInteraction.Press(Offset.Zero)) : MutableInteractionSource {
