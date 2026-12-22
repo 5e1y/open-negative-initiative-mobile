@@ -27,11 +27,11 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 
 ## Single photos
 
-- **Single photos** (owner's call, 2026-12-20): Home's foot holds Open a roll (the blue key) and Open photos, which
+- **Single photos** (owner's call, 2026-12-20) are added from Home's Photos space (`home-and-grid.md`), whose key
   asks Gallery (the system's photo picker) or Files (several documents), several photos at once, each read in place
   through all-files access (`photoPathOf`), one a cloud alone holds said to be downloaded first.
-- **They gather in one pile**, "Photos seules", a folder of the app's own (`RollModel.apart`) holding their list and sidecars, never beside
-  the photo (`Core::open_photos`).
+- **A folder of the app's own holds their list and sidecars** (`RollModel.apart`), never beside the photo (`Core::open_photos`):
+  how they are stored, never shown as a roll. A photo on a card taken out keeps its place on the list, unseen until it is back.
 - **Each is laid as its picture reads**: a negative, colour or black and white, on its own
   generic film, a colour picture under no orange mask a digital photo shot on the neutral film (owner, 2026-12-20: the
   digital pipe), its Film block's effects in the row.
