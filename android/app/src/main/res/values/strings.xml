@@ -67,7 +67,6 @@
     <string name="film_bw">B&amp;W</string>
     <string name="film_digital">Digital</string>
     <string name="prep_writing">Saving the roll…</string>
-    <string name="prep_finishing">Finishing…</string>
     <string name="stop">Stop</string>
     <string name="stopping">Stopping…</string>
     <string name="skip_base">Skip · blacks estimated</string>
@@ -431,6 +430,8 @@
     <string name="step_jpeg">Compressing</string>
     <string name="step_tiff">Encoding</string>
     <string name="step_writing">Writing</string>
+    <string name="step_measuring">Measuring</string>
+    <string name="step_converting">Converting</string>
     <plurals name="export_in">
         <item quantity="one">%1$d photo in %2$s</item>
         <item quantity="other">%1$d photos in %2$s</item>
@@ -455,9 +456,6 @@
         <item quantity="one">%1$d photo of %2$d is in %3$s.</item>
         <item quantity="other">%1$d photos of %2$d are in %3$s.</item>
     </plurals>
-    <string name="prep_progress">Measuring · %1$d of %2$d</string>
-    <string name="prep_converting">Converting · %1$d of %2$d</string>
-    <string name="prep_progress_time">%1$s · %2$s</string>
     <string name="open_roll_unreadable">The folder can no longer be read.</string>
     <string name="open_roll_empty">No RAW, TIFF or JPEG file.</string>
     <string name="export_jpeg_instead">JPEG: %1$s</string>
