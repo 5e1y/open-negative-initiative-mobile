@@ -62,5 +62,5 @@ class SamePocketTest {
     }
 }
 
-/** How long a screen is run before it is pictured, in ms. */
-private const val SETTLES = 2000L
+/** How long a screen with a pocket is run before it is pictured, in ms. */
+internal const val SETTLES = 2000L
