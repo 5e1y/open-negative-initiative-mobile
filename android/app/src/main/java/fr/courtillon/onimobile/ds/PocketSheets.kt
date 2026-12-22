@@ -108,6 +108,8 @@ internal class PocketBench(
     val blur: (Paint, Float) -> Unit,
 ) {
     private var seed = label.hashCode().mod(997)
+    /** A pocket too small for its name wears no label either. */
+    val named = label.isNotEmpty()
     lateinit var canvas: Canvas
         private set
 

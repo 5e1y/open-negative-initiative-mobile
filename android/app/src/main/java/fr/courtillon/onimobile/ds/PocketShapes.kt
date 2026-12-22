@@ -103,7 +103,7 @@ internal fun PocketBench.front(shape: PocketShape) {
                 sheet(cut(seam.left, seam.top, seam.width, seam.height, 0f), c.face, Lay(seam, edge = 0.8f, body = 0.2f))
             }
             val words = words(27f, 218f, 1, grown = false)
-            plate(box(20f, h - 62, words.wide + 30, 44f), c.film.face, 3f) { press(words, 33f, h - 30, c.film.ink) }
+            if (named) plate(box(20f, h - 62, words.wide + 30, 44f), c.film.face, 3f) { press(words, 33f, h - 30, c.film.ink) }
         }
         PocketShape.TEAR -> {
             sheet(cut(*teeth(1.5f, 3.4f).toTypedArray(), Corner(W, h, 3f), Corner(0f, h, 3f)), c.face, lay(1f)) {
@@ -148,7 +148,7 @@ internal fun PocketBench.front(shape: PocketShape) {
             crease(Offset(7f, 0f), Offset(7f, h), 0.9f)
             val words = words(25f, 212f, 1, grown = false)
             val at = box(22f, h - 76, words.wide + 28, 52f)
-            plate(at, PocketStyle.plate, 2.5f) {
+            if (named) plate(at, PocketStyle.plate, 2.5f) {
                 line(Path().apply { addRect(at.deflate(4.5f)) }, if (c.film.face.luminance() > PocketStyle.pale) c.film.stripe else c.film.face, 1.4f)
                 press(words, 37f, h - 41, PocketStyle.inkDark)
             }
