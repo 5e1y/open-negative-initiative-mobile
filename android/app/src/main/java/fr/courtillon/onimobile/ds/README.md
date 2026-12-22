@@ -40,9 +40,9 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 |---|---|
 | Keys: `Button`, `TextKey`, `GlyphKey`, `CloseDisc`; `IconButton` in a bar; `Chip` | `Button.kt`, `BarKey.kt`, `Chip.kt` |
 | The tools: `Blob` (the slider), `Steps`, `Wheel`, `Tabs`, `Switch` | the file of each name |
-| Rows: `ValueRow` | `ValueRow.kt` |
+| Rows: `ValueRow`; words that lead into the list under them: `Shortcuts` | `ValueRow.kt`, `Shortcuts.kt` |
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
-| Sheets and menus: `Sheet`, `LazySheet`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
+| Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
 | Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
 | Waits and faults: `Progress`, `ProgressLine`, `Spinner`, `NoticeCapsule`, `TroubleCard` | `Progress.kt`, `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
 | Film and prints: `Pocket`, `Pile`, `Print`, the measuring window, the loupe | `Pocket.kt`, `PocketColours.kt`, `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |

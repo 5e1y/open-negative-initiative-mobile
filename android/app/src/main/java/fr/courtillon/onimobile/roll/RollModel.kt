@@ -2261,6 +2261,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open single photo laid on stock `key`'s film, its base kept. */
     fun chooseLooseStock(key: String) {
         if (photo?.stock == key) return
+        photo?.laidFilm?.let { f -> prefs.edit().also { RecentStocks.took(prefs, it, f, key) }.apply() }
         edited { it.setStock(key) }
     }
 
@@ -2396,6 +2397,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         framing?.cancel()
         framing = viewModelScope.launch { loadFrame() }
     }
+
+    /** The stocks last used on film type `f`, the newest first: they lead the stock list. */
+    fun recentStocks(f: Film): List<String> = RecentStocks.of(prefs, f)
 
     fun chooseStock(key: String) {
         measureFor = null
@@ -3344,6 +3348,25 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun reset() = viewModelScope.launch {
         edited { it.reset() }.join()
         notify(NoticeKind.RESET, NoticeAction.Undo { undo() })
+    }
+
+    /**
+     * Home's own Reset of roll `path`: the roll opens on its grid, so what goes back is seen, then every photo takes what
+     * its Prepare laid, in one step a notice counts and offers to take back.
+     */
+    fun resetRoll(path: String) = viewModelScope.launch {
+        if (holds(path)) reenter() else openRoll(path, From.CARD).join()
+        // An open stopped, refused or led to Prepare leaves nothing to reset.
+        if (folder != path || roll == null || step != Step.EDITOR || readOnly != null) return@launch
+        launchBusy {
+            // None once the engine refused it, which its own card says.
+            var done: Int? = null
+            edited { done = it.resetRoll().toInt() }.join()
+            val laid = done ?: return@launchBusy
+            val res = getApplication<Application>().resources
+            if (laid == 0) notify(NoticeKind.SAID, words = res.getString(R.string.notice_reset_none))
+            else notify(NoticeKind.RESET, NoticeAction.Undo { undo() }, words = res.getQuantityString(R.plurals.notice_reset_roll, laid, laid))
+        }
     }
 
     /** The open photo's look as last copied, held across photos and rolls until another is copied; none before. */

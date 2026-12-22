@@ -138,7 +138,10 @@ class Prepare(
     /** This type's stock and the type, which the next roll starts from. */
     private fun remember() {
         prefs.edit().apply {
-            choice.stock?.let { putString("stock:last:${choice.film.name}", it) }
+            choice.stock?.let {
+                RecentStocks.took(prefs, this, choice.film, it)
+                putString("stock:last:${choice.film.name}", it)
+            }
             putString("film:last", choice.film.name)
         }.apply()
     }
