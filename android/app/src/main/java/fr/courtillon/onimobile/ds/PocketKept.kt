@@ -49,6 +49,19 @@ internal fun rememberPocketArt(recipe: PocketRecipe, waits: Int = 0): PocketArt?
     return kept(recipe, made, waits) { pocketArt(recipe, measurer(fonts), { grain(resources, it) }, ::soften) }
 }
 
+/** The pocket `recipe` says when it is made already, as Home's own is. */
+internal fun pocketKept(recipe: PocketRecipe): PocketArt? = made[recipe]
+
+/** Makes a pocket off the main thread, at once when it is kept: for a screen that shows several in turn. */
+@Composable
+internal fun rememberPocketMaker(): suspend (PocketRecipe) -> PocketArt {
+    val resources = LocalContext.current.resources
+    val fonts = LocalFontFamilyResolver.current
+    return remember(resources, fonts) {
+        { recipe -> made[recipe] ?: withContext(bench) { made[recipe] ?: pocketArt(recipe, measurer(fonts), { grain(resources, it) }, ::soften).also { made.put(recipe, it) } } }
+    }
+}
+
 /** `look`'s paper as a swatch `side` pixels wide, made as the pockets are. */
 @Composable
 internal fun rememberSwatch(look: PocketLook, film: PocketColours?, side: Int): ImageBitmap? {

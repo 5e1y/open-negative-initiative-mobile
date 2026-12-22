@@ -49,7 +49,7 @@ internal fun knocked(t: Float): Float =
     if (t <= 0f || t > 1f) 0f else exp(-TripStyle.knockFades * t) * sin(TripStyle.knockSwings * t)
 
 /** How far over the edge of its front a pocket's highest part stands, in units. */
-private val PocketShape.lip: Float
+internal val PocketShape.lip: Float
     get() = when (this) {
         PocketShape.TAB -> 27f
         PocketShape.GUSSET -> 37f
