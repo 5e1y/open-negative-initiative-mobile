@@ -6,6 +6,9 @@ import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.ds.motionShare
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -170,9 +173,10 @@ internal fun Carousel(
     modifier: Modifier = Modifier,
     vertical: Boolean = false,
     across: Dp = Dp.Unspecified,
+    at: SwatchHeld? = null,
     held: ((Effect) -> Unit)? = null,
 ) {
-    if (vertical) return StandingCarousel(m, effects, open, list, size, tapped, stepped, modifier, across, held)
+    if (vertical) return StandingCarousel(m, effects, open, list, size, tapped, stepped, modifier, across, at, held)
     val density = LocalDensity.current
     val gaps = remember(effects, density) { effects.indices.map { with(density) { gapBefore(effects, it).roundToPx() } } }
     val names = effects.map { nameOf(it) }
@@ -207,7 +211,7 @@ internal fun Carousel(
     ) {
         itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
             val ink = if (i == open) Lit.OPEN else Lit.SECTION
-            EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, ringed = { !ring.travelling }, held = held?.let { h -> { h(e) } }) { tapped(e) }
+            EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, ringed = { !ring.travelling }, at = at, held = held?.let { h -> { h(e) } }) { tapped(e) }
         }
     }
 }
@@ -224,6 +228,7 @@ private fun StandingCarousel(
     stepped: (Int) -> Unit,
     modifier: Modifier,
     across: Dp,
+    at: SwatchHeld? = null,
     held: ((Effect) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -262,7 +267,7 @@ private fun StandingCarousel(
         ) {
             itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
                 val ink = if (i == open) Lit.OPEN else Lit.SECTION
-                EffectItem(m, e, names[i], i, n, ink, size, wide, tall, with(density) { gaps[i].toDp() }, standing = 1, ringed = { !ring.travelling }, held = held?.let { h -> { h(e) } }) { tapped(e) }
+                EffectItem(m, e, names[i], i, n, ink, size, wide, tall, with(density) { gaps[i].toDp() }, standing = 1, ringed = { !ring.travelling }, at = at, held = held?.let { h -> { h(e) } }) { tapped(e) }
             }
         }
     }
@@ -409,7 +414,7 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
 @Composable
 private fun EffectItem(
     m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, tall: Dp, gap: Dp, standing: Int = 0,
-    ringed: () -> Boolean = { true }, held: (() -> Unit)? = null, tapped: () -> Unit,
+    ringed: () -> Boolean = { true }, at: SwatchHeld? = null, held: (() -> Unit)? = null, tapped: () -> Unit,
 ) {
     // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
@@ -436,6 +441,7 @@ private fun EffectItem(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val description = said(m, e, name, i, n)
     val reset = stringResource(R.string.effect_reset)
     val ringSide = size.ring
@@ -485,7 +491,11 @@ private fun EffectItem(
                         drawCircle(markInk().copy(alpha = dot), inner, corner)
                     }
                 }
-                .combinedClickable(interaction, null, onLongClick = held) { tapped() }
+                .onGloballyPositioned {
+                    place[0] = it
+                    at?.placed(e, it)
+                }
+                .combinedClickable(interaction, null, onLongClick = held?.let { ask -> { place[0]?.let { at?.take(e, it.boundsInWindow()) }; ask() } }) { tapped() }
                 .clearAndSetSemantics {
                     role = Role.Tab
                     selected = lit == Lit.OPEN

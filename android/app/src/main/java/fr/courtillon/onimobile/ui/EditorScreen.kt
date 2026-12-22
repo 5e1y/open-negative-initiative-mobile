@@ -129,7 +129,6 @@ import fr.courtillon.onimobile.ds.LazySheet
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
-import fr.courtillon.onimobile.roll.categoryKey
 
 /**
  * The editor (direction §3): bar, stage, parameters, strip top to bottom; on its side, the rail, the photo over its open
@@ -155,7 +154,9 @@ internal fun EditorScreen(
     val tools = rememberToolsState(m.folder, m.rollKey)
     // The film base's why and a category's block menu, each over the tools.
     var baseWhy by rememberSaveable { mutableStateOf(false) }
-    var blockMenu by rememberSaveable { mutableStateOf(blockOf) }
+    val blockAsked = rememberSaveable { mutableStateOf(blockOf) }
+    var blockMenu by blockAsked
+    val swatch = remember { SwatchHeld(blockAsked) }
     val haptics = LocalHaptics.current
     // Pivoter and Miroir from the row: the print turns or turns over into its new pose; a crossfade with animations off.
     val turning = remember(m, haptics) { Turning(m, haptics) }
@@ -180,7 +181,7 @@ internal fun EditorScreen(
     val others = { menuing = false; exporting = false; baseWhy = false; blockMenu = null }
     val exportTapped = { val was = exporting; others(); exporting = !was }
     val asks = ToolsAsks(
-        ZoneAsks { others(); baseWhy = true },
+        ZoneAsks { others(); baseWhy = true }, swatch,
     ) { key -> others(); blockMenu = key }
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -237,7 +238,8 @@ internal fun EditorScreen(
         // What lies over the parameters and the strip: the menu or a tool's sheet, a tap above them closing them.
         val sheets = @Composable { top: Dp, pane: Dp?, clear: (() -> Rect?)? ->
             CompositionLocalProvider(LocalTurning provides turning) { Sheets(m, side, shown, menuing, moreAt) { menuing = false } }
-            ToolSheets(m, top, shown, baseWhy, blockMenu, pane, clear, { baseWhy = false }, { blockMenu = null })
+            CompositionLocalProvider(LocalTurning provides turning) { BlockMenu(m, blockMenu, shown, side, swatch) { blockMenu = null } }
+            BaseWhy(top, shown, baseWhy, pane, clear) { baseWhy = false }
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
         remember(side) { tools.laid = false }
@@ -322,29 +324,13 @@ private fun verticalInsets(): Dp {
     return with(density) { (insets.getTop(density) + insets.getBottom(density)).toDp() }
 }
 
-/** The tools' sheets over the tools, a tap above them closing them: a choice's list, the film base's why, a block menu. */
+/** The film base's why, over the tools; a tap above it closes it. */
 @Composable
-private fun ToolSheets(
-    m: RollModel,
-    top: Dp,
-    live: Boolean,
-    baseWhy: Boolean,
-    blockMenu: String?,
-    pane: Dp?,
-    clear: (() -> Rect?)?,
-    whyClosed: () -> Unit,
-    menued: () -> Unit,
-) {
-    Overlay(baseWhy, stringResource(R.string.flat_why), whyClosed, top = top, back = live, pane = pane, clear = clear) {
-        LazySheet(stringResource(R.string.flat_why), Modifier.fillMaxWidth().height(IntrinsicSize.Min), kind = SheetKind.DOCKED, closed = whyClosed) {
+private fun BaseWhy(top: Dp, live: Boolean, shown: Boolean, pane: Dp?, clear: (() -> Rect?)?, closed: () -> Unit) {
+    Overlay(shown, stringResource(R.string.flat_why), closed, top = top, back = live, pane = pane, clear = clear) {
+        LazySheet(stringResource(R.string.flat_why), Modifier.fillMaxWidth().height(IntrinsicSize.Min), kind = SheetKind.DOCKED, closed = closed) {
             for (paragraph in listOf(R.string.base_why_1, R.string.base_why_2)) item { Note(stringResource(paragraph)) }
         }
-    }
-    val block = blockMenu?.let { key -> m.blocks.firstOrNull { categoryKey(it) == key } }
-    val menuBlock = remember { mutableStateOf<Block?>(null) }
-    if (block != null) menuBlock.value = block
-    Overlay(block != null, menuBlock.value?.name.orEmpty(), menued, top = top, back = live, pane = pane, clear = clear) {
-        menuBlock.value?.let { BlockMenu(m, it, menued) }
     }
 }
 
