@@ -2,7 +2,6 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +41,6 @@ import fr.courtillon.onimobile.ds.WindowPaths
 import fr.courtillon.onimobile.ds.baseIcon
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.frameIcon
-import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.rememberWindowGrips
@@ -66,42 +63,44 @@ private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) = if (e == Effect
 
 /**
  * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window. Its
- * height stands whatever the photo offers; larger type scrolls it.
+ * height stands whatever the photo offers.
  */
 @Composable
 internal fun Toolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(ToolsStyle.toolbar), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).gutters().semantics { isTraversalGroup = true },
+            Modifier.semantics { isTraversalGroup = true },
             horizontalArrangement = ToolsStyle.toolKeys,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (e in logic.tools) ToolKey(m, logic, e, toolName(e))
+            for (e in logic.tools) ToolKey(m, logic, e)
         }
     }
 }
 
-/** The same tools on the phone's side, their glyphs alone at the head of the effects' column. */
+/** The same tools on the phone's side, at the head of the effects' column. */
 @Composable
 internal fun SideToolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
     Row(modifier.height(ToolsStyle.toolbar).semantics { isTraversalGroup = true }, verticalAlignment = Alignment.CenterVertically) {
-        for (e in logic.tools) ToolKey(m, logic, e, "", Modifier.weight(1f))
+        for (e in logic.tools) ToolKey(m, logic, e, Modifier.weight(1f))
     }
 }
 
+/** A tool's key: a small disc holding its glyph, its name kept for a screen reader. */
 @Composable
-private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect, words: String, modifier: Modifier = Modifier) {
+private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect, modifier: Modifier = Modifier) {
     val on = atWork(m, logic, e)
     // A base still to be given is marked as a value off its rest is.
     val asked = e == Effect.Base && m.photo?.awaitingBase == true
     val mark by fade(asked && !on)
-    Box(modifier) {
-        Button(
-            words, Modifier.fillMaxWidth().takeIf { words.isEmpty() } ?: Modifier,
-            icon = toolIcon(e), help = toolName(e), size = ButtonSize.COMPACT, kind = ButtonKind.NEUTRAL, on = on, wide = words.isEmpty(),
-            state = stringResource(if (on) R.string.switch_on else if (asked) R.string.tool_asked else R.string.switch_off),
-        ) { logic.tooled(e) }
-        Box(Modifier.align(Alignment.TopEnd).padding(ToolsStyle.toolMark).size(ToolsStyle.mark).graphicsLayer { alpha = mark }.background(DS.Colour.ink, CircleShape))
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Box {
+            Button(
+                "", icon = toolIcon(e), help = toolName(e), size = ButtonSize.COMPACT, kind = ButtonKind.NEUTRAL, on = on,
+                state = stringResource(if (on) R.string.switch_on else if (asked) R.string.tool_asked else R.string.switch_off),
+            ) { logic.tooled(e) }
+            Box(Modifier.align(Alignment.TopEnd).padding(ToolsStyle.toolMark).size(ToolsStyle.mark).graphicsLayer { alpha = mark }.background(DS.Colour.ink, CircleShape))
+        }
     }
 }
 
