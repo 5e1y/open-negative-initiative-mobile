@@ -618,16 +618,17 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     // A roll that opens on its grid leaves with its pocket; one still to prepare waits where it lies.
     val opensGrid = gone == null && promise(meta) != Promise.PREPARE
     val face: () -> Pair<PocketFace, Rect>? = {
-        at[0]?.takeIf { opensGrid && it.isAttached }?.let {
+        at[0]?.takeIf { it.isAttached }?.let {
             val recipe = PocketRecipe(look, film, name, count, it.size.width, density.fontScale)
             PocketFace(recipe, shown.prints, sticker, fans.open(path), fans.tilt(path)) to it.wholeInRoot()
         }
     }
+    StandsOnHome(path, face)
     Column(
         Modifier.fillMaxWidth()
             .then(if (i == 0) Modifier.focusRequester(p.first) else Modifier)
             .arrivalParts(path)
-            .pressable(m, p, path, gone, opens) { face() }
+            .pressable(m, p, path, gone, opens) { if (opensGrid) face() else null }
             .clearAndSetSemantics {
                 contentDescription = described
                 role = Role.Button
@@ -683,6 +684,7 @@ private fun goneWords(gone: Presence): String = stringResource(if (gone == Prese
 @Composable
 private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, opens: String, face: () -> Pair<PocketFace, Rect>?): Modifier {
     val arrival = LocalArrival.current
+    val shop = LocalWorkshop.current
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
     val mine = p.wait?.opening?.path == path
@@ -706,6 +708,7 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
                 p.hold.lift(path)
             },
         ) {
+            shop?.drop()
             if (m.access.phase == Phase.GRANTED) face()?.let { (face, box) -> arrival?.begin(path, face, box) }
             p.hold.tap(m, path) { p.resume(it, From.CARD) }
         }

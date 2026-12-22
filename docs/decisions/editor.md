@@ -21,14 +21,16 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 ## The tools on the photo
 
-- **A small bar of tools stands just over the open control**, within the thumb's reach (owner's call, 2026-12-22), a row of worded keys in
-  place of the air that set the photo apart; on its side their glyphs alone head the effects' column. It holds what is laid on the photo rather than on a value, each key
+- **A small bar of tools stands just over the open control**, within the thumb's reach (owner's call, 2026-12-22), a row of small round
+  keys, a glyph alone in each, its name read aloud (owner's call, 2026-12-22), in place of the air that set the photo apart; on its side they
+  head the effects' column. It holds what is laid on the photo rather than on a value, each key
   lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
 - **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once and its key shows or hides it. Let go, it
   applies: no Valider (owner's call, 2026-12-22), each drop one undo step, the point staying to be moved again. Its row in the zone says how, with
   Passer while the roll's base is asked, and gives way to the open effect once the point is put down. It is no swatch any more.
   "Point noir" is the name of an engine's slider, so the tool is named for what it does.
-- **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled,
+- **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled under slanted stripes
+  (owner's call, 2026-12-22),
   its row saying what is read in it with Réinitialiser, back to the picture ONI found on the scan. It stays shown from one swatch and one photo to the next.
   A side or a corner follows the finger and is laid as it lifts, one undo step; anywhere else the photo keeps its
   gestures. It goes while the black's point, Before, a turn or a straightening has the photo.

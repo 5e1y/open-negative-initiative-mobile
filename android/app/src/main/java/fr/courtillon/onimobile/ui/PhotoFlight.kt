@@ -529,8 +529,10 @@ private fun RestMark(gf: GridFlight, origin: () -> Offset) {
             value = true
         }
     }
-    val shown = fade(on)
-    if (!on && shown.value == 0f) return
+    // Never ahead of its photo, still on its way.
+    val there by remember(gf) { derivedStateOf { gf.p() >= 1f } }
+    val shown = fade(on && there)
+    if (!(on && there) && shown.value == 0f) return
     val side = DS.SpinnerStyle.size
     // Placed as it is drawn, after the photo it stands under: where that rests is known only then.
     Spinner(
