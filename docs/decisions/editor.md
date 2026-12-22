@@ -24,8 +24,9 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 - **A small bar of tools stands just over the open control**, within the thumb's reach (owner's call, 2026-12-22), a row of worded keys in
   place of the air that set the photo apart; on its side their glyphs alone head the effects' column. It holds what is laid on the photo rather than on a value, each key
   lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
-- **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once, its row in the zone holding Valider and
-  Annuler (Passer while the roll's base is asked), and gives way to the open effect once the point is gone. It is no swatch any more.
+- **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once and its key shows or hides it. Let go, it
+  applies: no Valider (owner's call, 2026-12-22), each drop one undo step, the point staying to be moved again. Its row in the zone says how, with
+  Passer while the roll's base is asked, and gives way to the open effect once the point is put down. It is no swatch any more.
   "Point noir" is the name of an engine's slider, so the tool is named for what it does.
 - **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled,
   its row saying what is read in it with Réinitialiser, back to the picture ONI found on the scan. It stays shown from one swatch and one photo to the next.
@@ -78,7 +79,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   copy of the screen counts only for the lift and photo it was read for, and gives way to the tile drawn again as the
   photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal; a swipe down
   from near fit covers the photo where the stage shows it.
-- **The film base's point** is laid on the photo (photo space) as its tool is taken up; nothing is picked until Valider (owner, 2026-12-18).
+- **The film base's point** is laid on the photo (photo space) as its tool is taken up; the base is picked as the finger lifts (owner, 2026-12-22); a touch that moves nothing picks nothing.
   Placed, it owns the stage (r32): a drag anywhere moves it by
   the finger's travel, nothing pages, pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
   as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame
