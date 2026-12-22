@@ -487,6 +487,9 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
     }
 }
 
+/** Whether a roll was never laid on a film: its pocket is bare paper with no canister, until Prepare's first step gives it both. */
+internal fun unlaid(meta: Meta?, shown: PileShown): Boolean = promise(meta) == Promise.PREPARE && shown.stock == null
+
 /** How many pixels wide a print of a pocket `cell` wide is drawn at its largest, lifted or behind its window: its picture is read no larger. */
 @Composable
 private fun printSide(cell: Dp, look: PocketLook): Int = with(LocalDensity.current) {
@@ -580,10 +583,10 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val meta = m.meta(path)
     val facts = pileFacts(m, path)
     val shown = pileShown(m, path, tiles, facts)
-    // Not laid on a film yet, its pocket is raw paper with no canister: Prepare's first step gives it both.
-    val raw = promise(meta) == Promise.PREPARE && shown.stock == null
-    val look = m.looks.of(path).let { if (raw) it.bare() else it }
+    val raw = unlaid(meta, shown)
+    val look = m.looks.of(path)
     val sticker = if (raw) null else rememberSticker(shown.stock, shown.film, wide)
+    val film = if (raw) null else sticker?.colours ?: PocketStyle.plain
     // A visited roll's prints and its canister come off the main thread: its pocket fades in on them, never on blanks
     // first, unless they are not there within a wait's grace.
     var graced by remember(path) { mutableStateOf(false) }
@@ -616,7 +619,7 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val opensGrid = gone == null && promise(meta) != Promise.PREPARE
     val face: () -> Pair<PocketFace, Rect>? = {
         at[0]?.takeIf { opensGrid && it.isAttached }?.let {
-            val recipe = PocketRecipe(look, sticker?.colours ?: PocketStyle.plain, name, count, it.size.width, density.fontScale)
+            val recipe = PocketRecipe(look, film, name, count, it.size.width, density.fontScale)
             PocketFace(recipe, shown.prints, sticker, fans.open(path), fans.tilt(path)) to it.wholeInRoot()
         }
     }
@@ -646,6 +649,7 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
                 Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
                     .graphicsLayer { alpha = dim * come },
                 look = look,
+                film = film,
                 key = if (gone == null && shown.positive) flightKey(path) else null,
                 open = { fans.open(path) * seen.value * breath.value },
                 tilt = { fans.tilt(path) },
