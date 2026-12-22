@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.shots
 
+import fr.courtillon.onimobile.roll.Ended
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.SNAPSHOT
 import fr.courtillon.onimobile.roll.Snapshot
@@ -79,6 +80,25 @@ class RestoreTest {
         assertTrue(m.restore(path))
         assertEquals(Step.OPENING, m.step)
         assertNull(m.waiting)
+    }
+
+    @Test
+    fun aLaunchAfterACrashStaysOnHome() = alone {
+        val m = model()
+        m.allowed = { true }
+        snapshotFile(m).apply { parentFile!!.mkdirs() }.writeText(Snapshot(roll(), frames.lastIndex, 11, 12, listOf(11)).json())
+        m.ended = Ended.Crash
+        m.goBack(path)
+        assertEquals(Step.HOME, m.step)
+        assertNull(m.roll)
+        assertFalse(m.busy)
+        // Its line is still to be told, and the roll keeps where it was left.
+        assertEquals(Ended.Crash, m.ended)
+        assertTrue(snapshotFile(m).isFile)
+        // Twin: memory taken back by the phone goes back to the photo.
+        m.ended = Ended.Memory(true)
+        m.goBack(path)
+        assertEquals(Step.EDITOR, m.step)
     }
 
     /** Back before the engine answers: home at once, the engine's late answer dropped, the snapshot kept for next time. */
