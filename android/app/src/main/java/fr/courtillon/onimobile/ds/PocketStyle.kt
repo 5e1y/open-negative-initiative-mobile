@@ -150,9 +150,9 @@ object PocketStyle {
     const val stringLoose = "M179 90C192 97 199 90 205 98S214 107 222 101"
     const val stringWound = "M171 96C158 96 160 80 171 72S184 50 182 41S160 33 160 42S184 66 183 85S160 99 159 86S183 60 181 41S161 32 161 44S180 70 190 92"
 
-    /** The light sliding across a print's gloss. */
+    /** The light on a print's gloss, never its dark side: over a photo that read as a shadow gone wrong (owner, 2026-12-22). */
     val gloss = Brush.linearGradient(
-        0f to Color(0x24FFFFFF), 0.38f to Color(0x00FFFFFF), 0.62f to Color(0x00000000), 1f to Color(0x26000000),
+        0f to Color(0x1FFFFFFF), 0.38f to Color(0x00FFFFFF),
         start = Offset(0f, -10f), end = Offset(printWide, printTall + 10f),
     )
     /** The shade a flap throws on the front as it comes over it. */
