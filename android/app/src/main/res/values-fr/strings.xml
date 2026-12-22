@@ -574,7 +574,7 @@
     <string name="paper_tyvek">Tyvek</string>
     <string name="paper_crumpled">Froissé</string>
     <string name="paper_satin">Satiné</string>
-    <string name="a11y_pocket">Pochette de %1$s\u00A0: %2$s, %3$s</string>
+    <string name="a11y_pocket">Pochette de %1$s\u202F: %2$s, %3$s</string>
     <string name="pocket_close">Fermer la pochette</string>
     <string name="pocket_open">Ouvrir la pochette</string>
 </resources>
