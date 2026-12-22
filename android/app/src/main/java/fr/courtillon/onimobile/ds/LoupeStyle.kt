@@ -27,14 +27,12 @@ object LoupeStyle {
     val shadow = DS.VeilStyle.floatShadow
     val shadowBlur = DS.VeilStyle.floatBlur
     val shadowDrop = DS.VeilStyle.floatDrop
-    /** A grip held this long shows it with no move; a tap never does. */
-    const val holdMs = 120L
     /** The share of its size it opens from and closes toward. */
     const val openFrom = 0.6f
     const val closeTo = 0.9f
     /** GRAB opens and closes it, REVEAL has it follow, each a damping ratio and a stiffness. */
-    const val grabDamping = Tokens.Motion.grabDamping
-    val grabStiffness = ZoomStyle.stiffness(Tokens.Motion.grabResponse)
+    const val grabDamping = 0.62f
+    val grabStiffness = ZoomStyle.stiffness(0.22f)
     const val revealDamping = DS.Motion.chromeDamping
-    val revealStiffness = ZoomStyle.stiffness(Tokens.Motion.revealResponse)
+    val revealStiffness = ZoomStyle.revealStiffness
 }

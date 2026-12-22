@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.layout
 import kotlin.math.roundToInt
-import androidx.compose.ui.text.font.FontWeight
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.paced
@@ -36,20 +35,6 @@ import uniffi.oni_mobile_ffi.Idle
 
 /** Why the control stands idle on this photo, when the engine says; none for a live control or a row of keys. */
 internal fun Control.why(): Idle? = idleWhy()
-
-/** Where a block's idle reasons are said: once under its title, or under each of the rows in `rows`. */
-internal data class IdleNotes(val block: Idle?, val rows: Set<Int>)
-
-/**
- * A block whose controls all stand idle for one same reason says it once under its title; otherwise each idle control
- * with a reason says its own under it.
- */
-internal fun idleNotes(controls: List<Control>): IdleNotes {
-    val whys = controls.map { it.why() }
-    val first = whys.firstOrNull()
-    if (first != null && whys.all { it == first }) return IdleNotes(first, emptySet())
-    return IdleNotes(null, whys.indices.filter { whys[it] != null }.toSet())
-}
 
 /**
  * An idle effect's reason, a caption in the secondary ink; where Prepare can change it, a quiet key opens Prepare at

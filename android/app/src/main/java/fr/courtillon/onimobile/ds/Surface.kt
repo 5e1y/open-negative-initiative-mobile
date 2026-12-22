@@ -1,19 +1,6 @@
 package fr.courtillon.onimobile.ds
 
-import android.graphics.BlurMaskFilter
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.composed
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import fr.courtillon.onimobile.R
-import android.graphics.Paint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -31,24 +18,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 enum class Ground { RAISED, LIFTED, GROUND, SKELETON }
 
@@ -80,20 +58,10 @@ fun Surface(
     }
 }
 
-/**
- * A veil floating a fact: the raised grey (at `VeilStyle.over` `over` the photo), flat; `docked` to a screen's edge,
- * its foot is square.
- */
-fun Modifier.veil(
-    radius: Dp,
-    over: Boolean = false,
-    @Suppress("UNUSED_PARAMETER") float: Boolean = !over,
-    docked: Boolean = false,
-): Modifier = drawWithCache {
+/** A veil floating a fact: the raised grey, its fill alone (r28); `docked` to a screen's edge, its foot is square. */
+fun Modifier.veil(radius: Dp, docked: Boolean = false): Modifier = drawWithCache {
     val shape = Path().apply { addRoundRect(rounded(size, radius.toPx(), docked)) }
-    val fill = if (over) DS.Colour.surface.copy(alpha = DS.VeilStyle.over) else DS.Colour.surface
-    // Flat (owner, r28): its fill alone, no shadow cast and no lit edge.
-    onDrawBehind { drawPath(shape, fill) }
+    onDrawBehind { drawPath(shape, DS.Colour.surface) }
 }
 
 /** A tag's capsule over the photo (direction §4.12): the ground at 72 %, full radius; no hairline, shadow or blur. */
@@ -139,61 +107,24 @@ internal fun rounded(box: Size, r: Float, square: Boolean = false): RoundRect {
     return RoundRect(Rect(Offset.Zero, box), CornerRadius(r), CornerRadius(r), foot, foot)
 }
 
-/**
- * A hollow at `at` of `box`, corners `r`, by `style`, flat (owner, r28): `under` lays its `floor`, what it holds goes
- * next, then `over` lays its edge.
- */
-class Hollow(density: Density, private val at: Offset, private val box: Size, r: Float, style: DS.HollowStyle.Set) {
+/** A hollow of `box`, corners `r`: `under` lays its floor, what it holds goes next, then `over` lays its edge. */
+class Hollow(density: Density, private val box: Size, r: Float) {
     private val radius = CornerRadius(r)
-    private val edge = style.edge
-    private val edgeAt: Offset
-    private val edgeSize: Size
-    private val stroke: Stroke?
+    private val line = with(density) { DS.Stroke.hairline.toPx() }
+    private val stroke = Stroke(line)
 
-    init {
-        with(density) {
-            val line = DS.Stroke.hairline.toPx()
-            stroke = if (style.edge.alpha == 0f) null else Stroke(line)
-            val inset = if (style.edgeInside) line / 2 else 0f
-            edgeAt = at + Offset(inset, inset)
-            edgeSize = Size(box.width - 2 * inset, box.height - 2 * inset)
-        }
-    }
+    fun under(scope: DrawScope, floor: Color = DS.HollowStyle.floor) = scope.drawRoundRect(floor, Offset.Zero, box, radius)
 
-    /** Its `floor` at `depth` of its opacity. */
-    fun under(scope: DrawScope, floor: Color, depth: Float = 1f) = with(scope) {
-        drawRoundRect(floor, at, box, radius, alpha = depth)
-    }
-
-    /** Its edge, at `depth` of its own opacity, over what it holds. */
-    fun over(scope: DrawScope, @Suppress("UNUSED_PARAMETER") strength: Float = 1f, depth: Float = 1f) = with(scope) {
-        if (stroke != null) drawRoundRect(edge, edgeAt, edgeSize, radius, style = stroke, alpha = depth)
-    }
+    fun over(scope: DrawScope) =
+        scope.drawRoundRect(DS.HollowStyle.edge, Offset(line / 2, line / 2), Size(box.width - line, box.height - line), radius, style = stroke)
 }
 
-/** The hollow of `box` at `at`, corners `r`, by `style`, to be made in a draw cache. */
-fun Density.hollow(at: Offset, box: Size, r: Float, style: DS.HollowStyle.Set) = Hollow(this, at, box, r, style)
-
-/**
- * A hollow filling the element, the tabs' unless told: the rim lies over what it holds where `over`, as a switch's,
- * else under it, as the tabs' pill. Its layers are made once a size.
- */
-fun Modifier.hollow(
-    r: Dp,
-    over: Boolean = false,
-    style: DS.HollowStyle.Set = DS.HollowStyle.tabs,
-    floor: Color = style.floor,
-): Modifier = drawWithCache {
-    val well = hollow(Offset.Zero, size, r.toPx(), style)
-    onDrawWithContent {
+/** A hollow filling the element, under what it holds. */
+fun Modifier.hollow(r: Dp, floor: Color = DS.HollowStyle.floor): Modifier = drawWithCache {
+    val well = Hollow(this, size, r.toPx())
+    onDrawBehind {
         well.under(this, floor)
-        if (over) {
-            drawContent()
-            well.over(this)
-        } else {
-            well.over(this)
-            drawContent()
-        }
+        well.over(this)
     }
 }
 

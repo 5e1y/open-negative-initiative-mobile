@@ -30,9 +30,6 @@ class Wait(val opening: Opening, val phase: WaitPhase, val live: Boolean) {
     /** Whether `path`'s cover is the one held: the hero or a card, pressed. */
     fun holds(path: String) = opening.from.let { it == From.HERO || it == From.CARD } && opening.path == path
 
-    /** Whether the key is the one working. */
-    val keyed get() = opening.from == From.KEY && shown
-
     /** Whether a Stop is offered now. */
     val stoppable get() = live && phase >= WaitPhase.STOP
 }

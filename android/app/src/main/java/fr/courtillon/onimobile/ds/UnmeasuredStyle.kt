@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
@@ -9,15 +8,7 @@ import androidx.compose.ui.unit.dp
  */
 object UnmeasuredStyle {
     /** The strip's tile, drawn without colour at this opacity, and what the stage's skeleton keeps of a frame's shape. */
-    const val tileAlpha = 0.7f
     const val skeletonAspect = 1.5f
-    /** The hollow dot a step out from the tile: under it in the row, on the photo's side in the column. */
-    val dot = 6.dp
-    val dotRing = 1.5.dp
-    val dotGap = 4.dp
-    val dotInk = Color(0xFFBFBFBF)
-    /** The measured photo's own tile crossfading over the grey one. */
-    const val tileInMs = 160
 
     /** The band: a veil over the photo, this far above the stage's foot and from its sides. */
     val lift = 24.dp

@@ -20,8 +20,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Constraints
-import fr.courtillon.onimobile.ds.Corners
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Flight
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalMotion
@@ -69,9 +67,6 @@ internal fun Flight.stills(m: RollModel): Boolean {
     val leaving = m.step == Step.EDITOR && due(m.folder, m.photo?.index?.toInt())
     return phase != Flight.Phase.IDLE || leaving
 }
-
-/** The corners a print's picture wears inside its border, where its roll's photo flies from and back. */
-internal fun coverCorners(@Suppress("UNUSED_PARAMETER") tiles: Int) = Corners(DS.Corner.tile - DS.Stroke.emphasis)
 
 /**
  * The open photo as it leaves the stage: its key, the rect it flies from, its index, its preview when zoomed, and what

@@ -2,7 +2,6 @@ package fr.courtillon.onimobile.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -69,7 +68,6 @@ import fr.courtillon.onimobile.ds.springTo
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.MenuCard
 import fr.courtillon.onimobile.ds.MenuRow
 import fr.courtillon.onimobile.ds.Note
@@ -168,16 +166,6 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
     return rows
 }
 
-/** Roll `path`'s cover held: a soft word under the finger, then its menu. */
-@Composable
-internal fun holding(held: RollHold, path: String): () -> Unit {
-    val haptics = LocalHaptics.current
-    return {
-        haptics.tick()
-        held.lift(path)
-    }
-}
-
 /** A ghost's share of its light: dimmed `to` at once as its folder goes, lit again slowly as it comes back, in silence. */
 @Composable
 internal fun ghostDim(gone: Presence?, to: Float = RollStyle.missing): Float {
@@ -209,13 +197,6 @@ internal fun GhostDisc(gone: Presence?, modifier: Modifier = Modifier) {
 @Composable
 private fun dim(held: RollHold, path: String?): State<Float> =
     paced(if (held.menu != null && held.menu != path) RollStyle.dimmed else 1f, RollStyle.dimMs)
-
-/** Dimmed while a cover's menu is up. */
-@Composable
-internal fun Modifier.dimmed(held: RollHold): Modifier {
-    val dim = dim(held, null)
-    return graphicsLayer { alpha = dim.value }
-}
 
 /**
  * Roll `path`'s cover in its place in the grid: where it lies kept for its menu, dimmed under another's, and folded

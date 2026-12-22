@@ -179,11 +179,6 @@ class Prepare(
         return Step.EDITOR
     }
 
-    /** Whether this roll's ring has been drawn round once, and the moment it was. */
-    val drawn: Boolean get() = prefs.getBoolean("flatShown:$path", false)
-
-    fun drawnOnce() = prefs.edit().putBoolean("flatShown:$path", true).apply()
-
     private fun record(): Record? = parse(prefs.getString("prep:$path", null))
 
     private fun memory() = Memory(
@@ -273,6 +268,6 @@ class Prepare(
             parse(prefs.getString("prep:$path", null))?.stock?.let { prefs.getString("stockName:$it", null) }
 
         /** A roll gone from the home screen leaves nothing behind. */
-        fun forget(prefs: SharedPreferences, path: String) = prefs.edit().remove("prep:$path").remove("flatShown:$path").apply()
+        fun forget(prefs: SharedPreferences, path: String) = prefs.edit().remove("prep:$path").apply()
     }
 }

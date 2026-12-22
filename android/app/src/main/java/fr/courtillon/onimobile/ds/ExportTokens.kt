@@ -2,7 +2,6 @@ package fr.courtillon.onimobile.ds
 
 import androidx.compose.ui.unit.dp
 
-/** A menu risen from a key: the lifted grey, each row a finger high, a breath from the key it answers. */
 /** The menu card (direction §4.13): `surface`, corner 20, 240 to 280 wide, rows 56 with a 20 dp glyph. */
 object MenuStyle {
     val radius = DS.Corner.card

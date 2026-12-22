@@ -8,8 +8,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -29,7 +27,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -53,13 +50,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.MotionDurationScale
@@ -74,18 +69,12 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.roundToInt
-import androidx.compose.animation.rememberSplineBasedDecay
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.AnimationVector2D
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 
 /** A spring from the desktop's pair: `response` the seconds of one swing, so its stiffness is (2π / response)². */
@@ -290,17 +279,6 @@ fun fade(shown: Boolean): State<Float> = runTo(if (shown) 1f else 0f, FADE_IN, F
 @Composable
 fun animateArrival(target: Float): State<Float> = runTo(target, ARRIVAL, ARRIVAL)
 
-private val level: State<Float> = mutableStateOf(1f)
-
-/** A value taken back, 0 to 1 each time `key` changes: the knob gliding home on CHROME; at once when animations are off. */
-@Composable
-fun restoring(key: Any?): State<Float> {
-    val reduced = LocalMotion.current.reduced
-    val share = remember(key) { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(key) { if (!reduced) share.animateTo(1f, CHROME.spec(FLOAT)) }
-    return share.asState()
-}
-
 /**
  * A flick's glide from `from` at `velocity` a second, slowed by `friction`, at the finger's pace even when animations
  * are off; it stops once `each` says no. The speed it is left with, none if stopped.
@@ -317,7 +295,6 @@ suspend fun glide(from: Float, velocity: Float, friction: Float, each: (Float) -
     if (stopped) 0f else state.velocity
 }
 
-/** Caught on `to` from `from` at `velocity` a second, critically, on CHROME: the dial's snap after a flick. */
 /**
  * A flick's travel from nothing at `speed` a second, slowed by `friction`, until it is under `rest` or `each` says no;
  * the speed it was stopped at, none once it rests.
@@ -361,16 +338,6 @@ private val midPass: State<Float> = mutableStateOf(0.5f)
 @Composable
 fun Appear(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
     Present(shown, modifier, FADE_IN, FADE_OUT, content)
-
-/** `content` at once while `shown`, handed over to what lies under it on ARRIVAL once it is not: a stand-in going. */
-@Composable
-fun GiveWay(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    Present(shown, modifier, null, ARRIVAL, content)
-
-/** `content` at once while `shown`, dissolving once it is not. */
-@Composable
-fun Dissolve(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    Present(shown, modifier, null, FADE_OUT, content)
 
 @Composable
 private fun Present(shown: Boolean, modifier: Modifier, rise: Run?, fall: Run, content: @Composable () -> Unit) {
@@ -441,19 +408,6 @@ fun <T> Scenes(target: T, modifier: Modifier = Modifier, still: Boolean = false,
 @Composable
 fun <T> Pass(target: T, modifier: Modifier = Modifier, toward: (from: T, to: T) -> Float, vertical: Boolean = false, content: @Composable (T) -> Unit) =
     Exchange(target, modifier, Alignment.TopStart, FADE_IN, CHROME, toward, null, content, horizontal = !vertical, lagMs = ToolsStyle.zoneLag)
-
-/**
- * A tile of a lazy row making room on CHROME and fading out as it goes. No fade in: a row brought far at once lays its
- * tiles as new ones, and they would show blank for a fade.
- */
-fun LazyItemScope.passing(reduced: Boolean): Modifier =
-    if (reduced) Modifier
-    else Modifier.animateItem(fadeInSpec = null, placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = FADE_OUT.spec())
-
-/** A share moved to `target` on CHROME, or laid there at once under reduced motion: a ring, an underline travelling. */
-suspend fun Share.travelTo(target: Float, reduced: Boolean) {
-    if (reduced) snapTo(target) else animateTo(target, CHROME.spec(FLOAT))
-}
 
 @Composable
 private fun <T> Exchange(
@@ -620,28 +574,6 @@ suspend fun crossfade(from: Float, to: Float, each: (Float) -> Unit) = withConte
     animate(from, to, animationSpec = CROSSFADE.spec()) { value, _ -> each(value) }
 }
 
-/**
- * A resting sheet's state, made again for each `key` from `initial`: let go past `closeShare` of the way to its next
- * rest, or flung past `flingClose`, it goes on there, settling on RELEASE; `confirm` may hold it where it is.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun rememberSheetState(initial: Rest, key: Any?, confirm: (Rest) -> Boolean = { true }): AnchoredDraggableState<Rest> {
-    val density = LocalDensity.current
-    val decay = rememberSplineBasedDecay<Float>()
-    val confirmed by rememberUpdatedState(confirm)
-    return remember(key, density) {
-        AnchoredDraggableState(
-            initialValue = initial,
-            positionalThreshold = { it * DS.SheetStyle.closeShare },
-            velocityThreshold = { with(density) { DS.SheetStyle.flingClose.toPx() } },
-            snapAnimationSpec = RELEASE.spec(FLOAT),
-            decayAnimationSpec = decay,
-            confirmValueChange = { confirmed(it) },
-        )
-    }
-}
-
 /** 0 at rest to 1 held, on PRESS: a handle widening under the thumb. */
 @Composable
 fun animatePress(held: Boolean): State<Float> = animateFloatAsState(if (held) 1f else 0f, PRESS.spec(FLOAT).unless(LocalMotion.current.reduced), label = "grab")
@@ -663,15 +595,6 @@ fun stillness(moves: () -> Any?): State<Float> {
         }
     }
     return alpha.asState()
-}
-
-/** 0 to 1 once, from the first frame it is composed: on FADE_IN, or on ARRIVAL for what `follows` it in. */
-@Composable
-fun arrive(follows: Boolean = false): State<Float> {
-    val reduced = LocalMotion.current.reduced
-    val share = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { share.fadeTo(1f, if (follows) ARRIVAL else FADE_IN, reduced) }
-    return share.asState()
 }
 
 /** A band behind what comes at once and lingers: in on FADE_IN, out on FADE_OUT. */
@@ -727,25 +650,6 @@ fun Rise(shown: Boolean, modifier: Modifier = Modifier, from: Int, to: Int = 0, 
 /** Its size following its content's on CHROME: a capsule growing with its words. */
 fun Modifier.settleSize(): Modifier = composed { animateContentSize(CHROME.spec(IntSize.VisibilityThreshold)) }
 
-/** A ghost fingertip showing a gesture: where it lies off its start, and its opacity. */
-class Ghost internal constructor() {
-    private val place = Animatable(Offset.Zero, Offset.VectorConverter)
-    private val seen = Animatable(0f)
-    val at: Offset get() = place.value
-    val alpha: Float get() = seen.value
-
-    /** One run: in over `fadeMs`, out to `out`, through to `back`, home, out of sight; the legs a quarter, a half and a quarter of `legMs`. */
-    suspend fun show(out: Offset, back: Offset, legMs: Int, fadeMs: Int) {
-        val leg = { ms: Int -> Run(ms, FastOutSlowInEasing).spec<Offset>() }
-        place.snapTo(Offset.Zero)
-        seen.animateTo(1f, Run(fadeMs, LinearEasing).spec())
-        place.animateTo(out, leg(legMs / 4))
-        place.animateTo(back, leg(legMs / 2))
-        place.animateTo(Offset.Zero, leg(legMs / 4))
-        seen.animateTo(0f, Run(fadeMs, LinearEasing).spec())
-    }
-}
-
 /** A share its owner keeps across frames and moves only through the verbs below. */
 typealias Share = Animatable<Float, AnimationVector1D>
 
@@ -766,11 +670,6 @@ suspend fun Share.runTo(target: Float, ms: Int, linear: Boolean = false) {
     animateTo(target, Run(ms, if (linear) LinearEasing else LinearOutSlowInEasing).spec())
 }
 
-/** A scroll moved by `px` on CHROME; a hand taking it cancels the glide. */
-suspend fun ScrollableState.settleBy(px: Float) {
-    animateScrollBy(px, CHROME.spec(FLOAT))
-}
-
 /** A turn, 0 to 360 degrees each `ms`, looping: a wait on a key; at 0 when animations are off. */
 @Composable
 fun turn(ms: Int): State<Float> {
@@ -779,32 +678,6 @@ fun turn(ms: Int): State<Float> {
 }
 
 private val still: State<Float> = mutableStateOf(0f)
-
-/**
- * Shaken sideways through `DS.Shake`'s offsets, the refusal felt, each time `trigger` rises: an impossible act refused
- * on the object it started from. A trigger that falls (to 0 while not this object's) shakes nothing.
- */
-fun Modifier.shake(trigger: Int): Modifier = composed {
-    val haptics = LocalHaptics.current
-    val x = remember { Animatable(0f) }
-    var seen by remember { mutableIntStateOf(trigger) }
-    LaunchedEffect(trigger) {
-        val rose = trigger > seen
-        seen = trigger
-        if (!rose) return@LaunchedEffect
-        val amps = DS.Shake.amps
-        val step = DS.Shake.ms / (amps.size - 1)
-        x.snapTo(0f)
-        x.animateTo(
-            0f,
-            keyframes {
-                durationMillis = DS.Shake.ms
-                amps.forEachIndexed { i, a -> a.value at step * i }
-            },
-        )
-    }
-    graphicsLayer { translationX = x.value * density }
-}
 
 /** A grid item moved to its new place on CHROME as the grid around it changes; at once while not `moves`. */
 fun LazyGridItemScope.placed(moves: Boolean): Modifier =

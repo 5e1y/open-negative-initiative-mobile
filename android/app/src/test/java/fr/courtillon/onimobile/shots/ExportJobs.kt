@@ -10,11 +10,11 @@ import uniffi.oni_mobile_ffi.Progress
 import java.io.File
 
 /** An export of `m`'s whole roll but its flat-field, begun 47 s ago, as far as `progress` or ended as told. */
-fun exportJob(m: RollModel, progress: Progress? = null, ended: Exported? = null, failed: String? = null, seen: Boolean = false): ExportJob {
+fun exportJob(m: RollModel, progress: Progress? = null, ended: Exported? = null, failed: String? = null): ExportJob {
     val photos = frames.dropLast(1)
     return ExportJob(
         folder = m.folder!!, roll = File(m.folder!!).name, indices = photos.indices.map { it.toUInt() }, names = photos, jpeg = true,
-        whole = true, began = SystemClock.elapsedRealtime() - 47_000, progress = progress, ended = ended, failed = failed, seen = seen,
+        whole = true, began = SystemClock.elapsedRealtime() - 47_000, progress = progress, ended = ended, failed = failed,
     )
 }
 

@@ -30,7 +30,7 @@ enum class WindowClass {
 fun sideBySide(width: Dp, height: Dp) = width > height || WindowClass.of(width) == WindowClass.EXPANDED
 
 /** The editor's side pane: the photo unknown, the stage's end to the window's, 320 on a phone, 400 from a medium short side;
- *  the `photo` known, the `room` from its end, 400 at most and never over it, even under 280 (owner, 2026-12-18). */
+ *  the `photo` known, the `room` from its end, 400 at most and never over it, even under 280 (owner). */
 fun sidePaneOf(width: Dp, height: Dp, room: Dp = width, photo: Dp? = null): Dp {
     if (photo == null) return min(room, if (min(width, height) >= WindowClass.medium) DS.EditorStyle.sidePaneWide else DS.EditorStyle.sidePane)
     return min(min(room, paneMost), width)

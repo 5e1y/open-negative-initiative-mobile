@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,12 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,7 +49,6 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Rise
 import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.Surface
-import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.grabTo
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.revealTo
@@ -168,7 +163,7 @@ private fun Band(m: RollModel, nudge: () -> Float) {
             .widthIn(max = UnmeasuredStyle.maxWidth)
             .fillMaxWidth()
             .heightIn(min = UnmeasuredStyle.minHeight)
-            .veil(UnmeasuredStyle.radius, over = true, float = true)
+            .veil(UnmeasuredStyle.radius)
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(horizontal = UnmeasuredStyle.padding, vertical = UnmeasuredStyle.inset),
         horizontalArrangement = Arrangement.spacedBy(UnmeasuredStyle.gap),

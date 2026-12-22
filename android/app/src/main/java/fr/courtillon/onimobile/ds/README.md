@@ -18,10 +18,9 @@ alone keep their 3D art, the piles' prints their table shadow.
 | `DS.Touch` | Sizes for the hand: nothing takes a touch under `target` |
 | `DS.Corner` | Radii; `inner` gives the one concentric inside another |
 | `DS.Type` | One family; tabular figures on live readouts only; the Mark alone stops growing with the system's font size |
-| `DS.Motion`, `DS.Spring` | The springs and fades; `Motion.kt` holds the verbs that read them, each with its form under reduced motion |
+| `DS.Motion` | The springs and fades; `Motion.kt` holds the verbs that read them, each with its form under reduced motion |
 | `DS.<Component>Style`, `*Style.kt` | One object a component, built from the groups above |
 | `Studio.kt` | The studio's tokens, written by `scripts/ds-studio.py`: never edit |
-| `Tokens.kt` | What is left of the Slint app's tokens (the Lab keypad's, a few springs), frozen |
 
 ## Components
 
@@ -39,5 +38,4 @@ alone keep their 3D art, the piles' prints their table shadow.
 | Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt` |
 | Haptics: the words a hand feels, spaced apart | `Haptics.kt` |
 
-What this folder holds beyond these (`DialRow`, `ChoiceRow`, `OptionRail`, `Section`, `ToggleKey`, `RollingDigits`…) is drawn by the
-specimen alone: no screen uses it.
+A component no screen uses any more is taken out, its shelf of the specimen with it.

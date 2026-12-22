@@ -1,34 +1,26 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -36,7 +28,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -44,11 +35,7 @@ import fr.courtillon.onimobile.R
 import androidx.compose.ui.platform.LocalConfiguration
 import uniffi.oni_mobile_ffi.Readout
 import kotlin.math.roundToInt
-import fr.courtillon.onimobile.roll.Shown
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.flow.MutableStateFlow
 import fr.courtillon.onimobile.ui.decimal
 
@@ -74,18 +61,21 @@ internal fun Name(text: String, modifier: Modifier = Modifier) {
     Label(text, modifier, role = TextRole.CAPTION, tone = Tone.INK2)
 }
 
+/** What a part is drawn as: a KEYCAP acts, a HOLLOW holds, FLAT marks a state, a VEIL floats. */
+internal enum class Material { KEYCAP, HOLLOW, FLAT, VEIL }
+
 /** The material a shelf shows, said with what it means; a group is a step of the surfaces, no material. */
-private fun meaning(material: DS.Material?): Int = when (material) {
-    DS.Material.KEYCAP -> R.string.specimen_capped
-    DS.Material.HOLLOW -> R.string.specimen_hollowed
-    DS.Material.FLAT -> R.string.specimen_flat
-    DS.Material.VEIL -> R.string.specimen_veiled
+private fun meaning(material: Material?): Int = when (material) {
+    Material.KEYCAP -> R.string.specimen_capped
+    Material.HOLLOW -> R.string.specimen_hollowed
+    Material.FLAT -> R.string.specimen_flat
+    Material.VEIL -> R.string.specimen_veiled
     null -> R.string.specimen_step
 }
 
 /** A shelf of the specimen: its name and its material's meaning, if it has one shown, then what it shows. */
 @Composable
-internal fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+internal fun Shelf(title: Int, material: Material?, shown: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s), verticalAlignment = Alignment.CenterVertically) {
             Label(stringResource(title), role = TextRole.TITLE)
@@ -95,14 +85,9 @@ internal fun Shelf(title: Int, material: DS.Material?, shown: Boolean = true, co
     }
 }
 
-
-
-
-
-
 @Composable
 private fun Switches() {
-    Shelf(R.string.specimen_switch, DS.Material.HOLLOW) {
+    Shelf(R.string.specimen_switch, Material.HOLLOW) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
             Column(Modifier.weight(1f)) {
                 Switch(stringResource(R.string.specimen_off), false) {}
@@ -117,57 +102,8 @@ private fun Switches() {
     }
 }
 
-/** A slider no hand holds. */
-internal object Still : SliderHand {
-    override fun grab() {}
-    override fun slide(position: Float) {}
-    override fun release() {}
-    override fun reset() {}
-}
-
-@Composable
-private fun Sliders() {
-    Shelf(R.string.specimen_slider, DS.Material.HOLLOW) {
-        val widest = stringResource(R.string.specimen_widest)
-        val zero = readout(stringResource(R.string.specimen_zero), EV, widest, atRest = true)
-        val plus = readout(stringResource(R.string.specimen_plus), EV, widest)
-        // A bipolar slider leans to an end, the engine's word before its bare figure.
-        val cold = readout(stringResource(R.string.specimen_minus), widest = widest, lean = stringResource(R.string.specimen_cold))
-        Slider(stringResource(R.string.specimen_rest), zero, zero.value, 0.5f, Still, rest = 0.5f)
-        Slider(stringResource(R.string.specimen_turned), plus, plus.value, 0.62f, Still, rest = 0.5f, turned = true)
-        Slider(
-            stringResource(R.string.specimen_bipolar), cold, cold.value, 0.38f, Still,
-            fill = SliderFill.Bipolar(DS.Ramp.blue, DS.Ramp.yellow), rest = 0.5f,
-        )
-        Slider(stringResource(R.string.specimen_disabled), zero, zero.value, 0.5f, Still, enabled = false, rest = 0.5f)
-    }
-}
-
-
-
-
-
 /** A stand-in for a negative's warm base under a float. */
 internal val photo = Brush.linearGradient(listOf(DS.Ramp.yellow, DS.Ramp.red, DS.Colour.ground))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /** The four words with their names, in the order the grammar lists them. */
 private val words = listOf(
@@ -253,14 +189,13 @@ fun WindowSpecimen(modifier: Modifier = Modifier) {
     }
 }
 
-
 /** The type roles in the order of their size, each with its name and size, and the sample it is shown in. */
 private val roles = listOf(
     TextRole.CAPTION to R.string.specimen_caption, TextRole.BODY to R.string.specimen_body, TextRole.LABEL to R.string.specimen_key,
     TextRole.TITLE to R.string.specimen_heading, TextRole.HEADLINE to R.string.specimen_z_screen, TextRole.MARK to R.string.specimen_mark,
 )
 
-/** Every role named and sized beside a sample set in it, the masthead, then figures stacked on one right edge. */
+/** Every role named and sized beside a sample set in it, then figures stacked on one right edge. */
 @Composable
 private fun TypeShelf() {
     Shelf(R.string.specimen_type, null, shown = false) {
@@ -271,7 +206,6 @@ private fun TypeShelf() {
             val sample = if (role == TextRole.MARK) R.string.specimen_mark_sample else R.string.specimen_type_sample
             Label(stringResource(sample), Modifier.weight(1f), role = role)
         }
-        Masthead(stringResource(R.string.tagline), compact = true)
     }
 }
 
@@ -349,14 +283,14 @@ private fun MotionShelf() {
 
 /** Every shelf, in the order direction §2 and §4 name them. */
 private val shelves: List<@Composable () -> Unit> = listOf(
-    { InkShelf() }, { TypeShelf() }, { CommitShelf() }, { GlyphShelf() }, { SegmentedShelf() }, { RowShelf() }, { DisclosureShelf() },
-    { ProgressV3Shelf() }, { Sliders() }, { Switches() }, { StripShelf() }, { RollObjectShelf() }, { TagShelf() }, { MenuCardShelf() }, { PopoverShelf() }, { BlobShelf() },
+    { InkShelf() }, { TypeShelf() }, { CommitShelf() }, { GlyphShelf() }, { SegmentedShelf() }, { RowShelf() },
+    { ProgressV3Shelf() }, { Switches() }, { StripShelf() }, { RollObjectShelf() }, { TagShelf() }, { MenuCardShelf() }, { PopoverShelf() }, { BlobShelf() },
     { SnackbarShelf() }, { FaultShelf() }, { HapticsShelf() }, { MotionShelf() },
     // The parts the screens still lay, until their screens move onto the components above.
-    { Keys() }, { BarShelf() }, { ValueRows() }, { Hollows() }, { FilmShelf() }, { Veils() }, { Readouts() }, { StepHeaders() },
-    { SheetShelf() }, { DialRows() }, { DialogShelf() }, { NoticeShelf() }, { Chips() }, { ChoiceRows() }, { OptionRails() },
-    { Counters() }, { MenuShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Blocks() }, { Sheets() },
-    { Marks() }, { Lessons() }, { Panes() }, { DockShelf() }, { Prints() }, { Slips() }, { AccessShelf() },
+    { Keys() }, { ValueRows() }, { Hollows() }, { Veils() }, { StepHeaders() },
+    { SheetShelf() }, { DialogShelf() }, { NoticeShelf() }, { Chips() },
+    { Counters() }, { MenuShelf() }, { Groups() }, { TextFields() }, { ProgressShelf() }, { Sheets() },
+    { Marks() }, { Panes() }, { DockShelf() }, { Prints() }, { Slips() }, { AccessShelf() },
 )
 
 /** The motion shelf alone, as the specimen lays it, for a close look at its curves. */

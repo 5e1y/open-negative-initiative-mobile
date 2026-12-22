@@ -5,14 +5,11 @@ import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,20 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,15 +41,10 @@ import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.clearsGestures
-import fr.courtillon.onimobile.ds.gutters
-import fr.courtillon.onimobile.ds.motionShare
-import fr.courtillon.onimobile.ds.runTo
-import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.ds.tallest
 import fr.courtillon.onimobile.roll.Cause
 import fr.courtillon.onimobile.roll.Ending
 import fr.courtillon.onimobile.roll.Estimate
-import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.ExportSession
 import fr.courtillon.onimobile.roll.How
@@ -75,7 +55,6 @@ import fr.courtillon.onimobile.roll.plan
 import fr.courtillon.onimobile.roll.readyText
 import fr.courtillon.onimobile.roll.scope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Stage
 import kotlin.math.max
 import kotlin.math.min
@@ -349,28 +328,4 @@ private fun Foot(m: RollModel, session: ExportSession) {
         val which = if (changed) p.which else null
         if (session.roll) ask { session.start(open, which) } else session.start(open, which)
     }
-}
-
-/** A round rect's outline from its top-left corner's end, clockwise, so a share of its length traces from there. */
-private fun outline(box: Rect, r: Float): Path = Path().apply {
-    val d = 2 * r
-    moveTo(box.left + r, box.top)
-    lineTo(box.right - r, box.top)
-    arcTo(Rect(box.right - d, box.top, box.right, box.top + d), -90f, 90f, false)
-    lineTo(box.right, box.bottom - r)
-    arcTo(Rect(box.right - d, box.bottom - d, box.right, box.bottom), 0f, 90f, false)
-    lineTo(box.left + r, box.bottom)
-    arcTo(Rect(box.left, box.bottom - d, box.left + d, box.bottom), 90f, 90f, false)
-    lineTo(box.left, box.top + r)
-    arcTo(Rect(box.left, box.top, box.left + d, box.top + d), 180f, 90f, false)
-    close()
-}
-
-/** A tile's export mark in words, for TalkBack; none outside an export. */
-@Composable
-internal fun markWords(mark: ExportMark?): String? = when (mark) {
-    ExportMark.WRITTEN -> stringResource(R.string.mark_written)
-    ExportMark.WRITING -> stringResource(R.string.mark_writing)
-    ExportMark.WAITING -> stringResource(R.string.mark_waiting)
-    else -> null
 }

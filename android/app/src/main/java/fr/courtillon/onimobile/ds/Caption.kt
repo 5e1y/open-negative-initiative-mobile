@@ -1,12 +1,10 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -15,7 +13,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -40,7 +37,7 @@ internal fun captionPlace(anchor: IntRect, window: IntSize, content: IntSize, as
 @Composable
 internal fun CaptionChip(text: String, modifier: Modifier = Modifier) {
     Box(
-        modifier.height(CaptionStyle.height).veil(CaptionStyle.height / 2, over = true, float = true).padding(horizontal = CaptionStyle.padding),
+        modifier.height(CaptionStyle.height).veil(CaptionStyle.height / 2).padding(horizontal = CaptionStyle.padding),
         contentAlignment = Alignment.Center,
     ) { Label(text, role = TextRole.CAPTION, emphasis = true) }
 }

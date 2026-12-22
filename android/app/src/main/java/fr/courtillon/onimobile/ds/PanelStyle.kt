@@ -1,21 +1,10 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-
-/** A choice's row: each name's air either side in its cell, and the edge a name scrolled away fades under. */
-object ChoiceStyle {
-    val cellPad = 14.dp
-    val fade = 16.dp
-    /** The room kept clear either side of the chosen name as the row brings it into view. */
-    val air = 16.dp
-}
 
 /** A rail under the hand: how near its rest a release is caught, and the rest's mark lighting as it is crossed. */
 object SliderFeel {
     val catch = 4.dp
-    const val restLitMs = 80
-    const val restDimMs = 160
     /** Where a gliding knob may stop, a share of its track. */
     const val settled = 0.0005f
 }
@@ -27,4 +16,3 @@ object SwitchFeel {
     /** The lines an idle switch's reason may take under its label. */
     const val reasonLines = 2
 }
-

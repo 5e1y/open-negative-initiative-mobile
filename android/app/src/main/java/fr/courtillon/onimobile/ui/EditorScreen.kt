@@ -7,11 +7,6 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,9 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.size
@@ -51,7 +44,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -61,9 +53,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -124,7 +114,6 @@ import fr.courtillon.onimobile.ds.still
 import fr.courtillon.onimobile.ds.stillness
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
-import fr.courtillon.onimobile.roll.id
 import java.lang.ref.WeakReference
 import fr.courtillon.onimobile.ds.sweep
 import fr.courtillon.onimobile.ds.lightPass
@@ -141,8 +130,6 @@ import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.roll.categoryKey
-import fr.courtillon.onimobile.roll.controlOf
-import uniffi.oni_mobile_ffi.Control
 
 /**
  * The editor (direction §3): bar, stage, parameters, strip top to bottom; on its side, the rail, the photo over its open
@@ -176,7 +163,7 @@ internal fun EditorScreen(
     turning.still = reducedMotion()
     val glass = remember { Glass() }
     Retile(m, glass)
-    // The photo paged by a swipe at fit, its neighbour beside it (owner, 2026-12-18: no strip).
+    // The photo paged by a swipe at fit, its neighbour beside it (owner: no strip).
     val pager = remember(m, haptics) { Pager(m, haptics) }
     pager.scope = rememberCoroutineScope()
     pager.glass = glass
@@ -310,7 +297,7 @@ internal fun EditorScreen(
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
             val size = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale)
-            // No strip (owner, 2026-12-18): what it took goes to the photo, its rule held in air on both sides.
+            // No strip (owner): what it took goes to the photo, its rule held in air on both sides.
             val stage = stageHeight(tall, size.total - size.foot, fontScale)
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
@@ -318,7 +305,7 @@ internal fun EditorScreen(
                 Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged)
                 // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
                 // Each tier set off from the one above by air alone (r29: no rule).
-                // Its foot a token off the safe area's (owner, 2026-12-18: no dead band under the row).
+                // Its foot a token off the safe area's (owner: no dead band under the row).
                 Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) { parameters(size) }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
@@ -777,7 +764,6 @@ private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
  * Where a cover's picture lands and the photo leaves from: where the engine lays it, else the stage. Its own scope: the
  * engine's place changes every frame of a pinch, and only this follows it.
  */
-
 @Composable
 private fun StagePlace(m: RollModel, staged: Staged, key: String) {
     val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }

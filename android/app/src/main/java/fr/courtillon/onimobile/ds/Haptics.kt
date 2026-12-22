@@ -16,7 +16,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
-import kotlin.math.abs
 
 /**
  * The haptic words (direction §5.3): a frame crossing the strip's centre, a choice starting (TICK); a slider at rest (REST);
@@ -67,84 +66,6 @@ class Grammar(private val actuator: Actuator, private val clock: () -> Long, pri
     fun done() {
         commit()
         post(DS.HapticStyle.doneLagMs) { tick() }
-    }
-}
-
-/**
- * The carousel's rows: each crossing ticks, loud while slow and softer as the column runs, every other row past `skip`
- * rows a second; a crossing onto either end an edge.
- */
-class Detent(private val grammar: Grammar) {
-    private var end = false
-    private var idle = false
-
-
-    /** Whether the next crossing arrives on the column's first or last row. */
-    fun end(arrives: Boolean) {
-        end = arrives
-    }
-
-    /** Whether the next crossing lands on a row the photo does not use: its tick is soft, no word of its own. */
-    fun idle(lands: Boolean) {
-        idle = lands
-    }
-
-    /** Row `index` crossed at `ratePerS` rows a second; whether it was the end's edge, and spoken. */
-    fun cross(index: Int, ratePerS: Float): Boolean {
-        val st = DS.HapticStyle
-        val atEnd = end
-        val soft = idle
-        end = false
-        idle = false
-        if (atEnd) return grammar.edge()
-        if (ratePerS > st.skip && index % 2 != 0) return false
-        if (soft) {
-            grammar.tick(IdleStyle.tick)
-            return false
-        }
-        val swift = ((ratePerS - st.slow) / (st.fast - st.slow)).coerceIn(0f, 1f)
-        grammar.tick(st.loud + (st.soft - st.loud) * swift)
-        return false
-    }
-}
-
-/**
- * A hard limit: the edge spoken as the hand arrives at it, once, however long it presses there; it is felt again only
- * once the hand has gone `rearm` of the span back.
- */
-class Bound(private val grammar: Grammar) {
-    private var armed = true
-
-    /** `value` against `limit` on a span `span` wide; whether it stands at the limit. */
-    fun at(value: Float, limit: Float, span: Float = 1f): Boolean {
-        val off = abs(value - limit)
-        if (off <= abs(span) * DS.HapticStyle.on) {
-            if (armed && grammar.edge()) armed = false
-            return true
-        }
-        if (off >= abs(span) * DS.HapticStyle.rearm) armed = true
-        return false
-    }
-
-    /** `value` between two limits, against the nearer. */
-    fun within(value: Float, lo: Float, hi: Float): Boolean = at(value, if (value - lo <= hi - value) lo else hi, hi - lo)
-}
-
-/** A value's rest magnet: the rest spoken as it catches, never while it holds, so a tremor at its edge stays silent. */
-class Magnet(private val grammar: Grammar) {
-    var caught = false
-        private set
-
-    /** Where a hand takes the value, caught or not, unspoken. */
-    fun start(caught: Boolean) {
-        this.caught = caught
-    }
-
-    /** Whether the value lies in the magnet now; whether its rest was spoken. */
-    fun near(near: Boolean): Boolean {
-        val catches = near && !caught
-        caught = near
-        return catches && grammar.rest()
     }
 }
 

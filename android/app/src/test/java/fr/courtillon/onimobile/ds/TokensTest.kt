@@ -4,72 +4,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
-import java.security.MessageDigest
 
-/** The Kotlin copy of the desktop's tokens, and the screens that must read them rather than numbers. */
+/** The design system's tokens, and the screens that must read them rather than numbers. */
 class TokensTest {
     private val sources = File("src/main/java/fr/courtillon/onimobile")
-    private val copy = File(sources, "ds/Tokens.kt")
-
-    private fun sha256(bytes: ByteArray) =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
-    /** The desktop's tokens.slint: `ONI_RS` names the Rust repository, else it sits beside this one. */
-    private fun desktopTokens(): File? {
-        val rs = System.getenv("ONI_RS")?.let(::File) ?: File("../../../open-negative-initiative-rs")
-        return File(rs, "crates/oni-ui/ui/ds/tokens.slint").takeIf { it.isFile }
-    }
-
-    @Test
-    fun theCopyWasGeneratedFromTheDesktopsTokensAsTheyStand() {
-        val source = desktopTokens()
-        assumeTrue("the Rust repository is not here: set ONI_RS to check the copy", source != null)
-        val bytes = source!!.readBytes()
-        val recorded = Regex("Source sha256: ([0-9a-f]{64})").find(copy.readText())?.groupValues?.get(1)
-        assertEquals("Tokens.kt drifted from the desktop's tokens: run scripts/ds-tokens.py", sha256(bytes), recorded)
-        // Twin: one byte more in the desktop's tokens no longer matches the copy.
-        assertNotEquals(recorded, sha256(bytes + ' '.code.toByte()))
-    }
-
-    @Test
-    fun theDesignSystemReadsTheGeneratedTokens() {
-        // The hollow is the owner's studio recipe; the keypad's bands the Lab's own tokens.
-        assertEquals(Studio.Keys.socket, DS.Colour.hollow)
-        assertEquals(Tokens.Scanner.keyHeight, DS.ScannerStyle.keyHeight)
-        assertEquals(Tokens.Scanner.bandCool, DS.ScannerStyle.bandCool)
-        // Twin: two bands of the keypad are two tokens, so the check tells them apart.
-        assertNotEquals(DS.ScannerStyle.bandCool, DS.ScannerStyle.bandWarm)
-    }
 
     /** Every Kotlin file of the screens, however deep. */
     private fun screens() = File(sources, "ui").walkTopDown().filter { it.extension == "kt" }.toList()
 
-    /**
-     * Waves 2 and 3's files as 0.7.0 merged them, before their motion, gaps and type moved onto wave 1's verbs and
-     * parts: named so the debt is seen and shrinks, every other file held to the rules.
-     */
+    /** Files whose motion or gaps are not the verbs' and the parts' yet: named so the debt is seen and shrinks. */
     private val unmovedMotion = setOf(
-        "BarKey.kt", "BarKeyStyle.kt", "Caption.kt", "Chip.kt", "ChoiceRow.kt",
-        "DS.kt", "Develop.kt", "Dock.kt", "EditorScreen.kt", "Ending.kt",
-        "ExportKey.kt", "Flight.kt", "Halo.kt",
-        "Loupe.kt", "Odometer.kt", "OptionRail.kt", "Orient.kt", "PanelFolds.kt",
-        "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt", "RollStyle.kt",
-        "Rolling.kt", "Sheet.kt", "Slider.kt", "Strip.kt", "Surfacing.kt", "Switch.kt",
-        "Weight.kt",
-    )
-    /** Screens still choosing a raw spring or tween: each one leaves this list when it moves to the verbs. */
-    private val rawSpecs = setOf(
-        "PanelFolds.kt",
+        "BarKey.kt", "BarKeyStyle.kt", "Caption.kt", "Chip.kt", "DS.kt", "EditorScreen.kt", "Flight.kt",
+        "Loupe.kt", "Odometer.kt", "Orient.kt", "ReadOnlyRoll.kt", "RollGhosts.kt", "RollModel.kt",
+        "RollStyle.kt", "Surfacing.kt",
     )
     private val unmovedGaps = setOf(
-        "Dock.kt", "EditorScreen.kt", "Ending.kt", "Export.kt", "HomeScreen.kt", "Idle.kt",
-        "ReadOnlyRoll.kt", "RollGhosts.kt", "Strip.kt", "Unmeasured.kt",
-    )
-    private val unmovedType = setOf(
-        "Ending.kt",
+        "EditorScreen.kt", "Ending.kt", "Export.kt", "HomeScreen.kt", "Idle.kt", "RollGhosts.kt", "Unmeasured.kt",
     )
 
     /** A size, a colour or a duration written as a number in a screen, outside the design system. */
@@ -171,7 +123,7 @@ class TokensTest {
 
     @Test
     fun noScreenSetsItsOwnTypeOrCasing() {
-        assertEquals(emptyList<String>(), scan(typeset::containsMatchIn).filter { it.substringBefore(':') !in unmovedType })
+        assertEquals(emptyList<String>(), scan(typeset::containsMatchIn))
         // Twin: the screens' old overrides are what the pattern finds.
         assertTrue(typeset.containsMatchIn("Label(word.uppercase(), role = TextRole.CAPTION)"))
         assertTrue(typeset.containsMatchIn("textStyle(TextRole.TITLE).copy(fontSize = DS.FilmStyle.count)"))
@@ -218,7 +170,7 @@ class TokensTest {
         val ui = File("src/main/java/fr/courtillon/onimobile/ui")
         val files = ui.walkTopDown().filter { it.extension == "kt" }.toList()
         assertTrue(files.any { it.name == "Unmeasured.kt" })
-        val found = files.filter { it.name !in rawSpecs }.flatMap { file ->
+        val found = files.flatMap { file ->
             file.readLines().mapIndexedNotNull { i, line -> if (rawSpec.containsMatchIn(line)) "${file.name}:${i + 1}: $line" else null }
         }
         assertEquals(emptyList<String>(), found)

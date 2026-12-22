@@ -1,7 +1,6 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
@@ -22,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,7 +30,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -81,7 +78,7 @@ fun BoxScope.Menu(dismissed: () -> Unit, rows: @Composable ColumnScope.() -> Uni
 
 /** The menu's card alone, for a place that lays it itself: its rows on the floating `surface`; `docked`, full width. */
 @Composable
-fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, foot: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val r = MenuStyle.radius
     // Docked, a bottom sheet: its top corners alone round, its foot clearing the system's bar.
     val shape = if (docked) RoundedCornerShape(topStart = r, topEnd = r) else RoundedCornerShape(r)
@@ -92,9 +89,8 @@ fun MenuCard(modifier: Modifier = Modifier, docked: Boolean = false, foot: Boole
                 .then(if (docked) Modifier.fillMaxWidth() else Modifier.widthIn(MenuStyle.narrowest, MenuStyle.widest).width(IntrinsicSize.Max))
                 // In a side sheet the pane is its ground.
                 .then(if (docked && LocalSidePane.current) Modifier else Modifier.veil(r, docked = docked).clip(shape))
-                // `foot` false: the caller clears the system's bar inside what it scrolls.
-                .then(if (docked && foot) Modifier.safeBottom() else Modifier)
-                .padding(top = DS.Rhythm.rowInset, bottom = if (docked && !foot) DS.Space.none else DS.Rhythm.rowInset),
+                .then(if (docked) Modifier.safeBottom() else Modifier)
+                .padding(vertical = DS.Rhythm.rowInset),
             content = content,
         )
     }
@@ -149,21 +145,4 @@ fun MenuRow(text: String, glyph: ImageVector? = null, trailing: String? = null, 
         }
         if (current) Icon(Icons.check, Modifier.size(MenuStyle.glyph), DS.Colour.ink)
     }
-}
-
-/** A quiet caption over a menu's group, at the rows' own text edge: what the rows under it act on. */
-@Composable
-fun MenuCaption(text: String) {
-    Label(
-        text,
-        Modifier.fillMaxWidth().semantics { heading() }.padding(start = MenuStyle.inset, end = MenuStyle.inset, top = DS.Space.m, bottom = DS.Space.xs),
-        role = TextRole.CAPTION,
-        tone = Tone.INK2,
-    )
-}
-
-/** The air between a menu's groups: no line, its keys already apart (r29). */
-@Composable
-fun MenuRule() {
-    Box(Modifier.fillMaxWidth().height(MenuStyle.groupGap))
 }

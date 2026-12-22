@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.selection.triStateToggleable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -38,14 +33,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import fr.courtillon.onimobile.R
 import kotlin.math.roundToInt
 
 /**
  * `ds::switch` (direction §4.9) at the end of its words' first line, 52 × 32 in a 48 target: OFF the owner's hollow
- * ringed in `chosen` and a `chosen` disc, ON a lit neutral track and an `ink` cap, mixed a dash. Flipping it ticks. `on` null for photos apart; idle, it says its `reason`. With
- * `peek`, a finger held still on it shows the photo without it; `peeked`, its words are struck, its knob on the other side.
+ * ringed in `chosen` and a `chosen` disc, ON a lit neutral track and an `ink` cap, mixed a dash. Flipping it ticks. `on` null for photos apart.
  */
 @Composable
 fun Switch(
@@ -54,15 +47,11 @@ fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
-    reason: String? = null,
-    peek: ((Boolean) -> Unit)? = null,
-    peeked: Boolean = false,
     flipped: (Boolean) -> Unit,
 ) {
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHaptics.current
-    // A switch is at rest on the side it does not stand on: without it, the knob crosses there.
-    val along by animateChrome(when (if (peeked) on?.not() else on) { true -> 1f; false -> 0f; null -> 0.5f })
+    val along by animateChrome(when (on) { true -> 1f; false -> 0f; null -> 0.5f })
     // The slot's grey and the knob's face are inks: they fade as inks do, apart from the knob's spring.
     val fill by fade(on != false)
     val face by fade(on == true)
@@ -79,22 +68,11 @@ fun Switch(
             .triStateToggleable(state, interaction, null, enabled = enabled, role = Role.Switch) {
                 haptics.tick()
                 flipped(on != true)
-            }
-            .peekable(peek = peek),
+            },
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-            Column(Modifier.weight(1f).alignByBaseline()) {
-                val without by animateFloatAsState(
-                    if (peeked) 1f else 0f,
-                    tween(if (peeked) DS.Motion.fadeInMs else DS.Motion.fadeOutMs),
-                    label = "without",
-                )
-                Label(label, Modifier.struck { without }, tone = if (!enabled) Tone.OFF else if (peeked) Tone.INK2 else Tone.INK, wrap = true)
-                if (!enabled && !reason.isNullOrEmpty()) {
-                    BasicText(reason, style = textStyle(TextRole.CAPTION, Tone.INK2), maxLines = SwitchFeel.reasonLines, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            Label(label, Modifier.weight(1f).alignByBaseline(), tone = if (enabled) Tone.INK else Tone.OFF, wrap = true)
             Box(onFirstLine().alpha(dim).size(DS.SwitchStyle.width, DS.SwitchStyle.height).drawWithCache {
                 val well = SlotInks(this, size)
                 onDrawBehind { slot(well, along, fill, face, mixed, deep) }
@@ -142,7 +120,7 @@ fun Switch(
 }
 /** The slot's hollow, made once a size rather than at every frame drawn. */
 private class SlotInks(density: Density, size: Size) {
-    val well = density.hollow(Offset.Zero, size, size.height / 2, DS.HollowStyle.slot)
+    val well = Hollow(density, size, size.height / 2)
     /** The layer the ON thumb's cap fades in on. */
     val veil = Paint()
 }
@@ -154,7 +132,7 @@ private class SlotInks(density: Density, size: Size) {
 private fun DrawScope.slot(inks: SlotInks, along: Float, fill: Float, face: Float, mixed: Float, deep: Float) {
     val s = DS.SwitchStyle
     val tall = size.height
-    inks.well.under(this, DS.HollowStyle.slot.floor)
+    inks.well.under(this)
     if (fill > 0f) drawRoundRect(s.onTrack, Offset.Zero, size, CornerRadius(tall / 2), alpha = fill)
     inks.well.over(this)
     if (fill < 1f) {

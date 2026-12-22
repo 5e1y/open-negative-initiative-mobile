@@ -30,7 +30,6 @@ import fr.courtillon.onimobile.ds.HoldCaption
 import fr.courtillon.onimobile.ds.IconButton
 import fr.courtillon.onimobile.ds.IconStyle
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.RotateGlyph
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.EditorScreen
 import org.junit.After
@@ -65,12 +64,10 @@ private fun GlyphSheet() {
             for (g in some) Box(Modifier.size(IconStyle.side * 2), contentAlignment = Alignment.Center) { Glyph(g, twice, idle) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.l), verticalAlignment = Alignment.CenterVertically) {
-            for (quarter in 0..3) RotateGlyph({ quarter * 90f })
             Glyph(Icons.mirror, ink = idle)
             Glyph(Icons.mirror, Modifier.graphicsLayer { scaleX = -1f }, idle)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.l)) {
-            for (quarter in 0..3) Box(Modifier.size(IconStyle.side * 2), contentAlignment = Alignment.Center) { RotateGlyph({ quarter * 90f }, twice) }
             Box(Modifier.size(IconStyle.side * 2), contentAlignment = Alignment.Center) { Glyph(Icons.mirror, twice, idle) }
             Box(Modifier.size(IconStyle.side * 2), contentAlignment = Alignment.Center) {
                 Glyph(Icons.mirror, Modifier.graphicsLayer {
@@ -80,7 +77,7 @@ private fun GlyphSheet() {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
-            val turned: @Composable (() -> Color) -> Unit = { ink -> RotateGlyph({ 90f }, ink = ink) }
+            val turned: @Composable (() -> Color) -> Unit = { ink -> Glyph(Icons.rotate, ink = ink) }
             IconButton(Icons.rotate, "bare", size = ButtonSize.SMALL) {}
             IconButton(Icons.rotate, "held", size = ButtonSize.SMALL, interaction = remember { Held() }) {}
             IconButton("lit", turned, size = ButtonSize.SMALL, lit = true) {}

@@ -44,7 +44,6 @@ object CaptionStyle {
     val gap = 8.dp
     /** The margin it keeps from the screen's sides, shifted along the bar rather than cut. */
     val gutter = 20.dp
-    const val from = 0.9f
 }
 
 /** The bar key's own runs of opacity and ink, beside `Motion`'s. */

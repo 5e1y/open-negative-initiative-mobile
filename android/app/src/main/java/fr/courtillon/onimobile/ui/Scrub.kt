@@ -41,7 +41,6 @@ import fr.courtillon.onimobile.ds.catchOn
 import fr.courtillon.onimobile.ds.letGo
 import fr.courtillon.onimobile.ds.Grammar
 import fr.courtillon.onimobile.ds.Motion
-import fr.courtillon.onimobile.ds.unless
 import fr.courtillon.onimobile.roll.Develop
 import fr.courtillon.onimobile.roll.DevelopPhase
 import fr.courtillon.onimobile.roll.RollModel
@@ -77,7 +76,7 @@ internal fun commits(offset: Float, speed: Float, room: Float, fling: Float, exi
 }
 
 /**
- * The photo paged by the hand at fit, as the Photos app does (owner, 2026-12-18): it follows the finger, the next one's
+ * The photo paged by the hand at fit, as the Photos app does (owner): it follows the finger, the next one's
  * best picture beside it; past a third or flung, the next opens, else it springs back. The roll's ends give like rubber.
  */
 internal class Pager(private val m: RollModel, private val haptics: Grammar) {

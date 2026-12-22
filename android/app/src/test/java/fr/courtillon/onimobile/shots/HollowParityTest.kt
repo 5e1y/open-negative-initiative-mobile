@@ -71,7 +71,7 @@ class HollowParityTest {
 
     private val tabs = @Composable { Tabs(listOf("", ""), -1) {} }
 
-    private fun byHand(edge: Color = DS.TabsStyle.wellEdge, relief: DrawScope.() -> Unit = {}) = @Composable {
+    private fun byHand(edge: Color = DS.HollowStyle.edge, relief: DrawScope.() -> Unit = {}) = @Composable {
         Box(Modifier.fillMaxWidth().height(DS.TabsStyle.height).well(edge, relief))
     }
 

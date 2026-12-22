@@ -17,8 +17,6 @@ DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"
 FACES = {
     "ONISans-Regular.ttf": "oni_sans_regular.ttf",
     "ONISans-Medium.ttf": "oni_sans_medium.ttf",
-    "ONISans-SemiBold.ttf": "oni_sans_semibold.ttf",
-    "ONISans-Bold.ttf": "oni_sans_bold.ttf",
     "ZalandoSans_Expanded-Black.ttf": "oni_sans_expanded_black.ttf",
 }
 # A modified Zalando Sans may not carry its reserved name (OFL 1.1); its copyright and licence stay as they are.

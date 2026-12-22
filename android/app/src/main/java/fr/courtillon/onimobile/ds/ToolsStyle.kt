@@ -28,8 +28,6 @@ object ToolsStyle {
     /** The ground under the row, down to the tools' foot. */
     val rowFoot = DS.Space.s
     val rowFootCompact = DS.Space.xs
-    val tools = zoneBand + rowRise + carousel + rowFoot
-    val toolsCompact = zoneBandCompact + rowRiseCompact + carouselCompact + rowFootCompact
     /** The tools on the photo, over the open control: a thumb's row, whose own air sets it off from the photo, and its air below. */
     val toolbar = DS.Touch.target
     val toolbarFoot = DS.Space.s
@@ -45,8 +43,6 @@ object ToolsStyle {
     val sideRowMost = 640.dp
     /** The row's content off the left column's sides. */
     val sideRowGutter = DS.Rhythm.gutterWide
-    /** Keys leave the row under this track. */
-    val sideTrackLeast = 160.dp
     /** The plate on the photo (tags): its fill, floor height, ends' air. */
     val plateFill = Color(0xCC0D0D0D)
     val plateHeight = DS.Space.xl
@@ -57,8 +53,7 @@ object ToolsStyle {
     val compactBelow = 700.dp
     /** The stage's least, a share of the height: checked, never enforced by clipping. */
     const val stageFloor = 0.25f
-    val fade = DS.Space.l
-    // Effect swatches (owner's lists, 2026-12-18, r27, r28): every one a square of the row's height, its name up to two lines.
+    // Effect swatches (owner, r27, r28): every one a square of the row's height, its name up to two lines.
     /** The open swatch's ring: a 2 dp ink line all round, inset from the swatch, over the swatch's ground. */
     val swatchInset = DS.Space.xs / 2
     /** Every swatch's ground, open or not (owner, r32): quieter than the slider's blob (`control`). */
@@ -82,8 +77,6 @@ object ToolsStyle {
     /** A film stock's canister in the ring. */
     val canister = 28.dp
     val canisterCompact = DS.Touch.glyph
-    /** A film stock's canister leading its row in the list sheet. */
-    val canisterRow = 40.dp
     /** A label's air either side inside its swatch (r27: more than the ring's inset, the name clear of the ring). */
     val labelPad = DS.Space.s
     /** A swatch's name: up to two lines, centred, an ellipsis only past the second. */
@@ -109,16 +102,12 @@ object ToolsStyle {
     val lock = DS.Space.sm
     val lockDisc = DS.Space.m
     const val markAngle = 45f
-    /** The row's sides when it cannot centre its ends (never in the app: the ends are padded to the middle). */
-    val side = DS.Rhythm.gutter
     // Zone
     const val passShare = 0.25f
-    val passMost = DS.Space.xl
     /** The newcomer's fade waits this long, in ms, as the zone passes to another effect. */
     const val zoneLag = 40
     /** The line's parts: its keys, track, value and reset apart. */
     val lineGap = DS.Space.s
-    val lineParts: Arrangement.Horizontal = Arrangement.spacedBy(lineGap)
     val bandKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
     /** − and + either side of a track: their glyph, small in a whole target. */
     val stepGlyph = DS.Space.m
@@ -127,8 +116,6 @@ object ToolsStyle {
     const val stepRepeatMs = 70L
     /** Taps closer than this (ms) step on from the last aim, not from a readout still on its way. */
     const val stepAimMs = 600L
-    /** The stepper's chevron under its name. */
-    val stepperChevron = DS.Space.m
 
     /** The effects column's width on its side: the upright swatch (r29), whatever the window's height, and the list's end. */
     fun sideColumn(fontScale: Float): Dp = sized(false, fontScale).carousel + swatchEnds

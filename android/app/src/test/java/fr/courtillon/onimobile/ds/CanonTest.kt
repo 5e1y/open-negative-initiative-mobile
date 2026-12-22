@@ -13,12 +13,12 @@ class CanonTest {
 
     /** What the specimen shows only inside others, or no phone screen lays. */
     private val exempt = setOf(
-        // A glyph inside every key, a block's engraved title inside its head.
-        "Icon", "Engraved",
+        // A glyph inside every key.
+        "Icon",
         // The haptic grammar's provider and the flight's layer, laid once at the root: nothing to see at rest.
         "ProvideHaptics", "FlightLayer",
         // Motion's verbs: they lay nothing of their own, only how their content comes and goes; its shelf draws them.
-        "Appear", "Dissolve", "Fold", "GiveWay", "Rise",
+        "Appear", "Fold", "Rise",
         // The notices' host, laid once at the root over the screens: what it lays is the capsule.
         "NoticeHost",
         // The export and more cards' host over a screen: the shots show it, the specimen has no screen under it.
@@ -41,7 +41,7 @@ class CanonTest {
         assertEquals(emptyList<String>(), missing(sources, shown))
         // The scan finds the components, so a pass is not an empty scan's.
         val found = sources.values.flatMap { components(it) }.toSet()
-        assertTrue(found.containsAll(listOf("Button", "Tabs", "ValueRow", "Group", "Dialog", "TextField", "WarningBand", "Key")))
+        assertTrue(found.containsAll(listOf("Button", "Tabs", "ValueRow", "Group", "Dialog", "TextField")))
         // An exemption names a component that still is one.
         assertTrue(found.containsAll(exempt))
         // Twin: a new pill nobody shows is reported; a private or internal one is no component.

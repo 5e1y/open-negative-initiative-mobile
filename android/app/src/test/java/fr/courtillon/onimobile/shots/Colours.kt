@@ -21,7 +21,10 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.Slider
+import fr.courtillon.onimobile.ds.Blob
+import fr.courtillon.onimobile.ds.Figure
+import fr.courtillon.onimobile.ds.FigureRole
+import fr.courtillon.onimobile.ds.StepHand
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.textStyle
@@ -35,6 +38,14 @@ internal object Still : SliderHand {
     override fun slide(position: Float) {}
     override fun release() {}
     override fun reset() {}
+}
+
+/** − and + no hand presses. */
+private object Unstepped : StepHand {
+    override fun tapped() {}
+    override fun held() {}
+    override fun repeated() {}
+    override fun lifted() {}
 }
 
 /** The five inks, as their tokens name them, on whatever surface holds them. */
@@ -84,11 +95,14 @@ fun Colours() {
             Layer(DS.Colour.surface) { Layer(DS.Colour.control) }
         }
     }
-    // A pair at rest, its hues faint, or under the hand.
+    // A pair at rest, or turned toward its low end.
     val track = @Composable { pair: Pair<String, Lit>, turned: Boolean ->
         val (name, lit) = pair
-        if (turned) Slider(name, figure("−0.48"), "−0.48", 0.38f, Still, fill = painted(lit), rest = 0.5f, turned = true)
-        else Slider(name, figure("0.00", atRest = true), "0.00", 0.5f, Still, fill = painted(lit), rest = 0.5f)
+        val value = if (turned) figure("−0.48") else figure("0.00", atRest = true)
+        Blob(
+            name, value.value, if (turned) 0.38f else 0.5f, Still, Unstepped, Unstepped, "", "", Icons.minus, Icons.plus,
+            stepping = true, fill = painted(lit), rest = 0.5f,
+        ) { Figure(value, role = FigureRole.BODY, centred = true) }
     }
     val tracks = @Composable { turned: Boolean ->
         Column(verticalArrangement = Arrangement.spacedBy(DS.Space.s)) { for (pair in pairs) track(pair, turned) }

@@ -102,9 +102,6 @@ internal class Compare(private val m: RollModel, private val haptics: Grammar, v
     /** When the last hold ended, so its lift is never the first tap of a double tap. */
     private var endedAt = 0L
 
-    /** Whether a hold ended within `ms`. */
-    fun lately(ms: Long): Boolean = android.os.SystemClock.uptimeMillis() - endedAt < ms
-
     /** Whether a split follows the finger. */
     val splitting: Boolean get() = wipe != null
 

@@ -65,23 +65,21 @@ abstract class Rendered {
     protected fun near(a: List<Int>, b: List<Int>, by: Int = 1) = a.zip(b).all { (x, y) -> abs(x - y) <= by }
 }
 
-/** A veil is its flat raised grey, lit along its top within two dp, with no line round it; over the photo it lets 8 % through. */
+/** A veil is its flat raised grey, with no light and no line round it. */
 class VeilTest : Rendered() {
     private val inset = 40f
     private val wide = 240f
     private val tall = 160f
 
-    private fun sheet(over: Boolean) = render {
-        Box(Modifier.fillMaxSize().background(if (over) grey else DS.Colour.ground)) {
-            Box(Modifier.padding(inset.dp).size(wide.dp, tall.dp).veil(DS.SheetStyle.radius, over = over, float = over))
+    private fun sheet() = render {
+        Box(Modifier.fillMaxSize().background(DS.Colour.ground)) {
+            Box(Modifier.padding(inset.dp).size(wide.dp, tall.dp).veil(DS.SheetStyle.radius))
         }
     }
 
-    private val grey = Color(0xFF808080)
-
     @Test
     fun theVeilIsItsRaisedGreyFlat() {
-        val image = sheet(over = false)
+        val image = sheet()
         val raised = channels(DS.Colour.surface)
         val (x0, y0) = px(inset) to px(inset)
         val mid = y0 + px(tall / 2)

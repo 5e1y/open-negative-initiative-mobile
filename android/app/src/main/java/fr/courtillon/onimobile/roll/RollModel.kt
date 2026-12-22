@@ -9,10 +9,8 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.os.Build
 import android.os.StatFs
 import android.graphics.BitmapFactory
-import android.media.MediaScannerConnection
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,7 +50,6 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -128,16 +125,10 @@ enum class PrepEnd { STOPPED, FAILED }
 internal const val TILE = 256
 /** The side the finale develops the editor's first photo at: the Preparing screen shows it large, then the editor's wait. */
 private const val HERO_SIDE = 1024
-/** A preview's long side, in quarters of the screen's: the stage shows the photo no larger. */
-/** Previews kept for the strip's scrub: a few dozen at screen size, the neighbours of the frames lately passed. */
 
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
 
-/** `ApplicationExitInfo.REASON_MEMORY_LIMITER`, which only API 35 names. */
-private const val MEMORY_LIMITER = 17
-
-/** The rolls the home screen offers again. */
 private const val ROLLS_KEPT = 30
 /** The window step's frames, this long on their long side; before any is read, a 3:2 frame's shape. */
 private const val PREVIEW_SIDE = 1600u
@@ -294,7 +285,6 @@ internal class Buffers {
 /** A picture made a bitmap off the main thread: a large one is megabytes to copy, a frame's time and more. */
 private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
 
-/** A frame Prepare has measured: its photo, its negative as read, and whether it voted for the roll's reference. */
 /** How long after the last edit of a burst the edits are written. */
 const val KEEP_AFTER_MS = 700L
 
@@ -433,9 +423,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         private set
     /** False while the screen shows a roll restored from its snapshot, before the engine has opened it. */
     var live by mutableStateOf(true)
-    /** Bumped as an open is abandoned: what the engine answers it after is dropped. */
+    /** Bumped as a roll is asked or an open abandoned: what the engine answers the last one after is dropped. */
     private var ticket = 0
-    private val turns = RollTurns()
     /** Bumped as another roll is laid: the editor's whole state (the row, its scroll, its taps) is keyed on it. */
     var rollKey by mutableIntStateOf(0)
         private set
@@ -576,8 +565,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         internal set
     /** Prepare's frames as they are measured, in that order, each its negative as the measure read it. */
     val measured = mutableStateListOf<Shown>()
-    /** The pace those frames land at, which the beam keeps time with. */
-    val pace = Pace()
     /** When the running Prepare began, on the clock that never jumps. */
     var prepareBegan by mutableStateOf(0L)
     /** Whether a Prepare runs, on this screen or behind Home: the model's scope holds it until it ends or is stopped. */
@@ -1080,18 +1067,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         handoff = handoff?.copy(size = size) ?: tile?.let { Handoff(it, null, SystemClock.uptimeMillis(), size) }
     }
 
-    /** The photo drawn on the surface, or as pictures where a phone's surface misbehaves. */
-    fun togglePictures() {
-        pictures = !pictures
-        handoff = null
-        // Pictures never land on the surface, so no first frame is left to wait for.
-        if (pictures) waiting = null
-        picture = null
-        buffers.clear()
-        dropBefore()
-        redraw()
-    }
-
     /** The open photo rendered again as a picture, when pictures stand in for the surface. */
     private fun redraw() {
         if (!pictures) return
@@ -1434,11 +1409,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** The pictures' own zoom told, as the engine's is: fitted, or its scale against the full resolution. */
-    fun framed(fitted: Boolean, scale: Double) {
-        zoom = Zoom(fitted, scale)
-    }
-
     /** The mat the photo is fitted in from now on, in the surface's pixels. */
     fun mat(mat: Mat) {
         engine?.mat(mat)
@@ -1457,31 +1427,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         dial = id
         keepSetting("dial", id)
         keepSetting("dialBlock", dialBlock)
-    }
-
-    init {
-        // A hand taught by the one hint of earlier runs has walked; its turn is taught once more.
-        if (prefs.getBoolean("taught", false) && !prefs.contains("walked")) {
-            prefs.edit().putBoolean("walked", true).remove("taught").apply()
-        }
-    }
-
-    /** Whether the hand has walked the carousel onto another row, and turned a value by its own travel: each lesson's end. */
-    var walked by mutableStateOf(prefs.getBoolean("walked", false))
-        private set
-    var turned by mutableStateOf(prefs.getBoolean("turned", false))
-        private set
-
-    fun walked() {
-        if (walked) return
-        walked = true
-        prefs.edit().putBoolean("walked", true).apply()
-    }
-
-    fun turned() {
-        if (turned) return
-        turned = true
-        prefs.edit().putBoolean("turned", true).apply()
     }
 
     /** Whether the photo was ever held to show it before its edits. */
@@ -1739,7 +1684,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The open roll let go under Home, its opens dropped: what the engine holds next is another. */
     private fun letRollGo() {
-        ticket = turns.open()
+        ticket++
         openJob?.cancel()
         openJob = null
         opening = null
@@ -1758,7 +1703,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Whether folder `new` holds too few of roll `old`'s photos to be taken for it without asking. */
     suspend fun unlike(old: String, new: String): Boolean = withContext(Dispatchers.IO) { likeness(namesOf(prefs, old), File(new).list()) < LIKE }
-
 
     /** Roll `old` found again in folder `new`: its place, what was kept of it and its cover follow it, then it opens there. */
     fun relink(old: String, new: String): Job {
@@ -1783,6 +1727,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Whether the file at `path` is still on the disk. */
     private fun exists(path: String): Boolean = File(path).isFile
 
+    /** The pictures this roll's photos left the editor as, with their edits: their grid tiles' and what flies to the pile. */
+    val leftEditor = mutableStateMapOf<Int, ImageBitmap>()
+
     /** Bumped as a roll is asked to open: work begun on the last one knows the engine has moved on. */
     private var opened = 0
 
@@ -1790,11 +1737,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * Roll `path` opened, on its photo left or into Prepare, its wait shown `from` where it was asked (none at launch); a
      * later open or a stop drops its result, the engine's thread running on uninterrupted and the next open behind it.
      * With `keep`, it opens over the snapshot restored on the screen: its tiles stay when the folder holds the same photos.
+     * With `prepare`, it goes to Prepare even when ready, as its card's Prepare again asks.
      */
-    /** `prepare`: the roll goes to Prepare even when ready, as its card's Prepare again asks. */
-    /** The pictures this roll's photos left the editor as, with their edits: their grid tiles' and what flies to the pile. */
-    val leftEditor = mutableStateMapOf<Int, ImageBitmap>()
-
     fun openRoll(path: String, from: From = From.LAUNCH, keep: Boolean = false, prepare: Boolean = false): Job {
         // The engine prepares one roll at a time: another waits until it ends; its own roll returns to its screen.
         if (prepRunning) {
@@ -1805,7 +1749,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         keepRemoval()
         space = if (path == apart) Space.PHOTOS else Space.ROLLS
         // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
-        ticket = turns.open()
+        ticket++
         if (path != folder) leftEditor.clear()
         if (path != folder) handAsked = null
         firstOpen?.cancel()
@@ -2045,11 +1989,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /**
      * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. It
-     * opens on the record's choices; a record left on the window's step opens that step again over this one. A roll
-     * opened `anew` lets the last roll's photo go only as the step changes, so Home never shows on its own between. `at`
-     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends.
+     * opens on the record's choices; a record left on the window's step opens that step again over this one. `at`
+     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends;
+     * `lights`, the conversion it only measures the roll for.
      */
-    fun startPrepare(anew: Boolean = false, at: PrepareStep? = null, back: String? = null): Job {
+    fun startPrepare(at: PrepareStep? = null, back: String? = null, lights: Whites? = null): Job {
         prepareAt = at
         returnTo = back
         measureFor = null
@@ -2059,8 +2003,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 notify(NoticeKind.PREPARE_WAITS)
                 return@launchBusy
             }
+            measureFor = lights
             exportShown = false
-            toFilm(anew)
+            toFilm()
             if (at == PrepareStep.WINDOW && step == Step.FILM) toWindow().join()
         }
     }
@@ -2071,6 +2016,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (folder == path && step == Step.EDITOR) startPrepare()
     }
 
+    /** A roll opened `anew` lets the last roll's photo go only as the step changes, so Home never shows between. */
     private suspend fun toFilm(anew: Boolean = false) {
         val t = ticket
         framing?.cancel()
@@ -2334,8 +2280,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Prepare opened on its window to read every photo's lights, the roll then converted as `to` says, its base kept. */
     fun measureRoll(to: Whites) {
-        startPrepare(at = PrepareStep.WINDOW)
-        measureFor = to
+        startPrepare(at = PrepareStep.WINDOW, lights = to)
     }
 
     /** The rolls whose offer to measure was dismissed. */
@@ -2566,7 +2511,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         finale = null
         settled()
         measured.clear()
-        pace.reset()
         prepareBegan = SystemClock.elapsedRealtime()
         runs.value = FrameRun(total = (roll?.photos?.size ?: 0) - if (flat != null) 1 else 0)
         grid = false
@@ -2585,7 +2529,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                     }.getOrNull().orEmpty()
                     measured.addAll(fresh)
                     val now = SystemClock.elapsedRealtime()
-                    if (fresh.isNotEmpty()) pace.landed(now, fresh.size)
                     runs.update { r ->
                         r?.copy(
                             total = p.total.toInt().takeIf { it > 0 } ?: r.total,
@@ -2627,7 +2570,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private suspend fun readMeasured() {
         val since = measured.size.toUInt()
         val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
-        if (!fresh.isNullOrEmpty()) pace.landed(SystemClock.elapsedRealtime(), fresh.size)
         if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
     }
 
@@ -3089,8 +3031,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /** Tile `i` drawn on the caller's own scope, so a cell scrolled away before its turn drops its tile; the old one shown until then. */
-    suspend fun load(i: Int, fresh: Boolean = false) {
-        if (!fresh && tiles.containsKey(i) && i !in stale) return
+    suspend fun load(i: Int) {
+        if (tiles.containsKey(i) && i !in stale) return
         snapshotFlow { waiting }.first { it == null }
         val g = generation
         val tile = call(OTHER, strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return
@@ -3188,7 +3130,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     fun choose(id: String, key: String?) = edited { it.choose(id, key) }
-
 
     /** Option `key` turned to on a wheel: each detent waits for the last one's edit, and only the latest waits at all. */
     fun pick(id: String, key: String?) {
@@ -3977,7 +3918,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Back from a restored roll before the engine stands behind it: the open stopped, the home screen at once. */
     fun abandon() {
-        ticket = turns.open()
+        ticket++
         askedPhoto = null
         scrubbing = null
         restoring?.cancel()
@@ -4056,11 +3997,4 @@ private fun keepAccess(saved: SavedStateHandle, s: AccessState) {
     saved["access.listed"] = s.listed
     saved["access.lost"] = s.lost
     saved["access.just"] = s.justGranted
-}
-
-/** The roll opened last: a token taken by work begun on one roll is stale once another opens. */
-internal class RollTurns {
-    private var count = 0
-    fun open(): Int = ++count
-    fun fresh(token: Int): Boolean = token == count
 }

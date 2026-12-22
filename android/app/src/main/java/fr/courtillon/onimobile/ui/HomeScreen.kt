@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -42,7 +41,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -95,8 +93,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.max
@@ -135,7 +131,6 @@ import fr.courtillon.onimobile.ds.SheetKind
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.animateArrival
 import fr.courtillon.onimobile.ds.cutout
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fadeEnds
@@ -148,10 +143,8 @@ import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.ds.pressDepth
 import fr.courtillon.onimobile.ds.rememberDockState
 import fr.courtillon.onimobile.ds.settleTo
-import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.ds.takeOff
 import fr.courtillon.onimobile.ds.gallery
-import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Ended
 import fr.courtillon.onimobile.roll.From
@@ -719,7 +712,6 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
             p.hold.tap(m, path) { p.resume(it, From.CARD) }
         }
 }
-
 
 /** How a pile's top print lies, for the flight that leaves it and lands on it. */
 private val topPrint = PrintLook(Corners(PileStyle.printRadius), PileStyle.topLean, PileStyle.printBorder, PileStyle.printEdge)

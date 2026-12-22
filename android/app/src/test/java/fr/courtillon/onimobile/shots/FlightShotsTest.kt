@@ -18,7 +18,7 @@ import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.PhotoPlace
-import fr.courtillon.onimobile.ui.coverCorners
+import fr.courtillon.onimobile.ds.Corners
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -30,7 +30,7 @@ import org.junit.Test
 private const val MID = 0.5f
 
 /** A pile's top print as Home's piles lay it: leaning, its border white. */
-internal val pileLook = PrintLook(coverCorners(1), -1.5f, DS.Stroke.emphasis, DS.Colour.print)
+internal val pileLook = PrintLook(Corners(DS.Corner.tile - DS.Stroke.emphasis), -1.5f, DS.Stroke.emphasis, DS.Colour.print)
 
 /** The photo fitted in the screen's stage, as it shows when Back is pressed. */
 internal fun Paparazzi.stageRect(picture: ImageBitmap): Rect {

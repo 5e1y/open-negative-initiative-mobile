@@ -2,10 +2,7 @@ package fr.courtillon.onimobile.ds
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 
 /** The photo's view under two fingers: how far it gives, when a flick glides on, the spring that brings it back. */
@@ -18,7 +15,7 @@ object ZoomStyle {
     const val friction = 1.5f
     /** REVEAL, the view's own spring, critically damped. */
     const val revealDamping = DS.Motion.chromeDamping
-    val revealStiffness = stiffness(Tokens.Motion.revealResponse)
+    val revealStiffness = stiffness(0.2f)
     /** Where a view's spring is at rest: this share of its scale, this much of a pixel. */
     const val restScale = 0.001f
     const val restPixels = 0.5f

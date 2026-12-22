@@ -1,31 +1,22 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -103,12 +94,6 @@ fun Label(
     )
 }
 
-/** A section's title: Title in `ink`, announced as a heading. */
-@Composable
-fun Engraved(text: String, modifier: Modifier = Modifier, role: TextRole = TextRole.TITLE) {
-    Label(text, modifier, role = role)
-}
-
 /** `ds::note`: a block's explanation in body words, in the warning's ink when it warns. */
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier, warning: Boolean = false) {
@@ -130,36 +115,8 @@ fun Head(over: String, title: String, modifier: Modifier = Modifier, beside: @Co
     }
 }
 
-/**
- * ONI's mark over its tagline in sentence case, a breath of air between its letters; `compact`, the mark smaller. The
- * tagline lies in `room` under the mark, and fades out while `quiet`.
- */
-@Composable
-fun Masthead(tagline: String, modifier: Modifier = Modifier, compact: Boolean = false, quiet: Boolean = false, room: Modifier = Modifier) {
-    val mark = DS.Type.markStyle()
-    val seen by fade(!quiet)
-    Column(modifier) {
-        BasicText(MARK, style = mark.copy(color = DS.Colour.ink), maxLines = 1)
-        Box(room) {
-            Tagline(tagline, Modifier.graphicsLayer { alpha = seen })
-        }
-    }
-}
-
 /** The mark's word, a name in every language. */
 private const val MARK = "ONI"
-
-/** The tagline in sentence case, a breath of air between its letters. */
-@Composable
-fun Tagline(text: String, modifier: Modifier = Modifier) {
-    BasicText(
-        text,
-        modifier,
-        style = textStyle(TextRole.CAPTION, Tone.INK2),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
 
 /** ONI's mark, the one word in the display face: Home's. */
 @Composable

@@ -56,7 +56,7 @@ internal fun InkShelf() {
 /** The commit key, accent and neutral, at rest, pressed, disabled and at work; the destructive and the text key. */
 @Composable
 internal fun CommitShelf() {
-    Shelf(R.string.specimen_commit_keys, DS.Material.KEYCAP) {
+    Shelf(R.string.specimen_commit_keys, Material.KEYCAP) {
         val label = stringResource(R.string.export)
         for ((kind, called) in listOf(ButtonKind.ACCENT to R.string.specimen_accent, ButtonKind.NEUTRAL to R.string.specimen_neutral)) {
             Name(called)
@@ -82,7 +82,6 @@ internal fun CommitShelf() {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             Button(label, size = ButtonSize.SMALL, sunk = true) {}
             Button(label, size = ButtonSize.SMALL, on = true) {}
-            Button(label, size = ButtonSize.SMALL, lamp = true) {}
         }
     }
 }
@@ -103,10 +102,10 @@ internal fun GlyphShelf() {
     }
 }
 
-/** Two, three and four equal choices in the hollow, none and each taken on its flat face, and idle; five wrap as chips. */
+/** Two, three and four equal choices in the hollow, none and each taken on its flat face, and idle. */
 @Composable
 internal fun SegmentedShelf() {
-    Shelf(R.string.specimen_segmented, DS.Material.FLAT) {
+    Shelf(R.string.specimen_segmented, Material.FLAT) {
         val two = listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll))
         val four = listOf("JPEG", "TIFF", "DNG", "PNG")
         Tabs(two, -1) {}
@@ -114,7 +113,6 @@ internal fun SegmentedShelf() {
         Tabs(two, 1) {}
         Tabs(four.take(3), 1) {}
         Tabs(four, 3) {}
-        Keyset(four + "HEIF", 4) {}
         Name(R.string.specimen_disabled)
         Tabs(two, 0, enabled = false) {}
         // Where names do not fit one row of the hollow (the editor's zone): the wheel, turned by a finger or its chevrons.
@@ -125,7 +123,7 @@ internal fun SegmentedShelf() {
     }
 }
 
-/** The value row at rest, pressed, disabled and named over it; then its inline choices on the ground. */
+/** The value row at rest, pressed, disabled and named over it; then on a sheet. */
 @Composable
 internal fun RowShelf() {
     val title = stringResource(R.string.stock)
@@ -137,35 +135,10 @@ internal fun RowShelf() {
             ValueRow(title, value, enabled = false) {}
             ValueRow(title, value, labelled = false) {}
         }
-        Name(R.string.specimen_radio)
-        Column(Modifier.fillMaxWidth()) {
-            val tile = remember { swatch(DS.Touch.target.value.toInt(), DS.Touch.target.value.toInt(), 0.3f) }
-            RadioRow("Portra 160", false) {}
-            RadioRow(value, true) {}
-            RadioRow("Ektar 100", false, interaction = remember { Held() }) {}
-            RadioRow("Gold 200", false, picture = {
-                Image(tile, null, Modifier.size(DS.Touch.target - DS.Space.s).clip(RoundedCornerShape(DS.Corner.tile)), contentScale = ContentScale.Crop)
-            }) {}
-        }
         Name(R.string.specimen_on_sheet)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.Corner.card)).background(DS.Colour.surface)) {
             ValueRow(title, value, raised = true, interaction = remember { Held() }) {}
-            RadioRow(value, true, raised = true) {}
         }
-    }
-}
-
-/** Block heads folded, folded with values moved, open, and under a finger. */
-@Composable
-internal fun DisclosureShelf() {
-    val block = stringResource(R.string.specimen_block)
-    Shelf(R.string.specimen_disclosure, null, shown = false) {
-        Column(Modifier.fillMaxWidth()) {
-            BlockHead(block, open = false) {}
-            BlockHead(block, open = false, moved = 3) {}
-            BlockHead(block, open = true, moved = 1) {}
-        }
-        CountPill("3")
     }
 }
 
@@ -186,7 +159,7 @@ internal fun StripShelf() {
     val s = DS.StripStyle
     val tiles = remember { List(5) { swatch(78, 52, it / 5f) } }
     Shelf(R.string.specimen_strip, null, shown = false) {
-        Row(horizontalArrangement = Arrangement.spacedBy(GateStyle.gap), verticalAlignment = Alignment.Bottom) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.Bottom) {
             tiles.forEachIndexed { i, tile ->
                 val open = i == 2
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
@@ -230,15 +203,13 @@ internal fun TagShelf() {
     }
 }
 
-/** The menu card laid in place: a scope caption, glyphs, a trailing state, the current row, a rule between groups. */
+/** The menu card laid in place: glyphs, a trailing state, the current row. */
 @Composable
 internal fun MenuCardShelf() {
-    Shelf(R.string.specimen_menu, DS.Material.VEIL) {
+    Shelf(R.string.specimen_menu, Material.VEIL) {
         MenuCard() {
-            MenuCaption(stringResource(R.string.menu_scope_photo))
             MenuRow(stringResource(R.string.share_tiffs), Icons.share) {}
             MenuRow(stringResource(R.string.share_as_jpeg), Icons.export, current = true) {}
-            MenuRule()
             MenuRow(stringResource(R.string.rotate), Icons.rotate, trailing = "90°") {}
         }
     }
@@ -263,7 +234,7 @@ internal fun PopoverShelf() {
 /** A slider's face alone, its contents handed over on it: opened from its centre, and at rest. */
 @Composable
 internal fun BlobShelf() {
-    Shelf(R.string.specimen_blob, DS.Material.HOLLOW) {
+    Shelf(R.string.specimen_blob, Material.HOLLOW) {
         BlobFace(Modifier.fillMaxWidth().height(BlobStyle.tall), opening = true) { Label(stringResource(R.string.specimen_plus)) }
         BlobFace(Modifier.fillMaxWidth().height(BlobStyle.tall)) { Label(stringResource(R.string.specimen_zero)) }
     }
@@ -281,7 +252,7 @@ internal fun SnackbarShelf() {
 /** A fault said whole, laid in place over the ground. */
 @Composable
 internal fun FaultShelf() {
-    Shelf(R.string.specimen_fault, DS.Material.VEIL) {
+    Shelf(R.string.specimen_fault, Material.VEIL) {
         Box(Modifier.height(IntrinsicSize.Min)) {
             CompositionLocalProvider(LocalDialogInPlace provides true) {
                 TroubleCard(

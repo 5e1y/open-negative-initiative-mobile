@@ -46,7 +46,7 @@ private fun Card(m: RollModel) {
             .padding(start = AccuracyStyle.margin, end = AccuracyStyle.margin, bottom = AccuracyStyle.lift)
             .widthIn(max = AccuracyStyle.maxWidth)
             .fillMaxWidth()
-            .veil(AccuracyStyle.radius, over = true, float = true)
+            .veil(AccuracyStyle.radius)
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(AccuracyStyle.padding),
     ) {

@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -69,12 +68,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import fr.courtillon.onimobile.R
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -87,8 +84,7 @@ import kotlin.math.roundToInt
 enum class SheetKind { RESTING, SIDE, FLOATING, DOCKED }
 
 /**
- * A sheet: its title beside the close keycap (if `closed`, held while not `closable`), its `actions` under it, then its
- * body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it (at its own foot if
+ * A sheet: its title beside the close keycap (if `closed`), then its body a `Stack` at the gutters scrolling between faded edges, never ruled, its `foot` under it (at its own foot if
  * `pinned`, the body then `centred` in its room if asked). A `resting` one is dragged by its head, its handle shown if
  * `handle`. A `cut` title stays on one line, its middle given up when too long.
  */
@@ -98,8 +94,6 @@ fun Sheet(
     modifier: Modifier = Modifier,
     kind: SheetKind = SheetKind.RESTING,
     closed: (() -> Unit)? = null,
-    closable: Boolean = true,
-    actions: (@Composable RowScope.() -> Unit)? = null,
     foot: (@Composable () -> Unit)? = null,
     resting: Resting? = null,
     handle: Boolean = false,
@@ -109,7 +103,7 @@ fun Sheet(
     content: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
-    Frame(title, modifier, kind, closed, closable, actions, foot, scroll, resting, handle, pinned, cut = cut) { body ->
+    Frame(title, modifier, kind, closed, foot, scroll, resting, handle, pinned, cut) { body ->
         val middle = if (centred) Modifier.centredIn() else Modifier
         Stack(body.verticalScroll(scroll).gutters().padding(top = DS.SheetStyle.headFade).then(end(kind, foot != null)).then(middle)) { content() }
     }
@@ -136,7 +130,6 @@ fun Sheet(
     title: String,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -214,7 +207,7 @@ fun Sheet(
                     scaleY = k
                 },
         ) {
-            Frame(title, modifier.fillMaxWidth(), SheetKind.DOCKED, close, true, null, null, scroll, null, false, false, trailing = trailing) { body ->
+            Frame(title, modifier.fillMaxWidth(), SheetKind.DOCKED, close, null, scroll) { body ->
                 Column(body.verticalScroll(scroll).padding(top = DS.SheetStyle.headFade).safeBottom(), content = content)
             }
             // The handle says the card can be drawn down.
@@ -236,25 +229,18 @@ internal fun Modifier.tallest(): Modifier = layout { measurable, constraints ->
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
-/**
- * A sheet whose body is a lazy list at the gutters, for one too long to compose whole (see `Sheet`); its `subtitle`,
- * if any, says under the title what the sheet is about.
- */
+/** A sheet whose body is a lazy list at the gutters, for one too long to compose whole (see `Sheet`). */
 @Composable
 fun LazySheet(
     title: String,
     modifier: Modifier = Modifier,
     kind: SheetKind = SheetKind.RESTING,
     closed: (() -> Unit)? = null,
-    actions: (@Composable RowScope.() -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
-    resting: Resting? = null,
-    handle: Boolean = false,
-    subtitle: String? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val side = gutter()
-    Frame(title, modifier, kind, closed, true, actions, null, state, resting, handle, false, subtitle) { body ->
+    Frame(title, modifier, kind, closed, null, state) { body ->
         LazyColumn(body.clearsCutout(), state, PaddingValues(start = side, end = side, top = DS.SheetStyle.headFade)) {
             content()
             item { Spacer(Modifier.fillMaxWidth().then(end(kind, false))) }
@@ -296,16 +282,12 @@ private fun Frame(
     modifier: Modifier,
     kind: SheetKind,
     closed: (() -> Unit)?,
-    closable: Boolean,
-    actions: (@Composable RowScope.() -> Unit)?,
     foot: (@Composable () -> Unit)?,
     scrolled: ScrollableState,
-    resting: Resting?,
-    handle: Boolean,
-    pinned: Boolean,
-    subtitle: String? = null,
+    resting: Resting? = null,
+    handle: Boolean = false,
+    pinned: Boolean = false,
     cut: Boolean = false,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
@@ -336,18 +318,13 @@ private fun Frame(
                             horizontalArrangement = Arranged.inline,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // A sheet names itself in the display face, what it is about under it; a dialog asks in words.
+                            // A sheet names itself in the display face; a dialog asks in words.
                             // A title on several lines keeps air above and under it, as one line has in the head.
                             Column(Modifier.weight(1f).padding(vertical = if (cut) DS.Space.none else DS.Space.s), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
                                 val role = TextRole.TITLE
                                 if (cut) CutLine(title, textStyle(role)) else Label(title, role = role, wrap = true)
-                                if (subtitle != null) Label(subtitle, role = TextRole.CAPTION, tone = Tone.INK2)
                             }
-                            if (trailing != null) trailing()
-                            if (closed != null) CloseDisc(enabled = closable, closed = closed)
-                        }
-                        if (actions != null) {
-                            Row(Modifier.gutters().padding(top = DS.SheetStyle.actions), horizontalArrangement = Arranged.keys, content = actions)
+                            if (closed != null) CloseDisc(closed = closed)
                         }
                     }
                     if (resting != null && handle) Handle(resting, Modifier.align(Alignment.TopCenter))

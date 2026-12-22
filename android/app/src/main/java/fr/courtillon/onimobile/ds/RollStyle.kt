@@ -2,7 +2,6 @@ package fr.courtillon.onimobile.ds
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
 /** The home screen's covers out of reach, held under a finger and taken off: their measures and their moves. */
@@ -34,34 +33,18 @@ object RollStyle {
     /** A cover held: lifted off the table on a spring, the rest of the screen dimmed under it. */
     const val lift = 1.03f
     val liftY = (-4).dp
-    val grab = DS.Spring.press
     const val dimmed = 0.45f
     const val dimMs = 120
 
     /** The held cover's menu: a card under it, its rows a thumb wide. */
-    val menuWidth = 248.dp
-    val menuRadius = DS.Corner.card
-    val menuPadding = 6.dp
     val menuGap = DS.Space.s
     val menuRoom = DS.Space.m
     const val menuFrom = 0.92f
     const val menuTo = 0.96f
     const val popDamping = 0.75f
     const val popStiffness = 600f
-    val row = DS.Touch.target
-    val rowRadius = 16.dp
-    val rowPressed = Color(0x14FFFFFF)
-    val rowGlyph = 20.dp
-    val rowInset = DS.Space.m
-    val rowGap = 12.dp
 
     /** A roll taken off: its cover folds away, the grid closes over it, and its undo stays in reach awhile. */
     const val collapse = 0.9f
     const val collapseMs = 160
-    val place = spring<IntOffset>(0.9f, 400f)
-    const val undoMs = 4000L
-    val noticeHeight = 44.dp
-    val noticePadding = DS.Space.m
-    val noticeGap = DS.Space.m
-    val noticeRise = DS.Space.m
 }

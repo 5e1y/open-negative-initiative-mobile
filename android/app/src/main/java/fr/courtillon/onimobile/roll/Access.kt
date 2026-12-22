@@ -47,8 +47,5 @@ fun lost(s: AccessState, path: String): AccessState = s.copy(lost = path)
 /** The sheet set aside: refused for now, what was asked kept for when access comes. */
 fun dismissed(s: AccessState): AccessState = s.copy(phase = Phase.REFUSED, lost = null)
 
-/** Access taken back while given. */
-fun revoked(s: AccessState): AccessState = s.copy(phase = Phase.REFUSED, justGranted = false)
-
 /** The check drawn and its target run: access is simply given from now. */
 fun settled(s: AccessState): AccessState = s.copy(justGranted = false)

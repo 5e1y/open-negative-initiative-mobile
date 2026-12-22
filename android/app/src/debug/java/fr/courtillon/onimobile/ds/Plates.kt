@@ -66,7 +66,7 @@ fun RhythmPlate(modifier: Modifier = Modifier) {
                     feet[i] = tops[i] + it.size.height
                 }
                 when (part) {
-                    Part.SECTION -> Engraved(title, at)
+                    Part.SECTION -> Label(title, at, role = TextRole.TITLE)
                     Part.TITLE -> Label(stringResource(R.string.format), at, tone = Tone.INK2)
                     Part.CONTROL -> Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), 0, at) {}
                     Part.GROUP -> Group(modifier = at) {
@@ -74,7 +74,7 @@ fun RhythmPlate(modifier: Modifier = Modifier) {
                         Label(stringResource(R.string.specimen_rows))
                     }
                     Part.ROW -> ValueRow(title, stringResource(R.string.specimen_stock_value), at) {}
-                    Part.HEAD -> BlockHead(title, open = true, at) {}
+                    Part.HEAD -> ValueRow(title, stringResource(R.string.specimen_stock_value), at) {}
                     Part.FOOT -> Button(stringResource(R.string.next), at.fillMaxWidth(), kind = ButtonKind.NEUTRAL) {}
                 }
             }
@@ -95,7 +95,7 @@ private fun Said(name: Int, corner: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun NestPlate(modifier: Modifier = Modifier) {
     val sheet = DS.SheetStyle.radius
-    Nest(sheet, DS.SheetStyle.nest, modifier.fillMaxWidth().veil(sheet, float = false)) {
+    Nest(sheet, DS.SheetStyle.nest, modifier.fillMaxWidth().veil(sheet)) {
         CompositionLocalProvider(LocalGround provides Ground.RAISED) { NestOnSheet(sheet) }
     }
 }
@@ -106,14 +106,14 @@ private fun NestOnSheet(sheet: Dp) {
     Stack(Modifier.fillMaxWidth()) {
         Said(R.string.specimen_sheet, sheet, Modifier.part(Part.TITLE))
         val well = DS.Corner.inner()
-        Box(Modifier.fillMaxWidth().height(DS.Touch.target).hollow(well, style = DS.HollowStyle.control).padding(horizontal = DS.Space.m), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(DS.Touch.target).hollow(well, floor = DS.Colour.hollow).padding(horizontal = DS.Space.m), contentAlignment = Alignment.CenterStart) {
             Said(R.string.specimen_well, well)
         }
         Group(modifier = Modifier.part(Part.GROUP)) {
             Said(R.string.specimen_group, DS.GroupStyle.radius, Modifier.part(Part.TITLE))
             val row = DS.Corner.inner()
             val inset = DS.Space.xs + DS.Space.xs
-            Nest(row, inset, Modifier.fillMaxWidth().hollow(row, style = DS.HollowStyle.control)) {
+            Nest(row, inset, Modifier.fillMaxWidth().hollow(row, floor = DS.Colour.hollow)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val tile = DS.Corner.inner()
                     Surface(Modifier.width(DS.StripStyle.tile).height(DS.StripStyle.tile), ground = Ground.SKELETON, rounded = true)

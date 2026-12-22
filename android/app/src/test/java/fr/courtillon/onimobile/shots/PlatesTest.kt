@@ -1,9 +1,7 @@
 package fr.courtillon.onimobile.shots
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
@@ -13,30 +11,22 @@ import com.android.resources.ScreenOrientation
 import fr.courtillon.onimobile.ds.SheetKind
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
-import fr.courtillon.onimobile.ds.BlockHead
+import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Group
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LazySheet
 import fr.courtillon.onimobile.ds.Part
-import fr.courtillon.onimobile.ds.Stack
 import fr.courtillon.onimobile.ds.stacked
 import fr.courtillon.onimobile.ds.part
 import java.awt.image.BufferedImage
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.LocalCutout
 import fr.courtillon.onimobile.ds.NestPlate
 import fr.courtillon.onimobile.ds.RhythmPlate
 import fr.courtillon.onimobile.ds.gutters
@@ -135,7 +125,7 @@ abstract class SheetFades(private val device: DeviceConfig, private val name: St
                                 state = rememberLazyListState(1, 0),
                             ) {
                                 stacked(List(6) { it }, key = { it }, first = { Part.SECTION }, last = { Part.GROUP }) {
-                                    BlockHead(stringResource(fr.courtillon.onimobile.R.string.specimen_block), true, Modifier.part(Part.SECTION)) {}
+                                    Label(stringResource(fr.courtillon.onimobile.R.string.specimen_block), Modifier.part(Part.SECTION), role = TextRole.TITLE)
                                     Group(modifier = Modifier.part(Part.GROUP)) { repeat(3) { Label(rows) } }
                                 }
                             }

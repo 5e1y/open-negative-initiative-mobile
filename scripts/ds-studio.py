@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes android/.../ds/Studio.kt from the studio's design tokens, crates/oni-studio/src/ds/theme/*.rs: each colour's dark
 value, each f32, each pair of f32 or colours, each usize. ONI_RS names the Rust repository, else a sibling.
-The design system's colours and lengths come from here; Tokens.kt keeps the Lab keypad's, its Slint source gone.
+The design system's colours and lengths come from here.
 
   ds-studio.py                 write the Kotlin copy
   ds-studio.py --check         fail when the committed copy differs from what the tokens give

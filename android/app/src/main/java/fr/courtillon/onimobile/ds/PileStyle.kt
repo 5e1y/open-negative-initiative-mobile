@@ -34,7 +34,6 @@ object PileStyle {
     val printRadius = DS.Corner.tile
     val printBorder = DS.Stroke.emphasis
     val printEdge = DS.Colour.print
-    val printShadowY = 2.dp
     val printBlur = DS.Space.s
     val printShadow = DS.Colour.black.copy(alpha = 0.5f)
     val negativeEdge = DS.Colour.lit
@@ -69,6 +68,5 @@ object PileStyle {
     /** A cell: its most width (r29: one column on a phone, centred past it), its name's lines, the opening bar under it. */
     val mostCell = 400.dp
     const val nameLines = 2
-    const val lineLines = 2
     val barGap = DS.Space.s
 }

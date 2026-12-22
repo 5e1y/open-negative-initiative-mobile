@@ -44,7 +44,7 @@ interface Around {
 
 /**
  * One export, running or ended: its roll, the photos it writes by index and name, how far the engine says it stands,
- * then how it ended, `failed` what a photo or the folder refused; `seen` once the person was shown that end.
+ * then how it ended, `failed` what a photo or the folder refused.
  */
 data class ExportJob(
     val folder: String,
@@ -58,7 +58,6 @@ data class ExportJob(
     val progress: Progress? = null,
     val ended: Exported? = null,
     val failed: String? = null,
-    val seen: Boolean = false,
 ) {
     val total: Int get() = indices.size
     val running: Boolean get() = ended == null && failed == null
@@ -176,11 +175,6 @@ object Exports {
         if (!running) return
         stopAsked = true
         if (begun) exporter?.stop()
-    }
-
-    /** The last export's end was shown to the person: the key lets go of it. */
-    fun seen() {
-        job?.takeIf { !it.running && !it.seen }?.let { job = it.copy(seen = true) }
     }
 
     private class Engine(private val core: Core) : Exporter {

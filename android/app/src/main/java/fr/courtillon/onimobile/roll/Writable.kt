@@ -15,6 +15,3 @@ fun exportsFor(
     name: String,
     pictures: () -> File = { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES) },
 ): String? = if (readOnly == null) null else File(File(pictures(), EXPORTS_HOME), name).path
-
-/** Whether a read-only roll's card is laid as it opens: once a roll, until it heals. */
-fun tellsReadOnly(readOnly: String?, told: Boolean): Boolean = readOnly != null && !told

@@ -14,13 +14,12 @@ Read before building the engine or the APK, or changing a workflow. The commands
   Rust repository generates them.
 - **The debug keystore is committed on purpose**, so every APK installs over the last.
 - **`ds/Studio.kt` is written by `scripts/ds-studio.py`** from the studio's tokens, `ONI_RS` naming the Rust repository;
-  `--check` fails once they differ. `ds/Tokens.kt` is what is left of the Slint app's tokens: `scripts/ds-tokens.py` cannot
-  run again, its source gone.
+  `--check` fails once they differ.
 
 ## The iPhone app, parked
 
-`ONIMobile/` is the remote of an earlier design. It builds against `oni-link-ffi`, which the Rust repository no longer holds, so
-neither `scripts/build-rust.sh`, `scripts/run-simulator.sh` nor the TestFlight workflow can run until one is written
-again. Should it come back: without an accepted Xcode licence, `xcodebuild` and XcodeGen refuse to run,
-`scripts/run-simulator.sh` builds the app straight from the toolchain, and `cargo` needs `CC`, `CXX`, `AR` and the linker
-pointed into `XcodeDefault.xctoolchain`.
+`ONIMobile/` is the remote of an earlier design. It builds against `oni-link-ffi`, which the Rust repository no longer holds:
+its TestFlight workflow and its build scripts could no longer run and are gone, the last of them in this repository's
+history at `184a4d6`. Should it come back: without an accepted Xcode licence, `xcodebuild` and XcodeGen refuse to run,
+the app is then built straight from the toolchain, and `cargo` needs `CC`, `CXX`, `AR` and the linker pointed into
+`XcodeDefault.xctoolchain`.

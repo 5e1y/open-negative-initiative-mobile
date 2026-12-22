@@ -7,43 +7,26 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.times
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.Button
-import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.timed
 import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.Dialog
-import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.NoticeCapsule
-import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Chip
 import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.roll.Trouble
-import fr.courtillon.onimobile.ds.Note
-import fr.courtillon.onimobile.ds.TextRole
-import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.ink
 import fr.courtillon.onimobile.roll.RollModel
 
 /**
@@ -90,17 +73,6 @@ internal fun ReadOnlyPill(m: RollModel, modifier: Modifier = Modifier, bare: Boo
                 help = words,
             ) { m.readOnly?.let { m.raise(Trouble(Trouble.Kind.READ_ONLY, it, fault = false, recover = m.folder?.let { f -> m.chooseAgain?.let { c -> { c(f) } } })) } }
         }
-    }
-}
-
-/** What a roll holds, on its cover: `said`, and that it is read-only behind its lock when it was `locked` as it was left. */
-@Composable
-internal fun RollMeta(said: String, locked: Boolean, role: TextRole, tone: Tone) {
-    if (!locked) return Label(said, role = role, tone = tone)
-    val words = if (said.isEmpty()) stringResource(R.string.readonly) else stringResource(R.string.roll_meta_readonly, said)
-    Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.lock, Modifier.size(DS.ChipStyle.glyph), ink(Tone.INK2))
-        Label(words, role = role, tone = Tone.INK2)
     }
 }
 

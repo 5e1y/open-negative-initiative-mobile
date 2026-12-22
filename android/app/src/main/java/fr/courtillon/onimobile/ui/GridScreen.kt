@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import fr.courtillon.onimobile.ds.fade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,6 +49,13 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlin.math.max
 import fr.courtillon.onimobile.ds.flightPlace
+
+/** Photo `i`'s number on the edge print, from 1 in the roll's order; the flat-field has none and takes none. */
+internal fun frameNumber(i: Int, flat: Int?): Int? = when {
+    i == flat -> null
+    flat != null && flat < i -> i
+    else -> i + 1
+}
 
 /** A grid tile's corner mark: retouched, or a picture never read. */
 internal enum class GridMark { NONE, EDITED, UNREAD }

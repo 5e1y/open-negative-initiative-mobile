@@ -108,14 +108,11 @@ class ColourTest {
         assertEquals(Ground.RAISED, above(Ground.GROUND))
         assertEquals(Ground.LIFTED, above(Ground.RAISED))
         assertEquals(emptyList<Ground>(), Ground.entries.filterNot { grey(ground(it)) })
-        // The hollows' floors and the pressed floor are greys of the stack's kind.
-        val floors = listOf(DS.HollowStyle.control, DS.HollowStyle.tabs, DS.HollowStyle.slot, DS.HollowStyle.tray).map { it.floor }
-        assertTrue((floors + DS.HollowStyle.pressedFloor).all(::grey))
+        // The hollows' floors are greys of the stack's kind.
+        assertTrue(listOf(DS.HollowStyle.floor, DS.Colour.hollow).all(::grey))
         // Twin: a group on a sheet is not the sheet's own grey.
         assertNotEquals(ground(Ground.RAISED), ground(above(Ground.RAISED)))
         // Nothing is above the lifted grey: asking fails, never lays a second lifted surface.
         assertThrows(IllegalArgumentException::class.java) { above(Ground.LIFTED) }
-        // The tray strokes no edge, so it draws no line round its well.
-        assertEquals(0f, DS.HollowStyle.tray.edge.alpha)
     }
 }

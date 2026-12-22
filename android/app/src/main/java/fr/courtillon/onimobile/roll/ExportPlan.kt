@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.roll
 
-import fr.courtillon.onimobile.ds.Work
 import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Mark
 
@@ -35,13 +34,6 @@ fun plan(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean, jpe
 /** Every photo of the roll but its flat-field, or the `open` photo alone. */
 fun scope(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean): List<Int> =
     if (scopeRoll) marks.indices.filter { it != flat } else listOfNotNull(open)
-
-/** How the strip marks the photo, under its tile: its export first, else whether it was retouched. */
-fun FrameMark.work(): Work = when (export) {
-    Mark.CURRENT -> Work.CURRENT
-    Mark.STALE -> Work.STALE
-    Mark.NONE -> if (edited) Work.EDITED else Work.NONE
-}
 
 /** A photo not yet read by the engine: nothing retouched, nothing exported, no look known. */
 val UNMARKED = FrameMark(edited = false, export = Mark.NONE, jpeg = null, look = 0uL)

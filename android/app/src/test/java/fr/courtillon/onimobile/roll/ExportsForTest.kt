@@ -1,9 +1,7 @@
 package fr.courtillon.onimobile.roll
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -23,14 +21,5 @@ class ExportsForTest {
         assertEquals("/storage/emulated/0/Pictures/ONI/2024-11 Portra 400", exportsFor(refusal, "2024-11 Portra 400") { pictures })
         // Twin: two rolls are two folders, so one's export never lands in the other's.
         assertEquals("/storage/emulated/0/Pictures/ONI/Tri-X", exportsFor(refusal, "Tri-X") { pictures })
-    }
-
-    @Test
-    fun theCardIsLaidOnceARoll() {
-        assertTrue(tellsReadOnly(refusal, told = false))
-        assertFalse(tellsReadOnly(refusal, told = true))
-        // A roll that takes writes is told nothing, whatever was told before it healed.
-        assertFalse(tellsReadOnly(null, told = false))
-        assertFalse(tellsReadOnly(null, told = true))
     }
 }

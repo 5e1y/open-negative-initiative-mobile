@@ -1,50 +1,31 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.platform.LocalConfiguration
 import fr.courtillon.onimobile.ds.capped
 import fr.courtillon.onimobile.ds.windowWidth
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.graphicsLayer
-import fr.courtillon.onimobile.ds.Icon
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.MutatePriority
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
@@ -52,33 +33,19 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.glideBy
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.MenuCard
 import fr.courtillon.onimobile.ds.MenuRow
-import fr.courtillon.onimobile.ds.TextRole
-import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.gutter
-import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
@@ -92,11 +59,7 @@ import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.openOf
 import fr.courtillon.onimobile.roll.ordered
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import uniffi.oni_mobile_ffi.Block
-import uniffi.oni_mobile_ffi.Control
-
 
 /** The tools' memory for a roll: the row's scroll, the effect last opened in each section. */
 @Stable
@@ -182,7 +145,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         state.laid = false
     }
     val blocks = ordered(m.blocks)
-    // The tools on the photo (owner, 2026-12-22): the black's point where its film has a base, the measuring window where
+    // The tools on the photo (owner): the black's point where its film has a base, the measuring window where
     // it is measured in one.
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
@@ -192,10 +155,10 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val conversion = m.photo?.whites != null && m.unmeasured == null
     // The camera's matrix beside the conversion, on a RAW alone.
     val matrix = m.photo?.matrix != null && m.unmeasured == null
-    // A single photo's film, its own as no roll holds it, after the base (owner, 2026-12-20).
+    // A single photo's film, its own as no roll holds it, after the base (owner).
     val stock = m.loose && m.photo?.laidFilm != null
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
-    // A single photo's type leads, the one question its picture may have answered wrong (owner, 2026-12-20).
+    // A single photo's type leads, the one question its picture may have answered wrong (owner).
     val list = effects(blocks, geometry = m.photo != null, conversion = conversion, matrix = matrix, stock = stock, kind = stock)
     // Asked for the first time on this roll, the black's point is laid from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
@@ -261,7 +224,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     LaunchedEffect(m, state) {
         snapshotFlow { m.matrixTurned }.drop(1).collect { state.onRoll = Effect.Base }
     }
-    // A single photo's base picked, its Film setting opens next, the stock being the next question (owner, 2026-12-20).
+    // A single photo's base picked, its Film setting opens next, the stock being the next question (owner).
     LaunchedEffect(m, state) {
         snapshotFlow { m.basePicked }.drop(1).collect { if (m.loose) state.onRoll = Effect.Stock else if (state.onRoll == Effect.Base) state.onRoll = null }
     }
@@ -299,7 +262,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
     // From a medium width the row and its zone keep a phone's measure under the photo, the ground still full.
-    // No ground (owner, 2026-12-18): a zoomed photo shows under the tools; no foot under the row either.
+    // No ground (owner): a zoomed photo shows under the tools; no foot under the row either.
     BoxWithConstraints(modifier.fillMaxWidth().height(ToolsStyle.toolbar + ToolsStyle.toolbarFoot + size.total - size.foot + DS.EditorStyle.tierAir * 2).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {

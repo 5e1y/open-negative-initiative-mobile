@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -20,68 +19,26 @@ import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.R
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.animateTo
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 /** Where a resting sheet lies: gone, a peek, half the room, or as tall as what it holds. */
 enum class Rest { CLOSED, PEEK, HALF, OPEN }
-
-/**
- * A resting sheet's tops in a slot `room` high, in pixels: closed at its foot; a peek and a half of the room, or a
- * `content` that tall, each left `float` above the foot and capped so the photo keeps `least` and its `air`; under
- * `gone` of room the photo gives way and the sheet takes it all. A half no taller than the peek is the peek.
- */
-@OptIn(ExperimentalFoundationApi::class)
-fun rests(
-    room: Float,
-    content: Float?,
-    least: Float,
-    air: Float,
-    float: Float,
-    gone: Float,
-    peek: Float = DS.SheetStyle.peek,
-    half: Float = DS.SheetStyle.half,
-): DraggableAnchors<Rest> {
-    val spare = max(0f, if (room < gone) room - float else room - float - air - least)
-    val top = { h: Float -> room - float - min(h, spare) }
-    return DraggableAnchors {
-        Rest.CLOSED at room
-        if (content != null) Rest.OPEN at top(content)
-        else {
-            val (p, h) = top(peek * room) to top(half * room)
-            Rest.PEEK at p
-            if (h < p) Rest.HALF at h
-        }
-    }
-}
 
 /**
  * One sheet the screen may rest: the rest it was `asked`, kept across a turn of the phone while each orientation lays

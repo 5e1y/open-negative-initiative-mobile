@@ -19,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The owner's case (2026-12-19): a swipe before any copy of the photo is in. The stage itself moves with the finger,
+ * The owner's case: a swipe before any copy of the photo is in. The stage itself moves with the finger,
  * the neighbour's picture beside it past the gap, never laid over a photo left standing.
  */
 class PagedShotsTest {

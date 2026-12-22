@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -375,5 +374,4 @@ internal fun TurningPrint(snapshot: ImageBitmap, from: Rect, stage: Rect, angleZ
 }
 
 private const val RIGHT = 1
-private const val LEFT = -1
 private const val MIRROR = 0

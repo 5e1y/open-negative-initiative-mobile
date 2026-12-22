@@ -2,23 +2,16 @@
 <!-- The specimen's words, debug builds only. -->
 <resources>
     <string name="specimen_keys">Keys</string>
-    <string name="specimen_tabs">Tabs</string>
     <string name="specimen_switch">Switch</string>
-    <string name="specimen_slider">Slider</string>
     <string name="specimen_value_row">Value row</string>
     <string name="specimen_hollow">Hollow</string>
-    <string name="specimen_readout">Readout</string>
     <string name="specimen_veil">Veil</string>
     <string name="specimen_dialog">Dialog</string>
     <string name="specimen_group">Group</string>
     <string name="specimen_text_field">Text field</string>
     <string name="specimen_progress">Progress and status</string>
-    <string name="specimen_blocks">Blocks</string>
-    <string name="specimen_dial_rows">Carousel rows</string>
-    <string name="specimen_lessons">Lessons</string>
     <string name="specimen_counter">Counter</string>
     <string name="specimen_marks">Marks and signals</string>
-    <string name="specimen_bar">Bar</string>
 
     <string name="specimen_capped">Keycap: acts</string>
     <string name="specimen_hollowed">Hollow: holds</string>
@@ -33,14 +26,9 @@
     <string name="specimen_off">off</string>
     <string name="specimen_sunk">sunk</string>
     <string name="specimen_half">half</string>
-    <string name="specimen_none_chosen">none chosen</string>
     <string name="specimen_first">first</string>
     <string name="specimen_last">last</string>
     <string name="specimen_rest">at rest</string>
-    <string name="specimen_turned">turned</string>
-    <string name="specimen_bipolar">bipolar</string>
-    <string name="specimen_depth_one">depth 1, a control</string>
-    <string name="specimen_depth_half">depth 0.5, a tray</string>
     <string name="specimen_sheet">a sheet</string>
     <string name="specimen_float">a float, over the photo</string>
     <string name="specimen_on_ground">on the ground</string>
@@ -48,10 +36,6 @@
     <string name="specimen_focused">focused</string>
     <string name="specimen_known">at 40%</string>
     <string name="specimen_unknown">unknown</string>
-    <string name="specimen_folded">folded</string>
-    <string name="specimen_open">open</string>
-    <string name="specimen_lit">lit</string>
-    <string name="specimen_dark">dark</string>
 
     <string name="specimen_accent">accent</string>
     <string name="specimen_keycap">keycap</string>
@@ -59,42 +43,28 @@
     <string name="specimen_awaited">awaited</string>
     <string name="specimen_destructive">destructive</string>
     <string name="specimen_glyph">glyph</string>
-    <string name="specimen_toggle">toggle</string>
 
     <string name="specimen_stock_value">Portra 400</string>
     <string name="specimen_zero">0.00</string>
     <string name="specimen_plus">+0.35</string>
-    <string name="specimen_minus">−0.48</string>
     <string name="specimen_roll">Roll name</string>
     <string name="specimen_typed">2024-11 Portra 400</string>
-    <string name="specimen_ready">Engine ready</string>
-    <string name="specimen_waiting">Engine waiting</string>
     <string name="specimen_block">Colour</string>
     <string name="specimen_rows">Its rows</string>
 
     <string name="specimen_haptics">Haptics</string>
     <string name="specimen_haptics_note">four words, each key says its own</string>
     <string name="specimen_tick">Tick</string>
-    <string name="specimen_chapter">Block</string>
     <string name="specimen_edge">Edge</string>
     <string name="specimen_rest_word">Rest</string>
-    <string name="specimen_land">Land</string>
-    <string name="specimen_hold">Hold</string>
     <string name="specimen_commit">Commit</string>
-    <string name="specimen_refuse">Refuse</string>
 
     <string name="specimen_chips">Chips and reset</string>
-    <string name="specimen_choice">Choice row</string>
-    <string name="specimen_picker">Picker</string>
     <string name="specimen_counters">Counters</string>
     <string name="specimen_menu">Menu</string>
     <string name="specimen_popover">Menu from its key</string>
     <string name="specimen_blob">Slider face</string>
-    <string name="specimen_departed">moved since</string>
 
-
-    <string name="specimen_rhythm">Rhythm</string>
-    <string name="specimen_nest">Nested corners</string>
     <string name="specimen_well">well</string>
     <string name="specimen_row">row</string>
     <string name="specimen_tile">tile</string>
@@ -102,21 +72,15 @@
 
     <string name="specimen_type">Type</string>
     <string name="specimen_role">%1$s · %2$d/%3$d</string>
-    <string name="specimen_micro">Micro</string>
-    <string name="specimen_print">Print</string>
     <string name="specimen_caption">Caption</string>
     <string name="specimen_body">Body</string>
     <string name="specimen_key">Key</string>
     <string name="specimen_heading">Heading</string>
-    <string name="specimen_z_title">Z-Title</string>
     <string name="specimen_z_screen">Z-Screen</string>
-    <string name="specimen_z_figure">Z-Figure</string>
     <string name="specimen_mark">Mark</string>
     <string name="specimen_type_sample">2024-10 HP5 Plus</string>
-    <string name="specimen_figure_sample">09</string>
     <string name="specimen_mark_sample">ONI</string>
     <string name="specimen_widest">−5.00</string>
-    <string name="specimen_cold">Cold</string>
     <string name="specimen_figure_plus">+0.06</string>
 
     <string name="specimen_motion">Motion</string>
@@ -128,8 +92,6 @@
     <string name="specimen_notice">Notice and trouble card</string>
     <string name="specimen_reason">The surface texture was lost (wgpu validation error)</string>
     <string name="specimen_quiet">quiet</string>
-    <string name="specimen_film">Film</string>
-    <string name="specimen_film_note">landed, left out, flat-field, pending</string>
     <string name="specimen_long_roll">Roll 2024-11 Portra 400 Lisbon and the Alentejo coast in November</string>
     <string name="specimen_prints">Print</string>
     <string name="specimen_printed">raised by light alone</string>
@@ -143,7 +105,6 @@
     <string name="specimen_access">Access</string>
     <string name="specimen_sheet_shelf">Sheet</string>
     <string name="specimen_step_header">Step header</string>
-    <string name="specimen_inline_notice">Inline notice</string>
     <string name="specimen_panes">Two panes</string>
     <string name="specimen_inks">Inks on the surfaces</string>
     <string name="specimen_ground">ground</string>
@@ -153,16 +114,8 @@
     <string name="specimen_neutral">neutral</string>
     <string name="specimen_glyph_keys">Glyph keys and close disc</string>
     <string name="specimen_segmented">Segmented</string>
-    <string name="specimen_disclosure">Disclosure rows</string>
-    <string name="specimen_moved">with values off rest</string>
-    <string name="specimen_radio">Inline choices</string>
     <string name="specimen_strip">Strip tiles</string>
-    <string name="specimen_chosen">the open frame</string>
-    <string name="specimen_marked">marked</string>
     <string name="specimen_roll_object">Roll object</string>
-    <string name="specimen_unprepared">not prepared</string>
-    <string name="specimen_missing">missing</string>
-    <string name="specimen_missing_why">Its folder is gone. Plug the card back in.</string>
     <string name="specimen_roll_name">Lisbon, May</string>
     <string name="specimen_tags">Tags</string>
     <string name="specimen_snackbar">Snackbar</string>

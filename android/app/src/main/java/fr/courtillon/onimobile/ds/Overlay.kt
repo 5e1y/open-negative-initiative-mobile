@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.LayoutDirection
 internal val LocalSidePane = staticCompositionLocalOf { false }
 
 /** A bottom sheet docked at the foot, its place's width, under a scrim from `top`, risen in, a pane named `title`; a tap
- *  outside or Back, its swipe followed, says `dismissed`. `whole`, it takes all the height under `top`, replacing what lies there.
+ *  outside or Back, its swipe followed, says `dismissed`.
  *  A `pane` is a side sheet that wide, full height against the end edge, slid in from it, its start corners rounded, its fill
  *  under the bars and the end cutout, its content in the safe area; the scrim leaves the window rect `clear` gives uncovered. */
 @Composable
@@ -73,7 +73,6 @@ fun Overlay(
     modifier: Modifier = Modifier,
     top: Dp = DS.Space.none,
     back: Boolean = true,
-    whole: Boolean = false,
     pane: Dp? = null,
     clear: (() -> Rect?)? = null,
     content: @Composable () -> Unit,
@@ -117,7 +116,7 @@ fun Overlay(
                 // From the end edge: right, or left when the language reads from the right.
                 val away = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
                 val lift = with(density) { if (pane != null) away * pane.roundToPx() else s.rise.roundToPx() }
-                val placed = (if (whole || pane != null) Modifier.fillMaxHeight() else Modifier).then(if (pane != null) Modifier.width(pane) else Modifier)
+                val placed = if (pane != null) Modifier.fillMaxHeight().width(pane) else Modifier
                 Rise(shown, placed, from = lift, to = lift, across = pane != null) {
                     Box(
                         Modifier

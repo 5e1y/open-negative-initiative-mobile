@@ -3,7 +3,7 @@ package fr.courtillon.onimobile.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The open swatch kept in view: the list moves just enough, never to centre it (owner's list, 2026-12-18). */
+/** The open swatch kept in view: the list moves just enough, never to centre it (owner's list). */
 class RowRevealTest {
     @Test
     fun aSwatchInViewStays() = assertEquals(0, revealBy(100, 172, 8, 400))

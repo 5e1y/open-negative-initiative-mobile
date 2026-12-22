@@ -1,13 +1,11 @@
 package fr.courtillon.onimobile.shots
 
-import androidx.compose.foundation.background
 import fr.courtillon.onimobile.R
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
 import app.cash.paparazzi.SnapshotHandler
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
-import fr.courtillon.onimobile.ds.FilmScroll
 import fr.courtillon.onimobile.roll.Estimate
 import fr.courtillon.onimobile.roll.FrameRun
 import fr.courtillon.onimobile.roll.RollModel
@@ -19,7 +17,6 @@ import fr.courtillon.onimobile.ui.Over
 import fr.courtillon.onimobile.roll.Whisper
 import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.roll.Told
-import fr.courtillon.onimobile.ds.Rest
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.ui.AccessCard
@@ -30,7 +27,6 @@ import fr.courtillon.onimobile.ds.WindowSpecimen
 import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
-import fr.courtillon.onimobile.ds.recording
 import fr.courtillon.onimobile.ui.EndingDetails
 import fr.courtillon.onimobile.ui.TurningPrint
 import fr.courtillon.onimobile.ui.Timeline
@@ -38,11 +34,6 @@ import fr.courtillon.onimobile.ui.fitted
 import fr.courtillon.onimobile.ui.pictured
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.safeDrawing
 import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
@@ -54,7 +45,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
-import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Progress
@@ -87,7 +77,6 @@ class ScreensTest {
     fun homeOverRollLeaving() {
         paparazzi.snapshot("home_over_roll_leaving") { Leaving(m) }
     }
-
 
     /** The flat-field found by its name: its row shows the photo small and the file. */
     @Test
@@ -267,7 +256,6 @@ class ScreensTest {
         paparazzi.snapshot("prepare_3_preparing_before") { Screen { PreparingStep(m) } }
     }
 
-
     @Test
     fun editor() {
         paparazzi.snapshot("editor") { Screen { EditorScreen(m) } }
@@ -309,8 +297,6 @@ class ScreensTest {
         paparazzi.snapshot("opening_unprepared") { Screen { OpeningScreen(m, said = true) } }
     }
 
-
-
     /** An undo said under the bar by the step's own label. */
     @Test
     fun editorUndone() {
@@ -331,20 +317,6 @@ class ScreensTest {
         val m = whispering(model(paparazzi.context, marksNamed = false), Whisper.MARKS)
         paparazzi.snapshot("editor_whisper_marks") { Screen { Over(m) { EditorScreen(m) } } }
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     /** The bar's ⋯: the photo's copy and resets, the roll's orientation, then the ways to begin again, docked at the foot. */
     @Test
@@ -390,8 +362,6 @@ class ScreensTest {
         paparazzi.snapshot("tools_lit") { Screen { EditorScreen(m) } }
     }
 
-
-
     /** Just reset: the notice offering to take it back. */
     @Test
     fun panelResetNotice() {
@@ -419,7 +389,6 @@ class ScreensTest {
         told(m, Told.Named("Rotation", redo = false, more = 0))
         paparazzi.snapshot("editor_undone_named") { Screen { EditorScreen(m) } }
     }
-
 
     /** Work under way: the photo left clean, the work signal a light passing under the print, caught mid-pass. */
     @Test
@@ -489,15 +458,12 @@ class ScreensTest {
         paparazzi.snapshot("editor_before") { Screen { EditorScreen(m) } }
     }
 
-
-
     /** A night frame on the canvas: the hairline keeps its edge. */
     @Test
     fun editorDark() {
         m.picture = placeholder(900, 600, grey = 0x0c, sky = false)
         paparazzi.snapshot("editor_dark") { Screen { EditorScreen(m) } }
     }
-
 
     @Test
     fun editorBase() {
@@ -710,7 +676,6 @@ private fun Specimen(angleZ: Float, angleY: Float) {
     }
 }
 
-
 /**
  * The film base picked under a press at `finger`, in the pictures' box, over the photo's point `fx`, `fy` shown `shown`
  * large: the loupe's picture at 252 pixels (96 dp), the bare film read orange, its disc even or `uneven`.
@@ -810,8 +775,6 @@ private fun before(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     this.before = scene(900, 600, tileSeed(3), muted = true)
 }
 
-
-
 /**
  * Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote,
  * a frame every forty seconds, the finish `left` ms away: fourteen frames to go, about ten minutes.
@@ -840,9 +803,6 @@ fun waiting(m: RollModel) = m.apply {
     step = Step.PREPARING
     runs.value = FrameRun(23)
 }
-
-/** The film a hand has just moved to its start: following waits for it. */
-fun handled() = FilmScroll(0f, android.os.SystemClock.uptimeMillis())
 
 /** Prepare failed, its measure or else its writing, the photo shown kept and the engine's words kept for Details. */
 internal fun failed(m: RollModel, kind: PrepareFault = PrepareFault.UNMEASURED) = m.apply {
@@ -1020,7 +980,6 @@ class ScreensEnglishTest {
         paparazzi.snapshot("editor_en") { Screen { EditorScreen(m) } }
     }
 
-
     @Test
     fun exportDone() {
         val m = model(paparazzi.context, french = false)
@@ -1113,10 +1072,6 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("home_landscape") { Screen { Home(m) } }
     }
 
-
-
-
-
     @Test
     fun editorWhisper() {
         val m = whispering(model(paparazzi.context), Whisper.FULL)
@@ -1147,7 +1102,6 @@ class ScreensLandscapeTest {
         m.rolls = emptyList()
         paparazzi.snapshot("home_empty_landscape") { Screen { Home(m) } }
     }
-
 
     @Test
     fun film() {
@@ -1254,9 +1208,6 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("editor_base_landscape") { Screen { EditorScreen(m) } }
     }
 
-
-
-
     /** The base picked on its side, mid-photo: the loupe lifted over the finger. */
     @Test
     fun editorLoupe() {
@@ -1307,7 +1258,6 @@ class ScreensLandscapeTest {
         val m = waiting(model(paparazzi.context))
         paparazzi.snapshot("prepare_3_preparing_before_landscape") { Screen { PreparingStep(m) } }
     }
-
 
     /** Work under way on its side: the work signal a light passing under the print, caught mid-pass. */
     @Test
@@ -1451,7 +1401,6 @@ class ScreensLandscapeTest {
         paparazzi.snapshot("editor_before_landscape") { Screen { EditorScreen(m) } }
     }
 
-
     @Test
     fun editorUndoneSlider() {
         val m = model(paparazzi.context)
@@ -1471,8 +1420,6 @@ class ScreensLandscapeTest {
         val m = litOn(model(paparazzi.context), "contrast")
         paparazzi.snapshot("panel_lit_landscape") { Screen { EditorScreen(m) } }
     }
-
-
 
     @Test
     fun panelResetNotice() {

@@ -92,5 +92,3 @@ fun shareLog(context: Context, title: String, text: String) {
     val log = logFile(context)
     share(context, listOfNotNull(log.takeIf { it.isFile }), "ONI mobile ${versionOf(context)} · $title", text)
 }
-
-private const val SHARED = "/storage/emulated/0/"

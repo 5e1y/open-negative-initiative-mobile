@@ -2,6 +2,8 @@ package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
+import fr.courtillon.onimobile.shots.exportJob
+import fr.courtillon.onimobile.shots.exportShot
 import fr.courtillon.onimobile.shots.model
 import fr.courtillon.onimobile.shots.paparazzi
 import kotlinx.coroutines.Dispatchers
@@ -181,6 +183,23 @@ class PrepareEndsTest {
         assertNull(m.notice)
         assertEquals(2, m.shown)
         assertTrue(m.retrying)
+    }
+
+    /** Asked while an export runs, the measure is refused and leaves nothing behind: the next Prepare is a whole one. */
+    @Test
+    fun aMeasureRefusedForAnExportIsForgotten() = alone {
+        val (m, clock) = on(FakeCore(listOf(0, 2, 3)))
+        m.step = Step.EDITOR
+        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
+        exportShot(exportJob(m))
+        try {
+            m.convert(Whites.EXTREMES)
+            clock.until { m.notice?.kind == NoticeKind.PREPARE_WAITS }
+        } finally {
+            exportShot(null)
+        }
+        assertEquals(Step.EDITOR, m.step)
+        assertNull(m.measureFor)
     }
 
     /** The extremes of a roll never measured measure it: no film chosen again, Back returning to its photo. */

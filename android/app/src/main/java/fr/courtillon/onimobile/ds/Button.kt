@@ -3,7 +3,6 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.ui.layout.Layout
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.res.stringResource
@@ -45,10 +44,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -87,9 +82,8 @@ private fun capFace(kind: ButtonKind, enabled: Boolean, neutral: Color = DS.Butt
 
 /**
  * A key: a `cap()` sinking under the finger (`interaction`'s press), held down while `on`, given way to a hollow
- * holding its words while `sunk`. A `lamp` says it holds, `state` is what TalkBack says it holds; `face` draws the words,
- * `glyph` the mark in `icon`'s place, `tint` its cap's face read as it is drawn. A key `working` keeps its face and words, never greyed: a Progress runs along its
- * foot. Disabled, the cap stays and its words turn `inkOff`; `words` sets their ink otherwise (a discard's red text key). A `wide` key's cap fills its width, at a screen's foot.
+ * holding its words while `sunk`. `state` is what TalkBack says it holds; `face` draws the words. A key `working` keeps
+ * its face and words, never greyed: a Progress runs along its foot. Disabled, the cap stays and its words turn `inkOff`; `words` sets their ink otherwise (a discard's red text key). A `wide` key's cap fills its width, at a screen's foot.
  */
 @Composable
 fun Button(
@@ -101,16 +95,13 @@ fun Button(
     size: ButtonSize = ButtonSize.REGULAR,
     on: Boolean = false,
     enabled: Boolean = true,
-    lamp: Boolean? = null,
     iconAfter: Boolean = false,
     wide: Boolean = false,
     sunk: Boolean = false,
     state: String? = null,
     working: String? = null,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
-    glyph: (@Composable (Color) -> Unit)? = null,
     face: (@Composable (Tone) -> Unit)? = null,
-    tint: (() -> Color)? = null,
     words: Tone? = null,
     clicked: () -> Unit,
 ) {
@@ -163,7 +154,7 @@ fun Button(
             horizontalArrangement = Arrangement.spacedBy(DS.ButtonStyle.iconGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (glyph != null) glyph(ink(tone)) else if (icon != null && !iconAfter) mark()
+            if (icon != null && !iconAfter) mark()
             if (face != null) face(tone)
             else if (said.isNotEmpty()) Label(said, role = TextRole.LABEL, tone = tone)
             if (icon != null && iconAfter) mark()
@@ -193,14 +184,13 @@ fun Button(
         ) {
             if (sink < 1f) Box(
                 Modifier.matchParentSize().graphicsLayer { alpha = 1f - sink }.drawBehind {
-                    cap(tint?.invoke() ?: capColour, depth, 0f, this.size.height / 2)
+                    cap(capColour, depth, 0f, this.size.height / 2)
                 },
             )
             if (sink > 0f) {
                 Box(Modifier.matchParentSize().graphicsLayer { alpha = sink }.inset(DS.ButtonStyle.sunk).hollow(hollowRadius, floor = DS.Colour.hollow))
             }
             words()
-            if (lamp != null) Lamp(lamp, Modifier.align(Alignment.CenterEnd).padding(end = pad / 2))
             // Laid over the key at its size, so the bar never widens it.
             if (working != null) Box(Modifier.matchParentSize()) {
                 Progress(
@@ -258,17 +248,6 @@ private fun Modifier.inset(tall: Dp): Modifier = layout { measurable, constraint
     val inner = measurable.measure(Constraints.fixed(constraints.maxWidth - gap, constraints.maxHeight - gap))
     val by = (gap / 2f).roundToInt()
     layout(constraints.maxWidth, constraints.maxHeight) { inner.place(by, by) }
-}
-
-/** A latch's lamp: dark on its glass, lit in the phosphor's light while what it latches holds. */
-@Composable
-fun Lamp(lit: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(DS.ButtonStyle.lamp)
-            .background(if (lit) DS.Colour.ink else DS.Colour.ground, CircleShape)
-            .border(DS.Stroke.hairline, if (lit) DS.Colour.ink else DS.Colour.ink2, CircleShape),
-    )
 }
 
 /** A bar's key around the glyph `icon`, drawn at its own size: see the key that takes any glyph. */

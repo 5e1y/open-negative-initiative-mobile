@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.roll
 
-import fr.courtillon.onimobile.ds.Work
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -91,14 +90,6 @@ class ExportPlanTest {
         assertTrue(plan(roll(), 23, 3, scopeRoll = false, jpeg = true).current)
         // Twin: marks not read yet still export the open photo.
         assertEquals(listOf(3), plan(emptyList(), null, 3, scopeRoll = false, jpeg = true).which)
-    }
-
-    @Test
-    fun theStripMarksTheExportFirst() {
-        assertEquals(Work.CURRENT, FrameMark(true, Mark.CURRENT, true, 1uL).work())
-        assertEquals(Work.STALE, stale.work())
-        assertEquals(Work.EDITED, FrameMark(true, Mark.NONE, null, 1uL).work())
-        assertEquals(Work.NONE, none.work())
     }
 
     @Test

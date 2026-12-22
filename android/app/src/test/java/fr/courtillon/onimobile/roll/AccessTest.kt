@@ -50,7 +50,6 @@ class AccessTest {
 
     @Test
     fun accessTakenBackIsRefused() = alone {
-        assertEquals(Phase.REFUSED, revoked(AccessState(Phase.GRANTED)).phase)
         assertEquals(Phase.REFUSED, resumed(AccessState(Phase.GRANTED), granted = false).first.phase)
     }
 

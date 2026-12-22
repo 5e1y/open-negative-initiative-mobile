@@ -65,24 +65,13 @@ object Arranged {
     val keysCentred = Arrangement.spacedBy(DS.Rhythm.keys, Alignment.CenterHorizontally)
     val inline = Arrangement.spacedBy(DS.Rhythm.inline)
     val lines = Arrangement.spacedBy(DS.Rhythm.under)
-    /** Lines held together in the middle of their room. */
-    val linesCentred = Arrangement.spacedBy(DS.Rhythm.under, Alignment.CenterVertically)
-    val covers = Arrangement.spacedBy(DS.HomeStyle.gap)
     /** The access card's parts, one under the other. */
     val steps = Arrangement.spacedBy(DS.AccessStyle.stepPad)
     /** Home's grid columns, the hero's lines, a card's lines under its print, the rolls' count beside their title. */
-    val columns = Arrangement.spacedBy(DS.HomeStyle.columnGap)
     val heroLines = Arrangement.spacedBy(DS.HomeStyle.heroLines)
     val cardLines = Arrangement.spacedBy(DS.HomeStyle.cardLines)
-    val count = Arrangement.spacedBy(DS.HomeStyle.countGap)
-    /** A title to what it names, one under the other. */
-    val titled = Arrangement.spacedBy(DS.Rhythm.sectionBelow)
     /** A roll's grid of photos, its tiles a hair apart. */
     val grid = Arrangement.spacedBy(DS.GridStyle.gap)
-    /** The thin seams between a contact print's tiles. */
-    val seams = Arrangement.spacedBy(DS.Stroke.emphasis)
-    /** The menu's two half keys side by side. */
-    val halves = Arrangement.spacedBy(DS.EditorStyle.menuInset)
     /** A section head over its control and the caption under it. */
     val headed = Arrangement.spacedBy(DS.Rhythm.label)
     /** A card's keys side by side at its end. */

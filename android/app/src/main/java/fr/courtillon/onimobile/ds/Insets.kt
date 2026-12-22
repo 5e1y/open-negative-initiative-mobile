@@ -15,14 +15,9 @@ import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 
@@ -67,10 +62,6 @@ fun cutout(): WindowInsets = LocalCutout.current ?: WindowInsets.displayCutout
 /** Kept off the cutout on whichever side it lies, unless a parent has already kept it or lies away from it. */
 @Composable
 fun Modifier.clearsCutout(): Modifier = windowInsetsPadding(cutout().only(WindowInsetsSides.Horizontal))
-
-/** How far a row laid at the gutters runs past them to each side of the screen: the gutter, and the cutout there. */
-@Immutable
-data class Bleed(val start: Dp, val end: Dp)
 
 /**
  * Keys at a screen's foot, as far above it as the larger of `Rhythm.keyFoot` and the system's gestures' inset; with

@@ -51,9 +51,6 @@ class ToolsLayoutTest {
         assertEquals(116.dp, ToolsStyle.sized(false, 2f).carousel)
         // Only the row's two lines grow it: the same tools with a one-line row stand 32 lower at 2.0.
         assertEquals(32.dp, toolsHeight(tall, 2f) - ToolsStyle.sized(false, 2f).copy(carousel = 84.dp).total)
-        assertEquals(88.dp, DS.StripStyle.bandOf(1f))
-        assertEquals(93.dp, DS.StripStyle.bandOf(1.3f))
-        assertEquals(104.dp, DS.StripStyle.bandOf(2f))
         assertTrue(stageHeight(tall, toolsHeight(tall, 2f), 2f) >= tall * ToolsStyle.stageFloor)
     }
 

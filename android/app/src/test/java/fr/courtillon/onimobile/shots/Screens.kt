@@ -26,13 +26,7 @@ import fr.courtillon.onimobile.roll.Estimate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import androidx.compose.foundation.background
-import androidx.compose.animation.core.ExperimentalTransitionApi
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.rememberTransition
-import androidx.compose.runtime.LaunchedEffect
 import fr.courtillon.onimobile.RollScene
-import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ui.HomeScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -668,7 +662,7 @@ val fixtureBlockGlyphs = mapOf(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun model(
-    context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList(), learnt: Int = 2,
+    context: Context, french: Boolean = true, step: Step = Step.EDITOR, exported: List<String?> = emptyList(),
     marksNamed: Boolean = true,
 ): RollModel {
     Dispatchers.setMain(StandardTestDispatcher())
@@ -679,8 +673,6 @@ fun model(
     rollFolders().zip(listOf("24;24;25;13;14", "36;36", "12;0")).forEach { (path, meta) -> kept.putString("meta:$path", meta) }
     // Each roll's film, stock and last visit, as Home draws its pile.
     rollFolders().forEach { kept.pile(it) }
-    // The ring round the flat-field was drawn on before: the shots show it whole, not drawing.
-    kept.putBoolean("flatShown:", true)
     // The strip's marks were named before, so no whisper lands after a first frame: their own shot lays it.
     kept.putBoolean(Whisper.MARKS.key, marksNamed)
     // Each roll's last export, as its last visit kept it.
@@ -700,9 +692,6 @@ fun model(
         blocks = blocks(french)
         glyphs.putAll(fixtureGlyphs)
         blockGlyphs.putAll(fixtureBlockGlyphs)
-        // The gestures' lessons show only until they are learnt, `learnt` of the two: their own shots lay them.
-        if (learnt > 0) walked()
-        if (learnt > 1) turned()
         // The photo is shown as pictures, never on a SurfaceView the engine draws on.
         pictures = true
         // The open photo's picture is its tile's scene, so the stage and the gated tile show one photo.
@@ -1000,7 +989,6 @@ fun exportedMarks(stale: Set<Int> = emptySet(), unwritten: Set<Int> = emptySet()
         else -> FrameMark(false, Mark.CURRENT, true, 1uL)
     }
 }
-
 
 /** A map standing in for the app's preferences. */
 class Kept(vararg pairs: Pair<String, String>) : ExportMemory {

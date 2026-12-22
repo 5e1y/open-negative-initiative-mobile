@@ -22,7 +22,7 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.roll.RollModel
 
 /**
- * The film base's point on the photo while it is placed, its loupe open over it all the while (owner, 2026-12-20). The
+ * The film base's point on the photo while it is placed, its loupe open over it all the while (owner). The
  * stage's every touch is its own: a drag from anywhere moves it by the finger's travel, so the finger never hides it and
  * nothing jumps; nothing pages, pans or zooms meanwhile. `image` is the photo's rect here, read before its first frame.
  */

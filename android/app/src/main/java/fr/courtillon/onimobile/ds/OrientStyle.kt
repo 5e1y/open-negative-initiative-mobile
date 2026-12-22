@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import kotlin.math.PI
-
 /** The roll turned as one: when its offer comes, how long each notice stays, and the wave its tiles turn in. */
 object OrientStyle {
     /** The offer waits this long after the hand's last turn, so a second turn is not cut short. */
@@ -15,7 +13,7 @@ object OrientStyle {
     const val staggerMs = 30L
     /** The tile's turn settles as `motion::SETTLE`, the fresh tile then crossing over the old. */
     const val damping = DS.Motion.chromeDamping
-    val stiffness = (2 * PI / Tokens.Motion.settleResponse).let { (it * it).toFloat() }
+    val stiffness = ZoomStyle.stiffness(0.38f)
     const val handoverMs = 160
     /** With the phone's animations off, the fresh tile only fades in. */
     const val stillMs = 120

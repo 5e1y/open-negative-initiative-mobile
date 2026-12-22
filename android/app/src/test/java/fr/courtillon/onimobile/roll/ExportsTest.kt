@@ -48,7 +48,7 @@ private class HeardAround : Around {
     override fun ended(job: ExportJob) { heard += "ended" }
 }
 
-/** The process's export on a fake engine: one at a time, its end kept until seen, a stop heard, the service let go. */
+/** The process's export on a fake engine: one at a time, its end kept, a stop heard, the service let go. */
 class ExportsTest {
     private val main = Executors.newSingleThreadExecutor()
     private val engine = Executors.newSingleThreadExecutor()
@@ -127,7 +127,7 @@ class ExportsTest {
     }
 
     @Test
-    fun doneSetsItsEndAndWaitsToBeSeen() {
+    fun doneSetsItsEnd() {
         val exporter = FakeExporter()
         start(exporter)
         assertNull(Exports.job?.ended)
@@ -135,12 +135,8 @@ class ExportsTest {
         val job = ended()
         assertEquals(3, job.written)
         assertFalse(job.halted)
-        assertFalse(job.seen)
         assertEquals("roll", job.roll)
         assertEquals(listOf("began", "ended"), around.heard.filter { it != "changed" })
-        // Seen once shown, and only an ended job can be.
-        Exports.seen()
-        assertTrue(Exports.job!!.seen)
     }
 
     @Test

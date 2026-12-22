@@ -198,11 +198,8 @@ class PrepareTest {
         val p = prepare()
         p.start(roll(), colour, "portra400", false, all)
         p.stock("ektar100")
-        p.drawnOnce()
-        assertTrue(p.drawn)
         Prepare.forget(prefs, "/r")
         assertNull(record())
-        assertFalse(prepare().drawn)
     }
 
     @Test

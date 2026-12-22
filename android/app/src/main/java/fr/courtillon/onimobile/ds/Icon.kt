@@ -11,20 +11,12 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.dp
-
-/** The check's stroke on a 24-point grid, drawn whole by `Icons.check` or traced by a lesson as it is learnt. */
-const val CHECK = "M21.75 5.25L9.10607 17.8939C9.04749 17.9525 8.95251 17.9525 8.89393 17.8939L2.25 11.25"
 
 /** A glyph tinted by an ink, square at the size it is given; its words are its owner's. */
 @Composable
@@ -37,21 +29,6 @@ fun Icon(glyph: ImageVector, modifier: Modifier = Modifier, ink: Color = DS.Colo
 internal fun Glyph(glyph: ImageVector, modifier: Modifier = Modifier, ink: () -> Color) {
     val painter = rememberVectorPainter(glyph)
     Canvas(modifier.size(glyph.defaultWidth, glyph.defaultHeight)) { with(painter) { draw(size, colorFilter = ColorFilter.tint(ink())) } }
-}
-
-/**
- * Rotate's glyph, its frame lying `turn` degrees clockwise from the scan: the arrow never turns, the frame pivots on its
- * own centre, its notched corner telling a quarter from three.
- */
-@Composable
-internal fun RotateGlyph(turn: () -> Float, modifier: Modifier = Modifier, ink: () -> Color = { DS.Colour.ink2 }) {
-    Canvas(modifier.size(IconStyle.side)) {
-        val stroke = Stroke(IconStyle.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        scale(size.minDimension / IconStyle.view, Offset.Zero) {
-            drawPath(Icons.turnArrow, ink(), style = stroke)
-            rotate(turn(), Icons.framePivot) { drawPath(Icons.turnFrame, ink(), style = stroke) }
-        }
-    }
 }
 
 /**
@@ -173,11 +150,10 @@ object Icons {
         )
     }
 
-    /** A studio glyph, drawn at a key's glyph size unless told; `mirrors` turns it with a right-to-left layout. */
-    internal fun trinil(side: Float, stroke: Float, path: String, mirrors: Boolean = false): ImageVector =
+    /** A studio glyph, drawn at a key's glyph size unless told. */
+    internal fun trinil(side: Float, stroke: Float, path: String): ImageVector =
         ImageVector.Builder(
             defaultWidth = DS.ButtonStyle.icon, defaultHeight = DS.ButtonStyle.icon, viewportWidth = side, viewportHeight = side,
-            autoMirror = mirrors,
         )
             .addPath(
                 pathData = addPathNodes(path),
@@ -187,62 +163,4 @@ object Icons {
                 strokeLineJoin = StrokeJoin.Round,
             )
             .build()
-}
-
-/**
- * A glyph whose parts a toggle moves, drawn from its `Icons` twin's geometry so they can travel: at `swap` 0 it is
- * that vector's pixels, at 1 its parts have traded places.
- */
-enum class ToggleGlyph {
-    /** `Icons.sliders`: two lines, each broken by a knob, the knobs trading ends as the panel opens. */
-    Sliders {
-        override fun outline(swap: Float, into: Path) {
-            into.reset()
-            rail(into, TOP, LATE + (EARLY - LATE) * swap)
-            rail(into, FOOT, EARLY + (LATE - EARLY) * swap)
-        }
-
-        /** A line at `y` broken by its knob at `x`, in the set's order: the right stretch, the knob's halves, the left. */
-        private fun rail(p: Path, y: Float, x: Float) {
-            p.moveTo(x + KNOB, y)
-            p.lineTo(SIDE - END, y)
-            half(p, x, y, 1f)
-            half(p, x, y, -1f)
-            p.moveTo(x - KNOB, y)
-            p.lineTo(END, y)
-        }
-
-        /** The knob's lower half (`side` 1) or upper (-1), two quarter arcs from its right to its left. */
-        private fun half(p: Path, x: Float, y: Float, side: Float) {
-            p.moveTo(x + KNOB, y)
-            p.cubicTo(x + KNOB, y + side * ARM, x + ARM, y + side * KNOB, x, y + side * KNOB)
-            p.cubicTo(x - ARM, y + side * KNOB, x - KNOB, y + side * ARM, x - KNOB, y)
-        }
-    };
-
-    /** The glyph's outline in its 24-unit square, its parts `swap` of the way to their traded places, laid `into`. */
-    abstract fun outline(swap: Float, into: Path)
-
-    /** `outline` stroked in `ink`, filling the scope's square at the vector's scale, so the two rasterise alike. */
-    fun DrawScope.draw(outline: Path, ink: Color) {
-        val unit = size.minDimension / SIDE
-        withTransform({
-            translate((size.width - SIDE * unit) / 2, (size.height - SIDE * unit) / 2)
-            scale(unit, unit, Offset.Zero)
-        }) { drawPath(outline, ink, style = line) }
-    }
-
-    private companion object {
-        // `Icons.sliders` in its 24-unit viewport: lines at 8 and 16 from 3 to 21, knobs of 2.5 at 15 and 9.
-        const val SIDE = 24f
-        const val END = 3f
-        const val TOP = 8f
-        const val FOOT = 16f
-        const val KNOB = 2.5f
-        /** A quarter arc's control arm, as the set's knob is drawn. */
-        const val ARM = 1.38071f
-        const val LATE = 15f
-        const val EARLY = 9f
-        val line = Stroke(IconStyle.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    }
 }

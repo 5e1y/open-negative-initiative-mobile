@@ -9,7 +9,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import app.cash.paparazzi.Paparazzi
-import fr.courtillon.onimobile.ds.BlockHead
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
@@ -20,7 +19,6 @@ import fr.courtillon.onimobile.ds.Ground
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.MenuRow
 import fr.courtillon.onimobile.ds.ProvideHaptics
-import fr.courtillon.onimobile.ds.RadioRow
 import fr.courtillon.onimobile.ds.Surface
 import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tabs
@@ -55,8 +53,6 @@ class TargetsTest {
             "close" to { m -> CloseDisc(m) {} },
             "segmented" to { m -> Tabs(listOf("A", "B"), 0, m) {} },
             "value" to { m -> ValueRow("Pellicule", "Portra 400", m) {} },
-            "radio" to { m -> RadioRow("Portra 400", true, m) {} },
-            "disclosure" to { m -> BlockHead("Couleur", false, m, moved = 2) {} },
             "menu" to { m -> Column(m) { MenuRow("Partager") {} } },
             "switch" to { m -> Switch(false, m) {} },
         )

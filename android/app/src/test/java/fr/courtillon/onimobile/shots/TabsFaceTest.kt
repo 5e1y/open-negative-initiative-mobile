@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Keyset
 import fr.courtillon.onimobile.ds.Tabs
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -43,12 +42,6 @@ private fun FaceSheet() {
                 Tabs(two, 0) {}
                 Tabs(export, 1) {}
                 Tabs(listOf("JPEG", "TIFF", "DNG"), 1) {}
-                Keyset(balance, 1) {}
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
-                    Keyset(balance, 4, Modifier.width(360.dp)) {}
-                }
-                Keyset(listOf("Original", "Pellicule inversible très contrastée au grain serré", "Doux"), 1) {}
                 Tabs(balance, 1, enabled = false) {}
                 Tabs(two, -1) {}
             }

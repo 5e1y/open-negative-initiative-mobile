@@ -1,12 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -60,56 +53,3 @@ fun chrome(length: Dp, edgeStart: Dp, edgeEnd: Dp, word: Dp?, vertical: Boolean 
 
 /** Export's pill holding its glyph and `word`. */
 fun pill(word: Dp): Dp = DS.BarStyle.let { it.wordPad * 2 + it.wordGlyph + it.wordGap + word }
-
-/**
- * The editor's bar along `orientation`, laid by `chrome`: `groups` of keys, Back the first alone, then Export, given
- * whether it shows `word`. Placed relative to the layout's direction, so a right-to-left bar runs from the right.
- */
-@Composable
-fun ChromeKeys(
-    orientation: Orientation,
-    groups: List<List<@Composable () -> Unit>>,
-    export: @Composable (worded: Boolean) -> Unit,
-    word: String,
-    edgeStart: Dp,
-    edgeEnd: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val vertical = orientation == Orientation.Vertical
-    val measurer = rememberTextMeasurer()
-    // Measured as the pill draws it, in the key's own role.
-    val legend = textStyle(TextRole.LABEL)
-    val keys = groups.flatten()
-    SubcomposeLayout(modifier) { constraints ->
-        val length = (if (vertical) constraints.maxHeight else constraints.maxWidth).toDp()
-        val wordWidth = if (vertical) null else measurer.measure(word, legend).size.width.toDp()
-        val c = chrome(length, edgeStart, edgeEnd, wordWidth, vertical, keys.size, groups.size)
-        val box = c.box.roundToPx()
-        // A tight box still takes a 48 target: each key is measured that large and centred on its box, so its target
-        // overlaps the air beside it and nothing drawn moves.
-        val hit = maxOf(box, DS.Touch.target.roundToPx())
-        val over = (hit - box) / 2
-        val placed = keys.mapIndexed { i, key -> subcompose(i) { key() }.first().measure(Constraints.fixed(hit, hit)) }
-        val exportWidth = (if (vertical) box else c.exportBox.roundToPx()) + hit - box
-        val face = subcompose("export") { export(c.worded) }.first().measure(Constraints.fixed(exportWidth, hit))
-        val across = if (vertical) constraints.maxWidth else box
-        layout(if (vertical) across else constraints.maxWidth, if (vertical) constraints.maxHeight else across) {
-            var at = c.start
-            fun lay(p: Placeable, along: Dp) {
-                val x = at.roundToPx() - over
-                if (vertical) p.placeRelative((across - p.width) / 2, x) else p.placeRelative(x, (across - p.height) / 2)
-                at += along
-            }
-            var k = 0
-            groups.forEachIndexed { g, group ->
-                group.forEach { _ -> lay(placed[k++], c.box) }
-                at += when (g) {
-                    0 -> c.spare
-                    groups.lastIndex -> c.exportGap
-                    else -> c.gap
-                }
-            }
-            lay(face, c.exportBox)
-        }
-    }
-}

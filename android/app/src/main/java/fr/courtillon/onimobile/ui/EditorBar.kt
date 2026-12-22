@@ -67,7 +67,7 @@ internal class KeyAt {
 
 /**
  * The editor's bar (direction §3.1): Back in a disc at the left; at the right a capsule of three glyph keys, Undo, Redo
- * and ⋯, then the worded Export pill; Before is a long press on the photo (owner, 2026-12-18). Nothing has an "on" state.
+ * and ⋯, then the worded Export pill; Before is a long press on the photo (owner). Nothing has an "on" state.
  */
 @Composable
 internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, export: () -> Unit, modifier: Modifier = Modifier, moreAt: KeyAt = KeyAt()) {

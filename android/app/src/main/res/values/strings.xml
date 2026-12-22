@@ -112,19 +112,13 @@
     <string name="dur_min">%1$d\u202Fmin</string>
     <string name="dur_min_s">%1$d\u202Fmin %2$d\u202Fs</string>
     <string name="export_times">%1$s in all · decoding %2$s\u202Fs · developing %3$s\u202Fs · compressing %4$s\u202Fs · writing %5$s\u202Fs</string>
-    <string name="last_run_ended">The phone closed ONI last time. Your edits are kept.</string>
     <string name="working">Working on the roll…</string>
     <string name="settings">Settings</string>
-    <string name="panel_open">Panel open</string>
-    <string name="panel_closed">Panel closed</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
-    <string name="lesson_walk">Slide to pick a setting</string>
-    <string name="lesson_walk_said">Slide up or down to pick a setting</string>
     <string name="whisper_before">Hold the photo to compare it without your edits</string>
     <string name="whisper_full">Double-tap for 100%</string>
     <string name="whisper_marks">“!” unreadable · “◎” colours estimated</string>
-    <string name="tagline">Open Negative Initiative</string>
     <string name="roll_open">Continue</string>
     <string name="roll_at">Photo %1$d of %2$d</string>
     <string name="roll_ready">%1$d of %2$d ready</string>
@@ -182,17 +176,9 @@
         <item quantity="one">Exported · %d to re-export</item>
         <item quantity="other">Exported · %d to re-export</item>
     </plurals>
-    <string name="tile_edited">%1$s, edited</string>
-    <string name="tile_exported">%1$s, exported</string>
-    <string name="tile_stale">%1$s, changed since export</string>
     <string name="tile_mark_edited">Retouched</string>
-    <string name="tile_mark_exported">Exported</string>
-    <string name="tile_mark_todo">To measure</string>
     <string name="tile_mark_unread">Picture couldn’t be read</string>
     <string name="grid_frame">Photo %1$d</string>
-    <string name="tile_why_todo">Photo %1$d, not measured yet: it opens as it is</string>
-    <string name="tile_why_unread">Photo %1$d unreadable</string>
-    <string name="tile_mark_stale">Changed since export</string>
     <plurals name="stop_commit_note">
         <item quantity="one">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>
         <item quantity="other">%1$d of %2$d photos measured — enough to set the roll. Stop clears these measurements.</item>
@@ -240,19 +226,10 @@
 
     <!-- The strip's edge print: a photo's number and the roll's count under the gate, the leader before the first photo, the tail past the last. -->
     <string name="strip_count">%1$d\u202F/\u202F%2$d</string>
-    <!-- What the strip says of a tile: which photo it is, what a tap does, and why it does nothing while a dial turns. -->
-    <string name="strip_frame">Photo %1$d</string>
-    <string name="strip_open">Open</string>
-    <string name="strip_opened">Photo %1$d open</string>
-
-
 
     <!-- The tags pinned on the print: capitals written here, never made by a transform. -->
 
-
     <string name="block_at_rest">at rest</string>
-    <string name="modified">modified</string>
-
 
     <plurals name="orient_offer">
         <item quantity="one">Turn %d other photo too</item>
@@ -353,18 +330,11 @@
     <string name="sheet_handle">Panel handle</string>
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>
-    <string name="settings_meta">Photo %1$d of %2$d · %3$s</string>
-    <string name="prepare_again_note">Film, stock, light source photo and measuring window</string>
-    <string name="reset_all">Reset all</string>
-    <string name="reset_note">Back to the photo as prepared</string>
-    <string name="reset_none">Already as prepared</string>
     <string name="notice_reset">Settings reset</string>
     <plurals name="notice_pasted">
         <item quantity="one">Settings pasted on %d photo</item>
         <item quantity="other">Settings pasted on %d photos</item>
     </plurals>
-    <string name="block_open">Open</string>
-    <string name="block_folded">Folded</string>
     <!-- Preparing and exporting: a run's finish, the stop's question, the film's reading, the notification. -->
     <string name="ready_at">Ready around %1$s</string>
     <string name="ready_tomorrow">Ready tomorrow around %1$s</string>
@@ -407,9 +377,6 @@
     <string name="export_about">about\u00A0%1$s</string>
     <string name="export_weighing">weighing…</string>
     <string name="export_folder">%1$s\u00A0›\u00A0exports</string>
-    <string name="mark_written">written</string>
-    <string name="mark_writing">being written</string>
-    <string name="mark_waiting">waiting</string>
     <plurals name="slip_rolls">
         <item quantity="one">This folder holds %d roll. Open it.</item>
         <item quantity="other">This folder holds %d rolls. Open one of them.</item>
@@ -478,10 +445,6 @@
     </plurals>
     <string name="exporting_photo">Export · %1$d of %2$d</string>
     <string name="share_log">Share the log</string>
-    <plurals name="block_changed">
-        <item quantity="one">%d changed</item>
-        <item quantity="other">%d changed</item>
-    </plurals>
     <string name="block_reset">Back to prepared settings</string>
     <plurals name="block_moved">
         <item quantity="one">%d setting changed</item>
