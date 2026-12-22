@@ -56,7 +56,7 @@ class WindowPaths {
 
 /**
  * The measuring window at `window` over a picture at `picture`, both in this layer's pixels. The film it leaves out is
- * greyed and veiled: the blend greys whatever lies under this layer, so the picture is never drawn twice. The border and
+ * greyed, veiled and striped: the blend greys whatever lies under this layer, so the picture is never drawn twice. The border and
  * every handle are one white shape on a dropped shade; under the hand (`look`) the held handle grows inside that shape,
  * the others dimmed in a second. Not `greys` over a picture on another surface, which no blend here can reach.
  */
@@ -77,6 +77,8 @@ fun DrawScope.measuringWindow(
         clipRect(ol, ot, or, ob, ClipOp.Difference) {
             if (greys) drawRect(Color.Gray, picture.topLeft, picture.size, alpha = s.outsideSaturation, blendMode = BlendMode.Saturation)
             drawRect(s.veil, picture.topLeft, picture.size, alpha = mix(s.veilRest, s.veilHeld, held))
+            // The loupe aims on the film itself, unstriped.
+            if (!bare) stripes(picture)
         }
     }
     // The dark line just outside the border, so it reads over bright film.
@@ -147,6 +149,21 @@ fun DrawScope.measuringWindow(
     val ink = mix(s.inkRest, 1f, held) * bracketAlpha
     if (split) drawPath(others, s.ink, alpha = ink * mix(1f, s.dimmed, look.dim))
     drawPath(whites, s.ink, alpha = ink)
+}
+
+/** Slanted stripes over `picture`, laid from its own corner so they stay on the film as it moves; the clip keeps them outside. */
+private fun DrawScope.stripes(picture: Rect) {
+    val s = DS.WindowStyle
+    val step = s.stripeStep.toPx()
+    val line = s.stripe.toPx()
+    // Zoomed, the picture runs far past the layer: only the stripes crossing it are drawn.
+    val from = -(picture.left + picture.top)
+    val to = minOf(picture.width + picture.height, from + size.width + size.height)
+    var x = step / 2 + step * maxOf(0f, floor(from / step))
+    while (x < to) {
+        drawLine(s.stripeInk, Offset(picture.left + x, picture.top), Offset(picture.left + x - picture.height, picture.bottom), line)
+        x += step
+    }
 }
 
 private val corners = listOf(Grip.TL, Grip.TR, Grip.BL, Grip.BR)

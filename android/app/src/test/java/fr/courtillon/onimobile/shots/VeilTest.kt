@@ -119,6 +119,10 @@ class VeilTest : Rendered() {
         assertTrue("outside $outside keeps some colour", chroma(outside) > chroma(veiledOnly) * 0.25f)
         // Twin: the veil alone is as coloured as the red under it, which the blend must take down.
         assertTrue(chroma(veiledOnly) > 80)
+        // Half a step down, the same column meets a stripe; inside, the same two points are one colour.
+        val stripe = image.rgb(px(10f), px(side / 2 + s.stripeStep.value / 2))
+        assertTrue("stripe $stripe over $outside", stripe.sum() > outside.sum() + 40)
+        assertTrue(near(image.rgb(px(side / 2), px(side / 2 + s.stripeStep.value / 2)), inside))
     }
 }
 
