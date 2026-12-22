@@ -87,6 +87,7 @@ import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.plan
 import fr.courtillon.onimobile.roll.scope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -108,48 +109,70 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
     val reduced = reducedMotion()
     val scene = remember(session, open, reduced) { ExportScene((session.exportable() + open).distinct().sorted(), open, reduced) }
     val was = remember(scene) { mutableStateOf(false) }
-    // Composed only while it shows or still leaves.
-    if (!shown && (!was.value || scene.gone)) {
-        SideEffect {
-            // An export seen through to its end is told once: the next time, the choices.
-            if (was.value && session.phase is ExportPhase.Done) session.reconsider()
-            was.value = false
-        }
-        return
+    val still = LocalInspectionMode.current
+    // The roll's pocket is made once the editor has settled, so the export opens at the touch.
+    var ahead by remember(m.folder) { mutableStateOf(false) }
+    LaunchedEffect(m.folder) {
+        delay(ContactStyle.aheadMs)
+        ahead = true
     }
-    SideEffect { was.value = true }
-    LaunchedEffect(session, shown) {
-        if (!shown) return@LaunchedEffect
-        // The open photo's whole decode starts at once, while the choices are read, and both are weighed.
-        m.readyExport()
-        m.weigh()
-    }
-    BackHandler(shown && live, closed)
-    val now = told(m, session)
-    follow(m, session, scene, now)
-    val title = stringResource(R.string.export_title)
-    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) {}.semantics { paneTitle = title; isTraversalGroup = true }) {
-        val keys = @Composable { modifier: Modifier ->
-            Column(modifier.graphicsLayer { alpha = scene.share }.verticalScroll(rememberScrollState())) {
-                Handover(now.at, align = Alignment.BottomCenter) { Keys(m, session, scene, it, now) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val window = with(LocalDensity.current) { IntSize(constraints.maxWidth - if (side) ContactStyle.side.roundToPx() else 0, constraints.maxHeight) }
+        val cast = if (ahead || shown || was.value) pocketOf(m, scene, (window.width * ContactStyle.pocket).roundToInt()) else null
+        // Composed only while it shows or still leaves.
+        if (!shown && (!was.value || scene.gone)) {
+            SideEffect {
+                // An export seen through to its end is told once: the next time, the choices.
+                if (was.value && session.phase is ExportPhase.Done) session.reconsider()
+                was.value = false
             }
+            return@BoxWithConstraints
         }
+        SideEffect { was.value = true }
+        LaunchedEffect(session, shown) {
+            if (!shown) return@LaunchedEffect
+            // The open photo's whole decode starts at once, while the choices are read, and both are weighed.
+            m.readyExport()
+            m.weigh()
+        }
+        BackHandler(shown && live, closed)
+        val now = told(m, session)
+        follow(m, session, scene, now)
+        val title = stringResource(R.string.export_title)
         val most = maxHeight * ContactStyle.keysMost
-        if (side) Row(Modifier.fillMaxSize()) {
-            Laid(m, session, scene, shown, now, from, null, Modifier.weight(1f).fillMaxHeight())
-            Box(Modifier.width(ContactStyle.side).fillMaxHeight().ground(scene).safeVertical().clearsCutout().padding(end = DS.Rhythm.gutterWide), contentAlignment = Alignment.Center) { keys(Modifier) }
-        } else {
-            var tall by remember(maxWidth, maxHeight) { mutableIntStateOf(0) }
-            Laid(m, session, scene, shown, now, from, tall, Modifier.fillMaxSize())
-            // The keys keep the height of the tallest they have been: the pocket stands on them and never moves for a word.
-            Box(
-                Modifier.align(Alignment.BottomCenter).capped(windowWidth(), DS.EditorStyle.sheetMost).onSizeChanged { tall = max(tall, it.height) }
-                    .heightIn(min = with(LocalDensity.current) { tall.toDp() }, max = most).safeBottom().padding(horizontal = DS.Rhythm.gutterWide).padding(bottom = DS.Rhythm.keyFoot),
-                contentAlignment = Alignment.BottomCenter,
-            ) { keys(Modifier) }
+        // A shot takes one frame: all of it is there at once.
+        val seen = Modifier.graphicsLayer { alpha = if (still) 1f else scene.share }
+        val keys = @Composable {
+            Column(seen.verticalScroll(rememberScrollState())) { Handover(now.at, align = Alignment.BottomCenter) { Keys(m, session, scene, it, now) } }
         }
-        CloseDisc(Modifier.align(Alignment.TopStart).clearsCutout().padding(start = DS.StepHeadStyle.keyEdge, top = steadyTop() + DS.StepHeadStyle.keyEdge).graphicsLayer { alpha = scene.share }) { closed() }
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {}.semantics { paneTitle = title; isTraversalGroup = true }) {
+            if (side) Row(Modifier.fillMaxSize()) {
+                Laid(m, session, scene, cast, shown, now, from, window, { null }, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.width(ContactStyle.side).fillMaxHeight().ground(scene).safeVertical().clearsCutout().padding(end = DS.Rhythm.gutterWide), contentAlignment = Alignment.Center) { keys() }
+            } else {
+                var tall by remember(window) { mutableIntStateOf(0) }
+                Laid(m, session, scene, cast, shown, now, from, window, { tall }, Modifier.fillMaxSize())
+                // The keys keep the height of the tallest they have been: the pocket stands on them and never moves for a word.
+                Box(
+                    Modifier.align(Alignment.BottomCenter).capped(windowWidth(), DS.EditorStyle.sheetMost).onSizeChanged { tall = max(tall, it.height) }
+                        .heightIn(min = with(LocalDensity.current) { tall.toDp() }, max = most).safeBottom().padding(horizontal = DS.Rhythm.gutterWide).padding(bottom = DS.Rhythm.keyFoot),
+                    contentAlignment = Alignment.BottomCenter,
+                ) { keys() }
+            }
+            CloseDisc(Modifier.align(Alignment.TopStart).clearsCutout().padding(start = DS.StepHeadStyle.keyEdge, top = steadyTop() + DS.StepHeadStyle.keyEdge).then(seen)) { closed() }
+        }
     }
+}
+
+/** The roll's own pocket `wide` pixels across, as its scene draws it; none until it is made. */
+@Composable
+private fun pocketOf(m: RollModel, scene: ExportScene, wide: Int): PocketCast? {
+    if (wide <= 0) return null
+    val density = LocalDensity.current
+    val sticker = rememberSticker(m.stock, m.film, with(density) { wide.toDp() })
+    val count = scene.photos.count { it != m.flat }
+    val art = rememberPocketArt(PocketRecipe(m.looks.of(m.folder.orEmpty()), sticker?.colours ?: PocketStyle.plain, m.roll?.name.orEmpty(), count.toString(), wide, density.fontScale))
+    return remember(art, sticker) { art?.let { PocketCast(it, sticker, wide.toFloat()) } }
 }
 
 /** What the keys under the pocket are for: the choices, the run, or one of its ends. */
@@ -159,6 +182,13 @@ private enum class At { CHOICES, RUNNING, HALTED, DONE }
 private class Now(val at: At, val running: ExportPhase.Running?, val ending: Ending?) {
     /** The photos it writes, or wrote, or was to write; none said by the choices. */
     val asked: List<Int>? get() = running?.which ?: ending?.asked
+
+    /** Those of them whose file is written. */
+    fun written(session: ExportSession): List<Int> = when {
+        running != null -> running.which.filter { session.marks.getOrNull(it) == ExportMark.WRITTEN }
+        ending != null -> ending.asked.filter { it in ending.written }
+        else -> emptyList()
+    }
 }
 
 @Composable
@@ -206,11 +236,11 @@ private fun follow(m: RollModel, session: ExportSession, scene: ExportScene, now
             when {
                 run != null -> {
                     if (last?.running?.which !== run.which) scene.begin(run.which.size)
-                    val written = run.which.filter { session.marks.getOrNull(it) == ExportMark.WRITTEN }
+                    val written = n.written(session)
                     if (first) scene.put(written) else written.forEach(scene::written)
                 }
                 n.ending != null -> {
-                    val written = n.ending.asked.filter { it in n.ending.written }
+                    val written = n.written(session)
                     if (!first) written.forEach(scene::written)
                     if (n.at == At.DONE) scene.finish()
                     if (first) scene.put(written)
@@ -224,34 +254,34 @@ private fun follow(m: RollModel, session: ExportSession, scene: ExportScene, now
 
 /** The sheet and the pocket, drawn in one canvas; `keys` is the height of what stands under them, none beside them. */
 @Composable
-private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, shown: Boolean, now: Now, from: () -> Rect?, keys: Int?, modifier: Modifier) {
+private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, cast: PocketCast?, shown: Boolean, now: Now, from: () -> Rect?, window: IntSize, keys: () -> Int?, modifier: Modifier) {
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val top = WindowInsets.safeDrawing.getTop(density)
     val bottom = WindowInsets.safeDrawing.getBottom(density)
-    val folder = m.folder.orEmpty()
-    var window by remember { mutableStateOf(IntSize.Zero) }
-    val wide = (window.width * ContactStyle.pocket).roundToInt()
-    // Neither has a size to be drawn at before the first layout.
-    val sticker = if (wide > 0) rememberSticker(m.stock, m.film, with(density) { wide.toDp() }) else null
-    val count = scene.photos.count { it != m.flat }
-    val recipe = PocketRecipe(m.looks.of(folder), sticker?.colours ?: PocketStyle.plain, m.roll?.name.orEmpty(), count.toString(), wide, density.fontScale)
-    val art = if (wide > 0) rememberPocketArt(recipe) else null
-    val cast = remember(art, sticker) { art?.let { PocketCast(it, sticker, wide.toFloat()) } }
     val still = LocalInspectionMode.current
     val open = m.photo?.index?.toInt()
     val going = now.asked ?: plan(m.marks, m.flat, open, session.roll, session.jpeg).which
     val roll = if (now.asked == null) session.roll else now.asked != listOf(open)
-    if (cast != null && (keys == null || keys > 0)) SideEffect {
-        val foot = window.height - (keys ?: bottom) - with(density) { ContactStyle.foot(window.height.toDp()).toPx() }
-        scene.lay(cast, Size(window.width.toFloat(), window.height.toFloat()), top + with(density) { ContactStyle.top.toPx() }, foot, density, { m.tiles[it] }) { i ->
-            m.tiles[i]?.let { it.width.toFloat() / it.height } ?: m.aspects.getOrNull(i) ?: ContactStyle.aspect
+    val stand = keys()
+    val lay = lay@{ keys: Int? ->
+        if (cast == null || keys == 0) return@lay
+        with(density) {
+            val foot = window.height - (keys ?: bottom) - ContactStyle.foot(window.height.toDp()).toPx()
+            scene.lay(cast, Size(window.width.toFloat(), window.height.toFloat()), top + ContactStyle.top.toPx(), foot, density, { m.tiles[it] }) { i ->
+                m.tiles[i]?.let { it.width.toFloat() / it.height } ?: m.aspects.getOrNull(i) ?: ContactStyle.aspect
+            }
         }
         scene.choose(roll || scene.photos.size == 1, going.toHashSet()::contains)
-        if (still) scene.settle()
+        if (still) {
+            scene.show(true)
+            if (now.at == At.DONE) scene.finish()
+            scene.put(now.written(session))
+            scene.settle()
+        }
     }
+    SideEffect { lay(stand) }
     LaunchedEffect(scene, shown) { scene.show(shown) }
-    if (still) SideEffect { scene.show(true) }
     LaunchedEffect(scene) {
         while (true) {
             // The clock runs only while something moves.
@@ -274,8 +304,11 @@ private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, shown
     val pulls by rememberUpdatedState(start.takeIf { now.at == At.CHOICES && shown })
     Box(
         modifier
-            .onSizeChanged { window = it }
-            .onGloballyPositioned { scene.from = from()?.translate(-it.positionInWindow()) }
+            .onGloballyPositioned {
+                scene.from = from()?.translate(-it.positionInWindow())
+                // The keys have their height by now: the pocket stands on them from the first frame drawn.
+                lay(keys())
+            }
             .pointerInput(scene) {
                 var down = 0f
                 detectVerticalDragGestures(
@@ -317,7 +350,7 @@ private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: A
                 if (details) EndingDetails(m, e) { details = false }
             }
             // Nothing is offered while the pocket shuts: its keys come once it holds every photo.
-            At.DONE -> n.ending?.let { e -> Appear(scene.shut) { Exported(m, e) } }
+            At.DONE -> n.ending?.let { e -> Appear(scene.shut || LocalInspectionMode.current) { Exported(m, e) } }
         }
     }
 }

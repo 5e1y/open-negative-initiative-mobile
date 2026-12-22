@@ -44,6 +44,9 @@ object ContactStyle {
     const val risesDamping = 0.6f
     const val settles = 1.4f
 
+    /** The roll's pocket is made this long after the editor opens, in milliseconds: never while the photo comes. */
+    const val aheadMs = 1500L
+
     /** Pulled toward the pocket: how far the sheet follows the finger, held ever more, and from where letting go exports. */
     val pull = 150.dp
     const val pullMost = 1.15f
