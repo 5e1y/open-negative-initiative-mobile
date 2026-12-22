@@ -212,7 +212,7 @@ class PrepareTest {
 }
 
 /** Preferences in memory, counting the times they were written. */
-private class Prefs : SharedPreferences, SharedPreferences.Editor {
+internal class Prefs : SharedPreferences, SharedPreferences.Editor {
     private val values = mutableMapOf<String, Any?>()
     var writes = 0
         private set

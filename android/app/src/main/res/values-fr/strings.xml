@@ -403,6 +403,7 @@
     <string name="flat_elsewhere">Ce fichier n’est pas dans le stockage du téléphone. Choisissez-en un dans ses dossiers.</string>
     <string name="stock_search">Rechercher une pellicule</string>
     <string name="stock_none_found">Aucune pellicule ne correspond.</string>
+    <string name="stock_recent">Récentes</string>
     <string name="no_stock_for_type">Aucune pellicule pour ce type.</string>
     <plurals name="measure_photos">
         <item quantity="one">Mesurer la photo</item>
@@ -511,9 +512,6 @@
     <string name="menu_scope_photo">Cette photo</string>
     <string name="menu_scope_roll">Tout le rouleau</string>
     <string name="export_show_first">Corriger la 1re</string>
-    <string name="film_colour_short">négatif couleur</string>
-    <string name="film_bw_short">négatif noir et blanc</string>
-    <string name="film_digital_short">photo numérique</string>
     <!-- A negative's conversion, and the offer to read its photos together. -->
     <string name="kind_tile">Type de photo</string>
     <string name="conversion_tile">Conversion</string>

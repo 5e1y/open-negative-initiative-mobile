@@ -41,5 +41,5 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **No Prepare, and nothing to measure**: the accuracy card says Améliorer la précision grâce au rouleau instead and opens the choice of other photos (`ui/Gather.kt`, `Core::readable_together`, `Core::read_together`, owner's call, 2026-12-20): each keeps its own base and conversion on the lights of them all.
 - **Its row leads with Type de photo**, the three types in tabs, a photo misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
   the base (a negative's), then, after the conversion and the matrix, **Pellicule**, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
-  photo misread read again) over that type's stocks (`Core::set_stock`, the base kept), opened by itself once the base
+  photo misread read again) over that type's stock list (`screens.md`; `Core::set_stock`, the base kept), opened by itself once the base
   is picked.

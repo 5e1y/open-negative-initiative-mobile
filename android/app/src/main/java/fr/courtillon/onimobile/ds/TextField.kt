@@ -5,9 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -19,11 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /**
  * `DSTextField`: the field on the canvas's dark, its edge lit while it holds the focus (`interaction`'s), at the
  * disabled share of its ink while not `enabled`; `keyboardOptions` and `keyboardActions` pick its keyboard and Done.
+ * `leading`, a glyph before its words; the placeholder stands until something is typed.
  */
 @Composable
 fun TextField(
@@ -31,6 +35,7 @@ fun TextField(
     placeholder: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leading: ImageVector? = null,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -50,7 +55,7 @@ fun TextField(
         interactionSource = interaction,
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DS.State.disabled),
         decorationBox = { field ->
-            Box(
+            Row(
                 Modifier
                     .heightIn(min = DS.FieldStyle.height)
                     .background(DS.Colour.ground, shape)
@@ -60,10 +65,14 @@ fun TextField(
                         shape,
                     )
                     .padding(horizontal = DS.FieldStyle.padding),
-                contentAlignment = Alignment.CenterStart,
+                horizontalArrangement = Arranged.inline,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (value.isEmpty() && !focused) Label(placeholder, tone = Tone.INK2)
-                field()
+                if (leading != null) Icon(leading, Modifier.size(DS.Touch.chevron))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Label(placeholder, tone = Tone.INK2)
+                    field()
+                }
             }
         },
     )

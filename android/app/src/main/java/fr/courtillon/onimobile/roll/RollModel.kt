@@ -2254,6 +2254,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open single photo laid on stock `key`'s film, its base kept. */
     fun chooseLooseStock(key: String) {
         if (photo?.stock == key) return
+        photo?.laidFilm?.let { f -> prefs.edit().also { RecentStocks.took(prefs, it, f, key) }.apply() }
         edited { it.setStock(key) }
     }
 
@@ -2389,6 +2390,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         framing?.cancel()
         framing = viewModelScope.launch { loadFrame() }
     }
+
+    /** The stocks last used on film type `f`, the newest first: they lead the stock list. */
+    fun recentStocks(f: Film): List<String> = RecentStocks.of(prefs, f)
 
     fun chooseStock(key: String) {
         measureFor = null

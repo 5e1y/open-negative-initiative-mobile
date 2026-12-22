@@ -26,17 +26,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -123,7 +132,6 @@ private enum class Lift { UP, DOWN }
  * A sheet that rises over the screen while `open`, docked at the foot over a scrim; it goes by a drag past
  * a quarter of its height, a fling, a tap on its scrim, its × or Back, each saying `onClose`.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Sheet(
     open: Boolean,
@@ -131,7 +139,42 @@ fun Sheet(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
-) {
+) = Rising(open, onClose) { close ->
+    val scroll = rememberScrollState()
+    Frame(title, modifier.fillMaxWidth(), SheetKind.DOCKED, close, null, scroll) { body ->
+        Column(body.verticalScroll(scroll).padding(top = DS.SheetStyle.headFade).safeBottom(), content = content)
+    }
+}
+
+/**
+ * A sheet that rises as `Sheet` does, over a lazy grid of `cells` and always as tall as it may be, so its list growing
+ * shorter never moves it: `head` in its title's place, `over` between them and the grid. `closed` is its ×'s own.
+ */
+@Composable
+internal fun GridSheet(
+    open: Boolean,
+    title: String,
+    onClose: () -> Unit,
+    state: LazyGridState,
+    cells: GridCells,
+    side: Dp,
+    head: @Composable RowScope.() -> Unit,
+    over: @Composable () -> Unit = {},
+    closed: () -> Unit = onClose,
+    content: LazyGridScope.() -> Unit,
+) = Rising(open, onClose, whole = true) {
+    Frame(title, Modifier.fillMaxSize(), SheetKind.DOCKED, closed, null, state, pinned = true, head = head, over = over) { body ->
+        // Its rows run on under the keyboard and the system's bar, its last one clear of them.
+        val clear = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+            .add(WindowInsets(left = side, top = DS.SheetStyle.headFade, right = side, bottom = DS.Rhythm.keyFoot))
+        LazyVerticalGrid(cells, body, state, contentPadding = clear.asPaddingValues(), content = content)
+    }
+}
+
+/** What every sheet that rises shares: its scrim, its drag, Back's swipe and its handle, `card` its frame; `whole`, as tall as it may be. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Rising(open: Boolean, onClose: () -> Unit, whole: Boolean = false, card: @Composable (close: () -> Unit) -> Unit) {
     val density = LocalDensity.current
     val haptics = LocalHaptics.current
     val close by rememberUpdatedState(onClose)
@@ -185,7 +228,6 @@ fun Sheet(
             placeable.place(IntOffset(0, y.roundToInt()))
         }
     }
-    val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         // The scrim follows the sheet: dark as it is open, clear as it is gone.
         Box(
@@ -199,7 +241,7 @@ fun Sheet(
         )
         Box(
             // Docked at the foot, top corners alone rounded, its fill under the gesture bar and its rows clear of it.
-            Modifier.inCardLane().then(moving).padding(top = DS.SheetStyle.margin).tallest().widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)
+            Modifier.inCardLane().then(moving).padding(top = DS.SheetStyle.margin).tallest().then(if (whole) Modifier.fillMaxHeight() else Modifier).widthIn(max = DS.SheetStyle.width).fillMaxWidth().then(drag)
                 .graphicsLayer {
                     if (reduced) return@graphicsLayer
                     val k = 1f - (1f - DS.SheetStyle.backScale) * swiped
@@ -207,9 +249,7 @@ fun Sheet(
                     scaleY = k
                 },
         ) {
-            Frame(title, modifier.fillMaxWidth(), SheetKind.DOCKED, close, null, scroll) { body ->
-                Column(body.verticalScroll(scroll).padding(top = DS.SheetStyle.headFade).safeBottom(), content = content)
-            }
+            card { close() }
             // The handle says the card can be drawn down.
             Box(
                 Modifier.align(Alignment.TopCenter).padding(top = DS.SheetStyle.handleTop)
@@ -288,6 +328,8 @@ private fun Frame(
     handle: Boolean = false,
     pinned: Boolean = false,
     cut: Boolean = false,
+    head: (@Composable RowScope.() -> Unit)? = null,
+    over: (@Composable () -> Unit)? = null,
     body: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val radius = if (kind == SheetKind.SIDE) DS.Corner.none else DS.Corner.sheet
@@ -320,7 +362,7 @@ private fun Frame(
                         ) {
                             // A sheet names itself in the display face; a dialog asks in words.
                             // A title on several lines keeps air above and under it, as one line has in the head.
-                            Column(Modifier.weight(1f).padding(vertical = if (cut) DS.Space.none else DS.Space.s), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
+                            if (head != null) head() else Column(Modifier.weight(1f).padding(vertical = if (cut) DS.Space.none else DS.Space.s), verticalArrangement = Arrangement.spacedBy(DS.Space.xs)) {
                                 val role = TextRole.TITLE
                                 if (cut) CutLine(title, textStyle(role)) else Label(title, role = role, wrap = true)
                             }
@@ -329,6 +371,7 @@ private fun Frame(
                     }
                     if (resting != null && handle) Handle(resting, Modifier.align(Alignment.TopCenter))
                 }
+                over?.invoke()
                 val scrolls = resting?.takeIf { it.vertical }?.let { Modifier.nestedScroll(it.scrolls) } ?: Modifier
                 body(Modifier.weight(1f, fill = pinned).fillMaxWidth().then(scrolls).fades(scrolled))
                 if (foot != null) Box(

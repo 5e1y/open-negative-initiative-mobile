@@ -7,13 +7,24 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
   Prepare is full-screen steps (film type, stock and flat-field, then for black and white or a measure the window, then the progress: the
   roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19), each step's title
-  in Back's bar and its step under it, no roll name, count or row label; the stock list shows each stock's canister
-  under a search field; the flat-field is any file on the phone, taken in the system's picker opened at the roll's
+  in Back's bar and its step under it, no roll name, count or row label; the stock list is a dense grid of canisters (below); the flat-field is any file on the phone, taken in the system's picker opened at the roll's
   folder (owner's list, 2026-12-19); the editor is the photo
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18).
 - **Negatives alone**, colour and black and white, a single photo also a digital one; sRGB alone.
 - **Left to the desktop**: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
+
+## The stock list
+
+Owner's list, 2026-12-22: the list was long, its rows loose, its search took too much of the screen; the canisters are the
+visual help and stay as large.
+
+- **A grid of canisters**, four to a phone's row, each over its short name (the maker's word left to the header over them).
+- **The stocks last used lead it**, four at most, one film type at a time: most rolls are on one of them.
+- **The makers stand in one row over the grid**: a tap leads to one, the lit one follows the scroll. They never filter.
+- **The search takes no room until asked**: a magnifier in the head, whose field takes the title's place; the makers fold
+  away while it is open, and × gives the title back. It reads "port400", "hp5" or "trix" as the person types them.
+- **The sheet keeps its height** whatever the search leaves in it.
 
 ## The ground, sheets and the phone's turn
 

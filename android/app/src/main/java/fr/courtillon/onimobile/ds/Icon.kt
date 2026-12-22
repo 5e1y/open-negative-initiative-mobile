@@ -92,6 +92,8 @@ object Icons {
     val roll = trinil(24f, 1.5f, TrinilPaths.FILM_ROLL)
     /** A value sent back to its rest. */
     val reset = oni("M3.5 4.75V10H8.75M5.26 14.44A7.5 7.5 0 1 0 6.75 7.68L3.5 10")
+    /** A search: a lens and its handle. */
+    val search = oni("M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5ZM15.1 15.1L20.5 20.5")
     val cross = oni(IconStyle.close) { line("M4 4L14 14M14 4L4 14") }
     val chevronRight = oni(IconStyle.chevron) { line("M5.75 2.5L11.25 8L5.75 13.5") }
     val chevronLeft = oni(IconStyle.chevron) { line("M10.25 2.5L4.75 8L10.25 13.5") }
