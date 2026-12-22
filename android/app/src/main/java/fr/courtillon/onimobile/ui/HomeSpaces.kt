@@ -2,7 +2,8 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.PagerState
@@ -15,7 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -25,6 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.Button
@@ -76,6 +78,9 @@ fun rememberHomeState(m: RollModel): HomeState {
     val away = m.step != Step.HOME
     // Under the editor Home follows with no motion: its space, and the photo paged to.
     LaunchedEffect(home, m.space, away) { if (away) pager.requestScrollToPage(m.space.ordinal) }
+    LaunchedEffect(home, away) { if (away) home.picked = emptySet() }
+    // Photos just added lie at the grid's head: it is brought there, or its scroll would keep them out of sight.
+    LaunchedEffect(home, m.adding) { if (m.adding) photos.requestScrollToItem(0) }
     val open = if (away && m.loose) m.onStage() else null
     LaunchedEffect(home, open) { open?.let { i -> m.singles.paths.getOrNull(i)?.let { home.sight(it, i) } } }
     return home
@@ -138,12 +143,14 @@ private fun PhotosKey(m: RollModel, keys: HomeKeys, modifier: Modifier) {
 }
 
 /** The photos picked, let go or taken out: a plain key, never red, as no file is touched and it is undone at once. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PickedKeys(m: RollModel, home: HomeState) {
     // The count stands as the keys leave, never falling to none under the eye.
     val kept = remember { intArrayOf(1) }
     if (home.picked.isNotEmpty()) kept[0] = home.picked.size
-    Row(Modifier.noticeFloor(DS.NoticeStyle.aboveKey), Arranged.keys, Alignment.CenterVertically) {
+    // One over the other where the row does not hold both, as in large text.
+    FlowRow(Modifier.noticeFloor(DS.NoticeStyle.aboveKey), Arranged.keysCentred, Arranged.keys) {
         Button(stringResource(R.string.base_cancel), size = ButtonSize.DOCK) { home.picked = emptySet() }
         Button(pluralStringResource(R.plurals.take_out, kept[0], kept[0]), icon = Icons.takeOff, size = ButtonSize.DOCK) {
             m.takeOut(home.picked)
@@ -173,8 +180,9 @@ private fun FootRow(spaces: @Composable () -> Unit, up: Int, vararg keys: @Compo
         val slot = laid.maxOf { it.width }
         val tabs = slots.first().first()
         val room = c.maxWidth - gap - slot
-        val beside = room >= tabs.maxIntrinsicWidth(c.maxHeight)
-        val wide = min(if (beside) room else c.maxWidth, DS.HomeStyle.spacesMost.roundToPx())
+        val names = tabs.maxIntrinsicWidth(c.maxHeight)
+        val beside = room >= names
+        val wide = min(if (beside) room else c.maxWidth, max(names, DS.HomeStyle.spacesMost.roundToPx()))
         val choice = tabs.measure(Constraints.fixedWidth(wide))
         val key = laid.maxOf { it.height }
         // The key in force lies over the one leaving, so it alone takes the finger.
@@ -193,4 +201,18 @@ private fun FootRow(spaces: @Composable () -> Unit, up: Int, vararg keys: @Compo
             }
         }
     }
+}
+
+/**
+ * Whether a grid's items glide to a new place: as their neighbours come or go, never as the grid is laid at another
+ * `cell`, the foot measured or the phone turned.
+ */
+@Composable
+internal fun settledAt(cell: Dp): Boolean {
+    var settled by remember(cell) { mutableStateOf(false) }
+    LaunchedEffect(cell) {
+        withFrameNanos {}
+        settled = true
+    }
+    return settled
 }

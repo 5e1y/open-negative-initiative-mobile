@@ -33,10 +33,18 @@ private val againGlyph = Icons.trinil(24f, 1.5f, "M20.25 12A8.25 8.25 0 1 1 18.7
 
 private val takeOffGlyph = Icons.trinil(24f, 1.5f, "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8.25 12H15.75")
 
-/** The home screen's glyphs for a roll: why it is out of reach, and its own actions; drawn in the studio's stroke. */
+/** A photo: its frame, the sun and the hills. */
+private val galleryGlyph = Icons.trinil(
+    24f, 1.5f,
+    "M3.75 3.75H20.25C21.0784 3.75 21.75 4.42157 21.75 5.25V18.75C21.75 19.5784 21.0784 20.25 20.25 20.25H3.75C2.92157 20.25 2.25 19.5784 2.25 18.75" +
+        "V5.25C2.25 4.42157 2.92157 3.75 3.75 3.75ZM2.25 16.5L8.25 10.5L15 17.25M13.125 15.375L16.5 12L21.75 17.25M14.25 7.875V7.866",
+)
+
+/** The home screen's glyphs for a roll: why it is out of reach, its own actions, and where photos come from; drawn in the studio's stroke. */
 val Icons.cardOut: ImageVector get() = cardOutGlyph
 val Icons.folderLost: ImageVector get() = folderLostGlyph
 val Icons.folder: ImageVector get() = folderGlyph
 val Icons.find: ImageVector get() = findGlyph
 val Icons.again: ImageVector get() = againGlyph
 val Icons.takeOff: ImageVector get() = takeOffGlyph
+val Icons.gallery: ImageVector get() = galleryGlyph

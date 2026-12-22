@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -51,6 +52,7 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PickMark
 import fr.courtillon.onimobile.ds.animatePress
 import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.roll.RollModel
 import java.io.File
@@ -83,17 +85,25 @@ internal fun SinglesGrid(m: RollModel, home: HomeState, padding: PaddingValues, 
         val (start, end) = padding.calculateStartPadding(dir) to padding.calculateEndPadding(dir)
         val pane = maxWidth - start - end
         fun across(cell: Dp) = ((pane + s.gap) / (cell + s.gap)).toInt()
-        val columns = photoColumns(photos.size, max(s.columnsLeast, across(s.cellMost)), max(s.roomyLeast, across(s.cellRoomy)))
-        val cell = min((pane - s.gap * (columns - 1)) / columns, s.cellAlone)
+        val natural = max(s.columnsLeast, across(s.cellMost))
+        val columns = photoColumns(photos.size, natural, max(s.roomyLeast, across(s.cellRoomy)))
+        // A few, laid larger, are still seen whole between the Mark and the foot, as on the phone's side.
+        val band = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
+        val cell = min((pane - s.gap * (columns - 1)) / columns, if (columns < natural) min(s.cellAlone, band.coerceAtLeast(s.cellMost)) else pane)
         val inset = ((pane - cell * columns - s.gap * (columns - 1)) / 2).coerceAtLeast(DS.Space.none)
+        val moves = settledAt(cell)
         val laid = PaddingValues(start = start + inset, end = end + inset, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
         LazyVerticalGrid(
             GridCells.Fixed(columns), Modifier.fillMaxSize(), state = state, contentPadding = laid,
             horizontalArrangement = Arranged.grid,
             verticalArrangement = if (photos.size == 1 && lead == null) Arrangement.Center else Arranged.grid,
         ) {
-            if (lead != null) item(key = LEAD, span = { GridItemSpan(maxLineSpan) }) { Box(placed().padding(horizontal = DS.Rhythm.gutter).padding(bottom = DS.Rhythm.gutter)) { lead() } }
-            itemsIndexed(photos, key = { _, path -> path }) { i, path -> SingleTile(m, home, i, path, open) }
+            if (lead != null) item(key = LEAD, span = { GridItemSpan(maxLineSpan) }) {
+                Box(placed(moves).padding(horizontal = gutter()).padding(bottom = DS.HomeStyle.toldBelow), contentAlignment = Alignment.Center) {
+                    Box(Modifier.widthIn(max = DS.HomeStyle.toldMax)) { lead() }
+                }
+            }
+            itemsIndexed(photos, key = { _, path -> path }) { i, path -> SingleTile(m, home, i, path, moves, open) }
         }
     }
 }
@@ -104,7 +114,7 @@ private const val LEAD = 0
 /** Single photo `path`'s tile: the quiet square until it is converted, never its film as shot; picked, it sinks in its cell under a check. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, path: String, open: (String) -> Boolean) {
+private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, path: String, moves: Boolean, open: (String) -> Boolean) {
     val gf = LocalGridFlight.current
     val haptics = LocalHaptics.current
     // Read through derived states: another tile landing changes the maps, not this tile.
@@ -120,7 +130,7 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
     val out = stringResource(R.string.remove_home)
     val pick = { home.picked = if (picked) home.picked - path else home.picked + path }
     Box(
-        placed().gridTile(i).fillMaxWidth().aspectRatio(1f)
+        placed(moves).gridTile(i).fillMaxWidth().aspectRatio(1f)
             .combinedClickable(
                 role = if (picking) Role.Checkbox else Role.Button,
                 onLongClickLabel = stringResource(R.string.pick_photo),
@@ -163,11 +173,11 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
 
 /** What the empty grid will hold: two rows of its own tiles, blank, the first to come a step lighter. */
 @Composable
-internal fun BlankTiles(modifier: Modifier = Modifier) {
+internal fun BlankTiles(short: Boolean) {
     val s = DS.GridStyle
-    Column(modifier, Arranged.grid) {
+    Column(verticalArrangement = Arranged.grid) {
         for (row in 0 until 2) Row(horizontalArrangement = Arranged.grid) {
-            for (k in 0 until 2) Box(Modifier.size(s.blank).background(if (row + k == 0) DS.Colour.control else DS.StripStyle.skeleton))
+            for (k in 0 until 2) Box(Modifier.size(if (short) s.blankShort else s.blank).background(if (row + k == 0) DS.Colour.control else DS.Colour.surface))
         }
     }
 }

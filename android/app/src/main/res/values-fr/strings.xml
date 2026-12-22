@@ -32,8 +32,8 @@
         <item quantity="other">Retirer %1$d photos</item>
     </plurals>
     <plurals name="photos_removed">
-        <item quantity="one">Photo retirée, son fichier reste intact</item>
-        <item quantity="other">%1$d photos retirées, leurs fichiers restent intacts</item>
+        <item quantity="one">Photo retirée. Son fichier reste intact.</item>
+        <item quantity="other">%1$d photos retirées. Leurs fichiers restent intacts.</item>
     </plurals>
     <string name="photos_empty_title">Ajoutez des photos</string>
     <string name="photos_empty_line">Choisissez une ou plusieurs photos, dans la galerie ou dans vos fichiers. ONI les lit là où elles sont.</string>

@@ -532,6 +532,10 @@ internal fun Marks() {
             Print(stringResource(R.string.strip_count, 12, 36))
         }
         WarningBand(stringResource(R.string.last_run_ended))
+        // A tile's corner while some are being picked: not yet, then taken.
+        Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
+            for (picked in listOf(false, true)) PickMark(picking = true, picked)
+        }
         // The strip's work marks, each in its band: retouched, exported, changed since.
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m), verticalAlignment = Alignment.CenterVertically) {
             for (work in listOf(Work.EDITED, Work.CURRENT, Work.STALE)) Box(Modifier.size(DS.StripStyle.markBand).workMark(work))

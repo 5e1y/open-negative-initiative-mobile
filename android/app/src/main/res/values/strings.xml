@@ -34,8 +34,8 @@
         <item quantity="other">Remove %1$d photos</item>
     </plurals>
     <plurals name="photos_removed">
-        <item quantity="one">Photo removed, its file untouched</item>
-        <item quantity="other">%1$d photos removed, their files untouched</item>
+        <item quantity="one">Photo removed. Its file is untouched.</item>
+        <item quantity="other">%1$d photos removed. Their files are untouched.</item>
     </plurals>
     <string name="photos_empty_title">Add photos</string>
     <string name="photos_empty_line">Choose one photo or more, in the gallery or your files. ONI reads them where they are.</string>

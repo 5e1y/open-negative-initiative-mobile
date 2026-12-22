@@ -1448,8 +1448,9 @@ object DS {
         val pick = 22.dp
         val pickCheck = 14.dp
         val pickRing = Stroke.emphasis
-        /** One of the empty grid's blank tiles. */
+        /** One of the empty grid's blank tiles, smaller on a short window. */
         val blank = 72.dp
+        val blankShort = 48.dp
     }
 
     /**
@@ -1477,11 +1478,13 @@ object DS {
         val emptyWords = 360.dp
         /** A still roll, empty or opening, to its words, and its words to the bar under them. */
         val stillGap = Rhythm.content
-        /** The foot's two spaces, at most this wide, and the key beside them, or over them where the row is short. */
+        /** The foot's two spaces, this wide unless their names ask more, and the key beside them, or over them where the row is short. */
         val spacesMost = 240.dp
         val keyGap = Rhythm.keys
         /** The line saying how the last run ended: at most this wide, its glyph, its link under the words. */
         val toldMax = 480.dp
+        /** It, or the access card, to the photos it leads. */
+        val toldBelow = Rhythm.gutter
         val toldGlyph = 16.dp
         val toldGlyphTop = DS.Space.xs
         val toldLinkInset = toldGlyph + Rhythm.inline

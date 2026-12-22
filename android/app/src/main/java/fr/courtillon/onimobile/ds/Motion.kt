@@ -806,8 +806,9 @@ fun Modifier.shake(trigger: Int): Modifier = composed {
     graphicsLayer { translationX = x.value * density }
 }
 
-/** A grid item moved to its new place on CHROME as the grid around it changes. */
-fun LazyGridItemScope.placed(): Modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = CHROME.spec(IntOffset.VisibilityThreshold), fadeOutSpec = null)
+/** A grid item moved to its new place on CHROME as the grid around it changes; at once while not `moves`. */
+fun LazyGridItemScope.placed(moves: Boolean): Modifier =
+    Modifier.animateItem(fadeInSpec = null, placementSpec = if (moves) CHROME.spec(IntOffset.VisibilityThreshold) else null, fadeOutSpec = null)
 
 /** A grid brought to `index` on its own scroll. */
 suspend fun LazyGridState.settleTo(index: Int) {

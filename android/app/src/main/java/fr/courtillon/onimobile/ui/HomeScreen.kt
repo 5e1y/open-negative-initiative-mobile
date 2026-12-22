@@ -150,6 +150,7 @@ import fr.courtillon.onimobile.ds.rememberDockState
 import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.ds.takeOff
+import fr.courtillon.onimobile.ds.gallery
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Ended
@@ -285,7 +286,7 @@ fun HomeScreen(
         }
         val close = { home.choosing = false }
         Popover(home.choosing, stringResource(R.string.photos_from), close, anchor = { photosAt.rect }) {
-            PopoverRow(stringResource(R.string.photos_gallery)) { close(); gallery() }
+            PopoverRow(stringResource(R.string.photos_gallery), Icons.gallery) { close(); gallery() }
             PopoverRow(stringResource(R.string.photos_files), Icons.folder) { close(); files() }
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
@@ -437,6 +438,7 @@ private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: 
         )
         // A pile is a column wide, in pixels: its prints are read no larger.
         val least = with(LocalDensity.current) { cell.roundToPx() }
+        val moves = settledAt(cell)
         LazyVerticalGrid(
             GridCells.Fixed(used),
             Modifier.fillMaxSize(),
@@ -446,12 +448,12 @@ private fun Rolls(rolls: List<String>, p: Parts, state: LazyGridState, padding: 
             // The rolls start under the Mark, however few (r29).
             verticalArrangement = Arrangement.spacedBy(s.rowGap),
         ) {
-            if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed()) { told() } }
+            if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed(moves)) { told() } }
             if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
-                Box(placed()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
+                Box(placed(moves)) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
-                Box(placed().place(p.m, p.hold, path)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
+                Box(placed(moves).place(p.m, p.hold, path)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
             }
         }
     }
@@ -481,6 +483,7 @@ private fun RollsAcross(rolls: List<String>, p: Parts, state: LazyGridState, pad
         val whole = slot * rolls.size + s.toldMax * leads + s.columnGap * (rolls.size + leads - 1)
         val inset = ((pane - whole) / 2).coerceAtLeast(DS.Space.none)
         val least = with(LocalDensity.current) { cell.roundToPx() }
+        val moves = settledAt(cell)
         LazyHorizontalGrid(
             GridCells.Fixed(1),
             Modifier.fillMaxSize().fadeEnds(vertical = false, back, ahead, s.headFade),
@@ -488,12 +491,12 @@ private fun RollsAcross(rolls: List<String>, p: Parts, state: LazyGridState, pad
             contentPadding = PaddingValues(start = start + inset, end = end + inset, top = top, bottom = bottom),
             horizontalArrangement = Arrangement.spacedBy(s.columnGap),
         ) {
-            if (told != null) item(key = "told") { Box(placed().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { told() } }
+            if (told != null) item(key = "told") { Box(placed(moves).width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { told() } }
             if (p.carded) item(key = "access") {
-                Box(placed().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
+                Box(placed(moves).width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
-                Box(placed().place(p.m, p.hold, path).width(slot).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Box(placed(moves).place(p.m, p.hold, path).width(slot).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     Box(Modifier.requiredWidth(cell)) { PileCell(path, p.covers(path, least), twin(path, rolls), p, i == 0) }
                 }
             }
@@ -735,7 +738,7 @@ private fun NoRoll(p: Parts, padding: PaddingValues) = Empty(
 /** No single photo yet: the grid's own tiles, blank. */
 @Composable
 private fun NoPhoto(p: Parts, padding: PaddingValues) = Empty(
-    p, padding, stringResource(R.string.photos_empty_title), stringResource(R.string.photos_empty_line), picture = { BlankTiles() },
+    p, padding, stringResource(R.string.photos_empty_title), stringResource(R.string.photos_empty_line), picture = { short -> BlankTiles(short) },
 )
 
 /** A space that holds nothing: its `picture`, one Headline, one grey line and what `more` adds; centred in what is left. */
