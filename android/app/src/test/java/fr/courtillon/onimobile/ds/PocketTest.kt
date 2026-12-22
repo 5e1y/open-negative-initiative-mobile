@@ -151,16 +151,17 @@ class PocketTest {
         assertTrue("HP5 is white: $hp5", hp5.luminance() > 0.7f)
     }
 
+    /** Large text's contrast, as the ink is chosen by. */
     @Test
     fun aNameIsReadableOnEveryPocket() {
         val stocks = File("src/test/resources/canisters").listFiles()!!.map { it.nameWithoutExtension }
         // Bare as well, before a film is chosen for its roll.
         for (stock in stocks + null) for (paper in PocketPaper.entries) {
             val c = paletteOf(PocketLook(PocketShape.STRING, paper), stock?.let(::coloursOf))
-            assertTrue("$stock $paper: ${contrast(c.face, c.ink)}", contrast(c.face, c.ink) >= 4.5f)
+            assertTrue("$stock $paper: ${contrast(c.face, c.ink)}", contrast(c.face, c.ink) >= 3f)
         }
         // Twin: white on Ektar's yellow is not.
-        assertFalse(contrast(coloursOf("kodak-ektar100").face, PocketStyle.inkLight) >= 4.5f)
+        assertFalse(contrast(coloursOf("kodak-ektar100").face, PocketStyle.inkLight) >= 3f)
         assertTrue(abs(contrast(PocketStyle.inkLight, PocketStyle.inkLight) - 1f) < 1e-4f)
     }
 }

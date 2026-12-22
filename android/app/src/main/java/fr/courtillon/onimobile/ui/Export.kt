@@ -64,8 +64,6 @@ import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PocketCast
-import fr.courtillon.onimobile.ds.PocketRecipe
-import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.RunWords
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextKey
@@ -88,7 +86,6 @@ import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.plan
 import fr.courtillon.onimobile.roll.scope
-import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
@@ -120,7 +117,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val window = with(LocalDensity.current) { IntSize(constraints.maxWidth - if (side) ContactStyle.side.roundToPx() else 0, constraints.maxHeight) }
-        val cast = if (ahead || shown || was.value) pocketOf(m, scene, (window.width * ContactStyle.pocket).roundToInt()) else null
+        val cast = if (ahead || shown || was.value) pocketOf(m, (window.width * ContactStyle.pocket).roundToInt()) else null
         // Composed only while it shows or still leaves.
         if (!shown && (!was.value || scene.gone)) {
             SideEffect {
@@ -171,13 +168,17 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
 
 /** The roll's own pocket `wide` pixels across, as its scene draws it; none until it is made. */
 @Composable
-private fun pocketOf(m: RollModel, scene: ExportScene, wide: Int): PocketCast? {
-    if (wide <= 0) return null
+private fun pocketOf(m: RollModel, wide: Int): PocketCast? {
+    val path = m.folder
+    if (wide <= 0 || path == null) return null
     val density = LocalDensity.current
-    val sticker = rememberSticker(m.stock, m.film, with(density) { wide.toDp() })
-    val count = scene.photos.count { it != m.flat }
-    val art = rememberPocketArt(PocketRecipe(m.looks.of(m.folder.orEmpty()), sticker?.colours ?: PocketStyle.plain, File(m.folder.orEmpty()).name, count.toString(), wide, density.fontScale))
-    return remember(art, sticker) { art?.let { PocketCast(it, sticker, wide.toFloat()) } }
+    val pocket = rollPocket(m, path, with(density) { wide.toDp() })
+    val art = rememberPocketArt(pocket.recipe(wide, density.fontScale))
+    // It comes in its film's colours with its sticker on, unless they are not there within a wait's grace.
+    var graced by remember(path) { mutableStateOf(false) }
+    LaunchedEffect(path) { delay(DS.Motion.waitMs); graced = true }
+    val whole = pocket.film == null || pocket.sticker != null || graced
+    return remember(art, pocket.sticker, whole) { art?.takeIf { whole }?.let { PocketCast(it, pocket.sticker, wide.toFloat()) } }
 }
 
 /** What the keys under the pocket are for: the choices, the run, or one of its ends. */

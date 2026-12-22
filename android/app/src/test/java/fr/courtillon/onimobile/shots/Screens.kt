@@ -837,6 +837,26 @@ private const val DAY = 86_400_000L
 /** A shot roll's pocket: its stock and film, which tiles are negatives, its last visit days before the shots' evening. */
 private class ShotPile(val stock: String?, val film: Film?, val name: String?, val negatives: String, val daysAgo: Int?, val portrait: Boolean = false)
 
+/** A roll on a C200, whose colours change with the size its canister is read at. */
+internal const val C200 = "fujifilm-c200"
+private const val LISBONNE = "Lisbonne"
+
+/** The model on that roll, in a flapped pocket, the last one opened. */
+internal fun lisbonne(context: Context, step: Step): RollModel = model(context, step = step).apply {
+    val path = File(scratch, "rolls/$LISBONNE").apply { mkdirs() }.absolutePath
+    getApplication<Application>().getSharedPreferences("roll", 0).edit().apply {
+        putString("meta:$path", "23;23;24;3;4")
+        pile(path, "ENVELOPE;LAID")
+    }.apply()
+    rolls = listOf(path) + rolls.drop(1)
+    folder = path
+    roll = roll().copy(name = LISBONNE, stock = C200, stockName = "Fujicolor C200")
+    brands = listOf(Brand("Fujifilm", listOf(Stock(C200, "C200")))) + brands
+    stock = C200
+    flat = frames.lastIndex
+    allTiles()
+}
+
 /** Each shot roll's pocket by its folder's name; a roll never seen has none. */
 private val piles = mapOf(
     "2024-11 Portra 400" to ShotPile("kodak-portra400", Film.COLOUR, "Kodak Portra 400", "00000", 0),
@@ -849,6 +869,7 @@ private val piles = mapOf(
     "2024-04 HP5 Plus" to ShotPile("ilford-hp5", Film.MONOCHROME, "Ilford HP5 Plus", "00000", 40),
     "2024-01 CineStill 800T" to ShotPile("cinestill-800t", Film.COLOUR, "CineStill 800T", "0", 400),
     "2024-02 Gold 200" to ShotPile("kodak-gold200", Film.COLOUR, "Kodak Gold 200", "01111", 3),
+    LISBONNE to ShotPile(C200, Film.COLOUR, "Fujicolor C200", "00000", 0),
 )
 
 /** Roll `path`'s pile facts kept as the model writes them. */
@@ -1042,10 +1063,10 @@ fun exportRunning(m: RollModel) = exports(m, "roll;jpeg").apply {
 }
 
 /** The whole roll written. */
-fun exportDoneRoll(m: RollModel) = exports(m, "roll;jpeg").apply {
+fun exportDoneRoll(m: RollModel, folder: String = exportsFolder()) = exports(m, "roll;jpeg").apply {
     begin(exportable())
     exportable().forEach(::landed)
-    finish(exportedRoll(), 186_000_000L)
+    finish(exportedRoll().copy(folder = folder), 186_000_000L)
 }
 
 /** One photo written. */
