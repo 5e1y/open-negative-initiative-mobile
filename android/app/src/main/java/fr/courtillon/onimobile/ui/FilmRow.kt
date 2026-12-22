@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -134,6 +135,10 @@ internal fun FilmRow(m: RollModel, state: FilmsState, shown: Boolean, tall: Dp, 
     val dealt = animateChrome(if (shown) 1f else 0f)
     // Gone once faded: it takes no touch meant for the control in its place.
     val there by remember { derivedStateOf { light.value > 0f } }
+    if (shown) DisposableEffect(m) {
+        m.filmsShown(true)
+        onDispose { m.filmsShown(false) }
+    }
     if (!shown && !there) return
     val films = remember(m.looseBrands) { tried(m.looseBrands) }
     val list = state.list

@@ -65,6 +65,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 - **Pellicule open on a digital photo lays its films in a second row of swatches** over the effects' (`ui/FilmRow.kt`), the same
   square, ring and dividers, in the open control's place and the air under it, so nothing moves. A tap lays the film at once and the
   row stays; the ring goes with the finger, before the engine answers (`RollModel.stockLit`), and of quick taps the latest alone waits.
+  While it is on the screen the engine makes the two films each side of the photo's own ahead (`Core::films_shown`), so the next tap lands at once.
 - **The next film is always in sight**: a pick near an edge brings the row on by a share of its neighbour.
 - **The makers stand over it**, in the tools' bar a digital photo leaves empty: 77 films are long to scroll. The lens at their
   end opens the whole list and its search; on its side the lens alone leads the row.

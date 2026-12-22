@@ -874,6 +874,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_films_shown(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stand_in(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy(
@@ -1109,6 +1111,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_nears(`ptr`: Long,uniffi_out_e
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,`y`: Double,`magnify`: Double,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_films_shown(`ptr`: Long,`shown`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_stand_in(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_jpeg_copy(`ptr`: Long,`tiff`: RustBuffer.ByValue,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1547,6 +1551,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loupe() != 61770) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_films_shown() != 39398) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stand_in() != 23460) {
@@ -2644,6 +2651,12 @@ public interface CoreInterface {
      * its top left, at `magnify` times the scale shown. It reads what is resident, never building the full resolution.
      */
     fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture
+    
+    /**
+     * Whether the row of a digital photo's films is on the screen: those beside the photo's own are then scanned ahead,
+     * each time the hand rests.
+     */
+    fun `filmsShown`(`shown`: kotlin.Boolean)
     
     /**
      * Photo `index` as last developed, sharp enough to stand on the stage until its first frame lands: read from the disk
@@ -4346,6 +4359,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * Whether the row of a digital photo's films is on the screen: those beside the photo's own are then scanned ahead,
+     * each time the hand rests.
+     */override fun `filmsShown`(`shown`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_films_shown(
+        it,
+        FfiConverterBoolean.lower(`shown`),_status)
+}
+    }
+    
     
 
     

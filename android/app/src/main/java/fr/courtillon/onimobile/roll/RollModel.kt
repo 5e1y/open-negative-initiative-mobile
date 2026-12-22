@@ -1525,6 +1525,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         engine?.nears()
     }
 
+    /** The row of a digital photo's films comes or goes: those beside the photo's own are made ahead while it is there. */
+    fun filmsShown(shown: Boolean) {
+        engine?.filmsShown(shown)
+    }
+
     /** The finger pressing at `x`, `y` on the engine's surface while the base is picked, drawn at `finger`: false off the photo. */
     fun loupeAt(x: Float, y: Float, finger: Offset = Offset(x, y)): Boolean {
         if (!picking || veiled) return false
