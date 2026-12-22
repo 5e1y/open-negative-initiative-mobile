@@ -1959,7 +1959,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         readMarks()
         // The wait lasts until the next screen is there: the photo open, or Prepare's first step. The last roll's photo
         // stays laid under Home until this one's replaces it: its editor is never torn down.
-        if (ready == null || prepare) toFilm(anew = true) else shown(ready, anew = true)
+        if (ready == null || prepare) toFilm(anew = true)
+        else if (grid) {
+            // A roll opened on its grid is there at once, its tiles drawn as they come while the photo opens under it.
+            if (!same) photo = null
+            live = true
+            step = Step.EDITOR
+            viewModelScope.launch { shown(ready, anew = true, under = true) }
+        } else shown(ready, anew = true)
         if (r.prepared.none { it }) keepNegatives(path, r)
     }
 
@@ -1979,7 +1986,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (!live) return
         // A Prepare running behind Home, or ready there, is its screen to return to.
         if (prepRunning || finale != null) return run { step = Step.PREPARING }
-        if (photo != null) {
+        // Its first photo may still be opening, or be the one that will not: its grid is there all the same.
+        if (photo != null || roll?.prepared?.any { it } == true) {
             grid = true
             step = Step.EDITOR
         } else startPrepare()

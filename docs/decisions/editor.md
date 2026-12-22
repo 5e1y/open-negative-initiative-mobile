@@ -88,9 +88,11 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 ## How a photo loads
 
-- **A photo leaves the grid only once sharp** (owner's call, 2026-12-22: no blur, ever): touched, its tile lifts at once and
-  waits there, the mark over it when the wait lasts; it grows as soon as a sharp picture stands (`RollModel.sharp`), and
-  another tile may be touched meanwhile. The bar, the tools and the settings come in after it, one after the other (`chrome`).
+- **A tap always answers in the editor** (owner's call, 2026-12-22: the wait belongs there, not in the grid, for a touch is always
+  rewarded): the tile leaves at once and the bar, the tools and the settings come in after it, one after the other (`chrome`).
+- **It never blurs meanwhile** (owner's call, 2026-12-22): a photo not yet sharp rests in the middle of its place no larger than the
+  grid drew it (`rested`), the mark under it when the wait lasts, and grows as soon as a sharp picture stands (`RollModel.sharp`).
+  A Back takes it from where it rests; with the animations off it stands there, then gives way to the photo.
 - **On a cold launch or from a swipe**, the stage shows the photo's tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas

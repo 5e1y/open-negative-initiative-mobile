@@ -14,10 +14,8 @@ object PhotoFlightStyle {
     const val partMs = 45L
     const val parts = 4
     val partTravel = 40.dp
-    /** A tile tapped is taken off the grid by this much while its photo is read. */
-    const val rise = 0.05f
-    /** Past the time a wait takes to show, the tile dims under its mark: the ground's share over it. */
-    const val dims = 0.45f
+    /** The small mark stands this far under a photo at rest in the editor while it is read. */
+    val markGap = DS.Space.m
     /** The longest a sharp copy of the photo just drawn is waited for. */
     const val copyMs = 200L
     /** The flying picture hands off to the stage's own over the last part of the way in. */
