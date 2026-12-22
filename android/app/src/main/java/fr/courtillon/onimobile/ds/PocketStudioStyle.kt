@@ -27,5 +27,8 @@ object PocketStudioStyle {
     const val aheadAfter = 700
     const val rowMs = 1500
 
+    /** A closed pocket changed for another opens over this share of its time, so the choice shows at once. */
+    const val hurried = 0.4f
+
     fun wave(from: Int) = waveAfter + waveStep * from
 }

@@ -172,6 +172,16 @@ internal inline fun DrawScope.veiled(alpha: Float, draw: () -> Unit) {
     canvas.restore()
 }
 
+/** `draw` gone from `edge` across on, faded over the stretch before it. */
+internal inline fun DrawScope.fadedPast(edge: Float, draw: () -> Unit) {
+    val canvas = drawContext.canvas
+    canvas.saveLayer(Rect(Offset.Zero, size), Paint())
+    draw()
+    val from = edge - DS.PaneStyle.fade.toPx()
+    drawRect(Brush.horizontalGradient(listOf(DS.Colour.black, DS.Colour.black.copy(alpha = 0f)), from, edge), Offset(from, 0f), Size(size.width - from, size.height), blendMode = BlendMode.DstIn)
+    canvas.restore()
+}
+
 /** Each print's picture as it is drawn, none for a blank. */
 internal fun pictured(prints: List<PilePrint>): List<Shown?> =
     prints.map { p -> (p as? PilePrint.Photo)?.let { Shown(it.image, PocketStyle.printWide / PocketStyle.printTall) } }

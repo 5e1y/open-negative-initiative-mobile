@@ -27,6 +27,7 @@ import fr.courtillon.onimobile.ds.Shown
 import fr.courtillon.onimobile.ds.Swung
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.eased
+import fr.courtillon.onimobile.ds.fadedPast
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -175,10 +176,18 @@ internal class Workshop {
         moving = false
     }
 
+    /** How far past its place the pockets may pass, in the root: up to the tools, where they stand beside it. */
+    var room by mutableStateOf<Rect?>(null)
+
     /** The pocket drawn where it is on its way, `origin` where its canvas lies in the root. */
     fun DrawScope.draw(origin: Offset, reel: PocketReel, hand: Tilt, shut: Float, prints: List<PilePrint>, pictures: List<Shown?>, behind: Shown?) {
         frame
         if (stage.isEmpty) return
+        val edge = room?.takeIf { reel.passes }?.let { it.right - origin.x } ?: return pocket(origin, reel, hand, shut, prints, pictures, behind)
+        fadedPast(edge) { pocket(origin, reel, hand, shut, prints, pictures, behind) }
+    }
+
+    private fun DrawScope.pocket(origin: Offset, reel: PocketReel, hand: Tilt, shut: Float, prints: List<PilePrint>, pictures: List<Shown?>, behind: Shown?) {
         val s = ReelStyle
         val there = pose(stage, stage, hand)
         val at = face

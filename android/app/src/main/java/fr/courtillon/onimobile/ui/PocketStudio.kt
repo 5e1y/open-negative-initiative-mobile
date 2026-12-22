@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -160,17 +161,23 @@ internal fun DressingBody(
     Making(reel, recipe, sticker, next, shop)
     val hand = remember { Grip() }
     var shut by rememberSaveable { mutableStateOf(false) }
+    var hurried by remember { mutableStateOf(false) }
     val fold = remember { motionShare(if (shut) 1f else 0f) }
     val folds by rememberUpdatedState(look.shape.flap > 0f)
     LaunchedEffect(shut) {
         val to = if (shut) 1f else 0f
-        fold.easeTo(to, ((if (folds) PocketStyle.foldMs else PocketStyle.sinkMs) * abs(to - fold.value)).toInt(), reduced, Curve.LINEAR)
+        val ms = (if (folds) PocketStyle.foldMs else PocketStyle.sinkMs) * if (hurried) s.hurried else 1f
+        fold.easeTo(to, (ms * abs(to - fold.value)).toInt(), reduced, Curve.LINEAR)
     }
     if (shop.moving) LaunchedEffect(shop) { shop.run(reel, { fold.value }) { haptics.tick() } }
     // It goes back open, as Home shows it.
-    if (!held && shut) shut = false
+    if (!held && shut) {
+        hurried = true
+        shut = false
+    }
     var drawn by remember { mutableStateOf(false) }
     val change = { looks: List<PocketLook> ->
+        hurried = true
         shut = false
         drawn = looks.size > 1
         val to = looks.last()
@@ -198,7 +205,10 @@ internal fun DressingBody(
                         wide = it.size.width
                         shop.laid(it.wholeInRoot())
                     },
-                ) { shut = !shut }
+                ) {
+                    hurried = false
+                    shut = !shut
+                }
             }
         }
     }
@@ -212,7 +222,7 @@ internal fun DressingBody(
     ) {
         ReelCanvas(shop, reel, hand, { fold.value }, shown.prints)
         if (sideBySide(maxWidth, maxHeight)) TwoPane(
-            film = { stage(Modifier.fillMaxSize().padding(top = steadyTop())) },
+            film = { stage(Modifier.fillMaxSize().onGloballyPositioned { shop.room = it.wholeInRoot() }.padding(top = steadyTop())) },
             column = {
                 PaneColumn(foot = {}, Modifier.padding(top = steadyTop())) {
                     head(true)
@@ -220,6 +230,7 @@ internal fun DressingBody(
                 }
             },
         ) else Column(Modifier.fillMaxSize().padding(top = steadyTop())) {
+            SideEffect { shop.room = null }
             head(false)
             stage(Modifier.weight(1f).fillMaxWidth())
             choices(Modifier.footKeys())

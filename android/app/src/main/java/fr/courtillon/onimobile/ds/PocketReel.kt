@@ -44,7 +44,7 @@ private val PocketShape.clears get() = front + PocketStyle.printTall - PocketSty
  * It never waits still for a pocket being made: what is ready passes, the rest follows.
  */
 @Stable
-internal class PocketReel(first: PocketLook) {
+internal class PocketReel(first: PocketLook, private val ready: ((PocketLook) -> Boolean)? = null) {
     /** A place on the belt: a shape, and its papers by the half turns that show them. */
     private class Slot(val shape: PocketShape, var papers: Map<Int, PocketPaper>)
 
@@ -86,7 +86,8 @@ internal class PocketReel(first: PocketLook) {
         casts[look] = PocketCast(art, sticker, wide)
     }
 
-    fun has(look: PocketLook) = look in casts
+    /** Whether `look` is made; `ready` says so in a test, which draws nothing. */
+    fun has(look: PocketLook) = ready?.invoke(look) ?: (look in casts)
 
     /** Changed for the last of `looks`, the others passing before it: `side` 1 when they come from the right, -1 from the left. */
     fun go(looks: List<PocketLook>, side: Int, reduced: Boolean) {
@@ -205,6 +206,9 @@ internal class PocketReel(first: PocketLook) {
         }
         return lands
     }
+
+    /** Whether pockets pass, on either side of the one in the middle. */
+    val passes: Boolean get() = out || !along.still()
 
     /** Whether nothing of it moves. */
     val still: Boolean

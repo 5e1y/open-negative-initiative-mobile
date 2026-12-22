@@ -61,11 +61,15 @@ class PocketLooksTest {
     }
 
     @Test
-    fun aDrawInTheWorkshopIsNeverOfTheShapeItLeaves() {
+    fun aDrawInTheWorkshopRunsAlongTheShapesToAnotherOne() {
         val dice = Random(4)
-        val drawn = List(200) { PocketLook.drawn(dice, but = PocketShape.STRING).shape }.toSet()
-        assertEquals(PocketShape.entries.toSet() - PocketShape.STRING, drawn)
-        // Twin: with none to leave, it is drawn like the others.
-        assertEquals(PocketShape.entries.toSet(), List(200) { PocketLook.drawn(dice).shape }.toSet())
+        for (from in PocketShape.entries) repeat(20) {
+            val run = PocketLook.drawn(PocketLook(from, PocketPaper.KRAFT), dice).map { it.shape.ordinal }
+            val steps = (listOf(from.ordinal) + run).zipWithNext { a, b -> b - a }
+            assertTrue("$from $run", steps.all { it > 0 } || steps.all { it < 0 })
+        }
+        // Every shape is drawn, sooner or later.
+        val last = List(400) { PocketLook.drawn(PocketLook(PocketShape.entries.random(dice), PocketPaper.KRAFT), dice).last().shape }
+        assertEquals(PocketShape.entries.toSet(), last.toSet())
     }
 }
