@@ -536,4 +536,40 @@
     <string name="update_downloading">Téléchargement %1$d\u202F%%</string>
     <string name="update_installing">Installation…</string>
     <string name="update_failed">Échec, réessayer</string>
+
+    <!-- A roll's pocket: its own screen. -->
+    <string name="pocket_title">Pochette</string>
+    <string name="pocket_shuffle">Au hasard</string>
+    <string name="pocket_shape">Forme</string>
+    <string name="pocket_paper">Papier</string>
+    <string name="pocket_tint_film">Pellicule</string>
+    <string name="pocket_tint_bare">Brut</string>
+    <string name="pocket_tint_black">Noir</string>
+    <string name="shape_notch">Encoche</string>
+    <string name="shape_tuck">Languette</string>
+    <string name="shape_envelope">Enveloppe</string>
+    <string name="shape_string">Ficelle</string>
+    <string name="shape_window">Fenêtre</string>
+    <string name="shape_clear">Cristal</string>
+    <string name="shape_tear">À déchirer</string>
+    <string name="shape_tab">Onglet</string>
+    <string name="shape_bias">Biais</string>
+    <string name="shape_cuff">Revers</string>
+    <string name="shape_case">Étui rigide</string>
+    <string name="shape_stamp">Timbre</string>
+    <string name="shape_gusset">Soufflet</string>
+    <string name="paper_wove">Vélin</string>
+    <string name="paper_kraft">Kraft</string>
+    <string name="paper_recycled">Recyclé</string>
+    <string name="paper_laid">Vergé</string>
+    <string name="paper_cotton">Coton</string>
+    <string name="paper_canvas">Toile</string>
+    <string name="paper_greyboard">Carton gris</string>
+    <string name="paper_glassine">Cristal</string>
+    <string name="paper_tyvek">Tyvek</string>
+    <string name="paper_crumpled">Froissé</string>
+    <string name="paper_satin">Satiné</string>
+    <string name="a11y_pocket">Pochette de %1$s\u00A0: %2$s, %3$s</string>
+    <string name="pocket_close">Fermer la pochette</string>
+    <string name="pocket_open">Ouvrir la pochette</string>
 </resources>

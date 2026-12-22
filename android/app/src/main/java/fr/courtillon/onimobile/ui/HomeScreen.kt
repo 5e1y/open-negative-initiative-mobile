@@ -113,6 +113,8 @@ import fr.courtillon.onimobile.ds.NoticeCapsule
 import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.Pocket
+import fr.courtillon.onimobile.ds.PocketLook
+import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.steadyTop
 import fr.courtillon.onimobile.ds.Progress
@@ -414,7 +416,6 @@ private fun Rolls(rolls: List<String>, p: Parts, home: HomeState, padding: Paddi
             start = padding.calculateStartPadding(dir) + inset, end = padding.calculateEndPadding(dir) + inset,
             top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(),
         )
-        val least = printSide(cell)
         val moves = settledAt(cell)
         LazyVerticalGrid(
             GridCells.Fixed(used),
@@ -430,7 +431,7 @@ private fun Rolls(rolls: List<String>, p: Parts, home: HomeState, padding: Paddi
                 Box(placed(moves)) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
-                Box(placed(moves).place(p.m, p.hold, path)) { PocketCell(path, i, cell, p.covers(path, least), twin(path, rolls), p, fans, leafs = true) }
+                Box(placed(moves).place(p.m, p.hold, path)) { PocketCell(path, i, cell, p.covers(path, printSide(cell, p.m.looks.of(path))), twin(path, rolls), p, fans, leafs = true) }
             }
         }
     }
@@ -458,7 +459,6 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
         val leads = (if (told != null) 1 else 0) + (if (p.carded) 1 else 0)
         val whole = cell * rolls.size + s.toldMax * leads + s.columnGap * (rolls.size + leads - 1)
         val inset = ((pane - whole) / 2).coerceAtLeast(DS.Space.none)
-        val least = printSide(cell)
         val moves = settledAt(cell)
         LazyHorizontalGrid(
             GridCells.Fixed(1),
@@ -473,16 +473,19 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
                 Box(placed(moves).place(p.m, p.hold, path).width(cell).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    PocketCell(path, i, cell, p.covers(path, least), twin(path, rolls), p, fans, leafs = false)
+                    PocketCell(path, i, cell, p.covers(path, printSide(cell, p.m.looks.of(path))), twin(path, rolls), p, fans, leafs = false)
                 }
             }
         }
     }
 }
 
-/** How many pixels wide a print of a pocket `cell` wide is drawn at its largest, lifted: its picture is read no larger. */
+/** How many pixels wide a print of a pocket `cell` wide is drawn at its largest, lifted or behind its window: its picture is read no larger. */
 @Composable
-private fun printSide(cell: Dp): Int = with(LocalDensity.current) { (cell * (PocketStyle.printWide / PocketStyle.wide * (1f + PocketStyle.liftGrow))).roundToPx() }
+private fun printSide(cell: Dp, look: PocketLook): Int = with(LocalDensity.current) {
+    val units = if (look.shape == PocketShape.WINDOW) PocketStyle.window.width else PocketStyle.printWide * (1f + PocketStyle.liftGrow)
+    (cell * (units / PocketStyle.wide)).roundToPx()
+}
 
 /** Roll `path`'s pile facts as its last visit kept them, read again each time a cover is written. */
 @Composable
@@ -570,6 +573,7 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val meta = m.meta(path)
     val facts = pileFacts(m, path)
     val shown = pileShown(m, path, tiles, facts)
+    val look = m.looks.of(path)
     val sticker = rememberSticker(shown.stock, shown.film, wide)
     // A visited roll's prints and its canister come off the main thread: its pocket fades in on them, never on blanks
     // first, unless they are not there within a wait's grace.
@@ -614,16 +618,18 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         Box {
             Pocket(
                 shown.prints, name, meta?.count?.takeIf { it > 0 }?.toString(), sticker,
-                Modifier.leafed(leafing, shown.prints.size, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
+                Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
                     .graphicsLayer { alpha = dim * come },
+                look = look,
                 key = if (gone == null && shown.positive) flightKey(path) else null,
                 open = { fans.open(path) * seen.value },
+                tilt = { fans.tilt(path) },
                 sway = { fans.sway },
                 lift = { lifts[it].value },
                 seat = { seen.value },
             )
             // Its reason lies in the pocket's own corner, over its name.
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().aspectRatio(PocketStyle.wide / PocketStyle.front)) { GhostDisc(gone) }
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.front)) { GhostDisc(gone) }
         }
         if (wait?.shown == true) {
             val fraction = progress?.let { it.done.toFloat() / it.total.toFloat() }

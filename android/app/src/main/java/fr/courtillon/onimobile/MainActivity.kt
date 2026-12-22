@@ -122,6 +122,7 @@ import fr.courtillon.onimobile.ui.PrepareStage
 import fr.courtillon.onimobile.ui.HomeScreen
 import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.OpeningScreen
+import fr.courtillon.onimobile.ui.PocketStudio
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.GridBack
@@ -463,6 +464,8 @@ class MainActivity : ComponentActivity() {
                     files = files,
                 )
             }
+            // The roll whose pocket is being dressed, over Home.
+            var dressed by rememberSaveable { mutableStateOf<String?>(null) }
             if (roll.step == Step.HOME) WatchCards(roll)
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 // A card put back, an access given again: a read-only roll's folder is tried anew.
@@ -569,8 +572,9 @@ class MainActivity : ComponentActivity() {
                                         )
                                         // Out of the way of an open, a picking, a long run and a print in the air.
                                         if (roll.opening == null && home.picked.isEmpty() && !roll.prepRunning && !roll.exporting &&
-                                            flight.phase == Flight.Phase.IDLE
+                                            flight.phase == Flight.Phase.IDLE && dressed == null
                                         ) UpdateKey(starting = { roll.flush() })
+                                        PocketStudio(roll, dressed) { dressed = null }
                                     }
                                 }
                                 Scene.OPENING -> OpeningScreen(roll)

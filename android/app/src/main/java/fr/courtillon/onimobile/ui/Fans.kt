@@ -29,6 +29,8 @@ import fr.courtillon.onimobile.ds.Share
 import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.PocketShape
+import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.pocketOpen
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.swing
@@ -56,9 +58,21 @@ internal class Fans(private val grid: LazyGridState, private val across: Boolean
             val at = item.offset.x - info.viewportStartOffset + item.size.width / 2f
             pocketOpen(at / info.viewportSize.width.coerceAtLeast(1), s.nearAcross, s.plateauAcross, s.fallAcross)
         } else {
-            val at = item.offset.y - info.viewportStartOffset + item.size.height * (s.eye / s.tall)
+            val at = item.offset.y - info.viewportStartOffset + item.size.height / 2f
             pocketOpen(at / info.viewportSize.height.coerceAtLeast(1), s.near, s.plateau, s.fall)
         }
+    }
+
+    /**
+     * How the eye sees roll `path`'s pocket where it lies: from above near the head, more from its foot near the screen's,
+     * as pockets on a table would; all alike and still when motion is reduced, or in a row across.
+     */
+    fun tilt(path: String): Tilt {
+        val info = grid.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.key == path }
+        if (still || across || item == null) return Tilt()
+        val at = (item.offset.y - info.viewportStartOffset + item.size.height / 2f) / info.viewportSize.height.coerceAtLeast(1)
+        return Tilt(PocketStyle.rest - PocketStyle.restReach * (at - 0.5f).coerceIn(-0.7f, 0.7f))
     }
 
     /** Roll `path`, the `i`th, coming in sight: how long it waits before its fan opens, or none when it was seen before. */
@@ -136,13 +150,13 @@ internal fun lifts(leafing: Leafing, n: Int): List<State<Float>> = List(n) { ani
  * it starts on the prints, over the pocket's edge, so a swipe on the pocket still turns Home's page.
  */
 @Composable
-internal fun Modifier.leafed(leafing: Leafing, n: Int, enabled: Boolean): Modifier {
+internal fun Modifier.leafed(leafing: Leafing, n: Int, shape: PocketShape, enabled: Boolean): Modifier {
     val haptics = LocalHaptics.current
     if (!enabled || n < 2) return this
-    return pointerInput(leafing, n) {
+    return pointerInput(leafing, n, shape) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            val laid = PocketLayout(size.width.toFloat())
+            val laid = PocketLayout(size.width.toFloat(), shape)
             if (down.position.y > laid.slit) return@awaitEachGesture
             fun at(x: Float) {
                 val k = laid.under(x, n)

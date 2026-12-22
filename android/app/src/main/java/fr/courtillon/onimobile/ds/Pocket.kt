@@ -16,163 +16,64 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.lerp
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-/** Where a pocket `w` pixels wide lays its parts, in its own box: its prints rise out of the front's edge, the `slit`. */
-class PocketLayout(w: Float) {
-    /** One unit of `PocketStyle`, in pixels. */
-    val unit = w / PocketStyle.wide
-    val box = Size(w, PocketStyle.tall * unit)
-    val back = Rect(0f, box.height - PocketStyle.back * unit, w, box.height)
-    val front = Rect(0f, box.height - PocketStyle.front * unit, w, box.height)
-    val slit = front.top
-    /** The canister's art, upright. */
-    val sticker = Rect(
-        Offset(w - (PocketStyle.stickerRight + PocketStyle.stickerWide) * unit, box.height - (PocketStyle.stickerFoot + PocketStyle.stickerTall) * unit),
-        Size(PocketStyle.stickerWide * unit, PocketStyle.stickerTall * unit),
-    )
-
-    /**
-     * Print `k` of `n`, the first one the rightmost, on top: its rect before its lean, the fan `open` from 0 to 1, every
-     * print leaning `sway` more, this one lifted out by `lift`.
-     */
-    fun print(k: Int, n: Int, open: Float, sway: Float = 0f, lift: Float = 0f): PilePlace {
-        val s = PocketStyle
-        val lean = ((n - 1) / 2f - k) * lerp(s.shut, s.spread, open) + sway
-        val turn = Math.toRadians(lean.toDouble())
-        val r = s.pivot * unit
-        val grow = 1f + s.liftGrow * lift
-        val size = Size(s.printWide * unit * grow, s.printTall * unit * grow)
-        val centre = Offset(
-            box.width / 2 + (sin(turn) * r).toFloat(),
-            slit + (s.printTall / 2 - s.out + lerp(s.sunk, 0f, open) - s.liftRise * lift) * unit + (r - cos(turn) * r).toFloat(),
-        )
-        return PilePlace(Rect(centre - Offset(size.width / 2, size.height / 2), size), lean * lerp(1f, s.liftLean, lift))
-    }
-
-    /** The print of `n` under a finger at `x` sliding across them. */
-    fun under(x: Float, n: Int): Int {
-        val across = box.width * PocketStyle.slide
-        val place = ((x - (box.width - across) / 2) / across * n).toInt().coerceIn(0, n - 1)
-        return n - 1 - place
-    }
-}
-
-/** How far open a pocket is whose eye stands `at` of the way along its screen: whole about `near`, shut past the fall. */
-fun pocketOpen(at: Float, near: Float, plateau: Float, fall: Float): Float {
-    val t = 1f - ((abs(at - near) - plateau) / fall).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
 
 /** A roll's canister as a sticker cut out with a white edge, drawn once: `art` is where its canister lies in `image`. */
 @Immutable
 class PocketSticker(val image: ImageBitmap, val art: Rect, val colours: PocketColours)
 
 /** One print's picture as it is drawn each frame: its shader, and the part of it the print shows. */
-private class Shown(image: ImageBitmap) {
+private class Shown(image: ImageBitmap, aspect: Float) {
     val brush = ShaderBrush(ImageShader(image))
     val crop: Rect
 
     init {
         val (w, h) = image.width.toFloat() to image.height.toFloat()
-        val aspect = PocketStyle.printWide / PocketStyle.printTall
         val size = if (w / h > aspect) Size(h * aspect, h) else Size(w, w / aspect)
         crop = Rect(Offset((w - size.width) / 2, (h - size.height) / 2), size)
     }
 }
 
-/** The pocket's paper, cut once for its size: its back, its front with the thumb's notch, the stripe along its foot. */
-private class Paper(l: PocketLayout) {
-    private val u = l.unit
-    private fun sheet(r: Rect, top: Float) = Path().apply {
-        val foot = CornerRadius(PocketStyle.footCorner * u)
-        val head = CornerRadius(top * u)
-        addRoundRect(RoundRect(r, head, head, foot, foot))
-    }
-
-    val back = sheet(l.back, PocketStyle.backCorner)
-    private val thumb = Path().apply { addOval(Rect(Offset(l.front.center.x, l.front.top - PocketStyle.notchRise * u), PocketStyle.notch * u)) }
-    val front = Path.combine(PathOperation.Difference, sheet(l.front, PocketStyle.frontCorner), thumb)
-    val stripe = Path.combine(
-        PathOperation.Intersect, front,
-        Path().apply { addRect(Rect(l.front.left, l.front.bottom - PocketStyle.stripe * u, l.front.right, l.front.bottom)) },
-    )
-}
-
-/** The name and its count as they are printed, and where each starts in the pocket's box. */
-private class Printed(val name: TextLayoutResult, val nameAt: Offset, val count: TextLayoutResult?, val countAt: Offset)
-
 /**
- * `name` as large as the pocket lets it be: on one line down to `nameOne` of its size, else on two unbroken lines, else
- * smaller still, then cut; `count` raised after its last word.
- */
-private fun TextMeasurer.printed(name: String, count: String?, l: PocketLayout, density: Density): Printed {
-    val s = PocketStyle
-    // The pocket's own units, not the system's: a label grows with the text size only as far as its pocket holds it.
-    val flat = Density(density.density)
-    val grown = density.fontScale.coerceIn(1f, DS.Type.pocketMost)
-    fun size(v: Float) = (v * l.unit / flat.density).sp
-    val said = count?.let { measure(it, DS.Type.pocketCount.copy(fontSize = size(s.countSize)), density = flat, maxLines = 1) }
-    val after = if (said == null) 0f else said.size.width + s.countGap * l.unit
-    val room = s.nameRoom * l.unit
-    fun set(share: Float, lines: Int) = measure(
-        name, DS.Type.pocket.copy(fontSize = size(s.nameSize * share), lineHeight = size(s.nameLine * share)),
-        overflow = TextOverflow.Ellipsis, maxLines = lines, density = flat,
-        constraints = Constraints(maxWidth = (if (lines == 1) room - after else room).roundToInt().coerceAtLeast(1)),
-    )
-
-    fun TextLayoutResult.whole(): Boolean {
-        if (hasVisualOverflow) return false
-        val ends = (0 until lineCount - 1).map { getLineEnd(it) }
-        return ends.all { name[it - 1].let { c -> c.isWhitespace() || c == '-' } } && getLineRight(lineCount - 1) + after <= room
-    }
-
-    val wide = measure(name, DS.Type.pocket.copy(fontSize = size(s.nameSize)), density = flat, maxLines = 1, softWrap = false).size.width
-    val one = min(grown, (room - after - 1f) / max(1, wide))
-    val laid = if (one >= s.nameOne) set(one, 1) else {
-        generateSequence(s.nameOne) { it - s.nameStep }.takeWhile { it >= s.nameLeast }.map { set(it, s.nameLines) }.firstOrNull { it.whole() }
-            ?: if (one >= s.nameLeast) set(one, 1) else set(s.nameLeast, 1)
-    }
-    val at = Offset(s.nameLeft * l.unit, l.box.height - s.nameFoot * l.unit - laid.size.height)
-    val last = laid.lineCount - 1
-    return Printed(laid, at, said, at + Offset(laid.getLineRight(last) + s.countGap * l.unit, laid.getLineTop(last) + s.countDrop * l.unit * one.coerceIn(s.nameLeast, 1f)))
-}
-
-/**
- * A roll as its lab's pocket (owner, 2026-12-22): `prints` fanned out of it, the first on top at the right, its `name`
- * and `count` printed on its front beside its canister's `sticker`, in that film's own colours. `open`, `label` (the
- * name's opacity), `sway`, `lift` (each print's) and `seat` (the sticker's) are read as it is drawn, so none recomposes.
- * With `key`, its first print is where that flight lands and leaves from, the front drawn over it. It speaks of nothing.
+ * A roll as its pocket (owner, 2026-12-22), the one drawing of it on every screen: `prints` fanned out of it, the first on
+ * top at the right, its `name` and `count` pressed into its front beside its canister's `sticker`, cut, made and coloured
+ * as its `look` says, in its `film`'s colours. Its sheets are images made once at the screen's own pixels, laid each frame in perspective in one
+ * fixed order, so none crosses another. What moves is read as it is drawn, so none recomposes: `open` its fan's spread,
+ * `shut` how far it is closed on its prints, its flap over them, `tilt` how the eye sees it, `sway`, `lift` (each print's)
+ * and `seat` (the sticker's). With `key`, its first print is where that flight lands and leaves from, the front drawn
+ * over it. It speaks of nothing.
  */
 @Composable
 fun Pocket(
@@ -181,38 +82,44 @@ fun Pocket(
     count: String?,
     sticker: PocketSticker?,
     modifier: Modifier = Modifier,
+    look: PocketLook = PocketLook.PLAIN,
+    film: PocketColours = sticker?.colours ?: PocketStyle.plain,
     key: String? = null,
     open: () -> Float = { 1f },
-    label: () -> Float = { 1f },
+    shut: () -> Float = { 0f },
+    tilt: () -> Tilt = { Tilt() },
     sway: () -> Float = { 0f },
     lift: (Int) -> Float = { 0f },
     seat: () -> Float = { 1f },
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(PocketStyle.wide / PocketStyle.tall)) {
-        val density = LocalDensity.current
-        val w = with(density) { maxWidth.toPx() }
-        val laid = remember(w) { PocketLayout(w) }
-        val paper = remember(laid) { Paper(laid) }
-        val measurer = rememberTextMeasurer(0)
-        val words = remember(name, count, laid, density) { if (name.isEmpty()) null else measurer.printed(name, count, laid, density) }
+    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.tall)) {
+        val wide = with(LocalDensity.current) { maxWidth.roundToPx() }
+        // The one before is worn until the new one is made, so a look tried never blinks.
+        val art = rememberPocketArt(PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale))
+        val laid = remember(wide, art) { PocketLayout(wide.toFloat(), art?.look?.shape ?: look.shape) }
         val shown = prints.take(PocketStyle.prints)
-        val pictures = remember(shown.map { (it as? PilePrint.Photo)?.image }) { shown.map { p -> (p as? PilePrint.Photo)?.let { Shown(it.image) } } }
-        val colours = sticker?.colours ?: PocketStyle.plain
-        val face by rememberUpdatedState<DrawScope.() -> Unit> { front(laid, paper, colours, words, label(), sticker, open(), sway(), seat()) }
+        val pictures = remember(shown.map { (it as? PilePrint.Photo)?.image }) { shown.map { p -> (p as? PilePrint.Photo)?.let { Shown(it.image, PocketStyle.printWide / PocketStyle.printTall) } } }
+        val behind = remember(pictures) { (shown.getOrNull(1) ?: shown.firstOrNull())?.let { it as? PilePrint.Photo }?.let { Shown(it.image, PocketStyle.window.width / PocketStyle.window.height) } }
+        val string = remember { PocketString() }
+        val stand by rememberUpdatedState { art?.let { Stand(laid, it, open(), shut().coerceIn(0f, 1f), tilt(), shown.size, sticker, seat(), string) } }
         val flight = LocalFlight.current
-        val hooked = if (key == null || shown.isEmpty()) Modifier else Modifier.pocketFlight(flight, key, { face() }) { laid.print(0, shown.size, open()) }
+        val hooked = if (key == null || shown.isEmpty()) Modifier else Modifier.pocketFlight(flight, key, { stand()?.run { front() } }) {
+            stand()?.landing() ?: laid.print(0, shown.size, open())
+        }
+        val come = fade(art != null)
         Spacer(
-            hooked.fillMaxSize().drawBehind {
-                drawPath(paper.back, colours.face)
-                drawPath(paper.back, DS.Colour.black, alpha = PocketStyle.inside)
-                val (o, lean) = open() to sway()
-                var raised = -1
-                for (k in shown.indices.reversed()) {
-                    if (lift(k) > LIFTED && (raised < 0 || lift(k) > lift(raised))) raised = k
+            hooked.fillMaxSize().graphicsLayer { alpha = come.value }.drawBehind {
+                val s = stand() ?: return@drawBehind
+                translate(0f, size.height - laid.box.height) {
+                    s.run { behind(behind) }
+                    val lean = sway()
+                    var raised = -1
+                    for (k in shown.indices.reversed()) if (lift(k) > LIFTED && (raised < 0 || lift(k) > lift(raised))) raised = k
+                    fun lay(k: Int) = print(shown[k], pictures[k], s, s.print(k, lean, lift(k)), flight, key.takeIf { k == 0 })
+                    for (k in shown.indices.reversed()) if (k != raised) lay(k)
+                    if (raised >= 0) lay(raised)
+                    s.run { front() }
                 }
-                for (k in shown.indices.reversed()) if (k != raised) print(shown[k], pictures[k], laid, laid.print(k, shown.size, o, lean, lift(k)), flight, key.takeIf { k == 0 })
-                if (raised >= 0) print(shown[raised], pictures[raised], laid, laid.print(raised, shown.size, o, lean, lift(raised)), flight, key.takeIf { raised == 0 })
-                face()
             },
         )
     }
@@ -221,58 +128,214 @@ fun Pocket(
 /** A lift under this is a print at rest: it keeps its place in the fan's order. */
 private const val LIFTED = 0.01f
 
-/** One print at its place: its white border and its picture, blank, or a ghost's outline; left out while its flight flies. */
-private fun DrawScope.print(print: PilePrint, picture: Shown?, l: PocketLayout, at: PilePlace, flight: Flight, key: String?) {
-    if (key != null && flight.flies(key)) return
-    val u = l.unit
-    val box = at.rect
-    val down = if (key == null) 0f else flight.setDown(key)
-    if (down > 0f) with(flight) { drawAir(box, at.lean, PocketStyle.printCorner * u, down) }
-    val grow = 1f + (FlightStyle.lift - 1f) * down
-    withTransform({
-        rotate(at.lean, box.center)
-        scale(grow, grow, box.center)
-    }) {
-        val corner = CornerRadius(PocketStyle.printCorner * u)
-        if (print == PilePrint.Outline) {
-            val line = RollStyle.sleeveLine.toPx()
-            val dashes = PathEffect.dashPathEffect(floatArrayOf(RollStyle.sleeveDash.toPx(), RollStyle.sleeveGap.toPx()))
-            drawRoundRect(DS.Colour.ground, box.topLeft, box.size, corner)
-            return@withTransform drawRoundRect(PileStyle.outline, box.topLeft + Offset(line / 2, line / 2), Size(box.width - line, box.height - line), corner, Stroke(line, pathEffect = dashes))
-        }
-        drawRoundRect(PocketStyle.paper, box.topLeft, box.size, corner)
-        val inner = box.deflate(PocketStyle.printBorder * u)
-        val inside = (PocketStyle.printCorner - PocketStyle.printBorder) * u
-        if (picture == null) return@withTransform drawRoundRect(PocketStyle.blank, inner.topLeft, inner.size, CornerRadius(inside))
-        // The picture is a shader, so its rounded corners are smooth and no layer is cut.
-        val fill = inner.width / picture.crop.width
-        translate(inner.left - picture.crop.left * fill, inner.top - picture.crop.top * fill) {
-            scale(fill, fill, Offset.Zero) {
-                drawRoundRect(picture.brush, picture.crop.topLeft, Size(picture.crop.width, inner.height / fill), CornerRadius(inside / fill))
-            }
-        }
+/** The string a washer holds, loose from the lower one and wound round both. */
+internal class PocketString {
+    private fun measured(path: String) = PathMeasure().apply { setPath(PathParser().parsePathString(path).toPath(), false) }
+    private val loose = measured(PocketStyle.stringLoose)
+    private val wound = measured(PocketStyle.stringWound)
+
+    /** What shows of it at `tied` of the way from loose to wound. */
+    fun shown(tied: Float): Path {
+        val (line, share) = if (tied < 0.5f) loose to 1f - eased(tied * 2) else wound to eased(tied)
+        return Path().also { if (share > 0f) line.getSegment(0f, line.length * share, it, true) }
     }
 }
 
-/** The pocket's front over its prints: its paper, its stripe, its words at `label`, its canister pressed on by `seat`. */
-private fun DrawScope.front(l: PocketLayout, paper: Paper, colours: PocketColours, words: Printed?, label: Float, sticker: PocketSticker?, open: Float, sway: Float, seat: Float) {
-    val s = PocketStyle
-    drawPath(paper.front, colours.face)
-    drawPath(paper.stripe, colours.stripe)
-    if (words != null && label > 0f) {
-        drawText(words.name, colours.ink, words.nameAt, alpha = label)
-        words.count?.let { drawText(it, colours.ink, words.countAt, alpha = label * s.countAlpha) }
+/** A pocket as it stands for one frame: `open` its fan, `shut` its closing, seen at `tilt`. */
+private class Stand(
+    val l: PocketLayout,
+    val art: PocketArt,
+    val open: Float,
+    val shut: Float,
+    val tilt: Tilt,
+    val n: Int,
+    val sticker: PocketSticker?,
+    val seat: Float,
+    val string: PocketString,
+) {
+    private val s = PocketStyle
+    private val h = art.look.shape.front
+    private val sink = eased(shut, 0f, s.sinkBy)
+    private val over = if (art.outer == null) 0f else eased(shut, s.flapFrom, s.flapBy)
+    private val tied = ((shut - s.tieFrom) / (1f - s.tieFrom)).coerceIn(0f, 1f)
+    private val mouth = lerp(lerp(s.mouthShut, s.mouthOpen, open), s.mouthClosed, eased(shut, 0.3f, 0.7f))
+    private val gap = h * sin(Math.toRadians(mouth.toDouble())).toFloat()
+
+    fun plane() = Plane(l, tilt)
+    /** The front, hinged at its foot. */
+    private fun hinged() = plane().move(s.across / 2, h).pitch(-mouth).move(-s.across / 2, -h)
+
+    /** Print `k`'s plane, its own middle at its origin: between the back and the front, sunk as the pocket shuts. */
+    fun print(k: Int, sway: Float, lift: Float): Plane {
+        val at = l.print(k, n, open, sway * (1f - sink), lift)
+        val flat = (at.rect.center - l.origin) / l.unit
+        val fromLeft = n - 1 - k
+        val side = fromLeft - (n - 1) / 2f
+        val x = lerp(flat.x, s.across / 2 + side * 1.5f, sink)
+        val y = lerp(flat.y, h / 2 + 4f, sink)
+        val lean = lerp(at.lean, if (fromLeft % 2 == 0) -0.5f else 0.7f, sink)
+        val low = y + s.printTall / 2 + 8f + s.printWide / 2 * abs(sin(Math.toRadians(lean.toDouble()))).toFloat()
+        val room = gap * (1f - low / h).coerceIn(0.05f, 1f)
+        return plane().move(x, y, room * (fromLeft + 1) / (s.prints + 1.5f)).roll(lean).grow(at.rect.width / (s.printWide * l.unit))
     }
-    if (sticker == null || seat <= 0f) return
-    val at = l.sticker
-    val by = at.height / sticker.art.height
-    val grow = lerp(s.stickerFrom, 1f, seat)
+
+    /** Where the first print stands as the eye sees it, for the flight that lands on it. */
+    fun landing(): PilePlace {
+        val p = print(0, 0f, 0f)
+        val across = p.point(s.printWide / 2, 0f) - p.point(-s.printWide / 2, 0f)
+        val down = p.point(0f, s.printTall / 2) - p.point(0f, -s.printTall / 2)
+        val at = p.point(0f, 0f)
+        val size = Size(across.getDistance(), down.getDistance())
+        return PilePlace(Rect(at - Offset(size.width / 2, size.height / 2), size), Math.toDegrees(kotlin.math.atan2(across.y, across.x).toDouble()).toFloat())
+    }
+
+    private fun DrawScope.sheet(sheet: PocketSheet, on: Plane) = on(on) {
+        translate(sheet.area.left, sheet.area.top) { scale(1 / art.scale, 1 / art.scale, Offset.Zero) { drawImage(sheet.image) } }
+    }
+
+    /** What stands behind the prints: the flap still open, the back, the sides away from the eye, a window's photo. */
+    fun DrawScope.behind(window: Shown?) {
+        if (over <= 0.5f) flap()
+        sheet(art.back, plane())
+        sides(facing = false)
+        if (art.look.shape == PocketShape.WINDOW && window != null) on(plane()) {
+            val at = s.window.inflate(6f)
+            picture(window, at)
+        }
+    }
+
+    /** What stands before them: the sides the eye sees into, the front and its sticker, the flap come over, the string. */
+    fun DrawScope.front() {
+        sides(facing = true)
+        val front = hinged()
+        sheet(art.front, front)
+        sticker(front)
+        if (art.outer == null) return
+        val dark = eased(over, 0.3f, 0.75f) * (1f - eased(over, 0.8f, 1f)) * s.fallShadeMost
+        if (dark > 0f) on(front) {
+            val deep = art.look.shape.flap + 24f
+            drawRect(Brush.verticalGradient(s.fallShade, 1f, 1f + deep), Offset(1f, 1f), Size(s.across - 2, deep), alpha = dark)
+        }
+        if (over > 0.5f) flap()
+        if (art.look.shape == PocketShape.STRING) on(hinged().move(0f, 0f, 2f)) {
+            val line = string.shown(tied)
+            val stroke = Stroke(s.stringWide, cap = StrokeCap.Round)
+            translate(0.4f, 1.1f) { drawPath(line, Color.Black, alpha = 0.4f, style = stroke) }
+            drawPath(line, mixed(art.colours.face, s.string, s.stringShare), style = stroke)
+        }
+    }
+
+    /** The gussets that join the front to the back, each seen from one side alone: over the prints on the one turned to the eye. */
+    private fun DrawScope.sides(facing: Boolean) {
+        if (art.look.shape == PocketShape.CLEAR) return
+        for ((x, faces) in listOf(0f to (tilt.turn < 0f), s.across - 0.5f to (tilt.turn > 0f))) {
+            if (faces != facing) continue
+            val p = plane()
+            val side = Path().apply {
+                p.point(x, 1f).let { moveTo(it.x, it.y) }
+                p.point(x, 1f, gap).let { lineTo(it.x, it.y) }
+                p.point(x, h - 1).let { lineTo(it.x, it.y) }
+                close()
+            }
+            drawPath(side, art.colours.inside)
+        }
+    }
+
+    private fun DrawScope.sticker(front: Plane) {
+        if (sticker == null || seat <= 0f) return
+        val shape = art.look.shape
+        val by = shape.stickerTall / sticker.art.height
+        val grow = lerp(s.stickerFrom, 1f, seat) * by
+        on(front) {
+            withTransform({
+                translate(shape.stickerAt.x, shape.stickerAt.y)
+                rotate(s.stickerLean, Offset.Zero)
+                scale(grow, grow, Offset.Zero)
+                translate(-sticker.art.center.x, -sticker.art.center.y)
+            }) { drawImage(sticker.image, alpha = min(1f, seat * 2)) }
+        }
+    }
+
+    /**
+     * The flap, a run of bands each hinged on the one before so it bends as paper does: standing behind the back at rest,
+     * its tip trailing as it comes over, then lying on the front, a tongue's end gone into its slit.
+     */
+    private fun DrawScope.flap() {
+        val (inner, outer) = (art.inner ?: return) to (art.outer ?: return)
+        val bands = s.flapBands
+        val band = outer.area.height / bands
+        val lag = s.flapLag * sin(PI * over.toDouble().pow(0.9)).toFloat()
+        val whole = lerp(s.flapRest, 180f + mouth, over)
+        val bend = (if (over > 0f) -lag else s.flapBend) / (bands - 1)
+        var y = 0f
+        var z = lerp(-0.4f, gap + 1.2f, over)
+        val end = if (art.look.shape == PocketShape.TUCK) lerp(outer.area.height, TUCKED, tied) else outer.area.height
+        for (i in 0 until bands) {
+            val angle = whole + lag * 0.62f + bend * i
+            val t = Math.toRadians(angle.toDouble())
+            val at = plane().move(s.across / 2, y, z).pitch(-angle).move(-s.across / 2, 0f)
+            y -= (cos(t) * band).toFloat()
+            z += (sin(t) * band).toFloat()
+            val out = cos(t - Math.toRadians(tilt.rise.toDouble())) < 0
+            val dark = if (over > 0f && over < 1f) (0.6f + 0.4f * abs(cos(t - 0.35)).toFloat()).let { ColorFilter.tint(Color(it, it, it), BlendMode.Modulate) } else null
+            val image = (if (out) outer else inner).image
+            // Each band runs a hair under the next, so no seam shows between them; sheer paper would show the overlap instead.
+            val under = if (art.look.paper.body < 1f) 0f else 0.7f
+            val from = i * band
+            val to = min(from + band + under, end)
+            if (out && to <= from) continue
+            val high = ((if (out) to - from else band + under) * art.scale).roundToInt().coerceAtLeast(1)
+            val top = if (out) (from * art.scale).roundToInt() else max(0, image.height - ((from + band + under) * art.scale).roundToInt())
+            on(at) {
+                withTransform({
+                    translate(outer.area.left, if (out) 0f else -band - under)
+                    scale(1 / art.scale, (if (out) -1 else 1) / art.scale, Offset.Zero)
+                }) {
+                    val size = IntSize(image.width, min(high, image.height - top))
+                    drawImage(image, IntOffset(0, top), size, IntOffset.Zero, size, colorFilter = dark)
+                }
+            }
+        }
+    }
+
+    private inline fun DrawScope.on(plane: Plane, crossinline draw: DrawScope.() -> Unit) = withTransform({ transform(plane.seen()) }) { draw() }
+}
+
+/** One print at its place: its white border and its picture, blank, or a ghost's outline; left out while its flight flies. */
+private fun DrawScope.print(print: PilePrint, picture: Shown?, s: Stand, at: Plane, flight: Flight, key: String?) {
+    if (key != null && flight.flies(key)) return
+    val style = PocketStyle
+    val down = if (key == null) 0f else flight.setDown(key)
+    if (down > 0f) s.landing().let { with(flight) { drawAir(it.rect, it.lean, style.printCorner * s.l.unit, down) } }
+    val grow = 1f + (FlightStyle.lift - 1f) * down
+    val box = Rect(Offset(-style.printWide / 2, -style.printTall / 2), Size(style.printWide, style.printTall))
     withTransform({
-        rotate(lerp(s.stickerShut, s.stickerOpen, open) + sway, at.center)
-        scale(grow, grow, at.center)
-        translate(at.center.x - sticker.art.center.x * by, at.center.y - sticker.art.center.y * by)
-        scale(by, by, Offset.Zero)
-    }) { drawImage(sticker.image, alpha = min(1f, seat * 2)) }
+        transform(at.seen())
+        scale(grow, grow, Offset.Zero)
+    }) {
+        val corner = CornerRadius(style.printCorner)
+        if (print == PilePrint.Outline) {
+            val unit = s.l.unit
+            val line = RollStyle.sleeveLine.toPx() / unit
+            val dashes = PathEffect.dashPathEffect(floatArrayOf(RollStyle.sleeveDash.toPx() / unit, RollStyle.sleeveGap.toPx() / unit))
+            drawRoundRect(DS.Colour.ground, box.topLeft, box.size, corner)
+            return@withTransform drawRoundRect(PileStyle.outline, box.topLeft + Offset(line / 2, line / 2), Size(box.width - line, box.height - line), corner, Stroke(line, pathEffect = dashes))
+        }
+        val soft = s.art.print
+        translate(box.left + soft.area.left, box.top + soft.area.top) { scale(1 / s.art.scale, 1 / s.art.scale, Offset.Zero) { drawImage(soft.image) } }
+        drawRoundRect(style.paper, box.topLeft, box.size, corner)
+        val inner = box.deflate(style.printBorder)
+        if (picture == null) drawRect(style.blank, inner.topLeft, inner.size) else picture(picture, inner)
+        translate(box.left, box.top) { drawRoundRect(style.gloss, Offset.Zero, box.size, corner) }
+    }
+}
+
+/** `picture` filling `at`: a shader, so its edges are smooth however it leans and no layer is cut. */
+private fun DrawScope.picture(picture: Shown, at: Rect) {
+    val fill = at.width / picture.crop.width
+    translate(at.left - picture.crop.left * fill, at.top - picture.crop.top * fill) {
+        scale(fill, fill, Offset.Zero) { drawRect(picture.brush, picture.crop.topLeft, Size(picture.crop.width, at.height / fill)) }
+    }
 }
 
 /** A pocket's first print told to the flight under `key` where `place` lays it, and its front, drawn over what lands there. */

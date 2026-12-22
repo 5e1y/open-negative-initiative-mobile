@@ -538,4 +538,40 @@
     <string name="update_downloading">Downloading %1$d%%</string>
     <string name="update_installing">Installing…</string>
     <string name="update_failed">Failed, try again</string>
+
+    <!-- A roll's pocket: its own screen. -->
+    <string name="pocket_title">Pocket</string>
+    <string name="pocket_shuffle">Shuffle</string>
+    <string name="pocket_shape">Shape</string>
+    <string name="pocket_paper">Paper</string>
+    <string name="pocket_tint_film">Film</string>
+    <string name="pocket_tint_bare">Bare</string>
+    <string name="pocket_tint_black">Black</string>
+    <string name="shape_notch">Notch</string>
+    <string name="shape_tuck">Tuck flap</string>
+    <string name="shape_envelope">Envelope</string>
+    <string name="shape_string">String tie</string>
+    <string name="shape_window">Window</string>
+    <string name="shape_clear">Clear</string>
+    <string name="shape_tear">Tear strip</string>
+    <string name="shape_tab">Tab folder</string>
+    <string name="shape_bias">Diagonal</string>
+    <string name="shape_cuff">Cuff</string>
+    <string name="shape_case">Hard case</string>
+    <string name="shape_stamp">Stamp</string>
+    <string name="shape_gusset">Gusset</string>
+    <string name="paper_wove">Wove</string>
+    <string name="paper_kraft">Kraft</string>
+    <string name="paper_recycled">Recycled</string>
+    <string name="paper_laid">Laid</string>
+    <string name="paper_cotton">Cotton</string>
+    <string name="paper_canvas">Canvas</string>
+    <string name="paper_greyboard">Greyboard</string>
+    <string name="paper_glassine">Glassine</string>
+    <string name="paper_tyvek">Tyvek</string>
+    <string name="paper_crumpled">Crumpled</string>
+    <string name="paper_satin">Satin</string>
+    <string name="a11y_pocket">%1$s’s pocket: %2$s, %3$s</string>
+    <string name="pocket_close">Close the pocket</string>
+    <string name="pocket_open">Open the pocket</string>
 </resources>
