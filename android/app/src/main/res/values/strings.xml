@@ -83,7 +83,7 @@
     <string name="export_photo">Photo</string>
     <string name="export_roll">Roll</string>
     <string name="close">Close</string>
-    <string name="tiff">TIFF 16\u202Fbits</string>
+    <string name="tiff">TIFF</string>
     <string name="jpeg">JPEG</string>
     <string name="dur_s">%1$d\u202Fs</string>
     <string name="dur_min">%1$d\u202Fmin</string>

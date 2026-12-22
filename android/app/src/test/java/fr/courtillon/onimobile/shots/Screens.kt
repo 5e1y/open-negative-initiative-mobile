@@ -1160,6 +1160,9 @@ private const val SETTLE_FPS = 4
 @Composable
 fun Inspected(content: @Composable () -> Unit) = CompositionLocalProvider(LocalInspectionMode provides true, content = content)
 
-/** The export open over the editor, wholly come: its way in takes a second, a shot one frame. */
+/** The export wholly open over the editor: its way in takes a second, a shot one frame. The roll has its session. */
 @Composable
-fun ExportOpen(m: RollModel) = Inspected { EditorScreen(m, export = true) }
+fun ExportOpen(m: RollModel) {
+    remember(m) { if (m.export.photos == 0) exports(m) }
+    Inspected { EditorScreen(m, export = true) }
+}

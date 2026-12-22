@@ -54,6 +54,18 @@ internal suspend fun snapshot(view: SurfaceView, rect: Rect, side: Int): Bitmap?
 /** The picture a refused copy left, reused by the next one of its size; touched on the main thread only. */
 private var spare: Bitmap? = null
 
+/** The open photo as the screen shows it whole, at the stage's own scale; none while it is zoomed, or before it has landed. */
+internal suspend fun shownWhole(m: RollModel, glass: Glass): Bitmap? {
+    // Only the photo landed and drawn: a copy read across a change of photo is another's.
+    if (m.askedPhoto != null || m.waiting != null || m.unmeasured != null) return null
+    if (m.pictures) return m.picture?.asAndroidBitmap()
+    val view = glass.view ?: return null
+    val at = m.displayed?.takeIf { it.fitted }?.photo ?: return null
+    val rect = Rect(at.left.roundToInt(), at.top.roundToInt(), at.right.roundToInt(), at.bottom.roundToInt())
+    if (!rect.intersect(0, 0, view.width, view.height)) return null
+    return snapshot(view, rect, maxOf(TILE, stageSide(view, rect.width(), rect.height())))
+}
+
 /**
  * The open photo's tile kept as the edit leaves it: a moment after the last edit of the same photo, the photo the screen
  * shows, fitted, becomes its tile with no render asked; zoomed, or the copy refused, the tile waits for it to be left.
@@ -71,24 +83,13 @@ internal fun Retile(m: RollModel, glass: Glass) {
             delay(DS.EditorStyle.retileMs)
             m.releasing?.join()
             val i = m.photo?.index?.toInt() ?: return@collectLatest
-            // Only the photo landed and drawn, still on show: a copy read across a change of photo is another's.
-            if (m.comparing || m.grid || m.askedPhoto != null || m.waiting != null || m.unmeasured != null) return@collectLatest
-            val tile = if (m.pictures) m.picture?.asAndroidBitmap()?.let { shown ->
-                val (w, h) = scaledTo(shown.width, shown.height, TILE)
-                withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(shown, w, h, true) }
-            } else {
-                val view = glass.view ?: return@collectLatest
-                val at = m.displayed?.takeIf { it.fitted }?.photo ?: return@collectLatest
-                val rect = Rect(at.left.roundToInt(), at.top.roundToInt(), at.right.roundToInt(), at.bottom.roundToInt())
-                if (!rect.intersect(0, 0, view.width, view.height)) return@collectLatest
-                // One copy at stage scale: kept for the turn's still, brought down to the tile.
-                val blocks = m.blocks
-                val still = snapshot(view, rect, maxOf(TILE, stageSide(view, rect.width(), rect.height()))) ?: return@collectLatest
-                shutter?.keep(i, blocks, still.asImageBitmap())
-                val (w, h) = scaledTo(still.width, still.height, TILE)
-                withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(still, w, h, true) }
-            }
-            if (tile != null) m.retile(i, tile.asImageBitmap())
+            if (m.comparing || m.grid) return@collectLatest
+            val blocks = m.blocks
+            val still = shownWhole(m, glass) ?: return@collectLatest
+            // One copy at stage scale: kept for the turn's still, brought down to the tile.
+            if (!m.pictures) shutter?.keep(i, blocks, still.asImageBitmap())
+            val (w, h) = scaledTo(still.width, still.height, TILE)
+            m.retile(i, withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(still, w, h, true) }.asImageBitmap())
         }
     }
 }

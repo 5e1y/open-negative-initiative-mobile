@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -104,7 +105,7 @@ import kotlin.math.roundToInt
  * its file is written; the words say which and what is done to it. It closes in every phase: an export runs on behind it.
  */
 @Composable
-internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boolean, from: () -> Rect?, closed: () -> Unit) {
+internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boolean, sharp: suspend () -> ImageBitmap?, from: () -> Rect?, closed: () -> Unit) {
     val session = m.export
     val open = m.photo?.index?.toInt() ?: 0
     val reduced = reducedMotion()
@@ -148,11 +149,11 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         }
         Box(Modifier.fillMaxSize().pointerInput(Unit) {}.semantics { paneTitle = title; isTraversalGroup = true }) {
             if (side) Row(Modifier.fillMaxSize()) {
-                Laid(m, session, scene, cast, shown, now, from, window, { null }, Modifier.weight(1f).fillMaxHeight())
+                Laid(m, session, scene, cast, shown, now, sharp, from, window, { null }, Modifier.weight(1f).fillMaxHeight())
                 Box(Modifier.width(ContactStyle.side).fillMaxHeight().ground(scene).safeVertical().clearsCutout().padding(end = DS.Rhythm.gutterWide), contentAlignment = Alignment.Center) { keys() }
             } else {
                 var tall by remember(window) { mutableIntStateOf(0) }
-                Laid(m, session, scene, cast, shown, now, from, window, { tall }, Modifier.fillMaxSize())
+                Laid(m, session, scene, cast, shown, now, sharp, from, window, { tall }, Modifier.fillMaxSize())
                 // The keys keep the height of the tallest they have been: the pocket stands on them and never moves for a word.
                 Box(
                     Modifier.align(Alignment.BottomCenter).capped(windowWidth(), DS.EditorStyle.sheetMost).onSizeChanged { tall = max(tall, it.height) }
@@ -255,21 +256,22 @@ private fun follow(m: RollModel, session: ExportSession, scene: ExportScene, now
 
 /** The sheet and the pocket, drawn in one canvas; `keys` is the height of what stands under them, none beside them. */
 @Composable
-private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, cast: PocketCast?, shown: Boolean, now: Now, from: () -> Rect?, window: IntSize, keys: () -> Int?, modifier: Modifier) {
+private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, cast: PocketCast?, shown: Boolean, now: Now, sharp: suspend () -> ImageBitmap?, from: () -> Rect?, window: IntSize, keys: () -> Int?, modifier: Modifier) {
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val top = WindowInsets.safeDrawing.getTop(density)
     val bottom = WindowInsets.safeDrawing.getBottom(density)
     val still = LocalInspectionMode.current
     val open = m.photo?.index?.toInt()
-    val going = now.asked ?: plan(m.marks, m.flat, open, session.roll, session.jpeg).which
+    var large by remember { mutableStateOf<Pair<Int, ImageBitmap>?>(null) }
+    val going = now.asked ?: part(m, session) ?: if (session.roll) session.exportable() else listOfNotNull(open)
     val roll = if (now.asked == null) session.roll else now.asked != listOf(open)
     val stand = keys()
     val lay = lay@{ keys: Int? ->
         if (cast == null || keys == 0) return@lay
         with(density) {
             val foot = window.height - (keys ?: bottom) - ContactStyle.foot(window.height.toDp()).toPx()
-            scene.lay(cast, Size(window.width.toFloat(), window.height.toFloat()), top + ContactStyle.top.toPx(), foot, density, { m.tiles[it] }) { i ->
+            scene.lay(cast, Size(window.width.toFloat(), window.height.toFloat()), top + ContactStyle.top.toPx(), foot, density, { i -> large?.takeIf { it.first == i }?.second ?: m.standIn(i) }) { i ->
                 m.tiles[i]?.let { it.width.toFloat() / it.height } ?: m.aspects.getOrNull(i) ?: ContactStyle.aspect
             }
         }
@@ -282,7 +284,11 @@ private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, cast:
         }
     }
     SideEffect { lay(stand) }
-    LaunchedEffect(scene, shown) { scene.show(shown) }
+    LaunchedEffect(scene, shown) {
+        // It leaves the editor on the picture the editor shows: its tile, drawn this wide, is a blur.
+        if (shown) large = sharp()?.let { scene.open to it }
+        scene.show(shown)
+    }
     LaunchedEffect(scene) {
         while (true) {
             // The clock runs only while something moves.
@@ -356,16 +362,19 @@ private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: A
     }
 }
 
+/** The part of the roll the key writes, its photos changed since; none when it writes all of what is chosen. */
+private fun part(m: RollModel, session: ExportSession): List<Int>? =
+    plan(m.marks, m.flat, m.photo?.index?.toInt(), session.roll, session.jpeg).takeIf { session.roll && it.partial }?.which
+
 /** What starts the export the choices ask for; null while it cannot: another one runs, or the phone lacks the room. */
 @Composable
 private fun starts(m: RollModel, session: ExportSession): (() -> Unit)? {
     val open = m.photo?.index?.toInt()
-    val p = plan(m.marks, m.flat, open, session.roll, session.jpeg)
     val ask = notifyAsk()
     // One export at a time, of any roll; and none the phone has no room for, which waits for another choice.
     if (Exports.running || lacksRoom(m.weight(session.roll, session.jpeg), m.free)) return null
     return {
-        val which = p.which.takeIf { session.roll && p.partial }
+        val which = part(m, session)
         if (session.roll) ask { session.start(open, which) } else session.start(open, which)
     }
 }

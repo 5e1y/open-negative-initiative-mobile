@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -309,7 +310,7 @@ internal fun EditorScreen(
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, null, null) }
         }
         // Over all of it, from where the photo is shown.
-        ExportRoom(m, exporting, shown, side, { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }) { exporting = false }
+        ExportRoom(m, exporting, shown, side, { shownWhole(m, glass)?.asImageBitmap() }, { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }) { exporting = false }
     }
 }
 

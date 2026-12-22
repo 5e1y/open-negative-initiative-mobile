@@ -7,7 +7,8 @@ Read before touching an export, sharing, or what is written beside the photos.
 - **The photos of an export go into the roll's pocket, one as each is written** (owner's call, 2026-12-22; `ui/Gathering.kt`),
   then it closes and takes its sticker, with no check mark. Nothing sticks out of a pocket once shut.
 - **The export is one screen** (owner's call, 2026-12-22; `ui/ExportScene.kt` draws it, `ui/Export.kt` holds its keys): the
-  open photo steps back into its roll's contact sheet over the roll's own pocket, open and empty. Under it, on one line,
+  open photo, on the very picture the editor shows (never its tile, a blur that wide), steps back into its roll's contact
+  sheet over the roll's own pocket, open and empty. Under it, on one line,
   this photo or the roll, JPEG or TIFF; one key says how many and what weight. The key, or the sheet pulled down to the
   pocket, starts it; Stop leaves on the sheet what is still to export. Done, only the folder, View and Share stand there,
   and the choices are back once it is closed.
