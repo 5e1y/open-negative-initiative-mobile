@@ -25,8 +25,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import uniffi.oni_mobile_ffi.Film
 
-/** Where Home last laid each unprepared roll's pocket, in the root: Prepare's first step takes it from there. */
-internal val LocalPerches = staticCompositionLocalOf { HashMap<String, Rect>() }
+/** Where Home last laid each unprepared roll's pocket, in the root, and the roll whose pocket Prepare's first step has `taken`. */
+@Stable
+internal class Perches {
+    val at = HashMap<String, Rect>()
+    var taken by mutableStateOf<String?>(null)
+}
+
+internal val LocalPerches = staticCompositionLocalOf { Perches() }
 
 /** A film a roll can be laid on: its stock's key, its type, its short name and its whole one. */
 @Immutable
@@ -114,6 +120,8 @@ internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch
         private set
     var coming by mutableStateOf<FilmCan?>(null)
         private set
+    /** Whether its pocket is made: nothing of it moves before, or it would be missed. */
+    var stands by mutableStateOf(false)
     /** Whether the pocket in the coming film's colours is made. */
     var made by mutableStateOf(false)
     /** The canister's way to the pocket, then its colours' over the paper, each 0 to 1. */
@@ -151,6 +159,7 @@ internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch
         first = false
         if (can == worn) return
         if (still || can == null) return dress(can)
+        snapshotFlow { stands }.first { it }
         if (offered) landing?.let { l -> snapshotFlow { l.over || l.t >= FilmStepStyle.filmComes }.first { it } }
             ?: delay((FilmStepStyle.offered * 1000).toLong())
         // Dressed at once meanwhile, as the key was pressed: nothing is left to fly.

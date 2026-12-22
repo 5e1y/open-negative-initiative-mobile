@@ -25,7 +25,7 @@ class SingleImageShotsTest {
     fun prepareSingle() {
         m.step = Step.FILM
         m.allTiles()
-        paparazzi.snapshot("prepare_single") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_single") { Screen { Inspected { FilmStep(m) } } }
     }
 
     /** A roll on the generic film, its base answered: the offer at the photo's foot, the conversion beside the base. */

@@ -42,7 +42,7 @@ abstract class ReadOnlyShots(locale: String, landscape: Boolean, private val suf
     @Test
     fun prepareFilmReadOnly() {
         val m = model(paparazzi.context, french, Step.FILM).apply { readOnly = READ_ONLY }
-        paparazzi.snapshot("prepare_1_film_read_only$suffix") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_film_read_only$suffix") { Screen { Inspected { FilmStep(m) } } }
     }
 }
 

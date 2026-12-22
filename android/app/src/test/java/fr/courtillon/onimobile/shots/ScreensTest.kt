@@ -83,7 +83,7 @@ class ScreensTest {
     fun prepareFound() {
         m.step = Step.FILM
         m.allTiles()
-        paparazzi.snapshot("prepare_1_found") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_found") { Screen { Inspected { FilmStep(m) } } }
     }
 
     /** A flat-field taken outside the roll: its file's name, no picture, the key that takes it away. */
@@ -92,7 +92,7 @@ class ScreensTest {
         m.step = Step.FILM
         m.allTiles()
         m.prep.lay(m.prep.choice.copy(flat = "/storage/card/flats/lamp.NEF"))
-        paparazzi.snapshot("prepare_1_elsewhere") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_elsewhere") { Screen { Inspected { FilmStep(m) } } }
     }
 
     /** No file named as a flat-field: the row says None. */
@@ -101,14 +101,14 @@ class ScreensTest {
         m.step = Step.FILM
         m.allTiles()
         m.flat = null
-        paparazzi.snapshot("prepare_1_none") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_none") { Screen { Inspected { FilmStep(m) } } }
     }
 
     @Test
     fun prepareSheet() {
         m.step = Step.FILM
         m.allTiles()
-        paparazzi.snapshot("prepare_1_sheet") { Screen { FilmStep(m, stocksOpen = true) } }
+        paparazzi.snapshot("prepare_1_sheet") { Screen { Inspected { FilmStep(m, stocksOpen = true) } } }
     }
 
     /** The film type has no stock: Continue becomes the way to choose one. */
@@ -117,7 +117,7 @@ class ScreensTest {
         m.step = Step.FILM
         m.allTiles()
         m.stock = null
-        paparazzi.snapshot("prepare_1_no_stock") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_no_stock") { Screen { Inspected { FilmStep(m) } } }
     }
 
     @Test
@@ -1108,7 +1108,7 @@ class ScreensLandscapeTest {
     @Test
     fun film() {
         val m = model(paparazzi.context, step = Step.FILM)
-        paparazzi.snapshot("prepare_1_film_landscape") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_film_landscape") { Screen { Inspected { FilmStep(m) } } }
     }
 
     @Test
@@ -1120,39 +1120,39 @@ class ScreensLandscapeTest {
     @Test
     fun found() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
-        paparazzi.snapshot("prepare_1_found_landscape") { Screen { Cutout { FilmStep(m) } } }
+        paparazzi.snapshot("prepare_1_found_landscape") { Screen { Cutout { Inspected { FilmStep(m) } } } }
     }
 
     @Test
     fun elsewhere() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
         m.prep.lay(m.prep.choice.copy(flat = "/storage/card/flats/lamp.NEF"))
-        paparazzi.snapshot("prepare_1_elsewhere_landscape") { Screen { Cutout { FilmStep(m) } } }
+        paparazzi.snapshot("prepare_1_elsewhere_landscape") { Screen { Cutout { Inspected { FilmStep(m) } } } }
     }
 
     @Test
     fun none() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { flat = null }
-        paparazzi.snapshot("prepare_1_none_landscape") { Screen { Cutout { FilmStep(m) } } }
+        paparazzi.snapshot("prepare_1_none_landscape") { Screen { Cutout { Inspected { FilmStep(m) } } } }
     }
 
     @Test
     fun stocks() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
-        paparazzi.snapshot("prepare_1_sheet_landscape") { Screen { Cutout { FilmStep(m, stocksOpen = true) } } }
+        paparazzi.snapshot("prepare_1_sheet_landscape") { Screen { Cutout { Inspected { FilmStep(m, stocksOpen = true) } } } }
     }
 
     @Test
     fun noStock() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { stock = null }
-        paparazzi.snapshot("prepare_1_no_stock_landscape") { Screen { Cutout { FilmStep(m) } } }
+        paparazzi.snapshot("prepare_1_no_stock_landscape") { Screen { Cutout { Inspected { FilmStep(m) } } } }
     }
 
     /** Black and white chosen: the same photo, its colour gone, in the same place. */
     @Test
     fun filmBw() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { film = Film.MONOCHROME }
-        paparazzi.snapshot("prepare_1_film_bw_landscape") { Screen { Cutout { FilmStep(m) } } }
+        paparazzi.snapshot("prepare_1_film_bw_landscape") { Screen { Cutout { Inspected { FilmStep(m) } } } }
     }
 
     @Test
@@ -1435,7 +1435,7 @@ class ScreensLandscapeFontScaleTest {
     @Test
     fun film() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
-        paparazzi.snapshot("prepare_1_film_landscape_fontscale") { Screen { Cutout { FilmStep(m) } } }
+        paparazzi.snapshot("prepare_1_film_landscape_fontscale") { Screen { Cutout { Inspected { FilmStep(m) } } } }
     }
 
     @Test
