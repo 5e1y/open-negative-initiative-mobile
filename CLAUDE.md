@@ -53,6 +53,9 @@ and reads Maven Central's mirror in a cloud container.
 
 The app runs on the owner's phone alone, never on an emulator here: say what only the phone can show.
 
+Search with `rg`: it leaves out what `.ignore` names (the generated bindings, the parked iPhone app), which `grep -r` reads
+whole. `roll/RollModel.kt` and `ds/DS.kt` run to thousands of lines: find the function first, then read its lines.
+
 ## Known gaps
 
 No crop yet: rotation, mirror and straightening only. A zoom reads LibRaw's half-size decode, never a whole demosaic

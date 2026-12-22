@@ -27,14 +27,17 @@ alone keep their 3D art, the piles' prints their table shadow.
 
 | Part | File |
 |---|---|
-| Keys: `Button`, `TextKey`, `GlyphKey`, `CloseDisc`; `IconButton` in a bar; `ToggleKey`, `Chip` | `Button.kt`, `BarKey.kt`, `ToggleKey.kt`, `Chip.kt` |
-| The tools: `Blob`, `Slider`, `Steps`, `Wheel`, `Tabs`, `ChoiceRow`, `OptionRail`, `Switch`, `DialRow` | the file of each name |
-| Rows: `ValueRow`, `RadioRow`, `CountPill`, `ActionRow`, `BlockHead` | `ValueRow.kt`, `ActionRow.kt`, `Section.kt` |
+| Keys: `Button`, `TextKey`, `GlyphKey`, `CloseDisc`; `IconButton` in a bar; `Chip` | `Button.kt`, `BarKey.kt`, `Chip.kt` |
+| The tools: `Blob` (the slider), `Steps`, `Wheel`, `Tabs`, `Switch` | the file of each name |
+| Rows: `ValueRow` | `ValueRow.kt` |
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
 | Sheets and menus: `Sheet`, `LazySheet`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
-| Words: `Label`, `Head`, `Mark`, `Figure`, `Odometer`, `RollingDigits`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Rolling.kt`, `Marks.kt` |
-| Waits and faults: `Progress`, `ProgressLine`, `Spinner`, `NoticeCapsule`, `TroubleCard`, `WarningBand` | `Progress.kt`, `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt`, `WarningBand.kt` |
-| Film and prints: `FilmStrip`, `Pile`, `Print`, the measuring window, the loupe | `Film.kt`, `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
+| Words: `Label`, `Head`, `Mark`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
+| Waits and faults: `Progress`, `ProgressLine`, `Spinner`, `NoticeCapsule`, `TroubleCard` | `Progress.kt`, `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
+| Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |
 | Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt` |
 | Haptics: the words a hand feels, spaced apart | `Haptics.kt` |
+
+What this folder holds beyond these (`DialRow`, `ChoiceRow`, `OptionRail`, `Section`, `ToggleKey`, `RollingDigits`…) is drawn by the
+specimen alone: no screen uses it.
