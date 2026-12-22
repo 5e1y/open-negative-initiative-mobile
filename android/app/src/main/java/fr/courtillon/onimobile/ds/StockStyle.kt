@@ -10,8 +10,6 @@ object StockStyle {
     val cell = 80.dp
     val pad = DS.Space.xs
     val corner = DS.Corner.band
-    /** A name's room under its canister, two lines of it, so a row's cells stand alike. */
-    const val nameLines = 2
     /** The grid from the sheet's sides: a cell's words then stand near the title's edge. */
     val side = DS.Space.sm
     /** A maker's name: from its cells' edge, air above it, less under it. */

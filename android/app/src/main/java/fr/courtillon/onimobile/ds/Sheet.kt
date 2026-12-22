@@ -356,7 +356,8 @@ private fun Frame(
                 Box(Modifier.fillMaxWidth().then(resting?.let { Modifier.grip(it) } ?: Modifier)) {
                     Column(Modifier.fillMaxWidth()) {
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = DS.SheetStyle.head).clearsCutout().padding(start = DS.SheetStyle.padding, end = DS.SheetStyle.padding - (DS.Touch.target - DS.Touch.compact) / 2),
+                            // A head that may hold a field stands clear of the handle over it.
+                            Modifier.fillMaxWidth().padding(top = if (head != null) DS.Space.s else DS.Space.none).heightIn(min = DS.SheetStyle.head).clearsCutout().padding(start = DS.SheetStyle.padding, end = DS.SheetStyle.padding - (DS.Touch.target - DS.Touch.compact) / 2),
                             horizontalArrangement = Arranged.inline,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

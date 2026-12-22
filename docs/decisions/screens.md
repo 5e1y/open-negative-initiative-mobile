@@ -25,6 +25,7 @@ visual help and stay as large. The flow below is approved on its mock-up (owner,
 - **The search takes no room until asked**: a magnifier in the head, whose field takes the title's place; the makers fold
   away while it is open, and × gives the title back. It reads "port400", "hp5" or "trix" as the person types them.
 - **The sheet keeps its height** whatever the search leaves in it.
+- **A name takes the lines it needs**, none kept empty under it; the list opens on the chosen stock, its maker lit.
 
 ## The ground, sheets and the phone's turn
 

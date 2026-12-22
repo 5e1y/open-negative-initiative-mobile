@@ -70,7 +70,7 @@ fun textStyle(
     )
 }
 
-/** The studio's words: every word on screen, its role setting the face and size, its tone the ink; room kept for `least` lines. */
+/** The studio's words: every word on screen, its role setting the face and size, its tone the ink. */
 @Composable
 fun Label(
     text: String,
@@ -82,7 +82,6 @@ fun Label(
     emphasis: Boolean = false,
     lines: Int = if (wrap) Int.MAX_VALUE else 1,
     figures: Boolean = false,
-    least: Int = 1,
 ) {
     val heading = role == TextRole.TITLE || role == TextRole.HEADLINE
     BasicText(
@@ -90,7 +89,6 @@ fun Label(
         if (heading) modifier.semantics { heading() } else modifier,
         style = textStyle(role, tone, centred, emphasis, figures),
         maxLines = lines,
-        minLines = least,
         softWrap = wrap || lines > 1,
         overflow = TextOverflow.Ellipsis,
     )

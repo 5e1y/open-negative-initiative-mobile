@@ -61,6 +61,7 @@ internal fun RowScope.SeekHead(title: String, help: String, seeking: Boolean, qu
                     .focusRequester(focus),
                 enabled = seeking,
                 leading = Icons.search,
+                round = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { done() }),
                 edited = edited,

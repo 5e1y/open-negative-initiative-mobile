@@ -107,15 +107,16 @@ internal fun StockSheet(
     val heads = remember(shown) { shown.runningFold(0) { at, shelf -> at + 1 + shelf.stocks.size } }
     val grid = rememberLazyGridState()
     val over = with(LocalDensity.current) { StockStyle.over.roundToPx() }
+    // A maker asked for, or the chosen stock's, stays lit until the finger scrolls: the last ones never reach the top.
+    var asked by remember(shown) { mutableStateOf<Int?>(null) }
     LaunchedEffect(open, brands, lately, query) {
         if (!open) return@LaunchedEffect
         val shelf = if (searching) 0 else shown.indexOfFirst { s -> s.stocks.any { it.key == chosen } }
         // The chosen stock among the last used is in sight from the top; elsewhere the list opens on it.
+        asked = shelf.takeIf { it > 0 }
         if (shelf <= 0) grid.scrollToItem(0)
         else grid.scrollToItem(heads[shelf] + 1 + shown[shelf].stocks.indexOfFirst { it.key == chosen }, -over)
     }
-    // A maker asked for stays lit on the way there, and until the finger scrolls: the last ones never reach the top.
-    var asked by remember(shown) { mutableStateOf<Int?>(null) }
     val dragged by grid.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) asked = null }
     val at by remember(shown) {
@@ -224,6 +225,6 @@ private fun LazyGridItemScope.StockCell(stock: Stock, name: String, film: Film, 
             scaleX = press.held * pop.value
             scaleY = press.held * pop.value
         })
-        Label(name, role = TextRole.CAPTION, tone = if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen, wrap = true, least = s.nameLines)
+        Label(name, role = TextRole.CAPTION, tone = if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen, wrap = true)
     }
 }

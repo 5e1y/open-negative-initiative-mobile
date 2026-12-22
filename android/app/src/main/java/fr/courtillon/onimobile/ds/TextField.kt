@@ -27,7 +27,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 /**
  * `DSTextField`: the field on the canvas's dark, its edge lit while it holds the focus (`interaction`'s), at the
  * disabled share of its ink while not `enabled`; `keyboardOptions` and `keyboardActions` pick its keyboard and Done.
- * `leading`, a glyph before its words; the placeholder stands until something is typed.
+ * `leading`, a glyph before its words; the placeholder stands until something is typed. `round`, it is a pill as tall
+ * as the close disc it stands beside, with no edge.
  */
 @Composable
 fun TextField(
@@ -36,13 +37,14 @@ fun TextField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leading: ImageVector? = null,
+    round: Boolean = false,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     edited: (String) -> Unit,
 ) {
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(DS.FieldStyle.radius)
+    val shape = if (round) DS.Corner.full else RoundedCornerShape(DS.FieldStyle.radius)
     BasicTextField(
         value = value,
         onValueChange = edited,
@@ -57,13 +59,9 @@ fun TextField(
         decorationBox = { field ->
             Row(
                 Modifier
-                    .heightIn(min = DS.FieldStyle.height)
+                    .heightIn(min = if (round) DS.Touch.compact else DS.FieldStyle.height)
                     .background(DS.Colour.ground, shape)
-                    .border(
-                        DS.Stroke.hairline,
-                        if (focused) DS.Colour.ink else DS.Colour.hairline,
-                        shape,
-                    )
+                    .then(if (round) Modifier else Modifier.border(DS.Stroke.hairline, if (focused) DS.Colour.ink else DS.Colour.hairline, shape))
                     .padding(horizontal = DS.FieldStyle.padding),
                 horizontalArrangement = Arranged.inline,
                 verticalAlignment = Alignment.CenterVertically,
