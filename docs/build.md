@@ -24,6 +24,8 @@ Read before building the engine or the APK, or changing a workflow. The commands
 - **The day's engine is built on the `app` profile** of the Rust workspace, which rebuilds only what changed; `--ship` (the
   workflow's `ship`) builds it on `phone`, optimised across every crate, minutes slower, for the APK published alone (owner's call,
   2026-12-22: no change waits on a build). Either is stripped of its names; the whole library is kept in `android/build/symbols`, which a crash's addresses are read against.
+- **A crash on the phone is read by the workflow**: `trace` set to `symbols-<version>` then the `pc` of each frame prints the functions it went
+  through (`scripts/crash`). A published version keeps its symbols 90 days.
 - **Android first** (Kotlin and Compose, `android/`, arm64 only, minSdk 30, GPU through Vulkan).
 - **GPUI was tried and left** (owner's call, 2026-12-17): its Android port's input did not work.
 - **The UniFFI Kotlin bindings are committed** and checked against the Rust output; `tools/uniffi-bindgen` of the
