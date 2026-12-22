@@ -498,7 +498,6 @@
     <string name="keys_by_hand">Personnalisé</string>
     <string name="choice_previous">Option précédente</string>
     <string name="choice_next">Option suivante</string>
-    <string name="base_validate">Valider</string>
     <string name="base_cancel">Annuler</string>
     <string name="base_tile">Poser le noir</string>
     <string name="tool_asked">À poser</string>

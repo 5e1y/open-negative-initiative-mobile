@@ -58,7 +58,13 @@ fun interface CanisterSource {
 
 /** The engine's own canister, the desktop's art drawn on `side` pixels, premultiplied as Android reads it. */
 object EngineCanisters : CanisterSource {
+    /** Where the cans drawn wait for the next launch; none outside the app. */
+    @Volatile var kept: KeptCanisters? = null
+
     override fun draw(stock: String?, film: Film?, side: Int): Bitmap? =
+        kept.let { k -> if (k == null) drawn(stock, film, side) else k.of(stock, film?.name, side) { drawn(stock, film, side) } }
+
+    private fun drawn(stock: String?, film: Film?, side: Int): Bitmap? =
         runCatching { canister(stock, film, side.toUInt()) }.getOrNull()?.let { p ->
             Bitmap.createBitmap(p.width.toInt(), p.height.toInt(), Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(ByteBuffer.wrap(p.rgba)) }
         }

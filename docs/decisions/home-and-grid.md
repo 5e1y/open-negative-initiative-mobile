@@ -29,6 +29,9 @@ Read before touching Home's two spaces, the piles, the grids, or the way from on
   (`canister()`), over the top print's corner; one column from the top (400 dp at most, centred), its name centred
   under it, close under the pile as drawn (`drawnBottom`, r31), and no other line (r29); the last opened first, no
   hero.
+- **A canister is drawn once per version of the app** (`KeptCanisters`): its PNG waits in the app's cache, since its art
+  costs the engine dozens of milliseconds and Home shows it at every launch. An update draws them again.
+- **The engine opens behind Home's first frames** (`RollModel.warm`), so the first roll touched finds it ready.
 - **On its side** the piles lie in one row scrolled across, each as wide as lets it and its name stand between the
   mark and the key, the row centred while it fits (r33).
 - **A pile's face is its roll's own**, never the photo left on, so piles keep their look (r31): it shows its roll's first

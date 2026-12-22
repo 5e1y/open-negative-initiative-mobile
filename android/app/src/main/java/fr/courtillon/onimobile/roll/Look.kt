@@ -89,7 +89,9 @@ internal fun looked(folder: File): Look {
     return Look(exportsParent, inner, found)
 }
 
-private fun readable(file: Path): Boolean = file.fileName.toString().substringAfterLast('.', "").lowercase() in READABLE
+/** A scan by its name; a hidden file is none, as a Mac's `._` twin of a photo, which holds no picture. */
+private fun readable(file: Path): Boolean =
+    file.fileName.toString().let { !it.startsWith(".") && it.substringAfterLast('.', "").lowercase() in READABLE }
 
 /** Names in the order a person counts them: "Roll 2" before "Roll 10", case aside. */
 object Natural : Comparator<String> {

@@ -52,11 +52,11 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
     val shown = fade(late)
     val name = m.roll?.name.orEmpty()
     val count = m.roll?.photos?.size ?: 0
-    // The roll's own negatives once their previews are kept, else drawn ones, under its film's grey can.
+    // The roll's own negatives once their previews are kept, else blank prints, under its film's grey can.
     val path = m.folder
     val facts = pileFacts(m, path)
     val tiles = path?.let { cover(m, it) }.orEmpty()
-    val prints = if (tiles.isNotEmpty()) tiles.take(4).map { PilePrint.Photo(it, true) } else List(if (count > 0) pileDepth(count) else PileStyle.unread) { PilePrint.Drawn }
+    val prints = if (tiles.isNotEmpty()) tiles.take(4).map { PilePrint.Photo(it, true) } else List(if (count > 0) pileDepth(count) else PileStyle.unread) { PilePrint.Blank }
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.padding(horizontal = gutter()), contentAlignment = Alignment.Center) {
         val side = if (maxHeight < s.shortBelow) s.emptyObjectShort else s.emptyObject

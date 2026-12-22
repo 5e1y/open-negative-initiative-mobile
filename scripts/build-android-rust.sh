@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Builds oni-mobile-ffi, the engine for phones, into android/app/src/main/jniLibs beside the C++ runtime LibRaw
-# needs, then regenerates the Kotlin bindings. Needs cargo-ndk; ONI_RS names the Rust repository, else a sibling.
+# Builds oni-mobile-ffi, the engine for phones, into android/app/src/main/jniLibs, the C++ runtime LibRaw needs linked
+# in, then regenerates the Kotlin bindings. `--ship` optimises it whole, minutes slower: for the APK that is published.
+# Needs cargo-ndk; ONI_RS names the Rust repository, else a sibling.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/scripts/android-env.sh"
 rs=${ONI_RS:-$here/../open-negative-initiative-rs}
+profile=app
+[ "${1:-}" = --ship ] && profile=phone
 abi=arm64-v8a
 target=aarch64-linux-android
 libs="$here/android/app/src/main/jniLibs/$abi"
@@ -21,11 +24,13 @@ trap 'code=$?; if [ $code -ne 0 ]; then { grep -E "^error" -A12 "$log" || tail -
 rustup target add "$target"
 cd "$rs"
 # The platform is the app's minSdk: the library may call nothing newer than the phones it installs on.
-cargo ndk -t "$abi" --platform 30 -o "$here/android/app/src/main/jniLibs" build -p oni-mobile-ffi --release
-# The release profile keeps debug info for the desktop's traces; a phone carries 40 MB, not 250.
-"$tools/bin/llvm-strip" --strip-debug "$libs/liboni_mobile_ffi.so"
-cp "$tools/sysroot/usr/lib/$target/libc++_shared.so" "$libs/"
+cargo ndk -t "$abi" --platform 30 -o "$here/android/app/src/main/jniLibs" build -p oni-mobile-ffi --profile "$profile"
 (cd tools/uniffi-bindgen && cargo run --release -q -- \
     generate --library "$libs/liboni_mobile_ffi.so" --language kotlin --no-format \
     --out-dir "$here/android/app/src/main/java")
-echo "Built $libs/liboni_mobile_ffi.so, $log" >&3
+# A phone carries the code alone: the bindings above read the names, and a crash's addresses are read against the whole.
+mkdir -p "$here/android/build/symbols"
+cp "$libs/liboni_mobile_ffi.so" "$here/android/build/symbols/"
+"$tools/bin/llvm-strip" --strip-unneeded "$libs/liboni_mobile_ffi.so"
+rm -f "$libs/libc++_shared.so"
+echo "Built $libs/liboni_mobile_ffi.so, $(($(wc -c <"$libs/liboni_mobile_ffi.so") / 1000000)) MB, $log" >&3

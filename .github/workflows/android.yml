@@ -1,6 +1,6 @@
 name: Android
 
-# Builds the debug APK, signed with the committed debug key so each one installs over the last.
+# Builds the APK people run, shrunk and optimised, signed with the committed debug key so each one installs over the last.
 # Run by hand only: every run spends the account's Actions minutes.
 on:
   workflow_dispatch:
@@ -8,6 +8,10 @@ on:
       rs_ref:
         description: The Rust repository's branch the engine is built from
         default: claude/mobile-editor
+      ship:
+        description: The engine optimised whole, minutes slower, for an APK to publish
+        type: boolean
+        default: false
       shots:
         description: Classes whose screens are drawn in place of the APK, such as Home; no engine is built
         default: ""
@@ -78,7 +82,7 @@ jobs:
       - name: Build the link library and its Kotlin bindings
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          open-negative-initiative-mobile/scripts/build-android-rust.sh
+          open-negative-initiative-mobile/scripts/build-android-rust.sh ${{ inputs.ship && '--ship' || '' }}
         env:
           ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
 
@@ -94,12 +98,20 @@ jobs:
 
       - name: Unit tests and APK
         working-directory: open-negative-initiative-mobile/android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
         env:
           ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
+
+      # What a phone installs, each part's bytes packed then whole, so a build that grows is seen.
+      - name: Weigh the APK
+        run: |
+          apk=open-negative-initiative-mobile/android/app/build/outputs/apk/release/app-release.apk
+          parts=$(unzip -lv "$apk" | awk 'NR > 3 && NF == 8 { print $3, $1, $8 }' | sort -n -r | head -12)
+          { echo "**$(($(wc -c <"$apk") / 1000)) kB**"; echo '```'; echo "$parts"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          echo "::notice title=APK, $(wc -c <"$apk") bytes::${parts//$'\n'/%0A}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: oni-mobile-apk
-          path: open-negative-initiative-mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          path: open-negative-initiative-mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
