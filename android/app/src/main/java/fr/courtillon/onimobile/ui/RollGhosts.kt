@@ -168,8 +168,8 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
 
 /** A ghost's share of its light: dimmed `to` at once as its folder goes, lit again slowly as it comes back, in silence. */
 @Composable
-internal fun ghostDim(gone: Presence?, to: Float = RollStyle.missing): Float {
-    val dim by healing(if (gone != null) to else 1f, RollStyle.healMs)
+internal fun ghostDim(gone: Presence?): Float {
+    val dim by healing(if (gone != null) RollStyle.missing else 1f, RollStyle.healMs)
     return dim
 }
 

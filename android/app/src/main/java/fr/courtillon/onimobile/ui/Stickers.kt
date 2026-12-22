@@ -1,0 +1,79 @@
+package fr.courtillon.onimobile.ui
+
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.util.LruCache
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Dp
+import fr.courtillon.onimobile.ds.PileStyle
+import fr.courtillon.onimobile.ds.PocketSticker
+import fr.courtillon.onimobile.ds.PocketStyle
+import fr.courtillon.onimobile.ds.pocketColours
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import uniffi.oni_mobile_ffi.Film
+
+/** The stickers cut, kept for the process by weight: one a film, whatever its rolls. */
+private val cut = object : LruCache<Canister, PocketSticker>(8 * 1024 * 1024) {
+    override fun sizeOf(key: Canister, value: PocketSticker) = value.image.width * value.image.height * 4
+}
+
+/** `stock`'s canister (else `film`'s generic) as the sticker of a pocket `wide`, cut off the main thread; null until then. */
+@Composable
+internal fun rememberSticker(stock: String?, film: Film?, wide: Dp): PocketSticker? {
+    val side = wide * (PocketStyle.stickerTall / PocketStyle.wide / (PileStyle.artBottom - PileStyle.artTop))
+    val can = rememberCanister(stock, film, side) ?: return null
+    // A shot takes one frame: the sticker is cut at once.
+    if (LocalInspectionMode.current) return remember(can) { sticker(can) }
+    val made by produceState(cut[can], can) { value = withContext(Dispatchers.Default) { sticker(can) } }
+    return made
+}
+
+/** How many ways the white edge is pushed out from the art: enough for a smooth cut at its few pixels. */
+private const val WAYS = 24
+
+/** `can` cut out with a white edge over its soft shadow, and the colours its label gives its pocket. */
+private fun sticker(can: Canister): PocketSticker = cut[can] ?: run {
+    val art = can.image.asAndroidBitmap()
+    val side = art.width
+    val unit = side * (PileStyle.artBottom - PileStyle.artTop) / PocketStyle.stickerTall
+    val edge = PocketStyle.stickerEdge * unit
+    val blur = PocketStyle.stickerBlur * unit
+    val pad = ceil(edge + 2 * blur + PocketStyle.stickerDrop * unit)
+    val whole = Bitmap.createBitmap(side + 2 * pad.toInt(), art.height + 2 * pad.toInt(), Bitmap.Config.ARGB_8888)
+    val shape = Bitmap.createBitmap(whole.width, whole.height, Bitmap.Config.ARGB_8888)
+    val white = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(PocketStyle.paper.toArgb(), PorterDuff.Mode.SRC_IN) }
+    Canvas(shape).run {
+        for (i in 0 until WAYS) {
+            val turn = 2 * PI * i / WAYS
+            drawBitmap(art, pad + (cos(turn) * edge).toFloat(), pad + (sin(turn) * edge).toFloat(), white)
+        }
+    }
+    Canvas(whole).run {
+        val at = IntArray(2)
+        val shadow = shape.extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(blur.coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL) }, at)
+        drawBitmap(shadow, at[0].toFloat(), at[1] + PocketStyle.stickerDrop * unit, Paint().apply { color = PocketStyle.stickerShadow.toArgb() })
+        drawBitmap(shape, 0f, 0f, null)
+        drawBitmap(art, pad, pad, null)
+    }
+    val pixels = IntArray(side * side).also { art.getPixels(it, 0, side, 0, 0, side, minOf(side, art.height)) }
+    whole.prepareToDraw()
+    val box = Rect(pad + PileStyle.artLeft * side, pad + PileStyle.artTop * side, pad + PileStyle.artRight * side, pad + PileStyle.artBottom * side)
+    PocketSticker(whole.asImageBitmap(), box, pocketColours(pixels, side)).also { cut.put(can, it) }
+}

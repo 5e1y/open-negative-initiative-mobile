@@ -6,9 +6,8 @@ import androidx.compose.ui.unit.dp
 
 /** The home screen's covers out of reach, held under a finger and taken off: their measures and their moves. */
 object RollStyle {
-    /** A roll whose folder is out of reach: its cover and its name dimmed, their colours kept. */
-    const val missing = 0.4f
-    const val ghostName = 0.6f
+    /** A roll whose folder is out of reach: its pocket dimmed whole, its colours kept, its name still read. */
+    const val missing = 0.6f
     /** The disc in a ghost cover's corner, whose glyph says why. */
     val disc = 24.dp
     val discInset = DS.Space.s

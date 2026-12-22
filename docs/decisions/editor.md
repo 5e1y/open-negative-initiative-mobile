@@ -88,7 +88,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 ## How a photo loads
 
 - **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
-  from Home's pile, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
+  from Home's pocket, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
   does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).

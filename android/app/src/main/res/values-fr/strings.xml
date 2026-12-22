@@ -531,7 +531,7 @@
     <string name="update_key">Mettre à jour</string>
     <string name="update_checking">Recherche…</string>
     <string name="update_current">À jour (%1$d)</string>
-    <string name="update_downloading">Téléchargement %1$d %%</string>
+    <string name="update_downloading">Téléchargement %1$d\u202F%%</string>
     <string name="update_installing">Installation…</string>
     <string name="update_failed">Échec, réessayer</string>
 </resources>

@@ -6,7 +6,7 @@ reason beside it: this file says where to look. The debug specimen (`src/debug/.
 `scripts/gradle shots Specimen`) shows each component in each state.
 
 Everything is flat (owner's call, 2026-12-19, r28): a face is its fill, a press lays a light veil over it. The canisters
-alone keep their 3D art, the piles' prints their table shadow.
+alone keep their 3D art, a pocket's sticker and the piles' prints their soft shadow.
 
 ## Before a screen is drawn
 
@@ -29,7 +29,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | `DS.Space`, `DS.Rhythm` | The spacing scale, and how parts sit apart built from it |
 | `DS.Touch` | Sizes for the hand: nothing takes a touch under `target` |
 | `DS.Corner` | Radii; `inner` gives the one concentric inside another |
-| `DS.Type` | One family; tabular figures on live readouts only; the Mark alone stops growing with the system's font size |
+| `DS.Type` | One family; tabular figures on live readouts only; a pocket's name alone is in the display face, and stops growing with the system's font size as its pocket is full |
 | `DS.Motion` | The springs and fades; `Motion.kt` holds the verbs that read them, each with its form under reduced motion |
 | `DS.<Component>Style`, `*Style.kt` | One object a component, built from the groups above |
 | `Studio.kt` | The studio's tokens, written by `scripts/ds-studio.py`: never edit |
@@ -43,9 +43,9 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | Rows: `ValueRow`; words that lead into the list under them: `Shortcuts` | `ValueRow.kt`, `Shortcuts.kt` |
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
 | Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
-| Words: `Label`, `Head`, `Mark`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
+| Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
 | Waits and faults: `Progress`, `ProgressLine`, `Spinner`, `NoticeCapsule`, `TroubleCard` | `Progress.kt`, `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
-| Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
+| Film and prints: `Pocket`, `Pile`, `Print`, the measuring window, the loupe | `Pocket.kt`, `PocketColours.kt`, `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |
 | Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader, ONI's own drawings | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt`, `OniPaths.kt` |
 | Haptics: the words a hand feels, spaced apart | `Haptics.kt` |

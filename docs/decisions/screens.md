@@ -45,7 +45,7 @@ visual help and stay as large. The flow below is approved on its mock-up (owner,
 
 - **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
   fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face, never sinking (r31).
-  The canisters keep their 3D art, the pile's prints their table shadow.
+  The canisters keep their 3D art, a pocket's sticker and a pile's prints their soft shadow.
 - A switch that is on is neutral grey, never the accent (owner's calls, 2026-12-17).
 - The dividers between sections stand in the middle of the tier's height (r31).
 
@@ -60,5 +60,5 @@ The owner's list r30 (2026-12-19), with what later rounds changed:
   over (a crossfade only with animations off); the framing guides fade, lingering 300 ms after the finger.
 - One ring travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
   on; tabs take a sliding finger; a held switch's thumb stretches.
-- Grid tiles arriving in sight fade in; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll.
+- Grid tiles arriving in sight fade in; a pocket pressed gives a hair; Home's head ground follows the scroll.
 - A sheet's menu rows (`MenuRow`) sink when held and fade out of use; More's (`PopoverRow`) light a rounded fill instead (r34).

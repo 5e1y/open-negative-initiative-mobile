@@ -65,6 +65,6 @@ class PileFactsTest {
 
     @Test
     fun depth() {
-        assertEquals(listOf(1, 1, 2, 3, 3, 4, 4), listOf(0, 1, 2, 3, 11, 12, 36).map(::pileDepth))
+        assertEquals(listOf(1, 1, 2, 3, 5, 5, 5), listOf(0, 1, 2, 3, 11, 12, 36).map(::pileDepth))
     }
 }
