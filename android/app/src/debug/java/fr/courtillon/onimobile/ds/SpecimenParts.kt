@@ -260,6 +260,7 @@ internal fun TextFields() {
     Shelf(R.string.specimen_text_field, null, shown = false) {
         Name(R.string.specimen_idle)
         TextField("", roll) {}
+        TextField("", stringResource(R.string.stock_search), leading = Icons.search) {}
         Name(R.string.specimen_focused)
         TextField(stringResource(R.string.specimen_typed), roll, interaction = remember { Held(FocusInteraction.Focus()) }) {}
         Name(R.string.specimen_disabled)
