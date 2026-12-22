@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -192,8 +193,17 @@ private fun FilmPocket(roll: FilmRoll, scene: FilmScene, still: Boolean, all: ()
     val s = FilmStepStyle
     val haptics = LocalHaptics.current
     val prints by rememberUpdatedState(roll.prints)
-    LaunchedEffect(scene) { scene.landing?.run({ prints.getOrNull(it) is PilePrint.Photo }) { haptics.tick() } }
-    LaunchedEffect(scene) { scene.comes.springTo(1f, s.comeDamping, (2 * PI.toFloat() * s.comeSwings).pow(2), reduced = still) }
+    val perches = LocalPerches.current
+    DisposableEffect(scene) { onDispose { perches.taken = null } }
+    LaunchedEffect(scene) {
+        snapshotFlow { scene.stands }.first { it }
+        perches.taken = roll.path
+        scene.landing?.run({ prints.getOrNull(it) is PilePrint.Photo }) { haptics.tick() }
+    }
+    LaunchedEffect(scene) {
+        snapshotFlow { scene.stands }.first { it }
+        scene.comes.springTo(1f, s.comeDamping, (2 * PI.toFloat() * s.comeSwings).pow(2), reduced = still)
+    }
     LaunchedEffect(scene, roll.chosen) { scene.wear(roll.chosen, still) { haptics.tick() } }
     val said = roll.chosen?.let { stringResource(R.string.a11y_pocket_film, roll.name, it.whole) } ?: roll.name
     val does = stringResource(R.string.choose_stock)
@@ -235,16 +245,17 @@ private fun FilmPocket(roll: FilmRoll, scene: FilmScene, still: Boolean, all: ()
                     val sticker = can?.let { rememberSticker(it.key, it.film, wide) }
                     val recipe = recipe(roll, can, sticker, wide)
                     val coming = can != null && can == scene.coming
-                    if (coming) {
-                        val made = rememberPocketArt(recipe) != null && sticker != null
-                        SideEffect { scene.made = made }
-                    } else if (can == scene.worn) SideEffect {
+                    val made = rememberPocketArt(recipe) != null && (can == null || sticker != null)
+                    if (coming) SideEffect { scene.made = made }
+                    else if (can == scene.worn) SideEffect {
+                        if (made) scene.stands = true
                         scene.face = { PocketFace(recipe, prints, sticker, open = 1f, Tilt()) }
                     }
                     Pocket(
                         roll.prints, roll.name, roll.count, sticker,
                         if (coming) Modifier.spreading(scene, unit, shape.stickerAt, shape.room) else Modifier,
                         look = recipe.look,
+                        film = recipe.film,
                         open = { scene.landing?.open ?: 1f },
                         away = { k ->
                             val t = leap()
