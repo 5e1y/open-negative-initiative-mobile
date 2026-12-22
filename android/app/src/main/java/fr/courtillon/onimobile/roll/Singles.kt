@@ -39,7 +39,11 @@ fun joined(added: List<String>, kept: List<String>): List<String> = (added + kep
 internal const val SINGLE_SIDE = 540
 
 /** The tiles drawn ahead past either side of those in sight; twice as far, a tile is let go. */
-internal const val SINGLE_REACH = 18
+internal const val SINGLE_REACH = 12
+
+/** The places of `n` tiles as an eye reads the grid: those `seen` from the first, then `reach` after them, then before. */
+internal fun readingOrder(n: Int, seen: IntRange, reach: Int): List<Int> =
+    (seen + (seen.last + 1..seen.last + reach) + (seen.first - reach until seen.first).reversed()).filter { it in 0 until n }
 
 /** The tiles read from the phone before the grid is ever laid: its first screen. */
 private const val FIRST_SEEN = 24
@@ -112,10 +116,11 @@ class Singles internal constructor(
         }
     }
 
+    /** The next tile to make: one with nothing to show first, so a photo just added never waits on those already there. */
     private fun next(done: (String) -> Boolean): String? {
         val all = shown
-        val gate = if (seen.isEmpty()) 0 else (seen.first + seen.last) / 2
-        return nextTile(all.size, gate, seen, SINGLE_REACH) { done(all[it]) }?.let { all[it] }
+        val left = readingOrder(all.size, seen, SINGLE_REACH).map(all::get).filterNot(done)
+        return left.firstOrNull { it !in tiles } ?: left.firstOrNull()
     }
 
     /** The tiles in sight, kept once the grid is away: those are drawn first, then those round them. */
@@ -165,7 +170,8 @@ class Singles internal constructor(
     fun join(added: List<String>) = list(joined(added, paths))
 
     /** The list as the engine holds it. */
-    fun list(now: List<String>) {
+    fun list(listed: List<String>) {
+        val now = listed.distinct()
         known = true
         if (now == paths && prefs.contains(LISTED)) return
         val gone = paths - now.toSet()

@@ -918,6 +918,7 @@ internal fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Wai
 internal fun RollModel.singles(n: Int, blank: Set<Int> = emptySet()): List<String> {
     val paths = List(n) { "/storage/emulated/0/Pictures/Scans/DSC_%04d.NEF".format(4210 - it) }
     singles.list(paths)
+    singlesForget = {}
     paths.forEachIndexed { i, path ->
         if (i in blank) return@forEachIndexed
         val (w, h) = if (i % 4 == 1) 240 to 360 else 360 to 240

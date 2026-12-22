@@ -2180,17 +2180,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         letRollGo()
         space = Space.PHOTOS
         adding = true
-        singles.join(picked)
+        val added = picked.distinct()
+        singles.join(added)
         val t = ticket
         viewModelScope.launch {
-            val laid = call(OPEN_PHOTO, recover = { addPhotos(picked) }) { singlesAdd(picked) }
+            val laid = withContext(work) { runCatching { singlesAdd(added) } }
+                .onFailure { raise(Trouble(OPEN_PHOTO, reasonOf(it), fault = true, recover = { addPhotos(picked) })) }.isSuccess
             adding = false
             listSingles()
-            val alone = picked.distinct().singleOrNull()
+            val alone = added.singleOrNull()
             when {
-                laid == null -> {}
-                picked.any { it !in singles.paths } -> tell(getApplication<Application>().getString(R.string.photos_refused))
-                alone != null && t == ticket && step == Step.HOME -> openSingle(alone)
+                !laid -> {}
+                added.any { it !in singles.paths } -> tell(getApplication<Application>().getString(R.string.photos_refused))
+                alone != null && t == ticket && step == Step.HOME && space == Space.PHOTOS -> openSingle(alone)
             }
         }
     }
@@ -3928,10 +3930,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The edits of single photo `open` written, then its tile asked anew: drawn before them, it would show the photo as it was. */
     private fun homeFromSingle(open: Int?) {
         val left = opened
+        val path = open?.let(openList::getOrNull)
         viewModelScope.launch {
             val refusal = withContext(work) { runCatching { flusher() } }.getOrElse { reasonOf(it) }
             if (opened == left) kept(refusal, false) else refusal?.let { log("edits of a photo left not saved: $it") }
-            open?.let(openList::getOrNull)?.let(singles::changed)
+            path?.let(singles::changed)
         }
     }
 
