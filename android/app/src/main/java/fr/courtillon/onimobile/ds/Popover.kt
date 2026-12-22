@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -54,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * The ⋯ menu (owner, r34): one card on the floating surface's rhythm, 8 off the window, its rows' fills 8 inside it and
+ * A menu's look, the editor's ⋯ and a held pocket's alike (owner, r34 and 2026-12-22): one card on the floating surface's rhythm, 8 off the window, its rows' fills 8 inside it and
  * their words 12 inside the fill; no line anywhere, its groups set apart by air and their caption alone.
  */
 object PopoverStyle {
@@ -83,9 +85,10 @@ object PopoverStyle {
 }
 
 /**
- * A menu grown from its key (owner, r33): a compact card under the key `anchor` gives (window coordinates), its end flush
- * with the key's, above it when no room is left below, or beside it, toward the end, when `beside` (a rail); it grows
- * from the key on CHROME as it fades in, the window dimmed. A tap away or Back says `dismissed`.
+ * A menu grown from what it acts on (owner, r33): a compact card under the key or pocket `anchor` gives (window
+ * coordinates), its end flush with the key's, its start with a pocket's, above it when no room is left below, or beside it, toward
+ * the end, when `beside` (a rail) or when neither has room; it grows from there on CHROME as it fades in, the window
+ * dimmed, clear of the system's bars. A tap away or Back says `dismissed`.
  */
 @Composable
 fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> Rect?, beside: Boolean = false, back: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
@@ -98,6 +101,7 @@ fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(PopoverStyle.radius)
     val scroll = rememberScrollState()
+    val safe = WindowInsets.safeDrawing
     Layout(
         content = {
             Column(
@@ -125,23 +129,29 @@ fun Popover(shown: Boolean, title: String, dismissed: () -> Unit, anchor: () -> 
     ) { measurables, constraints ->
         val edge = PopoverStyle.edge.roundToPx()
         val gap = PopoverStyle.gap.roundToPx()
-        val card = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth - 2 * edge, maxHeight = (constraints.maxHeight - 2 * edge).coerceAtLeast(0)))
+        val top = safe.getTop(this) + edge
+        val foot = constraints.maxHeight - safe.getBottom(this) - edge
+        val card = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth - 2 * edge, maxHeight = (foot - top).coerceAtLeast(0)))
         layout(constraints.maxWidth, constraints.maxHeight) {
             val w = constraints.maxWidth
-            val h = constraints.maxHeight
             val a = anchor()?.translate(-origin) ?: Rect(Offset(w.toFloat() - edge, edge.toFloat()), Offset(w.toFloat() - edge, edge.toFloat()))
             val x: Int
             val y: Int
-            if (beside) {
-                x = if (rtl) a.left.roundToInt() - gap - card.width else a.right.roundToInt() + gap
+            val below = a.bottom.roundToInt() + gap
+            val above = a.top.roundToInt() - gap - card.height
+            if (beside || (below + card.height > foot && above < top)) {
+                val left = a.left.roundToInt() - gap - card.width
+                val right = a.right.roundToInt() + gap
+                // Toward the end, unless the other side alone has room.
+                x = if (rtl) (if (left >= edge || right + card.width > w - edge) left else right) else if (right + card.width <= w - edge || left < edge) right else left
                 y = a.top.roundToInt()
             } else {
-                x = if (rtl) a.left.roundToInt() else a.right.roundToInt() - card.width
-                val below = a.bottom.roundToInt() + gap
-                y = if (below + card.height <= h - edge) below else a.top.roundToInt() - gap - card.height
+                // Flush with its end, a key's; with its start, where its words lead, under what is wider than the card.
+                x = if (rtl != (a.width > card.width)) a.left.roundToInt() else a.right.roundToInt() - card.width
+                y = if (below + card.height <= foot) below else above
             }
             val px = x.coerceIn(edge, (w - card.width - edge).coerceAtLeast(edge))
-            val py = y.coerceIn(edge, (h - card.height - edge).coerceAtLeast(edge))
+            val py = y.coerceIn(top, (foot - card.height).coerceAtLeast(top))
             // It grows from the key's centre, wherever that falls on the card.
             val pivot = TransformOrigin(((a.center.x - px) / card.width).coerceIn(0f, 1f), ((a.center.y - py) / card.height).coerceIn(0f, 1f))
             card.placeWithLayer(px, py) {

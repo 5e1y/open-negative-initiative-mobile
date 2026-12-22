@@ -29,8 +29,6 @@ private val findGlyph = Icons.trinil(
         "C14.2279 3.75 17.25 6.77208 17.25 10.5ZM15.375 15.375L21 21",
 )
 
-private val againGlyph = Icons.trinil(24f, 1.5f, "M20.25 12A8.25 8.25 0 1 1 18.75 7.5M18.75 3.75V7.5H15")
-
 private val takeOffGlyph = Icons.trinil(24f, 1.5f, "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8.25 12H15.75")
 
 /** Swatches fanned out: a pocket's own colours and paper. */
@@ -48,7 +46,6 @@ val Icons.cardOut: ImageVector get() = cardOutGlyph
 val Icons.folderLost: ImageVector get() = folderLostGlyph
 val Icons.folder: ImageVector get() = folderGlyph
 val Icons.find: ImageVector get() = findGlyph
-val Icons.again: ImageVector get() = againGlyph
 val Icons.takeOff: ImageVector get() = takeOffGlyph
 val Icons.palette: ImageVector get() = paletteGlyph
 val Icons.gallery: ImageVector get() = galleryGlyph
