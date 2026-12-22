@@ -19,7 +19,7 @@ it renders on the phone's GPU through Vulkan.
 
 ## Android
 
-The APK is built locally. The **Android** workflow (Actions, Run workflow) builds the same debug APK on
+The APK is built locally. The **Android** workflow (Actions, Run workflow) builds the same APK on
 demand and keeps it as the run's `oni-mobile-apk` artifact. Open it on the phone and allow installs from
 that source once. Every APK is signed with the committed `android/app/debug.keystore`, so a newer one
 installs over the last.
@@ -31,7 +31,7 @@ in `ANDROID_HOME`, `android/local.properties` or its usual folder:
 ```sh
 scripts/build-android-rust.sh   # the engine: jniLibs/arm64-v8a and the Kotlin bindings
 scripts/gradle test             # the unit tests
-scripts/gradle apk              # android/app/build/outputs/apk/debug/app-debug.apk
+scripts/gradle apk              # android/app/build/outputs/apk/release/app-release.apk
 ```
 
 The screens draw with the design system in `ds/` ([its notes](android/app/src/main/java/fr/courtillon/onimobile/ds/README.md)).

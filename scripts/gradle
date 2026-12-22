@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gradle with a short answer: what failed, then one line and the whole output's log.
-# Usage: scripts/gradle kotlin | test [CLASS...] | shots [CLASS...] | apk | any Gradle arguments
+# Usage: scripts/gradle kotlin | test [CLASS...] | shots [CLASS...] | apk | debug-apk | any Gradle arguments
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/scripts/android-env.sh"
@@ -16,7 +16,8 @@ case "$verb" in
         [ "$verb" = shots ] && run=(:app:recordPaparazziDebug)
         for c in "$@"; do classes+=(--tests "*$c*"); done
         ;;
-    apk) run=(:app:assembleDebug "$@") ;;
+    apk) run=(:app:assembleRelease "$@") ;;
+    debug-apk) run=(:app:assembleDebug "$@") ;;
     "" | -h | --help) sed -n '3s/^# //p' "$0" >&2; exit 2 ;;
     *) run=("$verb" "$@") ;;
 esac

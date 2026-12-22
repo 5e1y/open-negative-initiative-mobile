@@ -7,7 +7,11 @@ Read before building the engine or the APK, or changing a workflow. The commands
   **Android** workflow is `workflow_dispatch` only and checks out the Rust repository with the deploy key
   `ONI_RS_DEPLOY_KEY`; never block on it.
 - **A version** is `versionName` and the fallback of `versionCode` in `android/app/build.gradle.kts`, both raised in a commit of
-  their own; a debug APK is published as a GitHub prerelease `android-debug-<sha>`.
+  their own; an APK is published as a GitHub prerelease `android-<sha>`.
+- **The APK run is the release build** (`scripts/gradle apk`): shrunk by R8 and compiled ahead of time from its Baseline
+  Profile, where Android runs a debuggable app's Kotlin uncompiled. It is signed with the debug key, so either installs over the other.
+- **The engine is built on the `phone` profile** of the Rust workspace, optimised across every crate, and stripped of its
+  names; the whole library is kept in `android/build/symbols`, which a crash's addresses are read against.
 - **Android first** (Kotlin and Compose, `android/`, arm64 only, minSdk 30, GPU through Vulkan).
 - **GPUI was tried and left** (owner's call, 2026-12-17): its Android port's input did not work.
 - **The UniFFI Kotlin bindings are committed** and checked against the Rust output; `tools/uniffi-bindgen` of the
