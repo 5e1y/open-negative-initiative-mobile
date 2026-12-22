@@ -17,10 +17,15 @@ case "$verb" in
             exit 0
         fi
         read -r id fresh <<<"$pick"
-        zip=$RUNNER_TEMP/$name.zip
-        gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$zip"
-        unzip -p "$zip" | tar -x --zstd -P -C /
-        rm "$zip"
+        # Past a gigabyte one connection takes a minute: sixteen share it.
+        began=$(date +%s)
+        from=$(curl -fsS -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip")
+        aria2c -q -x16 -s16 -k8M --file-allocation=none -d "$RUNNER_TEMP" -o "$name.zip" "$from"
+        laid=$(date +%s)
+        unzip -p "$RUNNER_TEMP/$name.zip" | tar -x --zstd -P -C /
+        rm "$RUNNER_TEMP/$name.zip"
+        echo "$name: brought in $((laid - began)) s, unpacked in $(($(date +%s) - laid)) s" >&2
         echo found=true
         [ "$fresh" = true ] && echo keep=false || echo keep=true
         ;;
