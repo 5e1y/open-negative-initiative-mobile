@@ -64,7 +64,11 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.ExperimentalComposeApi
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.monotonicFrameClock
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.currentCoroutineContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -326,8 +330,30 @@ suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> B
     if (stopped) state.velocity else 0f
 }
 
-suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) {
+suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) = drawnFrames {
     animate(from, to, velocity, RELEASE.spec(FLOAT)) { value, _ -> each(value) }
+}
+
+/** A photo's way from its tile into the editor, 0 to 1, on the frames drawn: the open begun by the same tap never hides it. */
+suspend fun carryIn(each: (Float) -> Unit) = drawnFrames {
+    val s = PhotoFlightStyle
+    animate(0f, 1f, 0f, Physics(s.wayDamping, s.wayStiffness).spec(s.wayRest)) { value, _ -> each(value) }
+}
+
+/** What `moves` runs on the frames the screen draws: work that holds one back slows the movement, and never eats it. */
+@OptIn(ExperimentalComposeApi::class)
+private suspend fun drawnFrames(moves: suspend () -> Unit) = withContext(Drawn(currentCoroutineContext().monotonicFrameClock)) { moves() }
+
+/** The clock `frames` keeps, no frame of it longer than `SWING_STEP`. */
+private class Drawn(private val frames: MonotonicFrameClock) : MonotonicFrameClock {
+    private var last = 0L
+    private var at = 0L
+
+    override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R = frames.withFrameNanos { now ->
+        at = if (last == 0L) now else at + (now - last).coerceIn(0L, (SWING_STEP * 1e9f).toLong())
+        last = now
+        onFrame(at)
+    }
 }
 
 /** The longest step a swing takes at once, in seconds: a frame late moves it no further. */

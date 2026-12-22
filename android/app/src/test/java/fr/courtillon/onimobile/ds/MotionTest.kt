@@ -11,13 +11,13 @@ import org.junit.Test
 
 /** The three springs and the runs as direction §5 gives them, and what still moves when the system's animations are off. */
 class MotionTest {
-    /** A frame every 16 ms, counted. */
-    private class Frames : MonotonicFrameClock {
+    /** A frame every `ms`, counted. */
+    private class Frames(private val ms: Long = 16) : MonotonicFrameClock {
         var count = 0
         private var now = 0L
         override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
             count++
-            now += 16_000_000L
+            now += ms * 1_000_000L
             return onFrame(now)
         }
     }
@@ -47,6 +47,21 @@ class MotionTest {
         val fadeIn = Motion.runs.first()
         assertEquals(1f, fadeIn.at(150), 1e-6f)
         assertTrue(fadeIn.at(75) in 0.01f..0.99f)
+    }
+
+    /** A tap's own work holds the frames back 200 ms each: the flight it starts is still seen on its way. */
+    @Test
+    fun aMovementIsSeenHoweverLateTheFrames() = runTest {
+        val late = Frames(200)
+        val spec = Motion.zoom(PhotoFlightStyle.wayDamping, PhotoFlightStyle.wayStiffness, PhotoFlightStyle.wayRest)
+        fun between(seen: List<Float>) = seen.count { it in 0.05f..0.95f }
+        val seen = mutableListOf<Float>()
+        withContext(late + Motion.Driven) { carryIn { seen += it } }
+        assertTrue("$seen", between(seen) >= 8)
+        // Twin: on the clock alone it is over in a frame or two.
+        val lost = mutableListOf<Float>()
+        withContext(Frames(200) + Motion.Driven) { animate(0f, 1f, animationSpec = spec) { value, _ -> lost += value } }
+        assertTrue("$lost", between(lost) <= 2)
     }
 
     @Test

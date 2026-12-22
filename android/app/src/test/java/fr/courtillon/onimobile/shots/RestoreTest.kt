@@ -95,10 +95,14 @@ class RestoreTest {
         // Its line is still to be told, and the roll keeps where it was left.
         assertEquals(Ended.Crash, m.ended)
         assertTrue(snapshotFile(m).isFile)
+        assertNull(m.returning())
         // Twin: memory taken back by the phone goes back to the photo.
         m.ended = Ended.Memory(true)
         m.goBack(path)
         assertEquals(Step.EDITOR, m.step)
+        // That photo comes back out of its pocket, once.
+        assertEquals(11, m.returning())
+        assertNull(m.returning())
     }
 
     /** Back before the engine answers: home at once, the engine's late answer dropped, the snapshot kept for next time. */
