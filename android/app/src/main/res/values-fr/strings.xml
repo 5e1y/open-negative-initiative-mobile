@@ -65,7 +65,6 @@
     <string name="film_bw">N&amp;B</string>
     <string name="film_digital">Numérique</string>
     <string name="prep_writing">Écriture des réglages…</string>
-    <string name="prep_finishing">Finalisation…</string>
     <string name="stop">Arrêter</string>
     <string name="stopping">Arrêt…</string>
     <string name="skip_base">Passer · noirs estimés</string>
@@ -429,6 +428,8 @@
     <string name="step_jpeg">Compression</string>
     <string name="step_tiff">Encodage</string>
     <string name="step_writing">Écriture</string>
+    <string name="step_measuring">Mesure</string>
+    <string name="step_converting">Conversion</string>
     <plurals name="export_in">
         <item quantity="one">%1$d photo dans %2$s</item>
         <item quantity="other">%1$d photos dans %2$s</item>
@@ -453,9 +454,6 @@
         <item quantity="one">%1$d photo sur %2$d est dans %3$s.</item>
         <item quantity="other">%1$d photos sur %2$d sont dans %3$s.</item>
     </plurals>
-    <string name="prep_progress">Mesure · %1$d sur %2$d</string>
-    <string name="prep_converting">Conversion · %1$d sur %2$d</string>
-    <string name="prep_progress_time">%1$s · %2$s</string>
     <string name="open_roll_unreadable">Le dossier n’est plus lisible.</string>
     <string name="open_roll_empty">Aucun fichier RAW, TIFF ou JPEG.</string>
     <string name="export_jpeg_instead">JPEG\u202F: %1$s</string>

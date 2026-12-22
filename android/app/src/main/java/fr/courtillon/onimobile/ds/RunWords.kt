@@ -28,24 +28,26 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 
 /**
- * How far a run has gone, on one centred line: a ring filled to `share` of the whole run, the `photo` in hand where there
+ * How far a run has gone, on one centred line, or `under` a name, small and from its start: a ring filled to `share` of the whole run, the `photo` in hand where there
  * are several, and what is done to it, one of `steps` rolling to the next. A screen reader is told each photo, never each step.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RunWords(photo: String?, steps: List<String>, at: Int, share: Float, modifier: Modifier = Modifier) {
+fun RunWords(photo: String?, steps: List<String>, at: Int, share: Float, modifier: Modifier = Modifier, under: Boolean = false) {
     val s = DS.RunStyle
     val step = steadied(at)
-    FlowRow(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(s.gap, Alignment.CenterHorizontally)) {
-        ShareRing(share, Modifier.align(Alignment.CenterVertically))
-        if (photo != null) Label(photo, Modifier.align(Alignment.CenterVertically).semantics { liveRegion = LiveRegionMode.Polite }, emphasis = true, figures = true)
+    val role = if (under) TextRole.CAPTION else TextRole.BODY
+    FlowRow(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(if (under) s.underGap else s.gap, if (under) Alignment.Start else Alignment.CenterHorizontally)) {
+        ShareRing(share, if (under) s.underRing else s.ring, if (under) s.underLine else s.line, Modifier.align(Alignment.CenterVertically))
+        if (photo != null) Label(photo, Modifier.align(Alignment.CenterVertically).semantics { liveRegion = LiveRegionMode.Polite }, role = role, emphasis = true, figures = true)
         // As wide as the longest step, so nothing beside it moves as they roll.
         Box(Modifier.align(Alignment.CenterVertically)) {
-            for (each in steps) Label(each, Modifier.alpha(0f).clearAndSetSemantics {}, tone = Tone.INK2)
-            Handover(step, rise = { _, _ -> 1f }) { Label(steps[it.coerceIn(steps.indices)], tone = Tone.INK2) }
+            for (each in steps) Label(each, Modifier.alpha(0f).clearAndSetSemantics {}, role = role, tone = Tone.INK2)
+            Handover(step, rise = { _, _ -> 1f }) { Label(steps[it.coerceIn(steps.indices)], role = role, tone = Tone.INK2) }
         }
     }
 }
@@ -67,14 +69,14 @@ private fun steadied(at: Int): Int {
 
 /** A ring filled clockwise from its top to `share` of the work, never back while it runs. */
 @Composable
-private fun ShareRing(share: Float, modifier: Modifier = Modifier) {
+private fun ShareRing(share: Float, side: Dp, stroke: Dp, modifier: Modifier = Modifier) {
     val s = DS.RunStyle
     val target = share.coerceIn(0f, 1f)
     val filled = remember { motionShare(target) }
     LaunchedEffect(target) { if (target > filled.targetValue) filled.settleOn(target) }
     Spacer(
-        modifier.size(s.ring).semantics { progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f) }.drawBehind {
-            val line = Stroke(s.line.toPx())
+        modifier.size(side).semantics { progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f) }.drawBehind {
+            val line = Stroke(stroke.toPx())
             val within = Size(size.width - line.width, size.height - line.width)
             drawCircle(s.track, within.width / 2, style = line)
             drawArc(s.fill, -90f, 360f * filled.value, false, Offset(line.width / 2, line.width / 2), within, style = line)

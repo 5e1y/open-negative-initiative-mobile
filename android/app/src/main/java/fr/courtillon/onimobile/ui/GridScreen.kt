@@ -107,22 +107,20 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
  * comes below its name, which moves up for it; `end` lies before the canister.
  */
 @Composable
-internal fun RollHead(m: RollModel, back: () -> Unit, under: String? = null, words: Modifier = Modifier, end: @Composable () -> Unit = {}) {
+internal fun RollHead(m: RollModel, back: () -> Unit, under: (@Composable () -> Unit)? = null, end: @Composable () -> Unit = {}) {
     val s = DS.GridStyle
     Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = s.bar).padding(horizontal = s.barEdge), verticalAlignment = Alignment.CenterVertically) {
         BackKey(back)
         Column(Modifier.weight(1f).padding(start = DS.StepHeadStyle.titleGap)) {
             Label(m.folder?.let { File(it).name }.orEmpty(), role = TextRole.TITLE)
             val shown by animateChrome(if (under != null) 1f else 0f)
-            val last = remember { arrayOf("") }.also { if (under != null) it[0] = under }
-            if (under != null || shown > 0f) Label(
-                last[0],
-                words.layout { measurable, constraints ->
+            val last = remember { arrayOf<@Composable () -> Unit>({}) }.also { if (under != null) it[0] = under }
+            if (under != null || shown > 0f) Box(
+                Modifier.layout { measurable, constraints ->
                     val p = measurable.measure(constraints)
                     layout(p.width, (p.height * shown).roundToInt()) { p.place(0, 0) }
                 }.graphicsLayer { alpha = shown },
-                role = TextRole.CAPTION, tone = Tone.INK2, figures = true,
-            )
+            ) { last[0]() }
         }
         end()
         HeadSticker(m, Modifier.arrivalHead())

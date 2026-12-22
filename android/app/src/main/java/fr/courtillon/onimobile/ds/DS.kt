@@ -1076,6 +1076,10 @@ object DS {
     object RunStyle {
         val ring = 18.dp
         val line = 2.5.dp
+        /** The line under a name: a caption's. */
+        val underRing = 12.dp
+        val underLine = 2.dp
+        val underGap = Space.xs
         val track = Colour.control
         val fill = Colour.ink
         val gap = Space.s
