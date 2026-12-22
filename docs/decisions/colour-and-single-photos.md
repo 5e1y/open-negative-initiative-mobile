@@ -19,8 +19,8 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   roll: a turn of the phone never plays it again, and a key pressed during it is kept.
 - **The way to the window takes the front photo out of the pocket** and lays it where it is measured; Back runs it the other way.
 - **Prepare is seen on the roll's own grid, one photo at a time** (owner's call, 2026-12-22): the grid fills with the negatives as
-  the files hold them, then each turns positive in its place, in turn, once it is really laid; the count and the engine's step stand in words
-  under the roll's name. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.
+  the files hold them, then each turns positive in its place, in turn, once it is really laid; the photo in hand and its step (Measuring, Writing, Converting)
+  stand under the roll's name, on the export's own line, small. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.
 - **The accuracy card**: once the base is answered, a card at the photo's foot offers to enhance colour accuracy across the roll:
   Dismiss leaves it for that roll, Begin opens the measuring window. The measure reads every photo's lights and changes nothing
   else: the base, the conversion and every edit stay (`Core::measure_roll`).
