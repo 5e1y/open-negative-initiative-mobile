@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.shots
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.ds.LocalMotion
@@ -14,12 +15,13 @@ import org.junit.Test
 import uniffi.oni_mobile_ffi.Photo
 
 /** The grid and the editor held `p` of the way between them, the open photo's tile in the air, inward or back. */
-private fun Paparazzi.gridFlight(name: String, p: Float, inward: Boolean, reduced: Boolean = false) {
+private fun Paparazzi.gridFlight(name: String, p: Float, inward: Boolean, reduced: Boolean = false, waiting: Boolean = false) {
     val m = model(context)
+    if (waiting) m.grid = false
     val picture = if (inward) m.tiles[3] else placeholder(900, 600)
     snapshot(name) {
         Screen {
-            CompositionLocalProvider(LocalGridPin provides GridPin(p, 3, picture, inward), LocalMotion provides MotionPolicy(reduced)) {
+            CompositionLocalProvider(LocalGridPin provides GridPin(p, 3, picture, inward, waiting), LocalInspectionMode provides waiting, LocalMotion provides MotionPolicy(reduced)) {
                 RollScene(m, { 0f }, { 1f }) {}
             }
         }
@@ -38,6 +40,9 @@ class PhotoTransitionShotsTest {
     @Test fun in50() = paparazzi.gridFlight("grid_in_50", 0.5f, true)
     @Test fun in75() = paparazzi.gridFlight("grid_in_75", 0.75f, true)
     @Test fun in95() = paparazzi.gridFlight("grid_in_95", 0.95f, true)
+    @Test fun rest60() = paparazzi.gridFlight("grid_rest_60", 0.6f, true, waiting = true)
+    @Test fun rest() = paparazzi.gridFlight("grid_rest", 1f, true, waiting = true)
+    @Test fun reducedRest() = paparazzi.gridFlight("grid_reduced_rest", 1f, true, reduced = true, waiting = true)
     @Test fun back25() = paparazzi.gridFlight("grid_back_25", 0.25f, false)
     @Test fun back50() = paparazzi.gridFlight("grid_back_50", 0.5f, false)
     @Test fun back75() = paparazzi.gridFlight("grid_back_75", 0.75f, false)

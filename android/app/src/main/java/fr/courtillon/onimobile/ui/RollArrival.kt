@@ -87,6 +87,9 @@ internal class Arrival {
     val active: Boolean get() = path != null
     fun holds(p: String) = path == p
 
+    /** Whether it draws `p`'s pocket itself: until the pocket is made, the screen left keeps its own on show. */
+    fun carries(p: String) = holds(p) && frame.let { pouring != null }
+
     /** Whether the photos have begun to land: too late to go back, a touch then lands the rest at once. */
     val landing: Boolean get() = active && frame.let { pouring?.began == true }
 
@@ -142,6 +145,7 @@ internal class Arrival {
         val face = face ?: return
         val pour = Pouring(cast, from, window, density, face.open, face.tilt, face.prints.map { p -> (p as? PilePrint.Photo)?.let { Picture(it.image) } }, windowed(face.prints), reduced, veils = fromHome || m.step != Step.PREPARING)
         pouring = pour
+        frame++
         val start = withFrameNanos { it }
         var was = start
         var told = false
@@ -218,7 +222,7 @@ internal fun Modifier.arrivalParts(path: String): Modifier {
         window[0] = it.findRootCoordinates().size.height.toFloat()
     }.graphicsLayer {
         translationY = (a.parted(path, y[0]) + (shop?.parted(path, y[0]) ?: 0f)) * window[0]
-        alpha = if (a.holds(path) || shop?.holds(path) == true) 0f else 1f
+        alpha = if (a.carries(path) || shop?.holds(path) == true) 0f else 1f
     }
 }
 

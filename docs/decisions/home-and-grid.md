@@ -75,7 +75,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   returns to the grid, the grid's Home. The folder holding the single photos has no grid of its own: theirs is Home's.
 - **Opened from Home, a roll's pocket dives to the foot and its photos fly to the grid** (owner's call, 2026-12-22; `RollArrival`,
   `Pouring`): each rises straight and flat until its foot clears the pocket's lip, then turns onto its own tile. Only the
-  tiles in sight fly, so a half frame's 72 photos cost what 12 do; a tile not drawn yet stays in the pocket.
+  tiles in sight fly, so a half frame's 72 photos cost what 12 do.
+- **Each photo leaves the pocket as it is really loaded** (owner's call, 2026-12-22): the grid is laid as soon as the roll is read, its
+  tiles drawn one by one while its first photo opens under it, never after; the pocket's fan breathes while the next is read.
 - **Going back, the pocket's top photo's tile flies into it, behind its front** (r31): Home is laid unseen as soon as the print flies so its
   pocket is there to land in, and that tile out of the grid's
   sight leaves from the edge of the grid nearest its place (`Flight.reckon`; r32).
