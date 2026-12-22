@@ -92,6 +92,10 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
   does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
+- **What it loads on is sharp once the engine has read the roll ahead** (owner's call, 2026-12-22: 0 ms felt): a 960 px picture of the photo as
+  it now stands (`Core::standIn`), read from the disk for the open photo and its two neighbours, takes the tile's place; an edit leaves it
+  behind until the engine draws it again, the tile standing meanwhile. No blur says it is not final.
+- **The phone's own times lie under Home's update key** while the app is developed (`update/Times.kt`): a speed is judged there, never guessed.
 - **While a finger swipes the photo** (owner's list, 2026-12-18) it keeps its last render, never its tile, and the
   stage itself moves with the finger, no copy of it awaited (2026-12-19: the surface follows its view's place frame by
   frame), the neighbour's best picture sliding in beside it past the gap; one recogniser owns the stage (pinch, double tap, hold for Before

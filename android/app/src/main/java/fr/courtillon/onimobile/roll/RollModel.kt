@@ -80,6 +80,7 @@ import fr.courtillon.onimobile.ds.Rest
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Felt
 import uniffi.oni_mobile_ffi.View
+import uniffi.oni_mobile_ffi.Waited
 import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
@@ -664,8 +665,22 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** What stands for photo `i` until its first frame: its tile, converted as the grid shows it (r29), none until drawn. */
     fun preview(i: Int): ImageBitmap? = tiles[i]
 
-    /** What the stage lays for photo `i` while it waits: its tile. */
-    fun standIn(i: Int): ImageBitmap? = tiles[i]
+    /** The open photo's and its neighbours' pictures the engine drew ahead, sharp on the whole stage where a tile is not. */
+    private val stands = mutableStateMapOf<Int, ImageBitmap>()
+
+    /** What the stage lays for photo `i` while it waits: the picture drawn ahead for it, else its tile. */
+    fun standIn(i: Int): ImageBitmap? = stands[i] ?: tiles[i]
+
+    /** Photo `i`'s picture drawn ahead read from the disk while `ask` is the latest; one an edit left behind goes. */
+    private suspend fun stand(i: Int, ask: Int) {
+        val g = generation
+        val read = attempt(reading) { core -> asks.whileCurrent(ask) { core.standIn(i.toUInt()) } }.getOrNull()?.image()
+        if (g != generation || !asks.current(ask)) return
+        if (read == null) stands.remove(i) else stands[i] = read
+    }
+
+    /** How long the person waited lately, wait by wait, as the engine timed it; none before it runs. */
+    suspend fun waited(): List<Waited> = if (Engines.core == null) emptyList() else attempt(reading) { it.waited() }.getOrDefault(emptyList())
 
     private fun storedPhoto(path: String): Int = (unwritten["photo:$path"] as? Int) ?: prefs.getInt("photo:$path", -1)
 
@@ -2799,6 +2814,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             // Reads for a photo the hand has already left never start, so the latest ask's come next on `reading`.
             val at = attempt(reading) { core -> asks.whileCurrent(ask) { core.placed(index.toUInt()) } }.getOrNull()
             if (g == generation && laid == null && waiting == index) laid = Laid(index, at)
+            stand(index, ask)
         }
         tile(index)
     }
@@ -2815,10 +2831,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** Photo `index`'s neighbours' tiles asked ahead while its ask is the latest, the next first, `but` not yet. */
+    /** Photo `index`'s neighbours' tiles and stand-ins asked ahead while its ask is the latest, the next first, `but` not yet. */
     private fun ahead(index: Int, ask: Int, but: Int? = null) {
         if (!asks.current(ask)) return
-        listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat && it != but }.forEach { tile(it) }
+        val beside = listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat && it != but }
+        beside.forEach { tile(it) }
+        stands.keys.retainAll { it == index || it in beside }
+        viewModelScope.launch { beside.forEach { stand(it, ask) } }
     }
 
     /**
@@ -2925,6 +2944,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
         if (!fresh && tiles.containsKey(i) && i !in stale) return
+        if (fresh) stands.remove(i)
         if (fresh && loose) openList.getOrNull(i)?.let(singles::changed)
         if (i !in firstAsked) firstAsked.add(0, i)
         develop()
@@ -2966,6 +2986,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** What the strip kept of the tiles just cleared goes with them, their worker too. */
     private fun undeveloped() {
+        stands.clear()
         developing?.cancel()
         developing = null
         failed.clear()
@@ -3961,6 +3982,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         photo = null
         waiting = null
         tiles.clear()
+        stands.clear()
         stale.clear()
         generation++
         live = true

@@ -718,6 +718,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_orientation(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_waited(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_choose(
@@ -868,6 +870,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_stand_in(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_weigh(
@@ -944,6 +948,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_set_stock(`ptr`: Long,`stock`:
 external fun uniffi_oni_mobile_ffi_fn_method_core_orient_roll(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_orientation(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_waited(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_begin_gesture(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -1094,6 +1100,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_watch(`ptr`: Long,`watcher`: L
 external fun uniffi_oni_mobile_ffi_fn_method_core_zoom(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,`y`: Double,`magnify`: Double,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_stand_in(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_jpeg_copy(`ptr`: Long,`tiff`: RustBuffer.ByValue,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1297,6 +1305,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orientation() != 23467) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_waited() != 32605) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture() != 31896) {
@@ -1522,6 +1533,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loupe() != 61770) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stand_in() != 23460) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy() != 61413) {
@@ -2196,6 +2210,11 @@ public interface CoreInterface {
     fun `orientation`(): Orientation
     
     /**
+     * How long the person waited lately, wait by wait, since the engine opened; none for what never happened.
+     */
+    fun `waited`(): List<Waited>
+    
+    /**
      * A finger lands on a control: what it moves, choices and switches included, is one step, recorded as it lifts.
      */
     fun `beginGesture`()
@@ -2601,6 +2620,12 @@ public interface CoreInterface {
     fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture
     
     /**
+     * Photo `index` as last developed, sharp enough to stand on the stage until its first frame lands: read from the disk
+     * alone, no decode and no GPU; none until it was drawn ahead, or once an edit left it behind.
+     */
+    fun `standIn`(`index`: kotlin.UInt): Picture?
+    
+    /**
      * The 16-bit TIFF at `tiff` written again as a JPEG in `folder`, at the export's quality, its profile and its
      * metadata kept; the JPEG's path. The folder is made if it is missing.
      */
@@ -3000,6 +3025,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_orientation(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * How long the person waited lately, wait by wait, since the engine opened; none for what never happened.
+     */override fun `waited`(): List<Waited> {
+            return FfiConverterSequenceTypeWaited.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_waited(
         it,
         _status)
 }
@@ -4242,6 +4283,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_loupe(
         it,
         FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`magnify`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Photo `index` as last developed, sharp enough to stand on the stage until its first frame lands: read from the disk
+     * alone, no decode and no GPU; none until it was drawn ahead, or once an edit left it behind.
+     */override fun `standIn`(`index`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_stand_in(
+        it,
+        FfiConverterUInt.lower(`index`),_status)
 }
     }
     )
@@ -5927,6 +5985,57 @@ public object FfiConverterTypeView: FfiConverterRustBuffer<View> {
 
 
 /**
+ * A wait's last times, in milliseconds: how many, the middle one, and the one nineteen in twenty stay under.
+ */
+data class Waited (
+    var `wait`: Wait
+    , 
+    var `count`: kotlin.UInt
+    , 
+    var `median`: kotlin.Double
+    , 
+    var `worst`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeWaited: FfiConverterRustBuffer<Waited> {
+    override fun read(buf: ByteBuffer): Waited {
+        return Waited(
+            FfiConverterTypeWait.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Waited) = (
+            FfiConverterTypeWait.allocationSize(value.`wait`) +
+            FfiConverterUInt.allocationSize(value.`count`) +
+            FfiConverterDouble.allocationSize(value.`median`) +
+            FfiConverterDouble.allocationSize(value.`worst`)
+    )
+
+    override fun write(value: Waited, buf: ByteBuffer) {
+            FfiConverterTypeWait.write(value.`wait`, buf)
+            FfiConverterUInt.write(value.`count`, buf)
+            FfiConverterDouble.write(value.`median`, buf)
+            FfiConverterDouble.write(value.`worst`, buf)
+    }
+}
+
+
+
+/**
  * An export's weight in bytes, as JPEG and as 16-bit TIFF.
  */
 data class Weights (
@@ -6890,6 +6999,57 @@ public object FfiConverterTypeStage: FfiConverterRustBuffer<Stage> {
     override fun allocationSize(value: Stage) = 4UL
 
     override fun write(value: Stage, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What the person waits on.
+ */
+
+enum class Wait {
+    
+    /**
+     * A photo asked, to its first frame laid.
+     */
+    OPEN,
+    /**
+     * A control moved or a choice made, to its frame laid.
+     */
+    EDIT,
+    /**
+     * A tile drawn, its photo's decode included.
+     */
+    TILE,
+    /**
+     * A photo of the roll read ahead of its opening.
+     */
+    AHEAD;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeWait: FfiConverterRustBuffer<Wait> {
+    override fun read(buf: ByteBuffer) = try {
+        Wait.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Wait) = 4UL
+
+    override fun write(value: Wait, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -8052,6 +8212,34 @@ public object FfiConverterSequenceTypeStock: FfiConverterRustBuffer<List<Stock>>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeStock.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeWaited: FfiConverterRustBuffer<List<Waited>> {
+    override fun read(buf: ByteBuffer): List<Waited> {
+        val len = buf.getInt()
+        return List<Waited>(len) {
+            FfiConverterTypeWaited.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Waited>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeWaited.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Waited>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeWaited.write(it, buf)
         }
     }
 }

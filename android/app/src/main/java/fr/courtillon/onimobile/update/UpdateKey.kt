@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.update
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,10 +19,10 @@ import fr.courtillon.onimobile.ds.steadyTop
 
 /**
  * The update key, laid over Home at its top end for the time of development (owner's call, 2026-12-22): taking it out is
- * its one call in `MainActivity`. `starting` runs before an update, which ends the app.
+ * its one call in `MainActivity`. `starting` runs before an update, which ends the app; `under` lies below the key.
  */
 @Composable
-fun UpdateKey(starting: () -> Unit) {
+fun UpdateKey(starting: () -> Unit, under: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val said = when (val s = Updater.state) {
         Update.Idle -> stringResource(R.string.update_key)
@@ -32,11 +33,14 @@ fun UpdateKey(starting: () -> Unit) {
         Update.Failed -> stringResource(R.string.update_failed)
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-        Box(Modifier.padding(top = steadyTop()).gutters().height(DS.Touch.row), contentAlignment = Alignment.Center) {
-            Button(said, size = ButtonSize.SMALL) {
-                starting()
-                Updater.start(context)
+        Column(Modifier.padding(top = steadyTop()).gutters(), horizontalAlignment = Alignment.End) {
+            Box(Modifier.height(DS.Touch.row), contentAlignment = Alignment.Center) {
+                Button(said, size = ButtonSize.SMALL) {
+                    starting()
+                    Updater.start(context)
+                }
             }
+            under()
         }
     }
 }
