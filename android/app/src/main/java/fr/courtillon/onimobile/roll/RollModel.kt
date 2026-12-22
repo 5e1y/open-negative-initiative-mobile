@@ -4052,8 +4052,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      */
     internal fun goBack(last: String?) {
         if (last == null || ended == Ended.Crash || !File(last).isDirectory || !allowed()) return
-        if (last == apart) storedSingle()?.let(::openSingle) else if (!restore(last)) openRoll(last)
+        if (last == apart) storedSingle()?.let(::openSingle) else if (restore(last)) returns = waiting else openRoll(last)
     }
+
+    /** The roll's photo this launch lands on, until its way back out of its pocket is taken. */
+    private var returns: Int? = null
+
+    /** That photo, told once, while it is still the one the launch lands on and nothing lies over it. */
+    internal fun returning(): Int? = returns.also { returns = null }?.takeIf { !live && !exportShown && step == Step.EDITOR && it == onStage() }
 
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
     override fun onCleared() {

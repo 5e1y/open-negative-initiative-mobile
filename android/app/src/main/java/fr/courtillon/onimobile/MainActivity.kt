@@ -130,9 +130,11 @@ import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.GridBack
 import fr.courtillon.onimobile.ui.GridLayers
+import fr.courtillon.onimobile.ui.LocalCovered
 import fr.courtillon.onimobile.ui.LocalGridFlight
 import fr.courtillon.onimobile.ui.rememberGridFlight
 import fr.courtillon.onimobile.ui.sharp
+import fr.courtillon.onimobile.ui.ReturnLayer
 import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.rememberHomeState
 import fr.courtillon.onimobile.ui.Over
@@ -267,6 +269,7 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
                     },
                 ) { home() }
             }
+            ReturnLayer(m, gf)
         }
     }
 }
@@ -320,6 +323,8 @@ class MainActivity : ComponentActivity() {
 
     /** Whether the system's animations are off (Remove animations), read again whenever the setting changes. */
     private val reduced = mutableStateOf(false)
+    /** Whether the system's splash still hides the first screen. */
+    private val covered = mutableStateOf(false)
     private val scale = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             reduced.value = animationsOff(this@MainActivity)
@@ -368,7 +373,7 @@ class MainActivity : ComponentActivity() {
         // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
         reduced.value = animationsOff(this)
-        openOnMark { reduced.value }
+        openOnMark({ reduced.value }) { covered.value = it }
         // The edits reach their sidecars as the app leaves the screen; a roll made ready meanwhile waits for its return.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
@@ -410,7 +415,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }, LocalWorkshop provides remember { Workshop() }) {
+        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }, LocalWorkshop provides remember { Workshop() }, LocalCovered provides covered) {
             val flight = LocalFlight.current
             Moments(roll)
             // The first frame out, the engine opens behind it, so the first roll touched finds it ready.

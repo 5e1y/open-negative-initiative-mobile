@@ -92,6 +92,9 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 - **A tap always answers in the editor** (owner's call, 2026-12-22: the wait belongs there, not in the grid, for a touch is always
   rewarded): the tile leaves at once and the bar, the tools and the settings come in after it, one after the other (`chrome`).
+- **The tile is seen to come** (owner, 2026-12-22, who saw the editor and no way to it): it lifts off the grid tipped back, grows, and lies
+  down at its place (`PhotoFlightStyle`), sharp or not. It moves on the frames drawn (`carryIn`): the open's own work starts with the
+  same tap, and a movement on the clock would be over before the screen draws again.
 - **It never blurs meanwhile** (owner's call, 2026-12-22): a photo not yet sharp rests in the middle of its place no larger than the
   grid drew it (`rested`), the mark under it when the wait lasts, and grows as soon as a sharp picture stands (`RollModel.sharp`).
   A Back takes it from where it rests; with the animations off it stands there, then gives way to the photo.

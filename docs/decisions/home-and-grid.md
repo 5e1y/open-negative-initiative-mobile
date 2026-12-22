@@ -84,6 +84,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **A cold launch lands on the last photo of the last roll**, and Back leads to its grid (owner's calls, 2026-12-17),
   or on the single photo last open, and Back leads to Home's photos. A folder holding several rolls opens the system's
   picker inside it, no in-app list; a roll card to share comes later.
+- **That photo comes back out of its pocket** (owner's call, 2026-12-22; `ui/Return.kt`): once the splash opens, its roll's own pocket comes
+  up from under the screen, the photo leaves it for its place, the pocket goes, the editor comes in around it, while the engine opens
+  the roll. A touch ends it. A single photo has no pocket: it stands at its place, as with the animations off.
 - **After a crash, the launch stays on Home** (2026-12-22, the phone crashing at every launch on the photo it went back to): its line says so,
   the roll left is one tap away, and no RAW is read before that tap, so the update key is always in reach.
 - **A provisional update key at Home's top end** (owner's call, 2026-12-22): for the time of development, laid over Home
