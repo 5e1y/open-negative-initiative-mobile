@@ -87,11 +87,13 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 ## How a photo loads
 
-- **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
-  from Home's pocket, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
+- **A photo leaves the grid only once sharp** (owner's call, 2026-12-22: no blur, ever): touched, its tile lifts at once and
+  waits there, the mark over it when the wait lasts; it grows as soon as a sharp picture stands (`RollModel.sharp`), and
+  another tile may be touched meanwhile. The bar, the tools and the settings come in after it, one after the other (`chrome`).
+- **On a cold launch or from a swipe**, the stage shows the photo's tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
-  does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
+  does (240 ms, linear, a cut under reduced motion).
 - **While a finger swipes the photo** (owner's list, 2026-12-18) it keeps its last render, never its tile, and the
   stage itself moves with the finger, no copy of it awaited (2026-12-19: the surface follows its view's place frame by
   frame), the neighbour's best picture sliding in beside it past the gap; one recogniser owns the stage (pinch, double tap, hold for Before

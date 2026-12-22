@@ -53,7 +53,8 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.Progress
+import fr.courtillon.onimobile.ds.Spinner
+import androidx.compose.ui.graphics.graphicsLayer
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.ExportPhase
@@ -168,7 +169,8 @@ private fun ExportDisc(m: RollModel, exporting: Boolean, enabled: Boolean, expor
             Button(
                 "",
                 Modifier.size(DS.Touch.target),
-                icon = Icons.export,
+                icon = Icons.export.takeIf { run == null },
+                face = if (run == null) null else { _ -> Spinner(fraction = if (n > 1) run.done.toFloat() / n else null) },
                 help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
                 kind = ButtonKind.ACCENT,
                 size = ButtonSize.BAR,
@@ -176,9 +178,6 @@ private fun ExportDisc(m: RollModel, exporting: Boolean, enabled: Boolean, expor
                 sunk = exporting || run != null,
                 clicked = export,
             )
-            if (run != null) Box(Modifier.matchParentSize().padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot)) {
-                Progress(if (n > 1) run.done.toFloat() / n else null, Modifier.align(Alignment.BottomCenter))
-            }
         }
         val caption = Modifier.clearAndSetSemantics { }
         if (n > 1) Figure(stringResource(R.string.notif_count, at, n), stringResource(R.string.notif_count, n, n), caption, FigureRole.CAPTION, Tone.INK2)
@@ -220,7 +219,7 @@ private fun backSaid(m: RollModel): String {
 
 /**
  * Export: the screen's one blue, worded "Exporter" on every bar. While its sheet is up or a run goes on, it gives the blue
- * up and sits held in its hollow, the run along its foot and a roll's counted on it ("5 sur 23"), never cut.
+ * up and sits held in its hollow, the mark turning in it for one photo and a roll's counted on it ("5 sur 23"), never cut.
  */
 @Composable
 private fun ExportPill(m: RollModel, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
@@ -231,6 +230,12 @@ private fun ExportPill(m: RollModel, exporting: Boolean, enabled: Boolean, expor
     // The count sits in a box as wide as its last value, so the pill keeps its width as it counts.
     val count: (@Composable (Tone) -> Unit)? = if (n > 1) { tone ->
         Figure(stringResource(R.string.notif_count, at, n), stringResource(R.string.notif_count, n, n), tone = tone)
+    } else if (run != null) { tone ->
+        // One photo has no count: the mark turns in the word's place, at the word's width.
+        Box(contentAlignment = Alignment.Center) {
+            Label(word, Modifier.graphicsLayer { alpha = 0f }, role = TextRole.LABEL, tone = tone)
+            Spinner()
+        }
     } else null
     Box(contentAlignment = Alignment.Center) {
         Button(
@@ -243,8 +248,5 @@ private fun ExportPill(m: RollModel, exporting: Boolean, enabled: Boolean, expor
             face = count,
             clicked = export,
         )
-        if (run != null) Box(Modifier.matchParentSize().padding(horizontal = DS.ButtonStyle.workingInset).padding(bottom = DS.ButtonStyle.workingFoot)) {
-            Progress(if (n > 1) run.done.toFloat() / n else null, Modifier.align(Alignment.BottomCenter))
-        }
     }
 }

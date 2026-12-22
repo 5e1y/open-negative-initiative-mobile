@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The system's splash is the app's ground alone, so the restored photo is the first thing seen. -->
+    <!-- The system's splash is the app's ground and the desktop's mark drawing itself in (owner, 2026-12-22). -->
     <style name="Theme.ONIMobile" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:windowSplashScreenBackground">@color/ground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="android:windowSplashScreenAnimationDuration">600</item>
     </style>
 </resources>

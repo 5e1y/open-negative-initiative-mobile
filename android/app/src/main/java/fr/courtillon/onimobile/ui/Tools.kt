@@ -269,10 +269,10 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
             Toolbar(m, logic, Modifier.laid("toolbar"))
             Spacer(Modifier.height(ToolsStyle.toolbarFoot))
-            Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
+            Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.gridFollows(2).laid("zone"))
             // The open control set off from the effects by air alone (r29: no rule).
             Spacer(Modifier.height(size.rise + DS.EditorStyle.tierAir * 2))
-            Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"), held = held(asks))
+            Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.gridFollows(3).laid("carousel"), held = held(asks))
         }
     }
 }

@@ -92,6 +92,7 @@ import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.ToldNotices
 import fr.courtillon.onimobile.ui.shareLog
+import fr.courtillon.onimobile.ui.sharp
 import fr.courtillon.onimobile.roll.asked
 import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.resumed
@@ -129,6 +130,7 @@ import fr.courtillon.onimobile.ui.GridBack
 import fr.courtillon.onimobile.ui.GridLayers
 import fr.courtillon.onimobile.ui.LocalGridFlight
 import fr.courtillon.onimobile.ui.rememberGridFlight
+import fr.courtillon.onimobile.ui.sharp
 import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.rememberHomeState
 import fr.courtillon.onimobile.ui.Over
@@ -243,12 +245,12 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
             if (!fromHome && (gridThere || gf.flying)) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
                     GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }) { i ->
-                        // A tile tapped while another is still in the air waits for it to land.
-                        if (gf.flying) return@GridScreen
-                        gf.open(i, m.tiles[i])
+                        // A tile tapped while another is in the air waits for it to land; one still waiting gives way.
+                        if (gf.flying && !gf.waiting) return@GridScreen
                         // Compared with the photo the stage stands on, a pending open included, not the one last landed.
                         if (i != m.onStage() || m.unmeasured != null) m.open(i)
                         m.grid = false
+                        gf.open(i, m.tiles[i]) { m.sharp(i, flight) }
                     }
                 }
             }
@@ -300,7 +302,7 @@ class MainActivity : ComponentActivity() {
         if (photoWhole()) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
     }
 
-    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && roll.step == Step.EDITOR
+    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && (roll.step == Step.EDITOR || roll.step == Step.PREPARING)
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         // The photo's still is taken and the bars change before the new layout, so one frame commits them all.
@@ -363,6 +365,7 @@ class MainActivity : ComponentActivity() {
         // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
         reduced.value = animationsOff(this)
+        openOnMark { reduced.value }
         // The edits reach their sidecars as the app leaves the screen; a roll made ready meanwhile waits for its return.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
@@ -561,7 +564,12 @@ class MainActivity : ComponentActivity() {
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
                 // screen: the film stays while only the step's words change; under a picture in the air they only fade.
                 Over(roll) {
-                    Scenes(sceneOf(roll.step).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll) && !roll.grid) { scene ->
+                    val scene = sceneOf(roll.step).let { if (it == Scene.WINDOW) Scene.FILM else it }
+                    // A roll prepared lies on the very grid it opens on: the one takes the other's place unseen.
+                    val from = remember { arrayOf(scene) }
+                    val same = remember(scene) { from[0] == Scene.PREPARING && scene == Scene.ROLL && roll.grid }
+                    SideEffect { from[0] = scene }
+                    Scenes(scene, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = same || flight.stills(roll) && !roll.grid) { scene ->
                         Box(Modifier.fillMaxSize()) {
                             when (scene) {
                                 Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) {

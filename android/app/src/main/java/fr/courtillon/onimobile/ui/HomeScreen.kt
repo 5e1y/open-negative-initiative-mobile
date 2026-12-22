@@ -59,6 +59,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import fr.courtillon.onimobile.ds.wholeInRoot
+import fr.courtillon.onimobile.ds.breathing
+import fr.courtillon.onimobile.ds.PocketRecipe
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
@@ -117,7 +123,6 @@ import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.steadyTop
-import fr.courtillon.onimobile.ds.Progress
 import fr.courtillon.onimobile.ds.Rise
 import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.Sheet
@@ -563,7 +568,7 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
 
 /**
  * One roll, the `i`th (owner, 2026-12-22): its lab's pocket `wide` across, its prints fanned out of it, its name and its
- * count on its front beside its canister, and while it opens a bar drawn into the gap under it. A finger `leafs` through
+ * count on its front beside its canister, its fan breathing while it waits to open. A finger `leafs` through
  * its prints. One node to a screen reader, its menu's rows its actions; where it lies is said when another has its name.
  */
 @Composable
@@ -600,10 +605,22 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         },
     )
     val progress = if (wait?.shown == true) m.progress?.takeIf { it.total > 0u } else null
+    val count = meta?.count?.takeIf { it > 0 }?.toString()
+    val density = LocalDensity.current
+    val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    // A roll that opens on its grid leaves with its pocket; one still to prepare waits where it lies.
+    val opensGrid = gone == null && promise(meta) != Promise.PREPARE
+    val face: () -> Pair<PocketFace, Rect>? = {
+        at[0]?.takeIf { opensGrid && it.isAttached }?.let {
+            val recipe = PocketRecipe(look, sticker?.colours ?: PocketStyle.plain, name, count, it.size.width, density.fontScale)
+            PocketFace(recipe, shown.prints, sticker, fans.open(path), fans.tilt(path)) to it.wholeInRoot()
+        }
+    }
     Column(
         Modifier.fillMaxWidth()
             .then(if (i == 0) Modifier.focusRequester(p.first) else Modifier)
-            .pressable(m, p, path, gone, opens)
+            .arrivalParts(path)
+            .pressable(m, p, path, gone, opens) { face() }
             .clearAndSetSemantics {
                 contentDescription = described
                 role = Role.Button
@@ -615,14 +632,15 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         val leafing = remember { Leafing() }
         val lifts = lifts(leafing, shown.prints.size)
         val seen = entrance(fans, path, i)
-        Box {
+        val breath = breathing(wait?.shown == true)
+        Box(Modifier.onGloballyPositioned { at[0] = it }) {
             Pocket(
-                shown.prints, name, meta?.count?.takeIf { it > 0 }?.toString(), sticker,
+                shown.prints, name, count, sticker,
                 Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
                     .graphicsLayer { alpha = dim * come },
                 look = look,
                 key = if (gone == null && shown.positive) flightKey(path) else null,
-                open = { fans.open(path) * seen.value },
+                open = { fans.open(path) * seen.value * breath.value },
                 tilt = { fans.tilt(path) },
                 sway = { fans.sway },
                 lift = { lifts[it].value },
@@ -631,17 +649,7 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
             // Its reason lies in the pocket's own corner, over its name.
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.front)) { GhostDisc(gone) }
         }
-        if (wait?.shown == true) {
-            val fraction = progress?.let { it.done.toFloat() / it.total.toFloat() }
-            Progress(fraction, Modifier.fillMaxWidth().under(PileStyle.barGap))
-        }
     }
-}
-
-/** Laid `gap` under what precedes it with no height of its own: it draws into the row's gap, so nothing moves. */
-private fun Modifier.under(gap: Dp): Modifier = layout { measurable, constraints ->
-    val bar = measurable.measure(constraints.copy(minHeight = 0))
-    layout(bar.width, 0) { bar.place(IntOffset(0, gap.roundToPx())) }
 }
 
 /** Where a roll lies, by its last folders, when another roll has its name; none when its name is its own. */
@@ -662,7 +670,8 @@ private fun goneWords(gone: Presence): String = stringResource(if (gone == Prese
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, opens: String): Modifier {
+private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, opens: String, face: () -> Pair<PocketFace, Rect>?): Modifier {
+    val arrival = LocalArrival.current
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
     val mine = p.wait?.opening?.path == path
@@ -680,12 +689,15 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
     }
         .semantics { customActions = rows.map { row -> CustomAccessibilityAction(row.label) { row.act(); true } } }
         .combinedClickable(
-            touch, null, enabled = m.opening == null, onClickLabel = opens, onLongClickLabel = options,
+            touch, null, enabled = m.opening == null && arrival?.active != true, onClickLabel = opens, onLongClickLabel = options,
             onLongClick = {
                 haptics.tick()
                 p.hold.lift(path)
             },
-        ) { p.hold.tap(m, path) { p.resume(it, From.CARD) } }
+        ) {
+            if (m.access.phase == Phase.GRANTED) face()?.let { (face, box) -> arrival?.begin(path, face, box) }
+            p.hold.tap(m, path) { p.resume(it, From.CARD) }
+        }
 }
 
 /** No roll yet: a pocket of the colour negative with two blank prints and no name, and the question of a phone without scans. */
