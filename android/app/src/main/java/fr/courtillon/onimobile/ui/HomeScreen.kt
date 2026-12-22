@@ -632,8 +632,8 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         val breath = breathing(wait?.shown == true)
         val perches = LocalPerches.current
         // Prepare takes the pocket from here: this one is out of sight while it does.
-        val lent = m.step == Step.FILM && m.folder == path && m.filmFrom != null && !reducedMotion()
-        Box(Modifier.onGloballyPositioned { at[0] = it; if (!opensGrid) perches[path] = it.wholeInRoot() }.graphicsLayer { alpha = if (lent) 0f else 1f }) {
+        val lent = m.step == Step.FILM && m.folder == path && m.filmFrom != null && perches.taken == path && !reducedMotion()
+        Box(Modifier.onGloballyPositioned { at[0] = it; if (!opensGrid) perches.at[path] = it.wholeInRoot() }.graphicsLayer { alpha = if (lent) 0f else 1f }) {
             Pocket(
                 shown.prints, name, count, sticker,
                 Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
