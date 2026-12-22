@@ -71,7 +71,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 ## The photo under the hand
 
-- **The photo takes no edit but the measuring window's sides while it is shown**: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
+- **The photo takes no edit but the measuring window's sides while it is shown**: two fingers zoom and pan, a double tap goes to 100 % as the second tap comes down, never as it lifts (2026-12-22), a long press shows Before, a swipe down at fit leads back
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
   tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick.

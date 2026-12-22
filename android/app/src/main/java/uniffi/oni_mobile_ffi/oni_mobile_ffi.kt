@@ -868,6 +868,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_zoom(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_glide(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_nears(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stand_in(
@@ -1099,6 +1103,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_watch(`ptr`: Long,`watcher`: L
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_zoom(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_glide(`ptr`: Long,`view`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+external fun uniffi_oni_mobile_ffi_fn_method_core_nears(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,`y`: Double,`magnify`: Double,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_stand_in(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -1530,6 +1538,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_zoom() != 51256) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_glide() != 22668) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_nears() != 34539) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loupe() != 61770) {
@@ -2612,6 +2626,18 @@ public interface CoreInterface {
      * How the photo is shown now: fitted to the screen or not, and its scale, 1 at 100 %.
      */
     fun `zoom`(): Zoom
+    
+    /**
+     * An animation is about to carry the view to `view`, as `set_view` takes it: the photo there is rendered ahead, so
+     * the way lays pictures alone. The frame `painted_frame` reaches once it stands, none with no surface to draw on.
+     */
+    fun `glide`(`view`: View): kotlin.ULong
+    
+    /**
+     * A finger may be about to zoom the fitted photo: the full resolution 100 % reads is built ahead, where the preview
+     * holds fewer pixels.
+     */
+    fun `nears`()
     
     /**
      * The open photo as shown, Compare left out: a square of `side` pixels centred on its point `x`, `y`, fractions from
@@ -4269,6 +4295,39 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * An animation is about to carry the view to `view`, as `set_view` takes it: the photo there is rendered ahead, so
+     * the way lays pictures alone. The frame `painted_frame` reaches once it stands, none with no surface to draw on.
+     */override fun `glide`(`view`: View): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_glide(
+        it,
+        FfiConverterTypeView.lower(`view`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A finger may be about to zoom the fitted photo: the full resolution 100 % reads is built ahead, where the preview
+     * holds fewer pixels.
+     */override fun `nears`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_nears(
+        it,
+        _status)
+}
+    }
+    
     
 
     

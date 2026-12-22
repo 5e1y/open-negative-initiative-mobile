@@ -284,7 +284,7 @@ internal interface Drop {
 
 /**
  * The stage's one recogniser, so none steals another's events: two fingers, or one once zoomed, frame the photo; one
- * along at fit pages; held still past the long press shows Before, from any point; two taps toggle the zoom.
+ * along at fit pages; held still past the long press shows Before, from any point; a second tap toggles the zoom as it lands.
  */
 internal suspend fun PointerInputScope.stageHand(
     pager: Pager,
@@ -295,6 +295,8 @@ internal suspend fun PointerInputScope.stageHand(
     pinch: (Float, Offset, Offset) -> Unit,
     released: (Offset) -> Unit,
     doubleTap: (Offset) -> Unit,
+    /** A tap alone so far, which a second one may follow. */
+    tapped: () -> Unit,
     shift: () -> Offset,
     drop: Drop? = null,
     owned: () -> Boolean = { false },
@@ -314,8 +316,14 @@ internal suspend fun PointerInputScope.stageHand(
         pager.room = size.width.toFloat()
         pager.gapPx = DS.EditorStyle.pageGap.toPx()
         pager.flingPx = DS.EditorStyle.pageFling.toPx()
-        if (!taken && pageable()) pager.prime()
-        var hand = Hand.UNTOLD
+        // A second tap soon after the first and near it zooms as it comes down, never as it lifts; only two fingers frame then.
+        val near = (down.position - lastAt).getDistance() < viewConfiguration.minimumTouchTargetSize.width.toPx()
+        val second = !taken && near && down.uptimeMillis - lastTap < viewConfiguration.doubleTapTimeoutMillis
+        if (second) {
+            lastTap = 0L
+            doubleTap(down.position)
+        } else if (!taken && pageable()) pager.prime()
+        var hand = if (second) Hand.IDLE else Hand.UNTOLD
         var travel = Offset.Zero
         var along = 0f
         var fallen = 0f
@@ -413,15 +421,9 @@ internal suspend fun PointerInputScope.stageHand(
                 Hand.FRAME -> released(panPace.calculateVelocity().let { Offset(it.x, it.y) })
                 Hand.HOLD -> compare.onHeldEnd()
                 Hand.UNTOLD -> if (!taken) {
-                    // A tap: a second one soon and near the first toggles the zoom.
-                    val near = (at - lastAt).getDistance() < viewConfiguration.minimumTouchTargetSize.width.toPx()
-                    if (now - lastTap < viewConfiguration.doubleTapTimeoutMillis && near) {
-                        lastTap = 0L
-                        doubleTap(at)
-                    } else {
-                        lastTap = now
-                        lastAt = at
-                    }
+                    lastTap = now
+                    lastAt = at
+                    tapped()
                 }
                 Hand.IDLE -> Unit
             }

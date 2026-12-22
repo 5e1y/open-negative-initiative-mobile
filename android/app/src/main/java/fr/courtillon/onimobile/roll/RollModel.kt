@@ -1516,6 +1516,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Where a double tap at `x`, `y` takes the view, nothing moved, for the loupe to carry it there. */
     fun toggled(x: Float, y: Float): View? = engine?.toggled(x.toDouble(), y.toDouble())
 
+    /** The picture at `to` rendered ahead of the way there: the frame that says it stands, none to wait for at zero. */
+    fun glide(to: View): Long = engine?.glide(to)?.toLong() ?: 0L
+
+    /** A tap that a second one may turn into a zoom: what 100 % reads is built meanwhile. */
+    fun nears() {
+        engine?.nears()
+    }
+
     /** The finger pressing at `x`, `y` on the engine's surface while the base is picked, drawn at `finger`: false off the photo. */
     fun loupeAt(x: Float, y: Float, finger: Offset = Offset(x, y)): Boolean {
         if (!picking || veiled) return false
