@@ -6,7 +6,7 @@ reason beside it: this file says where to look. The debug specimen (`src/debug/.
 `scripts/gradle shots Specimen`) shows each component in each state.
 
 Everything is flat (owner's call, 2026-12-19, r28): a face is its fill, a press lays a light veil over it. The canisters
-alone keep their 3D art, a pocket's sticker and the piles' prints their soft shadow.
+alone keep their 3D art, the pockets their paper and its light, a sticker and the prints their soft shadow.
 
 ## Before a screen is drawn
 
@@ -45,7 +45,8 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
 | Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
 | Waits and faults: `Progress`, `ProgressLine`, `Spinner`, `NoticeCapsule`, `TroubleCard` | `Progress.kt`, `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
-| Film and prints: `Pocket`, `Pile`, `Print`, the measuring window, the loupe | `Pocket.kt`, `PocketColours.kt`, `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
+| A roll's pocket: `Pocket`, its look, its sheets baked then laid in perspective; the workshop's `ShapeChoice`, `PaperChoice` | `Pocket.kt`, `PocketLook.kt`, `PocketShapes.kt`, `PocketSheets.kt`, `PocketArt.kt`, `PocketStand.kt`, `PocketKept.kt`, `PocketColours.kt`, `PocketChoice.kt` |
+| Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |
 | Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader, ONI's own drawings | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt`, `OniPaths.kt` |
 | Haptics: the words a hand feels, spaced apart | `Haptics.kt` |

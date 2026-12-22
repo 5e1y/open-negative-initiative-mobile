@@ -28,7 +28,18 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   most, in the roll's order, the first on top at the right (`pileTiles`); its name large on the front, its count raised after it,
   its film's canister as a small die-cut sticker. One column from the top (400 dp at most, centred), the last opened
   first, no hero. A roll not prepared yet shows its negatives.
-- **A pocket's colours are its film's**, read off the canister's own art (`pocketColours`), so a film of the person's own has its pocket too.
+- **A pocket's colours are its film's, the bare paper's or black** (owner's call, 2026-12-22): the film's are read off the canister's own
+  art (`pocketColours`), so a film of the person's own has its pocket too.
+- **Each new roll is given its pocket at random** (owner, 2026-12-22, who refused one the same for all): its shape among thirteen,
+  its paper among eleven and its colour are drawn once, the first time the roll is seen, then kept with it on the phone
+  (`roll/PocketLooks.kt`). Nothing asks for it as a roll is added. A folder moved keeps its pocket, a roll taken out loses it.
+- **The workshop is reached from the roll's menu alone** (`ui/PocketStudio.kt`): the pocket held in the middle, its real photos in it,
+  its shapes, papers and colours at the foot. It is kept as it is chosen, so no key confirms it; Au hasard draws another. The
+  finger turns the pocket, a tap closes and opens it. Every shape stands on one line, so its foot never moves.
+- **There is one pocket** (owner, 2026-12-22): `ds/Pocket.kt`, dressed in its roll's look (`RollModel.looks`), wherever a pocket shows,
+  a wait included. A generic one is never drawn for a roll.
+- **A pocket is sharp to the pixel and drawn in 2D**: each sheet is baked once at the screen's own density, then laid in perspective
+  every frame, in a fixed order, the prints between back and front. No 3D engine; Home keeps the pockets it showed last.
 - **No title on Home** (owner, 2026-12-22): it is known by its pockets, not by the app's name.
 - **The fan opens as its pocket nears the screen's middle** and closes toward the edges; the first time Home is seen the
   pockets open one after the other. A finger sliding across the prints lifts them one by one; on the pocket itself the
@@ -41,8 +52,6 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   réglages, Afficher dans Fichiers, Retirer de l'accueil. Reset opens the roll on its grid, so what goes back is seen, then
   lays on every photo what its Prepare did, in one step (`Core::reset_roll`): nothing is asked first, its notice counts the
   photos and takes it back. It is left out for a roll never prepared or a folder that takes no writing.
-- **The pocket's look is still being chosen** (owner, 2026-12-22: more serious, more expressive, its paper worked on): its
-  shape and paper are `Paper` and `front` in `ds/Pocket.kt` and its numbers `PocketStyle`, apart from how it moves.
 - **A canister is drawn once per version of the app** (`KeptCanisters`): its PNG waits in the app's cache, since its art
   costs the engine dozens of milliseconds and Home shows it at every launch. An update draws them again.
 - **The engine opens behind Home's first frames** (`RollModel.warm`), so the first roll touched finds it ready.

@@ -1010,7 +1010,7 @@ object DS {
         val acrossLeast = 120.dp
 
         /** On its side, a pocket's width: as tall as `band` less the room of the wait under it, between its least and its most. */
-        fun acrossCell(band: Dp): Dp = ((band - PileStyle.barGap - Space.xs) * (PocketStyle.wide / PocketStyle.tall)).coerceIn(acrossLeast, PileStyle.mostCell)
+        fun acrossCell(band: Dp): Dp = ((band - PileStyle.barGap - Space.xs) * (PocketStyle.wide / PocketShape.tallest)).coerceIn(acrossLeast, PileStyle.mostCell)
 
         /** The grid's columns in a pane this wide: as many whole cells of `PileStyle.mostCell` as fit, one at least (r29). */
         fun columns(pane: Dp): Int = maxOf(1, ((pane + columnGap) / (PileStyle.mostCell + columnGap)).toInt())
