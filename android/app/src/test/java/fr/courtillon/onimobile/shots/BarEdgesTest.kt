@@ -11,16 +11,13 @@ import org.junit.Test
 import java.awt.image.BufferedImage
 import kotlin.math.abs
 
-/** Ink: a pixel a level of `LEVELS` or more from the ground on some channel, the sockets' near-black left out. */
-private const val LEVELS = 24
+/** What lies on the ground: a pixel this many levels off it on some channel, as a disc's flat face or a key's dark rim is. */
+private const val LAID = 3
 
-private fun ink(rgb: Int, ground: Int): Boolean = listOf(0, 8, 16).any { abs((rgb shr it and 0xFF) - (ground shr it and 0xFF)) >= LEVELS }
-
-/** A disc's face on the ground: a few levels off it. */
-private const val DISC = 8
+private fun laid(rgb: Int, ground: Int): Boolean = listOf(0, 8, 16).any { abs((rgb shr it and 0xFF) - (ground shr it and 0xFF)) >= LAID }
 
 /** Export's blue: far more blue than red. */
-private fun blue(rgb: Int): Boolean = (rgb and 0xFF) - (rgb shr 16 and 0xFF) > 2 * LEVELS
+private fun blue(rgb: Int): Boolean = (rgb and 0xFF) - (rgb shr 16 and 0xFF) > 48
 
 private fun shoot(paparazzi: Paparazzi, capture: Capture): BufferedImage {
     val m = model(paparazzi.context)
@@ -36,7 +33,7 @@ private fun span(image: BufferedImage, rows: IntRange, columns: IntRange, across
     return if (found.isEmpty()) null else found.first()..found.last()
 }
 
-/** The bar upright: Back's ink and Export's face as far from either side, Export's centre on the glyphs' line. */
+/** The bar upright: Back's disc and Export's face as far from either side, Export's centre on the glyphs' line. */
 class BarEdgesTest {
     private val capture = Capture()
     private val device = phone("fr")
@@ -54,24 +51,17 @@ class BarEdgesTest {
         val ground = image.getRGB(0, 0)
         val band = 0 until ((DS.BarStyle.key + DS.BarStyle.lift * 2).value * d).toInt()
         val all = 0 until image.width
-        val ends = span(image, band, all, across = true) { ink(it, ground) }!!
+        val ends = span(image, band, all, across = true) { laid(it, ground) }!!
         val left = ends.first
         val right = image.width - 1 - ends.last
         val edge = DS.Touch.edge.value * d
-        assertTrue("Back's ink $left px from the left, Export's face $right from the right", abs(left - right) <= 1)
+        assertTrue("Back's disc $left px from the left, Export's face $right from the right", abs(left - right) <= 1)
         // The disc's round rim reaches full ink a pixel or two inside its laid edge.
         assertTrue("the ends $left px in, the edge $edge", abs(left - edge) <= 2)
-        // Back's disc, its face a few levels off the ground.
-        val back = span(image, band, 0 until ((DS.EditorStyle.barSide + DS.Touch.target).value * d).toInt(), across = false) { rgb ->
-            listOf(0, 8, 16).any { abs((rgb shr it and 0xFF) - (ground shr it and 0xFF)) >= DISC }
-        }!!
+        val back = span(image, band, 0 until ((DS.EditorStyle.barSide + DS.Touch.target).value * d).toInt(), across = false) { laid(it, ground) }!!
         val face = span(image, band, all, across = false) { blue(it) }!!
         val backCentre = (back.first + back.last) / 2f
         val faceCentre = (face.first + face.last) / 2f
         assertTrue("Export's centre at $faceCentre, the glyphs' at $backCentre", abs(backCentre - faceCentre) <= 1f)
     }
 }
-
-/** The pixels the cap's wall darkens inside its box, at the foot of a face. */
-private const val WALL = 2
-
