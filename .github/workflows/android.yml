@@ -184,6 +184,14 @@ jobs:
         env:
           SHOTS: ${{ inputs.shots }}
 
+      # Where the seconds went, so a test that slows the run is seen.
+      - name: Slowest classes
+        if: always()
+        run: |
+          cd "$ONI/android/app/build/test-results/testDebugUnitTest" && grep -h '^<testsuite ' *.xml |
+            sed -E 's/.* name="[^"]*\.([^".]+)" tests="([0-9]+)".* timestamp="[^T]*T([^"]+)".* time="([0-9.]+)".*/\4 s, \2 tests, from \3, \1/' | sort -rn | head -25
+          du -sh ~/.gradle/caches/* "$ONI"/android/app/build/* | sort -rh | head -12
+
       - name: Print what failed
         if: failure()
         run: tail -c 60000 "$ONI/android/build/last-$VERB.log"
