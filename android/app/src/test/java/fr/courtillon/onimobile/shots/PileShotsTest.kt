@@ -75,7 +75,7 @@ class PileShotsTest {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Cell(photos(4, 41, mono = true), "ilford-hp5", Film.MONOCHROME, true)
                         Cell(photos(4, 45), "cinestill-800t", Film.COLOUR, true)
-                        Cell(List(3) { PilePrint.Drawn }, null, null, false)
+                        Cell(List(3) { PilePrint.Blank }, null, null, false)
                     }
                 }
             }

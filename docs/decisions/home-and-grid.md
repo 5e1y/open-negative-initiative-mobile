@@ -39,6 +39,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   while it fits (r33); the finger slides the row there, never the prints.
 - **The pocket's look is still being chosen** (owner, 2026-12-22: more serious, more expressive, its paper worked on): its
   shape and paper are `Paper` and `front` in `ds/Pocket.kt` and its numbers `PocketStyle`, apart from how it moves.
+- **A canister is drawn once per version of the app** (`KeptCanisters`): its PNG waits in the app's cache, since its art
+  costs the engine dozens of milliseconds and Home shows it at every launch. An update draws them again.
+- **The engine opens behind Home's first frames** (`RollModel.warm`), so the first roll touched finds it ready.
 - **A roll opens on its grid of photos** (owner's call, 2026-12-18, as the Photos app); a tap opens the editor, whose Back
   returns to the grid, the grid's Home. The folder holding the single photos has no grid of its own: theirs is Home's.
 - **Opened from Home, a roll is dealt from its pocket** (r31): gathered to the screen's middle over the ground, its name and a bar under it while it opens and

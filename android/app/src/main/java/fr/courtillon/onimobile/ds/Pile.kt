@@ -49,7 +49,7 @@ data class PilePlace(val rect: Rect, val lean: Float)
 fun pileLayout(w: Float, aspects: List<Float>, seed: Int, minCanister: Float, maxCanister: Float): PileLayout {
     val s = PileStyle
     val h = w * s.boxRatio
-    val shapes = aspects.ifEmpty { listOf(s.drawnAspect) }.take(4)
+    val shapes = aspects.ifEmpty { listOf(s.blankAspect) }.take(4)
     val depth = shapes.size
     val layers = s.layers.getValue(depth)
     // Drawn bottom to top, so a roll keeps its pile across visits.
@@ -59,7 +59,7 @@ fun pileLayout(w: Float, aspects: List<Float>, seed: Int, minCanister: Float, ma
     val prints = shapes.mapIndexed { k, aspect ->
         val i = depth - 1 - k
         val layer = layers[i]
-        val a = aspect.takeIf { it > 0f } ?: s.drawnAspect
+        val a = aspect.takeIf { it > 0f } ?: s.blankAspect
         val size = if (a > fitW / fitH) Size(fitW, fitW / a) else Size(fitH * a, fitH)
         val centre = Offset(w * (s.anchorX + layer.dx), h * (s.anchorY + layer.dy))
         PilePlace(Rect(centre - Offset(size.width / 2, size.height / 2), size), if (k == 0) s.topLean else layer.lean + jitters[i])
@@ -87,7 +87,7 @@ fun PileLayout.drawnBottom(): Float {
 /** The canister's side for a pile box `w` wide. */
 fun pileCanisterSide(w: Dp): Dp = (w * PileStyle.canisterShare).coerceIn(PileStyle.canisterMin, PileStyle.canisterMax)
 
-/** One print of a pile: a photo (prepared, or its `negative`), a drawn negative, a blank, or a dashed outline. */
+/** One print of a pile: a photo (prepared, or its `negative`), a blank where none could be read, or a dashed outline. */
 @Immutable
 sealed interface PilePrint {
     val aspect: Float
@@ -96,16 +96,12 @@ sealed interface PilePrint {
         override val aspect get() = image.width.toFloat() / image.height.coerceAtLeast(1)
     }
 
-    data object Drawn : PilePrint {
-        override val aspect get() = PileStyle.drawnAspect
-    }
-
     data object Blank : PilePrint {
-        override val aspect get() = PileStyle.drawnAspect
+        override val aspect get() = PileStyle.blankAspect
     }
 
     data object Outline : PilePrint {
-        override val aspect get() = PileStyle.drawnAspect
+        override val aspect get() = PileStyle.blankAspect
     }
 }
 
@@ -130,7 +126,7 @@ fun Pile(
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(1f / s.boxRatio)) {
         val density = LocalDensity.current
         val w = with(density) { maxWidth.toPx() }
-        val shown = prints.ifEmpty { listOf(PilePrint.Drawn) }.take(4)
+        val shown = prints.ifEmpty { listOf(PilePrint.Blank) }.take(4)
         val laid = remember(w, shown.map { it.aspect }, seed, density) {
             with(density) { pileLayout(w, shown.map { it.aspect }, seed, s.canisterMin.toPx(), s.canisterMax.toPx()) }
         }
@@ -153,7 +149,7 @@ private fun Modifier.at(rect: Rect): Modifier {
         .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
 }
 
-/** One print at its place: leant, its table shadow, then its paper and photo, its negative, its blank or its outline. */
+/** One print at its place: leant, its table shadow, then its paper and photo, its blank or its outline. */
 @Composable
 private fun PrintNode(print: PilePrint, place: PilePlace, hook: Modifier) {
     val s = PileStyle
@@ -174,7 +170,6 @@ private fun PrintNode(print: PilePrint, place: PilePlace, hook: Modifier) {
         } else Box(shaded.background(s.printEdge, shape).padding(s.printBorder)) {
             Image(print.image, null, Modifier.fillMaxSize().clip(RoundedCornerShape(s.printRadius - s.printBorder)), contentScale = ContentScale.Crop)
         }
-        PilePrint.Drawn -> Box(shaded.clip(shape).drawBehind { negative() })
         PilePrint.Blank -> Box(shaded.background(s.blank, shape))
         PilePrint.Outline -> Box(base.drawBehind { outline() })
     }
@@ -188,24 +183,4 @@ private fun DrawScope.outline() {
         PileStyle.outline, Offset(line / 2, line / 2), Size(size.width - line, size.height - line),
         CornerRadius(PileStyle.printRadius.toPx() - line / 2), style = Stroke(line, pathEffect = dashes),
     )
-}
-
-/** A strip of uncut negative in the orange mask: one denser frame, its holes along both edges, its edge print. */
-private fun DrawScope.negative() {
-    val s = PileStyle
-    val w = size.width
-    val h = size.height
-    drawRect(s.mask)
-    drawRoundRect(s.maskFrame, Offset(w * 0.08f, h * 0.26f), Size(w * 0.84f, h * 0.48f), CornerRadius(h * 0.04f))
-    val hole = Size(w / 16f, h * 0.08f)
-    for (i in 0 until 7) {
-        val x = w * (i + 0.5f) / 7f - hole.width / 2
-        drawRoundRect(s.maskHole, Offset(x, h * 0.07f), hole, CornerRadius(hole.height / 3))
-        drawRoundRect(s.maskHole, Offset(x, h * 0.85f), hole, CornerRadius(hole.height / 3))
-    }
-    // The edge print: short marks between the frame and the holes, as a maker's numbers read from afar.
-    val y = h * 0.2f
-    listOf(0.12f to 0.2f, 0.24f to 0.27f, 0.31f to 0.42f, 0.62f to 0.66f, 0.7f to 0.8f).forEach { (a, b) ->
-        drawLine(s.maskInk, Offset(w * a, y), Offset(w * b, y), h * 0.035f)
-    }
 }

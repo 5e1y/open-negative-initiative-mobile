@@ -50,7 +50,7 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_opening_pile$suffix") { Screen { Home(m) } }
     }
 
-    /** A folder the pill picked opening: it comes first as drawn negatives, its words and bar under it, a Stop by the pill. */
+    /** A folder the pill picked opening: it comes first as blank prints, its words and bar under it, a Stop by the pill. */
     @Test
     fun homeOpeningKey() {
         val m = opening(model(paparazzi.context, french, Step.HOME), From.KEY, null)

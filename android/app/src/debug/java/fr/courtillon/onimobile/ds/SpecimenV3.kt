@@ -185,7 +185,7 @@ internal fun RollObjectShelf() {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
             Pile(prints.map { PilePrint.Photo(it, false) }, name.hashCode(), Modifier.weight(1f))
-            Pile(List(3) { PilePrint.Drawn }, name.hashCode() + 1, Modifier.weight(1f))
+            Pile(List(3) { PilePrint.Blank }, name.hashCode() + 1, Modifier.weight(1f))
             Pile(prints.take(2).map { PilePrint.Photo(it, false) }, name.hashCode() + 2, Modifier.weight(1f).alpha(RollStyle.missing))
         }
     }

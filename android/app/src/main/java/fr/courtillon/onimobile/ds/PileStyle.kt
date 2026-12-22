@@ -1,6 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /** A roll as a loose pile of its prints under its film's canister (home.md §4): its geometry, its prints, its can. */
@@ -26,11 +25,11 @@ object PileStyle {
     const val topLean = -1.5f
     /** The canisters kept drawn, in bytes: a home screen's piles and a stock list's small cans together. */
     const val canistersKept = 32 * 1024 * 1024
-    /** A roll not read yet lies as this many drawn negatives; a drawn negative is this wide over its height. */
+    /** A roll not read yet lies as this many blank prints; a blank print is this wide over its height. */
     const val unread = 3
-    const val drawnAspect = 1.5f
+    const val blankAspect = 1.5f
 
-    /** A print: its paper's corner, border and tint, its table shadow; a negative's lit edge; the empty table's blank. */
+    /** A print: its paper's corner, border and tint, its table shadow; a negative's lit edge; a blank one's fill. */
     val printRadius = DS.Corner.tile
     val printBorder = DS.Stroke.emphasis
     val printEdge = DS.Colour.print
@@ -41,11 +40,6 @@ object PileStyle {
     val blank = DS.Colour.control
     /** A ghost never seen: its prints' outlines, dashed. */
     val outline = DS.Colour.chosen
-    /** A drawn negative: its orange mask, a frame denser, its holes and its edge print. */
-    val mask = Color(0xFFB8672E)
-    val maskFrame = Color(0xFF8C461F)
-    val maskHole = DS.FilmStyle.hole
-    val maskInk = Color(0xFFF4C88E)
 
     /** The canister: its square's share of the width and its clamp, where its art lies in its 48-unit square. */
     const val canisterShare = 0.38f

@@ -499,8 +499,8 @@ internal class PileShown(val prints: List<PilePrint>, val stock: String?, val fi
 }
 
 /**
- * Roll `path`'s prints: its kept tiles, each a negative where its frame is not prepared; with none, as many drawn
- * negatives as its depth, or dashed outlines for a ghost never seen.
+ * Roll `path`'s prints: its kept tiles, each a negative where its frame is not prepared; with none, as many blank
+ * prints as its depth, or dashed outlines for a ghost never seen.
  */
 @Composable
 internal fun pileShown(m: RollModel, path: String, tiles: List<ImageBitmap>, facts: PileFacts?): PileShown {
@@ -511,7 +511,7 @@ internal fun pileShown(m: RollModel, path: String, tiles: List<ImageBitmap>, fac
     val prints = when {
         tiles.isNotEmpty() -> tiles.take(PocketStyle.prints).mapIndexed { k, t -> PilePrint.Photo(t, facts?.negatives?.getOrNull(k) ?: unprepared) }
         gone -> List(depth) { PilePrint.Outline }
-        else -> List(depth) { PilePrint.Drawn }
+        else -> List(depth) { PilePrint.Blank }
     }
     val named = remember(facts?.stock) { facts?.stock?.let { m.getApplication<Application>().getSharedPreferences("roll", Context.MODE_PRIVATE).getString("stockName:$it", null) } }
     return PileShown(prints, facts?.stock, facts?.film, facts?.stockName ?: named)

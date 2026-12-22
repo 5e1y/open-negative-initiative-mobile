@@ -24,8 +24,9 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 - **A small bar of tools stands just over the open control**, within the thumb's reach (owner's call, 2026-12-22), a row of worded keys in
   place of the air that set the photo apart; on its side their glyphs alone head the effects' column. It holds what is laid on the photo rather than on a value, each key
   lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
-- **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once, its row in the zone holding Valider and
-  Annuler (Passer while the roll's base is asked), and gives way to the open effect once the point is gone. It is no swatch any more.
+- **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once and its key shows or hides it. Let go, it
+  applies: no Valider (owner's call, 2026-12-22), each drop one undo step, the point staying to be moved again. Its row in the zone says how, with
+  Passer while the roll's base is asked, and gives way to the open effect once the point is put down. It is no swatch any more.
   "Point noir" is the name of an engine's slider, so the tool is named for what it does.
 - **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled,
   its row saying what is read in it with Réinitialiser, back to the picture ONI found on the scan. It stays shown from one swatch and one photo to the next.
@@ -38,6 +39,12 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, wheel or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list). A long press on an icon offers its block's menu.
+- **A glyph is simple and each setting has its own** (owner, 2026-12-22): Trinil's where it holds one, else drawn on its grid
+  and to its spacing (`ds/README.md`), serious with a little wit where the setting invites it (the secret sauce is a cauldron
+  being stirred, the paper a print hung to dry), never a style of its own. The black and the white point are the two ends of a
+  curve, a pipette aims at the same ring, a lift moves that ring; Exposure is the camera's plus and minus, so the sun is the
+  highlights' and the moon the shadows'. A colour carries its letter: inks in a drop (C, M, J), lights in a disc (R, V, B), the
+  letter the phone's language reads. A dot is never a bare point, which vanishes small, but a ring closed on itself.
 - **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Colour profile and the camera's matrix, a single photo's Largeur de fenêtre and Pellicule
   (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base, the profile and the matrix are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for
@@ -72,7 +79,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   copy of the screen counts only for the lift and photo it was read for, and gives way to the tile drawn again as the
   photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal; a swipe down
   from near fit covers the photo where the stage shows it.
-- **The film base's point** is laid on the photo (photo space) as its tool is taken up; nothing is picked until Valider (owner, 2026-12-18).
+- **The film base's point** is laid on the photo (photo space) as its tool is taken up; the base is picked as the finger lifts (owner, 2026-12-22); a touch that moves nothing picks nothing.
   Placed, it owns the stage (r32): a drag anywhere moves it by
   the finger's travel, nothing pages, pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
   as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame
