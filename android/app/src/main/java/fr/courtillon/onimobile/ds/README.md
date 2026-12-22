@@ -48,6 +48,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | Prepare's first step: the canisters under the pocket, the arrival, a film stuck on, the way to the window | `FilmStepStyle.kt` |
 | A roll's pocket: `Pocket`, its look, its sheets baked then laid in perspective; the workshop's `ShapeChoice`, `PaperChoice` | `Pocket.kt`, `PocketLook.kt`, `PocketShapes.kt`, `PocketSheets.kt`, `PocketArt.kt`, `PocketStand.kt`, `PocketKept.kt`, `PocketColours.kt`, `PocketChoice.kt` |
 | The pocket's movements: the way a photo takes, how long each scene lasts, a photo turned in its place | `PocketTrip.kt`, `TripStyle.kt`, `ArrivalStyle.kt`, `GatherStyle.kt`, `ConversionStyle.kt`, `Pace.kt`, `Sweep.kt` |
+| The app's opening: the splash's mark, its times | `SplashMark.kt`, `OpeningStyle.kt` |
 | The export's contact sheet over the pocket: its room, its way in, its pull | `ContactStyle.kt` |
 | Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |

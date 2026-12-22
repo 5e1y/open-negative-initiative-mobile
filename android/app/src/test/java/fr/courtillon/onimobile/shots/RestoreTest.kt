@@ -105,6 +105,21 @@ class RestoreTest {
         assertNull(m.returning())
     }
 
+    @Test
+    fun anAppLeftOnHomeOpensThere() = alone {
+        val m = model()
+        m.allowed = { true }
+        snapshotFile(m).apply { parentFile!!.mkdirs() }.writeText(Snapshot(roll(), frames.lastIndex, 11, 12, listOf(11)).json())
+        m.step = Step.HOME
+        m.goBack(path)
+        assertEquals(Step.HOME, m.step)
+        assertNull(m.returning())
+        // Twin: left in the editor, it goes back to the photo.
+        m.step = Step.EDITOR
+        m.goBack(path)
+        assertEquals(11, m.returning())
+    }
+
     /** Back before the engine answers: home at once, the engine's late answer dropped, the snapshot kept for next time. */
     @Test
     fun backBeforeTheEngineKeepsHomeAndTheSnapshot() = alone {

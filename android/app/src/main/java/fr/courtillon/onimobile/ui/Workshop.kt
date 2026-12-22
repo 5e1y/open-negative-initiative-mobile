@@ -207,14 +207,19 @@ internal class Workshop {
         PocketPose(Offset(box.center.x, box.bottom - PocketStyle.foot * box.width / PocketStyle.wide), box.width / whole.width, tilt)
 }
 
-/** Roll `path`'s pocket told to the workshop as `stands` has it, for as long as it is on Home. */
+/** Roll `path`'s pocket told to the workshop and to the app's opening as `stands` has it, for as long as it is on Home. */
 @Composable
 internal fun StandsOnHome(path: String, stands: () -> Pair<PocketFace, Rect>?) {
-    val shop = LocalWorkshop.current ?: return
+    val shop = LocalWorkshop.current
+    val overture = LocalOverture.current
     val now by rememberUpdatedState(stands)
-    DisposableEffect(shop, path) {
-        shop.home(path) { now() }
-        onDispose { shop.gone(path) }
+    DisposableEffect(shop, overture, path) {
+        shop?.home(path) { now() }
+        overture?.home(path) { now() }
+        onDispose {
+            shop?.gone(path)
+            overture?.gone(path)
+        }
     }
 }
 

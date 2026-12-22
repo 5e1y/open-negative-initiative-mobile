@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -44,10 +45,10 @@ fun rememberDockState(): DockState = remember { DockState() }
 /**
  * The slot at a screen's foot that holds its commit within the thumb's reach: `content` stacked over the foot, the
  * system's bar and a key's air, on a fade of the ground that hides what scrolls under it; never a target itself. Its
- * measured top goes to `state`, whatever the content's height.
+ * measured top goes to `state`, whatever the content's height. It has `come` up from under the screen's edge, 0 to 1.
  */
 @Composable
-fun BoxScope.Dock(state: DockState, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun BoxScope.Dock(state: DockState, modifier: Modifier = Modifier, come: () -> Float = { 1f }, content: @Composable ColumnScope.() -> Unit) {
     val density = LocalDensity.current
     val bar = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val foot = max(DS.DockStyle.foot, bar + DS.DockStyle.overBar)
@@ -64,12 +65,16 @@ fun BoxScope.Dock(state: DockState, modifier: Modifier = Modifier, content: @Com
             .drawBehind {
                 val air = DS.DockStyle.headroom.toPx()
                 val fade = Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground), startY = -air, endY = 0f)
-                drawRect(fade, Offset(0f, -air), Size(size.width, air))
-                drawRect(ground, Offset.Zero, size)
+                drawRect(fade, Offset(0f, -air), Size(size.width, air), alpha = come())
+                drawRect(ground, Offset.Zero, size, alpha = come())
             },
     ) {
         Column(
-            Modifier.align(Alignment.Center).padding(start = DS.DockStyle.side, end = DS.DockStyle.side, bottom = foot),
+            // On the content alone: on the slot, its own measure would move with it.
+            Modifier.align(Alignment.Center).graphicsLayer {
+                translationY = (1f - come()) * size.height
+                alpha = come()
+            }.padding(start = DS.DockStyle.side, end = DS.DockStyle.side, bottom = foot),
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )

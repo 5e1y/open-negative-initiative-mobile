@@ -81,6 +81,8 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **Going back, the pocket's top photo's tile flies into it, behind its front** (r31): Home is laid unseen as soon as the print flies so its
   pocket is there to land in, and that tile out of the grid's
   sight leaves from the edge of the grid nearest its place (`Flight.reckon`; r32).
+- **The app opens where it was left**: on Home when it was left on Home, its opening then played (2026-12-22, for « Les
+  pellicules » to be seen; `docs/decisions/screens.md`), else as below.
 - **A cold launch lands on the last photo of the last roll**, and Back leads to its grid (owner's calls, 2026-12-17),
   or on the single photo last open, and Back leads to Home's photos. A folder holding several rolls opens the system's
   picker inside it, no in-app list; a roll card to share comes later.

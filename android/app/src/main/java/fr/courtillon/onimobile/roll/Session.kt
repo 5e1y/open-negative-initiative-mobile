@@ -42,6 +42,9 @@ private val crashed = setOf(CRASH, CRASH_NATIVE, ANR, SIGNALED, INITIALIZATION_F
 /** The record of a run: what it was doing, on which roll. */
 fun record(doing: Doing, path: String?): String = "${doing.name};${path ?: ""}"
 
+/** Whether the run `record` tells of was left on Home: the next launch opens there. */
+fun leftOnHome(record: String?): Boolean = record?.substringBefore(';') == Doing.HOME.name
+
 /**
  * What a run that ended for `reason` at `importance`, while `record` said what it did and with edits still unwritten
  * when `dirty`, costs the person; none when nothing is to be told: the person or an update ended it, or the system let

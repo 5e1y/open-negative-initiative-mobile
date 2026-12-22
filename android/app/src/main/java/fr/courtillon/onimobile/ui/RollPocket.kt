@@ -21,6 +21,10 @@ internal data class RollPocket(val look: PocketLook, val name: String, val count
     fun recipe(wide: Int, fontScale: Float) = PocketRecipe(look, film, name, count, wide, fontScale)
 }
 
+/** The pocket of a Home with no roll: no name, on the colour negative's own canister. */
+@Composable
+internal fun noRollPocket(wide: Dp): RollPocket = RollPocket(PocketLook.PLAIN, "", null).wearing(FilmWorn(null, null), wide)
+
 /** The film a pocket wears: its stock, else its kind's generic. */
 @Immutable
 internal data class FilmWorn(val stock: String?, val film: Film?)
