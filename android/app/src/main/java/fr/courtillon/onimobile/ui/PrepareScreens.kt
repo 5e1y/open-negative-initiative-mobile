@@ -178,7 +178,7 @@ private fun rememberFilmScene(m: RollModel): FilmScene {
     val still = reducedMotion() || LocalInspectionMode.current
     val path = m.folder
     val facts = pileFacts(m, path)
-    val perch = LocalPerches.current[path]
+    val perch = LocalPerches.current.at[path]
     // A roll comes in once: never again as the phone turns.
     var come by rememberSaveable(path) { mutableStateOf(false) }
     LaunchedEffect(path) { come = true }
