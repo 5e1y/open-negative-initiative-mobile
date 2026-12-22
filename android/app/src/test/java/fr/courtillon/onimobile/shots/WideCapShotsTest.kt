@@ -18,7 +18,7 @@ class WideCapShotsTest {
     @Test
     fun foldable() {
         paparazzi.snapshot("foldable_editor") { Screen { EditorScreen(model(paparazzi.context)) } }
-        paparazzi.snapshot("foldable_export") { Screen { EditorScreen(model(paparazzi.context), export = true) } }
+        paparazzi.snapshot("foldable_export") { Screen { ExportOpen(model(paparazzi.context)) } }
         paparazzi.snapshot("foldable_prepare") { Screen { FilmStep(model(paparazzi.context, step = Step.FILM)) } }
     }
 }

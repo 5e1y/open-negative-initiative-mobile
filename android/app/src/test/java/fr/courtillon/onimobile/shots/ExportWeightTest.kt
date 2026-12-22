@@ -3,7 +3,6 @@ package fr.courtillon.onimobile.shots
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.ExportOpening
 import fr.courtillon.onimobile.ui.LocalExportOpening
 import org.junit.After
@@ -44,14 +43,14 @@ class ExportWeightTest {
     @Test
     fun jpegWeight() {
         val m = weighed(paparazzi.context)
-        paparazzi.snapshot("export_sheet_jpeg_weight") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_sheet_jpeg_weight") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun tiffWeight() {
         val m = weighed(paparazzi.context)
         paparazzi.snapshot("export_sheet_tiff_weight") {
-            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { EditorScreen(m, export = true) } }
+            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { ExportOpen(m) } }
         }
     }
 
@@ -59,7 +58,7 @@ class ExportWeightTest {
     fun noRoom() {
         val m = weighed(paparazzi.context).apply { free = 100_000_000L }
         paparazzi.snapshot("export_sheet_no_room") {
-            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { EditorScreen(m, export = true) } }
+            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { ExportOpen(m) } }
         }
     }
 
@@ -67,7 +66,7 @@ class ExportWeightTest {
     fun tiffShareMenu() {
         val m = weighed(paparazzi.context).also(::tiffsDone)
         paparazzi.snapshot("export_done_tiff_share_menu") {
-            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { EditorScreen(m, export = true) } }
+            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { ExportOpen(m) } }
         }
     }
 }
@@ -83,14 +82,14 @@ class ExportWeightLandscapeTest {
     @Test
     fun jpegWeight() {
         val m = weighed(paparazzi.context)
-        paparazzi.snapshot("export_sheet_jpeg_weight_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_sheet_jpeg_weight_landscape") { Screen { ExportOpen(m) } }
     }
 
     @Test
     fun tiffWeight() {
         val m = weighed(paparazzi.context)
         paparazzi.snapshot("export_sheet_tiff_weight_landscape") {
-            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { EditorScreen(m, export = true) } }
+            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { ExportOpen(m) } }
         }
     }
 
@@ -98,7 +97,7 @@ class ExportWeightLandscapeTest {
     fun noRoom() {
         val m = weighed(paparazzi.context).apply { free = 100_000_000L }
         paparazzi.snapshot("export_sheet_no_room_landscape") {
-            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { EditorScreen(m, export = true) } }
+            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true)) { ExportOpen(m) } }
         }
     }
 
@@ -106,7 +105,7 @@ class ExportWeightLandscapeTest {
     fun tiffShareMenu() {
         val m = weighed(paparazzi.context).also(::tiffsDone)
         paparazzi.snapshot("export_done_tiff_share_menu_landscape") {
-            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { EditorScreen(m, export = true) } }
+            Screen { CompositionLocalProvider(LocalExportOpening provides ExportOpening(tiff = true, asked = true)) { ExportOpen(m) } }
         }
     }
 }

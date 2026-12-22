@@ -1,7 +1,6 @@
 package fr.courtillon.onimobile.shots
 
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.ui.EditorScreen
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -19,7 +18,7 @@ abstract class EndingShots(private val scale: Float) {
 
     private fun shot(name: String, set: (RollModel) -> Unit) {
         set(m)
-        paparazzi.snapshot("${tag}_$name") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("${tag}_$name") { Screen { ExportOpen(m) } }
     }
 
     @Test

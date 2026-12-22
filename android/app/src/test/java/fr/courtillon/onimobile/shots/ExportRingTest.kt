@@ -45,14 +45,14 @@ class ExportRingTest {
     @Test
     fun runningSheet() {
         exportShot(exportJob(m, progress = twoFifths()))
-        paparazzi.snapshot("export_running_sheet") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_running_sheet") { Screen { ExportOpen(m) } }
     }
 
     /** What the hand stopped, as its sheet sums it up. */
     @Test
     fun stoppedSheet() {
         exportShot(exportJob(m, ended = stoppedRoll()))
-        paparazzi.snapshot("export_stopped_sheet") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_stopped_sheet") { Screen { ExportOpen(m) } }
     }
 }
 
@@ -87,6 +87,6 @@ class ExportRingLandscapeTest {
     @Test
     fun runningSheet() {
         exportShot(exportJob(m, progress = twoFifths()))
-        paparazzi.snapshot("export_running_sheet_landscape") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_running_sheet_landscape") { Screen { ExportOpen(m) } }
     }
 }

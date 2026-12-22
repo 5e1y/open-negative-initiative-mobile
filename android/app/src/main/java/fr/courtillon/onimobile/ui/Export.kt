@@ -87,6 +87,7 @@ import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.plan
 import fr.courtillon.onimobile.roll.scope
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
@@ -171,7 +172,7 @@ private fun pocketOf(m: RollModel, scene: ExportScene, wide: Int): PocketCast? {
     val density = LocalDensity.current
     val sticker = rememberSticker(m.stock, m.film, with(density) { wide.toDp() })
     val count = scene.photos.count { it != m.flat }
-    val art = rememberPocketArt(PocketRecipe(m.looks.of(m.folder.orEmpty()), sticker?.colours ?: PocketStyle.plain, m.roll?.name.orEmpty(), count.toString(), wide, density.fontScale))
+    val art = rememberPocketArt(PocketRecipe(m.looks.of(m.folder.orEmpty()), sticker?.colours ?: PocketStyle.plain, File(m.folder.orEmpty()).name, count.toString(), wide, density.fontScale))
     return remember(art, sticker) { art?.let { PocketCast(it, sticker, wide.toFloat()) } }
 }
 
