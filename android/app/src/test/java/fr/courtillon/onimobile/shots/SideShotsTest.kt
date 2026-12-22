@@ -66,7 +66,7 @@ class SideTest {
     }
 
     @Test
-    fun export() = paparazzi.snapshot("side_export") { Screen { EditorScreen(m, export = true) } }
+    fun export() = paparazzi.snapshot("side_export") { Screen { ExportOpen(m) } }
 
     @Test
     fun readOnly() {

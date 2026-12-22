@@ -3861,9 +3861,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         ending = e
         reward = Reward(written.photos.map { p -> p.toInt() }, ++rewards)
-        // A lone photo written is no moment: the sheet goes and a notice offers to see it.
-        if (e.how == How.DONE && e.asked.size == 1) {
-            exportShown = false
+        // A lone photo written behind the closed export is told by a notice, which offers to see it.
+        if (e.how == How.DONE && e.asked.size == 1 && !exportShown) {
             notify(NoticeKind.PHOTO_EXPORTED, e.written.values.firstOrNull()?.let { NoticeAction.View(it) }, on = null)
         }
     }

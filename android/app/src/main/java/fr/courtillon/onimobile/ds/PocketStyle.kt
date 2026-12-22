@@ -134,13 +134,10 @@ object PocketStyle {
     val inkLight = DS.Colour.white
     val inkDark = Color(0xFF1D1916)
     val plain = PocketColours(DS.Colour.surface, DS.Colour.ink, DS.Colour.control)
-    val black = Color(0xFF222224)
-    val inkOnBlack = Color(0xFFEFECE4)
     /** The pocket's inside, its colour under this much black. */
     const val inside = 0.42f
-    /** Lighter than this a film's colour is lost on bare paper; nearer than this contrast, on black. */
+    /** Lighter than this a film's colour is lost on a label. */
     const val pale = 0.68f
-    const val apart = 1.9f
     const val legible = 3f
 
     /** The case's board, the labels stuck on, an eyelet's brass, the string. */

@@ -68,7 +68,6 @@ import fr.courtillon.onimobile.ds.PocketRecipe
 import fr.courtillon.onimobile.ds.PocketSticker
 import fr.courtillon.onimobile.ds.PocketStudioStyle
 import fr.courtillon.onimobile.ds.PocketStyle
-import fr.courtillon.onimobile.ds.PocketTint
 import fr.courtillon.onimobile.ds.StickerAt
 import fr.courtillon.onimobile.ds.StockStyle
 import fr.courtillon.onimobile.ds.TextRole
@@ -100,9 +99,6 @@ import kotlinx.coroutines.flow.first
 internal class FilmRoll(val path: String, val look: PocketLook, val count: String?, val prints: List<PilePrint>, val chosen: FilmCan?) {
     val name: String get() = File(path).name
 }
-
-/** A look whose paper has no film's colour yet: a roll not laid on one. */
-internal fun PocketLook.bare(): PocketLook = copy(tint = PocketTint.BARE)
 
 /**
  * Prepare's first step (owner, 2026-12-22): the roll's own pocket, its negatives out of it, over three canisters and a
@@ -187,7 +183,7 @@ internal fun FilmBody(
 private fun recipe(roll: FilmRoll, can: FilmCan?, sticker: PocketSticker?, wide: Dp): PocketRecipe {
     val density = LocalDensity.current
     val px = with(density) { wide.roundToPx() }
-    return PocketRecipe(if (can == null) roll.look.bare() else roll.look, sticker?.colours ?: PocketStyle.plain, roll.name, roll.count, px, density.fontScale)
+    return PocketRecipe(roll.look, if (can == null) null else sticker?.colours ?: PocketStyle.plain, roll.name, roll.count, px, density.fontScale)
 }
 
 /** The pocket in the room given, at Home's own width where the room allows; a tap on it opens every stock. */

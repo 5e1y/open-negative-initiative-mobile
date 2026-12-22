@@ -11,7 +11,7 @@ object GatherStyle {
     /** How open its fan's mouth stands meanwhile, and how the prints in it are spread. */
     const val mouth = 1f
     const val fan = 0.35f
-    /** A print goes this many units under the pocket's edge once in, out of sight. */
+    /** A print goes this many units under its slot once in, out of sight behind the pocket's front. */
     const val falls = 96f
     /** The photos leave at most this far apart. */
     const val turnMost = 0.11f

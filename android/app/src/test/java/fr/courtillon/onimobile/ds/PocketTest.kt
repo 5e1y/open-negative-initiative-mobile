@@ -154,11 +154,10 @@ class PocketTest {
     @Test
     fun aNameIsReadableOnEveryPocket() {
         val stocks = File("src/test/resources/canisters").listFiles()!!.map { it.nameWithoutExtension }
-        for (stock in stocks) for (tint in PocketTint.entries) for (paper in PocketPaper.entries) {
-            val c = paletteOf(PocketLook(PocketShape.STRING, paper, tint), coloursOf(stock))
-            assertTrue("$stock $tint $paper: ${contrast(c.face, c.ink)}", contrast(c.face, c.ink) >= 4.5f)
-            // The accent stands apart from the paper it lies on, on a black pocket too.
-            if (tint == PocketTint.BLACK) assertTrue("$stock on black", contrast(c.face, c.accent) > PocketStyle.apart)
+        // Bare as well, before a film is chosen for its roll.
+        for (stock in stocks + null) for (paper in PocketPaper.entries) {
+            val c = paletteOf(PocketLook(PocketShape.STRING, paper), stock?.let(::coloursOf))
+            assertTrue("$stock $paper: ${contrast(c.face, c.ink)}", contrast(c.face, c.ink) >= 4.5f)
         }
         // Twin: white on Ektar's yellow is not.
         assertFalse(contrast(coloursOf("kodak-ektar100").face, PocketStyle.inkLight) >= 4.5f)

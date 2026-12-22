@@ -627,27 +627,6 @@ object DS {
         const val blankAspect = 1.5f
     }
 
-    /** The export sheet and the strip's marks while it writes. */
-    object ExportStyle {
-        /** The done sheet's roll object: 160, gone upright in a window under `heroRoom` tall. */
-        val hero = 160.dp
-        val heroRoom = 700.dp
-        /** On its side the object stands beside the words, this wide, in a sheet at least `heroRoomSide` tall. */
-        val heroSide = 88.dp
-        val heroRoomSide = 480.dp
-        /** The done badge on the sleeve's foot corner: an `ink` disc with the check in `ground`, ringed in the sheet's grey. */
-        val done = 32.dp
-        val doneGlyph = 20.dp
-        val doneRing = Stroke.emphasis
-        val doneOut = Space.xs
-        /** How many of the roll's photos the roll object fans out. */
-        const val prints = 3
-        /** The folder's glyph. */
-        val chipIcon = Touch.chevron
-        /** A shown single photo's fill finishes on the chrome spring's time before done shows, never longer. */
-        const val singleMs = 280
-    }
-
     /**
      * The roll's strip under the photo: tiles of each frame's own shape sliding through the gate, the open frame held in
      * the gate's brackets at its middle (`GateStyle`), the edge print under them; and Prepare's flat-field picker, its tiles alike and the chosen one ringed.
@@ -1091,6 +1070,16 @@ object DS {
     /** A wait's words, and the air between their lines and what shows the work. */
     object ProgressStyle {
         val lineGap = Space.s
+    }
+
+    /** A run in words (`RunWords`): its ring beside the figures, and how long a step stays before the next is told. */
+    object RunStyle {
+        val ring = 18.dp
+        val line = 2.5.dp
+        val track = Colour.control
+        val fill = Colour.ink
+        val gap = Space.s
+        const val readMs = 330L
     }
 
     /**

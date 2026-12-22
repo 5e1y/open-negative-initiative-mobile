@@ -72,6 +72,7 @@ import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.Look
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Whisper
@@ -851,10 +852,10 @@ private val piles = mapOf(
 )
 
 /** Roll `path`'s pile facts kept as the model writes them. */
-/** The pockets the screens' rolls wear, one of each shape, on every paper and in every colour. */
+/** The pockets the screens' rolls wear, one of each shape, on every paper. */
 private val pockets = listOf(
-    "STRING;KRAFT;BARE", "NOTCH;WOVE;FILM", "ENVELOPE;LAID;FILM", "CASE;CANVAS;FILM", "WINDOW;SATIN;FILM", "CUFF;CRUMPLED;BLACK", "TUCK;COTTON;FILM",
-    "TEAR;TYVEK;BARE", "TAB;GREYBOARD;BARE", "BIAS;WOVE;FILM", "STAMP;COTTON;BARE", "GUSSET;RECYCLED;FILM", "CLEAR;GLASSINE;BARE",
+    "STRING;KRAFT", "NOTCH;WOVE", "ENVELOPE;LAID", "CASE;CANVAS", "WINDOW;SATIN", "CUFF;CRUMPLED", "TUCK;COTTON",
+    "TEAR;TYVEK", "TAB;GREYBOARD", "BIAS;WOVE", "STAMP;COTTON", "GUSSET;RECYCLED", "CLEAR;GLASSINE",
 )
 
 private fun SharedPreferences.Editor.pile(path: String) = pile(path, pockets[Math.floorMod(File(path).name.hashCode(), pockets.size)])
@@ -1158,3 +1159,10 @@ private const val SETTLE_FPS = 4
 /** `content` as a preview lays it: a wait's loop caught mid-pass, as one frame shows it. */
 @Composable
 fun Inspected(content: @Composable () -> Unit) = CompositionLocalProvider(LocalInspectionMode provides true, content = content)
+
+/** The export wholly open over the editor: its way in takes a second, a shot one frame. The roll has its session. */
+@Composable
+fun ExportOpen(m: RollModel) {
+    remember(m) { if (m.export.photos == 0) exports(m) }
+    Inspected { EditorScreen(m, export = true) }
+}

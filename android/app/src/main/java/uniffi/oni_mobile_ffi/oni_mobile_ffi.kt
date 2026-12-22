@@ -5006,7 +5006,7 @@ data class Exported (
     var `failure`: ExportFailure?
     , 
     /**
-     * Seconds spent decoding, rendering, encoding and writing, summed over the frames, which overlap in a roll.
+     * Seconds spent decoding, the demosaic included, rendering, encoding and writing, summed over the frames, which overlap in a roll.
      */
     var `seconds`: List<kotlin.Double>
     , 
@@ -6975,6 +6975,7 @@ enum class Stage {
     
     WAITING,
     DECODING,
+    DEMOSAICING,
     RENDERING,
     ENCODING,
     WRITING;

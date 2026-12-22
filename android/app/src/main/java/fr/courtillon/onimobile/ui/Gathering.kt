@@ -34,7 +34,7 @@ private class Going(val photo: Int, val picture: Picture, val cell: Rect, val at
 internal class Gathering(
     private val cast: PocketCast,
     private val window: Size,
-    private val density: Float,
+    val density: Float,
     /** Where the open pocket's foot stands while it waits: moved at will by the screen that holds it. */
     var foot: Offset,
     private val behind: Shown?,
@@ -59,6 +59,12 @@ internal class Gathering(
     val stowed: Int get() = gone.size
     /** Whether photo `i` has left its place. */
     fun taken(i: Int): Boolean = i in gone || going.any { it.photo == i }
+    /** How high over its foot the open pocket stands, in pixels. */
+    val stands: Float get() = cast.tall * scale
+    /** How far it has shut, 0 to 1: what is left around it goes as it does. */
+    val closing: Float get() = shutAt?.let { if (reduced) 1f else eased(t - it, 0f, s.shutsFrom) } ?: 0f
+    /** Whether the last print in still drops, or its knock dies out. */
+    val settling: Boolean get() = inside.firstOrNull()?.let { t - it.at - TripStyle.fly < 1f } == true
     /** Whether photos are in the air. */
     val flying: Boolean get() = going.isNotEmpty()
     /** The pocket shut and at rest. */
@@ -125,7 +131,7 @@ internal class Gathering(
         val stand = stand(pose.tilt, s.mouth, closed, seat)
         standing(pose) {
             stand.run { behind(behind.takeIf { gone.isNotEmpty() }) }
-            for (k in inside.indices.reversed()) print(inside[k].picture, stand, slot(k), PocketStyle.prints, s.fan, dropped(t - inside[k].at - TripStyle.fly))
+            for (k in inside.indices.reversed()) print(inside[k].picture, stand, slot(k), PocketStyle.prints, s.fan, dropped(t - inside[k].at - TripStyle.fly, climb(stand, slot(k), PocketStyle.prints, s.fan)))
             stand.run { front() }
         }
         for (g in going) {
@@ -138,9 +144,9 @@ internal class Gathering(
 
     private fun slot(k: Int) = (k + 1f).coerceAtMost(PocketStyle.prints - 1f)
 
-    /** A print `since` seconds over the edge: down at the speed it came in at, slowing until it lies out of sight. */
-    private fun dropped(since: Float): Float {
-        val way = 1f + s.falls / (PocketStyle.printTall / 2)
+    /** A print `since` seconds over the edge, `climb` over its slot: down at the speed it came in at, slowing until it lies out of sight. */
+    private fun dropped(since: Float, climb: Float): Float {
+        val way = 1f + s.falls / climb
         val x = (since / (TripStyle.slide * way)).coerceIn(0f, 1f)
         return 1f - way * (1f - (1f - x) * (1f - x))
     }

@@ -55,7 +55,7 @@ class ReadOnlyTest {
     @Test
     fun export() {
         m.readOnly()
-        paparazzi.snapshot("export_1_idle_readonly") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_1_idle_readonly") { Screen { ExportOpen(m) } }
     }
 
     /** The folder takes writes again: the pill gone, the fact said awhile under the bar. */

@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -36,16 +35,11 @@ import kotlin.math.tan
 /** The colours one pocket is pressed in: its sheets, the ink, the accent of its strips and the ink on it, its inside. */
 class PocketPalette(val face: Color, val ink: Color, val accent: Color, val inside: Color, val onAccent: Color, val film: PocketColours)
 
-/** `film`'s colours laid on `look`'s paper. */
-fun paletteOf(look: PocketLook, film: PocketColours): PocketPalette {
+/** `film`'s colours laid on `look`'s paper; none, the paper stands bare. */
+fun paletteOf(look: PocketLook, film: PocketColours?): PocketPalette {
     val s = PocketStyle
-    val (face, ink, accent) = when (look.tint) {
-        PocketTint.FILM -> film
-        PocketTint.BARE -> PocketColours(look.paper.bare, s.inkDark, if (film.face.luminance() > s.pale) film.stripe else film.face)
-        // A black film's own colour is lost on black: its second one, else the ink, stands for it.
-        PocketTint.BLACK -> PocketColours(s.black, s.inkOnBlack, listOf(film.face, film.stripe).firstOrNull { contrast(it, s.black) > s.apart } ?: s.inkOnBlack)
-    }
-    return PocketPalette(face, ink, accent, mixed(face, Color.Black, s.inside), if (contrast(s.inkLight, accent) >= s.legible) s.inkLight else s.inkDark, film)
+    val (face, ink, accent) = film ?: PocketColours(look.paper.bare, s.inkDark, s.plain.face)
+    return PocketPalette(face, ink, accent, mixed(face, Color.Black, s.inside), if (contrast(s.inkLight, accent) >= s.legible) s.inkLight else s.inkDark, film ?: s.plain)
 }
 
 /** `a` with `t` of `b` in it, as inks mix on screen: in sRGB. */

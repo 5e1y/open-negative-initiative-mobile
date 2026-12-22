@@ -17,7 +17,6 @@ import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.CanisterSource
-import fr.courtillon.onimobile.ui.EndingBlock
 import fr.courtillon.onimobile.ui.GhostDisc
 import fr.courtillon.onimobile.ui.LocalCanisters
 import fr.courtillon.onimobile.ui.OpeningScreen
@@ -88,13 +87,6 @@ class PileShotsTest {
         paparazzi.snapshot("pile_empty_table") {
             Screen { Box(Modifier.padding(32.dp).width(160.dp)) { RollPile(List(2) { PilePrint.Blank }, 0, null, null, developed = true) } }
         }
-    }
-
-    /** "Rouleau développé": the pile of the photos written, its done disc on the top print's top-right corner. */
-    @Test
-    fun ending() {
-        val m = model(paparazzi.context, step = Step.EDITOR)
-        paparazzi.snapshot("pile_ending") { Screen { Box(Modifier.padding(32.dp).width(360.dp)) { EndingBlock(m, doneRoll(), false) } } }
     }
 
     /** A roll still to prepare opened cold: its negatives under its grey can, its name, the wait. */
