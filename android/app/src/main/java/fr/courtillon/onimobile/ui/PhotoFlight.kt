@@ -8,7 +8,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,7 +65,12 @@ private fun share(p: Float, from: Float, to: Float) = ((p - from) / (to - from))
  * photo's place, uncropping on the way, and shrinks back into it; the rest fades and scales around it.
  */
 @Stable
-internal class GridFlight(private val reduced: () -> Boolean) {
+internal class GridFlight(
+    private val reduced: () -> Boolean,
+    /** What each photo left the editor as, its tile's picture until it is drawn again; `leave` with none, its own tile. */
+    val left: (Int) -> ImageBitmap? = { null },
+    private val leave: (Int, ImageBitmap?) -> Unit = { _, _ -> },
+) {
     private var at by mutableFloatStateOf(1f)
     var pinned: Float? = null
     /** The photo in the air, from tap or Back to landing: the grid is laid meanwhile. */
@@ -90,8 +94,6 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     private var carried = Rect.Zero
     /** Bumped by each lift: a copy of the screen read for an earlier one is dropped. */
     private var lifts = 0
-    /** The pictures the photos left the editor as, their tiles' until the roll changes. */
-    var left: MutableMap<Int, ImageBitmap> = mutableStateMapOf()
     /** Each tile laid, in the grid's own unscaled box. */
     private val tiles = HashMap<Int, Rect>()
     private var gridBox: LayoutCoordinates? = null
@@ -125,7 +127,7 @@ internal class GridFlight(private val reduced: () -> Boolean) {
     /** The flying picture once a copy of the screen has come for lift `ticket`; the grid's tile shows it after. */
     fun sharpen(ticket: Int, i: Int, copy: ImageBitmap) {
         if (ticket != lifts || index != i || inward) return
-        left[i] = copy
+        leave(i, copy)
         picture = copy
     }
 
@@ -146,7 +148,7 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         lifts++
         still()
         index = i
-        picture = left[i] ?: shown
+        picture = left(i) ?: shown
         inward = true
         from = Rect.Zero
         seen = Rect.Zero
@@ -161,6 +163,8 @@ internal class GridFlight(private val reduced: () -> Boolean) {
      */
     fun lift(i: Int, stand: ImageBitmap?, rect: Rect, shown: Rect = rect): Int {
         job?.cancel()
+        // The grid shows the tile until a fresher copy comes: no older copy of the photo flashes in its place.
+        leave(i, null)
         index = i
         picture = stand
         inward = false
@@ -226,10 +230,9 @@ internal class GridFlight(private val reduced: () -> Boolean) {
         letGo = Rect.Zero
     }
 
+    /** The roll left for another: a copy of the screen still to come is not this one's. */
     fun forget() {
         lifts++
-        left.clear()
-        tiles.clear()
     }
 
     /** The grid's box in the root, unscaled. */
@@ -353,15 +356,14 @@ internal class GridFlight(private val reduced: () -> Boolean) {
 private fun lerpRect(a: Rect, b: Rect, t: Float) =
     Rect(lerp(a.left, b.left, t), lerp(a.top, b.top, t), lerp(a.right, b.right, t), lerp(a.bottom, b.bottom, t))
 
-/** The roll scene's grid flight, a shot's pinned one when given. */
+/** The roll scene's grid flight, for the roll's grid and the single photos' alike, a shot's pinned one when given. */
 @Composable
 internal fun rememberGridFlight(m: RollModel): GridFlight {
     val motion = rememberUpdatedState(LocalMotion.current)
-    val gf = remember { GridFlight { motion.value.reduced } }
+    val gf = remember(m) { GridFlight({ motion.value.reduced }, m::leftAs, m::leave) }
     gf.scope = rememberCoroutineScope()
     LocalGridPin.current?.let { pin -> remember(pin) { gf.pin(pin) } }
     remember(m.folder) { gf.forget() }
-    gf.left = m.leftEditor
     return gf
 }
 
@@ -387,24 +389,26 @@ internal fun Modifier.gridChrome(gf: GridFlight?, away: Offset): Modifier = if (
 }
 
 /**
- * The grid over the editor, one progress between them: the ground and the stage's place covered, the tiles fading and
- * sinking, the picture in the air over them. `shown` is the grid's own fade, from Home.
+ * A grid over the editor, one progress between them: the ground and the stage's place covered, the tiles fading and
+ * sinking, the picture in the air over them. `shown` is the grid's own fade; `mine` whether the photo flies from this
+ * grid, the roll's or Home's.
  */
 @Composable
-internal fun GridLayers(m: RollModel, gf: GridFlight, shown: () -> Float, touches: Modifier, grid: @Composable () -> Unit) {
+internal fun GridLayers(m: RollModel, gf: GridFlight, shown: () -> Float, touches: Modifier, mine: Boolean = true, grid: @Composable () -> Unit) {
     val flight = LocalFlight.current
     var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(
+    // One tree whether the photo flies from here or not: a tile keeps its place as the first photo is taken off it.
+    val flying = { mine && gf.flying }
+    if (mine) Box(
         Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }
             .drawBehind { with(gf) { drawCover(m, flight, origin) } },
     )
-    val inFlight = gf.flying
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (gf.flying) 1f else shown() }.then(touches)) {
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(DS.Colour.ground, alpha = if (gf.flying) gf.backdrop() else 1f) })
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (flying()) 1f else shown() }.then(touches)) {
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(DS.Colour.ground, alpha = if (flying()) gf.backdrop() else 1f) })
         Box(Modifier.fillMaxSize().onGloballyPositioned { gf.laidGrid(it) }) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
-                    if (!gf.flying) return@graphicsLayer
+                    if (!flying()) return@graphicsLayer
                     alpha = gf.tilesAlpha()
                     scaleX = gf.gridScale()
                     scaleY = gf.gridScale()
@@ -412,16 +416,16 @@ internal fun GridLayers(m: RollModel, gf: GridFlight, shown: () -> Float, touche
             ) { grid() }
         }
     }
-    if (inFlight) Box(Modifier.fillMaxSize().drawBehind { with(gf) { drawFlying(m, flight, origin) } })
+    if (flying()) Box(Modifier.fillMaxSize().drawBehind { with(gf) { drawFlying(m, flight, origin) } })
 }
 
-/** Back from the editor to the grid: the photo copied as it shows, shrinking back into its tile. */
+/** Back from the editor to the grid the photo came from: copied as it shows, it shrinks back into its tile. */
 internal fun GridFlight.back(m: RollModel, flight: Flight) {
     val going = lifting(m, flight) {
-        m.grid = true
+        m.leaveEditor()
         release(true)
     }
-    if (!going) m.grid = true
+    if (!going) m.leaveEditor()
 }
 
 /**
@@ -446,8 +450,6 @@ internal fun GridFlight.lifting(m: RollModel, flight: Flight, then: () -> Unit =
     val shown = d?.let { it.photo.rect().intersect(it.stage.rect()) }?.takeUnless { it.isEmpty }
     val cover = listOfNotNull(stage, shown, placed, from.takeUnless { it.isEmpty })
         .reduceOrNull { u, r -> Rect(minOf(u.left, r.left), minOf(u.top, r.top), maxOf(u.right, r.right), maxOf(u.bottom, r.bottom)) } ?: Rect.Zero
-    // The grid shows the tile until a fresher copy comes: no older copy of the photo flashes in its place.
-    left.remove(i)
     val ticket = lift(i, stand, from, cover)
     // The tile drawn again as the photo now stands, an edit made zoomed included.
     m.tile(i, true)
@@ -474,7 +476,7 @@ internal fun GridBack(m: RollModel, gf: GridFlight, flight: Flight) {
             }
             if (first) gf.back(m, flight)
             else {
-                m.grid = true
+                m.leaveEditor()
                 gf.release(true)
             }
         } catch (e: CancellationException) {

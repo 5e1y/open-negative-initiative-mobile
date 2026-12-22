@@ -422,7 +422,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
                 }
                 override fun drag(progress: Float, moved: Offset) = g.follow(progress, moved)
                 override fun end(toGrid: Boolean) {
-                    if (toGrid) model.grid = true
+                    if (toGrid) model.leaveEditor()
                     g.release(toGrid)
                 }
             }

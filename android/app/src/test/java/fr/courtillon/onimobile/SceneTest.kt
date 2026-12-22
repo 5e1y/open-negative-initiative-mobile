@@ -9,27 +9,18 @@ import org.junit.Test
  * or still awaited, so a restored editor is never laid again as its photo lands. Every other step keeps its own.
  */
 class SceneTest {
+    /** Home, its grids and the editor are one scene, whether a photo is open or not: a tile grows into the editor. */
     @Test
-    fun homeOverAnOpenPhotoIsTheRoll() = assertEquals(Scene.ROLL, sceneOf(Step.HOME, hasPhoto = true))
-
-    @Test
-    fun homeWithNoPhotoIsHome() = assertEquals(Scene.HOME, sceneOf(Step.HOME, hasPhoto = false))
-
-    @Test
-    fun theEditorIsTheRoll() {
-        assertEquals(Scene.ROLL, sceneOf(Step.EDITOR, hasPhoto = true))
-        assertEquals(Scene.ROLL, sceneOf(Step.EDITOR, hasPhoto = false))
+    fun homeAndTheEditorAreOne() {
+        assertEquals(Scene.ROLL, sceneOf(Step.HOME))
+        assertEquals(Scene.ROLL, sceneOf(Step.EDITOR))
     }
 
     @Test
-    fun aRollStillToPrepareOpensOnItsOwn() = assertEquals(Scene.OPENING, sceneOf(Step.OPENING, hasPhoto = false))
-
-    @Test
-    fun prepareStepsKeepTheirOwn() {
-        for (photo in listOf(true, false)) {
-            assertEquals(Scene.FILM, sceneOf(Step.FILM, photo))
-            assertEquals(Scene.WINDOW, sceneOf(Step.WINDOW, photo))
-            assertEquals(Scene.PREPARING, sceneOf(Step.PREPARING, photo))
-        }
+    fun everyOtherStepKeepsItsOwn() {
+        assertEquals(Scene.OPENING, sceneOf(Step.OPENING))
+        assertEquals(Scene.FILM, sceneOf(Step.FILM))
+        assertEquals(Scene.WINDOW, sceneOf(Step.WINDOW))
+        assertEquals(Scene.PREPARING, sceneOf(Step.PREPARING))
     }
 }

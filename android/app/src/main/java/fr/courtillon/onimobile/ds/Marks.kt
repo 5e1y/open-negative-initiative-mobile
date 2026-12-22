@@ -3,11 +3,13 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +53,25 @@ fun Tag(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
 
 /** A photo's tile in the strip: its corners rounded on the tile's dark, as the studio's column lays its photos. */
 fun Modifier.tile(): Modifier = clip(RoundedCornerShape(DS.StripStyle.radius)).background(DS.Colour.ground)
+
+/**
+ * Whether a tile is picked, in its corner while some are being: a ring, then a disc in ink with its check once `picked`,
+ * each on the badge's own dark rim so it reads on any photo.
+ */
+@Composable
+fun PickMark(picking: Boolean, picked: Boolean, modifier: Modifier = Modifier) = Appear(picking, modifier) {
+    val taken = fade(picked)
+    Box(
+        Modifier.size(DS.GridStyle.pick).drawBehind {
+            val line = DS.GridStyle.pickRing.toPx()
+            val r = size.minDimension / 2 - line
+            drawCircle(DS.StripStyle.markRimInk, r + line)
+            drawCircle(DS.Colour.ink, r - line / 2, style = Stroke(line))
+            drawCircle(DS.Colour.ink, r, alpha = taken.value)
+        },
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.check, Modifier.size(DS.GridStyle.pickCheck).graphicsLayer { alpha = taken.value }, DS.Colour.ground) }
+}
 
 /**
  * The strip's gate (`GateStyle`): four corner brackets round `tile`, `clear` outside it, on a ground halo; `lock` 1 long

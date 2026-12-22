@@ -52,7 +52,7 @@ import kotlin.math.max
 import fr.courtillon.onimobile.ds.flightPlace
 
 /** A grid tile's corner mark: retouched, or a picture never read. */
-private enum class GridMark { NONE, EDITED, UNREAD }
+internal enum class GridMark { NONE, EDITED, UNREAD }
 
 /**
  * The open roll's photos as the Photos app lays them: square tiles edge to edge under its name and Back; a tap opens
@@ -111,7 +111,7 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
 private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> Unit) {
     // Read through derived states: a tile landing elsewhere in the roll changes the maps, not this tile.
     val gf = LocalGridFlight.current
-    val tile by remember(m, gf, i) { derivedStateOf { gf?.left?.get(i) ?: m.tiles[i] } }
+    val tile by remember(m, gf, i) { derivedStateOf { gf?.left?.invoke(i) ?: m.tiles[i] } }
     val mark by remember(m, i) {
         derivedStateOf {
             when {
@@ -141,7 +141,7 @@ private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> 
 }
 
 /** The strip's corner badge, small in the tile's top-right corner: a dot retouched, '!' unread. */
-private fun Modifier.gridMark(mark: GridMark): Modifier = if (mark == GridMark.NONE) this else drawWithContent {
+internal fun Modifier.gridMark(mark: GridMark): Modifier = if (mark == GridMark.NONE) this else drawWithContent {
     drawContent()
     val st = DS.StripStyle
     val r = st.markDisc.toPx() / 2

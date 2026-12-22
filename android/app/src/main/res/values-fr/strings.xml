@@ -14,10 +14,29 @@
 -->
 <resources>
     <string name="open_roll">Ouvrir un rouleau</string>
-    <string name="open_photos">Ouvrir des photos</string>
-    <string name="photos_from">Ouvrir des photos depuis</string>
+    <string name="space_rolls">Rouleaux</string>
+    <string name="space_photos">Photos</string>
+    <string name="key_open">Ouvrir</string>
+    <string name="key_add">Ajouter</string>
+    <string name="add_photos">Ajouter des photos</string>
+    <string name="photos_from">Ajouter des photos depuis</string>
     <string name="photos_gallery">Galerie</string>
     <string name="photos_files">Fichiers</string>
+    <string name="photos_adding">Ajout des photos</string>
+    <string name="photos_refused">ONI ne peut pas lire certains de ces fichiers.</string>
+    <string name="photo_gone">Cette photo n’est plus sur le téléphone.</string>
+    <string name="single_photo">Photo %1$s</string>
+    <string name="pick_photo">Sélectionner</string>
+    <plurals name="take_out">
+        <item quantity="one">Retirer %1$d photo</item>
+        <item quantity="other">Retirer %1$d photos</item>
+    </plurals>
+    <plurals name="photos_removed">
+        <item quantity="one">Photo retirée, son fichier reste intact</item>
+        <item quantity="other">%1$d photos retirées, leurs fichiers restent intacts</item>
+    </plurals>
+    <string name="photos_empty_title">Ajoutez des photos</string>
+    <string name="photos_empty_line">Choisissez une ou plusieurs photos, dans la galerie ou dans vos fichiers. ONI les lit là où elles sont.</string>
     <string name="photos_away">Ces photos ne sont pas sur le téléphone : téléchargez-les d’abord.</string>
     <string name="before">Avant</string>
     <string name="after">Après</string>
@@ -41,6 +60,7 @@
     <string name="next">Suivant</string>
     <string name="back">Retour</string>
     <string name="back_where">Retour aux photos de %1$s, photo %2$d sur %3$d</string>
+    <string name="back_photos">Retour aux photos</string>
     <string name="back_roll">Retour aux photos de %1$s</string>
     <string name="window_title">Fenêtre de mesure</string>
     <string name="window_note">Cadrez la photo seule, sans le bord du film.</string>
@@ -254,7 +274,7 @@
     <string name="export_stopped_at">Export arrêté · %1$d sur %2$d</string>
     <string name="export_failed_at">Export interrompu · %1$d sur %2$d</string>
     <string name="roll_preparing">Préparation · %1$d sur %2$d</string>
-    <string name="prepare_busy">Une pellicule est en préparation. Ouvrez-la pour la suivre ou l’arrêter ; une autre s’ouvrira ensuite.</string>
+    <string name="prepare_busy">Une pellicule est en préparation. Ouvrez-la pour la suivre ou l’arrêter ; le reste s’ouvrira ensuite.</string>
     <string name="prepare_waits">Un export est en cours. La préparation attend qu’il se termine.</string>
 
     <string name="export_no_room">Pas assez de place\u202F: %1$s pour %2$s libres</string>
@@ -294,7 +314,7 @@
     <string name="trouble_open_roll_kept">Rien n’a été modifié.</string>
     <string name="trouble_open_roll_key">Choisir un autre dossier</string>
     <string name="trouble_open_photo_title">Cette photo n’a pas pu s’ouvrir</string>
-    <string name="trouble_open_photo_kept">Les autres photos du rouleau sont intactes.</string>
+    <string name="trouble_open_photo_kept">Les autres photos sont intactes.</string>
     <string name="trouble_open_photo_key">Réessayer</string>
     <string name="trouble_open_photo_next">Passer à la suivante</string>
     <string name="trouble_export_title">L’export s’est arrêté à la photo %1$s\u00A0sur\u00A0%2$s</string>

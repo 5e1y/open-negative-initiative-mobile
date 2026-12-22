@@ -159,8 +159,7 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
     val rows = mutableListOf<RollRow>()
     if (gone) {
         rows += RollRow(stringResource(R.string.find_it), Icons.find) { acts.relink(path) }
-    } else if (path != m.apart) {
-        // Single photos are prepared by none and lie in the app's own folder, which Files does not show.
+    } else {
         rows += RollRow(stringResource(R.string.prepare_again), Icons.again) { acts.again(path) }
         if (files != null) rows += RollRow(stringResource(R.string.show_in_files), Icons.folder, files)
     }
