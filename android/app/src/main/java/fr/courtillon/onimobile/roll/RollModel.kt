@@ -389,8 +389,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The single photos, Home's other space. */
     val singles = Singles(
         prefs, File(app.cacheDir, "singles"), Dispatchers.IO,
-        // Under Home alone, on their grid, with no roll read, prepared or added to: a tile takes nothing from any.
-        free = { step == Step.HOME && space == Space.PHOTOS && !prepRunning && opening == null && !adding },
+        // Under Home alone, on their grid, with no roll read, prepared or added to: a tile takes nothing from any. After a
+        // crash none is read before the hand opens a photo: one of them may be what crashed.
+        free = { step == Step.HOME && space == Space.PHOTOS && !prepRunning && opening == null && !adding && ended != Ended.Crash },
         draw = { path -> quiet { it.looseTile(apart, path, SINGLE_SIDE.toUInt()) }?.image() },
         landed = ::singleLanded,
     )
@@ -4030,8 +4031,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     init {
-        // A launch goes back to the roll left, on the photo left: drawn from its snapshot before the engine opens it,
-        // or opened plainly when no whole snapshot was kept.
+        // The roll left, on the photo left: drawn from its snapshot before the engine opens it, or opened plainly when no
+        // whole snapshot was kept.
         val last = folder
         // A list of rolls kept before the single photos had their own grid holds them as one, with its pile.
         if (prefs.getString("rolls", null)?.split('\n')?.contains(apart) == true) {
@@ -4042,9 +4043,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Edits still unwritten as the process ended leave their photo's tile behind it.
         if (prefs.getBoolean("dirty", false)) storedSingle()?.let(singles::changed)
         singles.start(viewModelScope)
-        if (last != null && File(last).isDirectory && allowed()) {
-            if (last == apart) storedSingle()?.let(::openSingle) else if (!restore(last)) openRoll(last)
-        }
+        goBack(last)
+    }
+
+    /**
+     * A launch's return to roll `last`. After a crash it stays on Home, whose line says so: a photo that crashes the
+     * engine would close the app at every launch, its update key out of reach.
+     */
+    internal fun goBack(last: String?) {
+        if (last == null || ended == Ended.Crash || !File(last).isDirectory || !allowed()) return
+        if (last == apart) storedSingle()?.let(::openSingle) else if (!restore(last)) openRoll(last)
     }
 
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
