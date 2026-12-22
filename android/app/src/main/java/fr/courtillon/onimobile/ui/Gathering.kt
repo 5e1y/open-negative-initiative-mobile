@@ -110,25 +110,24 @@ internal class Gathering(
     }
 
     private fun pose(): PocketPose {
-        val waits = PocketPose(foot, scale, Tilt(s.rise))
+        val waits = PocketPose(foot, scale, Tilt())
         val x = shutAt?.let { t - it } ?: 0f
-        val middle = PocketPose(rest ?: Offset(window.width / 2, window.height * s.atHeight + cast.front * shutScale / 2), shutScale, Tilt(s.shutRise))
+        val middle = PocketPose(rest ?: Offset(window.width / 2, window.height * s.atHeight + cast.front * shutScale / 2), shutScale, Tilt())
         if (reduced) return if (shutAt != null) middle else waits
         val led = waits.toward(middle, sprung(x - s.comesFrom, s.comesSwings, s.comesDamping))
-        val dips = (going + inside).sumOf { knocked(t - it.at - TripStyle.fly).toDouble() }.toFloat() + s.pressKnock * knocked(x - pressedAt())
+        val dips = (going + inside).sumOf { knocked(t - it.at - TripStyle.fly).toDouble() }.toFloat() + s.shutKnock * knocked(x - closedAt())
         val turn = s.turns * sin(PI * ((x - s.comesFrom) / s.turnsBy).coerceIn(0f, 1f)).toFloat()
         return led.copy(foot = led.foot + Offset(0f, dips * TripStyle.knock.value * density), tilt = led.tilt.copy(turn = turn))
     }
 
-    private fun pressedAt() = s.shuts(flapped) - s.presses - s.rests
+    private fun closedAt() = s.shuts(flapped) - s.rests
 
     /** The pocket and the photos in the air, in the window's own pixels. */
     fun DrawScope.draw() = cast.run {
         val pose = pose()
         val x = shutAt?.let { t - it } ?: 0f
-        val closed = if (reduced) if (x > 0f) 1f else 0f else ((x - s.shutsFrom) / (pressedAt() - s.shutsFrom)).coerceIn(0f, 1f)
-        val seat = if (reduced) 1f else eased(x - pressedAt(), 0f, s.presses)
-        val stand = stand(pose.tilt, s.mouth, closed, seat)
+        val closed = if (reduced) if (x > 0f) 1f else 0f else ((x - s.shutsFrom) / (closedAt() - s.shutsFrom)).coerceIn(0f, 1f)
+        val stand = stand(pose.tilt, s.mouth, closed)
         standing(pose) {
             stand.run { behind(behind.takeIf { gone.isNotEmpty() }) }
             for (k in inside.indices.reversed()) print(inside[k].picture, stand, slot(k), PocketStyle.prints, s.fan, dropped(t - inside[k].at - TripStyle.fly, climb(stand, slot(k), PocketStyle.prints, s.fan)))

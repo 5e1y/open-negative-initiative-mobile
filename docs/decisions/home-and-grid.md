@@ -30,7 +30,8 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   first, no hero. A roll not prepared yet shows its negatives, in bare paper with no sticker until a film is chosen
   for it.
 - **A pocket's colours are always its film's** (owner's call, 2026-12-22, who took bare paper and black out of the choices): they are read off the canister's own
-  art (`pocketColours`), so a film of the person's own has its pocket too.
+  art (`pocketColours`), so a film of the person's own has its pocket too. They are read once, at one size
+  (`COLOURS_READ_AT`): read off each screen's own sticker, nearly half the films changed colour from one screen to the next.
 - **Each new roll is given its pocket at random** (owner, 2026-12-22, who refused one the same for all): its shape among thirteen
   and its paper among eleven are drawn once, the first time the roll is seen, then kept with it on the phone
   (`roll/PocketLooks.kt`). Nothing asks for it as a roll is added. A folder moved keeps its pocket, a roll taken out loses it.
@@ -39,6 +40,8 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   finger turns the pocket, a tap closes and opens it. Every shape stands on one line, so its foot never moves.
 - **There is one pocket** (owner, 2026-12-22): `ds/Pocket.kt`, dressed in its roll's look (`RollModel.looks`), wherever a pocket shows,
   a wait included. A generic one is never drawn for a roll.
+- **Every screen has a roll's pocket from `rollPocket`** (owner, 2026-12-22, who saw the export's differ from Home's): its look, film
+  colours, name, count and sticker, never put together on the spot (`OnePocketTest`). It stands as Home's does, the same lean.
 - **The workshop's pocket is one pocket from Home and back** (owner, 2026-12-22, on the mock-up; `ui/Workshop.kt`): it leaves its
   place toward the eye, its fan drawn together in the air, the others leaving past the nearer edge, then the tools come one after
   the other; Back takes it home in its new look. Turned round on its way, it goes on from where it is.

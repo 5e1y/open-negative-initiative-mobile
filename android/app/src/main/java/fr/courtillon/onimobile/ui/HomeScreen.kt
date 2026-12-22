@@ -62,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.ds.wholeInRoot
 import fr.courtillon.onimobile.ds.breathing
-import fr.courtillon.onimobile.ds.PocketRecipe
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.roll.Step
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -76,7 +75,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -96,7 +94,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.util.lerp
@@ -487,9 +484,6 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
     }
 }
 
-/** Whether a roll was never laid on a film: its pocket is bare paper with no canister, until Prepare's first step gives it both. */
-internal fun unlaid(meta: Meta?, shown: PileShown): Boolean = promise(meta) == Promise.PREPARE && shown.stock == null
-
 /** How many pixels wide a print of a pocket `cell` wide is drawn at its largest, lifted or behind its window: its picture is read no larger. */
 @Composable
 private fun printSide(cell: Dp, look: PocketLook): Int = with(LocalDensity.current) {
@@ -583,17 +577,14 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val meta = m.meta(path)
     val facts = pileFacts(m, path)
     val shown = pileShown(m, path, tiles, facts)
-    val raw = unlaid(meta, shown)
-    val look = m.looks.of(path)
-    val sticker = if (raw) null else rememberSticker(shown.stock, shown.film, wide)
-    val film = if (raw) null else sticker?.colours ?: PocketStyle.plain
+    val pocket = rollPocket(m, path, wide)
+    val (look, name, count, film, sticker) = pocket
     // A visited roll's prints and its canister come off the main thread: its pocket fades in on them, never on blanks
     // first, unless they are not there within a wait's grace.
     var graced by remember(path) { mutableStateOf(false) }
     LaunchedEffect(path) { delay(DS.Motion.waitMs); graced = true }
-    val come by fade(graced || (raw || sticker != null) && (tiles.isNotEmpty() || facts == null))
+    val come by fade(graced || (film == null || sticker != null) && (tiles.isNotEmpty() || facts == null))
     val wait = p.wait?.takeIf { it.opening.path == path }
-    val name = File(path).name
     val line = greyLine(m, path, meta, facts, gone)
     val opening = if (wait != null && wait.phase >= WaitPhase.WORDS) reading(m) else null
     val dim = ghostDim(gone)
@@ -612,15 +603,13 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         },
     )
     val progress = if (wait?.shown == true) m.progress?.takeIf { it.total > 0u } else null
-    val count = meta?.count?.takeIf { it > 0 }?.toString()
     val density = LocalDensity.current
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // A roll that opens on its grid leaves with its pocket; one still to prepare waits where it lies.
     val opensGrid = gone == null && promise(meta) != Promise.PREPARE
     val face: () -> Pair<PocketFace, Rect>? = {
         at[0]?.takeIf { it.isAttached }?.let {
-            val recipe = PocketRecipe(look, film, name, count, it.size.width, density.fontScale)
-            PocketFace(recipe, shown.prints, sticker, fans.open(path), fans.tilt(path)) to it.wholeInRoot()
+            PocketFace(pocket.recipe(it.size.width, density.fontScale), shown.prints, sticker, fans.open(path), fans.tilt(path)) to it.wholeInRoot()
         }
     }
     StandsOnHome(path, face)

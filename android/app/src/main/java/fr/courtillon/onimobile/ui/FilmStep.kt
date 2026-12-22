@@ -63,10 +63,8 @@ import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.Pocket
 import fr.courtillon.onimobile.ds.PocketCast
-import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketPose
 import fr.courtillon.onimobile.ds.PocketRecipe
-import fr.courtillon.onimobile.ds.PocketSticker
 import fr.courtillon.onimobile.ds.PocketStudioStyle
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.StickerAt
@@ -88,7 +86,6 @@ import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.springTo
 import fr.courtillon.onimobile.ds.sticker
 import fr.courtillon.onimobile.ds.wholeInRoot
-import java.io.File
 import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.pow
@@ -97,9 +94,7 @@ import kotlinx.coroutines.flow.first
 
 /** A roll as Prepare's first step draws it, whole, so nothing of it goes while the step leaves. */
 @Immutable
-internal class FilmRoll(val path: String, val look: PocketLook, val count: String?, val prints: List<PilePrint>, val chosen: FilmCan?) {
-    val name: String get() = File(path).name
-}
+internal class FilmRoll(val path: String, val pocket: RollPocket, val prints: List<PilePrint>, val chosen: FilmCan?)
 
 /**
  * Prepare's first step (owner, 2026-12-22): the roll's own pocket, its negatives out of it, over three canisters and a
@@ -179,13 +174,13 @@ internal fun FilmBody(
     }
 }
 
-/** The pocket's own width where it lies, and what it is made as while it wears `can`. */
+/** The roll's pocket while it wears `can`. */
 @Composable
-private fun recipe(roll: FilmRoll, can: FilmCan?, sticker: PocketSticker?, wide: Dp): PocketRecipe {
-    val density = LocalDensity.current
-    val px = with(density) { wide.roundToPx() }
-    return PocketRecipe(roll.look, if (can == null) null else sticker?.colours ?: PocketStyle.plain, roll.name, roll.count, px, density.fontScale)
-}
+private fun FilmRoll.wearing(can: FilmCan?, wide: Dp): RollPocket = pocket.wearing(can?.let { FilmWorn(it.key, it.film) }, wide)
+
+/** What this pocket is made from at its own width where it lies. */
+@Composable
+private fun RollPocket.recipe(wide: Dp): PocketRecipe = with(LocalDensity.current) { recipe(wide.roundToPx(), fontScale) }
 
 /** The pocket in the room given, at Home's own width where the room allows; a tap on it opens every stock. */
 @Composable
@@ -205,10 +200,10 @@ private fun FilmPocket(roll: FilmRoll, scene: FilmScene, still: Boolean, all: ()
         scene.comes.springTo(1f, s.comeDamping, (2 * PI.toFloat() * s.comeSwings).pow(2), reduced = still)
     }
     LaunchedEffect(scene, roll.chosen) { scene.wear(roll.chosen, still) { haptics.tick() } }
-    val said = roll.chosen?.let { stringResource(R.string.a11y_pocket_film, roll.name, it.whole) } ?: roll.name
+    val said = roll.chosen?.let { stringResource(R.string.a11y_pocket_film, roll.pocket.name, it.whole) } ?: roll.pocket.name
     val does = stringResource(R.string.choose_stock)
     BoxWithConstraints(modifier.gutters(), contentAlignment = Alignment.Center) {
-        val shape = roll.look.shape
+        val shape = roll.pocket.look.shape
         val wide = min(min(maxWidth, PocketStudioStyle.most), maxHeight * (PocketStyle.wide / shape.tall))
         // The place kept, from which what moves is measured; the pocket moves inside it.
         Box(
@@ -242,8 +237,9 @@ private fun FilmPocket(roll: FilmRoll, scene: FilmScene, still: Boolean, all: ()
                 },
             ) {
                 for (can in if (scene.coming == null) listOf(scene.worn) else listOf(scene.worn, scene.coming)) key(can?.key) {
-                    val sticker = can?.let { rememberSticker(it.key, it.film, wide) }
-                    val recipe = recipe(roll, can, sticker, wide)
+                    val pocket = roll.wearing(can, wide)
+                    val sticker = pocket.sticker
+                    val recipe = pocket.recipe(wide)
                     val coming = can != null && can == scene.coming
                     val made = rememberPocketArt(recipe) != null && (can == null || sticker != null)
                     if (coming) SideEffect { scene.made = made }
@@ -252,10 +248,10 @@ private fun FilmPocket(roll: FilmRoll, scene: FilmScene, still: Boolean, all: ()
                         scene.face = { PocketFace(recipe, prints, sticker, open = 1f, Tilt()) }
                     }
                     Pocket(
-                        roll.prints, roll.name, roll.count, sticker,
+                        roll.prints, pocket.name, pocket.count, sticker,
                         if (coming) Modifier.spreading(scene, unit, shape.stickerAt, shape.room) else Modifier,
-                        look = recipe.look,
-                        film = recipe.film,
+                        look = pocket.look,
+                        film = pocket.film,
                         open = { scene.landing?.open ?: 1f },
                         away = { k ->
                             val t = leap()
@@ -329,8 +325,8 @@ private fun Aloft(roll: FilmRoll, scene: FilmScene, leap: () -> Float, frame: ()
     if (scene.place.isEmpty) return
     val wide = with(LocalDensity.current) { scene.place.width.toDp() }
     val worn = scene.worn
-    val sticker = scene.coming?.let { rememberSticker(it.key, it.film, wide) }
-    val art = rememberPocketArt(recipe(roll, worn, worn?.let { rememberSticker(it.key, it.film, wide) }, wide))
+    val sticker = scene.coming?.let { roll.wearing(it, wide).sticker }
+    val art = rememberPocketArt(roll.wearing(worn, wide).recipe(wide))
     val cast = remember(art, sticker, scene.place.width) { art?.let { PocketCast(it, sticker, scene.place.width) } }
     SideEffect { scene.climb = { cast?.let { it.climb(it.stand(Tilt(), 1f), 0f, roll.prints.size) } ?: 0f } }
     val top = remember((roll.prints.firstOrNull() as? PilePrint.Photo)?.image) { (roll.prints.firstOrNull() as? PilePrint.Photo)?.let { Picture(it.image) } }

@@ -28,9 +28,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.ds.PileStyle
+import fr.courtillon.onimobile.ds.PocketColours
 import fr.courtillon.onimobile.ds.PocketSticker
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.pocketColours
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -49,17 +51,37 @@ private val cut = object : LruCache<Canister, PocketSticker>(8 * 1024 * 1024) {
 internal fun rememberSticker(stock: String?, film: Film?, wide: Dp): PocketSticker? {
     val side = wide * (PocketStyle.stickerTall / PocketStyle.wide / (PileStyle.artBottom - PileStyle.artTop))
     val can = rememberCanister(stock, film, side) ?: return null
+    val source = LocalCanisters.current
     // A shot takes one frame: the sticker is cut at once.
-    if (LocalInspectionMode.current) return remember(can) { sticker(can) }
-    val made by produceState(cut[can], can) { value = withContext(Dispatchers.Default) { sticker(can) } }
+    if (LocalInspectionMode.current) return remember(can) { sticker(can, filmColours(source, stock, film)) }
+    val made by produceState(cut[can], can) { value = withContext(Dispatchers.Default) { sticker(can, filmColours(source, stock, film)) } }
     return made
 }
+
+/** The colours read, kept for the process. */
+private val read = ConcurrentHashMap<String, PocketColours>()
+
+/**
+ * The colours `stock`'s canister (else `film`'s generic) gives its pocket, read at one size whatever its sticker's: read
+ * at each size, nearly half of the films changed colour from one screen to the next.
+ */
+internal fun filmColours(source: CanisterSource, stock: String?, film: Film?): PocketColours {
+    val key = "${System.identityHashCode(source)}|$stock|$film"
+    read[key]?.let { return it }
+    val art = source.draw(stock, film, COLOURS_READ_AT) ?: return PocketStyle.plain
+    val side = art.width
+    val pixels = IntArray(side * side).also { art.getPixels(it, 0, side, 0, 0, side, minOf(side, art.height)) }
+    return pocketColours(pixels, side).also { read[key] = it }
+}
+
+/** How many pixels wide a canister is drawn for its colours to be read. */
+internal const val COLOURS_READ_AT = 256
 
 /** How many ways the white edge is pushed out from the art: enough for a smooth cut at its few pixels. */
 private const val WAYS = 24
 
-/** `can` cut out with a white edge over its soft shadow, and the colours its label gives its pocket. */
-private fun sticker(can: Canister): PocketSticker = cut[can] ?: run {
+/** `can` cut out with a white edge over its soft shadow, on a pocket of its film's `colours`. */
+private fun sticker(can: Canister, colours: PocketColours): PocketSticker = cut[can] ?: run {
     val art = can.image.asAndroidBitmap()
     val side = art.width
     val unit = side * (PileStyle.artBottom - PileStyle.artTop) / PocketStyle.stickerTall
@@ -82,10 +104,9 @@ private fun sticker(can: Canister): PocketSticker = cut[can] ?: run {
         drawBitmap(shape, 0f, 0f, null)
         drawBitmap(art, pad, pad, null)
     }
-    val pixels = IntArray(side * side).also { art.getPixels(it, 0, side, 0, 0, side, minOf(side, art.height)) }
     whole.prepareToDraw()
     val box = Rect(pad + PileStyle.artLeft * side, pad + PileStyle.artTop * side, pad + PileStyle.artRight * side, pad + PileStyle.artBottom * side)
-    PocketSticker(whole.asImageBitmap(), box, pocketColours(pixels, side)).also { cut.put(can, it) }
+    PocketSticker(whole.asImageBitmap(), box, colours).also { cut.put(can, it) }
 }
 
 /** The open roll's canister at the end of its grid's head, the sticker of its pocket: it says nothing of its own. */

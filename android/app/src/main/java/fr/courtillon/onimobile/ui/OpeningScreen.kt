@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
@@ -56,19 +57,20 @@ internal fun OpeningScreen(m: RollModel, said: Boolean = false) {
     val facts = pileFacts(m, path)
     // The roll's own negatives once their previews are kept, else blank prints.
     val prints = path?.let { pileShown(m, it, cover(m, it), facts).prints } ?: List(PileStyle.unread) { PilePrint.Blank }
+    val reading = stringResource(R.string.prep_reading)
     val s = DS.HomeStyle
     val breath = breathing(late)
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.padding(horizontal = gutter()), contentAlignment = Alignment.Center) {
         val side = if (maxHeight < s.shortBelow) s.emptyPocketShort else s.emptyPocket
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val pocket = path?.let { rollPocket(m, it, side) }
             Pocket(
-                prints, "", null, rememberSticker(facts?.stock, facts?.film, side), Modifier.width(side).clearAndSetSemantics {},
-                look = path?.let(m.looks::of) ?: PocketLook.PLAIN, open = { breath.value },
+                prints, pocket?.name.orEmpty(), pocket?.count, pocket?.sticker, Modifier.width(side).clearAndSetSemantics {},
+                look = pocket?.look ?: PocketLook.PLAIN, film = pocket?.film, open = { breath.value },
             )
             Spacer(Modifier.height(s.stillGap))
             Column(Modifier.widthIn(max = s.emptyWords).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arranged.lines) {
-                Label(name, role = TextRole.TITLE, centred = true, wrap = true)
-                Label(stringResource(R.string.prep_reading), role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
+                Label(reading, Modifier.semantics { contentDescription = "$name, $reading" }, role = TextRole.CAPTION, tone = Tone.INK2, centred = true, wrap = true)
             }
         }
     }
