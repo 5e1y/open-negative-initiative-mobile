@@ -10,19 +10,15 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -41,17 +37,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.toSize
 import androidx.compose.animation.core.VisibilityThreshold
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
@@ -60,21 +56,17 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Motion
 import fr.courtillon.onimobile.ds.timed
 import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.paced
 import fr.courtillon.onimobile.ds.healing
-import fr.courtillon.onimobile.ds.easeTo
-import fr.courtillon.onimobile.ds.springTo
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.MenuCard
-import fr.courtillon.onimobile.ds.MenuRow
 import fr.courtillon.onimobile.ds.Note
+import fr.courtillon.onimobile.ds.Popover
+import fr.courtillon.onimobile.ds.PopoverRow
 import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.again
 import fr.courtillon.onimobile.ds.cardOut
 import fr.courtillon.onimobile.ds.find
 import fr.courtillon.onimobile.ds.folder
@@ -86,9 +78,6 @@ import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** A roll's own actions done outside the home screen: prepared again, looked for again, shown in Files, dressed. */
 class RollActs(
@@ -116,10 +105,19 @@ internal class RollHold(menu: String?, sheet: String?) {
     var sheetOf by mutableStateOf(sheet)
         private set
     val covers = mutableMapOf<String, LayoutCoordinates>()
+    /** Where the menu's cover lies in the window, followed while the menu is up, kept as its roll is taken off so it fades in place. */
+    var menuAt by mutableStateOf<Rect?>(null)
+        private set
+
+    fun placed(path: String, at: LayoutCoordinates) {
+        covers[path] = at
+        if (path == menu) menuAt = Rect(at.positionInWindow(), at.size.toSize())
+    }
 
     fun lift(path: String) {
         menu = path
         menuOf = path
+        covers[path]?.takeIf { it.isAttached }?.let { placed(path, it) }
     }
 
     fun drop() {
@@ -164,7 +162,7 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
         rows += RollRow(stringResource(R.string.find_it), Icons.find) { acts.relink(path) }
     } else {
         acts.look?.let { look -> rows += RollRow(stringResource(R.string.dress_pocket), Icons.palette) { look(path) } }
-        rows += RollRow(stringResource(R.string.prepare_again), Icons.again) { acts.again(path) }
+        rows += RollRow(stringResource(R.string.prepare_again), Icons.scan) { acts.again(path) }
         if (resets) rows += RollRow(stringResource(R.string.reset_roll), Icons.restore) { m.resetRoll(path) }
         if (files != null) rows += RollRow(stringResource(R.string.show_in_files), Icons.folder, files)
     }
@@ -214,7 +212,7 @@ internal fun Modifier.place(m: RollModel, held: RollHold, path: String): Modifie
     val fold by paced(if (m.removed == path) 0f else 1f, RollStyle.collapseMs)
     val dim = dim(held, path)
     DisposableEffect(path) { onDispose { held.covers.remove(path) } }
-    return onPlaced { held.covers[path] = it }.graphicsLayer {
+    return onPlaced { held.placed(path, it) }.graphicsLayer {
         alpha = fold * dim.value
         val scale = RollStyle.collapse + (1f - RollStyle.collapse) * fold
         scaleX = scale
@@ -236,64 +234,15 @@ internal fun RollLayers(m: RollModel, held: RollHold, acts: RollActs) {
     GoneSheet(m, held, acts)
 }
 
-/** The held cover's menu: a card under it, or over it where the screen's foot is near, each row one of its actions. */
+/** The held cover's menu, the app's own `Popover` grown from the cover: each row one of the roll's actions. */
 @Composable
 private fun RollMenu(m: RollModel, held: RollHold, acts: RollActs) {
-    val up = held.menu != null
-    val path = held.menuOf ?: return
-    val reduced = reducedMotion()
-    val scale = remember { motionShare(if (up) 1f else RollStyle.menuFrom) }
-    val alpha = remember { motionShare(if (up) 1f else 0f) }
-    LaunchedEffect(up) {
-        if (up) {
-            // It grows from its anchor each time it opens, never from where it was left.
-            if (alpha.value == 0f) scale.snapTo(RollStyle.menuFrom)
-            launch { alpha.easeTo(1f, DS.Motion.fadeInMs, reduced) }
-            scale.springTo(1f, RollStyle.popDamping, RollStyle.popStiffness, reduced)
-        } else {
-            launch { alpha.easeTo(0f, DS.Motion.fadeOutMs, reduced) }
-            scale.easeTo(RollStyle.menuTo, DS.Motion.fadeOutMs, reduced)
-        }
-    }
-    BackHandler(up) { held.drop() }
-    // A touch anywhere else lets the menu go: a tap beside it, or a scroll's first move.
-    if (up) Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().also { held.drop() } } })
-    if (!up && alpha.value == 0f) return
-    val rows = rollRows(m, path, m.gone(path) != null, acts)
-    var above by remember { mutableStateOf(false) }
-    val safe = WindowInsets.safeDrawing
-    Layout(
-        {
-            Box(
-                Modifier.graphicsLayer {
-                    transformOrigin = TransformOrigin(0f, if (above) 1f else 0f)
-                    scaleX = scale.value
-                    scaleY = scale.value
-                    this.alpha = alpha.value
-                },
-            ) {
-                MenuCard {
-                    for (row in rows) MenuRow(row.label, row.glyph) {
-                        held.drop()
-                        row.act()
-                    }
-                }
-            }
-        },
-        Modifier.fillMaxSize(),
-    ) { measurables, constraints ->
-        val card = measurables.first().measure(Constraints())
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            val cover = held.covers[path]?.takeIf { it.isAttached } ?: return@layout
-            val box = coordinates?.localBoundingBoxOf(cover, clipBounds = false) ?: return@layout
-            val edge = DS.Touch.edge.roundToPx()
-            val (top, foot) = safe.getTop(this@Layout) + edge to constraints.maxHeight - safe.getBottom(this@Layout)
-            val gap = RollStyle.menuGap.roundToPx()
-            val under = box.bottom.roundToInt() + gap
-            above = foot - under < card.height + RollStyle.menuRoom.roundToPx()
-            val y = if (above) box.top.roundToInt() - gap - card.height else under
-            val x = box.left.roundToInt().coerceIn(edge, max(edge, constraints.maxWidth - card.width - edge))
-            card.place(x, y.coerceIn(top, max(top, foot - edge - card.height)))
+    // Composed before any menu is up, so the first one grows from its cover as every other.
+    Popover(held.menu != null, stringResource(R.string.roll_options), held::drop, anchor = { held.menuAt }) {
+        val path = held.menuOf ?: return@Popover
+        for (row in rollRows(m, path, m.gone(path) != null, acts)) PopoverRow(row.label, row.glyph) {
+            held.drop()
+            row.act()
         }
     }
 }

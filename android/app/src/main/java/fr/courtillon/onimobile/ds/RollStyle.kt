@@ -29,19 +29,11 @@ object RollStyle {
     val handleHeight = 4.dp
     val handleInk = Color(0x3DFFFFFF)
 
-    /** A cover held: lifted off the table on a spring, the rest of the screen dimmed under it. */
+    /** A cover held: lifted off the table on a spring, the other pockets dimmed under the menu's own scrim. */
     const val lift = 1.03f
     val liftY = (-4).dp
-    const val dimmed = 0.45f
+    const val dimmed = 0.6f
     const val dimMs = 120
-
-    /** The held cover's menu: a card under it, its rows a thumb wide. */
-    val menuGap = DS.Space.s
-    val menuRoom = DS.Space.m
-    const val menuFrom = 0.92f
-    const val menuTo = 0.96f
-    const val popDamping = 0.75f
-    const val popStiffness = 600f
 
     /** A roll taken off: its cover folds away, the grid closes over it, and its undo stays in reach awhile. */
     const val collapse = 0.9f

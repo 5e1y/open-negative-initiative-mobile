@@ -53,6 +53,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   réglages, Afficher dans Fichiers, Retirer de l'accueil. Reset opens the roll on its grid, so what goes back is seen, then
   lays on every photo what its Prepare did, in one step (`Core::reset_roll`): nothing is asked first, its notice counts the
   photos and takes it back. It is left out for a roll never prepared or a folder that takes no writing.
+- **That menu is the editor's ⋯** (owner, 2026-12-22): one component, `Popover` and `PopoverRow`, the same card, rows and
+  movement on both, and one glyph for an action both offer (Prepare again is the scan). It opens under the pocket, over it
+  near the screen's foot, beside it on its side; the pocket stays lifted, the others dimmed.
 - **A canister is drawn once per version of the app** (`KeptCanisters`): its PNG waits in the app's cache, since its art
   costs the engine dozens of milliseconds and Home shows it at every launch. An update draws them again.
 - **The engine opens behind Home's first frames** (`RollModel.warm`), so the first roll touched finds it ready.
