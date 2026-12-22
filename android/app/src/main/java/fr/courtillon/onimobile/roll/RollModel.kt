@@ -931,6 +931,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
+    /** The engine opened ahead of the first roll; a refusal is told by the open that needs it. */
+    fun warm() {
+        viewModelScope.launch(strip) { runCatching { core() } }
+    }
+
     /** This model told when a photo's first frame lands or the screen refuses; the engine tells one model at a time. */
     private fun listen(core: Core) = core.watch(object : Watcher {
         override fun landed(photo: UInt) {
