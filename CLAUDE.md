@@ -29,6 +29,8 @@ The owner's decisions, screen by screen, lie in these files, each with its date 
   folder, never beside the photo.
 - **Every value a screen draws with is in `ds/`**: no literal dp, sp, colour, gap or movement under `ui/` (`TokensTest` and
   the `lint-rules` module refuse one). Everything is flat but the canisters and the piles' shadow (owner's call, 2026-12-19, r28).
+- **The look is the owner's own, not Material's**: where a design skill or guide asks for Material components, colour roles,
+  dynamic colour, an emulator's capture or a `DESIGN.md`, the decisions files and `ds/README.md` win and stand in for it.
 - **Nothing is out of reach** (owner's call, 2026-12-17), and nothing of the tools ever moves; what is left to the desktop is
   listed in `docs/decisions/screens.md`.
 - **Work of a roll or a photo left never lands on the next** (owner, 2026-12-18), and a gesture is one undo step.
