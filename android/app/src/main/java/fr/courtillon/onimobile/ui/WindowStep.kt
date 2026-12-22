@@ -53,8 +53,9 @@ import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.LocalMotion
 import fr.courtillon.onimobile.ds.animateArrival
 import fr.courtillon.onimobile.ds.animateReveal
-import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.handTo
+import fr.courtillon.onimobile.ds.wholeInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.reveal
 import fr.courtillon.onimobile.ds.settleSize
@@ -62,7 +63,6 @@ import fr.courtillon.onimobile.ds.shownWorking
 import fr.courtillon.onimobile.ds.PaneColumn
 import fr.courtillon.onimobile.ds.centred
 import fr.courtillon.onimobile.ds.filmRect
-import fr.courtillon.onimobile.roll.Step
 import uniffi.oni_mobile_ffi.Film
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Button
@@ -188,24 +188,23 @@ fun WindowStep(m: RollModel, look: WindowLook? = null, detailed: Boolean = false
 
 /** The window step upright: its head, the frame under the window, the key at the foot. */
 @Composable
-internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolean = false) {
+internal fun WindowPage(m: RollModel, look: WindowLook? = null, detailed: Boolean = false, laid: (Rect) -> Unit = {}, commit: () -> Unit = m::prepare) {
     val hand = rememberWindowHand(m)
     remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.MEASURE, m.prepWhy, fault = true), again = true) }
     Column(Modifier.fillMaxSize().safeVertical()) {
         WindowHead(hand, wide = false)
-        WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth())
-        StepFoot { WindowCommit(m) }
+        WindowStage(hand, look, Modifier.weight(1f).fillMaxWidth(), laid = laid)
+        StepFoot { WindowCommit(m, commit = commit) }
     }
 }
 
-/** The step's head: Back, the title, the step and what to do in its grey line, where the window came from. */
+/** The step's head: Back, the title, what to do in its grey line, where the window came from. */
 @Composable
 internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Modifier, backed: Boolean = true) {
     Column(modifier.fillMaxWidth()) {
         StepHead(
             stringResource(R.string.window_title),
-            // A measure asked from the editor is this one step: no count.
-            stringResource(R.string.window_note).let { if (hand.m.measureFor == null) stepLine(2, it) else it },
+            stringResource(R.string.window_note),
             if (backed) hand.m::leaveWindow else null,
             wide = wide,
         )
@@ -217,8 +216,8 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
 
 /** The step's words over its key, the column beside the film on a phone on its side; Back stands over the film. */
 @Composable
-internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier) {
-    PaneColumn(foot = { StepFoot(wide = true) { WindowCommit(hand.m) } }, modifier = modifier) { WindowHead(hand, wide = false, backed = false) }
+internal fun WindowColumn(hand: WindowHand, modifier: Modifier = Modifier, commit: () -> Unit = hand.m::prepare) {
+    PaneColumn(foot = { StepFoot(wide = true) { WindowCommit(hand.m, commit = commit) } }, modifier = modifier) { WindowHead(hand, wide = false, backed = false) }
 }
 
 /** The frame with the window over it, its counter under it, in the room given. */
@@ -243,61 +242,29 @@ private fun FrameCounter(hand: WindowHand) {
     Counter(max(1, photos.indexOf(m.shown) + 1), max(1, photos.size), caption, { m.showFrame(it) })
 }
 
-/** The window step's frame, its window and its counter, in the room given. */
-@Composable
-internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier = Modifier, top: Boolean = false) {
-    FilmStage(hand, look, 1f, true, modifier, top = top) { FrameCounter(hand) }
-}
-
 /**
- * Prepare's film, alive across both steps on a phone on its side: the frame stays where it is, the window fading onto
- * it on the second step, its counter under it. `bare`, the first step upright: the frame alone, centred in its room.
+ * The window step's frame, its window and its counter centred as one in the room given, the frame as large as the room
+ * allows at its shape; the window is taken anywhere in the room, so a handle on the edge is reached. `laid` hears where
+ * the frame lies in the root.
  */
 @Composable
-internal fun PrepareFilm(hand: WindowHand, look: WindowLook? = null, modifier: Modifier = Modifier, bare: Boolean = false) {
-    val m = hand.m
-    val onWindow = m.step != Step.FILM
-    val shown by fade(onWindow)
-    FilmStage(hand, look, shown, onWindow, modifier.fillMaxSize(), bare) {
-        Handover(onWindow, align = Alignment.Center) { window -> if (window) FrameCounter(hand) }
-    }
-}
-
-/**
- * The frame and its band centred as one in the room given, the frame as large as the room allows at its shape; the
- * window over it at `window`'s opacity, taken anywhere in the room while `live`, so a handle on the edge is reached.
- */
-@Composable
-private fun FilmStage(
-    hand: WindowHand,
-    look: WindowLook?,
-    window: Float,
-    live: Boolean,
-    modifier: Modifier,
-    bare: Boolean = false,
-    top: Boolean = false,
-    band: @Composable () -> Unit,
-) {
+internal fun WindowStage(hand: WindowHand, look: WindowLook?, modifier: Modifier = Modifier, laid: (Rect) -> Unit = {}) {
     val m = hand.m
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val edge = with(density) { DS.Touch.edge.toPx() }
-        val below = if (bare) -2 * edge else with(density) { (DS.Touch.edge + counterHeight(captionLines = 2)).toPx() }
+        val below = with(density) { (DS.Touch.edge + counterHeight(captionLines = 2)).toPx() }
         val pane = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val fit = filmRect(pane, m.frameAspect, 1f, edge, below).size
         val size by animateReveal(fit)
-        // On whole pixels, so the frame, its veil and the window's border meet exactly; `top`, from the top.
-        val picture = when {
-            bare -> centred(pane, size, 0f)
-            top -> centred(pane, size, pane.height - size.height - 2 * edge)
-            else -> centred(pane, size, below)
-        }
+        // On whole pixels, so the frame, its veil and the window's border meet exactly.
+        val picture = centred(pane, size, below)
         val bw = pane.width
         // The glimpse of the frame shown, never the last one's: it has Prepare's geometry, so the window lies true on it.
-        FrameStage(m.frame, m.glimpse?.takeIf { it.first == m.shown }?.second, m.film == Film.MONOCHROME, Modifier.placed(picture))
+        FrameStage(m.frame, m.glimpse?.takeIf { it.first == m.shown }?.second, m.film == Film.MONOCHROME, Modifier.placed(picture).onGloballyPositioned { laid(it.wholeInRoot()) })
         val loupe = rememberLoupeState()
-        if (window > 0f) WindowLayer(m, hand.grips, look, picture, hand::reset, window, live, loupe)
-        if (!bare) Box(Modifier.placed(Rect(0f, picture.bottom + edge, bw, picture.bottom + below)), contentAlignment = Alignment.Center) { band() }
+        WindowLayer(m, hand.grips, look, picture, hand::reset, loupe)
+        Box(Modifier.placed(Rect(0f, picture.bottom + edge, bw, picture.bottom + below)), contentAlignment = Alignment.Center) { FrameCounter(hand) }
         // The loupe is laid last, over the frame's band.
         Loupe(loupe, m.frame)
     }
@@ -311,19 +278,16 @@ private fun Modifier.placed(r: Rect) = layout { measurable, _ ->
     layout(w, h) { p.place(r.left.roundToInt(), r.top.roundToInt()) }
 }
 
-/**
- * The window over `picture` at `shown`'s opacity and, while `live`, the hand on it and what it says to a screen reader
- * with its three actions.
- */
+/** The window over `picture`, the hand on it and what it says to a screen reader with its three actions. */
 @Composable
-private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, picture: Rect, reset: () -> Unit, shown: Float, live: Boolean, loupe: LoupeState) {
+private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, picture: Rect, reset: () -> Unit, loupe: LoupeState) {
     val paths = remember { WindowPaths() }
     val w = m.window
     val spoken = stringResource(R.string.window_desc, (w.width * 100).roundToInt(), (w.height * 100).roundToInt())
     val enlarge = stringResource(R.string.window_enlarge)
     val shrink = stringResource(R.string.window_shrink)
     val resetting = stringResource(R.string.window_reset)
-    val hand = if (!live) Modifier else Modifier
+    val hand = Modifier
         .windowGrips(grips, { m.window }, { picture }, loupe) { m.adjust(it) }
         .semantics {
                 contentDescription = spoken
@@ -333,7 +297,7 @@ private fun WindowLayer(m: RollModel, grips: WindowGrips, look: WindowLook?, pic
                     CustomAccessibilityAction(resetting) { reset(); true },
                 )
             }
-    Canvas(Modifier.fillMaxSize().onPlaced { loupe.slotPlaced(it) }.graphicsLayer { alpha = shown }.then(hand)) {
+    Canvas(Modifier.fillMaxSize().onPlaced { loupe.slotPlaced(it) }.then(hand)) {
         measuringWindow(picture, WindowGeometry.rect(picture, m.window), paths, look ?: grips.look)
     }
 }
@@ -422,7 +386,7 @@ private fun ResetKey(undoing: Boolean, reset: () -> Unit, undo: () -> Unit) {
  * failure; the same key as the first step's Continuer. Before any frame is read it waits faint and takes no press.
  */
 @Composable
-internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
+internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier, commit: () -> Unit = m::prepare) {
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val ready = m.frame != null
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -437,7 +401,7 @@ internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier) {
             wide = true,
             kind = ButtonKind.ACCENT,
             working = label.takeIf { shownWorking(m.busy) },
-        ) { if (ready) m.prepare() }
+        ) { if (ready) commit() }
     }
 }
 

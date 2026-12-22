@@ -135,6 +135,9 @@ internal class PocketCast(val art: PocketArt, val sticker: PocketSticker?, val w
         }
     }
 
+    /** How many units print `k` of `n` climbs to be just clear of the pocket's edge. */
+    fun climb(s: Stand, k: Float, n: Int): Float = slot(s, k, n, 1f, 1f).second
+
     /** The print at slot `k` just clear of the pocket's edge, and how far in pixels it climbed to be. */
     fun clear(s: Stand, pose: PocketPose, k: Float, n: Int, fan: Float): Pair<Airborne, Float> {
         val (plane, climb) = slot(s, k, n, fan, 1f)

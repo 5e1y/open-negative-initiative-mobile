@@ -4,7 +4,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 
 import android.content.Context
 import android.provider.Settings
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector1D
@@ -425,11 +424,12 @@ fun <T> Screens(target: T, modifier: Modifier = Modifier, still: Boolean = false
 
 /**
  * The app's screens changing: as [Screens], out on SCREEN_OUT and in on SCREEN_IN once it has gone, the newcomer
- * growing from `sceneGrow` of its size on CHROME as it comes.
+ * growing from `sceneGrow` of its size on CHROME as it comes. `over`, the newcomer is there at once and brings its own
+ * parts in, the last fading under it.
  */
 @Composable
-fun <T> Scenes(target: T, modifier: Modifier = Modifier, still: Boolean = false, content: @Composable (T) -> Unit) =
-    Exchange(target, modifier, Alignment.TopStart, SCREEN_IN, CHROME, null, DS.Motion.sceneGrow, content, lagMs = DS.Motion.screenOutMs, still = still, fall = SCREEN_OUT)
+fun <T> Scenes(target: T, modifier: Modifier = Modifier, still: Boolean = false, over: Boolean = false, content: @Composable (T) -> Unit) =
+    Exchange(target, modifier, Alignment.TopStart, SCREEN_IN, CHROME, null, DS.Motion.sceneGrow, content, lagMs = DS.Motion.screenOutMs, still = still, over = over, fall = if (over) FADE_OUT else SCREEN_OUT)
 
 /**
  * One effect's control passing to the next (the editor's zone): the last fades out sliding the other way as the
@@ -454,6 +454,7 @@ private fun <T> Exchange(
     horizontal: Boolean = false,
     lagMs: Int = 0,
     still: Boolean = false,
+    over: Boolean = false,
     fall: Run = FADE_OUT,
 ) {
     val reduced = LocalMotion.current.reduced
@@ -463,7 +464,7 @@ private fun <T> Exchange(
     // leaving comes back from where it is, and a new one lies in its place at once under reduced motion.
     val newest = remember(target) {
         held.firstOrNull { it.value == target }
-            ?: Given(target, if (still) 1f else 0f, if (!reduced && (grow != null || slide != null)) 1f else 0f, slide?.invoke(held.last().value, target) ?: 0f)
+            ?: Given(target, if (still || over && !reduced) 1f else 0f, if (!reduced && !over && (grow != null || slide != null)) 1f else 0f, slide?.invoke(held.last().value, target) ?: 0f)
     }
     SideEffect {
         if (held.lastOrNull() !== newest) {
@@ -745,29 +746,6 @@ suspend fun Share.revealTo(target: Float) {
 /** A scroll by `px` on CHROME. */
 suspend fun ScrollableState.revealBy(px: Float) {
     animateScrollBy(px, CHROME.spec(FLOAT))
-}
-
-/**
- * A step's content leaving one way as the next comes from the other, `shift` pixels, both fading; `forward` says
- * which way the step went, Back running it the other way. At once when animations are off.
- */
-@Composable
-fun <T> StepSlide(target: T, modifier: Modifier, shift: Int, forward: (from: T, to: T) -> Boolean, content: @Composable (T) -> Unit) {
-    val reduced = LocalMotion.current.reduced
-    val s = DS.PaneStyle
-    androidx.compose.animation.AnimatedContent(
-        target,
-        modifier,
-        transitionSpec = {
-            if (reduced) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
-            else {
-                val on = if (forward(initialState, targetState)) 1 else -1
-                (androidx.compose.animation.fadeIn(tween(s.inMs, s.inDelayMs)) + androidx.compose.animation.slideInHorizontally(tween(s.inMs, s.inDelayMs)) { on * shift }) togetherWith
-                    (androidx.compose.animation.fadeOut(tween(s.outMs)) + androidx.compose.animation.slideOutHorizontally(tween(s.outMs)) { -on * shift })
-            }
-        },
-        label = "step",
-    ) { content(it) }
 }
 
 /** A glide from 0 to 1 on CHROME, `each` share handed on as it runs: a window carried to its place. */
