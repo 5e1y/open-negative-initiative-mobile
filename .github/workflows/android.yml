@@ -254,9 +254,10 @@ jobs:
         env:
           TRACE: ${{ inputs.trace }}
 
-  # The release the app's update key reads.
+  # The release the app's update key reads, one laid at a time.
   publish:
     needs: apk
+    concurrency: publish
     if: inputs.trace == '' && inputs.shots == '' && (inputs.run == 'ship' || inputs.run == 'apk' && inputs.publish)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -270,5 +271,7 @@ jobs:
       - name: Publish the APK
         run: |
           code=$((1000 + GITHUB_RUN_NUMBER))
+          # Two runs can end out of order: the key reads the highest version, never the last one to land.
+          last=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName | ltrimstr("android-")' || echo 0)
           gh release create "android-$code" oni.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "ONI $code" --notes "Built from $GITHUB_REF_NAME." --latest
+            --title "ONI $code" --notes "Built from $GITHUB_REF_NAME." --latest="$([ "$code" -gt "$last" ] && echo true || echo false)"
