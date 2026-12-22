@@ -5,10 +5,12 @@ import app.cash.paparazzi.DeviceConfig
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.leading
 import fr.courtillon.onimobile.ui.tried
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Brand
@@ -127,7 +129,7 @@ abstract class FilmRowShots(private val name: String, device: DeviceConfig) {
     @After
     fun after() = done()
 
-    protected fun shot(name: String, stock: String, open: Effect = Effect.Stock) {
+    protected fun shot(name: String, stock: String, open: Effect? = Effect.Stock) {
         val m = model(paparazzi.context).digital(stock)
         // Drawn until the makers' row has brought its lit word whole.
         paparazzi.gif(ComposeView(paparazzi.context).apply { setContent { Screen { EditorScreen(m, tool = open) } } }, name, 0, SETTLED, FPS)
@@ -164,6 +166,29 @@ class FilmRowTest : FilmRowShots("row", phone("fr")) {
         assertEquals("Portra 400", films.first { it.stock.key == "kodak-portra400" }.name)
         // Twin: the first maker's run opens on no divider.
         assertFalse(films.first().leads)
+    }
+
+    /** A digital photo opened, nothing touched: its films are there, whatever setting the last photo was left on. */
+    @Test
+    fun opened() = shot("films_opened", "kodak-portra400", open = null)
+
+    @Test
+    fun aDigitalPhotosFilmsLeadUntilAHandChooses() {
+        assertEquals(Effect.Stock, leading(null, handed = false, digital = true))
+        assertEquals(Effect.Kind, leading(Effect.Kind, handed = true, digital = true))
+        // Twins: a setting taken up stays open on the next photo; a negative opens on its settings.
+        assertEquals(null, leading(null, handed = true, digital = true))
+        assertEquals(null, leading(null, handed = false, digital = false))
+    }
+
+    /** A digital photo of a roll laid on the desktop chooses its film too. */
+    @Test
+    fun aDigitalPhotoTakesItsFilmWhereverItLies() {
+        val m = model(paparazzi.context).digital("kodak-portra400").apply { folder = "/roll" }
+        assertTrue(m.takesStock && !m.loose)
+        // Twin: a roll's negative keeps the roll's film.
+        m.photo = m.photo?.copy(laidFilm = Film.COLOUR)
+        assertFalse(m.takesStock)
     }
 
     /** Twin: another effect open, the row gives its place back to the control. */
