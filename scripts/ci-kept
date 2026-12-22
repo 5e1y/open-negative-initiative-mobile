@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What a workflow's run keeps for those after it, whatever their branch: GitHub's own cache is closed from one branch to
-# another. Usage: ci-kept get NAME | pack NAME PATH... ; `pack` lays $RUNNER_TEMP/NAME.tar.zst, which the run then uploads.
+# another. Usage: ci-kept get NAME | pack NAME PATH... | gradle NAME; `pack` lays $RUNNER_TEMP/NAME.tar.zst, which the run then uploads.
 # `get` unpacks this branch's newest, else the newest of all; it prints `found=`, and `keep=` when a newer one is worth its upload.
 set -euo pipefail
 verb=$1 name=$2
@@ -29,6 +29,16 @@ case "$verb" in
         for p in "$@"; do [ -e "$p" ] && there+=("$p"); done
         tar -c -P "${there[@]}" | zstd -q -T0 -3 -f -o "$RUNNER_TEMP/$name.tar.zst"
         du -h "$RUNNER_TEMP/$name.tar.zst" >&2
+        ;;
+    # Gradle's downloads, its results by input and the app's build, once its daemons wrote their last.
+    gradle)
+        here=$(cd "$(dirname "$0")/.." && pwd)
+        (cd "$here/android" && ./gradlew -q --stop)
+        while pgrep -f 'GradleDaemon|KotlinCompileDaemon' >/dev/null; do
+            pkill -f KotlinCompileDaemon || true
+            sleep 0.2
+        done
+        exec "$0" pack "$name" ~/.gradle/caches ~/.gradle/wrapper "$here/android/.gradle" "$here/android/app/build" "$here/android/lint-rules/build"
         ;;
     *) sed -n '2,4s/^# //p' "$0" >&2; exit 2 ;;
 esac

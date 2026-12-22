@@ -129,10 +129,7 @@ jobs:
       # Past here the APK can be taken: the rest is for the runs to come.
       - name: Keep Gradle's build
         if: steps.gradle.outputs.keep == 'true'
-        run: |
-          (cd "$ONI/android" && ./gradlew --stop)
-          "$ONI/scripts/ci-kept" pack "gradle-${{ inputs.run }}" ~/.gradle/caches ~/.gradle/wrapper \
-            "$ONI/android/.gradle" "$ONI/android/app/build" "$ONI/android/lint-rules/build"
+        run: '"$ONI/scripts/ci-kept" gradle "gradle-${{ inputs.run }}"'
 
       - uses: actions/upload-artifact@v4
         if: steps.gradle.outputs.keep == 'true'
@@ -206,10 +203,7 @@ jobs:
 
       - name: Keep Gradle's build
         if: always() && steps.gradle.outputs.keep == 'true'
-        run: |
-          (cd "$ONI/android" && ./gradlew --stop)
-          "$ONI/scripts/ci-kept" pack gradle-tests ~/.gradle/caches ~/.gradle/wrapper \
-            "$ONI/android/.gradle" "$ONI/android/app/build" "$ONI/android/lint-rules/build"
+        run: '"$ONI/scripts/ci-kept" gradle gradle-tests'
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.gradle.outputs.keep == 'true'
