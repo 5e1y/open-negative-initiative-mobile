@@ -756,41 +756,25 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_default_stock(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_export_record(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_frames(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_heal(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_roll(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_photo(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_flat(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_stocks(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_pick_base(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_placed(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_probe_base(
     ): Int
@@ -798,23 +782,39 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_readable_together(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_refusal(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_render(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_render_without(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_camera_matrix(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_flat(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_whites(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_skip_base(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_stocks(
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_heal(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_photo(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photo(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_roll(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_refusal(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_placed(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_render(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_render_without(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_thumbnail(
     ): Int
@@ -833,8 +833,6 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_gesture(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_inset(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_mat(
     ): Int
@@ -865,6 +863,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_watch(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_zoom(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy(
     ): Int
@@ -981,41 +981,25 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(`ptr`: Long,un
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_generic(`ptr`: Long,`stock`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_awaiting(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_default_stock(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_export_record(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_frames(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_heal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_measure_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_mirror(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_open_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_open_roll(`ptr`: Long,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_photo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_photo_preview(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_stocks(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_pick_base(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_placed(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_glimpse(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_picture(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_probe_base(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1023,23 +1007,39 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_read_together(`ptr`: Long,`wit
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_readable_together(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_refusal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_render(`ptr`: Long,`side`: Int,`compare`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_render_without(`ptr`: Long,`side`: Int,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_camera_matrix(`ptr`: Long,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_whites(`ptr`: Long,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_skip_base(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_stocks(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_heal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_measure_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_open_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_open_roll(`ptr`: Long,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_refusal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_photo_preview(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_placed(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_glimpse(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_picture(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_render(`ptr`: Long,`side`: Int,`compare`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_render_without(`ptr`: Long,`side`: Int,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_thumbnail(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1059,8 +1059,6 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_gesture(`ptr`: Long,`zoom`: Do
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_inset(`ptr`: Long,`bands`: RustBuffer.ByValue,`settled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,`y`: Double,`magnify`: Double,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_mat(`ptr`: Long,`mat`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_on_photo(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -1090,6 +1088,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_view(`ptr`: Long,uniffi_out_er
 external fun uniffi_oni_mobile_ffi_fn_method_core_watch(`ptr`: Long,`watcher`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_zoom(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,`y`: Double,`magnify`: Double,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_jpeg_copy(`ptr`: Long,`tiff`: RustBuffer.ByValue,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1232,7 +1232,7 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
-    if (lib.uniffi_oni_mobile_ffi_checksum_func_canister() != 18350) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_canister() != 45403) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_func_block_glyph() != 900) {
@@ -1256,10 +1256,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_flush() != 8874) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measured() != 32927) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measured() != 13176) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_progress() != 1508) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_progress() != 10942) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_language() != 355) {
@@ -1280,13 +1280,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loose_tile() != 37307) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photos() != 46377) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photos() != 38027) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_film() != 37839) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_film() != 37084) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 10705) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 65173) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orient_roll() != 32650) {
@@ -1304,13 +1304,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_end_gesture() != 26773) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_panel() != 25058) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_panel() != 29013) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_press() != 62229) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_redo() != 5594) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_redo() != 4158) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset() != 59355) {
@@ -1325,13 +1325,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rested() != 55451) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_slider() != 21059) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_slider() != 8114) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_switch() != 6116) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 10397) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 33837) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_copy_settings() != 20119) {
@@ -1340,10 +1340,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paste_settings() != 27549) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 3641) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 34890) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 61502) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 38873) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure() != 53619) {
@@ -1352,97 +1352,97 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic() != 62761) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 16932) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_awaiting() != 38550) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_default_stock() != 59004) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_default_stock() != 51587) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export_record() != 41460) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_extent() != 48899) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes() != 21577) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frames() != 30148) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_heal() != 38414) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 26007) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_photo() != 63726) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo() != 34683) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror() != 15769) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photo() != 13206) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_roll() != 19418) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo() != 13350) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo_preview() != 29049) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pick_base() != 41325) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_placed() != 21102) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse() != 20777) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture() != 28285) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_probe_base() != 51008) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_read_together() != 43960) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_readable_together() != 11459) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_refusal() != 65337) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render() != 33295) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render_without() != 65453) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 13317) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_camera_matrix() != 49836) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rotate() != 48897) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 15245) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_whites() != 51433) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stocks() != 50845) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 61934) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pick_base() != 63429) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stocks() != 42344) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_probe_base() != 31739) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_thumbnail() != 3856) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_read_together() != 51211) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_readable_together() != 38769) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_camera_matrix() != 29127) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_whites() != 37726) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 46273) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_heal() != 62721) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_photo() != 11722) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photo() != 22463) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_roll() != 16736) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_refusal() != 52089) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 18993) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_extent() != 62355) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes() != 22631) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo_preview() != 48775) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_placed() != 926) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse() != 24613) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture() != 53565) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render() != 42020) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_render_without() != 12963) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_thumbnail() != 45599) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_asked_frame() != 16918) {
@@ -1460,19 +1460,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_detach() != 19968) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_displayed() != 14849) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_displayed() != 29678) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_gesture() != 30116) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_inset() != 31647) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_inset() != 35946) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loupe() != 40082) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mat() != 25936) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mat() != 14736) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_on_photo() != 17587) {
@@ -1481,7 +1478,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_painted_frame() != 55353) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest() != 48047) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest() != 59690) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rubber() != 28924) {
@@ -1496,7 +1493,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_settle() != 9757) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_split() != 64728) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_split() != 5883) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stage() != 63642) {
@@ -1505,16 +1502,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom() != 28394) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggled() != 30608) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_toggled() != 30684) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_view() != 6773) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_view() != 60784) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_watch() != 27312) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_zoom() != 54921) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_zoom() != 51256) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loupe() != 61770) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy() != 61413) {
@@ -1523,13 +1523,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_weigh() != 14010) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_found_window() != 50019) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_found_window() != 16932) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset_window() != 33579) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset_window() != 28758) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_window() != 9196) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_window() != 26126) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_constructor_core_new() != 13625) {
@@ -1541,7 +1541,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_presented() != 47731) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_displayed() != 44887) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_displayed() != 47396) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_watcher_refused() != 56686) {
@@ -2284,12 +2284,6 @@ public interface CoreInterface {
     fun `prepareGeneric`(`stock`: kotlin.String): kotlin.UInt
     
     /**
-     * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
-     * Never waits on a step under way, so it is asked as the hand moves.
-     */
-    fun `askPhoto`(`index`: kotlin.UInt)
-    
-    /**
      * The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
      */
     fun `awaiting`(): List<kotlin.UInt>
@@ -2306,21 +2300,75 @@ public interface CoreInterface {
     fun `exportRecord`(): ExportRecord?
     
     /**
-     * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
-     */
-    fun `extent`(): Extent
-    
-    /**
-     * Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
-     * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
-     */
-    fun `frameSizes`(): List<Extent?>
-    
-    /**
      * Each photo of the open roll as the strip marks it: edited since Prepare wrote it, and its export, current, stale
      * or none, read from the phone's record and the files themselves.
      */
     fun `frames`(): List<FrameMark>
+    
+    /**
+     * The open photo flipped left to right, its frame with it.
+     */
+    fun `mirror`(): Photo
+    
+    /**
+     * The open photo's keys as they stand.
+     */
+    fun `photo`(): Photo
+    
+    /**
+     * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
+     */
+    fun `rotate`(`quarters`: kotlin.Int): Photo
+    
+    /**
+     * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
+     * roll's photos; none takes none.
+     */
+    fun `setFlat`(`path`: kotlin.String?)
+    
+    /**
+     * The stocks a roll of `film` is prepared on, under their brands.
+     */
+    fun `stocks`(`film`: Film): List<Brand>
+    
+    /**
+     * The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
+     */
+    fun `pickBase`(`x`: kotlin.Double, `y`: kotlin.Double): Photo
+    
+    /**
+     * What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
+     * colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
+     */
+    fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe?
+    
+    /**
+     * The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
+     * how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
+     */
+    fun `readTogether`(`with`: List<kotlin.UInt>): Photo
+    
+    /**
+     * The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
+     */
+    fun `readableTogether`(): List<kotlin.Boolean>
+    
+    /**
+     * The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
+     * lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
+     */
+    fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo
+    
+    /**
+     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
+     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
+     */
+    fun `setWhites`(`whites`: Whites): Photo
+    
+    /**
+     * Skip: the roll goes on with the blacks it stands on, those its frames read or, none read, its film's own.
+     */
+    fun `skipBase`(): Photo
     
     /**
      * The open roll's writes its folder refused, tried again once it takes one: none when every one landed, else the
@@ -2335,11 +2383,6 @@ public interface CoreInterface {
     fun `measurePhoto`(`index`: kotlin.UInt): Photo
     
     /**
-     * The open photo flipped left to right, its frame with it.
-     */
-    fun `mirror`(): Photo
-    
-    /**
      * Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
      * read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
      */
@@ -2351,20 +2394,33 @@ public interface CoreInterface {
     fun `openRoll`(`folder`: kotlin.String): Roll
     
     /**
-     * The open photo's keys as they stand.
+     * Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
+     * roll is open.
      */
-    fun `photo`(): Photo
+    fun `refusal`(): kotlin.String?
+    
+    /**
+     * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
+     * Never waits on a step under way, so it is asked as the hand moves.
+     */
+    fun `askPhoto`(`index`: kotlin.UInt)
+    
+    /**
+     * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
+     */
+    fun `extent`(): Extent
+    
+    /**
+     * Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
+     * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
+     */
+    fun `frameSizes`(): List<Extent?>
     
     /**
      * Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
      * upright, any other file read small; what the editor shows until its render lands. None for a file carrying none.
      */
     fun `photoPreview`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture?
-    
-    /**
-     * The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
-     */
-    fun `pickBase`(`x`: kotlin.Double, `y`: kotlin.Double): Photo
     
     /**
      * Where photo `index` will lie once `open_photo` opens it on the view shown now, read from its header and its
@@ -2385,29 +2441,6 @@ public interface CoreInterface {
     fun `preparePicture`(`index`: kotlin.UInt, `film`: Film, `side`: kotlin.UInt): Picture
     
     /**
-     * What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
-     * colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
-     */
-    fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe?
-    
-    /**
-     * The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
-     * how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
-     */
-    fun `readTogether`(`with`: List<kotlin.UInt>): Photo
-    
-    /**
-     * The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
-     */
-    fun `readableTogether`(): List<kotlin.Boolean>
-    
-    /**
-     * Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
-     * roll is open.
-     */
-    fun `refusal`(): kotlin.String?
-    
-    /**
      * The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
      */
     fun `render`(`side`: kotlin.UInt, `compare`: kotlin.Boolean): Picture
@@ -2417,39 +2450,6 @@ public interface CoreInterface {
      * control; none where it already stands at rest.
      */
     fun `renderWithout`(`side`: kotlin.UInt, `id`: kotlin.String): Picture?
-    
-    /**
-     * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
-     */
-    fun `rotate`(`quarters`: kotlin.Int): Photo
-    
-    /**
-     * The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
-     * lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
-     */
-    fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo
-    
-    /**
-     * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
-     * roll's photos; none takes none.
-     */
-    fun `setFlat`(`path`: kotlin.String?)
-    
-    /**
-     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
-     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
-     */
-    fun `setWhites`(`whites`: Whites): Photo
-    
-    /**
-     * Skip: the roll goes on with the blacks its frames read.
-     */
-    fun `skipBase`(): Photo
-    
-    /**
-     * The stocks a roll of `film` is prepared on, under their brands.
-     */
-    fun `stocks`(`film`: Film): List<Brand>
     
     /**
      * Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
@@ -2502,13 +2502,6 @@ public interface CoreInterface {
     fun `inset`(`bands`: Bands, `settled`: kotlin.Boolean)
     
     /**
-     * The open photo developed as the screen shows it, Compare left out: a square `side` pixels across centred on the
-     * photo's point `x`, `y`, fractions from its top left, at `magnify` times the scale shown; ONI's ground off the
-     * photo. Read from what is resident, the full resolution only once built, never building it.
-     */
-    fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture
-    
-    /**
      * The mat kept around the photo from now on: fitted inside it, which melts as it is zoomed.
      */
     fun `mat`(`mat`: Mat)
@@ -2551,9 +2544,8 @@ public interface CoreInterface {
     fun `settle`()
     
     /**
-     * A split of the photo at the seam `seam`, its x in surface pixels, as `gesture` and `on_photo` count them, so it
-     * stands upright however the photo is zoomed, turned or mirrored: left of it Compare's reference by `compare`'s
-     * share, right of it the same share less `after`, 0 to 1, as the photo comes back; none ends the split.
+     * A split of the photo at `seam`, its x in surface pixels whatever the zoom or turn, none to end it: left of it
+     * Compare's reference by `compare`'s share, right of it that share less `after`, 0 to 1, as the photo comes back.
      */
     fun `split`(`seam`: kotlin.Double?, `after`: kotlin.Double)
     
@@ -2588,6 +2580,12 @@ public interface CoreInterface {
      * How the photo is shown now: fitted to the screen or not, and its scale, 1 at 100 %.
      */
     fun `zoom`(): Zoom
+    
+    /**
+     * The open photo as shown, Compare left out: a square of `side` pixels centred on its point `x`, `y`, fractions from
+     * its top left, at `magnify` times the scale shown. It reads what is resident, never building the full resolution.
+     */
+    fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture
     
     /**
      * The 16-bit TIFF at `tiff` written again as a JPEG in `folder`, at the export's quality, its profile and its
@@ -3307,22 +3305,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
-     * Never waits on a step under way, so it is asked as the hand moves.
-     */override fun `askPhoto`(`index`: kotlin.UInt)
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_ask_photo(
-        it,
-        FfiConverterUInt.lower(`index`),_status)
-}
-    }
-    
-    
-
-    
-    /**
      * The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
      */override fun `awaiting`(): List<kotlin.UInt> {
             return FfiConverterSequenceUInt.lift(
@@ -3372,40 +3354,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
-     */
-    @Throws(OniException::class)override fun `extent`(): Extent {
-            return FfiConverterTypeExtent.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_extent(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
-     * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
-     */override fun `frameSizes`(): List<Extent?> {
-            return FfiConverterSequenceOptionalTypeExtent.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Each photo of the open roll as the strip marks it: edited since Prepare wrote it, and its export, current, stale
      * or none, read from the phone's record and the files themselves.
      */override fun `frames`(): List<FrameMark> {
@@ -3413,6 +3361,211 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frames(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo flipped left to right, its frame with it.
+     */
+    @Throws(OniException::class)override fun `mirror`(): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_mirror(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo's keys as they stand.
+     */
+    @Throws(OniException::class)override fun `photo`(): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_photo(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
+     */
+    @Throws(OniException::class)override fun `rotate`(`quarters`: kotlin.Int): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_rotate(
+        it,
+        FfiConverterInt.lower(`quarters`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
+     * roll's photos; none takes none.
+     */
+    @Throws(OniException::class)override fun `setFlat`(`path`: kotlin.String?)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_flat(
+        it,
+        FfiConverterOptionalString.lower(`path`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The stocks a roll of `film` is prepared on, under their brands.
+     */override fun `stocks`(`film`: Film): List<Brand> {
+            return FfiConverterSequenceTypeBrand.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_stocks(
+        it,
+        FfiConverterTypeFilm.lower(`film`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
+     */
+    @Throws(OniException::class)override fun `pickBase`(`x`: kotlin.Double, `y`: kotlin.Double): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_pick_base(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
+     * colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
+     */override fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe? {
+            return FfiConverterOptionalTypeBaseProbe.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_probe_base(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
+     * how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
+     */
+    @Throws(OniException::class)override fun `readTogether`(`with`: List<kotlin.UInt>): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_read_together(
+        it,
+        FfiConverterSequenceUInt.lower(`with`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
+     */override fun `readableTogether`(): List<kotlin.Boolean> {
+            return FfiConverterSequenceBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_readable_together(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
+     * lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
+     */
+    @Throws(OniException::class)override fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_camera_matrix(
+        it,
+        FfiConverterBoolean.lower(`on`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
+     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
+     */
+    @Throws(OniException::class)override fun `setWhites`(`whites`: Whites): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_whites(
+        it,
+        FfiConverterTypeWhites.lower(`whites`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Skip: the roll goes on with the blacks it stands on, those its frames read or, none read, its film's own.
+     */
+    @Throws(OniException::class)override fun `skipBase`(): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_skip_base(
         it,
         _status)
 }
@@ -3458,23 +3611,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo flipped left to right, its frame with it.
-     */
-    @Throws(OniException::class)override fun `mirror`(): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_mirror(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
      * read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
      */
@@ -3510,13 +3646,63 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's keys as they stand.
+     * Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
+     * roll is open.
+     */override fun `refusal`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_refusal(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
+     * Never waits on a step under way, so it is asked as the hand moves.
+     */override fun `askPhoto`(`index`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_ask_photo(
+        it,
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
      */
-    @Throws(OniException::class)override fun `photo`(): Photo {
-            return FfiConverterTypePhoto.lift(
+    @Throws(OniException::class)override fun `extent`(): Extent {
+            return FfiConverterTypeExtent.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_photo(
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_extent(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
+     * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
+     */override fun `frameSizes`(): List<Extent?> {
+            return FfiConverterSequenceOptionalTypeExtent.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(
         it,
         _status)
 }
@@ -3536,23 +3722,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_photo_preview(
         it,
         FfiConverterUInt.lower(`index`),FfiConverterUInt.lower(`side`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
-     */
-    @Throws(OniException::class)override fun `pickBase`(`x`: kotlin.Double, `y`: kotlin.Double): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_pick_base(
-        it,
-        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
 }
     }
     )
@@ -3613,74 +3782,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
-     * colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
-     */override fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe? {
-            return FfiConverterOptionalTypeBaseProbe.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_probe_base(
-        it,
-        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
-     * how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
-     */
-    @Throws(OniException::class)override fun `readTogether`(`with`: List<kotlin.UInt>): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_read_together(
-        it,
-        FfiConverterSequenceUInt.lower(`with`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
-     */override fun `readableTogether`(): List<kotlin.Boolean> {
-            return FfiConverterSequenceBoolean.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_readable_together(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
-     * roll is open.
-     */override fun `refusal`(): kotlin.String? {
-            return FfiConverterOptionalString.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_refusal(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
      */
     @Throws(OniException::class)override fun `render`(`side`: kotlin.UInt, `compare`: kotlin.Boolean): Picture {
@@ -3708,109 +3809,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_render_without(
         it,
         FfiConverterUInt.lower(`side`),FfiConverterString.lower(`id`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
-     */
-    @Throws(OniException::class)override fun `rotate`(`quarters`: kotlin.Int): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_rotate(
-        it,
-        FfiConverterInt.lower(`quarters`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
-     * lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
-     */
-    @Throws(OniException::class)override fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_camera_matrix(
-        it,
-        FfiConverterBoolean.lower(`on`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
-     * roll's photos; none takes none.
-     */
-    @Throws(OniException::class)override fun `setFlat`(`path`: kotlin.String?)
-        = 
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_flat(
-        it,
-        FfiConverterOptionalString.lower(`path`),_status)
-}
-    }
-    
-    
-
-    
-    /**
-     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
-     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
-     */
-    @Throws(OniException::class)override fun `setWhites`(`whites`: Whites): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_whites(
-        it,
-        FfiConverterTypeWhites.lower(`whites`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Skip: the roll goes on with the blacks its frames read.
-     */
-    @Throws(OniException::class)override fun `skipBase`(): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_skip_base(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The stocks a roll of `film` is prepared on, under their brands.
-     */override fun `stocks`(`film`: Film): List<Brand> {
-            return FfiConverterSequenceTypeBrand.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_stocks(
-        it,
-        FfiConverterTypeFilm.lower(`film`),_status)
 }
     }
     )
@@ -3966,25 +3964,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo developed as the screen shows it, Compare left out: a square `side` pixels across centred on the
-     * photo's point `x`, `y`, fractions from its top left, at `magnify` times the scale shown; ONI's ground off the
-     * photo. Read from what is resident, the full resolution only once built, never building it.
-     */
-    @Throws(OniException::class)override fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture {
-            return FfiConverterTypePicture.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_loupe(
-        it,
-        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`magnify`),FfiConverterUInt.lower(`side`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * The mat kept around the photo from now on: fitted inside it, which melts as it is zoomed.
      */override fun `mat`(`mat`: Mat)
         = 
@@ -4111,9 +4090,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * A split of the photo at the seam `seam`, its x in surface pixels, as `gesture` and `on_photo` count them, so it
-     * stands upright however the photo is zoomed, turned or mirrored: left of it Compare's reference by `compare`'s
-     * share, right of it the same share less `after`, 0 to 1, as the photo comes back; none ends the split.
+     * A split of the photo at `seam`, its x in surface pixels whatever the zoom or turn, none to end it: left of it
+     * Compare's reference by `compare`'s share, right of it that share less `after`, 0 to 1, as the photo comes back.
      */override fun `split`(`seam`: kotlin.Double?, `after`: kotlin.Double)
         = 
     callWithHandle {
@@ -4215,6 +4193,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_zoom(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo as shown, Compare left out: a square of `side` pixels centred on its point `x`, `y`, fractions from
+     * its top left, at `magnify` times the scale shown. It reads what is resident, never building the full resolution.
+     */
+    @Throws(OniException::class)override fun `loupe`(`x`: kotlin.Double, `y`: kotlin.Double, `magnify`: kotlin.Double, `side`: kotlin.UInt): Picture {
+            return FfiConverterTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_loupe(
+        it,
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`magnify`),FfiConverterUInt.lower(`side`),_status)
 }
     }
     )
