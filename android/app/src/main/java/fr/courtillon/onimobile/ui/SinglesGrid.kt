@@ -87,7 +87,7 @@ internal fun SinglesGrid(m: RollModel, home: HomeState, padding: PaddingValues, 
         fun across(cell: Dp) = ((pane + s.gap) / (cell + s.gap)).toInt()
         val natural = max(s.columnsLeast, across(s.cellMost))
         val columns = photoColumns(photos.size, natural, max(s.roomyLeast, across(s.cellRoomy)))
-        // A few, laid larger, are still seen whole between the Mark and the foot, as on the phone's side.
+        // A few, laid larger, are still seen whole between the status bar and the foot, as on the phone's side.
         val band = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
         val cell = min((pane - s.gap * (columns - 1)) / columns, if (columns < natural) min(s.cellAlone, band.coerceAtLeast(s.cellMost)) else pane)
         val inset = ((pane - cell * columns - s.gap * (columns - 1)) / 2).coerceAtLeast(DS.Space.none)

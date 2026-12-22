@@ -79,6 +79,7 @@ import fr.courtillon.onimobile.ds.cardOut
 import fr.courtillon.onimobile.ds.find
 import fr.courtillon.onimobile.ds.folder
 import fr.courtillon.onimobile.ds.folderLost
+import fr.courtillon.onimobile.ds.palette
 import fr.courtillon.onimobile.ds.safeBottom
 import fr.courtillon.onimobile.ds.takeOff
 import fr.courtillon.onimobile.ds.veil
@@ -89,12 +90,14 @@ import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** A roll's own actions the system does for the home screen: prepared again, looked for again, shown in Files. */
+/** A roll's own actions done outside the home screen: prepared again, looked for again, shown in Files, dressed. */
 class RollActs(
     val again: (String) -> Unit = {},
     val relink: (String) -> Unit = {},
     /** What shows roll `path` in the system's Files, or null when nothing on the phone can. */
     val files: (String) -> (() -> Unit)? = { null },
+    /** What opens roll `path`'s pocket to be dressed, or null where nothing does: its row then stays out of the menu. */
+    val look: ((String) -> Unit)? = null,
 )
 
 /** One of a roll's own actions: a row of its menu, and the same to a screen reader. */
@@ -154,11 +157,15 @@ internal fun listed(m: RollModel): List<String> {
 @Composable
 internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs): List<RollRow> {
     val files = remember(path, gone, acts) { if (gone) null else acts.files(path) }
+    // What a Prepare laid is there to go back to, on a folder that takes it.
+    val resets = !gone && (m.meta(path)?.ready ?: 0) > 0 && !m.locked(path)
     val rows = mutableListOf<RollRow>()
     if (gone) {
         rows += RollRow(stringResource(R.string.find_it), Icons.find) { acts.relink(path) }
     } else {
+        acts.look?.let { look -> rows += RollRow(stringResource(R.string.dress_pocket), Icons.palette) { look(path) } }
         rows += RollRow(stringResource(R.string.prepare_again), Icons.again) { acts.again(path) }
+        if (resets) rows += RollRow(stringResource(R.string.reset_roll), Icons.restore) { m.resetRoll(path) }
         if (files != null) rows += RollRow(stringResource(R.string.show_in_files), Icons.folder, files)
     }
     // In ink, never red: it undoes, and no file is touched.
@@ -168,8 +175,8 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
 
 /** A ghost's share of its light: dimmed `to` at once as its folder goes, lit again slowly as it comes back, in silence. */
 @Composable
-internal fun ghostDim(gone: Presence?, to: Float = RollStyle.missing): Float {
-    val dim by healing(if (gone != null) to else 1f, RollStyle.healMs)
+internal fun ghostDim(gone: Presence?): Float {
+    val dim by healing(if (gone != null) RollStyle.missing else 1f, RollStyle.healMs)
     return dim
 }
 

@@ -56,6 +56,9 @@ class HomeState internal constructor(internal val pager: PagerState, internal va
     /** The single photos picked to be taken out; while there are any a tap picks, it opens none. */
     internal var picked by mutableStateOf(emptySet<String>())
 
+    /** The rolls seen since the app came up: a pocket opens before the eye once, the first time. */
+    internal val seen = HashSet<String>()
+
     /** The space in sight, or the one the swipe or the tab is going to. */
     internal val space: Space get() = Space.entries[pager.targetPage]
 

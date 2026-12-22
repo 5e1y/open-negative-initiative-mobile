@@ -192,7 +192,7 @@ fun WindowSpecimen(modifier: Modifier = Modifier) {
 /** The type roles in the order of their size, each with its name and size, and the sample it is shown in. */
 private val roles = listOf(
     TextRole.CAPTION to R.string.specimen_caption, TextRole.BODY to R.string.specimen_body, TextRole.LABEL to R.string.specimen_key,
-    TextRole.TITLE to R.string.specimen_heading, TextRole.HEADLINE to R.string.specimen_z_screen, TextRole.MARK to R.string.specimen_mark,
+    TextRole.TITLE to R.string.specimen_heading, TextRole.HEADLINE to R.string.specimen_z_screen,
 )
 
 /** Every role named and sized beside a sample set in it, then figures stacked on one right edge. */
@@ -203,8 +203,7 @@ private fun TypeShelf() {
             val t = token(role)
             val sized = stringResource(R.string.specimen_role, stringResource(name), t.fontSize.value.roundToInt(), t.lineHeight.value.roundToInt())
             Name(sized, Modifier.width(DS.Touch.target * 2 + DS.Space.l + DS.Space.s))
-            val sample = if (role == TextRole.MARK) R.string.specimen_mark_sample else R.string.specimen_type_sample
-            Label(stringResource(sample), Modifier.weight(1f), role = role)
+            Label(stringResource(R.string.specimen_type_sample), Modifier.weight(1f), role = role)
         }
     }
 }

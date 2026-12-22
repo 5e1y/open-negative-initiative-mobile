@@ -1,10 +1,10 @@
 # Home and the grid
 
-Read before touching Home's two spaces, the piles, the grids, or the way from one to the other.
+Read before touching Home's two spaces, the pockets, the grids, or the way from one to the other.
 
 ## Home's two spaces
 
-- **Rouleaux and Photos, side by side** (owner's call, 2026-12-22): a single photo is a tile of its own, never a pile nor a
+- **Rouleaux and Photos, side by side** (owner's call, 2026-12-22): a single photo is a tile of its own, never a pocket nor a
   roll among others. The two words stand at Home's foot, under the thumb; a tap or a swipe across goes from one to the
   other (`HomeSpaces.kt`), each keeping its scroll.
 - **One blue key beside them, that of the space in sight**: Ouvrir takes a roll's folder, Ajouter takes photos from the
@@ -24,25 +24,35 @@ Read before touching Home's two spaces, the piles, the grids, or the way from on
 
 ## The rolls
 
-- **The rolls are piles** (owner's call, 2026-12-18): under ONI's mark centred, every roll an equal pile of its own
-  prints (1 to 4, kept in the app's cache, `coverOf`) with its film's canister, the desktop's art drawn by the engine
-  (`canister()`), over the top print's corner; one column from the top (400 dp at most, centred), its name centred
-  under it, close under the pile as drawn (`drawnBottom`, r31), and no other line (r29); the last opened first, no
-  hero.
+- **A roll is a photo lab's pocket** (owner's call, 2026-12-22, over the piles of 2026-12-18): its first photos fanned out of it, five at
+  most, in the roll's order, the first on top at the right (`pileTiles`); its name large on the front, its count raised after it,
+  its film's canister as a small die-cut sticker. One column from the top (400 dp at most, centred), the last opened
+  first, no hero. A roll not prepared yet shows its negatives.
+- **A pocket's colours are its film's**, read off the canister's own art (`pocketColours`), so a film of the person's own has its pocket too.
+- **No title on Home** (owner, 2026-12-22): it is known by its pockets, not by the app's name.
+- **The fan opens as its pocket nears the screen's middle** and closes toward the edges; the first time Home is seen the
+  pockets open one after the other. A finger sliding across the prints lifts them one by one; on the pocket itself the
+  swipe still turns Home's page.
+- **The prints move together, calm and damped** (owner, 2026-12-22): they lean with the scroll by 1.6 degrees at most, all
+  alike, on a spring that never passes its place. A livelier one, each print on its own, read as random and too much.
+- **On its side** the pockets lie in one row scrolled across, each as wide as lets it stand over the key, the row centred
+  while it fits (r33); the finger slides the row there, never the prints.
+- **A pocket held shows its roll's menu** (owner, 2026-12-22): Personnaliser la pochette, Préparer à nouveau, Réinitialiser les
+  réglages, Afficher dans Fichiers, Retirer de l'accueil. Reset opens the roll on its grid, so what goes back is seen, then
+  lays on every photo what its Prepare did, in one step (`Core::reset_roll`): nothing is asked first, its notice counts the
+  photos and takes it back. It is left out for a roll never prepared or a folder that takes no writing.
+- **The pocket's look is still being chosen** (owner, 2026-12-22: more serious, more expressive, its paper worked on): its
+  shape and paper are `Paper` and `front` in `ds/Pocket.kt` and its numbers `PocketStyle`, apart from how it moves.
 - **A canister is drawn once per version of the app** (`KeptCanisters`): its PNG waits in the app's cache, since its art
   costs the engine dozens of milliseconds and Home shows it at every launch. An update draws them again.
 - **The engine opens behind Home's first frames** (`RollModel.warm`), so the first roll touched finds it ready.
-- **On its side** the piles lie in one row scrolled across, each as wide as lets it and its name stand between the
-  mark and the key, the row centred while it fits (r33).
-- **A pile's face is its roll's own**, never the photo left on, so piles keep their look (r31): it shows its roll's first
-  photos in the roll's order, the first on top (`pileTiles`, `pileTop`; r32).
 - **A roll opens on its grid of photos** (owner's call, 2026-12-18, as the Photos app); a tap opens the editor, whose Back
   returns to the grid, the grid's Home. The folder holding the single photos has no grid of its own: theirs is Home's.
-- **Opened from Home, a roll is dealt from its pile** (r31): gathered to the screen's middle over the ground, its name and a bar under it while it opens and
-  its tiles are drawn, then every print is dealt onto its own tile in a shuffled order led by the pile's top photo
+- **Opened from Home, a roll is dealt from its pocket** (r31): gathered to the screen's middle over the ground, its name and a bar under it while it opens and
+  its tiles are drawn, then every print is dealt onto its own tile in a shuffled order led by the pocket's top photo
   (`RollArrival`), the grid showing as they land.
-- **Going back, the pile's top photo's tile flies onto it** (r31): Home is laid unseen as soon as the print flies so its pile
-  is there to land on, and a pile-top tile out of the grid's
+- **Going back, the pocket's top photo's tile flies into it, behind its front** (r31): Home is laid unseen as soon as the print flies so its
+  pocket is there to land in, and that tile out of the grid's
   sight leaves from the edge of the grid nearest its place (`Flight.reckon`; r32).
 - **A cold launch lands on the last photo of the last roll**, and Back leads to its grid (owner's calls, 2026-12-17),
   or on the single photo last open, and Back leads to Home's photos. A folder holding several rolls opens the system's

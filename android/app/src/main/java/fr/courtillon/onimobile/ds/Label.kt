@@ -21,8 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 
-/** What a word is, a role of `DS.Type`: Caption, Body, Body Medium (LABEL), Title, Headline; the Mark alone apart. */
-enum class TextRole { CAPTION, BODY, LABEL, TITLE, HEADLINE, MARK }
+/** What a word is, a role of `DS.Type`: Caption, Body, Body Medium (LABEL), Title, Headline. */
+enum class TextRole { CAPTION, BODY, LABEL, TITLE, HEADLINE }
 
 /** Its ink: `ink`, `ink2`, `inkOff`, white on the accent, the ground on `ink` (a snackbar), the two signals. */
 enum class Tone { INK, INK2, OFF, ON_ACCENT, ON_INK, WARNING, DESTRUCTIVE }
@@ -46,7 +46,6 @@ fun token(role: TextRole): TextStyle = when (role) {
     TextRole.LABEL -> DS.Type.bodyMedium
     TextRole.TITLE -> DS.Type.title
     TextRole.HEADLINE -> DS.Type.headline
-    TextRole.MARK -> DS.Type.markStyle()
 }
 
 /** `role` in `tone`'s ink; `emphasis` sets a Regular role in Medium; `figures` makes a live readout's digits tabular. */
@@ -115,14 +114,6 @@ fun Head(over: String, title: String, modifier: Modifier = Modifier, beside: @Co
     }
 }
 
-/** The mark's word, a name in every language. */
-private const val MARK = "ONI"
-
-/** ONI's mark, the one word in the display face: Home's. */
-@Composable
-fun Mark(modifier: Modifier = Modifier) {
-    BasicText(MARK, modifier, style = DS.Type.markStyle().copy(color = DS.Colour.ink), maxLines = 1)
-}
 /** `long` if it fits on one line of `style` within `maxWidth`, else `short`: a key's words are cut to a shorter verb, never to an ellipsis. */
 @Composable
 fun fittingLabel(long: String, short: String, style: TextStyle, maxWidth: Dp): String {

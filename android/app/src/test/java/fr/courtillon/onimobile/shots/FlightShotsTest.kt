@@ -29,7 +29,7 @@ import org.junit.Test
 /** How far along its way the editor's flight is held for its still. */
 private const val MID = 0.5f
 
-/** A pile's top print as Home's piles lay it: leaning, its border white. */
+/** A print as Home's pockets lay it: leaning, its border white. */
 internal val pileLook = PrintLook(Corners(DS.Corner.tile - DS.Stroke.emphasis), -1.5f, DS.Stroke.emphasis, DS.Colour.print)
 
 /** The photo fitted in the screen's stage, as it shows when Back is pressed. */
@@ -38,13 +38,13 @@ internal fun Paparazzi.stageRect(picture: ImageBitmap): Rect {
     return fitted(Rect(0f, 0f, d.widthPixels.toFloat(), d.heightPixels.toFloat()), picture.width.toFloat() / picture.height)
 }
 
-/** The pile's print told to the flight as Home's piles will tell it, over the older cover's bare look. */
+/** The print told to the flight again, over its pocket's own look. */
 @androidx.compose.runtime.Composable
 internal fun Dressed(flight: Flight, key: String) {
     Box(Modifier.onGloballyPositioned { flight.sources[key]?.let { r -> flight.lies(key, flight, r, pileLook, null) } })
 }
 
-/** Home with its last roll's photo flown back `share` of the way onto its pile, its print's look worn near the pile. */
+/** Home with its last roll's photo flown back `share` of the way into its pocket, its print's look worn near it. */
 private fun Paparazzi.homeFlightBack(name: String, share: Float, reduced: Boolean = false) {
     val m = model(context, step = Step.HOME)
     val photo = placeholder(900, 600)
@@ -66,7 +66,7 @@ private fun Paparazzi.homeFlightBack(name: String, share: Float, reduced: Boolea
     scope.cancel()
 }
 
-/** Home with its last roll's print lifted off its pile `share` of the way to the photo's place, which the editor would lay. */
+/** Home with its last roll's print lifted out of its pocket `share` of the way to the photo's place, which the editor would lay. */
 private fun Paparazzi.homeFlightOut(name: String, share: Float) {
     val m = model(context, step = Step.HOME)
     val cover = placeholder(900, 600)

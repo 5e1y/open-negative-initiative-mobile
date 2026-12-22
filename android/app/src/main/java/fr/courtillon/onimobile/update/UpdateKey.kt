@@ -32,7 +32,7 @@ fun UpdateKey(starting: () -> Unit) {
         Update.Failed -> stringResource(R.string.update_failed)
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-        Box(Modifier.padding(top = steadyTop()).gutters().height(DS.HomeStyle.head), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(top = steadyTop()).gutters().height(DS.Touch.row), contentAlignment = Alignment.Center) {
             Button(said, size = ButtonSize.SMALL) {
                 starting()
                 Updater.start(context)

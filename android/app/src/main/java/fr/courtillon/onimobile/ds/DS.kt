@@ -3,10 +3,7 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -175,15 +172,16 @@ object DS {
     }
 
     /**
-     * The type scale (direction §2.4): one family, ONI Sans, on five roles, figures proportional; the Mark alone in the
-     * display face. No role is clamped but the Mark; text wraps, it never clips.
+     * The type scale (direction §2.4): one family, ONI Sans, on five roles, figures proportional; a pocket's name alone in
+     * the display face. No role is clamped but that name; text wraps, it never clips.
      */
     object Type {
         val family = FontFamily(
             Font(R.font.oni_sans_regular, FontWeight.Normal),
             Font(R.font.oni_sans_medium, FontWeight.Medium),
         )
-        val markFamily = FontFamily(Font(R.font.oni_sans_expanded_black, FontWeight.Black))
+        /** The display face, for a name printed large on its own object: a pocket's. */
+        val displayFamily = FontFamily(Font(R.font.oni_sans_expanded_black, FontWeight.Black))
         /** Tabular figures, for live readouts only (values, counters, timers): names and prose keep proportional ones. */
         const val figures = "tnum"
         fun tabular(style: TextStyle): TextStyle = style.copy(fontFeatureSettings = figures)
@@ -200,29 +198,17 @@ object DS {
         val title = role(family, FontWeight.Medium, 19, 24)
         /** Screen titles. */
         val headline = role(family, FontWeight.Medium, 23, 28)
-        /** "ONI" on Home only. */
-        val mark = role(markFamily, FontWeight.Black, 32, 32, (-1).sp)
+        /** A roll's name on its pocket and the count raised after it, sized by the pocket they are printed on. */
+        val pocket = role(displayFamily, FontWeight.Black, 34, 38, PocketStyle.nameTracking.em)
+        val pocketCount = role(family, FontWeight.Medium, 14, 14)
+        /** A pocket's name grows with the system's text no further than this, as the pocket holds no more; nothing else is held back. */
+        const val pocketMost = 1.3f
 
         /** The engine's raw words under Details: data, so set in a monospaced caption. */
         val log = role(FontFamily.Monospace, FontWeight.Normal, 12, 16)
 
         /** Every role in the one family, smallest first. */
         val scale = listOf(caption, captionMedium, body, bodyMedium, title, headline)
-
-        /** The Mark stops growing at this font scale; nothing else does. */
-        const val markMaxScale = 1.3f
-
-        /** The Mark at `fontScale`, its sizes divided back so it grows no further than `markMaxScale` times. */
-        fun clampMark(fontScale: Float): TextStyle {
-            if (fontScale <= markMaxScale) return mark
-            val by = fontScale / markMaxScale
-            return mark.copy(fontSize = mark.fontSize / by, lineHeight = mark.lineHeight / by, letterSpacing = mark.letterSpacing / by)
-        }
-
-        /** The Mark at the screen's font scale. */
-        @Composable
-        @ReadOnlyComposable
-        fun markStyle(): TextStyle = clampMark(LocalDensity.current.fontScale)
 
         private fun role(face: FontFamily, weight: FontWeight, size: Int, line: Int, tracking: TextUnit = TextUnit.Unspecified) = TextStyle(
             fontFamily = face,
@@ -978,24 +964,25 @@ object DS {
     }
 
     /**
-     * Home: the Mark's row, one of its two spaces, the rolls as piles or the single photos as tiles, and at the foot the
+     * Home: one of its two spaces, the rolls as pockets or the single photos as tiles, and at the foot the
      * spaces' tabs beside the key of the one in sight.
      */
     object HomeStyle {
-        /** The top row under the status bar: the Mark at the gutter; the ground fading under it as the grid scrolls. */
-        val head = Touch.row
+        /** The air over the first pocket, and the ground's fade under the status bar as the grid scrolls. */
+        val headAir = Space.m
         val headFade = Space.l
         /** The grid of equal piles: its gaps across and down. */
         val columnGap = Space.m
         val rowGap = Space.l
         /** Prepare's form from a medium width: at most this wide, at the middle. */
         val formMost = 560.dp
-        /** A pile pressed: its top print taken up off the table, a hair larger and higher, as a step toward its lift. */
-        const val pressed = 1.015f
-        const val pressRise = 0.5f
+        /** A pocket pressed gives under the finger, a hair smaller. */
+        const val pressed = 0.975f
         /** A canister first set on its pile comes from this share of its size. */
         const val canFrom = 0.9f
         /** The empty table (smaller on a short window), its words' widest, the short window's height. */
+        val emptyPocket = 240.dp
+        val emptyPocketShort = 180.dp
         val emptyObject = 160.dp
         val emptyObjectShort = 120.dp
         val shortBelow = 700.dp
@@ -1019,19 +1006,11 @@ object DS {
         val heroLines = DS.Space.xs
         val cardLines = DS.Space.xs
 
-        /**
-         * On its side: a pile's name under it (its gap and the opening bar's room past its lines), the share of the
-         * band a pile and its name take, the height its prints are drawn over as a share of its width, its least width.
-         */
-        val acrossName = Space.s + PileStyle.barGap + Space.xs
-        const val acrossFill = 0.9f
-        const val acrossDrawn = 0.5f
-        /** On its side, the room a pile takes in its row as a share of its box's width, the rest air its neighbours share. */
-        const val acrossSlot = 0.78f
+        /** On its side, a pocket's least width. */
         val acrossLeast = 120.dp
 
-        /** On its side, a pile's width: its prints and its name standing in `band`, between its least and its most. */
-        fun acrossCell(band: Dp, name: Dp): Dp = ((band * acrossFill - name) / acrossDrawn).coerceIn(acrossLeast, PileStyle.mostCell)
+        /** On its side, a pocket's width: as tall as `band` less the room of the wait under it, between its least and its most. */
+        fun acrossCell(band: Dp): Dp = ((band - PileStyle.barGap - Space.xs) * (PocketStyle.wide / PocketStyle.tall)).coerceIn(acrossLeast, PileStyle.mostCell)
 
         /** The grid's columns in a pane this wide: as many whole cells of `PileStyle.mostCell` as fit, one at least (r29). */
         fun columns(pane: Dp): Int = maxOf(1, ((pane + columnGap) / (PileStyle.mostCell + columnGap)).toInt())

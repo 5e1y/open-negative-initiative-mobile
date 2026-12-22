@@ -37,13 +37,8 @@ data class PileFacts(
     }
 }
 
-/** How many prints a roll of `count` photos (flat-field excluded) lies as: 1, 2, 3, or 4 from 12 photos. */
-fun pileDepth(count: Int): Int = when {
-    count <= 0 -> 1
-    count < 3 -> count
-    count < 12 -> 3
-    else -> 4
-}
+/** How many prints a roll of `count` photos (flat-field excluded) shows: every one it has, up to a pocket's fan. */
+fun pileDepth(count: Int): Int = count.coerceIn(1, COVER_TILES)
 
 /**
  * Roll `path`'s pile facts: as kept; else its film and stock from Prepare's record (step 1 chose them, nothing
