@@ -52,7 +52,7 @@ class PrepareShortTest {
     @Test
     fun prepareShort() {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
-        paparazzi.snapshot("prepare_1_short_640") { Screen { FilmStep(m) } }
+        paparazzi.snapshot("prepare_1_short_640") { Screen { Inspected { FilmStep(m) } } }
     }
 }
 
@@ -65,7 +65,7 @@ class PrepareLargeTypeTest {
     fun after() = done()
 
     @Test
-    fun film() = paparazzi.snapshot("prepare_1_large_type") { Screen { FilmStep(model(paparazzi.context, step = Step.FILM).allTiles()) } }
+    fun film() = paparazzi.snapshot("prepare_1_large_type") { Screen { Inspected { FilmStep(model(paparazzi.context, step = Step.FILM).allTiles()) } } }
 
     @Test
     fun window() = paparazzi.snapshot("prepare_2_large_type") { Screen { WindowStep(model(paparazzi.context, step = Step.WINDOW)) } }
@@ -83,7 +83,7 @@ class PrepareLargeTypeLandscapeTest {
     fun after() = done()
 
     @Test
-    fun film() = paparazzi.snapshot("prepare_1_large_type_landscape") { Screen { Cutout { FilmStep(model(paparazzi.context, step = Step.FILM).allTiles()) } } }
+    fun film() = paparazzi.snapshot("prepare_1_large_type_landscape") { Screen { Cutout { Inspected { FilmStep(model(paparazzi.context, step = Step.FILM).allTiles()) } } } }
 
     @Test
     fun window() = paparazzi.snapshot("prepare_2_large_type_landscape") { Screen { WindowStep(model(paparazzi.context, step = Step.WINDOW)) } }
@@ -109,7 +109,7 @@ private class Last(device: DeviceConfig) : SnapshotHandler {
 
     fun shoot(name: String) {
         val m = model(paparazzi.context, step = Step.FILM).allTiles().apply { busy = true }
-        val view = ComposeView(paparazzi.context).apply { setContent { Screen { FilmStep(m) } } }
+        val view = ComposeView(paparazzi.context).apply { setContent { Screen { Inspected { FilmStep(m) } } } }
         paparazzi.gif(view, name, 0, SETTLED, FPS)
     }
 
