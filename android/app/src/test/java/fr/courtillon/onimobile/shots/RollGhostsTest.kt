@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalInspectionMode
 import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -32,7 +33,7 @@ private fun ghosts(context: Context): RollModel = model(context, step = Step.HOM
 private fun Covered(m: RollModel, content: @Composable () -> Unit) {
     val tiles = listOf(placeholder(600, 400), placeholder(300, 200, grey = 0x60), placeholder(300, 200, grey = 0x98))
     val covers: (String) -> List<ImageBitmap> = { path -> if (m.presence[path] == Presence.MOVED) emptyList() else tiles }
-    Screen { CompositionLocalProvider(LocalCovers provides covers, content = content) }
+    Screen { CompositionLocalProvider(LocalCovers provides covers, LocalInspectionMode provides true, content = content) }
 }
 
 /** Rolls out of reach on the home screen, a roll's own menu and a roll taken off, each held to one blue. */
@@ -57,7 +58,7 @@ class RollGhostsTest {
         paparazzi.snapshot("home_ghost_sheet") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, gone = CARD) } }
     }
 
-    /** The live roll held: lifted, the rest dimmed, its rows under it, the pocket's dressing first. */
+    /** The live roll held: lifted, the rest dimmed, the app's one menu grown from it, the pocket's dressing first. */
     @Test
     fun menu() {
         paparazzi.snapshot("home_menu") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }, look = {}), menu = m.rolls.last()) } }
