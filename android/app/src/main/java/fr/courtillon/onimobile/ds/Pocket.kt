@@ -223,12 +223,12 @@ internal class Stand(
     private val sink = eased(shut, 0f, s.sinkBy)
     private val over = if (art.outer == null) 0f else eased(shut, s.flapFrom, s.flapBy)
     private val tied = ((shut - s.tieFrom) / (1f - s.tieFrom)).coerceIn(0f, 1f)
-    private val mouth = lerp(lerp(s.mouthShut, s.mouthOpen, open), s.mouthClosed, eased(shut, 0.3f, 0.7f))
+    private val mouth = mouth(open, shut)
     val gap = h * sin(Math.toRadians(mouth.toDouble())).toFloat()
 
     fun plane() = Plane(l, tilt)
     /** The front, hinged at its foot. */
-    fun hinged() = plane().move(s.across / 2, h).pitch(-mouth).move(-s.across / 2, -h)
+    fun hinged() = hinged(l, tilt, open, shut)
 
     /** Print `k`'s plane, its own middle at its origin: between the back and the front, sunk as the pocket shuts, `away` over its place along its lean, `up` straight up. */
     fun print(k: Int, sway: Float, lift: Float, away: Float = 0f, up: Float = 0f): Plane {
@@ -311,14 +311,11 @@ internal class Stand(
         val shape = art.look.shape
         val by = shape.stickerTall / sticker.art.height
         val grow = lerp(s.stickerFrom, 1f, seat) * by
-        on(front) {
-            withTransform({
-                translate(shape.stickerAt.x, shape.stickerAt.y)
-                rotate(s.stickerLean, Offset.Zero)
-                scale(grow, grow, Offset.Zero)
-                translate(-sticker.art.center.x, -sticker.art.center.y)
-            }) { drawImage(sticker.image, alpha = min(1f, seat * 2)) }
-        }
+        withTransform({
+            transform(front.stuck(shape))
+            scale(grow, grow, Offset.Zero)
+            translate(-sticker.art.center.x, -sticker.art.center.y)
+        }) { drawImage(sticker.image, alpha = min(1f, seat * 2)) }
     }
 
     /**

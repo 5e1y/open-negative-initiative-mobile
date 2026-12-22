@@ -127,8 +127,11 @@ internal fun entrance(fans: Fans, path: String, i: Int): Share {
     val flight = LocalFlight.current
     val lag = remember(path) { fans.coming(path, i).takeIf { flight.phase == Flight.Phase.IDLE } }
     val share = remember(path) { motionShare(if (lag == null) 1f else 0f) }
-    LaunchedEffect(share) {
-        if (lag == null) return@LaunchedEffect
+    // The app's opening brings the fans out itself.
+    val opened = LocalOverture.current?.active == true
+    LaunchedEffect(share, opened) {
+        if (opened) share.snapTo(1f)
+        if (lag == null || share.value == 1f) return@LaunchedEffect
         delay(lag)
         share.easeTo(1f, PocketStyle.enterMs, reduced = false, Curve.DECELERATE)
     }

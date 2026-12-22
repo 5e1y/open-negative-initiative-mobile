@@ -110,10 +110,36 @@ internal class Plane(private val at: Offset, private val unit: Float) {
         return out
     }
 
+    /** Where a sticker lies on this front of a pocket of `shape`, its middle the origin, in the pocket's units; `box` its box's corner. */
+    fun stuck(shape: PocketShape, box: Offset = Offset.Zero): Matrix = seen().apply {
+        // Moved after the eye has seen it: moved before, it would be seen from elsewhere.
+        for (column in 0..3) {
+            this[column, 0] += box.x * this[column, 3]
+            this[column, 1] += box.y * this[column, 3]
+        }
+        translate(shape.stickerAt.x, shape.stickerAt.y)
+        rotateZ(PocketStyle.stickerLean)
+    }
+
     /** Where the plane's point stands in the box. */
     fun point(x: Float, y: Float, z: Float = 0f): Offset {
         fun row(r: Int) = m[r] * x + m[r + 1] * y + m[r + 2] * z + m[r + 3]
         val w = 1f - row(8) / PocketStyle.eyeFar
         return at + Offset(row(0), row(4)) / w * unit
     }
+}
+
+/** How wide the mouth of a pocket stands, in degrees, its fan `open` and `shut` on it. */
+internal fun mouth(open: Float, shut: Float = 0f): Float =
+    lerp(lerp(PocketStyle.mouthShut, PocketStyle.mouthOpen, open), PocketStyle.mouthClosed, eased(shut, 0.3f, 0.7f))
+
+/** The front of the pocket `l` lays, hinged at its foot, its fan `open` and `shut` on it. */
+internal fun hinged(l: PocketLayout, tilt: Tilt, open: Float, shut: Float = 0f): Plane {
+    val h = l.shape.front
+    return Plane(l, tilt).move(PocketStyle.across / 2, h).pitch(-mouth(open, shut)).move(-PocketStyle.across / 2, -h)
+}
+
+/** `k` of the way from `a` to `b`, each as the eye sees the middle of what it lays. */
+internal fun blended(a: Matrix, b: Matrix, k: Float): Matrix = Matrix().also {
+    for (column in 0..3) for (row in 0..3) it[column, row] = lerp(a[column, row] / a[3, 3], b[column, row] / b[3, 3], k)
 }

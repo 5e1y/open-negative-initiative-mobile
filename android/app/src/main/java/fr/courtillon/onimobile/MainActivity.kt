@@ -131,6 +131,10 @@ import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.GridBack
 import fr.courtillon.onimobile.ui.GridLayers
 import fr.courtillon.onimobile.ui.LocalCovered
+import fr.courtillon.onimobile.ui.LocalOverture
+import fr.courtillon.onimobile.ui.Overture
+import fr.courtillon.onimobile.ui.hurries
+import fr.courtillon.onimobile.ui.withFoot
 import fr.courtillon.onimobile.ui.LocalGridFlight
 import fr.courtillon.onimobile.ui.rememberGridFlight
 import fr.courtillon.onimobile.ui.sharp
@@ -325,6 +329,8 @@ class MainActivity : ComponentActivity() {
     private val reduced = mutableStateOf(false)
     /** Whether the system's splash still hides the first screen. */
     private val covered = mutableStateOf(false)
+    /** The opening onto Home, handed the splash's mark. */
+    private val overture = Overture()
     private val scale = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             reduced.value = animationsOff(this@MainActivity)
@@ -373,7 +379,7 @@ class MainActivity : ComponentActivity() {
         // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
         reduced.value = animationsOff(this)
-        openOnMark({ reduced.value }) { covered.value = it }
+        openOnMark({ reduced.value }, overture, { roll.step == Step.HOME }) { covered.value = it }
         // The edits reach their sidecars as the app leaves the screen; a roll made ready meanwhile waits for its return.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
@@ -415,7 +421,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }, LocalWorkshop provides remember { Workshop() }, LocalCovered provides covered) {
+        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }, LocalWorkshop provides remember { Workshop() }, LocalCovered provides covered, LocalOverture provides overture) {
             val flight = LocalFlight.current
             Moments(roll)
             // The first frame out, the engine opens behind it, so the first roll touched finds it ready.
@@ -566,7 +572,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val swiped by animateChrome(swiping.floatValue)
-            Surface(Modifier.fillMaxSize(), ground = Ground.GROUND) {
+            Surface(Modifier.fillMaxSize().hurries(overture), ground = Ground.GROUND) {
                 // Each screen comes in over the last, a breath larger as it settles, the last fading under it.
                 // Only the sides are kept here: each screen keeps off the bars itself, its sheets running on under them.
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
@@ -592,7 +598,7 @@ class MainActivity : ComponentActivity() {
                                         // Out of the way of an open, a picking, a long run and a print in the air.
                                         if (roll.opening == null && home.picked.isEmpty() && !roll.prepRunning && !roll.exporting &&
                                             flight.phase == Flight.Phase.IDLE && dressed == null
-                                        ) UpdateKey(starting = { roll.flush() }) { Times(roll::waited) }
+                                        ) Box(Modifier.withFoot()) { UpdateKey(starting = { roll.flush() }) { Times(roll::waited) } }
                                         PocketStudio(roll, dressed) { dressed = null }
                                     }
                                 }

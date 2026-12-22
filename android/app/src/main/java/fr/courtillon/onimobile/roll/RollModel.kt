@@ -4078,11 +4078,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /**
-     * A launch's return to roll `last`. After a crash it stays on Home, whose line says so: a photo that crashes the
+     * A launch's return to roll `last`, unless the app was left on Home. After a crash it stays on Home too, whose line says so: a photo that crashes the
      * engine would close the app at every launch, its update key out of reach.
      */
     internal fun goBack(last: String?) {
-        if (last == null || ended == Ended.Crash || !File(last).isDirectory || !allowed()) return
+        if (last == null || ended == Ended.Crash || leftOnHome(prefs.getString("session", null)) || !File(last).isDirectory || !allowed()) return
         if (last == apart) storedSingle()?.let(::openSingle) else if (restore(last)) returns = waiting else openRoll(last)
     }
 
