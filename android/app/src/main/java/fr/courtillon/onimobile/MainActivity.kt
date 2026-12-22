@@ -109,6 +109,7 @@ import fr.courtillon.onimobile.ui.ProvideFlight
 import fr.courtillon.onimobile.ui.Arrival
 import fr.courtillon.onimobile.ui.ArrivalLayer
 import fr.courtillon.onimobile.ui.LocalArrival
+import fr.courtillon.onimobile.ui.LocalWorkshop
 import fr.courtillon.onimobile.ui.back
 import fr.courtillon.onimobile.ui.commit
 import fr.courtillon.onimobile.ui.gridBack
@@ -134,6 +135,7 @@ import fr.courtillon.onimobile.ui.sharp
 import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.rememberHomeState
 import fr.courtillon.onimobile.ui.Over
+import fr.courtillon.onimobile.ui.Workshop
 
 /** The folder a document tree names, on the device's own storage or a card. */
 fun pathOf(tree: Uri): String? = pathOfId(DocumentsContract.getTreeDocumentId(tree))
@@ -407,7 +409,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }) {
+        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }, LocalWorkshop provides remember { Workshop() }) {
             val flight = LocalFlight.current
             Moments(roll)
             // The first frame out, the engine opens behind it, so the first roll touched finds it ready.

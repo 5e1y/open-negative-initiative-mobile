@@ -206,18 +206,19 @@ internal fun Modifier.arrivalHead(): Modifier {
     return onGloballyPositioned { a.laidHead(it) }.graphicsLayer { alpha = if (a.headed()) 1f else 0f }
 }
 
-/** Home's pocket `path` while another's roll opens: it leaves past the near edge, and the one tapped is drawn over it. */
+/** Home's pocket `path` while another's roll opens or is dressed: it leaves past the near edge, and the one taken is drawn over it. */
 @Composable
 internal fun Modifier.arrivalParts(path: String): Modifier {
     val a = LocalArrival.current ?: return this
+    val shop = LocalWorkshop.current
     val y = remember { floatArrayOf(0f) }
     val window = remember { floatArrayOf(0f) }
     return onGloballyPositioned {
         y[0] = it.wholeInRoot().center.y
         window[0] = it.findRootCoordinates().size.height.toFloat()
     }.graphicsLayer {
-        translationY = a.parted(path, y[0]) * window[0]
-        alpha = if (a.holds(path)) 0f else 1f
+        translationY = (a.parted(path, y[0]) + (shop?.parted(path, y[0]) ?: 0f)) * window[0]
+        alpha = if (a.holds(path) || shop?.holds(path) == true) 0f else 1f
     }
 }
 
