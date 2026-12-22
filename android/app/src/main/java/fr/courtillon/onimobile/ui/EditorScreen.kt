@@ -530,6 +530,8 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                 val c = centre()
                 model.loupeAt(c.x, c.y, c - staged.origin).also { if (it) model.loupeLift(true) }
             } else null,
+            // The point stands at the photo's centre until dragged: a screen reader picks there with no drag.
+            if (m.basePoint != null) CustomAccessibilityAction(pickWord) { model.dropPoint(); true } else null,
         )
     }
     Box(Modifier.fillMaxSize().then(spoken), contentAlignment = Alignment.Center) {

@@ -59,6 +59,6 @@ The owner's list r30 (2026-12-19), with what later rounds changed:
   (`Core::asked_frame`, `painted_frame`), then dissolves 240 ms; Rotate turns the print a quarter and Mirror turns it
   over (a crossfade only with animations off); the framing guides fade, lingering 300 ms after the finger.
 - One ring travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
-  on; tabs take a sliding finger; a held switch's thumb stretches; Reposition splits into Validate and Cancel.
+  on; tabs take a sliding finger; a held switch's thumb stretches.
 - Grid tiles arriving in sight fade in; a pile pressed lifts; a canister settles on its pile; Home's head ground follows the scroll.
 - A sheet's menu rows (`MenuRow`) sink when held and fade out of use; More's (`PopoverRow`) light a rounded fill instead (r34).

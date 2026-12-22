@@ -80,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import fr.courtillon.onimobile.ds.flightKey
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -98,6 +99,8 @@ import fr.courtillon.onimobile.roll.settled
 import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.EngineCanisters
+import fr.courtillon.onimobile.ui.KeptCanisters
 import fr.courtillon.onimobile.ui.LocalShutter
 import fr.courtillon.onimobile.ui.Shutter
 import fr.courtillon.onimobile.ui.ProvideFlight
@@ -353,6 +356,7 @@ class MainActivity : ComponentActivity() {
         window.attributes = window.attributes.apply { rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE }
         // The JPEG copies the last run made to be shared are let go.
         fr.courtillon.onimobile.roll.sweepShared(this)
+        if (EngineCanisters.kept == null) EngineCanisters.kept = KeptCanisters(File(cacheDir, "canisters"), packageManager.getPackageInfo(packageName, 0).lastUpdateTime)
         facing = resources.configuration.orientation
         // Whether the system's animations are off: only the opacity crossfade and what the finger drives play then.
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, scale)
@@ -401,6 +405,11 @@ class MainActivity : ComponentActivity() {
         setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }) {
             val flight = LocalFlight.current
             Moments(roll)
+            // The first frame out, the engine opens behind it, so the first roll touched finds it ready.
+            LaunchedEffect(Unit) {
+                repeat(2) { withFrameNanos { } }
+                roll.warm()
+            }
             // What the person asked while access was missing, run once they come back with it and its check is seen.
             var run by rememberSaveable { mutableStateOf<String?>(null) }
             val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->

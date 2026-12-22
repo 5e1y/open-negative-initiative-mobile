@@ -382,8 +382,8 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
 }
 
 /**
- * The black's point while it is laid: how, Validate, and Skip while the film's base is asked, else Cancel; `closed` once
- * the point is gone.
+ * The black's point while it is laid: how, and Skip while the film's base is asked; `closed` once skipped. The point's
+ * tool puts it down.
  */
 @Composable
 private fun RowBase(m: RollModel, asks: ZoneAsks, closed: () -> Unit) {
@@ -398,13 +398,10 @@ private fun RowBase(m: RollModel, asks: ZoneAsks, closed: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
         Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        Button(stringResource(if (awaiting) R.string.skip_short else R.string.base_cancel), help = stringResource(if (awaiting) R.string.skip_base else R.string.base_cancel), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing) {
+        if (awaiting) Button(stringResource(R.string.skip_short), help = stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing) {
             m.cancelPoint()
-            if (awaiting) m.skipBase()
+            m.skipBase()
         }
-        // Neutral as its sibling: Export stays the editor's one accent.
-        val validate = stringResource(R.string.base_validate)
-        Button(validate, kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing, working = validate.takeIf { shownWorking(m.basing) }) { m.validatePoint() }
     }
 }
 

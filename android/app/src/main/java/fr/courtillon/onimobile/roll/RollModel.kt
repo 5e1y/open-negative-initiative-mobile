@@ -931,6 +931,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
+    /** The engine opened ahead of the first roll; a refusal is told by the open that needs it. */
+    fun warm() {
+        viewModelScope.launch(strip) { runCatching { core() } }
+    }
+
     /** This model told when a photo's first frame lands or the screen refuses; the engine tells one model at a time. */
     private fun listen(core: Core) = core.watch(object : Watcher {
         override fun landed(photo: UInt) {
@@ -3488,19 +3493,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Where the open photo lies: its frame on show, else the place read for it before its open. */
     fun photoRect(): Rect? = displayed?.photo?.rect() ?: laid?.takeIf { it.photo == photo?.index?.toInt() }?.at?.photo?.rect()
 
-    /** Validate: the base picked under the point, which goes, its loupe shrinking into it. */
-    fun validatePoint() {
+    /** The point let go: the base picked under it at once, one undo step; it stays, its loupe open, to be moved again. */
+    fun dropPoint() {
         val at = basePoint ?: return
-        basePoint = null
         photo?.index?.toInt()?.let { basePlaces[it] = at }
-        val l = loupe
-        if (l != null && !l.leaving && l.fx == at.x.toDouble() && l.fy == at.y.toDouble()) loupeLift(true) else {
-            loupeLift(false)
-            pickAt(at.x.toDouble(), at.y.toDouble())
-        }
+        pickAt(at.x.toDouble(), at.y.toDouble())
     }
 
-    /** The point taken away, the base as it stood: nothing sent. */
+    /** The point taken off the photo, the base as it stands: nothing sent. */
     fun cancelPoint() {
         basePoint = null
         loupeLift(false)
@@ -3514,15 +3514,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open photo's measuring window back where its picture was found on the scan. */
     fun resetWindow() = edited { it.resetWindow() }
 
-    /** The film base under a pick validated: Validate shows it working until the roll is laid on it. */
-    var basing by mutableStateOf(false)
-        private set
+    /** Picks of the film base the roll is still to be laid on: the point dropped again before the last one landed counts. */
+    private var bases by mutableIntStateOf(0)
+    val basing: Boolean get() = bases > 0
 
     fun pickAt(x: Double, y: Double) {
         picking = false
-        basing = true
+        bases++
         launchBusy {
-            try { edited { it.pickBase(x, y) }.join() } finally { basing = false }
+            try { edited { it.pickBase(x, y) }.join() } finally { bases-- }
             if (photo?.awaitingBase == false) {
                 basePicked++
                 notify(NoticeKind.BASE_SET)

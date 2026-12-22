@@ -501,7 +501,6 @@
     <string name="keys_by_hand">Custom</string>
     <string name="choice_previous">Previous option</string>
     <string name="choice_next">Next option</string>
-    <string name="base_validate">Validate</string>
     <string name="base_cancel">Cancel</string>
     <string name="base_tile">Set black</string>
     <string name="tool_asked">To set</string>

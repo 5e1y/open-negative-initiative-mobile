@@ -70,8 +70,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var toward = 0f
     /** What is open over the effect the model keeps: one of the row's leading items, or a tool, the film base's by itself where it is asked. */
     var onRoll by mutableStateOf<Effect?>(null)
-    /** Whether the roll's base was still asked when last seen: its answer gives the row back to the open effect. */
-    var awaited = false
+    /** A single photo's base picked since its point was laid: its Film setting opens once the point is put down. */
+    var based = false
     /** The photo the tools were last on: another opened, the point laid on that one goes. */
     var photo: Int? = null
     /** Whether the row was brought to its open item once since it was laid. */
@@ -194,7 +194,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         if (e == Effect.Frame) m.windowShown = up
         state.toward = 0f
         state.arriving = null
-        state.onRoll = if (up) e else state.onRoll.takeIf { it != e }
+        state.onRoll = if (up) e else if (e == Effect.Base && state.based) Effect.Stock else state.onRoll.takeIf { it != e }
+        if (e == Effect.Base) state.based = false
         haptics.tick()
         Unit
     }
@@ -202,20 +203,20 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         list.getOrNull((at.coerceAtLeast(0) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
         Unit
     }
-    // The film base asked opens by itself the first time for a roll; once picked or skipped, the open effect is back.
+    // The film base asked opens by itself the first time for a roll; picked, its point stays until it is put down.
     LaunchedEffect(base, awaiting, m.folder) {
         val folder = m.folder ?: return@LaunchedEffect
         if (!base && state.onRoll == Effect.Base) state.onRoll = null
         else if (awaiting && folder !in m.baseShown) {
             m.baseShown(folder)
             state.onRoll = Effect.Base
-        } else if (!awaiting && state.awaited && state.onRoll == Effect.Base) state.onRoll = null
-        state.awaited = awaiting
+        }
     }
     // A point is laid on one photo: another one open, its tool is put down unless the base is asked there too.
     LaunchedEffect(m.photo?.index) {
         val here = m.photo?.index?.toInt() ?: return@LaunchedEffect
         if (state.photo.let { it != null && it != here } && !awaiting && state.onRoll == Effect.Base) state.onRoll = null
+        if (state.photo != here) state.based = false
         state.photo = here
     }
     // The window's row stands only where the photo has one.
@@ -224,9 +225,9 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     LaunchedEffect(m, state) {
         snapshotFlow { m.matrixTurned }.drop(1).collect { state.onRoll = Effect.Base }
     }
-    // A single photo's base picked, its Film setting opens next, the stock being the next question (owner).
+    // A single photo's base picked, its Film setting opens as the point is put down, the stock being the next question (owner).
     LaunchedEffect(m, state) {
-        snapshotFlow { m.basePicked }.drop(1).collect { if (m.loose) state.onRoll = Effect.Stock else if (state.onRoll == Effect.Base) state.onRoll = null }
+        snapshotFlow { m.basePicked }.drop(1).collect { state.based = m.loose && state.onRoll == Effect.Base }
     }
     // The open swatch kept in view, the list moved just enough: laid still on entering, else glided on CHROME.
     LaunchedEffect(row, open?.key, side) {

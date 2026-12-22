@@ -8,6 +8,18 @@ reason beside it: this file says where to look. The debug specimen (`src/debug/.
 Everything is flat (owner's call, 2026-12-19, r28): a face is its fill, a press lays a light veil over it. The canisters
 alone keep their 3D art, the piles' prints their table shadow.
 
+## Before a screen is drawn
+
+The owner's brief (2026-12-22), asked of each screen in this order:
+
+- **One object holds the screen**, the ground calm round it and the interface stepping back. Show the thing (a print, a
+  ticket) rather than say it. Real photos come first; an object is drawn only where it is drawn well, and a crude likeness
+  of film is worse than a blank print.
+- **Realistic or flat, both are open**, mixed too, as long as each is mastered.
+- **Too hard to use is no recipe to apply but a question to think through**: the smallest change first, a word or a glyph;
+  then steps laid on the one screen, scrolled to; a second screen last. Never a paragraph saying why a key is there.
+- **More on one screen asks more of its movement**: each step comes and goes without a fault, or it is not added.
+
 ## Tokens
 
 | Where | What |
@@ -35,7 +47,17 @@ alone keep their 3D art, the piles' prints their table shadow.
 | Waits and faults: `Progress`, `ProgressLine`, `Spinner`, `NoticeCapsule`, `TroubleCard` | `Progress.kt`, `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
 | Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |
-| Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt` |
+| Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader, ONI's own drawings | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt`, `OniPaths.kt` |
 | Haptics: the words a hand feels, spaced apart | `Haptics.kt` |
+
+## Glyphs
+
+Trinil first: a glyph it holds is added to `scripts/trinil.py`. Where it holds none, one is drawn in `assets/icons` and
+`scripts/oni-icons.py` writes `OniPaths.kt`, never edited by hand. A drawing keeps Trinil's rules, of which the script checks the margin and the spacing:
+strokes alone, 1.5 wide on 24, round; inside 2.25 to 21.75, its points on the 0.75 lattice where the shape allows, its axes
+filling Trinil's outline for its shape (a disc 2.25 to 21.75, a square 3 to 21, a lying rectangle 2.25 by 3.75, a standing
+one 3.75 by 2.25); two strokes at least 3 apart from axis to axis, two cells of the 16 grid, so 1 dp stays clear at 24 dp under a 2 dp line. A
+dot is a ring of 0.75, and a letter Trinil's small one a step larger, 4.5 by 7.5. Never a fill for black or white: on the
+dark ground a filled disc reads white.
 
 A component no screen uses any more is taken out, its shelf of the specimen with it.
