@@ -42,16 +42,22 @@ The owner's decisions, screen by screen, lie in these files, each with its date 
 
 ## Build and test
 
+**No change waits on a build** (owner's hard rule, 2026-12-22): seconds, or only the part that changed is built, tested or
+checked. Never the whole suite, the whole APK or a CI run between two steps, nor a turn spent waiting on one; say what was
+left out, it runs whole at a milestone. A step that goes past a minute is a fault of the tooling, to fix at its source.
+
 `scripts/gradle` prints what failed, one line, and the log's path; it finds the SDK, waits its turn beside other worktrees,
 and reads Maven Central's mirror in a cloud container.
 
 | Command | What it does |
 |---|---|
 | `scripts/gradle kotlin` | Compiles the app: the loop's command |
+| `scripts/gradle touched [BASE]` | The tests a change reaches, the nearest first, and what it leaves out: the loop's tests |
 | `scripts/gradle test [CLASS...]` | Unit tests, all or those whose class holds the word |
 | `scripts/gradle shots [CLASS...]` | Screens drawn on the JVM into `android/app/src/test/snapshots/images`, to look at |
 | `scripts/build-android-rust.sh` | The engine for arm64 and its Kotlin bindings, after any change of `oni-mobile-ffi`; `--ship` for a published APK alone |
-| `scripts/gradle apk` | The APK the owner runs, `android/app/build/outputs/apk/release/app-release.apk` |
+| `scripts/gradle apk` | The APK of a change to try, in seconds: the release without R8, `android/app/build/outputs/apk/day/app-day.apk` |
+| `scripts/gradle ship` | The APK to publish, whole and shrunk, `android/app/build/outputs/apk/release/app-release.apk` |
 | `scripts/gradle debug-apk` | The debug one, several times slower on the phone: for a debugger alone |
 
 The app runs on the owner's phone alone, never on an emulator here: say what only the phone can show.

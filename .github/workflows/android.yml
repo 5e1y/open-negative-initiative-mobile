@@ -102,6 +102,7 @@ jobs:
         run: |
           git -C "$ONI" diff --exit-code -- android/app/src/main/java/uniffi
           python3 "$ONI/scripts/ds-studio.py" --check
+          python3 "$ONI/scripts/oni-icons.py" --check
 
       - name: Gradle's last build
         id: gradle

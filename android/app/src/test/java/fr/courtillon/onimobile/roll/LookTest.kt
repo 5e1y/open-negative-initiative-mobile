@@ -50,6 +50,16 @@ class LookTest {
     }
 
     @Test
+    fun aMacsTwinsOfScansAreNoScans() = alone {
+        val card = temp.newFolder("Card")
+        File(card, "Roll").with("._IMG_000.CR3", "IMG_000.CR3.json")
+        assertEquals(emptyList<String>(), look(card).inner)
+        // Twin: beside a scan of its own, the folder is a roll.
+        File(card, "Roll").with("IMG_000.CR3")
+        assertEquals(listOf("Roll"), look(card).inner)
+    }
+
+    @Test
     fun theCommonestKindsAreCountedWhenNothingReads() = alone {
         val docs = temp.newFolder("Docs").with(*Array(12) { "f$it.pdf" }, *Array(3) { "f$it.XMP" }, "a.txt", "b.doc", ".hidden.pdf")
         val seen = look(docs)

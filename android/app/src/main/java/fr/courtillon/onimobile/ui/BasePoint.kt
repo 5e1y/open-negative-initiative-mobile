@@ -24,7 +24,7 @@ import fr.courtillon.onimobile.roll.RollModel
 /**
  * The film base's point on the photo while it is placed, its loupe open over it all the while (owner). The
  * stage's every touch is its own: a drag from anywhere moves it by the finger's travel, so the finger never hides it and
- * nothing jumps; nothing pages, pans or zooms meanwhile. `image` is the photo's rect here, read before its first frame.
+ * nothing jumps; nothing pages, pans or zooms meanwhile. Let go, the base is picked under it. `image` is the photo's rect here, read before its first frame.
  */
 @Composable
 internal fun BasePoint(m: RollModel, image: () -> Rect?) {
@@ -50,7 +50,11 @@ internal fun BasePoint(m: RollModel, image: () -> Rect?) {
                     // Read before the events are consumed: a consumed change reports no travel.
                     val d = c?.positionChangeIgnoreConsumed() ?: Offset.Zero
                     event.changes.forEach { it.consume() }
-                    if (c == null || !c.pressed) break
+                    if (c == null || !c.pressed) {
+                        // A touch that moved nothing, or one the system took away, picks nothing.
+                        if (moving && c != null) model.dropPoint()
+                        break
+                    }
                     val r = place ?: continue
                     if (!moving) {
                         travel += d

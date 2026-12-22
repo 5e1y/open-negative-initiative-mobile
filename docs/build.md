@@ -3,12 +3,18 @@
 Read before building the engine or the APK, or changing a workflow. The commands of every day are in `CLAUDE.md`.
 
 - **Local first**: the APK is built on a Mac or in a session's Linux container (`scripts/build-android-rust.sh`, then
-  `scripts/gradle apk`), which needs the Android SDK and NDK, cargo-ndk, a JDK 17 and Python 3. The
-  **Android** workflow is `workflow_dispatch` only and checks out the Rust repository with the deploy key
-  `ONI_RS_DEPLOY_KEY`; never block on it.
+  `scripts/gradle apk`), which needs the Android SDK and NDK, cargo-ndk, a JDK 17 or later and Python 3. `scripts/cloud-setup`
+  lays them in a cloud container whose network allows `dl.google.com`: its environment's setup script runs it.
+- **The Android workflow**, by hand only, where no SDK is at hand: `run=apk` (a change to try), `touched` (the tests it
+  reaches), `tests` (every one, at a milestone), `ship` (what is published), or `shots=CLASS`. Each is asked alone and none is waited on.
+  The engine already built of the same Rust sources is taken back (`scripts/engine-key.py`), and Gradle's last build with it
+  (`scripts/ci-kept`, artifacts of the repository, since GitHub's own cache is closed from one branch to another).
+  It checks out the Rust repository with the deploy key `ONI_RS_DEPLOY_KEY`.
+- **What a change reaches** is read off the names its declarations go by (`scripts/tests-touched.py`): every near test
+  that draws nothing, and the 60 nearest screens, a second each. A whole run takes 9 minutes, most of it the screens.
 - **A version** is `versionName` and the fallback of `versionCode` in `android/app/build.gradle.kts`, both raised in a commit of
   their own; an APK is published as a GitHub prerelease `android-<sha>`.
-- **The APK run is the release build** (`scripts/gradle apk`): shrunk by R8 and compiled ahead of time from its Baseline
+- **The APK published is the release build** (`scripts/gradle ship`): shrunk by R8 and compiled ahead of time from its Baseline
   Profile, where Android runs a debuggable app's Kotlin uncompiled. It is signed with the debug key, so either installs over the other.
 - **The day's engine is built on the `app` profile** of the Rust workspace, which rebuilds only what changed; `--ship` (the
   workflow's `ship`) builds it on `phone`, optimised across every crate, minutes slower, for the APK published alone (owner's call,
