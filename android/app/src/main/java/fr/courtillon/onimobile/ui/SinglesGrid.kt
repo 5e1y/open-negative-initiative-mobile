@@ -155,7 +155,7 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
             .semantics {
                 contentDescription = said
                 if (picking) selected = picked
-                customActions = listOf(CustomAccessibilityAction(out) { m.takeOut(listOf(path)); true })
+                customActions = listOf(CustomAccessibilityAction(out) { home.picked -= path; m.takeOut(listOf(path)); true })
             },
     ) {
         Box(

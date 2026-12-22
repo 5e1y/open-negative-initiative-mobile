@@ -86,12 +86,13 @@ fun rememberHomeState(m: RollModel): HomeState {
     return home
 }
 
-/** The space the model stands on and the page in sight kept one: a tab turns the page, a swipe settled moves the space. */
+/** The space the model stands on and the page in sight kept one: a tab turns the page, a swipe or a turn caught moves the space. */
 @Composable
 internal fun Turning(m: RollModel, home: HomeState) {
     val reduced = reducedMotion()
     LaunchedEffect(home, m.space) { if (home.pager.targetPage != m.space.ordinal) home.pager.turnTo(m.space.ordinal, reduced) }
-    LaunchedEffect(home) { snapshotFlow { home.pager.settledPage }.drop(1).collect { m.space = Space.entries[it] } }
+    // Read again as each scroll ends too: a turn caught and drawn back rests on the page it left.
+    LaunchedEffect(home) { snapshotFlow { home.pager.isScrollInProgress to home.space }.drop(1).collect { (_, space) -> m.space = space } }
 }
 
 /** What Home's keys do: a roll's folder picked, photos added, the open under way stopped; `held`, a question has the screen's blue. */
