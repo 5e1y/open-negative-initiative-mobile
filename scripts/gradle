@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Gradle with a short answer: what failed, then one line and the whole output's log.
+# Usage: scripts/gradle kotlin | test [CLASS...] | shots [CLASS...] | apk | any Gradle arguments
+set -uo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+. "$here/scripts/android-env.sh"
+
+verb=${1:-}
+[ $# -gt 0 ] && shift
+classes=()
+case "$verb" in
+    kotlin) run=(:app:compileDebugKotlin "$@") ;;
+    test | shots)
+        run=(:app:testDebugUnitTest)
+        # The pictures land in app/src/test/snapshots, which git leaves out.
+        [ "$verb" = shots ] && run=(:app:recordPaparazziDebug)
+        for c in "$@"; do classes+=(--tests "*$c*"); done
+        ;;
+    apk) run=(:app:assembleDebug "$@") ;;
+    "" | -h | --help) sed -n '3s/^# //p' "$0" >&2; exit 2 ;;
+    *) run=("$verb" "$@") ;;
+esac
+
+gradle=("$here/android/gradlew")
+if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    gradle+=(-I "$here/scripts/maven-central-mirror.gradle")
+    command -v gradle >/dev/null && gradle[0]=gradle
+fi
+
+# Each run takes up to 4 GB: parallel worktrees wait for one of three places rather than exhaust the machine.
+if command -v flock >/dev/null; then
+    places=${TMPDIR:-/tmp}/oni-gradle; mkdir -p "$places"
+    while :; do
+        for i in 1 2 3; do
+            exec 9>"$places/$i"
+            flock -n 9 && break 2
+        done
+        sleep 2
+    done
+fi
+
+results=$here/android/app/build/test-results/testDebugUnitTest
+log=$here/android/build/last-${verb//[^A-Za-z0-9]/}.log
+mkdir -p "$(dirname "$log")"
+mark=$(mktemp); trap 'rm -f "$mark"' EXIT
+began=$(date +%s)
+(cd "$here/android" && exec "${gradle[@]}" -q --console=plain "${run[@]}" ${classes[@]+"${classes[@]}"}) >"$log" 2>&1 9>&-
+code=$?
+if [ $code -ne 0 ]; then
+    # The compiler's errors, a failed test with its first lines, else what Gradle says went wrong.
+    awk '
+        /^e: / || /: error: / { print; found = 1; next }
+        / > .* FAILED$/ { print; found = 1; left = 4; next }
+        /^\* What went wrong:/ { wrong = 1; left = 0 }
+        /^\* Try:/ { wrong = 0 }
+        left > 0 && NF { print; left--; next }
+        wrong && !found { print }
+    ' "$log" | head -80
+fi
+ran=
+if [ "$verb" = test ] || [ "$verb" = shots ]; then
+    count=$(find "$results" -name '*.xml' -newer "$mark" -exec sed -n 's/^<testsuite .* tests="\([0-9]*\)".*/\1/p' {} + 2>/dev/null | awk '{ n += $1 } END { print n + 0 }')
+    ran=", $count tests ran"
+    [ $code -eq 0 ] && [ "$count" -eq 0 ] && ran=", up to date, no test ran again"
+fi
+echo "$verb: $([ $code -eq 0 ] && echo done || echo FAILED)$ran, $(($(date +%s) - began)) s, $log"
+exit $code

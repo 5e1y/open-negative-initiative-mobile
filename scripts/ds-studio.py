@@ -102,7 +102,7 @@ def main():
     text = generate(rs)
     if len(sys.argv) > 1 and sys.argv[1] == "--check":
         if open(out, encoding="utf-8").read() != text:
-            sys.exit(f"{OUT} differs from {THEME}: run scripts/ds-tokens.py")
+            sys.exit(f"{OUT} differs from {THEME}: run scripts/ds-studio.py")
         return
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)

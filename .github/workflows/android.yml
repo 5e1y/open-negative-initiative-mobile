@@ -40,11 +40,13 @@ jobs:
           ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
 
       # The committed bindings and tokens must be what the Rust side generates, or the app was written
-      # against another API or another design system.
+      # against another API or another design system. Tokens.kt is not checked: its source left the Rust repository.
       - name: Check the committed bindings and tokens
         run: |
           git -C open-negative-initiative-mobile diff --exit-code -- android/app/src/main/java/uniffi
-          git -C open-negative-initiative-mobile diff --exit-code -- android/app/src/main/java/fr/courtillon/onimobile/ds/Tokens.kt
+          python3 open-negative-initiative-mobile/scripts/ds-studio.py --check
+        env:
+          ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
 
       - name: Unit tests and APK
         working-directory: open-negative-initiative-mobile/android

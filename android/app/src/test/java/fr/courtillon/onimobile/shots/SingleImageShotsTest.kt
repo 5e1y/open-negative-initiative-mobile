@@ -8,8 +8,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Whites
 
-/** A colour roll prepared as single images: Prepare's one key, the offer to measure the roll, the colour profile. */
+/** A colour roll prepared as single images: Prepare's one key, the offer to measure the roll, its conversion. */
 class SingleImageShotsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")
@@ -27,10 +28,10 @@ class SingleImageShotsTest {
         paparazzi.snapshot("prepare_single") { Screen { FilmStep(m) } }
     }
 
-    /** A roll on the generic film, its base answered: the offer at the photo's foot, the profile beside the base. */
+    /** A roll on the generic film, its base answered: the offer at the photo's foot, the conversion beside the base. */
     @Test
     fun editorAccuracy() {
-        m.photo = m.photo!!.copy(profiled = true, generic = true, measured = false)
+        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
         assertTrue(m.accuracyOffered)
         paparazzi.snapshot("editor_accuracy") { Screen { EditorScreen(m) } }
     }
@@ -38,9 +39,9 @@ class SingleImageShotsTest {
     /** Twin: measured, dismissed or still asking its base, the roll is offered nothing. */
     @Test
     fun theOfferGoesOnceMeasuredDismissedOrAsked() {
-        m.photo = m.photo!!.copy(profiled = true, generic = false, measured = true)
+        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = true)
         assertFalse(m.accuracyOffered)
-        m.photo = m.photo!!.copy(generic = true, measured = false, awaitingBase = true)
+        m.photo = m.photo!!.copy(measured = false, awaitingBase = true)
         assertFalse(m.accuracyOffered)
         m.photo = m.photo!!.copy(awaitingBase = false)
         assertTrue(m.accuracyOffered)

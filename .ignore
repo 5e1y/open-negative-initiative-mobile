@@ -1,0 +1,5 @@
+# Left out of ripgrep's searches: what a tool writes, and the parked iPhone app. Name the file to search it anyway.
+/android/app/src/main/java/uniffi/
+/android/app/src/main/java/fr/courtillon/onimobile/ds/TrinilPaths.kt
+/android/app/src/main/baseline-prof.txt
+/ONIMobile/

@@ -27,29 +27,10 @@ import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.RollModel
-import uniffi.oni_mobile_ffi.ColourProfile
-import uniffi.oni_mobile_ffi.SpanMethod
-
-/** A window width method's name: the film's proportions fitted to the longest channel, or each channel's own extreme. */
-internal fun widthName(method: SpanMethod): Int = when (method) {
-    SpanMethod.PRESET -> R.string.width_film
-    SpanMethod.EXTREMES -> R.string.width_extremes
-}
-
-/** A colour profile's name: the stock's data sheet or the generic film's, the one measured on the roll, or the black alone. */
-@Composable
-internal fun profileName(profile: ColourProfile, sheet: Boolean): String = stringResource(
-    when {
-        profile == ColourProfile.MEASURED -> R.string.profile_measured
-        profile == ColourProfile.PLAIN -> R.string.profile_plain
-        sheet -> R.string.profile_sheet
-        else -> R.string.profile_generic
-    },
-)
 
 /**
- * The offer to measure a roll laid on the generic film, at the photo's foot once its base is answered: what measuring
- * brings, Dismiss for this roll, Begin opening Prepare's window.
+ * The offer to measure a roll never measured, or to read a single photo with others of its roll, at the photo's foot
+ * once its base is answered: what it brings, Dismiss, and the key that opens the window or the choice of photos.
  */
 @Composable
 internal fun BoxScope.Accuracy(m: RollModel) {

@@ -88,17 +88,16 @@ import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleOn
+import fr.courtillon.onimobile.roll.conversionName
+import fr.courtillon.onimobile.roll.CONVERSIONS
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.roll.profile
 import fr.courtillon.onimobile.roll.KINDS
 import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.figureOf
 import fr.courtillon.onimobile.roll.stepOf
 import fr.courtillon.onimobile.roll.id
-import uniffi.oni_mobile_ffi.ColourProfile
-import uniffi.oni_mobile_ffi.SpanMethod
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Key
@@ -157,9 +156,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Kind -> RowKind(m)
                             Effect.Base -> RowBase(m, asks)
-                            Effect.Profile -> RowProfile(m)
+                            Effect.Conversion -> RowConversion(m)
                             Effect.Matrix -> RowMatrix(m)
-                            Effect.Width -> RowWidth(m)
                             Effect.Stock -> RowStock(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
                         }
@@ -251,9 +249,8 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.IdleBlock -> e.block.name
     Effect.Kind -> stringResource(R.string.kind_tile)
     Effect.Base -> stringResource(R.string.base_tile)
-    Effect.Profile -> stringResource(R.string.profile_tile)
+    Effect.Conversion -> stringResource(R.string.conversion_tile)
     Effect.Matrix -> stringResource(R.string.matrix_tile)
-    Effect.Width -> stringResource(R.string.width_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
@@ -267,37 +264,22 @@ private fun RowScope.RowKind(m: RollModel) {
     }
 }
 
-/**
- * The colour profile's tabs: the stock's data sheet or the generic film's, the one measured on the roll (a roll's alone,
- * which a roll never measured measures), and the picked black alone, every curve left to the hand's stretch.
- */
+/** The conversion's two tabs, on a roll as on a single photo: the film's own proportions, or each colour's own extremes. */
 @Composable
-private fun RowScope.RowProfile(m: RollModel) {
-    val sheet = m.photo?.sheet == true
-    // A single photo has no roll to measure: its two tabs are the film's and the black alone.
-    val profiles = ColourProfile.values().filter { it != ColourProfile.MEASURED || !m.loose }
-    val names = profiles.map { profileName(it, sheet) }
-    Options(m, stringResource(R.string.profile_tile), names, names, profiles.indexOf(m.photo.profile), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
-        m.chooseProfile(profiles[it])
+private fun RowScope.RowConversion(m: RollModel) {
+    val names = CONVERSIONS.map { stringResource(conversionName(it)) }
+    Options(m, stringResource(R.string.conversion_tile), names, names, CONVERSIONS.indexOf(m.photo?.whites), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
+        m.convert(CONVERSIONS[it])
     }
 }
 
-/** The camera's colour matrix, on or off: off, the frames read the RAW's own channels and the base is asked again. */
+/** The camera's colour matrix, on or off: off, the photos read the RAW's own channels, each way keeping its own base. */
 @Composable
 private fun RowScope.RowMatrix(m: RollModel) {
     val on = m.photo?.matrix ?: return
     val word = stringResource(if (on) R.string.switch_on else R.string.switch_off)
     val label = stringResource(R.string.matrix_tile)
     Switch(word, on, Modifier.weight(1f).semantics { contentDescription = label }) { m.chooseMatrix(it) }
-}
-
-/** A single photo's window width in two tabs: the film's proportions fitted to its longest channel, or each channel's own extreme. */
-@Composable
-private fun RowScope.RowWidth(m: RollModel) {
-    val names = SpanMethod.values().map { stringResource(widthName(it)) }
-    Options(m, stringResource(R.string.width_tile), names, names, SpanMethod.values().indexOf(m.photo?.span), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
-        m.chooseWidth(SpanMethod.values()[it])
-    }
 }
 
 /** A single photo's film: its canister and name in a value row that opens the stocks of its type. */

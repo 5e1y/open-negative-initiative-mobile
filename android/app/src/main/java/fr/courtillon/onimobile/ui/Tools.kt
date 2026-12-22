@@ -180,17 +180,15 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // The film base's pick, the one roll-wide setting in the row, always its first item where the roll has one (owner, 2026-12-18).
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
-    // The colour negative roll's profile beside it, roll-wide as the base.
-    val profile = m.photo?.profiled == true && m.unmeasured == null
-    // Its camera matrix beside the profile, on a RAW whose profile is laid with no frame read (owner, 2026-12-20).
+    // A negative's conversion beside it, a roll's photos sharing it as they do the base.
+    val conversion = m.photo?.whites != null && m.unmeasured == null
+    // The camera's matrix beside the conversion, on a RAW alone.
     val matrix = m.photo?.matrix != null && m.unmeasured == null
-    // Its window width, placed by the film's proportions or by its own extremes, once its base is answered (owner, 2026-12-20).
-    val width = m.photo?.span != null && m.unmeasured == null
     // A single photo's film, its own as no roll holds it, after the base (owner, 2026-12-20).
     val stock = m.loose && m.photo?.laidFilm != null
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner, 2026-12-20).
-    val list = effects(blocks, base, geometry = m.photo != null, profile = profile, matrix = matrix, width = width, stock = stock, kind = stock)
+    val list = effects(blocks, base, geometry = m.photo != null, conversion = conversion, matrix = matrix, stock = stock, kind = stock)
     // Asked for the first time on this roll, the base's item is open from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }
@@ -232,7 +230,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         } else if (!awaiting && state.awaited && state.onRoll == Effect.Base) state.onRoll = null
         state.awaited = awaiting
     }
-    // The matrix turned, the base asked again: its pick opens.
+    // The matrix turned to a side whose base was never picked: its pick opens.
     LaunchedEffect(m, state) {
         snapshotFlow { m.matrixTurned }.drop(1).collect { state.onRoll = Effect.Base }
     }

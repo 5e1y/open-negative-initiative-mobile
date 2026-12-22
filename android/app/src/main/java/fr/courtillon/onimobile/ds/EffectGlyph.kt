@@ -78,14 +78,11 @@ fun baseIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.TARGET, size)
 /** A single photo's type, negative or positive: a half-filled disc. */
 fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.CONTRAST, size)
 
-/** The roll's colour profile: a palette. */
-fun profileIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.COLOR_PALETTE, size)
+/** A negative's conversion: a palette. */
+fun conversionIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.COLOR_PALETTE, size)
 
 /** The camera's colour matrix: a chip. */
 fun matrixIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.CPU, size)
-
-/** A single photo's window width: sliders. */
-fun widthIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.SLIDERS_HORIZONTAL, size)
 
 /** An idle effect's lock, its line 1 dp so it stands small beside a glyph. */
 fun lockIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.LOCK_LOCKED, size, 1.dp)

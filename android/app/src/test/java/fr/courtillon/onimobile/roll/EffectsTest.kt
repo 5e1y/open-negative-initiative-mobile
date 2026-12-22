@@ -36,21 +36,21 @@ class EffectsTest {
     }
 
     @Test
-    fun theCameraMatrixStandsBesideTheProfileAmongTheRollWide() {
-        val e = effects(laid, base = true, profile = true, matrix = true)
-        assertEquals(listOf(Effect.Base, Effect.Profile, Effect.Matrix), e.take(3))
+    fun theCameraMatrixStandsBesideTheConversionAmongTheRollWide() {
+        val e = effects(laid, base = true, conversion = true, matrix = true)
+        assertEquals(listOf(Effect.Base, Effect.Conversion, Effect.Matrix), e.take(3))
         assertTrue(e.take(3).all { it.rollWide } && e.drop(3).none { it.rollWide })
-        // Twin: a photo whose profile is measured, or off a RAW, is offered none.
-        assertTrue(effects(laid, base = true, profile = true).none { it is Effect.Matrix })
+        // Twin: a photo off no RAW is offered none.
+        assertTrue(effects(laid, base = true, conversion = true).none { it is Effect.Matrix })
     }
 
     @Test
-    fun aSinglePhotosWidthStandsAfterTheBaseAmongTheLeadingOnes() {
-        val e = effects(laid, base = true, width = true, stock = true, kind = true)
-        assertEquals(listOf(Effect.Kind, Effect.Base, Effect.Width, Effect.Stock), e.take(4))
+    fun aSinglePhotosConversionStandsAfterTheBaseAsARollsDoes() {
+        val e = effects(laid, base = true, conversion = true, stock = true, kind = true)
+        assertEquals(listOf(Effect.Kind, Effect.Base, Effect.Conversion, Effect.Stock), e.take(4))
         assertTrue(e.take(4).all { it.rollWide } && e.drop(4).none { it.rollWide })
-        // Twin: a photo of a roll, whose width its measure places, is offered none.
-        assertTrue(effects(laid, base = true).none { it is Effect.Width })
+        // Twin: a photo with no film to convert is offered none.
+        assertTrue(effects(laid, base = true).none { it is Effect.Conversion })
     }
 
     @Test
