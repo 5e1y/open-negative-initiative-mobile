@@ -563,19 +563,15 @@ object DS {
         val handleHeld = 44.dp
         val handleTop = Space.s
         val grip = Space.xl
-        /** A maker's name over its stocks: air above it, less under it. */
-        val brandTop = Space.m
-        val brandBottom = Space.s
-        /** A stock's canister before its name. */
-        val can = Touch.compact
+        /** A word standing alone in a sheet: the air above and under it. */
+        val wordPad = Space.m
         /** A row's lifted ground, held in from the sheet's sides. */
         val rowInset = Space.s
         val handleWidth = 36.dp
         val handleHeight = 4.dp
         val handleInk = Colour.chosen
-        /** A picked row's check, popping in from this share of its size. */
+        /** A picked row's check. */
         val check = Touch.chevron
-        const val popFrom = 0.6f
         /** A floating sheet: its margins to the screen's sides and foot, and its widest. */
         val margin = Space.s
         val width = 560.dp
@@ -593,7 +589,7 @@ object DS {
         const val away = 0.25f
         /** The ground under it dimmed this much while it is open. */
         val scrim = Colour.scrim
-        /** A pick's check seen landing before the sheet goes. */
+        /** A pick seen landing before the sheet goes. */
         const val pickedMs = 180L
     }
 

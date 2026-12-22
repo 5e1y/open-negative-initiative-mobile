@@ -120,6 +120,8 @@ internal fun SegmentedShelf() {
             stringResource(R.string.stock), listOf("Portra 160", stringResource(R.string.specimen_stock_value), "Ektar 100", "HP5 Plus"), 1,
             stringResource(R.string.choice_previous), stringResource(R.string.choice_next), Modifier.fillMaxWidth().height(DS.Touch.target),
         ) {}
+        // Where names lead to places in a list (the stocks' makers): the row scrolls, its pill under the place in sight.
+        Shortcuts(listOf("Kodak", "Fujifilm", "Ilford", "CineStill", "Lomography", "Agfa"), 1) {}
     }
 }
 
