@@ -14,242 +14,278 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.documentOf
-import fr.courtillon.onimobile.filePathOf
-import fr.courtillon.onimobile.ds.gutters
-import fr.courtillon.onimobile.ds.capped
-import fr.courtillon.onimobile.ds.windowWidth
+import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
-import fr.courtillon.onimobile.ds.IconButton
-import fr.courtillon.onimobile.ds.Arranged
-import fr.courtillon.onimobile.ds.BackKey
+import fr.courtillon.onimobile.ds.Curve
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.FilmStepStyle
+import fr.courtillon.onimobile.ds.IconButton
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.PaneColumn
-import fr.courtillon.onimobile.ds.StepHead
-import fr.courtillon.onimobile.ds.StepSlide
-import fr.courtillon.onimobile.ds.Tabs
+import fr.courtillon.onimobile.ds.PilePrint
+import fr.courtillon.onimobile.ds.PocketStudioStyle
+import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.TwoPane
-import fr.courtillon.onimobile.ds.Spinner
-import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.ds.WindowLook
+import fr.courtillon.onimobile.ds.capped
 import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.clearsCutout
+import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.footKeys
+import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.shownWorking
+import fr.courtillon.onimobile.ds.windowWidth
+import fr.courtillon.onimobile.filePathOf
+import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.PrepEnd
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
-import kotlinx.coroutines.launch
+import fr.courtillon.onimobile.roll.shortName
 import java.io.File
+import kotlin.math.abs
+import kotlinx.coroutines.flow.first
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.PrepareStep
 
 /**
- * Prepare's two steps as one screen: upright each step whole, exchanged; on its side two panes, the film held in place
- * while only the column's words change.
+ * Prepare's two steps as one screen: the roll's pocket, then for a film that is measured the window on its first photo,
+ * which climbs out of the pocket to its place under it, and goes back in the same way.
  */
 @Composable
 fun PrepareStage(m: RollModel) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // An idle control's way to Prepare opens it on the flat-field's picker.
-        val flat = m.prepareAt == PrepareStep.FLAT_FIELD
-        if (maxWidth > maxHeight) PrepareSide(m, flatOpen = flat)
-        // From a medium width the form keeps a phone's measure at the middle.
-        else StepExchange(m.step, Modifier.capped(maxWidth, DS.HomeStyle.formMost)) { if (it == Step.FILM) FilmPage(m, flatOpen = flat) else WindowPage(m) }
+        PrepareSteps(m, wide = maxWidth > maxHeight, flatOpen = m.prepareAt == PrepareStep.FLAT_FIELD)
     }
 }
 
-/** A step's content leaving one way as the next comes from the other, both fading; Back runs it the other way. */
+/** The two steps, one `leap` between them: 0 on the pocket, 1 on the window. */
 @Composable
-internal fun StepExchange(step: Step, modifier: Modifier = Modifier, content: @Composable (Step) -> Unit) {
-    val shift = with(LocalDensity.current) { DS.PaneStyle.shift.roundToPx() }
-    val mirrored = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    StepSlide(step, modifier, mirrored * shift, { from, to -> to.ordinal > from.ordinal }, content)
+private fun PrepareSteps(m: RollModel, wide: Boolean, flatOpen: Boolean) {
+    val s = FilmStepStyle
+    val reduced = reducedMotion()
+    // The step it was last on, drawn while another screen takes its place.
+    var window by remember { mutableStateOf(m.step == Step.WINDOW) }
+    if (m.step == Step.FILM || m.step == Step.WINDOW) window = m.step == Step.WINDOW
+    val leap = remember { motionShare(if (window) 1f else 0f) }
+    LaunchedEffect(window) {
+        val to = if (window) 1f else 0f
+        leap.easeTo(to, (s.leap * 1000 * abs(to - leap.value)).toInt(), reduced, Curve.LINEAR)
+    }
+    val onFilm by remember { derivedStateOf { leap.value < 1f } }
+    val onWindow by remember { derivedStateOf { leap.value > 0f } }
+    var frame by remember { mutableStateOf(Rect.Zero) }
+    val scene = rememberFilmScene(m)
+    val arrival = LocalArrival.current
+    val path = m.folder
+    // From the window the pocket comes up from under the screen, where it went.
+    val measure = {
+        scene.face?.let { if (path != null) arrival?.begin(path, it(), scene.under, fromHome = false) }
+        m.prepare()
+    }
+    val seconds = { if (reduced) 0f else leap.value * s.leap }
+    Box(Modifier.fillMaxSize()) {
+        if (onFilm || !window) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (reduced) 1f - leap.value else 1f }) {
+            FilmPage(m, wide, scene, flatOpen = flatOpen, leap = seconds) { frame }
+        }
+        if (onWindow || window) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (reduced) leap.value else span(seconds(), s.windowFrom, s.windowBy) }) {
+            if (wide) PrepareSide(m, laid = { frame = it }, commit = measure)
+            else Box(Modifier.capped(windowWidth(), DS.HomeStyle.formMost)) { WindowPage(m, laid = { frame = it }, commit = measure) }
+        }
+        // Between the two no key is where it is seen.
+        if (onFilm && onWindow) Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
+    }
 }
 
-/** Whether the first step's sheet, the stocks, is up; `flat` asks the flat-field's picker once as the step comes. */
-internal class FilmSheets(val stocks: MutableState<Boolean>, val flat: Boolean)
-
+/** The measuring window on a phone on its side: the roll's photo on the left, its words and its key in the column. */
 @Composable
-private fun rememberFilmSheets(stocks: Boolean, flat: Boolean): FilmSheets {
-    val s = rememberSaveable { mutableStateOf(stocks) }
-    return remember { FilmSheets(s, flat) }
-}
-
-/**
- * Prepare on a phone on its side: the roll's photo on the left, alive across both steps, and the step's column on the
- * right; the stocks open their sheet over both.
- */
-@Composable
-internal fun PrepareSide(
-    m: RollModel,
-    look: WindowLook? = null,
-    detailed: Boolean = false,
-    stocksOpen: Boolean = false,
-    flatOpen: Boolean = false,
-) {
+internal fun PrepareSide(m: RollModel, look: WindowLook? = null, detailed: Boolean = false, laid: (Rect) -> Unit = {}, commit: () -> Unit = m::prepare) {
     val hand = rememberWindowHand(m)
     remember(hand) { if (detailed && m.prepEnd == PrepEnd.FAILED) m.raise(Trouble(Trouble.Kind.MEASURE, m.prepWhy, fault = true), again = true) }
-    val sheets = rememberFilmSheets(stocksOpen, flatOpen)
     Box(Modifier.fillMaxSize().safeVertical()) {
         TwoPane(
-            film = { PrepareFilm(hand, look) },
-            column = {
-                StepExchange(m.step, Modifier.fillMaxSize().cardLane()) { if (it == Step.FILM) FilmColumn(m, sheets, wide = true) else WindowColumn(hand) }
-            },
+            film = { WindowStage(hand, look, Modifier.fillMaxSize(), laid) },
+            column = { WindowColumn(hand, Modifier.cardLane(), commit) },
         )
-        // Back over the photo's top-start corner, where the editor's rail holds it, whichever step is up.
+        // Back over the photo's top-start corner, where the editor's rail holds it.
         BackKey(
-            if (m.step == Step.FILM) m::leaveFilm else m::leaveWindow,
+            m::leaveWindow,
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)).clearsCutout()
                 .padding(start = DS.EditorStyle.railEnd, top = DS.EditorStyle.railEnd),
         )
     }
-    FilmSheetsShown(m, sheets)
 }
 
-/**
- * Prepare's first step, full screen: the head, the film type, its stock and the flat-field, Continue at the foot. On a
- * phone on its side, the two panes.
- */
+/** Prepare's first step alone, `stocksOpen` with every stock over it. */
 @Composable
 fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight) PrepareSide(m, stocksOpen = stocksOpen)
-        else FilmPage(m, stocksOpen)
+        FilmPage(m, maxWidth > maxHeight, rememberFilmScene(m), stocksOpen)
     }
 }
 
-@Composable
-private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolean = false) {
-    val sheets = rememberFilmSheets(stocksOpen, flatOpen)
-    val hand = rememberWindowHand(m)
-    Box(Modifier.fillMaxSize().capped(windowWidth(), DS.HomeStyle.formMost).safeVertical()) { FilmColumn(m, sheets, wide = false, hand) }
-    FilmSheetsShown(m, sheets)
-}
-
-/** The first step's sheet over whichever layout holds it. */
-@Composable
-private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
-    StockSheet(sheets.stocks.value, m.film, m.brands, m.stock, { sheets.stocks.value = false }, m::recentStocks, choose = m::chooseStock)
-}
-
-/** The step's grey line: where it stands, then `fact`. */
-@Composable
-internal fun stepLine(step: Int, fact: String): String = stringResource(R.string.step_of, step, 2) + stringResource(R.string.dot_between) + fact
-
 /**
- * Step one in one column, stacked from the top: the head (the title in Back's bar, the step under it), 24, the roll's
- * photo at its width, 24, the film type and the two value rows; Continue alone at the foot. What large type pushes past
- * the foot scrolls above it. On its side every word and control stands on the title's edge, beside Back.
+ * The open roll's pocket as this visit finds it: raw until a film was chosen for it, brought from its place on Home, or
+ * risen from under the screen with its photos falling in when the roll was just picked in the system's folders.
  */
 @Composable
-private fun FilmColumn(m: RollModel, sheets: FilmSheets, wide: Boolean, hand: WindowHand? = null) {
-    val beside = Modifier
-    PaneColumn(foot = { Foot(m, beside, wide) { sheets.stocks.value = true } }) {
-        // A colour roll prepared on the generic film has this one step: no count under the title.
-        val steps = if (m.film == Film.COLOUR && m.measureFor == null) null else stringResource(R.string.step_of, 1, 2)
-        StepHead(stringResource(R.string.prepare_title), steps, if (wide) null else m::leaveFilm) { ReadOnlyChip(m.readOnly, bare = true) }
-        // Upright, the roll's photo at the column's width, as tall as the room allows; large type takes it back.
-        // Its height its own, right under the head: the room it leaves goes over the foot, not around the picture.
-        if (hand != null) BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth().padding(top = DS.PrepareStyle.pictureTop)) {
-            val tall = minOf(maxHeight, (maxWidth - DS.Touch.edge * 2) / m.frameAspect)
-            if (tall >= DS.Touch.target * 2) PrepareFilm(hand, modifier = Modifier.height(tall), bare = true)
-        }
-        Column(beside.fillMaxWidth().padding(top = if (wide) DS.PrepareStyle.choiceTopWide else DS.PrepareStyle.choiceTop, bottom = if (wide) DS.Space.none else DS.PrepareStyle.choiceFoot)) {
-            FilmChoice(m)
-            Column(Modifier.clearsCutout().padding(top = if (wide) DS.PrepareStyle.rowsTopWide else DS.PrepareStyle.rowsTop)) {
-                StockValue(m) { sheets.stocks.value = true }
-                FlatRow(m, sheets.flat)
+private fun rememberFilmScene(m: RollModel): FilmScene {
+    val still = reducedMotion() || LocalInspectionMode.current
+    val path = m.folder
+    val facts = pileFacts(m, path)
+    val perch = LocalPerches.current[path]
+    // A roll comes in once: never again as the phone turns.
+    var come by rememberSaveable(path) { mutableStateOf(false) }
+    LaunchedEffect(path) { come = true }
+    return remember(m.prep) {
+        val from = m.filmFrom.takeIf { !still && !come && m.step == Step.FILM }
+        FilmScene(
+            filmCan(m, m.stock, m.film).takeIf { still || facts?.stock != null },
+            Landing(m.pile().size).takeIf { from == From.KEY },
+            perch.takeIf { from == From.HERO || from == From.CARD },
+        )
+    }
+}
+
+/** Stock `key` of film type `film`, by its names; none for a key no file defines. */
+private fun filmCan(m: RollModel, key: String?, film: Film): FilmCan? =
+    m.stocksOf(film).firstNotNullOfOrNull { b -> b.stocks.firstOrNull { it.key == key }?.let { FilmCan(it.key, film, shortName(b.name, it.name), it.name) } }
+
+/** The canisters the step offers: the ones used last on the roll's type, its engine's own, then the other type's. */
+private fun offered(m: RollModel): List<FilmCan> {
+    val other = if (m.film == Film.COLOUR) Film.MONOCHROME else Film.COLOUR
+    val chosen = filmCan(m, m.stock, m.film)
+    val all = listOf(m.film, other).flatMap { f -> (m.recentStocks(f) + m.defaultOf(f)).mapNotNull { filmCan(m, it, f) } }
+    val row = (all + listOfNotNull(chosen)).distinct().take(FilmStepStyle.cans)
+    return if (chosen == null || chosen in row) row else (listOf(chosen) + row).take(FilmStepStyle.cans)
+}
+
+/** The step on the open roll: its pocket, the canisters it is offered, every stock, the flat-field and its one key. */
+@Composable
+private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: Boolean = false, flatOpen: Boolean = false, leap: () -> Float = { 0f }, frame: () -> Rect = { Rect.Zero }) {
+    val still = reducedMotion() || LocalInspectionMode.current
+    // The roll as last seen here, drawn while the step leaves.
+    val last = remember { arrayOfNulls<FilmRoll>(1) }
+    val path = m.folder
+    if (path != null && (m.step == Step.FILM || m.step == Step.WINDOW || last[0] == null)) last[0] = filmRoll(m, path)
+    val roll = last[0] ?: return
+    var row by remember(m.prep) { mutableStateOf(offered(m)) }
+    val few = remember(row, m.film) { m.stocksOf(m.film).mapNotNull { b -> b.stocks.firstOrNull()?.let { filmCan(m, it.key, m.film) } }.filter { it !in row }.take(4) }
+    var stocks by rememberSaveable { mutableStateOf(stocksOpen) }
+    var shelf by rememberSaveable { mutableStateOf(m.film) }
+    val open = {
+        shelf = m.film
+        stocks = true
+    }
+    // A key pressed while the photos still fall waits for the last of them.
+    var pressed by remember { mutableStateOf(false) }
+    val arrival = LocalArrival.current
+    LaunchedEffect(pressed) {
+        if (!pressed) return@LaunchedEffect
+        scene.landing?.let { l -> snapshotFlow { l.over }.first { it } }
+        // The pocket that leaves wears its film: drawn once so before it goes.
+        if (scene.worn != roll.chosen) scene.dress(roll.chosen)
+        repeat(2) { withFrameNanos {} }
+        if (!measured(m)) scene.face?.let { arrival?.begin(roll.path, it(), scene.place, fromHome = false) }
+        m.filmNext()
+        pressed = false
+    }
+    val flat = rememberFlatPick(m, flatOpen)
+    FilmBody(
+        roll, scene, row, few, wide, still, m::leaveFilm,
+        pick = { m.chooseStock(it.key, it.film) }, all = open, leap = leap, frame = frame,
+        end = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ReadOnlyChip(m.readOnly, bare = true)
+                FlatKey(m, flat)
             }
-        }
-    }
-}
-
-/** The film type: its head in Body Medium `ink` (a section, above the rows' quieter labels), then the two choices. */
-@Composable
-private fun FilmChoice(m: RollModel) {
-    val films = listOf(Film.COLOUR, Film.MONOCHROME)
-    // A second switch while the first one's stocks are asked takes over: the choice never waits.
-    val picked = m.asked ?: m.film
-    Column(Modifier.gutters(), verticalArrangement = Arranged.headed) {
-        Label(stringResource(R.string.film_type), emphasis = true)
-        Tabs(listOf(stringResource(R.string.film_colour), stringResource(R.string.film_bw)), films.indexOf(picked)) { m.chooseFilm(films[it]) }
-    }
-}
-
-/**
- * The stock in a value row that opens its list, its canister before its name; with none for the type, the row idle and
- * its reason under it. While a new type's stocks are asked the row waits, its spinner turning, and says no reason.
- */
-@Composable
-private fun StockValue(m: RollModel, open: () -> Unit) {
-    val asking = m.asked != null
-    // The last type's stock is not this one's: no name stands while the list is asked.
-    val name = m.brands.flatMap { it.stocks }.firstOrNull { it.key == m.stock }?.name?.takeUnless { asking }
-    val spinner: @Composable () -> Unit = { Spinner() }
-    val can: @Composable () -> Unit = {
-        CanisterArt(rememberCanister(m.stock, m.film, DS.PrepareStyle.thumb), developed = true, Modifier.size(DS.PrepareStyle.thumb))
-    }
-    ValueRow(
-        stringResource(R.string.stock),
-        name ?: stringResource(R.string.choose_stock),
-        enabled = m.brands.isNotEmpty() && !asking,
-        labelled = false,
-        stacked = true,
-        trailing = spinner.takeIf { asking },
-        leading = can.takeIf { name != null },
-        opened = open,
+        },
+        reason = {
+            Column {
+                if (flat.elsewhere) Reason(stringResource(R.string.flat_elsewhere))
+                if (m.flatUnread) Reason(stringResource(R.string.flat_unread))
+            }
+        },
+        foot = { StepFoot(wide = wide) { FilmCommit(m) { if (m.stock == null) open() else pressed = true } } },
     )
-    if (m.brands.isEmpty() && !asking) Reason(stringResource(R.string.no_stock_for_type))
+    StockSheet(
+        stocks, shelf, m.stocksOf(shelf), m.stock, { stocks = false }, m::recentStocks,
+        films = listOf(Film.COLOUR, Film.MONOCHROME), chooseFilm = { shelf = it },
+    ) { key ->
+        val can = filmCan(m, key, shelf) ?: return@StockSheet
+        if (can !in row) row = (listOf(can) + row).take(FilmStepStyle.cans)
+        m.chooseStock(key, shelf)
+    }
 }
 
-/**
- * The flat-field in a value row laid as the stock's: any file on the phone, taken in the system's picker opened at the
- * roll's folder; a frame of the roll shows small before the key that takes it away. `asked` opens the picker once.
- */
+/** Roll `path` as the step draws it: its negatives as their files' previews are read, else as Home last kept them. */
 @Composable
-private fun FlatRow(m: RollModel, asked: Boolean) {
-    // A file another app serves has no path the engine can read: said under the row, the picker offered again.
-    var elsewhere by rememberSaveable { mutableStateOf(false) }
+private fun filmRoll(m: RollModel, path: String): FilmRoll {
+    val kept = pileShown(m, path, cover(m, path, with(LocalDensity.current) { PocketStudioStyle.most.roundToPx() } / 2), pileFacts(m, path)).prints
+    val prints = m.pile().mapIndexed { k, i -> m.previewOf(i)?.let { PilePrint.Photo(it, negative = true) } ?: kept.getOrNull(k) ?: PilePrint.Blank }
+    val count = m.roll?.photos?.indices?.count { it != m.flat }?.takeIf { it > 0 }
+    return FilmRoll(path, m.looks.of(path), count?.toString(), prints, filmCan(m, m.stock, m.film))
+}
+
+/** Whether the roll's film is measured before it is laid: a black and white one, or a roll come back to be measured. */
+private fun measured(m: RollModel): Boolean = m.film != Film.COLOUR || m.measureFor != null
+
+/** The flat-field's picker, and whether the last file picked has no path the engine can read. */
+private class FlatPick(val pick: () -> Unit, elsewhere: MutableState<Boolean>) {
+    var elsewhere by elsewhere
+}
+
+/** Any file on the phone, taken in the system's picker opened at the roll's folder; `asked` opens it once. */
+@Composable
+private fun rememberFlatPick(m: RollModel, asked: Boolean): FlatPick {
+    val elsewhere = rememberSaveable { mutableStateOf(false) }
     val pick = rememberFilePick((m.flatFile?.let { File(it).parent } ?: m.folder)) { path ->
-        elsewhere = path == null
+        elsewhere.value = path == null
         if (path != null) m.chooseFlat(path)
     }
     var opened by rememberSaveable { mutableStateOf(false) }
@@ -259,31 +295,33 @@ private fun FlatRow(m: RollModel, asked: Boolean) {
             pick()
         }
     }
-    val file = m.flatFile
-    val name = file?.let { bare(File(it).name) } ?: stringResource(R.string.flat_value_none)
-    val flat = m.flat
+    return FlatPick(pick, elsewhere)
+}
+
+/** The flat-field in one word that opens its picker: a frame of the roll shows small before it, and a key takes it away. */
+@Composable
+private fun FlatKey(m: RollModel, flat: FlatPick) {
+    val s = FilmStepStyle
+    val at = m.flat
     // Read as the strip reads its frames: a frame of the roll shows itself, never a stand-in.
-    if (flat != null) LaunchedEffect(flat) { m.load(flat) }
-    val tile = flat?.let { m.tiles[it] }
-    val trailing: (@Composable () -> Unit)? = if (file == null) null else {
-        {
-            if (flat != null) {
-                val shape = RoundedCornerShape(DS.Corner.tile)
-                // The frame as read, undimmed: a flat-field is an evenly lit frame, so it shows as one, hairline-edged.
-                Box(Modifier.size(DS.PrepareStyle.thumb).clip(shape).background(DS.Colour.surface)) {
-                    if (tile != null) Image(tile, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    Box(Modifier.fillMaxSize().border(DS.Stroke.hairline, DS.Colour.lit, shape))
-                }
-            }
-            IconButton(Icons.cross, stringResource(R.string.flat_clear), size = ButtonSize.COMPACT) {
-                elsewhere = false
-                m.chooseFlat(null)
+    if (at != null) LaunchedEffect(at) { m.load(at) }
+    val name = m.flatFile?.let { bare(File(it).name) } ?: stringResource(R.string.flat_value_none)
+    val said = stringResource(R.string.flat_value, name)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (at != null) {
+            val shape = RoundedCornerShape(DS.Corner.tile)
+            // The frame as read, undimmed: a flat-field is an evenly lit frame, so it shows as one, hairline-edged.
+            Box(Modifier.size(s.flatWide, s.flatTall).clip(shape).background(DS.Colour.surface)) {
+                m.tiles[at]?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                Box(Modifier.fillMaxSize().border(DS.Stroke.hairline, DS.Colour.lit, shape))
             }
         }
+        TextKey(stringResource(R.string.flat_key), Modifier.semantics { contentDescription = said }, clicked = flat.pick)
+        if (m.flatFile != null) IconButton(Icons.cross, stringResource(R.string.flat_clear), size = ButtonSize.COMPACT) {
+            flat.elsewhere = false
+            m.chooseFlat(null)
+        }
     }
-    ValueRow(stringResource(R.string.flat_caption), stringResource(R.string.flat_value, name), labelled = false, stacked = true, trailing = trailing, opened = pick)
-    if (elsewhere) Reason(stringResource(R.string.flat_elsewhere))
-    if (m.flatUnread) Reason(stringResource(R.string.flat_unread))
 }
 
 /** A file's name without its extension: what the person named it. */
@@ -308,7 +346,7 @@ private fun rememberFilePick(folder: String?, taken: (String?) -> Unit): () -> U
     return { picker.launch(folder?.let(::documentOf)) }
 }
 
-/** Why the row above cannot do its usual work: one grey caption at the text's edge. */
+/** Why the flat-field cannot do its work: one grey caption under the head. */
 @Composable
 private fun Reason(words: String) {
     Label(words, Modifier.gutters().padding(bottom = DS.PrepareStyle.reason), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
@@ -326,21 +364,20 @@ internal fun StepFoot(modifier: Modifier = Modifier, wide: Boolean = false, key:
  * else Continue to the window. With no stock it opens the stocks instead.
  */
 @Composable
-private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> Unit) {
+private fun FilmCommit(m: RollModel, press: () -> Unit) {
     val none = m.stock == null
-    val generic = m.film == Film.COLOUR && m.measureFor == null
+    val generic = !measured(m)
     // A roll that cannot keep its edits is prepared knowingly.
     val next = if (m.readOnly != null) R.string.prepare_anyway else if (generic) R.string.roll_prepare_action else R.string.continue_step
     val words = stringResource(if (none) R.string.choose_stock else next)
-    StepFoot(modifier, wide) {
-        Button(
-            words,
-            Modifier.fillMaxWidth(),
-            icon = if (none || generic) null else Icons.chevronRight,
-            iconAfter = true,
-            wide = true,
-            kind = ButtonKind.ACCENT,
-            working = words.takeIf { shownWorking(m.busy) },
-        ) { if (none) choose() else m.filmNext() }
-    }
+    Button(
+        words,
+        Modifier.fillMaxWidth(),
+        icon = if (none || generic) null else Icons.chevronRight,
+        iconAfter = true,
+        wide = true,
+        kind = ButtonKind.ACCENT,
+        working = words.takeIf { shownWorking(m.busy) },
+        clicked = press,
+    )
 }

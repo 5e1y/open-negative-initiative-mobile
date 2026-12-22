@@ -587,18 +587,8 @@ object DS {
         /** A step's foot: 24 over its key upright, the keys' rhythm on its side. */
         val footOver = Rhythm.content
         val footOverWide = Rhythm.keys
-        val thumb = Touch.compact
         /** The air under a row's reason. */
         val reason = Rhythm.label
-        /** The film choice's air under the head and over the foot, upright and on its side; then over the value rows. */
-        val choiceTop = Rhythm.content
-        /** Upright, the roll's photo a group's 24 under the head. */
-        val pictureTop = Rhythm.content
-        val choiceTopWide = Space.l
-        val choiceFoot = Rhythm.content
-        /** The rows' own 8 of air added, the value rows stand 24 under the film type. */
-        val rowsTop = Rhythm.content - ValueRowStyle.stackedPad
-        val rowsTopWide = Space.none
         const val commitAtLeast = 3
     }
 
@@ -633,11 +623,6 @@ object DS {
         const val largeScale = 1.15f
         const val largeFraction = 0.5f
         val largeMax = 480.dp
-        /** The column's words leaving and coming: how far they slide, how long each takes, the wait before they come. */
-        val shift = Space.l
-        const val outMs = 160
-        const val inMs = 220
-        const val inDelayMs = 60
         /** A frame not read yet stands at a 35 mm frame's shape. */
         const val blankAspect = 1.5f
     }

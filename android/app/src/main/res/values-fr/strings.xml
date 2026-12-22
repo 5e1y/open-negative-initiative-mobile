@@ -42,7 +42,6 @@
     <string name="after">Après</string>
     <string name="tag_before">Avant</string>
     <string name="tag_fit">Ajusté</string>
-    <string name="step_of">Étape %1$d sur %2$d</string>
     <string name="step_allow">Autoriser ONI à lire vos scans</string>
     <string name="step_allow_note">Lus là où ils sont, jamais copiés. ONI écrit un petit fichier à côté de chacun, comme l’app de bureau.</string>
     <string name="access_refused">Sans cet accès, ONI ne peut pas lire les scans. Vous pouvez l’accorder quand vous voulez.</string>
@@ -52,8 +51,6 @@
     <string name="access_switch_list">Choisissez ONI dans la liste, puis activez ce bouton.</string>
     <string name="open_settings">Ouvrir les réglages</string>
     <string name="access_lost_title">ONI n’a plus accès à vos scans</string>
-    <string name="prepare_title">Préparer le rouleau</string>
-    <string name="film_type">Type de pellicule</string>
     <string name="colour_negative">Négatif couleur</string>
     <string name="bw_negative">Négatif N&amp;B</string>
     <string name="stock">Pellicule</string>
@@ -272,7 +269,6 @@
     <string name="writing_restored">Écriture rétablie · retouches enregistrées</string>
 
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
-    <string name="flat_caption">Photo de la lumière seule</string>
     <string name="flat_why">Pourquoi\u202F?</string>
     <string name="trouble_open_roll_title">Ce rouleau n’a pas pu s’ouvrir</string>
     <string name="trouble_open_roll_kept">Rien n’a été modifié.</string>
@@ -393,8 +389,10 @@
     <string name="flat_elsewhere">Ce fichier n’est pas dans le stockage du téléphone. Choisissez-en un dans ses dossiers.</string>
     <string name="stock_search">Rechercher une pellicule</string>
     <string name="stock_none_found">Aucune pellicule ne correspond.</string>
+    <string name="stock_all">Toutes</string>
+    <string name="flat_key">Flat-field</string>
+    <string name="a11y_pocket_film">%1$s, pellicule %2$s</string>
     <string name="stock_recent">Récentes</string>
-    <string name="no_stock_for_type">Aucune pellicule pour ce type.</string>
     <plurals name="measure_photos">
         <item quantity="one">Mesurer la photo</item>
         <item quantity="other">Mesurer les %d photos</item>

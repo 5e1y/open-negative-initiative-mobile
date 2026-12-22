@@ -58,6 +58,14 @@ class PileFactsTest {
     }
 
     @Test
+    fun aPileKeptBeforeItsFilmTakesPreparesAndKeepsItsPhotos() {
+        val kept = PileFacts(null, null, null, listOf(true, true), null).text()
+        val p = Prefs(mapOf("pile:/r" to kept, "prep:/r" to "MONOCHROME;hp5;-1;;FILM", "stockName:hp5" to "HP5 Plus"))
+        assertEquals(PileFacts(Film.MONOCHROME, "hp5", "HP5 Plus", listOf(true, true), null), pileFactsOf(p, "/r"))
+        assertEquals(PileFacts(null, null, null, listOf(true, true), null), pileFactsOf(Prefs(mapOf("pile:/r" to kept)), "/r"))
+    }
+
+    @Test
     fun seenAloneOrNothing() {
         assertEquals(PileFacts(null, null, null, emptyList(), 5L), pileFactsOf(Prefs(mapOf("seen:/r" to 5L)), "/r"))
         assertNull(pileFactsOf(Prefs(emptyMap()), "/r"))

@@ -72,7 +72,8 @@ internal class Shown(image: ImageBitmap, aspect: Float) {
  * as its `look` says, in its `film`'s colours. Its sheets are images made once at the screen's own pixels, laid each frame in perspective in one
  * fixed order, so none crosses another. What moves is read as it is drawn, so none recomposes: `open` its fan's spread,
  * `shut` how far it is closed on its prints, its flap over them, `tilt` how the eye sees it, `sway`, `lift` (each print's)
- * and `seat` (the sticker's). With `key`, its first print is where that flight lands and leaves from, the front drawn
+ * and `seat` (the sticker's), `away` how many units short of its place a print is, straight along its own lean: one on its
+ * way in or out, not drawn at `Float.POSITIVE_INFINITY`. With `key`, its first print is where that flight lands and leaves from, the front drawn
  * over it. It speaks of nothing.
  */
 @Composable
@@ -91,6 +92,7 @@ fun Pocket(
     sway: () -> Float = { 0f },
     lift: (Int) -> Float = { 0f },
     seat: () -> Float = { 1f },
+    away: (Int) -> Float = { 0f },
 ) {
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.tall)) {
         val wide = with(LocalDensity.current) { maxWidth.roundToPx() }
@@ -115,7 +117,10 @@ fun Pocket(
                     val lean = sway()
                     var raised = -1
                     for (k in shown.indices.reversed()) if (lift(k) > LIFTED && (raised < 0 || lift(k) > lift(raised))) raised = k
-                    fun lay(k: Int) = print(shown[k], pictures[k], s, s.print(k, lean, lift(k)), flight, key.takeIf { k == 0 })
+                    fun lay(k: Int) {
+                        val far = away(k)
+                        if (far < Float.POSITIVE_INFINITY) print(shown[k], pictures[k], s, s.print(k, lean, lift(k), far), flight, key.takeIf { k == 0 })
+                    }
                     for (k in shown.indices.reversed()) if (k != raised) lay(k)
                     if (raised >= 0) lay(raised)
                     s.run { front() }
@@ -169,8 +174,8 @@ internal class Stand(
     /** The front, hinged at its foot. */
     fun hinged() = plane().move(s.across / 2, h).pitch(-mouth).move(-s.across / 2, -h)
 
-    /** Print `k`'s plane, its own middle at its origin: between the back and the front, sunk as the pocket shuts. */
-    fun print(k: Int, sway: Float, lift: Float): Plane {
+    /** Print `k`'s plane, its own middle at its origin: between the back and the front, sunk as the pocket shuts, `away` over its place. */
+    fun print(k: Int, sway: Float, lift: Float, away: Float = 0f): Plane {
         val at = l.print(k, n, open, sway * (1f - sink), lift)
         val flat = (at.rect.center - l.origin) / l.unit
         val fromLeft = n - 1 - k
@@ -180,7 +185,7 @@ internal class Stand(
         val lean = lerp(at.lean, if (fromLeft % 2 == 0) -0.5f else 0.7f, sink)
         val low = y + s.printTall / 2 + 8f + s.printWide / 2 * abs(sin(Math.toRadians(lean.toDouble()))).toFloat()
         val room = gap * (1f - low / h).coerceIn(0.05f, 1f)
-        return plane().move(x, y, room * (fromLeft + 1) / (s.prints + 1.5f)).roll(lean).grow(at.rect.width / (s.printWide * l.unit))
+        return plane().move(x, y, room * (fromLeft + 1) / (s.prints + 1.5f)).roll(lean).move(0f, -away).grow(at.rect.width / (s.printWide * l.unit))
     }
 
     /** Where the first print stands as the eye sees it, for the flight that lands on it. */

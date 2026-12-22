@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -196,20 +197,28 @@ private const val NONE = "none"
 /** A stock: its canister, which gives under the finger and lands growing once picked, over its short name; chosen, on a lifted ground. */
 @Composable
 private fun LazyGridItemScope.StockCell(stock: Stock, name: String, film: Film, chosen: Boolean, landed: Boolean, picked: () -> Unit) {
-    val s = StockStyle
     val pop = remember { motionShare(1f) }
     LaunchedEffect(chosen, landed) {
         if (chosen && landed) {
-            pop.snapTo(s.landFrom)
+            pop.snapTo(StockStyle.landFrom)
             pop.popTo(1f)
         }
     }
+    CanCell(stock.key, film, name, stock.name, chosen, StockStyle.can, placed(true), grown = { pop.value }, picked = picked)
+}
+
+/** A stock to pick: its canister `side` wide, giving under the finger, over its short name; `whole` is what is read aloud. */
+@Composable
+internal fun CanCell(
+    key: String, film: Film, name: String, whole: String, chosen: Boolean, side: Dp, modifier: Modifier = Modifier, can: Modifier = Modifier,
+    lines: Int = Int.MAX_VALUE, grown: () -> Float = { 1f }, picked: () -> Unit,
+) {
+    val s = StockStyle
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
-    val whole = stock.name
     Column(
-        placed(true)
+        modifier
             .fillMaxWidth()
             .background(if (chosen) DS.Colour.control else Color.Transparent, RoundedCornerShape(s.corner))
             .clickable(interaction, null, onClick = picked)
@@ -221,10 +230,10 @@ private fun LazyGridItemScope.StockCell(stock: Stock, name: String, film: Film, 
             .padding(s.pad),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CanisterArt(rememberCanister(stock.key, film, s.can), developed = true, Modifier.size(s.can).graphicsLayer {
-            scaleX = press.held * pop.value
-            scaleY = press.held * pop.value
+        CanisterArt(rememberCanister(key, film, side), developed = true, can.size(side).graphicsLayer {
+            scaleX = press.held * grown()
+            scaleY = press.held * grown()
         })
-        Label(name, role = TextRole.CAPTION, tone = if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen, wrap = true)
+        Label(name, role = TextRole.CAPTION, tone = if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen, wrap = true, lines = lines)
     }
 }

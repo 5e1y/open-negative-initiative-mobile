@@ -136,8 +136,8 @@ internal fun Veils() {
 @Composable
 internal fun StepHeaders() {
     Shelf(R.string.specimen_step_header, null, shown = false) {
-        StepHead(stringResource(R.string.prepare_title), stringResource(R.string.step_of, 1, 2), {})
-        BarHead(stringResource(R.string.prepare_title), {})
+        StepHead(stringResource(R.string.window_title), stringResource(R.string.window_note), {})
+        BarHead(stringResource(R.string.window_title), {})
         BackKey({})
     }
 }
@@ -283,7 +283,7 @@ internal fun ProgressShelf() {
 internal fun Sheets() {
     val block = stringResource(R.string.specimen_block)
     Shelf(R.string.specimen_sheets, Material.VEIL) {
-        Head(stringResource(R.string.step_of, 1, 2), stringResource(R.string.prepare_title))
+        Head(stringResource(R.string.window_note), stringResource(R.string.window_title))
         Box(Modifier.fillMaxWidth().height(DS.Touch.target * 8)) {
             Sheet(
                 stringResource(R.string.export),
@@ -348,8 +348,8 @@ internal fun Panes() {
                     PaneColumn(
                         foot = { Button(stringResource(R.string.continue_step), Modifier.fillMaxWidth().gutters(), kind = ButtonKind.NEUTRAL) {} },
                     ) {
-                        Label(stringResource(R.string.prepare_title), Modifier.gutters(), role = TextRole.HEADLINE)
-                        Label(stringResource(R.string.film_type), Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.INK2)
+                        Label(stringResource(R.string.window_title), Modifier.gutters(), role = TextRole.HEADLINE)
+                        Label(stringResource(R.string.stock), Modifier.gutters(), role = TextRole.CAPTION, tone = Tone.INK2)
                     }
                 },
             )
