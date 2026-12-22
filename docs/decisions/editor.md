@@ -38,6 +38,10 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, wheel or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list). A long press on an icon offers its block's menu.
+- **A glyph is simple and each setting has its own** (owner, 2026-12-22): Trinil's where it holds one, else drawn on its grid
+  and to its spacing (`ds/README.md`). The black and the white point are the two ends of Trinil's curve, a pipette aims at the
+  same ring, a lift moves that ring; Exposure is the camera's plus and minus, so the sun is the highlights' and the moon the
+  shadows'; a channel's filter is the circle in front of three.
 - **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Colour profile and the camera's matrix, a single photo's Largeur de fenêtre and Pellicule
   (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base, the profile and the matrix are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for

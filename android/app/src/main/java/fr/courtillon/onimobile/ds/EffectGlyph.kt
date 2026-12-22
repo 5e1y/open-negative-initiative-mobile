@@ -4,42 +4,44 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// ONI's own, drawn to Trinil's grid (24, 0.75 lattice, live area 2.25–21.75) and stroke (1.5, round); not part of Trinil.
-private const val THERMOMETER = "M8.25 15V4.5a2.25 2.25 0 0 1 4.5 0V15a3.75 3.75 0 1 1-4.5 0Z" +
-    "M10.5 18V9M15 5.25H17.25M15 8.25H17.25M15 11.25H17.25"
-
-/** The Trinil path of each engine `Glyph` constant (r11/tiles.md §7.1). */
+/** The path of each engine `Glyph` constant (r11/tiles.md §7.1): Trinil's where it holds one, ONI's own on its grid otherwise. */
 private val EFFECT_PATHS = mapOf(
-    "BALANCE" to TrinilPaths.REFRESH_AUTO,
-    "TEMPERATURE" to THERMOMETER,
+    "BALANCE" to OniPaths.WHITE_BALANCE,
+    "TEMPERATURE" to OniPaths.TEMPERATURE,
     "TINT" to TrinilPaths.WATER_DROP,
-    "FILTER" to TrinilPaths.INTERSECT,
-    "SATURATION" to TrinilPaths.UNION,
-    "EXPOSURE" to TrinilPaths.SUN,
+    "FILTER_RED" to OniPaths.FILTER_TOP,
+    "FILTER_GREEN" to OniPaths.FILTER_LEFT,
+    "FILTER_BLUE" to OniPaths.FILTER_RIGHT,
+    "SATURATION" to OniPaths.SATURATION,
+    "EXPOSURE" to OniPaths.EXPOSURE,
     "CONTRAST" to TrinilPaths.CONTRAST,
-    "HIGHLIGHTS" to TrinilPaths.LIGHT_POINT,
-    "SHADOWS" to TrinilPaths.SHADOW_SOFT,
-    "WHITE_POINT" to TrinilPaths.ALIGN_TOP,
-    "BLACK_POINT" to TrinilPaths.ALIGN_BOTTOM,
+    "HIGHLIGHTS" to OniPaths.HIGHLIGHTS,
+    "SHADOWS" to TrinilPaths.MOON,
+    // The curve's two ends, and Trinil's own curve held at its middle.
+    "WHITE_POINT" to OniPaths.WHITE_POINT,
+    "BLACK_POINT" to OniPaths.BLACK_POINT,
     "SHOULDER" to TrinilPaths.CURVE,
-    "PAPER" to TrinilPaths.TEXTILE,
+    "PAPER" to OniPaths.PAPER,
     "COMPRESSION" to TrinilPaths.ARROW_MINIMIZE,
-    "LIFT" to TrinilPaths.ARROW_COLLAPSE,
-    "VIGNETTE" to TrinilPaths.VIEWPORT,
-    "CHROME" to TrinilPaths.METALIC,
+    "BLACK_LIFT" to OniPaths.BLACK_LIFT,
+    "WHITE_LIFT" to OniPaths.WHITE_LIFT,
+    "VIGNETTE" to OniPaths.VIGNETTE,
+    "CHROME" to OniPaths.CHROME,
     "CANISTER" to TrinilPaths.FILM_ROLL,
-    "APERTURE" to TrinilPaths.CAMERA_RANGEFINDER,
-    "GRAIN" to TrinilPaths.DENOISE,
-    "HALATION" to TrinilPaths.FORCE_FIELD,
-    "BLOOM" to TrinilPaths.HDRI,
-    "LIGHT" to TrinilPaths.LAMP_1,
-    "LENS" to TrinilPaths.SPHERE,
-    "MATRIX" to TrinilPaths.GRID,
+    "APERTURE" to OniPaths.APERTURE,
+    "GRAIN" to OniPaths.GRAIN,
+    "GRAIN_SIZE" to OniPaths.GRAIN_SIZE,
+    "HALATION" to OniPaths.HALATION,
+    "HALATION_SIZE" to OniPaths.HALATION_SIZE,
+    "BLOOM" to OniPaths.BLOOM,
+    "LIGHT" to TrinilPaths.LIGHT_AERA,
+    "LENS" to OniPaths.LENS,
+    "MATRIX" to OniPaths.MATRIX,
     "SCAN" to TrinilPaths.FILE_SCAN,
-    "CEILING" to TrinilPaths.ARROW_BAR_DOWN,
+    "CEILING" to OniPaths.HIGHLIGHT_CEILING,
 )
 
-/** The Trinil path of each engine `BlockGlyph` constant (§7.2). */
+/** The path of each engine `BlockGlyph` constant (§7.2). */
 private val CATEGORY_PATHS = mapOf(
     "FILM" to TrinilPaths.FILM_ROLL,
     "COLOUR" to TrinilPaths.COLOR_PALETTE,
@@ -48,10 +50,10 @@ private val CATEGORY_PATHS = mapOf(
     "PROOF" to TrinilPaths.DISPLAY,
     "EFFECTS" to TrinilPaths.SPARKLE,
     "FLAT_FIELD" to TrinilPaths.LIGHT_AERA,
-    "LENS" to TrinilPaths.GLASSES,
-    "FILTRATION" to TrinilPaths.FILTER,
-    "HIGHLIGHT_DETAIL" to TrinilPaths.MOUNTAIN,
-    "CAMERA_MATRIX" to TrinilPaths.CPU,
+    "LENS" to OniPaths.LENS,
+    "FILTRATION" to OniPaths.FILTER,
+    "HIGHLIGHT_DETAIL" to OniPaths.HIGHLIGHT_CEILING,
+    "CAMERA_MATRIX" to OniPaths.MATRIX,
     "SCAN_PROFILE" to TrinilPaths.SCAN,
 )
 
@@ -72,39 +74,32 @@ fun kindIcon(kind: String, size: Dp): ImageVector = trinilAt(
     size,
 )
 
-/** The black's point, laid on bare film: a target. */
-fun baseIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.TARGET, size)
+/** The black's point, laid on bare film: a pipette over the curve's black end. */
+fun baseIcon(size: Dp): ImageVector = trinilAt(OniPaths.PICK_BLACK, size)
 
 /** The measuring window: a frame inside the photo's. */
 fun frameIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.VIEWPORT, size)
 
-/** A single photo's type, negative or positive: a half-filled disc. */
-fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.CONTRAST, size)
+/** A single photo's type, negative or positive: a frame of two halves, minus and plus. */
+fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(OniPaths.PHOTO_KIND, size)
 
 /** A negative's conversion: a palette. */
 fun conversionIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.COLOR_PALETTE, size)
 
-/** The camera's colour matrix: a chip. */
-fun matrixIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.CPU, size)
+/** The camera's colour matrix: figures between brackets. */
+fun matrixIcon(size: Dp): ImageVector = trinilAt(OniPaths.MATRIX, size)
 
 /** An idle effect's lock, its line 1 dp so it stands small beside a glyph. */
 fun lockIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.LOCK_LOCKED, size, 1.dp)
 
 /** Every constant `effectIcon` draws, in the engine's order, for the specimen. */
-val EFFECT_GLYPHS = listOf(
-    "BALANCE", "TEMPERATURE", "TINT", "FILTER", "SATURATION", "EXPOSURE", "CONTRAST", "HIGHLIGHTS", "SHADOWS",
-    "WHITE_POINT", "BLACK_POINT", "SHOULDER", "PAPER", "COMPRESSION", "LIFT", "VIGNETTE", "CHROME", "CANISTER", "APERTURE",
-    "GRAIN", "HALATION", "BLOOM", "LIGHT", "LENS", "MATRIX", "SCAN", "CEILING",
-)
+val EFFECT_GLYPHS = EFFECT_PATHS.keys.toList()
 
 /** Every constant `categoryIcon` draws, in the engine's order. */
 val CATEGORY_GLYPHS = listOf(
     "FILM", "COLOUR", "LIGHTING", "TONE", "PROOF", "EFFECTS", "FLAT_FIELD", "LENS",
     "FILTRATION", "HIGHLIGHT_DETAIL", "CAMERA_MATRIX", "SCAN_PROFILE",
 )
-
-/** The ONI addition's path, for the parse test. */
-internal const val THERMOMETER_PATH = THERMOMETER
 
 /** Pivoter's glyph, or Miroir's where `mirror`. */
 fun geometryIcon(mirror: Boolean, size: Dp): ImageVector = trinilAt(if (mirror) TrinilPaths.MIRROR else TrinilPaths.ROTATE_90, size)

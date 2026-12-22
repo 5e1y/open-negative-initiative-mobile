@@ -36,19 +36,22 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Glyph
 
-/** The tools' Trinil glyphs: effects at 24 and 20 dp, bare and ringed; categories at rest and on a pill; kinds. */
+/** The tools' glyphs: effects at 24 and 20 dp, bare and ringed; categories at rest and on a pill; kinds. */
 class EffectGlyphsTest {
-    // A phone 1.7 times as tall, so the 27 ringed rows stand whole.
+    // A phone twice as tall, so the ringed rows stand whole.
     @get:Rule
-    val paparazzi = phone("fr").let { paparazzi("fr", it.copy(screenHeight = it.screenHeight * 17 / 10)) }
+    val paparazzi = phone("fr").let { paparazzi("fr", it.copy(screenHeight = it.screenHeight * 2)) }
 
     @After
     fun after() = done()
 
     @Test
     fun everyConstantIsDrawn() {
-        assertEquals(27, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
+        assertEquals(32, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
+        // Every constant the engine names is drawn, but its NONE.
+        assertEquals(Glyph.entries.map { it.name } - "NONE", EFFECT_GLYPHS)
         assertNull(effectIcon("NONE"))
         assertNull(effectIcon("SOMETHING_NEW"))
         val fallback = categoryIcon(null, DS.Touch.glyph)
