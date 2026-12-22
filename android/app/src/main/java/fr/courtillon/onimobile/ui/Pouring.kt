@@ -151,7 +151,7 @@ internal class Pouring(
     private fun depart(picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean) {
         for (h in held) if (h.picture == null && h.photo != null) h.picture = picture(h.photo)?.let(::Picture)
         for (p in places) if (p.k !in down && failed(p.photo)) down += p.k
-        if (t - maxOf(laidAt, heldBack) > s.loadMost) for (p in places) if (air.none { it.place === p }) down += p.k
+        if (t - maxOf(laidAt, heldBack, last) > s.loadMost) for (p in places) if (air.none { it.place === p }) down += p.k
         held = held.filter { h -> places.none { it.photo == h.photo && it.k in down } }
         while (t >= maxOf(s.firstLeaves, last + turn)) {
             val h = held.firstOrNull { h -> h.photo != null && places.any { it.photo == h.photo } && picture(h.photo) != null } ?: return

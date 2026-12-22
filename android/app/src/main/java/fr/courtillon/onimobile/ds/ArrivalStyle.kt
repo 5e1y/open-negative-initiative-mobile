@@ -39,6 +39,6 @@ object ArrivalStyle {
     const val stickerTurns = 360f
     /** With nothing ready for this long, the fan breathes. */
     const val restsAfter = 0.7f
-    /** The longest the grid's photos are waited for: those still to come then show where they lie. */
+    /** The longest the next photo is waited for: those still to come then show where they lie. */
     const val loadMost = 8f
 }

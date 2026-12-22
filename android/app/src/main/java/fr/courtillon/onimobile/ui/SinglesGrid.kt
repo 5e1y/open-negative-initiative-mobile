@@ -147,7 +147,7 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
                         pick()
                     }
                     // A tile tapped while another is still in the air waits for it to land.
-                    gf?.flying == true && !gf.waiting -> {}
+                    gf?.flying == true -> {}
                     else -> {
                         val picture = m.singles.tiles[path]
                         if (open(path)) gf?.open(i, picture) { m.sharp(i, flight) }
