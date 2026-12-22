@@ -99,7 +99,6 @@ import fr.courtillon.onimobile.ds.taut
 import fr.courtillon.onimobile.ds.wholeInRoot
 import fr.courtillon.onimobile.ds.windowed
 import fr.courtillon.onimobile.roll.RollModel
-import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,12 +135,8 @@ private fun Dressing(m: RollModel, path: String, covers: Covers, shop: Workshop,
     // Until its own prints and canister are read, those Home drew it with.
     val face = shop.face
     val shown = if (tiles.isEmpty() && face != null) PileShown(face.prints, large.stock, large.film, large.stockName) else large
-    val raw = unlaid(m.meta(path), large)
-    // Its colours are the sticker's reading of the film, the same for every small pocket under it.
-    val sticker = if (raw) null else rememberSticker(large.stock, large.film, PocketStudioStyle.most) ?: face?.sticker
-    val film = if (raw) null else sticker?.colours ?: PocketStyle.plain
-    val count = m.meta(path)?.count?.takeIf { it > 0 }?.toString()
-    DressingBody(m.looks.of(path), File(path).name, count, shown, sticker, film, { m.looks.set(path, it) }, close, shop, held)
+    val pocket = rollPocket(m, path, PocketStudioStyle.most, until = face?.sticker)
+    DressingBody(pocket.look, pocket.name, pocket.count, shown, pocket.sticker, pocket.film, { m.looks.set(path, it) }, close, shop, held)
 }
 
 /** The pocket over its choices; on the phone's side, beside them. While it is not `held` it is on its way back: Home answers again. */

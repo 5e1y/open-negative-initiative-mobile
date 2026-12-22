@@ -5,7 +5,8 @@ Read before touching an export, sharing, or what is written beside the photos.
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one screen says it.
 - **The photos of an export go into the roll's pocket, one as each is written** (owner's call, 2026-12-22; `ui/Gathering.kt`),
-  then it closes and takes its sticker, with no check mark. Nothing sticks out of a pocket once shut.
+  then it closes, with no check mark. It wears its sticker from the start and leans as Home's does (owner, 2026-12-22).
+  Nothing sticks out of a pocket once shut.
 - **The export is one screen** (owner's call, 2026-12-22; `ui/ExportScene.kt` draws it, `ui/Export.kt` holds its keys): the
   open photo, on the very picture the editor shows (never its tile, a blur that wide), steps back into its roll's contact
   sheet over the roll's own pocket, open and empty. Under it, on one line,

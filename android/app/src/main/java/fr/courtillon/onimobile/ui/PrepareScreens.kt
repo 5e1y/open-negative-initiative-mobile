@@ -268,8 +268,7 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
 private fun filmRoll(m: RollModel, path: String): FilmRoll {
     val kept = pileShown(m, path, cover(m, path, with(LocalDensity.current) { PocketStudioStyle.most.roundToPx() } / 2), pileFacts(m, path)).prints
     val prints = m.pile().mapIndexed { k, i -> m.previewOf(i)?.let { PilePrint.Photo(it, negative = true) } ?: kept.getOrNull(k) ?: PilePrint.Blank }
-    val count = m.roll?.photos?.indices?.count { it != m.flat }?.takeIf { it > 0 }
-    return FilmRoll(path, m.looks.of(path), count?.toString(), prints, filmCan(m, m.stock, m.film))
+    return FilmRoll(path, barePocket(m, path), prints, filmCan(m, m.stock, m.film))
 }
 
 /** Whether the roll's film is measured before it is laid: a black and white one, or a roll come back to be measured. */

@@ -48,7 +48,6 @@ import fr.courtillon.onimobile.ds.Dialog
 import fr.courtillon.onimobile.ds.Picture
 import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PileStyle
-import fr.courtillon.onimobile.ds.PocketRecipe
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.PreparingStyle
 import fr.courtillon.onimobile.ds.TextKey
@@ -67,7 +66,6 @@ import fr.courtillon.onimobile.roll.RunClock
 import fr.courtillon.onimobile.roll.Said
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.readyText
-import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.delay
@@ -213,7 +211,9 @@ private fun PocketFromBelow(m: RollModel) {
     if (!fresh) return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = min(maxWidth - gutter() * 2, PileStyle.mostCell)
-        val sticker = rememberSticker(m.stock, m.film, wide)
+        // The film just chosen: the roll is kept with it once it is laid.
+        val pocket = barePocket(m, path).wearing(FilmWorn(m.stock, m.film), wide)
+        val sticker = pocket.sticker
         val density = LocalDensity.current
         val window = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         LaunchedEffect(sticker != null) {
@@ -222,8 +222,7 @@ private fun PocketFromBelow(m: RollModel) {
             val width = with(density) { wide.roundToPx() }
             val pile = m.pile().take(PocketStyle.prints)
             val prints = pile.map { i -> m.negatives[i]?.let { PilePrint.Photo(it, true) } ?: PilePrint.Blank }
-            val recipe = PocketRecipe(m.looks.of(path), sticker?.colours ?: PocketStyle.plain, File(path).name, m.roll?.photos?.size?.toString(), width, density.fontScale)
-            arrival.begin(path, PocketFace(recipe, prints, sticker, 1f, Tilt()), Rect(Offset((window.width - width) / 2, window.height), Size(width.toFloat(), width.toFloat())), fromHome = false)
+            arrival.begin(path, PocketFace(pocket.recipe(width, density.fontScale), prints, sticker, 1f, Tilt()), Rect(Offset((window.width - width) / 2, window.height), Size(width.toFloat(), width.toFloat())), fromHome = false)
         }
     }
 }
