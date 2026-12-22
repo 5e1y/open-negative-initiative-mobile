@@ -146,7 +146,7 @@ internal fun PocketBench.front(shape: PocketShape) {
             sheet(thumbed(4f, h), mixed(PocketStyle.board, c.face, 0.25f), Lay(box(0f, -4f, W, h), reach = 12f), PocketPaper.GREYBOARD)
             sheet(thumbed(0f, h), c.face, lay(shadow = 0.55f, reach = 1.5f))
             crease(Offset(7f, 0f), Offset(7f, h), 0.9f)
-            val words = words(25f, 212f, 1, grown = false)
+            val words = words(25f, 200f, 1, grown = false)
             val at = box(22f, h - 76, words.wide + 28, 52f)
             if (named) plate(at, PocketStyle.plate, 2.5f) {
                 line(Path().apply { addRect(at.deflate(4.5f)) }, if (c.film.face.luminance() > PocketStyle.pale) c.film.stripe else c.film.face, 1.4f)

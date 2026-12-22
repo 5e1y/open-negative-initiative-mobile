@@ -1,8 +1,8 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,20 +14,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.R
 
 /** Each surface with the three inks and the accent's words on it, as the floors are checked. */
@@ -176,7 +181,7 @@ internal fun StripShelf() {
     }
 }
 
-/** A roll as its pocket, its fan open then shut, and as its pile: prepared, still to prepare, and gone missing. */
+/** A roll as its pocket, its fan open then shut, the shapes and papers one is chosen in, and as its pile: prepared, still to prepare, and gone missing. */
 @Composable
 internal fun RollObjectShelf() {
     val prints = remember { List(3) { swatch(120, 80, it / 3f) } }
@@ -184,6 +189,13 @@ internal fun RollObjectShelf() {
     Shelf(R.string.specimen_roll_object, null, shown = false) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
             for (open in listOf(1f, 0f)) Pocket(prints.map { PilePrint.Photo(it, false) }, name, prints.size.toString(), null, Modifier.weight(1f), open = { open })
+        }
+        var look by remember { mutableStateOf(PocketLook.PLAIN) }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            for (shape in PocketShape.entries) ShapeChoice(shape.name, look.copy(shape = shape), PocketStyle.plain, shape == look.shape) { look = look.copy(shape = shape) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+            for (paper in PocketPaper.entries) PaperChoice(paper.name, look.copy(paper = paper), PocketStyle.plain, paper == look.paper) { look = look.copy(paper = paper) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.m)) {
             Pile(prints.map { PilePrint.Photo(it, false) }, name.hashCode(), Modifier.weight(1f))
