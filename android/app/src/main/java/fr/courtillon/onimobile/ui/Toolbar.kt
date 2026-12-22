@@ -35,6 +35,7 @@ import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.WindowGeometry
 import fr.courtillon.onimobile.ds.WindowPaths
@@ -63,10 +64,10 @@ private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) = if (e == Effect
 
 /**
  * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window. Its
- * height stands whatever the photo offers.
+ * height stands whatever the photo offers; a digital photo, which offers neither, has its films' makers there while it tries them.
  */
 @Composable
-internal fun Toolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
+internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(ToolsStyle.toolbar), contentAlignment = Alignment.Center) {
         Row(
             Modifier.semantics { isTraversalGroup = true },
@@ -75,6 +76,7 @@ internal fun Toolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modif
         ) {
             for (e in logic.tools) ToolKey(m, logic, e)
         }
+        Handover(triesFilms(m, logic.open)) { if (it) FilmMakers(m, films) }
     }
 }
 

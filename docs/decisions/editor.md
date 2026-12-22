@@ -58,6 +58,18 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
 
+## The films of a digital photo
+
+Owner's call, 2026-12-22: trying a film's look opened the panel each time.
+
+- **Pellicule open on a digital photo lays its films in a second row of swatches** over the effects' (`ui/FilmRow.kt`), the same
+  square, ring and dividers, in the open control's place and the air under it, so nothing moves. A tap lays the film at once and the
+  row stays; the ring goes with the finger, before the engine answers (`RollModel.stockLit`), and of quick taps the latest alone waits.
+- **The next film is always in sight**: a pick near an edge brings the row on by a share of its neighbour.
+- **The makers stand over it**, in the tools' bar a digital photo leaves empty: 77 films are long to scroll. The lens at their
+  end opens the whole list and its search; on its side the lens alone leads the row.
+- A negative keeps its value row and the panel: its stock is what it was shot on, not a look to try.
+
 ## Its controls
 
 - **A slider is one long squircle blob**, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track

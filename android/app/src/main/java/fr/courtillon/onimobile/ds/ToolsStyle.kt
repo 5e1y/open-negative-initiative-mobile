@@ -82,6 +82,22 @@ object ToolsStyle {
     /** A swatch's name: up to two lines, centred, an ellipsis only past the second. */
     const val labelLines = 2
 
+    // A digital photo's films to try: a second row of the same swatches, over the effects'
+    /** A film's canister in its swatch, from its top; its name under it, `filmPad` clear of the ring at the least. */
+    val filmCan = 36.dp
+    val filmCanCompact = 32.dp
+    val filmTop = DS.Space.s
+    val filmFoot = DS.Space.xs
+    val filmPad = DS.Space.xs
+    /** The least air between the films and the effects under them. */
+    val filmAir = DS.Space.s
+    /** How much of the next film stays in sight beside the one picked, so there is always one to try. */
+    val filmPeek = DS.Space.xl
+    /** The row comes from this far toward its end, each swatch from `filmLag` of it further than the last, over the first `filmSteps`. */
+    val filmTravel = DS.Space.l
+    const val filmLag = 0.5f
+    const val filmSteps = 5
+
     /** The air inside the ring over the glyph; the name keeps as much under it, never on the ring (r27). */
     fun swatchAir(ring: Dp, glyph: Dp): Dp = ringTop + (ring - glyph) / 2 - swatchWithin
 
