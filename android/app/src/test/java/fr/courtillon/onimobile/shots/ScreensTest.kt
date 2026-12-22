@@ -1453,36 +1453,6 @@ class ScreensLandscapeFontScaleTest {
     }
 }
 
-/** The film beside both steps lies in the same place to the pixel: the step changes only the column. */
-class PaneParityTest {
-    private val capture = Capture()
-
-    @get:Rule
-    val paparazzi = Paparazzi(
-        deviceConfig = phoneOnItsSide("fr"),
-        theme = "android:Theme.Material.NoActionBar",
-        snapshotHandler = capture,
-        useDeviceResolution = true,
-    )
-
-    @After
-    fun after() = done()
-
-    @Test
-    fun theFilmHoldsItsPlace() {
-        val first = model(paparazzi.context, step = Step.FILM)
-        paparazzi.snapshot("parity_film") { Screen { FilmStep(first) } }
-        val film = capture.image!!
-        val second = model(paparazzi.context, step = Step.WINDOW)
-        paparazzi.snapshot("parity_window") { Screen { WindowStep(second) } }
-        val window = capture.image!!
-        // Inside the measuring window the photo is bare in both steps: the same pixels say it did not move.
-        val (x0, x1) = (film.width * 0.2).toInt() to (film.width * 0.4).toInt()
-        val (y0, y1) = (film.height * 0.3).toInt() to (film.height * 0.55).toInt()
-        for (y in y0 until y1) for (x in x0 until x1) assertEquals("($x, $y)", film.getRGB(x, y), window.getRGB(x, y))
-    }
-}
-
 /**
  * A phone of 360 dp: the longest French question breaks before its words, never before its mark; the bar's keys in
  * 44 dp boxes, its groups still apart.

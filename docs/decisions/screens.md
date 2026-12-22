@@ -5,10 +5,10 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 ## Scope
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
-  Prepare is full-screen steps (film type, stock and flat-field, then for black and white or a measure the window, then the
-  roll's own grid, its negatives turned one by one; `colour-and-single-photos.md`), each step's title
-  in Back's bar and its step under it, no roll name, count or row label; the stock list is a dense grid of canisters (below); the flat-field is any file on the phone, taken in the system's picker opened at the roll's
-  folder (owner's list, 2026-12-19); the editor is the photo
+  Prepare is full-screen steps (the roll's pocket and its film, then for black and white or a measure the window, then the
+  roll's own grid, its negatives turned one by one; `colour-and-single-photos.md`), no step count nor row label; the stock
+  list is a dense grid of canisters (below); the flat-field is any file on the phone, taken in the system's picker opened at
+  the roll's folder (owner's list, 2026-12-19); the editor is the photo
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18).
 - **Negatives alone**, colour and black and white, a single photo also a digital one; sRGB alone.
 - **Left to the desktop**: curves, the hue wheel, the saturation curve, More Colour
@@ -42,6 +42,8 @@ visual help and stay as large. The flow below is approved on its mock-up (owner,
 - **The search takes no room until asked**: a magnifier in the head, whose field takes the title's place; the makers fold
   away while it is open, and × gives the title back. It reads "port400", "hp5" or "trix" as the person types them.
 - **The sheet keeps its height** whatever the search leaves in it.
+- **Colour or black and white is chosen here**, by two tabs of the sheet, and nowhere else in Prepare: they only browse, the
+  canister tapped says the roll's type.
 - **A name takes the lines it needs**, none kept empty under it; the list opens on the chosen stock, its maker lit.
 
 ## The ground, sheets and the phone's turn

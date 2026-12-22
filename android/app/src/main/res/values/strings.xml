@@ -44,7 +44,6 @@
     <string name="after">After</string>
     <string name="tag_before">Before</string>
     <string name="tag_fit">Fit</string>
-    <string name="step_of">Step %1$d of %2$d</string>
     <string name="step_allow">Allow ONI to read your scans</string>
     <string name="step_allow_note">Read where they are, never copied. ONI writes a small file beside each, as the desktop app does.</string>
     <string name="access_refused">Without this access, ONI can’t read the scans. You can grant it whenever you like.</string>
@@ -54,8 +53,6 @@
     <string name="access_switch_list">Pick ONI in the list, then turn on this switch.</string>
     <string name="open_settings">Open settings</string>
     <string name="access_lost_title">ONI can no longer reach your scans</string>
-    <string name="prepare_title">Prepare the roll</string>
-    <string name="film_type">Film type</string>
     <string name="colour_negative">Colour negative</string>
     <string name="bw_negative">B&amp;W negative</string>
     <string name="stock">Stock</string>
@@ -274,7 +271,6 @@
     <string name="writing_restored">Writing restored · edits saved</string>
 
     <!-- The flat-field said in plain words: its caption and tag, the key Why? and the sheet it opens. -->
-    <string name="flat_caption">Light source photo</string>
     <string name="flat_why">Why?</string>
     <string name="trouble_open_roll_title">This roll couldn’t be opened</string>
     <string name="trouble_open_roll_kept">Nothing was changed.</string>
@@ -395,8 +391,10 @@
     <string name="flat_elsewhere">This file isn’t on the phone’s storage. Pick one from its folders.</string>
     <string name="stock_search">Search stocks</string>
     <string name="stock_none_found">No stock matches.</string>
+    <string name="stock_all">All</string>
+    <string name="flat_key">Flat-field</string>
+    <string name="a11y_pocket_film">%1$s, %2$s film</string>
     <string name="stock_recent">Recent</string>
-    <string name="no_stock_for_type">No stock for this film type.</string>
     <plurals name="measure_photos">
         <item quantity="one">Measure the photo</item>
         <item quantity="other">Measure %d photos</item>

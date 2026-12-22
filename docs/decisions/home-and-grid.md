@@ -27,7 +27,8 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **A roll is a photo lab's pocket** (owner's call, 2026-12-22, over the piles of 2026-12-18): its first photos fanned out of it, five at
   most, in the roll's order, the first on top at the right (`pileTiles`); its name large on the front, its count raised after it,
   its film's canister as a small die-cut sticker. One column from the top (400 dp at most, centred), the last opened
-  first, no hero. A roll not prepared yet shows its negatives.
+  first, no hero. A roll not prepared yet shows its negatives, in bare paper with no sticker until a film is chosen
+  for it.
 - **A pocket's colours are its film's, the bare paper's or black** (owner's call, 2026-12-22): the film's are read off the canister's own
   art (`pocketColours`), so a film of the person's own has its pocket too.
 - **Each new roll is given its pocket at random** (owner, 2026-12-22, who refused one the same for all): its shape among thirteen,
