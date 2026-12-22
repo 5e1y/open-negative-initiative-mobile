@@ -232,7 +232,8 @@ private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, shown
     val folder = m.folder.orEmpty()
     var window by remember { mutableStateOf(IntSize.Zero) }
     val wide = (window.width * ContactStyle.pocket).roundToInt()
-    val sticker = rememberSticker(m.stock, m.film, with(density) { wide.toDp() })
+    // Neither has a size to be drawn at before the first layout.
+    val sticker = if (wide > 0) rememberSticker(m.stock, m.film, with(density) { wide.toDp() }) else null
     val count = scene.photos.count { it != m.flat }
     val recipe = PocketRecipe(m.looks.of(folder), sticker?.colours ?: PocketStyle.plain, m.roll?.name.orEmpty(), count.toString(), wide, density.fontScale)
     val art = if (wide > 0) rememberPocketArt(recipe) else null
