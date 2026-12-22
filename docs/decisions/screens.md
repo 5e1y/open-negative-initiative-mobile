@@ -17,7 +17,7 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 ## The stock list
 
 Owner's list, 2026-12-22: the list was long, its rows loose, its search took too much of the screen; the canisters are the
-visual help and stay as large.
+visual help and stay as large. The flow below is approved on its mock-up (owner, 2026-12-22), the design system ruling its look.
 
 - **A grid of canisters**, four to a phone's row, each over its short name (the maker's word left to the header over them).
 - **The stocks last used lead it**, four at most, one film type at a time: most rolls are on one of them.
