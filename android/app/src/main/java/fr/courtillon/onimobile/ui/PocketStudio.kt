@@ -118,12 +118,14 @@ private fun Dressing(m: RollModel, path: String, covers: Covers, close: () -> Un
 @Composable
 internal fun DressingBody(look: PocketLook, name: String, count: String?, shown: PileShown, sticker: PocketSticker?, film: PocketColours?, dress: (PocketLook) -> Unit, close: () -> Unit) {
     val s = PocketStudioStyle
+    // Drawn ahead, so its pocket is made before it is asked for.
+    val next = remember(look) { PocketLook.drawn(but = look.shape) }
     val head = @Composable { wide: Boolean ->
         StepHead(stringResource(R.string.pocket_title), null, close, wide = wide) {
             val haptics = LocalHaptics.current
             TextKey(stringResource(R.string.pocket_shuffle)) {
                 haptics.tick()
-                dress(PocketLook.drawn())
+                dress(next)
             }
         }
     }
@@ -133,7 +135,7 @@ internal fun DressingBody(look: PocketLook, name: String, count: String?, shown:
             val wide = min(min(maxWidth, s.most), (maxHeight - s.air * 2) * (PocketStyle.wide / PocketShape.tallest))
             // Every shape stands on the one line, so its foot never moves either.
             Box(Modifier.width(wide).height(wide * (PocketShape.tallest / PocketStyle.wide)), contentAlignment = Alignment.BottomCenter) {
-                HeldPocket(name, look, count, shown, sticker, film, Modifier.fillMaxWidth())
+                HeldPocket(name, look, next, count, shown, sticker, film, Modifier.fillMaxWidth())
             }
         }
     }
@@ -157,7 +159,7 @@ internal fun DressingBody(look: PocketLook, name: String, count: String?, shown:
 
 /** The pocket in the hand: a finger turns it, let go it comes back; a tap closes it on its prints and opens it again. */
 @Composable
-private fun HeldPocket(name: String, look: PocketLook, count: String?, shown: PileShown, sticker: PocketSticker?, film: PocketColours?, modifier: Modifier) {
+private fun HeldPocket(name: String, look: PocketLook, next: PocketLook, count: String?, shown: PileShown, sticker: PocketSticker?, film: PocketColours?, modifier: Modifier) {
     val s = PocketStudioStyle
     val reduced = reducedMotion()
     val still = reduced || LocalInspectionMode.current
@@ -200,6 +202,7 @@ private fun HeldPocket(name: String, look: PocketLook, count: String?, shown: Pi
             },
         look = look,
         film = film,
+        next = next,
         shut = { fold.value },
         tilt = { hand.tilt },
     )
@@ -240,7 +243,7 @@ private class Grip(first: Tilt) {
 @Composable
 private fun Choices(look: PocketLook, film: PocketColours?, modifier: Modifier, dress: (PocketLook) -> Unit) = Stack(modifier.fillMaxWidth()) {
     ChoiceRow(R.string.pocket_shape, PocketShape.entries, look.shape) {
-        ShapeChoice(stringResource(it.said), look.copy(shape = it), film, it == look.shape) { dress(look.copy(shape = it)) }
+        ShapeChoice(stringResource(it.said), look.copy(shape = it), film, it == look.shape, abs(it.ordinal - look.shape.ordinal)) { dress(look.copy(shape = it)) }
     }
     ChoiceRow(R.string.pocket_paper, PocketPaper.entries, look.paper) {
         PaperChoice(stringResource(it.said), look.copy(paper = it), film, it == look.paper) { dress(look.copy(paper = it)) }

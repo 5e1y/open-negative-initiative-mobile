@@ -39,6 +39,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   finger turns the pocket, a tap closes and opens it. Every shape stands on one line, so its foot never moves.
 - **There is one pocket** (owner, 2026-12-22): `ds/Pocket.kt`, dressed in its roll's look (`RollModel.looks`), wherever a pocket shows,
   a wait included. A generic one is never drawn for a roll.
+- **Nothing is made while the workshop moves** (owner, 2026-12-22, who found it jerky): the large pocket is made first and
+  dissolves over the one before; the small ones take its paper after it, from the one taken outward, a choice made
+  meanwhile dropping what waits. The next draw is made ahead, always of another shape, so Au hasard answers at once.
 - **A pocket is sharp to the pixel and drawn in 2D**: each sheet is baked once at the screen's own density, then laid in perspective
   every frame, in a fixed order, the prints between back and front. No 3D engine; Home keeps the pockets it showed last.
 - **No title on Home** (owner, 2026-12-22): it is known by its pockets, not by the app's name.

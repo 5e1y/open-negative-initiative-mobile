@@ -59,4 +59,13 @@ class PocketLooksTest {
         // One kept with a colour of its own takes its film's: only its shape and paper are read.
         for (tint in listOf("FILM", "BARE", "BLACK")) assertEquals(PocketLook(PocketShape.STRING, PocketPaper.KRAFT), PocketLook.parse("STRING;KRAFT;$tint"))
     }
+
+    @Test
+    fun aDrawInTheWorkshopIsNeverOfTheShapeItLeaves() {
+        val dice = Random(4)
+        val drawn = List(200) { PocketLook.drawn(dice, but = PocketShape.STRING).shape }.toSet()
+        assertEquals(PocketShape.entries.toSet() - PocketShape.STRING, drawn)
+        // Twin: with none to leave, it is drawn like the others.
+        assertEquals(PocketShape.entries.toSet(), List(200) { PocketLook.drawn(dice).shape }.toSet())
+    }
 }
