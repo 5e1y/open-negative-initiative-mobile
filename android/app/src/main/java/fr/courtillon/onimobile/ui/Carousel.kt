@@ -507,6 +507,7 @@ private fun EffectItem(
                     is Effect.IdleBlock -> e.block.controls.first()
                 }
                 val named = control?.let { m.glyphs[it.id()] }
+                val french = LocalConfiguration.current.locales[0].language == "fr"
                 val canister = if (compact) ToolsStyle.canisterCompact else ToolsStyle.canister
                 when {
                     e is Effect.Stock ->
@@ -520,7 +521,7 @@ private fun EffectItem(
                             e is Effect.Conversion -> conversionIcon(glyph)
                             e is Effect.Matrix -> matrixIcon(glyph)
                             e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
-                            else -> named?.let(::effectIcon) ?: kindIcon(kindOf(control), glyph)
+                            else -> named?.let { effectIcon(it, french = french) } ?: kindIcon(kindOf(control), glyph)
                         }
                         Glyph(vector, Modifier.size(glyph), ink = glyphInk)
                     }

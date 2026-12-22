@@ -12,9 +12,47 @@ on:
         description: The engine optimised whole, minutes slower, for an APK to publish
         type: boolean
         default: false
+      shots:
+        description: Classes whose screens are drawn in place of the APK, such as Home; no engine is built
+        default: ""
 
 jobs:
+  # The screens drawn on the JVM, for a session whose network holds no Android SDK.
+  shots:
+    if: inputs.shots != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Draw the screens
+        run: scripts/gradle shots $SHOTS
+        env:
+          SHOTS: ${{ inputs.shots }}
+
+      - name: Print what failed
+        if: failure()
+        run: tail -c 60000 android/build/last-shots.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            android/app/src/test/snapshots/images
+            android/app/build/paparazzi/failures
+
   apk:
+    if: inputs.shots == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -54,6 +92,7 @@ jobs:
         run: |
           git -C open-negative-initiative-mobile diff --exit-code -- android/app/src/main/java/uniffi
           python3 open-negative-initiative-mobile/scripts/ds-studio.py --check
+          python3 open-negative-initiative-mobile/scripts/oni-icons.py --check
         env:
           ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
 
