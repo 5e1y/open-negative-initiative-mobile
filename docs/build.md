@@ -6,8 +6,10 @@ Read before building the engine or the APK, or changing a workflow. The commands
   `scripts/gradle apk`), which needs the Android SDK and NDK, cargo-ndk, a JDK 17 and Python 3. The
   **Android** workflow is `workflow_dispatch` only and checks out the Rust repository with the deploy key
   `ONI_RS_DEPLOY_KEY`; never block on it.
-- **A version** is `versionName` and the fallback of `versionCode` in `android/app/build.gradle.kts`, both raised in a commit of
-  their own; an APK is published as a GitHub prerelease `android-<sha>`.
+- **A version** is `versionName` in `android/app/build.gradle.kts`, raised in a commit of its own; `versionCode` is 1000 +
+  the workflow's run number, so a hand's build (45) installs over no published one.
+- **A `ship` run publishes its APK** as the GitHub release `android-<versionCode>`, the latest one being what the app's
+  update key installs (`update/`, owner's call, 2026-12-22). Run `ship` only on a branch the owner should get.
 - **The APK run is the release build** (`scripts/gradle apk`): shrunk by R8 and compiled ahead of time from its Baseline
   Profile, where Android runs a debuggable app's Kotlin uncompiled. It is signed with the debug key, so either installs over the other.
 - **The day's engine is built on the `app` profile** of the Rust workspace, which rebuilds only what changed; `--ship` (the

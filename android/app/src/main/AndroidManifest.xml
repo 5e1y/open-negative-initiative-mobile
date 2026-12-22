@@ -11,6 +11,10 @@
     <!-- An export or a Prepare runs on with the screen asleep, so the processor is held awake; an export's and a Prepare's progress and end are notified. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The update key downloads the latest APK published on GitHub and hands it to the system's installer. A build for
+         Google Play takes these two and the receiver out: Play forbids an app that updates itself. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="false" />
 
     <!-- "Show in Files" hides when no app on the phone opens a folder: the app may ask which does. -->
@@ -51,6 +55,10 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/shared" />
         </provider>
+
+        <receiver
+            android:name=".update.UpdateReceiver"
+            android:exported="false" />
 
         <service
             android:name=".WorkingService"
