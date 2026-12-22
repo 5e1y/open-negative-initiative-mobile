@@ -66,7 +66,7 @@ class ColourTest {
         assertEquals(stack, stack.sortedBy { luminance(it) })
     }
 
-    /** The pairs the screens lay, ink over surface: text holds 4.5, a state 3, a fill against its track 3. */
+    /** The pairs the screens lay, ink over surface: text holds 4.5, a state 3, a lit part against its unlit 3. */
     private val text = listOf(DS.Colour.ink, DS.Colour.ink2).flatMap { ink -> listOf(DS.Colour.ground, DS.Colour.surface, DS.Colour.control).map { ink to it } } +
         listOf(
             DS.Colour.onAccent to DS.Colour.accent, DS.Colour.ink to DS.Colour.chosen, DS.Colour.ground to DS.Colour.ink,
@@ -74,7 +74,8 @@ class ColourTest {
             DS.Colour.filmInk to DS.Colour.filmBase, DS.Colour.ink to over(DS.TagStyle.fill, DS.Colour.white),
         )
     private val states = listOf(
-        DS.ProgressStyle.fill to DS.ProgressStyle.track, DS.ProgressStyle.track to DS.Colour.ground, DS.SliderStyle.knob to DS.SliderStyle.trackFill, DS.Colour.ink to DS.Colour.chosen,
+        // A dash of the mark lit against one whose turn has not come.
+        DS.Colour.ink to over(DS.Colour.ink.copy(alpha = DS.SpinnerStyle.unlit), DS.Colour.ground), DS.SliderStyle.knob to DS.SliderStyle.trackFill, DS.Colour.ink to DS.Colour.chosen,
         DS.SwitchStyle.onTrack to DS.Colour.surface, DS.SwitchStyle.onThumb to DS.SwitchStyle.onTrack, DS.Colour.accent to DS.Colour.ground,
     )
 

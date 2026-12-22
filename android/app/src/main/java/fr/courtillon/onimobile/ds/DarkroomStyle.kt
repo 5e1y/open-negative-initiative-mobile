@@ -61,7 +61,7 @@ object DarkroomStyle {
     const val ringWide = 0.009f
     /** Their light off the sheet, on the dark water, and the shade each throws on the sheet. */
     const val ringOnWater = 0.14f
-    const val ringShade = 0.28f
+    const val ringShade = 0.4f
 
     /** The drying line: its room, its prints' longest side, their pitch, the wire's sag, the peg. */
     val line = 212.dp

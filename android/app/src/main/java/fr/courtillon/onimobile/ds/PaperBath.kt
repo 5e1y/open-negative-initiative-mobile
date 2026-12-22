@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.min
@@ -51,12 +52,11 @@ fun PaperBath(modifier: Modifier = Modifier, side: Dp = DarkroomStyle.sheet) {
             val u = size.minDimension
             val paper = Size(u * 0.86f, u * 0.86f / PileStyle.drawnAspect)
             val sheet = Rect(Offset((size.width - paper.width) / 2, (size.height - paper.height) / 2), paper)
-            val corner = CornerRadius(PileStyle.printRadius.toPx())
+            val corner = CornerRadius(PileStyle.printRadius.toPx() / 2)
             val edge = Path().apply { addRoundRect(RoundRect(sheet, corner)) }
             val s = DarkroomStyle
             val face = Brush.linearGradient(listOf(s.paperLit, s.paper, s.paperDeep), sheet.topLeft, sheet.bottomRight)
-            val under = Offset(size.width / 2, sheet.bottom - u * 0.02f)
-            val shade = Brush.radialGradient(listOf(DS.Colour.black.copy(alpha = 0.7f), Color.Transparent), under, u * 0.5f)
+            val shade = Brush.radialGradient(listOf(DS.Colour.black.copy(alpha = 0.8f), DS.Colour.black.copy(alpha = 0f)), Offset(size.width / 2, sheet.bottom), u * 0.5f)
             onDrawBehind {
                 val t = angle / 360f
                 val sway = sin(2 * PI.toFloat() * t)
@@ -65,7 +65,8 @@ fun PaperBath(modifier: Modifier = Modifier, side: Dp = DarkroomStyle.sheet) {
                 val lift = u * 0.008f * bob
                 rings(t, u, DS.Colour.white, s.ringOnWater)
                 rotate(lean, center) {
-                    drawRect(shade, topLeft = Offset(0f, under.y - u * 0.16f), size = Size(size.width, u * 0.32f))
+                    // Its shade on the tray's floor: a round light squashed flat, so it has no edge.
+                    scale(1f, 0.3f, Offset(center.x, sheet.bottom)) { drawCircle(shade, u * 0.5f, Offset(center.x, sheet.bottom)) }
                     drawContext.transform.translate(0f, lift)
                     drawPath(edge, face)
                     clipPath(edge) {

@@ -58,7 +58,9 @@ fun DrawScope.filmPull(gauge: FilmGauge, from: Offset, end: Float, gate: Float, 
     if (end <= from.x || pulled <= 0f) return
     clipRect(from.x, top, end, top + gauge.height) {
         for (k in gauge.seen(pulled, end - from.x, count)) {
-            val frame = Rect(Offset(from.x + gauge.left(k, pulled), top), Size(gauge.pitch, gauge.height))
+            // Both edges on whole pixels, each photo's end the next one's start: no seam shows between two.
+            val left = (from.x + gauge.left(k, pulled)).roundToInt().toFloat()
+            val frame = Rect(left, top, (from.x + gauge.left(k - 1, pulled)).roundToInt().toFloat(), top + gauge.height)
             val image = picture(k) ?: continue
             if (frame.left < gate) clipRect(frame.left, frame.top, min(frame.right, gate), frame.bottom) { fill(image, frame, if (mono) greyNegative else colourNegative) }
             if (frame.right > gate) clipRect(max(frame.left, gate), frame.top, frame.right, frame.bottom) { fill(image, frame, null) }
