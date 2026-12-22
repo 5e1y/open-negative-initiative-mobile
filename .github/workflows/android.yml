@@ -115,3 +115,24 @@ jobs:
           name: oni-mobile-apk
           path: open-negative-initiative-mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+  # A ship run is published: the app's update key takes the latest release and reads its version code off the tag.
+  publish:
+    needs: apk
+    if: inputs.shots == '' && inputs.ship
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: oni-mobile-apk
+
+      - name: Publish the APK
+        run: |
+          code=$((1000 + GITHUB_RUN_NUMBER))
+          gh release create "android-$code" app-release.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "ONI $code" --notes "Built from $GITHUB_REF_NAME." --latest

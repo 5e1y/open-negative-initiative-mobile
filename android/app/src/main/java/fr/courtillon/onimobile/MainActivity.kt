@@ -97,6 +97,7 @@ import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.resumed
 import fr.courtillon.onimobile.roll.settled
 import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.update.UpdateKey
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.EngineCanisters
@@ -566,6 +567,10 @@ class MainActivity : ComponentActivity() {
                                             gallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                                             files = { documents.launch(arrayOf("image/*", "application/octet-stream")) },
                                         )
+                                        // Out of the way of an open, a picking, a long run and a print in the air.
+                                        if (roll.opening == null && home.picked.isEmpty() && !roll.prepRunning && !roll.exporting &&
+                                            flight.phase == Flight.Phase.IDLE
+                                        ) UpdateKey(starting = { roll.flush() })
                                     }
                                 }
                                 Scene.OPENING -> OpeningScreen(roll)
