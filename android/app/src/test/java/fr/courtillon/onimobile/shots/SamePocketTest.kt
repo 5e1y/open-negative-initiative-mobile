@@ -44,7 +44,7 @@ class SamePocketTest {
     fun export() = shot("5_export", lisbonne(paparazzi.context, Step.EDITOR)) { ExportOpen(it) }
 
     @Test
-    fun exported() = shot("6_exported", lisbonne(paparazzi.context, Step.EDITOR).also { exportDoneRoll(it) }) { ExportOpen(it) }
+    fun exported() = shot("6_exported", lisbonne(paparazzi.context, Step.EDITOR).also { exportDoneRoll(it, "${it.folder}/exports") }) { ExportOpen(it) }
 
     @Test
     fun thePocketIsTheSameAtEveryScreensSize() {

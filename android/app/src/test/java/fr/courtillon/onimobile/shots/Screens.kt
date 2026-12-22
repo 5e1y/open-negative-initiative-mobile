@@ -851,7 +851,9 @@ internal fun lisbonne(context: Context, step: Step): RollModel = model(context, 
     rolls = listOf(path) + rolls.drop(1)
     folder = path
     roll = roll().copy(name = LISBONNE, stock = C200, stockName = "Fujicolor C200")
+    brands = listOf(Brand("Fujifilm", listOf(Stock(C200, "C200")))) + brands
     stock = C200
+    flat = frames.lastIndex
     allTiles()
 }
 
@@ -1061,10 +1063,10 @@ fun exportRunning(m: RollModel) = exports(m, "roll;jpeg").apply {
 }
 
 /** The whole roll written. */
-fun exportDoneRoll(m: RollModel) = exports(m, "roll;jpeg").apply {
+fun exportDoneRoll(m: RollModel, folder: String = exportsFolder()) = exports(m, "roll;jpeg").apply {
     begin(exportable())
     exportable().forEach(::landed)
-    finish(exportedRoll(), 186_000_000L)
+    finish(exportedRoll().copy(folder = folder), 186_000_000L)
 }
 
 /** One photo written. */

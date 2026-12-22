@@ -239,7 +239,11 @@ private fun Making(reel: PocketReel, recipe: PocketRecipe, sticker: PocketSticke
     if (recipe.wide == 0) return
     val across = recipe.wide.toFloat()
     if (LocalInspectionMode.current) {
-        rememberPocketArt(recipe)?.let { reel.made(recipe.look, it, sticker, across) }
+        val art = rememberPocketArt(recipe)
+        LaunchedEffect(art, sticker) {
+            reel.made(recipe.look, art ?: return@LaunchedEffect, sticker, across)
+            shop.wake()
+        }
         return
     }
     val make = rememberPocketMaker()
