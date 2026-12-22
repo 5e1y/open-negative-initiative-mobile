@@ -11,19 +11,16 @@ from pathlib import Path
 VERSION = "1.6.0"
 SHA256 = "986d509581d6d11c7fe372dd3b84d16b4fbed603d122bc6a27929eb5beda90e9"
 
-# The Trinil names the app draws (r11/tiles.md §7): effects, categories, kinds, base, lock, canister fallback.
+# The Trinil names the app draws (r11/tiles.md §7); ONI's own are `scripts/oni-icons.py`'s.
 USED = [
     # effects
-    "RefreshAuto", "WaterDrop", "Intersect", "Union", "Sun", "Contrast", "LightPoint", "ShadowSoft", "AlignTop",
-    "AlignBottom", "Curve", "Textile", "ArrowMinimize", "ArrowCollapse", "Viewport", "Metalic", "CameraRangefinder",
-    "Denoise", "ForceField", "Hdri", "Lamp1", "Sphere", "Grid", "FileScan", "ArrowBarDown",
+    "WaterDrop", "Contrast", "Moon", "ArrowMinimize", "FilmRoll", "LightAera", "FileScan",
     # categories
-    "FilmRoll", "ColorPalette", "LightBulbOn", "Printer", "Display", "Sparkle", "LightAera", "Glasses", "Filter",
-    "Mountain", "Cpu", "Scan", "SlidersHorizontal",
-    # kinds, base, lock
-    "SliderHorizontal", "List", "ToggleOn", "Keyboard", "Target", "LockLocked",
+    "ColorPalette", "LightBulbOn", "Printer", "Display", "Sparkle", "Scan", "SlidersHorizontal",
+    # kinds, the measuring window, lock
+    "SliderHorizontal", "List", "ToggleOn", "Keyboard", "Viewport", "LockLocked",
     # geometry
-    "Rotate90", "Mirror", "ArrowRotateCcw", "ArrowRotateCw",
+    "Rotate90", "Mirror",
 ]
 
 ROOT = Path(__file__).resolve().parent.parent

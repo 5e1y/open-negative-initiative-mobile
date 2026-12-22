@@ -6,14 +6,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Every generated Trinil path and ONI's thermometer parse and keep inside Trinil's live area. */
+/** Every generated path, Trinil's and ONI's own, parses and keeps inside Trinil's live area. */
 class TrinilPathsTest {
     @Test
     fun everyPathParsesWithinItsBox() {
-        val paths = TrinilPaths::class.java.declaredFields
+        val paths = listOf(TrinilPaths::class.java, OniPaths::class.java).flatMap { it.declaredFields.toList() }
             .filter { it.type == String::class.java && java.lang.reflect.Modifier.isStatic(it.modifiers) }
-            .associate { it.name to it.get(null) as String } + ("THERMOMETER" to THERMOMETER_PATH)
-        assertTrue(paths.size >= 44)
+            .associate { it.name to it.get(null) as String }
+        assertTrue(paths.size >= 50)
         paths.forEach { (name, path) -> assertTrue(name, within(path)) }
     }
 
