@@ -128,6 +128,8 @@ internal class GridFlight(
     private var gone by mutableFloatStateOf(0f)
     /** Where it rests, in the root, as last drawn: it grows from there wherever the engine then lays it. */
     private var rest = Rect.Zero
+    /** The side of its tile as it was tapped: the grid is gone while it rests. */
+    private var tapped = 0f
     /** Each part of the editor's chrome as it comes in on a spring of its own; read only while `settling`. */
     private val parts = List(PhotoFlightStyle.parts) { mutableFloatStateOf(0f) }
     private var settling by mutableStateOf(false)
@@ -178,6 +180,7 @@ internal class GridFlight(
         picture = pin.picture
         inward = pin.inward
         waiting = pin.waiting
+        tapped = 0f
         grown = if (pin.waiting) 0f else 1f
     }
 
@@ -201,6 +204,7 @@ internal class GridFlight(
         at = 0f
         gone = 0f
         rest = Rect.Zero
+        tapped = tiles[i]?.width ?: 0f
         waiting = picture?.let(::whole) != true
         grown = if (waiting) 0f else 1f
         job = s.launch {
@@ -429,7 +433,7 @@ internal class GridFlight(
             inward -> {
                 val goal = if (grown >= 1f) whole else {
                     // As large as the grid drew it, so no more blurred than there, in the middle of its place.
-                    if (waiting || rest.isEmpty) rest = rested(full, whole).translate(origin)
+                    if (waiting || rest.isEmpty) rest = rested(if (tapped > 0f) full * (tapped / side) else full, whole).translate(origin)
                     lerpRect(rest.translate(-origin), whole, share(grown, 0f, PhotoFlightStyle.handFrom))
                 }
                 if (reduced()) goal to goal else share(p(), 0f, PhotoFlightStyle.handFrom).let { lerpRect(cropped, goal, it) to lerpRect(square, goal, it) }

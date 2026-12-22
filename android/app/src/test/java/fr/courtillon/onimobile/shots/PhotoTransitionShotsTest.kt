@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.shots
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.ds.LocalMotion
@@ -20,7 +21,7 @@ private fun Paparazzi.gridFlight(name: String, p: Float, inward: Boolean, reduce
     val picture = if (inward) m.tiles[3] else placeholder(900, 600)
     snapshot(name) {
         Screen {
-            CompositionLocalProvider(LocalGridPin provides GridPin(p, 3, picture, inward, waiting), LocalMotion provides MotionPolicy(reduced)) {
+            CompositionLocalProvider(LocalGridPin provides GridPin(p, 3, picture, inward, waiting), LocalInspectionMode provides waiting, LocalMotion provides MotionPolicy(reduced)) {
                 RollScene(m, { 0f }, { 1f }) {}
             }
         }
