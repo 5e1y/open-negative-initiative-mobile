@@ -139,7 +139,7 @@ internal fun StockSheet(
     }
     val last = stringResource(R.string.stock_recent)
     val names = shown.map { it.brand ?: last }
-    val title = stringResource(if (films != null) R.string.stock else if (film == Film.MONOCHROME) R.string.bw_negative else R.string.colour_negative)
+    val title = stringResource(if (films != null || film == Film.DIGITAL) R.string.stock else if (film == Film.MONOCHROME) R.string.bw_negative else R.string.colour_negative)
     // A cell grows with the system's font size, so a name's longest word still holds in it.
     val cell = StockStyle.cell * LocalDensity.current.fontScale.coerceAtLeast(1f)
     GridSheet(

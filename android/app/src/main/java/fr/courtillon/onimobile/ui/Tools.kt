@@ -77,6 +77,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var toward = 0f
     /** What is open over the effect the model keeps: one of the row's leading items, or a tool, the film base's by itself where it is asked. */
     var onRoll by mutableStateOf<Effect?>(null)
+    /** Whether a hand, an undo or a way back chose what is open: until then a digital photo's films are. */
+    var handed by mutableStateOf(false)
     /** A single photo's base picked since its point was laid: its Film setting opens once the point is put down. */
     var based = false
     /** The photo the tools were last on: another opened, the point laid on that one goes. */
@@ -95,6 +97,9 @@ private val lastSaver = listSaver<SnapshotStateMap<String, String>, String>(
     save = { map -> map.flatMap { listOf(it.key, it.value) } },
     restore = { saved -> mutableStateMapOf<String, String>().apply { saved.chunked(2).forEach { put(it[0], it[1]) } } },
 )
+
+/** What leads over the effect the model keeps: `onRoll`, else a `digital` photo's films until one is `handed` (its film comes first). */
+internal fun leading(onRoll: Effect?, handed: Boolean, digital: Boolean): Effect? = onRoll ?: Effect.Stock.takeIf { digital && !handed }
 
 /** The tools' state of roll `folder`, opened as `roll` (the model's rollKey), kept across a turn of the phone; fresh per roll. */
 @Composable
@@ -182,15 +187,15 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val conversion = m.photo?.whites != null && m.unmeasured == null
     // The camera's matrix beside the conversion, on a RAW alone.
     val matrix = m.photo?.matrix != null && m.unmeasured == null
-    // A single photo's film, its own as no roll holds it, after the base (owner).
-    val stock = m.loose && m.photo?.laidFilm != null
+    // A photo's film where no roll holds it, after the base (owner).
+    val stock = m.takesStock
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner).
-    val list = effects(blocks, geometry = m.photo != null, conversion = conversion, matrix = matrix, stock = stock, kind = stock)
+    val list = effects(blocks, geometry = m.photo != null, conversion = conversion, matrix = matrix, stock = stock, kind = m.loose && stock)
     // Asked for the first time on this roll, the black's point is laid from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }
-    val onRoll = if (asked) Effect.Base else state.onRoll
+    val onRoll = if (asked) Effect.Base else leading(state.onRoll, state.handed, m.digital)
     val tool = onRoll?.takeIf { it in offered }
     val at = if (tool != null) -1 else list.indexOf(onRoll).takeIf { onRoll != null && it >= 0 } ?: openOf(list.drop(lead), m.dial, m.dialBlock, state.lastIn).let { i ->
         if (i < 0) -1 else i + lead
@@ -203,6 +208,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val opening = { e: Effect, arriving: Boolean ->
         state.toward = 0f
         state.arriving = if (arriving) e.key else null
+        state.handed = true
         state.onRoll = e.takeIf { it.rollWide }
         e.category?.let { state.lastIn[it] = e.key }
         if (!e.rollWide) m.pick(e.key)
@@ -253,7 +259,16 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         snapshotFlow { m.matrixTurned }.drop(1).collect { state.onRoll = Effect.Base }
     }
     // A digital photo's films read ahead, so their row comes whole.
-    LaunchedEffect(m.loose, m.photo?.laidFilm) { if (m.loose && m.photo?.laidFilm == Film.DIGITAL) m.askLooseStocks() }
+    LaunchedEffect(m.folder, m.digital) { if (m.digital) m.askLooseStocks() }
+    // A photo misread, turned digital by its Type: its films open, the next question as they are on one read so.
+    LaunchedEffect(m, state) {
+        var was = m.photo
+        snapshotFlow { m.photo }.collect { now ->
+            val turned = was?.index == now?.index && was?.laidFilm != Film.DIGITAL && now?.laidFilm == Film.DIGITAL
+            if (turned && state.onRoll == Effect.Kind) state.onRoll = Effect.Stock
+            was = now
+        }
+    }
     // A single photo's base picked, its Film setting opens as the point is put down, the stock being the next question (owner).
     LaunchedEffect(m, state) {
         snapshotFlow { m.basePicked }.drop(1).collect { state.based = m.loose && state.onRoll == Effect.Base }
@@ -276,6 +291,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         val id = m.returnTo ?: return@LaunchedEffect
         val e = list.firstOrNull { it.holds(controlOf(id)) } ?: list.firstOrNull { it.key == id }
         if (e != null) {
+            state.handed = true
             state.toward = 0f
             state.arriving = e.key
             row.reveal(list.indexOfFirst { it.key == e.key }, !reduced)
