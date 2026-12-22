@@ -531,4 +531,11 @@
     <string name="gather_title">Select other photos from the roll</string>
     <string name="gather_none">No other photo can be read with this one.</string>
     <string name="gather_read">Read</string>
+    <!-- The update key on Home, provisional. -->
+    <string name="update_key">Update</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_current">Up to date (%1$d)</string>
+    <string name="update_downloading">Downloading %1$d%%</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_failed">Failed, try again</string>
 </resources>

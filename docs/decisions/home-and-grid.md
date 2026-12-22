@@ -47,3 +47,5 @@ Read before touching Home's two spaces, the piles, the grids, or the way from on
 - **A cold launch lands on the last photo of the last roll**, and Back leads to its grid (owner's calls, 2026-12-17),
   or on the single photo last open, and Back leads to Home's photos. A folder holding several rolls opens the system's
   picker inside it, no in-app list; a roll card to share comes later.
+- **A provisional update key at Home's top end** (owner's call, 2026-12-22): for the time of development, laid over Home
+  from `MainActivity` (`update/`), no settings screen for now; hidden while a roll opens or prepares, and during a picking.

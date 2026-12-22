@@ -13,6 +13,10 @@ on:
       shots:
         description: Classes whose screens are drawn in place of all that, such as Home; no engine is built
         default: ""
+      publish:
+        description: The APK to try goes to the app's update key too, as a ship always does
+        type: boolean
+        default: false
       rs_ref:
         description: The Rust repository's branch the engine is built from
         default: claude/mobile-editor
@@ -81,6 +85,7 @@ jobs:
           tool: cargo-ndk
 
       - name: Build the engine and its Kotlin bindings
+        id: build
         if: steps.engine.outputs.found != 'true'
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
@@ -141,13 +146,13 @@ jobs:
           retention-days: 7
 
       - name: Keep the engine's build
-        if: steps.engine.outputs.found != 'true' && steps.target.outputs.keep == 'true'
+        if: ${{ !cancelled() && steps.target.outputs.keep == 'true' && steps.build.outcome == 'success' }}
         run: |
           git -C "$ONI_RS" rev-parse HEAD >"$ONI_RS/target/kept-sha"
           "$ONI/scripts/ci-kept" pack "engine-target-$PROFILE" ~/.cargo/registry "$ONI_RS/target" "$ONI_RS/tools/uniffi-bindgen/target"
 
       - uses: actions/upload-artifact@v4
-        if: steps.engine.outputs.found != 'true' && steps.target.outputs.keep == 'true'
+        if: ${{ !cancelled() && steps.target.outputs.keep == 'true' && steps.build.outcome == 'success' }}
         with:
           name: engine-target-${{ env.PROFILE }}
           path: ${{ runner.temp }}/engine-target-${{ env.PROFILE }}.tar.zst
@@ -213,3 +218,22 @@ jobs:
           path: ${{ runner.temp }}/gradle-tests.tar.zst
           compression-level: 0
           retention-days: 7
+
+  # The release the app's update key reads.
+  publish:
+    needs: apk
+    if: inputs.shots == '' && (inputs.run == 'ship' || inputs.run == 'apk' && inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: oni-mobile-apk
+
+      - name: Publish the APK
+        run: |
+          code=$((1000 + GITHUB_RUN_NUMBER))
+          gh release create "android-$code" oni.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "ONI $code" --notes "Built from $GITHUB_REF_NAME." --latest

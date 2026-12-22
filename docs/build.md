@@ -12,8 +12,11 @@ Read before building the engine or the APK, or changing a workflow. The commands
   It checks out the Rust repository with the deploy key `ONI_RS_DEPLOY_KEY`.
 - **What a change reaches** is read off the names its declarations go by (`scripts/tests-touched.py`): every near test
   that draws nothing, and the 60 nearest screens, a second each. A whole run takes 9 minutes, most of it the screens.
-- **A version** is `versionName` and the fallback of `versionCode` in `android/app/build.gradle.kts`, both raised in a commit of
-  their own; an APK is published as a GitHub prerelease `android-<sha>`.
+- **A version** is `versionName` in `android/app/build.gradle.kts`, raised in a commit of its own; `versionCode` is 1000 +
+  the workflow's run number, so a hand's build (45) installs over no published one.
+- **A `ship` run publishes its APK** as the GitHub release `android-<versionCode>`, the latest one being what the app's
+  update key installs (`update/`, owner's call, 2026-12-22). `publish` beside `run=apk` gives it a
+  change to try, minutes sooner. Either only on a branch the owner should get.
 - **The APK published is the release build** (`scripts/gradle ship`): shrunk by R8 and compiled ahead of time from its Baseline
   Profile, where Android runs a debuggable app's Kotlin uncompiled. It is signed with the debug key, so either installs over the other.
 - **The day's engine is built on the `app` profile** of the Rust workspace, which rebuilds only what changed; `--ship` (the
