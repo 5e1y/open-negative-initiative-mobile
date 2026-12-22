@@ -5,19 +5,10 @@ import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.ds.motionShare
 import androidx.compose.runtime.Stable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import kotlinx.coroutines.withTimeoutOrNull
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,21 +22,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -56,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -73,13 +62,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.*
@@ -93,8 +79,6 @@ import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.valueOf
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Glyph as EngineGlyph
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -130,8 +114,27 @@ internal suspend fun LazyListState.reveal(index: Int, glide: Boolean) {
     scroll { if (!glide) scrollBy(by) else glideBy(by) { scrollBy(it) } }
 }
 
-/** Each effect's swatch width in the row: one token whatever its name (owner's list, 2026-12-18). */
+/** Each effect's swatch width in the row: one token whatever its name (owner's list). */
 internal fun swatchOf(size: ToolsSize): Dp = size.carousel
+
+private const val VOWELS = "aàâeéèêëiîïoôuùûüyœæ"
+/** Two consonants French never parts: they open a syllable together. */
+private val opening = Regex("[bcdfgptv][rl]|[cpt]h|gn|qu")
+
+/** `name` in French, each word marked where a syllable may part it: a word wider than its swatch breaks there, never between two letters. */
+internal fun hyphenated(name: String): String = name.replace(Regex("\\p{L}+")) { m ->
+    val word = m.value
+    fun vowel(i: Int) = word[i].lowercaseChar() in VOWELS
+    fun together(i: Int) = opening.matches(word.substring(i, i + 2).lowercase())
+    buildString {
+        for (i in word.indices) {
+            // A syllable of two letters at least before the hyphen, four letters after: no mute ending stands alone.
+            val within = i >= 2 && i <= word.length - 4 && (0 until i).any(::vowel)
+            if (within && !vowel(i) && !together(i - 1) && (vowel(i + 1) || together(i))) append('\u00AD')
+            append(word[i])
+        }
+    }
+}
 
 /** A row label breaks for balance, a word too long for the swatch hyphenated at a syllable, never cut anywhere. */
 private fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto)
@@ -152,7 +155,7 @@ internal fun nameOf(e: Effect): String = when (e) {
 }
 
 /**
- * The effects row (owner's list, 2026-12-18): every effect in the engine's order as equal swatches, its sections apart by
+ * The effects row (owner's list): every effect in the engine's order as equal swatches, its sections apart by
  * a divider; the list scrolls freely, a tap opens a swatch, the open one ringed all round. Scrolling never opens anything.
  */
 @Composable
@@ -540,8 +543,9 @@ private fun EffectItem(
                     .padding(top = ToolsStyle.labelTop(ringSide, glyph), bottom = ToolsStyle.labelFoot(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad),
                 contentAlignment = Alignment.Center,
             ) {
+                val french = LocalConfiguration.current.locales[0].language == "fr"
                 BasicText(
-                    name,
+                    remember(name, french) { if (french) hyphenated(name) else name },
                     Modifier.wrapContentHeight(unbounded = true),
                     style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true)),
                     color = { labelInk() },
