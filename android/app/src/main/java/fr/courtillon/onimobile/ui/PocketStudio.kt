@@ -100,14 +100,21 @@ fun PocketStudio(m: RollModel, path: String?, covers: Covers = { p, least -> cov
     }
 }
 
+/** The roll's own prints, film and look, read for the screen that draws them. */
 @Composable
 private fun Dressing(m: RollModel, path: String, covers: Covers, close: () -> Unit) {
-    val s = PocketStudioStyle
-    val look = m.looks.of(path)
-    val dress: (PocketLook) -> Unit = { m.looks.set(path, it) }
     val facts = pileFacts(m, path)
+    val tiles = covers(path, with(LocalDensity.current) { PocketStudioStyle.most.roundToPx() })
     // Its colours are the sticker's reading of the film, the same for every small pocket under it.
-    val sticker = rememberSticker(facts?.stock, facts?.film, s.most)
+    val sticker = rememberSticker(facts?.stock, facts?.film, PocketStudioStyle.most)
+    val count = m.meta(path)?.count?.takeIf { it > 0 }?.toString()
+    DressingBody(m.looks.of(path), File(path).name, count, pileShown(m, path, tiles, facts), sticker, { m.looks.set(path, it) }, close)
+}
+
+/** The pocket over its choices; on the phone's side, beside them. */
+@Composable
+internal fun DressingBody(look: PocketLook, name: String, count: String?, shown: PileShown, sticker: PocketSticker?, dress: (PocketLook) -> Unit, close: () -> Unit) {
+    val s = PocketStudioStyle
     val film = sticker?.colours ?: PocketStyle.plain
     val head = @Composable { wide: Boolean ->
         StepHead(stringResource(R.string.pocket_title), null, close, wide = wide) {
@@ -122,13 +129,10 @@ private fun Dressing(m: RollModel, path: String, covers: Covers, close: () -> Un
         BoxWithConstraints(modifier.gutters(), contentAlignment = Alignment.Center) {
             // As large as the tallest of the shapes lets it be, so one tried after another never changes its size.
             val wide = min(min(maxWidth, s.most), (maxHeight - s.air * 2) * (PocketStyle.wide / PocketShape.tallest))
-            val tiles = covers(path, with(LocalDensity.current) { wide.roundToPx() })
-            val shown = pileShown(m, path, tiles, facts)
-            Box(Modifier.width(wide), contentAlignment = Alignment.BottomCenter) {
-                HeldPocket(path, look, m.meta(path)?.count?.takeIf { it > 0 }?.toString(), shown, sticker)
-            }
+            HeldPocket(name, look, count, shown, sticker, Modifier.width(wide))
         }
     }
+    // Every touch its own: nothing of Home under it answers.
     BoxWithConstraints(Modifier.fillMaxSize().background(DS.Colour.ground).pointerInput(Unit) { detectDragGestures { _, _ -> } }) {
         if (sideBySide(maxWidth, maxHeight)) TwoPane(
             film = { held(Modifier.fillMaxSize().padding(top = steadyTop())) },
@@ -148,22 +152,21 @@ private fun Dressing(m: RollModel, path: String, covers: Covers, close: () -> Un
 
 /** The pocket in the hand: a finger turns it, let go it comes back; a tap closes it on its prints and opens it again. */
 @Composable
-private fun HeldPocket(path: String, look: PocketLook, count: String?, shown: PileShown, sticker: PocketSticker?) {
+private fun HeldPocket(name: String, look: PocketLook, count: String?, shown: PileShown, sticker: PocketSticker?, modifier: Modifier) {
     val s = PocketStudioStyle
     val reduced = reducedMotion()
     val still = reduced || LocalInspectionMode.current
-    val hand = remember(path) { Grip(if (still) Tilt() else Tilt(turn = s.comes)) }
+    val hand = remember { Grip(if (still) Tilt() else Tilt(turn = s.comes)) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(hand) { hand.back(reduced) }
-    var shut by rememberSaveable(path) { mutableStateOf(false) }
-    val fold = remember(path) { motionShare(if (shut) 1f else 0f) }
+    var shut by rememberSaveable { mutableStateOf(false) }
+    val fold = remember { motionShare(if (shut) 1f else 0f) }
     val folds by rememberUpdatedState(look.shape.flap > 0f)
     LaunchedEffect(shut) {
         val to = if (shut) 1f else 0f
         fold.easeTo(to, ((if (folds) PocketStyle.foldMs else PocketStyle.sinkMs) * abs(to - fold.value)).toInt(), reduced, Curve.LINEAR)
     }
     val haptics = LocalHaptics.current
-    val name = File(path).name
     val said = stringResource(R.string.a11y_pocket, name, stringResource(look.shape.said), stringResource(look.paper.said))
     val does = stringResource(if (shut) R.string.pocket_open else R.string.pocket_close)
     val turn = {
@@ -172,7 +175,7 @@ private fun HeldPocket(path: String, look: PocketLook, count: String?, shown: Pi
     }
     Pocket(
         shown.prints, name, count, sticker,
-        Modifier
+        modifier
             .pointerInput(hand, reduced) {
                 val unit = size.width / PocketStyle.wide
                 detectDragGestures(

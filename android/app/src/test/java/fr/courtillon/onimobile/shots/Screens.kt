@@ -28,6 +28,7 @@ import kotlinx.coroutines.Job
 import androidx.compose.foundation.background
 import fr.courtillon.onimobile.RollScene
 import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.PocketStudio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -847,7 +848,17 @@ private val piles = mapOf(
 )
 
 /** Roll `path`'s pile facts kept as the model writes them. */
-private fun SharedPreferences.Editor.pile(path: String) {
+/** The pockets the screens' rolls wear, one of each shape, on every paper and in every colour. */
+private val pockets = listOf(
+    "STRING;KRAFT;BARE", "NOTCH;WOVE;FILM", "ENVELOPE;LAID;FILM", "CASE;CANVAS;FILM", "WINDOW;SATIN;FILM", "CUFF;CRUMPLED;BLACK", "TUCK;COTTON;FILM",
+    "TEAR;TYVEK;BARE", "TAB;GREYBOARD;BARE", "BIAS;WOVE;FILM", "STAMP;COTTON;BARE", "GUSSET;RECYCLED;FILM", "CLEAR;GLASSINE;BARE",
+)
+
+private fun SharedPreferences.Editor.pile(path: String) = pile(path, pockets[Math.floorMod(File(path).name.hashCode(), pockets.size)])
+
+private fun SharedPreferences.Editor.pile(path: String, pocket: String) {
+    // A roll draws its pocket at random the first time it is seen: here one is given, the same each run.
+    putString("pocket:$path", pocket)
     val pile = piles[File(path).name] ?: return
     putString("pile:$path", PileFacts(pile.film, pile.stock, pile.name, pile.negatives.map { it == '1' }, null).text())
     pile.daysAgo?.let { putLong("seen:$path", evening - it * DAY) }
@@ -901,6 +912,12 @@ internal fun Home(m: RollModel, scrolled: Int = 0, waits: Waits = remember { Wai
     CompositionLocalProvider(LocalInspectionMode provides true) {
         HomeScreen(m, {}, { _, _ -> }, home, covers = { path, _ -> remember(path) { tilesOf(path) } }, waits = waits)
     }
+}
+
+/** Roll `path`'s pocket on the screen it is dressed on. */
+@Composable
+internal fun Dressed(m: RollModel, path: String) = CompositionLocalProvider(LocalInspectionMode provides true) {
+    PocketStudio(m, path, covers = { p, _ -> remember(p) { tilesOf(p) } }) {}
 }
 
 /** `n` single photos listed, their space in sight, the tiles of all but those of `blank` drawn: colour, grey and a few upright. */

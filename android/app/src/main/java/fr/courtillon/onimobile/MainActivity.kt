@@ -457,15 +457,16 @@ class MainActivity : ComponentActivity() {
             // A roll's own actions on the home screen: prepared again, looked for where its folder was, shown in Files.
             val relink = rememberRelink(roll)
             val files = rememberFiles()
+            // The roll whose pocket is being dressed, over Home.
+            var dressed by rememberSaveable { mutableStateOf<String?>(null) }
             val acts = remember(relink, files) {
                 RollActs(
                     again = { path -> if (Environment.isExternalStorageManager()) roll.openRoll(path, From.CARD, prepare = true) else allow(path) },
                     relink = { path -> if (Environment.isExternalStorageManager()) relink.find(path) else allow(null) },
                     files = files,
+                    look = { path -> dressed = path },
                 )
             }
-            // The roll whose pocket is being dressed, over Home.
-            var dressed by rememberSaveable { mutableStateOf<String?>(null) }
             if (roll.step == Step.HOME) WatchCards(roll)
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 // A card put back, an access given again: a read-only roll's folder is tried anew.
