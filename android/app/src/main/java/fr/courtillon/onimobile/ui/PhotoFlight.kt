@@ -3,7 +3,6 @@ package fr.courtillon.onimobile.ui
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -20,12 +19,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -531,10 +532,11 @@ private fun RestMark(gf: GridFlight, origin: () -> Offset) {
     val shown = fade(on)
     if (!on && shown.value == 0f) return
     val side = DS.SpinnerStyle.size
+    // Placed as it is drawn, after the photo it stands under: where that rests is known only then.
     Spinner(
-        Modifier.offset {
-            val r = gf.resting()?.translate(-origin()) ?: Rect.Zero
-            IntOffset((r.center.x - side.toPx() / 2).roundToInt(), (r.bottom + PhotoFlightStyle.markGap.toPx()).roundToInt())
+        Modifier.drawWithContent {
+            val r = gf.resting()?.translate(-origin()) ?: return@drawWithContent
+            translate(r.center.x - side.toPx() / 2, r.bottom + PhotoFlightStyle.markGap.toPx()) { this@drawWithContent.drawContent() }
         }.graphicsLayer { alpha = shown.value },
     )
 }
