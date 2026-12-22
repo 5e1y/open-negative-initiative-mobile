@@ -43,7 +43,7 @@ fun namesOf(prefs: SharedPreferences, path: String): List<String> =
     prefs.getString("names:$path", null)?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
 
 /** What the phone keeps of a roll under its path: its counts, the photo left and its place, its prepare, its photos' names. */
-private val KEPT = listOf("meta:", "photo:", "pos:", "prep:", "names:")
+private val KEPT = listOf("meta:", "photo:", "pos:", "prep:", "names:", "pocket:")
 
 /** `rolls` with roll `old` now at `new`, in its place; `new` listed once. */
 fun rehomed(rolls: List<String>, old: String, new: String): List<String> = rolls.filter { it != new || old == new }.map { if (it == old) new else it }

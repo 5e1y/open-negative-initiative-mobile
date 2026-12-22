@@ -380,6 +380,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var rolls by mutableStateOf(
         (prefs.getString("rolls", null)?.split('\n') ?: listOfNotNull(folder)).filter { it.isNotEmpty() && it != apart },
     )
+    /** The pocket each roll wears. */
+    val looks = PocketLooks(prefs)
     /** The single photos, Home's other space. */
     val singles = Singles(
         prefs, File(app.cacheDir, "singles"), Dispatchers.IO,

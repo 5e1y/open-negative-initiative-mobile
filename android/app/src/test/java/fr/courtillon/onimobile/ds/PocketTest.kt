@@ -1,10 +1,13 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.luminance
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
@@ -40,6 +43,57 @@ class PocketTest {
         assertEquals(listOf(4, 3, 2, 1, 0), under)
         assertEquals(4, laid.under(-10f, 5))
         assertEquals(0, laid.under(laid.box.width + 10f, 5))
+    }
+
+    @Test
+    fun everyShapesFanStaysInItsRoomAndNoPrintPassesThePocketsSides() {
+        for (shape in PocketShape.entries) {
+            val l = PocketLayout(PocketStyle.wide, shape)
+            for (open in listOf(0f, 1f)) for (k in 0 until 5) {
+                val at = l.print(k, 5, open)
+                val turn = Math.toRadians(abs(at.lean).toDouble())
+                val (w, h) = at.rect.width * cos(turn) + at.rect.height * sin(turn) to at.rect.height * cos(turn) + at.rect.width * sin(turn)
+                assertTrue("$shape print $k over its room", at.rect.center.y - h / 2 >= 0f)
+                assertTrue("$shape print $k past the side", at.rect.center.x - w / 2 >= l.origin.x && at.rect.center.x + w / 2 <= l.box.width - l.origin.x)
+                // Its lower corners are behind the front, never through the pocket's foot.
+                assertTrue("$shape print $k through the foot", at.rect.center.y + h / 2 <= l.slit + shape.front * l.unit)
+            }
+        }
+    }
+
+    @Test
+    fun theEyeSeesAPocketWhereItIsLaidAndTurnedItsNearSideLarger() {
+        val flat = Plane(laid, Tilt(0f, 0f))
+        for ((x, y) in listOf(0f to 0f, PocketStyle.across to 100f, 171f to -40f)) {
+            val seen = flat.point(x, y)
+            assertEquals(laid.origin.x + x * laid.unit, seen.x, 1e-2f)
+            assertEquals(laid.origin.y + y * laid.unit, seen.y, 1e-2f)
+        }
+        fun sides(turn: Float) = Plane(laid, Tilt(0f, turn)).let { p -> (p.point(0f, 100f).y - p.point(0f, 0f).y) to (p.point(PocketStyle.across, 100f).y - p.point(PocketStyle.across, 0f).y) }
+        val (left, right) = sides(30f)
+        assertTrue("one side comes nearer: $left $right", abs(left - right) > 10f)
+        // Twin: turned the other way, the two change places.
+        val (l2, r2) = sides(-30f)
+        assertEquals(left, r2, 1e-2f)
+        assertEquals(right, l2, 1e-2f)
+    }
+
+    @Test
+    fun thePlaneTheCanvasLaysIsTheOneTheEyeSees() {
+        val plane = Plane(laid, Tilt(12f, -25f)).move(40f, 30f, 5f).pitch(8f).roll(6f)
+        val seen = plane.seen()
+        for ((x, y) in listOf(0f to 0f, 100f to 20f, -30f to 60f)) {
+            val (a, b) = seen.map(Offset(x, y)) to plane.point(x, y)
+            assertEquals(b.x, a.x, 1e-2f)
+            assertEquals(b.y, a.y, 1e-2f)
+        }
+    }
+
+    @Test
+    fun aTurnIsHeldEverMoreAndNeverPassesItsMost() {
+        val turns = List(40) { taut(it * 10f, PocketStyle.turnMost) }
+        assertTrue(turns.zipWithNext().all { (a, b) -> b >= a } && turns.last() <= PocketStyle.turnMost)
+        assertEquals(12f, taut(slack(12f, PocketStyle.turnMost), PocketStyle.turnMost), 1e-3f)
     }
 
     @Test
@@ -100,7 +154,12 @@ class PocketTest {
     @Test
     fun aNameIsReadableOnEveryPocket() {
         val stocks = File("src/test/resources/canisters").listFiles()!!.map { it.nameWithoutExtension }
-        for (stock in stocks) coloursOf(stock).run { assertTrue("$stock: ${contrast(face, ink)}", contrast(face, ink) >= 4.5f) }
+        for (stock in stocks) for (tint in PocketTint.entries) for (paper in PocketPaper.entries) {
+            val c = paletteOf(PocketLook(PocketShape.STRING, paper, tint), coloursOf(stock))
+            assertTrue("$stock $tint $paper: ${contrast(c.face, c.ink)}", contrast(c.face, c.ink) >= 4.5f)
+            // The accent stands apart from the paper it lies on, on a black pocket too.
+            if (tint == PocketTint.BLACK) assertTrue("$stock on black", contrast(c.face, c.accent) > PocketStyle.apart)
+        }
         // Twin: white on Ektar's yellow is not.
         assertFalse(contrast(coloursOf("kodak-ektar100").face, PocketStyle.inkLight) >= 4.5f)
         assertTrue(abs(contrast(PocketStyle.inkLight, PocketStyle.inkLight) - 1f) < 1e-4f)
