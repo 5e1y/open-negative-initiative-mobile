@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# The functions a crash of the engine went through. Usage, in the workflow: crash NAME PC..., NAME being what a run kept
+# (`symbols-1123` for the version 1123, or an `engine-...`) and PC the addresses the phone tells, the crash's own first.
+set -euo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+name=$1
+shift
+"$here/scripts/ci-kept" get "$name" | grep -q '^found=true' || { echo "$name is not kept" >&2; exit 1; }
+lib=$here/android/build/symbols/liboni_mobile_ffi.so
+tool=$(ls "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-symbolizer)
+frame=0
+for pc in "$@"; do
+    # Every frame but the first holds where its call returns to: the call itself is just before.
+    at=$((16#${pc#0x} - (frame > 0 ? 4 : 0)))
+    echo "#$frame $pc"
+    "$tool" --obj="$lib" --demangle --inlines "$(printf '0x%x' "$at")" | sed '/^$/d; s/^/    /'
+    frame=$((frame + 1))
+done

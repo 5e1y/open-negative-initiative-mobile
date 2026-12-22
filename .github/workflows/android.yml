@@ -13,6 +13,9 @@ on:
       shots:
         description: Classes whose screens are drawn in place of all that, such as Home; no engine is built
         default: ""
+      trace:
+        description: A crash read instead, as "symbols-1123 14a4b90 14a8cd4", the version it struck then its pc in order
+        default: ""
       publish:
         description: The APK to try goes to the app's update key too, as a ship always does
         type: boolean
@@ -32,7 +35,7 @@ env:
 
 jobs:
   apk:
-    if: inputs.shots == '' && (inputs.run == 'apk' || inputs.run == 'ship')
+    if: inputs.trace == '' && inputs.shots == '' && (inputs.run == 'apk' || inputs.run == 'ship')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -132,6 +135,23 @@ jobs:
           path: ${{ runner.temp }}/oni.apk
           compression-level: 0
 
+      # A published version crashes on phones for months: the names of its addresses are kept as long as GitHub allows.
+      - name: Pack the symbols
+        if: inputs.run == 'ship' || inputs.publish
+        id: symbols
+        run: |
+          name=symbols-$((1000 + GITHUB_RUN_NUMBER))
+          echo "name=$name" >>"$GITHUB_OUTPUT"
+          "$ONI/scripts/ci-kept" pack "$name" "$ONI/android/build/symbols"
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.run == 'ship' || inputs.publish
+        with:
+          name: ${{ steps.symbols.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.symbols.outputs.name }}.tar.zst
+          compression-level: 0
+          retention-days: 90
+
       # Past here the APK can be taken: the rest is for the runs to come.
       - name: Keep Gradle's build
         if: steps.gradle.outputs.keep == 'true'
@@ -161,7 +181,7 @@ jobs:
 
   # The tests and the screens run on the JVM: no engine is built.
   tests:
-    if: inputs.shots != '' || inputs.run == 'touched' || inputs.run == 'tests'
+    if: inputs.trace == '' && (inputs.shots != '' || inputs.run == 'touched' || inputs.run == 'tests')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -219,10 +239,25 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  # The functions a crash went through, from the addresses the phone tells.
+  trace:
+    if: inputs.trace != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: open-negative-initiative-mobile
+
+      - name: Read the crash
+        run: '"$ONI/scripts/crash" $TRACE'
+        env:
+          TRACE: ${{ inputs.trace }}
+
   # The release the app's update key reads.
   publish:
     needs: apk
-    if: inputs.shots == '' && (inputs.run == 'ship' || inputs.run == 'apk' && inputs.publish)
+    if: inputs.trace == '' && inputs.shots == '' && (inputs.run == 'ship' || inputs.run == 'apk' && inputs.publish)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
