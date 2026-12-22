@@ -5078,7 +5078,7 @@ public object FfiConverterTypeFelt: FfiConverterRustBuffer<Felt> {
 
 /**
  * A photo of the roll as the strip marks it: edited since Prepare, its export, and that export's format (JPEG or TIFF)
- * while its file stands.
+ * while its file stands; `look` names its settings, so a tile drawn on another is drawn again.
  */
 data class FrameMark (
     var `edited`: kotlin.Boolean
@@ -5086,6 +5086,8 @@ data class FrameMark (
     var `export`: Mark
     , 
     var `jpeg`: kotlin.Boolean?
+    , 
+    var `look`: kotlin.ULong
     
 ){
     
@@ -5105,19 +5107,22 @@ public object FfiConverterTypeFrameMark: FfiConverterRustBuffer<FrameMark> {
             FfiConverterBoolean.read(buf),
             FfiConverterTypeMark.read(buf),
             FfiConverterOptionalBoolean.read(buf),
+            FfiConverterULong.read(buf),
         )
     }
 
     override fun allocationSize(value: FrameMark) = (
             FfiConverterBoolean.allocationSize(value.`edited`) +
             FfiConverterTypeMark.allocationSize(value.`export`) +
-            FfiConverterOptionalBoolean.allocationSize(value.`jpeg`)
+            FfiConverterOptionalBoolean.allocationSize(value.`jpeg`) +
+            FfiConverterULong.allocationSize(value.`look`)
     )
 
     override fun write(value: FrameMark, buf: ByteBuffer) {
             FfiConverterBoolean.write(value.`edited`, buf)
             FfiConverterTypeMark.write(value.`export`, buf)
             FfiConverterOptionalBoolean.write(value.`jpeg`, buf)
+            FfiConverterULong.write(value.`look`, buf)
     }
 }
 

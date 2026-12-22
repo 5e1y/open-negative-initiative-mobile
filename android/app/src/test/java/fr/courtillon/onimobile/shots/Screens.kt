@@ -995,9 +995,9 @@ const val EXPORTED_AT = 1_797_508_800_000L
 /** The roll exported whole in JPEG, then the photos in `stale` retouched since; its flat-field never exported. */
 fun exportedMarks(stale: Set<Int> = emptySet(), unwritten: Set<Int> = emptySet()): List<FrameMark> = frames.indices.map { i ->
     when {
-        i == frames.lastIndex || i in unwritten -> FrameMark(false, Mark.NONE, null)
-        i in stale -> FrameMark(true, Mark.STALE, true)
-        else -> FrameMark(false, Mark.CURRENT, true)
+        i == frames.lastIndex || i in unwritten -> FrameMark(false, Mark.NONE, null, 1uL)
+        i in stale -> FrameMark(true, Mark.STALE, true, 1uL)
+        else -> FrameMark(false, Mark.CURRENT, true, 1uL)
     }
 }
 

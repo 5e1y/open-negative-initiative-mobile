@@ -43,5 +43,9 @@ fun FrameMark.work(): Work = when (export) {
     Mark.NONE -> if (edited) Work.EDITED else Work.NONE
 }
 
-/** A photo not yet read by the engine: nothing retouched, nothing exported. */
-val UNMARKED = FrameMark(edited = false, export = Mark.NONE, jpeg = null)
+/** A photo not yet read by the engine: nothing retouched, nothing exported, no look known. */
+val UNMARKED = FrameMark(edited = false, export = Mark.NONE, jpeg = null, look = 0uL)
+
+/** The photos whose look moved from `was` to `now`; one never read before moved from none. */
+fun relooked(was: List<FrameMark>, now: List<FrameMark>): List<Int> =
+    now.indices.filter { i -> was.getOrNull(i)?.look.let { it != null && it != UNMARKED.look && it != now[i].look } }

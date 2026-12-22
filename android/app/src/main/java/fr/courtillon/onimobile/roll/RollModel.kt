@@ -190,13 +190,6 @@ fun numbered(i: Int, count: Int, flat: Int?): Pair<Int, Int>? {
 }
 
 /**
- * The photos a paste on `indices` of a roll of `count` reaches, each once and in order: every one of them if none is
- * named, the flat-field too; an index past the roll reaches nothing, as the engine skips it.
- */
-fun pastedOn(indices: List<UInt>?, count: Int): List<Int> =
-    indices?.map { it.toLong() }?.filter { it < count }?.map { it.toInt() }?.distinct()?.sorted() ?: (0 until count).toList()
-
-/**
  * The film base's loupe under the pressing finger at `finger`, over the photo's point `fx`, `fy`, the photo `shown` that
  * large in pixels; its `picture` centred on `seen`, what a pick would read; `leaving` once lifted, `committed` if it picked.
  */
@@ -1201,9 +1194,21 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }.apply()
     }
 
-    /** Each photo's mark read again, on the strip's thread, which a tile holds only briefly. */
+    /**
+     * Each photo's mark read again, on the strip's thread, which a tile holds only briefly. A step on the whole roll, or its
+     * undo, gives the photos off screen another look: their tiles are drawn again, their files and weight no longer theirs.
+     */
     private suspend fun readMarks() {
-        call(on = strip) { it.frames() }?.let { marks = it }
+        val read = call(on = strip) { it.frames() } ?: return
+        val moved = relooked(marks, read) - setOfNotNull(photo?.index?.toInt())
+        marks = read
+        if (moved.isEmpty()) return
+        unweigh(all = true)
+        moved.forEach { i ->
+            export.edited(i)
+            if (loose) openList.getOrNull(i)?.let(singles::changed)
+        }
+        redrawTiles(moved)
     }
 
     /**
@@ -2338,7 +2343,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         private set
 
     /** What the offer is dismissed under: the roll's folder, or a single photo's own file. */
-    private val offerKey: String? get() = if (loose) photo?.index?.toInt()?.let { i -> roll?.photos?.getOrNull(i)?.let { "$folder/$it" } } else folder
+    private val offerKey: String? get() = if (loose) photo?.index?.toInt()?.let(openList::getOrNull) else folder
 
     /**
      * The offer to improve accuracy with the roll: a roll never measured, its base answered, or a single photo, whose
@@ -2350,8 +2355,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return open && !p.awaitingBase && unmeasured == null && offerKey?.let { it !in accuracyDismissed } == true
     }
 
-    fun dismissAccuracy() {
-        val key = offerKey ?: return
+    fun dismissAccuracy(of: String? = offerKey) {
+        val key = of ?: return
         accuracyDismissed = accuracyDismissed + key
         keepSetting("accuracyDismissed", accuracyDismissed)
     }
@@ -2370,6 +2375,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun improveAccuracy() {
         if (!loose) return measureRoll(photo?.whites ?: return)
         gathered = emptySet()
+        gatherable = emptyList()
         gathering = true
         viewModelScope.launch { gatherable = call(OTHER) { it.readableTogether() } ?: emptyList() }
     }
@@ -2382,15 +2388,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open photo and those picked read together, each keeping its own base and conversion on the lights of them all. */
     fun readTogether() {
         val with = gathered.map { it.toUInt() }
+        val offer = offerKey
         gathering = false
-        dismissAccuracy()
-        changed()
         launchBusy {
-            val p = call(OTHER) { it.readTogether(with) } ?: return@launchBusy
-            photo = p
-            call(OTHER) { it.panel() }?.let { blocks = it }
-            redraw()
-            keepSoon()
+            var read = false
+            edited { it.readTogether(with); read = true }.join()
+            if (read) dismissAccuracy(offer)
         }
     }
 
@@ -3410,32 +3413,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /**
      * The look held laid on `indices` of the roll, all of them if none, in one step: once it lands, a notice counts the
-     * photos it changed and offers to take it back with the bar's own Undo, their tiles drawn again either way.
+     * photos it changed and offers to take it back with the bar's own Undo.
      */
     private fun paste(indices: List<UInt>?): Job? {
         val look = copied ?: return null
-        val count = roll?.photos?.size ?: return null
+        if (roll == null) return null
         if (busy) return null
         return launchBusy {
             var laid = 0
             edited { laid = it.pasteSettings(look, indices).toInt() }.join()
             if (laid == 0) return@launchBusy
-            val on = pastedOn(indices, count)
-            unweigh(all = true)
-            on.forEach { export.edited(it) }
-            redrawTiles(on)
             val words = getApplication<Application>().resources.getQuantityString(R.plurals.notice_pasted, laid, laid)
-            notify(NoticeKind.PASTED, NoticeAction.Undo { unpaste(on) }, words = words)
+            notify(NoticeKind.PASTED, NoticeAction.Undo { undo() }, words = words)
         }
-    }
-
-    /** A paste taken back from its notice, as the bar's Undo takes it, the tiles it changed drawn again once it lands. */
-    private fun unpaste(on: List<Int>) = viewModelScope.launch {
-        if (peeking != null) return@launch
-        stepped(redo = false) { it.undo() }.join()
-        unweigh(all = true)
-        on.forEach { export.edited(it) }
-        redrawTiles(on)
     }
 
     /** The strip's tiles of `on` drawn again but the open photo's, which its screen gives; the nearest it drawn first. */
@@ -3446,7 +3436,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             .sortedByDescending { kotlin.math.abs(it - open) }
             .forEach { tile(it, true) }
     }
-
 
     /** The offer said a moment after the hand's last turn, once a roll; one on screen takes the new orientation. */
     private fun offerSoon() {

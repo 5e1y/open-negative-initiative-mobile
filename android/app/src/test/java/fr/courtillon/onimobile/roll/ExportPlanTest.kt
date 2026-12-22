@@ -10,10 +10,10 @@ import uniffi.oni_mobile_ffi.Mark
 
 /** What the export sheet offers, read from each photo's mark: only what changed once the roll holds its files. */
 class ExportPlanTest {
-    private val none = FrameMark(false, Mark.NONE, null)
-    private val jpeg = FrameMark(false, Mark.CURRENT, true)
-    private val tiff = FrameMark(false, Mark.CURRENT, false)
-    private val stale = FrameMark(true, Mark.STALE, true)
+    private val none = FrameMark(false, Mark.NONE, null, 1uL)
+    private val jpeg = FrameMark(false, Mark.CURRENT, true, 1uL)
+    private val tiff = FrameMark(false, Mark.CURRENT, false, 1uL)
+    private val stale = FrameMark(true, Mark.STALE, true, 1uL)
 
     /** A roll of 23 photos and its flat-field last. */
     private fun roll(vararg at: Pair<Int, FrameMark>, base: FrameMark = jpeg): List<FrameMark> {
@@ -95,9 +95,18 @@ class ExportPlanTest {
 
     @Test
     fun theStripMarksTheExportFirst() {
-        assertEquals(Work.CURRENT, FrameMark(true, Mark.CURRENT, true).work())
+        assertEquals(Work.CURRENT, FrameMark(true, Mark.CURRENT, true, 1uL).work())
         assertEquals(Work.STALE, stale.work())
-        assertEquals(Work.EDITED, FrameMark(true, Mark.NONE, null).work())
+        assertEquals(Work.EDITED, FrameMark(true, Mark.NONE, null, 1uL).work())
         assertEquals(Work.NONE, none.work())
+    }
+
+    @Test
+    fun aStepOnTheRollNamesThePhotosItGaveAnotherLook() {
+        val was = listOf(none, jpeg, UNMARKED)
+        val now = listOf(none, jpeg.copy(look = 2uL), none)
+        assertEquals("a photo read for the first time moved from nothing", listOf(1), relooked(was, now))
+        assertEquals(emptyList<Int>(), relooked(now, now))
+        assertEquals(emptyList<Int>(), relooked(emptyList(), now))
     }
 }

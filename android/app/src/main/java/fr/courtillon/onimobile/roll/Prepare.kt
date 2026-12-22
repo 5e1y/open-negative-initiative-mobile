@@ -61,7 +61,7 @@ class Prepare(
     private var laidAtStart = false
     var step by mutableStateOf(Step.FILM)
         private set
-    /** Whether the record left the window's step open: it opens again once the film's step is laid. */
+    /** Whether the record left the window's step open: it opens again once the film's step is laid. A colour roll has none. */
     var resume = false
         private set
     /** A roll prepared before, whose Back returns to its photo with the choices it came with. */
@@ -95,7 +95,7 @@ class Prepare(
         windowLaid = saved?.window != null
         laidAtStart = windowLaid
         step = Step.FILM
-        resume = !again && saved?.step == Step.WINDOW
+        resume = !again && saved?.step == Step.WINDOW && choice.film != Film.COLOUR
         snapshot = choice to window
         choice.stock?.let { session[choice.film] = it }
         return choice

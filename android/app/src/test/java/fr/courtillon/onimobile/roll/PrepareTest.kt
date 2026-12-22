@@ -111,16 +111,19 @@ class PrepareTest {
 
     @Test
     fun aRecordLeftOnTheWindowOpensItAgain() = alone {
-        prefs.edit().putString("prep:/r", "COLOUR;ektar100;1;0.2,0.2,0.6,0.6;WINDOW").apply()
+        prefs.edit().putString("prep:/r", "MONOCHROME;delta100;1;0.2,0.2,0.6,0.6;WINDOW").apply()
         val p = prepare()
-        val c = p.start(roll(), colour, "portra400", false, all)
+        val c = p.start(roll(), mono, "hp5", false, all)
         assertTrue(p.resume)
         assertEquals(Step.FILM, p.step)
-        assertEquals("ektar100", c.stock)
+        assertEquals("delta100", c.stock)
         assertEquals("/r/B.CR3", c.flat)
         assertEquals(0.2, p.window.x, 1e-9)
         // Opened again from the roll's photo, the step starts at the film.
-        assertFalse(prepare().apply { start(roll(), colour, "portra400", true, all) }.resume)
+        assertFalse(prepare().apply { start(roll(), mono, "hp5", true, all) }.resume)
+        // Twin: a colour roll, laid on its film with no window, is never sent to one.
+        prefs.edit().putString("prep:/r", "COLOUR;ektar100;1;0.2,0.2,0.6,0.6;WINDOW").apply()
+        assertFalse(prepare().apply { start(roll(), colour, "portra400", false, all) }.resume)
     }
 
     @Test
