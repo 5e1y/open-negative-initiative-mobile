@@ -156,7 +156,8 @@ internal class Pouring(
         }
     }
 
-    private fun gone() = places.count { p -> p.k in down || air.any { it.place === p } }
+    /** The photos clear of the pocket: it never sinks under one still in it. */
+    private fun gone() = places.count { p -> p.k in down || air.any { it.place === p && t - it.at >= TripStyle.slide } }
     private fun done() = places.isNotEmpty() && places.all { it.k in down }
 
     /** The pocket sinks as the photos left to lay are those of the rows it stands on. */

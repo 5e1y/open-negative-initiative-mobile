@@ -77,6 +77,7 @@ internal class Arrival {
     /** The grid's tiles laid, by place, and its head's place for the canister. */
     private val laid = HashMap<Int, LayoutCoordinates>()
     private var head: LayoutCoordinates? = null
+    private var lately: Rect? = null
 
     val active: Boolean get() = path != null
     fun holds(p: String) = path == p
@@ -160,10 +161,13 @@ internal class Arrival {
 
     /** The grid's photos in sight and their places once it is laid, and the photos on the roll's pocket, top first. */
     private fun places(m: RollModel, p: String): Pair<List<Place>, List<Int>>? {
-        if (m.step != Step.EDITOR || !m.grid || m.folder != p || m.waiting != null && m.tiles.isEmpty()) return null
+        if (m.step != Step.EDITOR || !m.grid || m.folder != p) return null
         val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
         val places = laid.entries.filter { it.value.isAttached }.sortedBy { it.key }.mapNotNull { (k, c) -> frames.getOrNull(k)?.let { Place(k, it, c.wholeInRoot()) } }
-        return if (places.isEmpty()) null else places to m.pile()
+        // The grid brings the photo left on to its middle once laid: its places count once they hold still.
+        val still = places.isNotEmpty() && places.first().cell == lately
+        lately = places.firstOrNull()?.cell
+        return if (still) places to m.pile() else null
     }
 
     /** Read by what draws, so it draws anew each frame. */

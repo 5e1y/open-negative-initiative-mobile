@@ -201,12 +201,21 @@ internal fun DrawScope.airborne(picture: Picture?, a: Airborne, unit: Float) {
     }
 }
 
-/** What of a print `size` wide shows between `from` and `to` down it, its top edge at the origin's middle. */
+/**
+ * What of a print shows between `from` and `to` down it, its top edge at the origin's middle. In bands (no `corner`) its
+ * paper is laid round the picture, never under it: it would show as a light line where two bands meet.
+ */
 private fun DrawScope.paper(picture: Picture?, size: Size, border: Float, from: Float, to: Float, corner: Float, sheen: Float = 0f) {
-    val edge = Offset(-size.width / 2, from)
-    if (border > 0f) drawRoundRect(PocketStyle.paper, edge, Size(size.width, to - from), CornerRadius(corner))
-    val inner = Rect(edge.x + border, border, -edge.x - border, size.height - border)
+    val left = -size.width / 2
+    val inner = Rect(left + border, border, -left - border, size.height - border)
     val (top, foot) = max(from, inner.top) to min(to, inner.bottom)
+    if (border > 0f) {
+        if (corner > 0f) drawRoundRect(PocketStyle.paper, Offset(left, from), Size(size.width, to - from), CornerRadius(corner)) else {
+            for (x in listOf(left, inner.right)) drawRect(PocketStyle.paper, Offset(x, from), Size(border, to - from))
+            if (from < inner.top) drawRect(PocketStyle.paper, Offset(inner.left, from), Size(inner.width, inner.top - from))
+            if (to > inner.bottom) drawRect(PocketStyle.paper, Offset(inner.left, inner.bottom), Size(inner.width, to - inner.bottom))
+        }
+    }
     if (foot <= top) return
     if (picture == null) drawRect(PocketStyle.blank, Offset(inner.left, top), Size(inner.width, foot - top)) else {
         val crop = picture.crop(inner.width / inner.height)
@@ -215,5 +224,5 @@ private fun DrawScope.paper(picture: Picture?, size: Size, border: Float, from: 
             scale(fill, fill, Offset.Zero) { drawRect(picture.brush, Offset(crop.left, crop.top + (top - inner.top) / fill), Size(crop.width, (foot - top) / fill)) }
         }
     }
-    if (sheen > 0f) scale(1f, size.height, Offset.Zero) { drawRect(TripStyle.sheen, Offset(edge.x, from / size.height), Size(size.width, (to - from) / size.height), alpha = min(1f, sheen)) }
+    if (sheen > 0f) scale(1f, size.height, Offset.Zero) { drawRect(TripStyle.sheen, Offset(left, from / size.height), Size(size.width, (to - from) / size.height), alpha = min(1f, sheen)) }
 }
