@@ -44,7 +44,8 @@ Trinil first: a glyph it holds is added to `scripts/trinil.py`. Where it holds n
 `scripts/oni-icons.py` writes `OniPaths.kt`, never edited by hand. A drawing keeps Trinil's rules, of which the script checks the margin and the spacing:
 strokes alone, 1.5 wide on 24, round; inside 2.25 to 21.75, its points on the 0.75 lattice where the shape allows, its axes
 filling Trinil's outline for its shape (a disc 2.25 to 21.75, a square 3 to 21, a lying rectangle 2.25 by 3.75, a standing
-one 3.75 by 2.25); two strokes at least 3 apart from axis to axis, two cells of the 16 grid, so 1 dp stays clear at 24 dp under a 2 dp line. Never
-a fill for black or white: on the dark ground a filled disc reads white.
+one 3.75 by 2.25); two strokes at least 3 apart from axis to axis, two cells of the 16 grid, so 1 dp stays clear at 24 dp under a 2 dp line. A
+dot is a ring of 0.75, and a letter Trinil's small one a step larger, 4.5 by 7.5. Never a fill for black or white: on the
+dark ground a filled disc reads white.
 
 A component no screen uses any more is taken out, its shelf of the specimen with it.

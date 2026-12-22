@@ -9,18 +9,22 @@ private val EFFECT_PATHS = mapOf(
     "BALANCE" to OniPaths.WHITE_BALANCE,
     "TEMPERATURE" to OniPaths.TEMPERATURE,
     "TINT" to TrinilPaths.WATER_DROP,
-    "FILTER_RED" to OniPaths.FILTER_TOP,
-    "FILTER_GREEN" to OniPaths.FILTER_LEFT,
-    "FILTER_BLUE" to OniPaths.FILTER_RIGHT,
+    // An ink is a drop, a light a disc, each with its letter.
+    "CYAN" to OniPaths.INK_C,
+    "MAGENTA" to OniPaths.INK_M,
+    "YELLOW" to OniPaths.INK_Y,
+    "RED" to OniPaths.LIGHT_R,
+    "GREEN" to OniPaths.LIGHT_G,
+    "BLUE" to OniPaths.LIGHT_B,
     "SATURATION" to OniPaths.SATURATION,
     "EXPOSURE" to OniPaths.EXPOSURE,
     "CONTRAST" to TrinilPaths.CONTRAST,
     "HIGHLIGHTS" to OniPaths.HIGHLIGHTS,
     "SHADOWS" to TrinilPaths.MOON,
-    // The curve's two ends, and Trinil's own curve held at its middle.
+    // Trinil's curve, held at either end.
     "WHITE_POINT" to OniPaths.WHITE_POINT,
     "BLACK_POINT" to OniPaths.BLACK_POINT,
-    "SHOULDER" to TrinilPaths.CURVE,
+    "SHOULDER" to OniPaths.SECRET_SAUCE,
     "PAPER" to OniPaths.PAPER,
     "COMPRESSION" to TrinilPaths.ARROW_MINIMIZE,
     "BLACK_LIFT" to OniPaths.BLACK_LIFT,
@@ -41,6 +45,9 @@ private val EFFECT_PATHS = mapOf(
     "CEILING" to OniPaths.HIGHLIGHT_CEILING,
 )
 
+/** The letters French reads otherwise: jaune and vert. */
+private val FRENCH_PATHS = mapOf("YELLOW" to OniPaths.INK_J, "GREEN" to OniPaths.LIGHT_V)
+
 /** The path of each engine `BlockGlyph` constant (§7.2). */
 private val CATEGORY_PATHS = mapOf(
     "FILM" to TrinilPaths.FILM_ROLL,
@@ -57,8 +64,9 @@ private val CATEGORY_PATHS = mapOf(
     "SCAN_PROFILE" to TrinilPaths.SCAN,
 )
 
-/** An effect's glyph by the engine's `Glyph` constant ("BALANCE" … "CEILING"); none for "NONE" or a new one. */
-fun effectIcon(name: String, size: Dp = DS.Touch.glyph): ImageVector? = EFFECT_PATHS[name]?.let { trinilAt(it, size) }
+/** An effect's glyph by the engine's `Glyph` constant ("BALANCE" … "CEILING"), its letter `french` or English; none for "NONE" or a new one. */
+fun effectIcon(name: String, size: Dp = DS.Touch.glyph, french: Boolean = false): ImageVector? =
+    (FRENCH_PATHS[name].takeIf { french } ?: EFFECT_PATHS[name])?.let { trinilAt(it, size) }
 
 /** A category's glyph by the engine's `BlockGlyph` constant; a slider set for none or a new one. */
 fun categoryIcon(name: String?, size: Dp): ImageVector = trinilAt(CATEGORY_PATHS[name] ?: TrinilPaths.SLIDERS_HORIZONTAL, size)

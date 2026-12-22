@@ -6420,8 +6420,7 @@ public object FfiConverterTypeFilm: FfiConverterRustBuffer<Film> {
 
 
 /**
- * One pictogram per kind of parameter, a channel's red and cyan filters sharing theirs; `None` for a parameter not
- * drawn yet, which the phone draws from its kind.
+ * One pictogram per kind of parameter; `None` for a parameter not drawn yet, which the phone draws from its kind.
  */
 
 enum class Glyph {
@@ -6430,9 +6429,12 @@ enum class Glyph {
     BALANCE,
     TEMPERATURE,
     TINT,
-    FILTER_RED,
-    FILTER_GREEN,
-    FILTER_BLUE,
+    CYAN,
+    MAGENTA,
+    YELLOW,
+    RED,
+    GREEN,
+    BLUE,
     SATURATION,
     EXPOSURE,
     CONTRAST,

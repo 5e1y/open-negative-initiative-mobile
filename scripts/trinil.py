@@ -14,7 +14,7 @@ SHA256 = "986d509581d6d11c7fe372dd3b84d16b4fbed603d122bc6a27929eb5beda90e9"
 # The Trinil names the app draws (r11/tiles.md §7); ONI's own are `scripts/oni-icons.py`'s.
 USED = [
     # effects
-    "WaterDrop", "Contrast", "Moon", "Curve", "ArrowMinimize", "FilmRoll", "LightAera", "FileScan",
+    "WaterDrop", "Contrast", "Moon", "ArrowMinimize", "FilmRoll", "LightAera", "FileScan",
     # categories
     "ColorPalette", "LightBulbOn", "Printer", "Display", "Sparkle", "Scan", "SlidersHorizontal",
     # kinds, the measuring window, lock

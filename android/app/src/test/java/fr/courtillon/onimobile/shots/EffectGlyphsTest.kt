@@ -49,9 +49,12 @@ class EffectGlyphsTest {
 
     @Test
     fun everyConstantIsDrawn() {
-        assertEquals(32, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
+        assertEquals(35, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
         // Every constant the engine names is drawn, but its NONE.
         assertEquals(Glyph.entries.map { it.name } - "NONE", EFFECT_GLYPHS)
+        // Jaune and vert take their own letter; cyan reads the same in both.
+        listOf("YELLOW", "GREEN").forEach { assertNotEquals(it, effectIcon(it), effectIcon(it, french = true)) }
+        assertEquals(effectIcon("CYAN"), effectIcon("CYAN", french = true))
         assertNull(effectIcon("NONE"))
         assertNull(effectIcon("SOMETHING_NEW"))
         val fallback = categoryIcon(null, DS.Touch.glyph)
@@ -70,7 +73,7 @@ class EffectGlyphsTest {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                             Label(name, Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2)
                             listOf(24.dp, 20.dp).forEach { side ->
-                                val glyph = effectIcon(name, side)!!
+                                val glyph = effectIcon(name, side, french = true)!!
                                 Bare(glyph, DS.Colour.ink2)
                                 Bare(glyph, DS.Colour.ink)
                                 Ringed(glyph, if (side == 24.dp) 44.dp else 36.dp)
