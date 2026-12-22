@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -41,7 +42,11 @@ import fr.courtillon.onimobile.ds.Flight
 import fr.courtillon.onimobile.ds.PhotoFlightStyle
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalMotion
+import fr.courtillon.onimobile.ds.Picture
+import fr.courtillon.onimobile.ds.Plane
+import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.Spinner
+import fr.courtillon.onimobile.ds.carryIn
 import fr.courtillon.onimobile.ds.catchOn
 import fr.courtillon.onimobile.ds.crossfade
 import fr.courtillon.onimobile.ds.fade
@@ -59,10 +64,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** A still of the grid's flight for a shot: held at `progress`, photo `index` flying as `picture`, inward or not. */
 internal class GridPin(val progress: Float, val index: Int, val picture: ImageBitmap?, val inward: Boolean, val waiting: Boolean = false)
@@ -209,7 +216,7 @@ internal class GridFlight(
         waiting = picture?.let(::whole) != true
         grown = if (waiting) 0f else 1f
         job = s.launch {
-            val way = launch { fly(0f, 1f, 0f) }
+            val way = launch { if (reduced()) crossfade(0f, 1f) { at = it } else carryIn { came(it) } }
             if (waiting) {
                 val photo = sharp()
                 if (photo?.picture != null) {
@@ -217,11 +224,23 @@ internal class GridFlight(
                     from = photo.at
                 }
                 waiting = false
-                if (photo?.picture == null || reduced()) crossfade(0f, 1f) { gone = it } else catchOn(0f, 1f, 0f) { grown = it }
+                if (photo?.picture == null || reduced()) crossfade(0f, 1f) { gone = it } else carryIn { grown = it }
             }
             way.join()
             land(1f)
         }
+    }
+
+    /** A photo comes to the editor by a way of its own: the chrome waits off the screen for it. */
+    fun comingBack() {
+        chromeJob?.cancel()
+        for (p in parts) p.floatValue = 0f
+        settling = true
+    }
+
+    /** That photo lies at its place: the chrome comes in around it. */
+    fun cameBack() {
+        if (settling && index == null) comeIn()
     }
 
     /** The chrome's parts coming in one after the other, once the photo is mostly there. */
@@ -317,10 +336,13 @@ internal class GridFlight(
 
     private suspend fun fly(start: Float, to: Float, velocity: Float) {
         if (reduced()) crossfade(start, to) { at = it }
-        else catchOn(start, to, velocity) {
-            at = it
-            if (inward && settling && chromeJob?.isActive != true && it >= PhotoFlightStyle.chromeFrom) comeIn()
-        }
+        else catchOn(start, to, velocity) { at = it }
+    }
+
+    /** The photo tapped is `share` of its way in: the chrome follows once it is mostly there. */
+    private fun came(share: Float) {
+        at = share
+        if (settling && chromeJob?.isActive != true && share >= PhotoFlightStyle.chromeFrom) comeIn()
     }
 
     private fun land(to: Float) {
@@ -417,6 +439,10 @@ internal class GridFlight(
         drawRect(DS.Colour.ground, target.topLeft - origin, target.size, alpha = 1f - hand())
     }
 
+    /** `picture` as a sheet, the same one while it is the same picture. */
+    private fun sheet(picture: ImageBitmap) = lastSheet?.takeIf { it.image === picture } ?: Picture(picture).also { lastSheet = it }
+    private var lastSheet: Picture? = null
+
     /** The picture in the air: its square crop at the tile grown into the full photo at its place. */
     fun DrawScope.drawFlying(m: RollModel, flight: Flight, origin: Offset) {
         val i = index ?: return
@@ -460,12 +486,32 @@ internal class GridFlight(
         carried = clip.translate(origin)
         val alpha = (1f - hand()) * if (reduced()) p().coerceIn(0f, 1f) else 1f
         if (alpha <= 0f) return
+        val air = if (inward && !reduced()) sin(PI.toFloat() * share(p(), 0f, PhotoFlightStyle.handFrom)) else 0f
+        if (air > 0f) return lifted(sheet(pic), photo, clip, air, ((square.center.x + origin.x) / gridAt.width.coerceAtLeast(1f) * 2 - 1f).coerceIn(-1f, 1f), alpha)
         clipRect(clip.left, clip.top, clip.right, clip.bottom) {
             drawImage(
                 pic, dstOffset = IntOffset(photo.left.roundToInt(), photo.top.roundToInt()),
                 dstSize = IntSize(max(1, photo.width.roundToInt()), max(1, photo.height.roundToInt())), alpha = alpha,
             )
         }
+    }
+}
+
+/** `clip` of a photo laid at `photo`, come up off the screen by `air`, 0 to 1, and turned toward its `side`, -1 to 1. */
+internal fun DrawScope.lifted(sheet: Picture, photo: Rect, clip: Rect, air: Float, side: Float, alpha: Float) {
+    val s = PhotoFlightStyle
+    val unit = size.width / PocketStyle.wide
+    val by = (1f + s.nears * air) / unit
+    val at = clip.center
+    val pixel = Size(photo.width / sheet.image.width, photo.height / sheet.image.height)
+    withTransform({
+        transform(Plane(at, unit).yaw(side * s.turns * air).pitch(s.tips * air).seen())
+        scale(by, by, Offset.Zero)
+        translate(photo.left - at.x, photo.top - at.y)
+        scale(pixel.width, pixel.height, Offset.Zero)
+    }) {
+        val from = Offset((clip.left - photo.left) / pixel.width, (clip.top - photo.top) / pixel.height)
+        drawRect(sheet.brush, from, Size(clip.width / pixel.width, clip.height / pixel.height), alpha)
     }
 }
 
@@ -478,7 +524,7 @@ internal fun rested(size: Size, place: Rect): Rect {
 /** Whether `picture` holds a photo sharp at its place: a grid tile, a quarter of that, blurs there. */
 private fun whole(picture: ImageBitmap) = max(picture.width, picture.height) >= SHARP_SIDE
 
-private fun lerpRect(a: Rect, b: Rect, t: Float) =
+internal fun lerpRect(a: Rect, b: Rect, t: Float) =
     Rect(lerp(a.left, b.left, t), lerp(a.top, b.top, t), lerp(a.right, b.right, t), lerp(a.bottom, b.bottom, t))
 
 /** The roll scene's grid flight, for the roll's grid and the single photos' alike, a shot's pinned one when given. */
