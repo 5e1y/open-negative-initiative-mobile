@@ -161,7 +161,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Frame -> RowFrame(m)
                             Effect.Conversion -> RowConversion(m)
                             Effect.Matrix -> RowMatrix(m)
-                            Effect.Stock -> RowStock(m)
+                            // A digital photo's films stand in a row of their own (FilmRow), in this place.
+                            Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
                         }
                     }

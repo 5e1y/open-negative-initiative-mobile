@@ -99,16 +99,16 @@ internal fun revealBy(start: Int, end: Int, from: Int, to: Int): Int = when {
     else -> 0
 }
 
-/** Item `index` shown whole, the list moved just enough, gliding on CHROME or at once; never centred. */
-internal suspend fun LazyListState.reveal(index: Int, glide: Boolean) {
+/** Item `index` shown whole, `beside` px of its neighbours with it, the list moved just enough, gliding on CHROME or at once; never centred. */
+internal suspend fun LazyListState.reveal(index: Int, glide: Boolean, beside: Int = 0) {
     if (index < 0) return
     val seen = layoutInfo.visibleItemsInfo
     val ahead = seen.lastOrNull()?.let { index > it.index } ?: false
     if (seen.none { it.index == index }) scrollToItem(index)
     val info = layoutInfo
     val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-    val start = item.offset - info.viewportStartOffset
-    val end = start + item.size
+    val start = item.offset - info.viewportStartOffset - beside
+    val end = start + item.size + 2 * beside
     val along = if (info.orientation == Orientation.Vertical) info.viewportSize.height else info.viewportSize.width
     val pad = info.beforeContentPadding
     // Come from past the end, it rests at the end; else the least move.
@@ -140,7 +140,7 @@ internal fun hyphenated(name: String): String = name.replace(Regex("\\p{L}+")) {
 }
 
 /** A row label breaks for balance, a word too long for the swatch hyphenated at a syllable, never cut anywhere. */
-private fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto)
+internal fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto)
 
 /** An effect's name as its item reads it. */
 @Composable
@@ -274,14 +274,14 @@ private fun StandingCarousel(
 }
 
 /** Every swatch's ground: the ring's superellipse filled, its edge at the inset, the same open or not. */
-private fun DrawScope.swatchGround(swatch: Size) {
+internal fun DrawScope.swatchGround(swatch: Size) {
     val inset = ToolsStyle.swatchInset.toPx()
     val box = Rect(inset, inset, swatch.width - inset, swatch.height - inset)
     drawPath(squircle(box, minOf(ToolsStyle.swatchCorner.toPx(), box.minDimension / 2)), ToolsStyle.swatchGround)
 }
 
 /** The open swatch's ring: a 2 dp superellipse inside the swatch at `at`, `swatch` large, its outer edge at the inset. */
-private fun DrawScope.swatchRing(at: Offset, swatch: Size, alpha: Float) {
+internal fun DrawScope.swatchRing(at: Offset, swatch: Size, alpha: Float) {
     val line = ToolsStyle.swatchRing.toPx()
     val inset = ToolsStyle.swatchInset.toPx() + line / 2
     val box = Rect(at.x + inset, at.y + inset, at.x + swatch.width - inset, at.y + swatch.height - inset)
@@ -300,7 +300,7 @@ internal class RingTravel {
 
 /** One ring for the list: it travels where both ends are at hand, else the swatches fade theirs as before. */
 @Composable
-private fun rememberRingTravel(open: Int?, list: LazyListState): RingTravel {
+internal fun rememberRingTravel(open: Int?, list: LazyListState): RingTravel {
     val travel = remember { RingTravel() }
     val reduced = reducedMotion()
     val last = remember { mutableStateOf(open) }
@@ -325,7 +325,7 @@ private fun rememberRingTravel(open: Int?, list: LazyListState): RingTravel {
 }
 
 /** The travelling ring at its share between its two swatches, wherever the list has them now, an unseen end reckoned. */
-private fun DrawScope.travellingRing(travel: RingTravel, list: LazyListState, wide: Float, tall: Float, vertical: Boolean) {
+internal fun DrawScope.travellingRing(travel: RingTravel, list: LazyListState, wide: Float, tall: Float, vertical: Boolean) {
     val from = travel.from ?: return
     val to = travel.to ?: return
     val info = list.layoutInfo
@@ -521,7 +521,7 @@ private fun EffectItem(
                 val canister = if (compact) ToolsStyle.canisterCompact else ToolsStyle.canister
                 when {
                     e is Effect.Stock ->
-                        CanisterArt(rememberCanister(m.photo?.stock, m.photo?.laidFilm, canister), !idle, Modifier.size(canister))
+                        CanisterArt(rememberCanister(m.stockLit, m.photo?.laidFilm, canister), !idle, Modifier.size(canister))
                     named == CANISTER && control is Control.Choice ->
                         CanisterArt(rememberCanister(control.chosen, null, canister), !idle, Modifier.size(canister))
                     else -> {

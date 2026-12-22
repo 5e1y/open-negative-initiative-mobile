@@ -2303,33 +2303,53 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (loose) home() else grid = true
     }
 
+    /** Each film type's stocks as last read for a single photo, so another photo's type finds its own at once. */
+    internal val looseShelves = mutableStateMapOf<Film, List<Brand>>()
+
     /** The stocks the open single photo's Film setting lists, of its own film type. */
-    var looseBrands by mutableStateOf<List<Brand>>(emptyList())
-        private set
+    val looseBrands: List<Brand> get() = photo?.laidFilm?.let { looseShelves[it] }.orEmpty()
 
     fun askLooseStocks() {
         val f = photo?.laidFilm ?: return
-        viewModelScope.launch { call { it.stocks(f) }?.let { looseBrands = it } }
+        viewModelScope.launch { call { it.stocks(f) }?.let { looseShelves[f] = it } }
     }
 
     /** The open single photo read as `f` where its picture misread it, the stocks of that type listed then. */
     fun chooseLooseFilm(f: Film) {
         if (photo?.laidFilm == f) return
-        looseBrands = emptyList()
         viewModelScope.launch {
             edited { it.setFilm(f) }.join()
-            call { it.stocks(f) }?.let { looseBrands = it }
+            call { it.stocks(f) }?.let { looseShelves[f] = it }
         }
     }
 
     /** The stock list of the open single photo's Film setting up. */
     var stockShown by mutableStateOf(false)
 
-    /** The open single photo laid on stock `key`'s film, its base kept. */
+    /** A stock a tap asked of single photo `photo`, until its edit lands. */
+    private data class StockAsk(val photo: Int, val key: String)
+
+    private var stockAsked by mutableStateOf<StockAsk?>(null)
+    private var stocking: Job? = null
+
+    /** The open single photo's stock as a tap just asked it, lit before the engine answers; else the one it is laid on. */
+    val stockLit: String? get() = photo?.let { p -> stockAsked?.takeIf { it.photo == p.index.toInt() }?.key ?: p.stock }
+
+    /** The open single photo laid on stock `key`'s film, its base kept; tapped faster than films land, only the latest waits. */
     fun chooseLooseStock(key: String) {
-        if (photo?.stock == key) return
-        photo?.laidFilm?.let { f -> prefs.edit().also { RecentStocks.took(prefs, it, f, key) }.apply() }
-        edited { it.setStock(key) }
+        val p = photo ?: return
+        if (stockLit == key) return
+        p.laidFilm?.let { f -> prefs.edit().also { RecentStocks.took(prefs, it, f, key) }.apply() }
+        stockAsked = StockAsk(p.index.toInt(), key)
+        if (stocking?.isActive == true) return
+        stocking = viewModelScope.launch {
+            while (true) {
+                val next = stockAsked ?: break
+                // A photo left takes no film meant for it, nor gives it to the next.
+                if (onStage() == next.photo) edited { it.setStock(next.key) }.join()
+                if (stockAsked == next) stockAsked = null
+            }
+        }
     }
 
     /** The roll, or the open single photo, converted as `to` says; the extremes of a roll never measured measure it first. */

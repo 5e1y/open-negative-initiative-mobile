@@ -7,6 +7,7 @@ import fr.courtillon.onimobile.ds.windowWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -37,8 +39,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.min
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Popover
@@ -62,6 +66,7 @@ import fr.courtillon.onimobile.roll.openOf
 import fr.courtillon.onimobile.roll.ordered
 import kotlinx.coroutines.flow.drop
 import uniffi.oni_mobile_ffi.Block
+import uniffi.oni_mobile_ffi.Film
 
 /** The tools' memory for a roll: the row's scroll, the effect last opened in each section. */
 @Stable
@@ -80,6 +85,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var laid = false
     /** A finger holds the open slider (set by the zone's slider hand). */
     var sliding by mutableStateOf(false)
+    /** The row of a digital photo's films. */
+    val films = FilmsState()
     /** The side the row was last laid on; a turn lays it again. */
     var side: Boolean? = null
 }
@@ -245,6 +252,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     LaunchedEffect(m, state) {
         snapshotFlow { m.matrixTurned }.drop(1).collect { state.onRoll = Effect.Base }
     }
+    // A digital photo's films read ahead, so their row comes whole.
+    LaunchedEffect(m.loose, m.photo?.laidFilm) { if (m.loose && m.photo?.laidFilm == Film.DIGITAL) m.askLooseStocks() }
     // A single photo's base picked, its Film setting opens as the point is put down, the stock being the next question (owner).
     LaunchedEffect(m, state) {
         snapshotFlow { m.basePicked }.drop(1).collect { state.based = m.loose && state.onRoll == Effect.Base }
@@ -287,11 +296,14 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
     BoxWithConstraints(modifier.fillMaxWidth().height(ToolsStyle.toolbar + ToolsStyle.toolbarFoot + size.total - size.foot + DS.EditorStyle.tierAir * 2).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
-            Toolbar(m, logic, Modifier.laid("toolbar"))
+            Toolbar(m, logic, state.films, Modifier.laid("toolbar"))
             Spacer(Modifier.height(ToolsStyle.toolbarFoot))
-            Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.gridFollows(2).laid("zone"))
-            // The open control set off from the effects by air alone (r29: no rule).
-            Spacer(Modifier.height(size.rise + DS.EditorStyle.tierAir * 2))
+            // The open control set off from the effects by air alone (r29: no rule); a digital photo's films take that air too.
+            val band = size.zone + size.rise + DS.EditorStyle.tierAir * 2
+            Box(Modifier.fillMaxWidth().height(band)) {
+                Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.gridFollows(2).laid("zone"))
+                FilmRow(m, state.films, triesFilms(m, logic.open), min(size.carousel, band - ToolsStyle.filmAir), Modifier.gridFollows(2))
+            }
             Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.gridFollows(3).laid("carousel"), at = asks.swatch, held = held(asks))
         }
     }
@@ -306,6 +318,12 @@ internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height:
     val size = ToolsStyle.sized(false, LocalDensity.current.fontScale)
     Box(modifier.fillMaxWidth().height(height).semantics { isTraversalGroup = true }) {
         Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
+        // Its makers have no room on this side: the list's key alone leads the films.
+        val tries = triesFilms(m, logic.open)
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Handover(tries) { if (it) FilmSearch(m) }
+            FilmRow(m, state.films, tries, min(size.carousel, height), Modifier.weight(1f))
+        }
     }
 }
 
