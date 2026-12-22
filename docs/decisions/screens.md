@@ -5,14 +5,31 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 ## Scope
 
 - **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
-  Prepare is full-screen steps (film type, stock and flat-field, then for black and white or a measure the window, then the progress: the
-  roll's name in Back's bar, its film strip large in the middle, no preview; owner's list, 2026-12-19), each step's title
+  Prepare is full-screen steps (film type, stock and flat-field, then for black and white or a measure the window, then the
+  roll's own grid, its negatives turned one by one; `colour-and-single-photos.md`), each step's title
   in Back's bar and its step under it, no roll name, count or row label; the stock list is a dense grid of canisters (below); the flat-field is any file on the phone, taken in the system's picker opened at the roll's
   folder (owner's list, 2026-12-19); the editor is the photo
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18).
 - **Negatives alone**, colour and black and white, a single photo also a digital one; sRGB alone.
 - **Left to the desktop**: curves, the hue wheel, the saturation curve, More Colour
   Settings, Details, De-dust, projects and contact sheets.
+
+## A wait
+
+Owner's calls, 2026-12-22. The darkroom's bath, prints hung to dry, a book's pages, a check mark at the end: all refused.
+
+- **No loading bar, anywhere.** A long wait is a movement of the roll's own pocket, the one its owner made (its shape, paper,
+  colours and sticker), never a generic one. A short one is ONI's mark (`Spinner`), its ring wound notch by notch.
+- **A movement never lies**: it shows what the engine is doing, photo by photo, on the photos themselves. Nothing leaves
+  the pocket that does not leave it, and no photo ever crosses the envelope's front.
+- **A wait never blurs a photo**: on a slow phone a blurred photo reads as a fault, not as a wait.
+- **A long wait says where it stands in words**, by photo and by the engine's real step, small and flat, under the movement.
+- **How long each scene lasts is ours, set in `ds/Pace.kt` alone.** Work already done still gets its whole scene; a slower
+  phone's scene follows the real count. A setting or a preset shows no wait at all.
+- **The movement is drawn flat, at the screen's own pixels**: the pocket's sheets are baked once, then laid in perspective.
+  A photo in flight takes no shadow and one wide, light gloss: a hard edge or a dark one reads as a bug.
+- **The app opens on the desktop app's mark** (`OpeningMark`), drawn on from the system's own splash picture, over the first
+  screen already laid. `scripts/splash-mark.py` writes the splash picture; under reduced motion the mark only fades.
 
 ## The stock list
 

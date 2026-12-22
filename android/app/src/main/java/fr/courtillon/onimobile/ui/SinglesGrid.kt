@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.min
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PickMark
 import fr.courtillon.onimobile.ds.animatePress
@@ -116,6 +117,7 @@ private const val LEAD = 0
 @Composable
 private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, path: String, moves: Boolean, open: (String) -> Boolean) {
     val gf = LocalGridFlight.current
+    val flight = LocalFlight.current
     val haptics = LocalHaptics.current
     // Read through derived states: another tile landing changes the maps, not this tile.
     val tile by remember(m, path) { derivedStateOf { m.singles.tiles[path] } }
@@ -145,10 +147,10 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
                         pick()
                     }
                     // A tile tapped while another is still in the air waits for it to land.
-                    gf?.flying == true -> {}
+                    gf?.flying == true && !gf.waiting -> {}
                     else -> {
                         val picture = m.singles.tiles[path]
-                        if (open(path)) gf?.open(i, picture)
+                        if (open(path)) gf?.open(i, picture) { m.sharp(i, flight) }
                     }
                 }
             }

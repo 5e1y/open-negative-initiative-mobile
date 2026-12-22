@@ -1,14 +1,10 @@
 package fr.courtillon.onimobile.ui
 
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,120 +14,109 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.ds.ArrivalStyle
-import fr.courtillon.onimobile.ds.Curve
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.Picture
 import fr.courtillon.onimobile.ds.PilePrint
-import fr.courtillon.onimobile.ds.PileStyle
-import fr.courtillon.onimobile.ds.Progress
-import fr.courtillon.onimobile.ds.animateChrome
-import fr.courtillon.onimobile.ds.easeTo
-import fr.courtillon.onimobile.ds.fade
-import fr.courtillon.onimobile.ds.motionShare
+import fr.courtillon.onimobile.ds.PocketCast
+import fr.courtillon.onimobile.ds.PocketRecipe
+import fr.courtillon.onimobile.ds.PocketSticker
+import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.ds.settleOn
+import fr.courtillon.onimobile.ds.rememberPocketArt
+import fr.courtillon.onimobile.ds.wholeInRoot
+import fr.courtillon.onimobile.ds.windowed
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import uniffi.oni_mobile_ffi.Film
-import kotlin.math.PI
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.random.Random
 
 /** The roll opening from Home, held at the app's root over every screen. */
 internal val LocalArrival = staticCompositionLocalOf<Arrival?> { null }
 
-/** The pile tapped as Home drew it, laid again over the screens as it leaves Home. */
-internal class PileFace(val prints: List<PilePrint>, val seed: Int, val stock: String?, val film: Film?, val developed: Boolean, val name: String)
-
-private enum class Act { IDLE, GATHER, DEAL }
-
-/** Photo `i`, at place `k` of the grid, dealt as `picture` onto `to`: leaving `leaves` ms into the deal, leant, bowing one way. */
-private class Dealt(val i: Int, val k: Int, val picture: ImageBitmap, val to: Rect, val leaves: Float, val lean: Float, val bow: Float)
+/** The pocket tapped as Home drew it: made as `recipe` says, its prints, and how it stood. */
+internal class PocketFace(val recipe: PocketRecipe, val prints: List<PilePrint>, val sticker: PocketSticker?, val open: Float, val tilt: Tilt)
 
 /**
- * A roll opened from Home (owner, r31): its pile glides to the screen's middle over the ground, its name and a bar under
- * it while the roll opens and its tiles are drawn; then every print is dealt from the pile onto its own tile, in a
- * shuffled order, each bowing, leaning and shedding its border on the way, the grid showing as they land.
+ * A roll opened from Home, or prepared, with its own pocket: it leaves its place for the foot of the screen, its photos
+ * fly out of it onto the grid as each is ready, then it sinks and the grid is left alone. What it does each frame is
+ * `Pouring`'s.
  */
 @Stable
 internal class Arrival {
     var path by mutableStateOf<String?>(null)
         private set
-    private var act by mutableStateOf(Act.IDLE)
-    var face: PileFace? = null
+    var face: PocketFace? = null
         private set
-    /** The pile's box in the root as Home laid it, and its top print in that box as the pile lays it. */
+    /** The pocket's box in the root as Home laid it. */
     private var from = Rect.Zero
-    internal var top = Rect.Zero
-    internal var topLean = 0f
-    internal val veil = motionShare(0f)
-    internal val move = motionShare(0f)
-    /** The deal's share of its whole run. */
-    internal val deal = motionShare(0f)
-    internal var bar by mutableFloatStateOf(0f)
+    /** The frame last drawn: whatever moves reads it as it is drawn. */
+    private var frame by mutableIntStateOf(0)
+    internal var pouring: Pouring? = null
+        private set
     var ticket by mutableIntStateOf(0)
         private set
     private var dropped = false
-    private var dealt: List<Dealt> = emptyList()
-    /** One path for every print's corner, drawn again each frame. */
-    private val edge = Path()
-    private var lands = HashMap<Int, Float>()
-    /** The grid's tiles laid, by place, and its column count. */
+    private var hurried = false
+    /** Whether it leaves Home, whose touches and Back it then keeps; a Prepare's keep their own. */
+    var fromHome = true
+        private set
+    /** How far Home's other pockets have gone, 0 to 1. */
+    private var parting by mutableFloatStateOf(0f)
+    /** The grid's tiles laid, by place, and its head's place for the canister. */
     private val laid = HashMap<Int, LayoutCoordinates>()
-    var columns = 1
+    private var head: LayoutCoordinates? = null
+    private var lately: Rect? = null
 
-    val active: Boolean get() = act != Act.IDLE
-    val dealing: Boolean get() = act == Act.DEAL
-    fun holds(p: String) = act != Act.IDLE && path == p
+    val active: Boolean get() = path != null
+    fun holds(p: String) = path == p
 
-    /** Roll `p`'s pile tapped, `face` as drawn in `box` (root): it leaves Home for the screen's middle. */
-    fun begin(p: String, face: PileFace, box: Rect) {
-        if (act != Act.IDLE || box.isEmpty) return
-        path = p
+    /** Whether the photos have begun to land: too late to go back, a touch then lands the rest at once. */
+    val landing: Boolean get() = active && frame.let { pouring?.began == true }
+
+    /**
+     * Roll `p`'s pocket leaves, `face` as drawn in `box` (root): asked in the same click as the roll's open, or as its
+     * Prepare from the screen it stands on.
+     */
+    fun begin(p: String, face: PocketFace, box: Rect, fromHome: Boolean = true) {
+        if (active || box.isEmpty) return
+        this.fromHome = fromHome
         this.face = face
         from = box
         dropped = false
-        bar = 0f
-        act = Act.GATHER
+        hurried = false
+        parting = 0f
+        path = p
         ticket++
     }
 
-    /** Back while it waits: the overlay goes, whatever is under it stays. */
+    /** Back while it waits: the pocket goes back where it lay. */
     fun drop() {
         dropped = true
     }
+
+    fun hurry() {
+        hurried = true
+    }
+
+    /** How far past the screen's edge Home's pocket `p`, laid at `y` in the root, has gone, in heights of the window. */
+    fun parted(p: String, y: Float): Float = if (!active || holds(p)) 0f else parting * ArrivalStyle.partOver * if (y < from.center.y) -1f else 1f
 
     internal fun laidTile(k: Int, c: LayoutCoordinates) {
         laid[k] = c
@@ -141,169 +126,70 @@ internal class Arrival {
         if (laid[k] === c) laid.remove(k)
     }
 
-    /** Whether the tile at place `k` shows: hidden while the pile waits, and while dealt until its print lands. */
-    fun shows(k: Int): Boolean = when (act) {
-        Act.IDLE -> true
-        Act.GATHER -> false
-        Act.DEAL -> deal.value * total() >= (lands[k] ?: 0f)
+    internal fun laidHead(c: LayoutCoordinates?) {
+        head = c
     }
 
-    private fun total() = (ArrivalStyle.spreadMs + ArrivalStyle.flyMs).toFloat()
+    /** Whether the tile at place `k` shows: unseen until its photo lands on it. */
+    fun shows(k: Int): Boolean = !active || frame.let { pouring?.landed(k) } ?: false
 
-    /** The pile's box in the root, `k` of the way from Home's place to the middle of a window `w` by `h`. */
-    internal fun box(k: Float, w: Float, h: Float): Rect {
-        val to = Offset((w - from.width) / 2, h * ArrivalStyle.centreY - from.height / 2)
-        return Rect(Offset(lerp(from.left, to.x, k), lerp(from.top, to.y, k)), from.size)
-    }
+    /** Whether the grid's head holds its canister: only once the sticker has flown there. */
+    fun headed(): Boolean = !active || frame.let { pouring?.headed } ?: false
 
-    /** Place `k`'s tile in the root: laid, or reckoned from those laid on the grid's pitch, out of sight included. */
-    private fun laidRects(): Map<Int, Rect> =
-        laid.filterValues { it.isAttached }.mapValues { (_, c) -> c.findRootCoordinates().localBoundingBoxOf(c, clipBounds = false) }
-
-    private fun tileRect(k: Int, seen: Map<Int, Rect>): Rect? {
-        seen[k]?.let { return it }
-        val (k0, r0) = seen.entries.minByOrNull { it.key } ?: return null
-        val cols = columns.coerceAtLeast(1)
-        val across = seen.entries.firstNotNullOfOrNull { (a, r) -> seen[a + 1]?.takeIf { (a + 1) % cols != 0 }?.let { it.left - r.left } } ?: r0.width
-        val down = seen.entries.firstNotNullOfOrNull { (a, r) -> seen[a + cols]?.let { it.top - r.top } } ?: r0.height
-        return r0.translate((k % cols - k0 % cols) * across, (k / cols - k0 / cols) * down)
-    }
-
-    /** The whole of it: the pile led to the middle, the roll awaited, then the deal; `felt` as the deal starts. */
-    suspend fun run(m: RollModel, w: Float, h: Float, reduced: Boolean, felt: () -> Unit) = coroutineScope {
-        val p = path ?: return@coroutineScope
-        launch { veil.easeTo(1f, ArrivalStyle.veilInMs, reduced) }
-        val led = launch { move.settleOn(1f, reduced) }
-        val began = SystemClock.uptimeMillis()
-        var gridSince: Long? = null
-        var ready = false
-        while (!ready) {
-            withFrameNanos {}
-            val now = SystemClock.uptimeMillis()
-            val elsewhere = m.step != Step.HOME && m.step != Step.EDITOR
-            val refused = m.step == Step.HOME && m.opening?.path != p && !m.busy && now - began > ArrivalStyle.veilInMs * 2
-            if (dropped || elsewhere || refused) return@coroutineScope leave(reduced)
-            val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
-            val there = m.step == Step.EDITOR && m.grid && m.folder == p && m.waiting == null && laid.isNotEmpty() && frames.isNotEmpty()
-            if (!there) {
-                bar = ArrivalStyle.opened * (m.progress?.takeIf { it.total > 0u }?.let { it.done.toFloat() / it.total.toFloat() } ?: 0.5f)
-                continue
+    /** The whole of it, from the tap to the grid left alone; `felt` as the first photo leaves. */
+    suspend fun run(m: RollModel, cast: PocketCast, window: Size, density: Float, reduced: Boolean, felt: () -> Unit) {
+        val p = path ?: return
+        val face = face ?: return
+        val pour = Pouring(cast, from, window, density, face.open, face.tilt, face.prints.map { p -> (p as? PilePrint.Photo)?.let { Picture(it.image) } }, windowed(face.prints), reduced, veils = fromHome || m.step != Step.PREPARING)
+        pouring = pour
+        val start = withFrameNanos { it }
+        var was = start
+        var told = false
+        while (!pour.over) {
+            val now = withFrameNanos { it }
+            val dt = (now - was) / 1e9f
+            was = now
+            val since = (now - start) / 1e9f
+            val waits = if (fromHome) m.step == Step.HOME && m.opening?.path != p else m.step == Step.FILM || m.step == Step.WINDOW
+            if (dropped || waits && !m.busy && since > ArrivalStyle.firstLeaves) pour.back()
+            // Its roll went elsewhere, to a screen or a trouble of its own: that screen is left alone.
+            val there = if (fromHome) m.step == Step.HOME || m.step == Step.EDITOR else waits || m.step == Step.PREPARING
+            if (!there || hurried) pour.leave()
+            if (pour.places.isEmpty()) places(m, p)?.let { (places, pile) -> pour.laid(places, pile) }
+            val picture: (Int) -> ImageBitmap? = if (fromHome) { i -> m.leftEditor[i] ?: m.tiles[i] } else m::asLaid
+            pour.step(dt, picture, { it in m.failed }, head?.takeIf { it.isAttached }?.wholeInRoot(), patient = !fromHome && m.finale == null)
+            if (pour.began && !told) {
+                told = true
+                felt()
             }
-            val since = gridSince ?: now.also { gridSince = it }
-            val done = frames.count { m.tiles[it] != null || it in m.failed }
-            bar = ArrivalStyle.opened + (1f - ArrivalStyle.opened) * done / frames.size
-            ready = (done == frames.size || now - since > ArrivalStyle.loadMostMs) && !led.isActive
+            parting = pour.parting
+            frame++
         }
-        val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
-        dealt = dealOf(m, p, frames).sortedByDescending { it.leaves }
-        lands = HashMap(dealt.associate { it.k to it.leaves + ArrivalStyle.flyMs })
-        deal.snapTo(0f)
-        act = Act.DEAL
-        felt()
-        if (reduced) deal.snapTo(1f)
-        deal.easeTo(1f, total().roundToInt(), reduced, Curve.LINEAR)
-        end()
-    }
-
-    /** The prints of `frames` that have a picture and a place, in a shuffled order led by the pile's top photo. */
-    private fun dealOf(m: RollModel, p: String, frames: List<Int>): List<Dealt> {
-        val random = Random(p.hashCode())
-        val first = m.pileTop()?.takeIf { it in frames }
-        val order = frames.shuffled(random).let { if (first == null) it else listOf(first) + (it - first) }
-        val turn = ArrivalStyle.spreadMs / max(1, order.size - 1).toFloat()
-        // The tiles laid read once, not once a print.
-        val seen = laidRects()
-        val place = frames.withIndex().associate { (k, i) -> i to k }
-        return order.mapIndexedNotNull { rank, i ->
-            val picture = m.leftEditor[i] ?: m.tiles[i] ?: return@mapIndexedNotNull null
-            val k = place[i] ?: return@mapIndexedNotNull null
-            val to = tileRect(k, seen) ?: return@mapIndexedNotNull null
-            val wobble = if (rank == 0) 0f else (random.nextFloat() * 2f - 1f) * ArrivalStyle.jitter * turn
-            val leaves = (rank * turn + wobble).coerceIn(0f, ArrivalStyle.spreadMs.toFloat())
-            val lean = if (i == first) topLean else (random.nextFloat() * 2f - 1f) * ArrivalStyle.lean
-            Dealt(i, k, picture, to, leaves, lean, if (random.nextBoolean()) 1f else -1f)
-        }
-    }
-
-    private suspend fun leave(reduced: Boolean) {
-        veil.easeTo(0f, DS.Motion.fadeOutMs.toInt(), reduced)
-        end()
-    }
-
-    private suspend fun end() {
-        act = Act.IDLE
         path = null
-        face = null
-        dealt = emptyList()
-        lands = HashMap()
-        veil.snapTo(0f)
-        move.snapTo(0f)
-        deal.snapTo(0f)
+        pouring = null
+        this.face = null
     }
 
-    /** The prints at the deal's time, those still in the deck under those in the air, the first gone on top. */
-    internal fun DrawScope.drawDeal(origin: Offset, pileTop: Rect) {
-        val t = deal.value * total()
-        val deck = (t / (ArrivalStyle.pileOut * total())).coerceIn(0f, 1f)
-        // Dealt latest first: those still in the deck come before those in the air, in one pass, nothing sorted per frame.
-        for (d in dealt) {
-            if (t < d.leaves) print(d, 0f, pileTop, origin, deck)
-            else {
-                val q = ((t - d.leaves) / ArrivalStyle.flyMs).coerceIn(0f, 1f)
-                if (q < 1f) print(d, Curve.STANDARD.easing.transform(q), pileTop, origin, 1f)
-            }
-        }
+    /** The grid's photos in sight and their places once it is laid, and the photos on the roll's pocket, top first. */
+    private fun places(m: RollModel, p: String): Pair<List<Place>, List<Int>>? {
+        val laying = if (fromHome) m.step == Step.EDITOR && m.grid else m.step == Step.PREPARING
+        if (!laying || m.folder != p) return null
+        val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
+        val places = laid.entries.filter { it.value.isAttached }.sortedBy { it.key }.mapNotNull { (k, c) -> frames.getOrNull(k)?.let { Place(k, it, c.wholeInRoot()) } }
+        // The grid brings the photo left on to its middle once laid: its places count once they hold still.
+        val still = places.isNotEmpty() && places.first().cell == lately
+        lately = places.firstOrNull()?.cell
+        return if (still) places to m.pile() else null
     }
 
-    /** Print `d` `e` of its way from the pile's top print to its tile: the whole photo opening to its square, bowed and leant. */
-    private fun DrawScope.print(d: Dealt, e: Float, pileTop: Rect, origin: Offset, alpha: Float) {
-        val aspect = d.picture.width.toFloat() / d.picture.height.coerceAtLeast(1)
-        val start = fit(pileTop, aspect)
-        val tile = d.to.translate(-origin)
-        val side = tile.width
-        val full = if (aspect >= 1f) Size(side * aspect, side) else Size(side, side / aspect)
-        val cropped = Rect(tile.center - Offset(full.width / 2, full.height / 2), full)
-        val arc = sin(PI.toFloat() * e)
-        val way = tile.center - start.center
-        val bow = Offset(-way.y, way.x) * (ArrivalStyle.arc * arc * d.bow)
-        val photo = lerpRect(start, cropped, e).translate(bow)
-        val clip = lerpRect(start, tile, e).translate(bow)
-        val grow = 1f + ArrivalStyle.rise * arc
-        val border = PileStyle.printBorder.toPx() * (1f - e)
-        val corner = PileStyle.printRadius.toPx() * (1f - e)
-        withTransform({
-            rotate(d.lean * (1f - e), clip.center)
-            scale(grow, grow, clip.center)
-        }) {
-            edge.rewind()
-            edge.addRoundRect(androidx.compose.ui.geometry.RoundRect(clip, CornerRadius(corner)))
-            clipPath(edge) {
-                drawRect(PileStyle.printEdge, clip.topLeft, clip.size, alpha = alpha * (1f - e))
-                clipRect(clip.left + border, clip.top + border, clip.right - border, clip.bottom - border) {
-                    drawImage(
-                        d.picture, dstOffset = IntOffset(photo.left.roundToInt(), photo.top.roundToInt()),
-                        dstSize = IntSize(max(1, photo.width.roundToInt()), max(1, photo.height.roundToInt())), alpha = alpha,
-                    )
-                }
-            }
-        }
-    }
+    /** Read by what draws, so it draws anew each frame. */
+    internal fun seen() = frame
 }
 
-/** A photo of `aspect` as large as fits in `box`, centred on it. */
-private fun fit(box: Rect, aspect: Float): Rect {
-    val size = if (aspect >= box.width / box.height) Size(box.width, box.width / aspect) else Size(box.height * aspect, box.height)
-    return Rect(box.center - Offset(size.width / 2, size.height / 2), size)
-}
-
-private fun lerpRect(a: Rect, b: Rect, t: Float) =
-    Rect(lerp(a.left, b.left, t), lerp(a.top, b.top, t), lerp(a.right, b.right, t), lerp(a.bottom, b.bottom, t))
-
-/** A grid tile at place `k` of a grid `columns` wide: told to the arrival, unseen until its print is dealt onto it. */
+/** A grid tile at place `k`: told to the arrival, unseen until its photo lands on it. */
 @Composable
-internal fun Modifier.arrivalTile(k: Int, columns: Int): Modifier {
+internal fun Modifier.arrivalTile(k: Int): Modifier {
     val a = LocalArrival.current ?: return this
-    a.columns = columns
     val held = remember { arrayOfNulls<LayoutCoordinates>(1) }
     DisposableEffect(a, k) { onDispose { held[0]?.let { a.goneTile(k, it) } } }
     return onGloballyPositioned {
@@ -312,84 +198,67 @@ internal fun Modifier.arrivalTile(k: Int, columns: Int): Modifier {
     }.graphicsLayer { alpha = if (a.shows(k)) 1f else 0f }
 }
 
-/**
- * The arrival over every screen: the ground, the pile on its way to the middle with its name and bar, then the deal.
- * Every touch under it is its own while it lasts.
- */
+/** The canister in the grid's head: where the pocket's sticker lands, unseen until it has. */
+@Composable
+internal fun Modifier.arrivalHead(): Modifier {
+    val a = LocalArrival.current ?: return this
+    DisposableEffect(a) { onDispose { a.laidHead(null) } }
+    return onGloballyPositioned { a.laidHead(it) }.graphicsLayer { alpha = if (a.headed()) 1f else 0f }
+}
+
+/** Home's pocket `path` while another's roll opens: it leaves past the near edge, and the one tapped is drawn over it. */
+@Composable
+internal fun Modifier.arrivalParts(path: String): Modifier {
+    val a = LocalArrival.current ?: return this
+    val y = remember { floatArrayOf(0f) }
+    val window = remember { floatArrayOf(0f) }
+    return onGloballyPositioned {
+        y[0] = it.wholeInRoot().center.y
+        window[0] = it.findRootCoordinates().size.height.toFloat()
+    }.graphicsLayer {
+        translationY = a.parted(path, y[0]) * window[0]
+        alpha = if (a.holds(path)) 0f else 1f
+    }
+}
+
+/** The arrival over every screen. Every touch under it is its own while it lasts: one while the photos land ends it. */
 @Composable
 internal fun ArrivalLayer(m: RollModel) {
     val a = LocalArrival.current ?: return
     val reduced = reducedMotion()
     val haptics = LocalHaptics.current
+    val density = LocalDensity.current.density
+    val face = a.face.takeIf { a.active }
+    val art = face?.let { rememberPocketArt(it.recipe) }
     var window by remember { mutableStateOf(Size.Zero) }
-    LaunchedEffect(a.ticket) {
-        if (a.ticket == 0) return@LaunchedEffect
-        snapshotWindow { window }.let { (w, h) -> a.run(m, w, h, reduced) { haptics.tick() } }
-    }
-    BackHandler(a.active && !a.dealing) { a.drop() }
-    val face = a.face
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val words = fade(a.active && !a.dealing && a.move.value >= 1f)
-    val bar by animateChrome(a.bar)
+    val still by rememberUpdatedState(reduced)
+    LaunchedEffect(a.ticket, art != null, window.isEmpty()) {
+        if (face == null || art == null || window.isEmpty()) return@LaunchedEffect
+        a.run(m, PocketCast(art, face.sticker, face.recipe.wide.toFloat()), window, density, still) { haptics.tick() }
+    }
+    BackHandler(a.active && a.fromHome && !a.landing) {
+        a.drop()
+        m.cancelOpen()
+    }
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned {
                 origin = it.positionInRoot()
                 window = Size(it.size.width.toFloat(), it.size.height.toFloat())
             }
-            .then(if (a.active) Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } } else Modifier)
+            .then(
+                if (a.active && a.fromHome) Modifier.pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown().consume()
+                        if (a.landing) a.hurry()
+                    }
+                } else Modifier,
+            )
             .drawBehind {
                 if (!a.active) return@drawBehind
-                val ground = if (a.dealing) 1f - (a.deal.value / ArrivalStyle.groundOut).coerceIn(0f, 1f) else a.veil.value
-                drawRect(DS.Colour.ground, alpha = ground)
+                a.seen()
+                a.pouring?.run { draw(origin) }
             },
-    ) {
-        if (!a.active || face == null) return@Box
-        val density = LocalDensity.current
-        val box = a.box(a.move.value, window.width, window.height).translate(-origin)
-        val pileOut = if (a.dealing) 1f - (a.deal.value / ArrivalStyle.pileOut).coerceIn(0f, 1f) else 1f
-        if (pileOut > 0f) Box(
-            Modifier.offset { IntOffset(box.left.roundToInt(), box.top.roundToInt()) }
-                .width(with(density) { box.width.toDp() })
-                .graphicsLayer { alpha = pileOut },
-        ) {
-            RollPile(face.prints, face.seed, face.stock, face.film, face.developed, after = { laid ->
-                a.top = laid.prints.first().rect
-                a.topLean = laid.prints.first().lean
-            })
-        }
-        if (words.value > 0f) {
-            val under = box.bottom + with(density) { ArrivalStyle.nameGap.toPx() }
-            Box(
-                Modifier.offset { IntOffset(box.left.roundToInt(), under.roundToInt()) }
-                    .width(with(density) { box.width.toDp() })
-                    .graphicsLayer { alpha = words.value },
-            ) {
-                Label(face.name, Modifier.fillMaxWidth(), emphasis = true, centred = true)
-            }
-            val barWidth = min(box.width, with(density) { ArrivalStyle.barMost.toPx() })
-            val barTop = under + with(density) { (DS.Type.bodyMedium.lineHeight.toDp() + ArrivalStyle.barGap).toPx() }
-            Box(
-                Modifier.offset { IntOffset((box.center.x - barWidth / 2).roundToInt(), barTop.roundToInt()) }
-                    .width(with(density) { barWidth.toDp() })
-                    .graphicsLayer { alpha = words.value },
-            ) { Progress(bar) }
-        }
-        if (a.dealing) Box(
-            Modifier.fillMaxSize().drawBehind {
-                val pileBox = a.box(1f, window.width, window.height).translate(-origin)
-                with(a) { drawDeal(origin, a.top.translate(pileBox.topLeft)) }
-            },
-        )
-    }
-}
-
-/** The window's size once laid: the arrival's middle is reckoned on it. */
-private suspend fun snapshotWindow(read: () -> Size): Pair<Float, Float> {
-    var s = read()
-    while (s.width <= 0f) {
-        withFrameNanos {}
-        s = read()
-    }
-    return s.width to s.height
+    )
 }

@@ -33,6 +33,8 @@ gradle=("$here/android/gradlew")
 if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
     gradle+=(-I "$here/scripts/maven-central-mirror.gradle")
     command -v gradle >/dev/null && gradle[0]=gradle
+    # The container's first build, laid ahead by `scripts/cloud-setup`: Gradle redoes what differs from it.
+    [ -d "$here/android/app/build" ] || [ ! -f /opt/oni/app.tar ] || tar -C "$here" -xf /opt/oni/app.tar
 fi
 
 # Each run takes up to 4 GB: parallel worktrees wait for one of three places rather than exhaust the machine.

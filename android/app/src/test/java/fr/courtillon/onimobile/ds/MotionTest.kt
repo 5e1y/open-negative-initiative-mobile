@@ -40,9 +40,9 @@ class MotionTest {
     }
 
     @Test
-    fun theRunsAreTheThreeFadesAndTheOneLoop() {
-        assertEquals(listOf("FADE_IN", "FADE_OUT", "ARRIVAL", "SWEEP"), Motion.runs.map { it.name })
-        assertEquals(listOf(150, 100, 160, 1200), Motion.runs.map { it.ms })
+    fun theRunsAreTheThreeFades() {
+        assertEquals(listOf("FADE_IN", "FADE_OUT", "ARRIVAL"), Motion.runs.map { it.name })
+        assertEquals(listOf(150, 100, 160), Motion.runs.map { it.ms })
         // A run is sampled from its own spec: there at its end, not before.
         val fadeIn = Motion.runs.first()
         assertEquals(1f, fadeIn.at(150), 1e-6f)

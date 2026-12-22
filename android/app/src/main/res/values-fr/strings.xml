@@ -72,22 +72,7 @@
         <item quantity="other">%d photos</item>
     </plurals>
     <string name="prep_writing">Écriture des réglages…</string>
-    <string name="prep_flat">LUMIÈRE</string>
-    <string name="prep_ready">Prêt</string>
     <string name="prep_finishing">Finalisation…</string>
-    <plurals name="prep_ready_partial">
-        <item quantity="one">Prêt · %1$d photo mesurée sur %2$d</item>
-        <item quantity="other">Prêt · %1$d photos mesurées sur %2$d</item>
-    </plurals>
-    <plurals name="prep_took_minutes">
-        <item quantity="one">%1$d photo préparée en %2$d\u202Fmin</item>
-        <item quantity="other">%1$d photos préparées en %2$d\u202Fmin</item>
-    </plurals>
-    <plurals name="prep_took_seconds">
-        <item quantity="one">%1$d photo préparée en %2$d\u202Fs</item>
-        <item quantity="other">%1$d photos préparées en %2$d\u202Fs</item>
-    </plurals>
-    <string name="finale_open">Ouvrir le rouleau</string>
     <string name="stop">Arrêter</string>
     <string name="stopping">Arrêt…</string>
     <string name="skip_base">Passer · noirs estimés</string>
@@ -280,7 +265,6 @@
     <string name="measure_photo">Mesurer cette photo</string>
     <string name="photo_unmeasured">Photo %1$d, pas encore mesurée</string>
 
-    <string name="prep_count">%1$d sur %2$d</string>
 
     <!-- A roll whose folder the phone cannot write in: its pill, its card, where its exports go, and its healing. -->
     <string name="readonly">Lecture seule</string>
@@ -365,7 +349,6 @@
     </plurals>
     <string name="prep_stop_none">Rien n’est encore mesuré.</string>
     <string name="prep_stop_saving">Toutes les photos sont mesurées, le rouleau s’enregistre.</string>
-    <string name="prep_leave">Vous pouvez quitter l’app, la préparation continue.</string>
     <!-- Export: the key that says what it does, the run, the roll developed, the strip's marks. -->
     <plurals name="export_n">
         <item quantity="one">Exporter %d photo</item>
@@ -476,6 +459,8 @@
         <item quantity="other">%1$d photos sur %2$d sont dans %3$s.</item>
     </plurals>
     <string name="prep_progress">Mesure · %1$d sur %2$d</string>
+    <string name="prep_converting">Conversion · %1$d sur %2$d</string>
+    <string name="prep_progress_time">%1$s · %2$s</string>
     <string name="open_roll_unreadable">Le dossier n’est plus lisible.</string>
     <string name="open_roll_empty">Aucun fichier RAW, TIFF ou JPEG.</string>
     <string name="export_jpeg_instead">JPEG\u202F: %1$s</string>

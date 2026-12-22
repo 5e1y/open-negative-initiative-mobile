@@ -87,13 +87,15 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 ## How a photo loads
 
-- **A photo loads on its tile** (owner's calls, 2026-12-18, r29): while a photo opens in the editor (from the grid,
-  from Home's pocket, on a cold launch) the stage shows its tile, converted as the grid shows it, never the file's own
+- **A photo leaves the grid only once sharp** (owner's call, 2026-12-22: no blur, ever): touched, its tile lifts at once and
+  waits there, the mark over it when the wait lasts; it grows as soon as a sharp picture stands (`RollModel.sharp`), and
+  another tile may be touched meanwhile. The bar, the tools and the settings come in after it, one after the other (`chrome`).
+- **On a cold launch or from a swipe**, the stage shows the photo's tile, converted as the grid shows it, never the file's own
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
-  does (240 ms, linear, a cut under reduced motion); a print flown from Home turns into it as it leaves (150 ms).
+  does (240 ms, linear, a cut under reduced motion).
 - **What it loads on is sharp once the engine has read the roll ahead** (owner's call, 2026-12-22: 0 ms felt): a 960 px picture of the photo as
-  it now stands (`Core::standIn`), read from the disk for the open photo and its two neighbours, takes the tile's place; an edit leaves it
+  it now stands (`Core::standIn`), read from the disk for the open photo and its two neighbours, takes the tile's place, so the tile touched grows at once; an edit leaves it
   behind until the engine draws it again, the tile standing meanwhile. No blur says it is not final.
 - **The phone's own times lie under Home's update key** while the app is developed (`update/Times.kt`): a speed is judged there, never guessed.
 - **While a finger swipes the photo** (owner's list, 2026-12-18) it keeps its last render, never its tile, and the

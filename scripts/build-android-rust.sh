@@ -23,9 +23,12 @@ trap 'code=$?; if [ $code -ne 0 ]; then { grep -E "^error" -A12 "$log" || tail -
 
 rustup target add "$target"
 cd "$rs"
+# A cloud container's first build, laid ahead by `scripts/cloud-setup`.
+[ -e target ] || [ -n "${CARGO_TARGET_DIR:-}" ] || [ ! -d /opt/oni/target ] || ln -s /opt/oni/target target
 # The platform is the app's minSdk: the library may call nothing newer than the phones it installs on.
 cargo ndk -t "$abi" --platform 30 -o "$here/android/app/src/main/jniLibs" build -p oni-mobile-ffi --profile "$profile"
-(cd tools/uniffi-bindgen && cargo run --release -q -- \
+# Unoptimised, the generator is built in half the time and answers at once.
+(cd tools/uniffi-bindgen && cargo run -q -- \
     generate --library "$libs/liboni_mobile_ffi.so" --language kotlin --no-format \
     --out-dir "$here/android/app/src/main/java")
 # A phone carries the code alone: the bindings above read the names, and a crash's addresses are read against the whole.

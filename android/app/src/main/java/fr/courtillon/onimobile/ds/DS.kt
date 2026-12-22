@@ -43,8 +43,6 @@ object DS {
         val control = Color(0xFF383838)
         /** The chosen segment's flat face, the OFF switch's thumb and rim, every slider track. */
         val chosen = Color(0xFF404040)
-        /** A progress track: quiet, yet 3:1 on the ground so the bar reads before its fill moves. */
-        val progressTrack = Color(0xFF626262)
         /** The ON switch's track only: lit, yet dark enough that its `ink` knob stands 3.6:1 on it. */
         val switchOn = Color(0xFF7A7A7A)
         /** The owner's hollow: the segmented control's well and the switch's slot only. */
@@ -251,8 +249,6 @@ object DS {
         const val sceneGrow = 0.96f
         /** A screen at the end of a back swipe, before it is let go (Material's predictive Back). */
         const val backScale = 0.9f
-        /** The indeterminate progress's one pass, linear: the only loop. */
-        const val sweepMs = 1200
         /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
         const val waitMs = 300L
         const val waitHeldMs = 400L
@@ -268,14 +264,24 @@ object DS {
         const val grantHoldMs = 300L
     }
 
-    /** A wait on a key: an ink arc turning in its glyph's box. */
+    /** The one small wait: ONI's own mark at work, its ring of perforations wound on a notch at a time round its half disc. */
     object SpinnerStyle {
-        val size = 16.dp
-        val stroke = Stroke.emphasis
-        const val sweep = 270f
-        /** The track's share of the arc's ink. */
-        const val track = 0.25f
-        const val turnMs = 900
+        val size = 18.dp
+        /** The mark's measures, as the desktop's logo draws it, in shares of its radius; a dash's reach in degrees. */
+        const val dashes = 12
+        const val ringAt = 0.914f
+        const val ringStroke = 0.172f
+        const val dash = 10.2f
+        const val disc = 0.61f
+        /** A dash whose turn has not come, as a share of the ink. */
+        const val unlit = 0.28f
+        /** Six notches a turn, the disc over once each, and the share of a notch they move for before they rest. */
+        const val turnMs = 4200
+        const val notches = 6
+        const val moving = 0.6f
+        /** On a photo it stands on a disc of the ground this large and this dense, clear of whatever the photo shows. */
+        val plate = 40.dp
+        const val plateInk = 0.55f
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */
@@ -314,9 +320,6 @@ object DS {
         /** A key at work shows it after this, its ring for at least `workingLeastMs`, its stroke and side. */
         const val workingDelayMs = 300L
         const val workingLeastMs = 400L
-        /** A key at work: a Progress along its foot, `workingInset` in from its ends and its foot. */
-        val workingInset = Space.ml
-        val workingFoot = Space.s
         /** A key that is on: the chosen grey, never the accent. */
         val on = Colour.chosen
     }
@@ -849,57 +852,6 @@ object DS {
     }
 
     /**
-     * The roll as Prepare reads it: a strip of film, its base, its perforations and its edge print, each frame's
-     * negative landing in it as it is measured, the last one large under the measuring window.
-     */
-    object FilmStyle {
-        /** The edge print, Kodak's amber on a colour base, light grey on a black and white one. */
-        val hole = Studio.Palette.canvas
-        /** Preparing's neutral film: its base, its edge print, a frame not yet measured. */
-        val bare = Colour.surface
-        val print = Colour.ink2
-        val blank = Colour.ground
-        val frameWidth = 108.dp
-        val frameHeight = 72.dp
-        val frameGap = 6.dp
-        /** A film frame is cut square, as the gate exposes it. */
-        val frameRadius = Corner.none
-        /** The band each side the perforations run in, a hole's size and the pitch between two: eight a frame, as 35 mm. */
-        val rail = 14.dp
-        val holeWidth = 7.dp
-        val holeHeight = 8.dp
-        val holeRadius = 2.dp
-        val holePitch = (frameWidth + frameGap) / 8
-        /** A frame not yet measured: the base darkened by the canvas, ringed faintly in the edge print's ink. */
-        val pending = Colour.ground.copy(alpha = 0.6f)
-        /** The gauge under the film: its fill and track, their inks, and its gap under the film. */
-        val gauge = 2.dp
-        /** A frame left out of the roll's measure is shown at this share. */
-        const val unvoted = 0.80f
-        /** The count, in the title face, and how high its figures slide as one turns. */
-        val count = 64.sp
-    }
-
-    /**
-     * The roll ready on the Preparing screen, in ms from the finale's start: Stop fading, the strip's frames crossfading
-     * to their positives left to right, then the editor.
-     */
-    object FinaleStyle {
-        /** How long the positives are waited for before the finale plays without them. */
-        const val waitMs = 600L
-        const val fadeMs = 250f
-        /** A strip frame's positive over its negative; with animations off, every positive's one crossfade. */
-        const val crossMs = 250f
-        /** The strip's frames develop left to right, each this much after the last, the wait capped. */
-        const val staggerMs = 20f
-        const val staggerMaxMs = 160f
-        /** Ready held this long before the editor takes over. */
-        const val holdMs = 1000f
-        /** A finale reached while away: the stop key giving way to the open key. */
-        const val heldMs = 200f
-    }
-
-    /**
      * The photo's own gestures: the carousel a vertical drag walks, its rows and the travel a row takes, the detent a
      * sideways drag crosses for an option, and the readout laid over the photo while a value turns.
      */
@@ -952,6 +904,9 @@ object DS {
         val cellAlone = 280.dp
         val bar = Touch.row
         val barEdge = StepHeadStyle.keyEdge
+        /** The roll's canister at the end of the head: its height, and its air to the edge. */
+        val stickerTall = 40.dp
+        val stickerEnd = Space.m
         val markInset = Space.xs
         /** A tile picked, this share of its cell; its mark, a disc in ink with a check, a ring before it is picked. */
         const val picked = 0.86f
@@ -1148,20 +1103,9 @@ object DS {
         val margin = Space.sm
     }
 
-    /**
-     * Progress (direction §4.7): one determinate bar 4 dp, full radius, track `chosen`, fill `ink` (4.9:1 to the track);
-     * indeterminate, a soft-ended 30 % light passing eased in `sweepMs`, the only loop.
-     */
+    /** A wait's words, and the air between their lines and what shows the work. */
     object ProgressStyle {
-        val height = Space.xs
-        const val segment = 0.3f
-        val track = Colour.progressTrack
-        val fill = Colour.ink
-        /** Its line above it: Body Medium `ink` left, Body `ink2` right, 8 above the bar. */
         val lineGap = Space.s
-        /** The editor's work signal: the same light passing under the print, finer, its gap from the print's foot. */
-        val pass = Stroke.emphasis
-        val passGap = Space.s
     }
 
     /**

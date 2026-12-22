@@ -1,7 +1,6 @@
 package fr.courtillon.onimobile.shots
 
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.PreparingStep
 import org.junit.After
@@ -14,14 +13,15 @@ import uniffi.oni_mobile_ffi.Stage
 /** Prepare under way, nine photos in of twenty-four, the third frame the flat-field's on a black and white roll. */
 private fun reading(m: RollModel, film: Film = Film.COLOUR) = m.apply {
     step = Step.PREPARING
+    prepRunning = true
     this.film = film
     if (film == Film.MONOCHROME) flat = 2
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 7_000
-    for (i in 0 until 9) measured.add(Shown(i, negative(480, 320, i), i != 6))
+    for (i in 0 until 9) read(i)
     progress = Progress(9u, 24u, true, true, Stage.WAITING, null)
 }
 
-/** Preparing kept waiting by a late engine, and a black and white roll's film: the same neutral strip. */
+/** Preparing kept waiting by a late engine, and a black and white roll's photos, its flat-field left out. */
 class PreparingBeamTest {
     @get:Rule
     val paparazzi = paparazzi("fr")

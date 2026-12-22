@@ -5,6 +5,8 @@ Read before building the engine or the APK, or changing a workflow. The commands
 - **Local first**: the APK is built on a Mac or in a session's Linux container (`scripts/build-android-rust.sh`, then
   `scripts/gradle apk`), which needs the Android SDK and NDK, cargo-ndk, a JDK 17 or later and Python 3. `scripts/cloud-setup`
   lays them in a cloud container whose network allows `dl.google.com`: its environment's setup script runs it.
+  A session there compiles an edit in 3 s, its tests in 8 s and its APK in 8 s, 20 s for the first command; the phone's engine
+  alone is not laid ahead, 5 to 6 minutes the first time and seconds after.
 - **The Android workflow**, by hand only, where no SDK is at hand: `run=apk` (a change to try), `touched` (the tests it
   reaches), `tests` (every one, at a milestone), `ship` (what is published), or `shots=CLASS`. Each is asked alone and none is waited on.
   The engine already built of the same Rust sources is taken back (`scripts/engine-key.py`), and Gradle's last build with it

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -67,6 +68,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import android.os.SystemClock
@@ -100,7 +103,7 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.DevelopStyle
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.Progress
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightChrome
@@ -115,8 +118,6 @@ import fr.courtillon.onimobile.ds.stillness
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import java.lang.ref.WeakReference
-import fr.courtillon.onimobile.ds.sweep
-import fr.courtillon.onimobile.ds.lightPass
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlin.math.floor
 import kotlin.math.min
@@ -212,7 +213,7 @@ internal fun EditorScreen(
             // Its ground and still stand for the photo on the surface: they move with it, under the overlay.
             Box(Modifier.fillMaxSize().shifted(pager)) { Handoff(m, staged, held) }
             // Over all of the photo's layers, its pictures' rects the stage's own, the surface's the window's.
-            WorkPass(m, staged, Modifier.shifted(pager)) { if (m.pictures) staged.stage.topLeft else Offset.Zero }
+            StageWait(m, staged, Modifier.shifted(pager)) { if (m.pictures) staged.stage.topLeft else Offset.Zero }
         }
         val chrome = turned(side)
         // The chrome comes just after a cover's picture has left for the photo's place, and after a turn; it takes no
@@ -222,9 +223,9 @@ internal fun EditorScreen(
         val behind = if (sheeted) Modifier.clearAndSetSemantics {} else Modifier
         // Back to the grid each part leaves off its own edge of the screen: the bar up, the tools down, on its side out sideways.
         val up = Modifier.gridChrome(gridFlight, Offset(0f, -1f))
-        val down = Modifier.gridChrome(gridFlight, Offset(0f, 1f))
+        val down = Modifier.gridChrome(gridFlight, Offset(0f, 1f), 1)
         val start = Modifier.gridChrome(gridFlight, Offset(if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f, 0f))
-        val end = Modifier.gridChrome(gridFlight, Offset(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f, 0f))
+        val end = Modifier.gridChrome(gridFlight, Offset(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f, 0f), 2)
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the blue up under a sheet with its own commit.
@@ -440,7 +441,6 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             Viewer(m, turning, compare, loupe, staged, pager)
             Guides(m.straightening) { m.displayed?.photo?.rect()?.translate(-origin()) }
             if (m.pictures) PagerOverlay(m, pager, Modifier.zIndex(1f))
-            Opening(m)
             Tags(m, origin = origin)
             // A split's tags take the Before tag's place.
             if (m.comparing && m.splitAt != null) SplitTags(m, compare, origin)
@@ -484,26 +484,6 @@ private fun Guides(turning: Boolean, at: () -> Rect?) {
 
 /** Whether the stage holds a picture of the photo: the engine's picture, or a frame on its surface. */
 internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else presented != null || handoff != null
-
-/** While no picture and no preview of the photo is in, a quiet line centred on the stage and the wait under it. */
-@Composable
-private fun Opening(m: RollModel) {
-    val at = m.waiting ?: m.photo?.index?.toInt()
-    val waits = at != null && !m.pictured() && m.standIn(at) == null && (!m.pictures || m.tiles[at] == null) && m.unmeasured == null
-    // Said as Opening's wait is: only past `waitMs`, held `waitHeldMs` once shown, faded in and out.
-    val asked by rememberUpdatedState(if (waits) Work.UNDER_WAY else Work.NONE)
-    var on by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { signal(snapshotFlow { asked }, SystemClock::uptimeMillis) { on = it } }
-    val shown = fade(on)
-    if (!on && shown.value == 0f) return
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentAlignment = Alignment.Center) {
-        Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(stringResource(R.string.photo_opening), tone = Tone.INK2, centred = true)
-            Spacer(Modifier.height(DS.ProgressStyle.lineGap))
-            Progress(null)
-        }
-    }
-}
 
 /**
  * The photo, drawn by the engine straight on a texture, the region shown rendered at the screen's own definition.
@@ -785,29 +765,31 @@ private fun StagePlace(m: RollModel, staged: Staged, key: String) {
 }
 
 /**
- * The work signal (an edit, a paste or the roll's open under way): a scanner's light passing just under the print, as
- * wide as the print shows in its stage, so the wait stands where its result lands; `by` shifts the engine's rects.
+ * The stage's one wait, past the time a wait takes to show: the small mark on its plate, at the middle of a photo still
+ * being read, at the foot of one shown while its edit, a paste or the roll's open runs on; `by` shifts the engine's rects.
  */
 @Composable
-private fun WorkPass(m: RollModel, staged: Staged, modifier: Modifier = Modifier, by: () -> Offset) {
+private fun StageWait(m: RollModel, staged: Staged, modifier: Modifier = Modifier, by: () -> Offset) {
     val faded by fade(m.signalling)
     // A shot draws one frame: the signal there at once.
     val shown = if (LocalInspectionMode.current) (if (m.signalling) 1f else 0f) else faded
     if (shown <= 0f) return
-    val phase = sweep()
-    Spacer(
-        modifier.fillMaxSize().drawBehind {
-            // Before the engine has laid the photo (a restored editor waking), along the stage's foot.
-            val d = m.displayed
-            val o = by()
-            val stage = d?.stage?.rect()?.translate(o) ?: staged.stage
-            val print = d?.photo?.rect()?.translate(o) ?: stage
-            val left = maxOf(print.left, stage.left)
-            val right = minOf(print.right, stage.right)
-            if (right <= left) return@drawBehind
-            val h = DS.ProgressStyle.pass.toPx()
-            val gap = DS.ProgressStyle.passGap.toPx()
-            lightPass(left, minOf(print.bottom + gap, stage.bottom - gap - h), right - left, h, phase.value, shown)
-        },
-    )
+    val reading = m.waiting != null || !m.live
+    val said = stringResource(R.string.photo_opening)
+    val s = DS.SpinnerStyle
+    Box(
+        modifier.fillMaxSize().then(if (reading) Modifier.semantics { contentDescription = said; liveRegion = LiveRegionMode.Polite } else Modifier),
+    ) {
+        Box(
+            Modifier.offset {
+                val d = m.displayed.takeIf { !reading }
+                val stage = d?.stage?.rect()?.translate(by()) ?: staged.stage
+                val print = d?.photo?.rect()?.translate(by())?.intersect(stage)?.takeUnless { it.isEmpty } ?: stage
+                val half = s.plate.toPx() / 2
+                val y = if (reading) print.center.y else print.bottom - half - DS.Space.m.toPx()
+                IntOffset((print.center.x - half).roundToInt(), (y - half).roundToInt())
+            }.size(s.plate).graphicsLayer { alpha = shown }.drawBehind { drawCircle(DS.Colour.ground, alpha = s.plateInk) },
+            contentAlignment = Alignment.Center,
+        ) { Spinner() }
+    }
 }

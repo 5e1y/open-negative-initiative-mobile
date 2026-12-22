@@ -55,7 +55,7 @@ import kotlin.math.sin
 class PocketSticker(val image: ImageBitmap, val art: Rect, val colours: PocketColours)
 
 /** One print's picture as it is drawn each frame: its shader, and the part of it the print shows. */
-private class Shown(image: ImageBitmap, aspect: Float) {
+internal class Shown(image: ImageBitmap, aspect: Float) {
     val brush = ShaderBrush(ImageShader(image))
     val crop: Rect
 
@@ -99,7 +99,7 @@ fun Pocket(
         val laid = remember(wide, art) { PocketLayout(wide.toFloat(), art?.look?.shape ?: look.shape) }
         val shown = prints.take(PocketStyle.prints)
         val pictures = remember(shown.map { (it as? PilePrint.Photo)?.image }) { shown.map { p -> (p as? PilePrint.Photo)?.let { Shown(it.image, PocketStyle.printWide / PocketStyle.printTall) } } }
-        val behind = remember(pictures) { (shown.getOrNull(1) ?: shown.firstOrNull())?.let { it as? PilePrint.Photo }?.let { Shown(it.image, PocketStyle.window.width / PocketStyle.window.height) } }
+        val behind = remember(pictures) { windowed(prints) }
         val string = remember { PocketString() }
         val stand by rememberUpdatedState { art?.let { Stand(laid, it, open(), shut().coerceIn(0f, 1f), tilt(), shown.size, sticker, seat(), string) } }
         val flight = LocalFlight.current
@@ -125,6 +125,10 @@ fun Pocket(
     }
 }
 
+/** The picture a windowed pocket shows behind its film. */
+internal fun windowed(prints: List<PilePrint>): Shown? =
+    ((prints.getOrNull(1) ?: prints.firstOrNull()) as? PilePrint.Photo)?.let { Shown(it.image, PocketStyle.window.width / PocketStyle.window.height) }
+
 /** A lift under this is a print at rest: it keeps its place in the fan's order. */
 private const val LIFTED = 0.01f
 
@@ -142,7 +146,7 @@ internal class PocketString {
 }
 
 /** A pocket as it stands for one frame: `open` its fan, `shut` its closing, seen at `tilt`. */
-private class Stand(
+internal class Stand(
     val l: PocketLayout,
     val art: PocketArt,
     val open: Float,
@@ -154,16 +158,16 @@ private class Stand(
     val string: PocketString,
 ) {
     private val s = PocketStyle
-    private val h = art.look.shape.front
+    val h = art.look.shape.front
     private val sink = eased(shut, 0f, s.sinkBy)
     private val over = if (art.outer == null) 0f else eased(shut, s.flapFrom, s.flapBy)
     private val tied = ((shut - s.tieFrom) / (1f - s.tieFrom)).coerceIn(0f, 1f)
     private val mouth = lerp(lerp(s.mouthShut, s.mouthOpen, open), s.mouthClosed, eased(shut, 0.3f, 0.7f))
-    private val gap = h * sin(Math.toRadians(mouth.toDouble())).toFloat()
+    val gap = h * sin(Math.toRadians(mouth.toDouble())).toFloat()
 
     fun plane() = Plane(l, tilt)
     /** The front, hinged at its foot. */
-    private fun hinged() = plane().move(s.across / 2, h).pitch(-mouth).move(-s.across / 2, -h)
+    fun hinged() = plane().move(s.across / 2, h).pitch(-mouth).move(-s.across / 2, -h)
 
     /** Print `k`'s plane, its own middle at its origin: between the back and the front, sunk as the pocket shuts. */
     fun print(k: Int, sway: Float, lift: Float): Plane {
@@ -194,7 +198,7 @@ private class Stand(
     }
 
     /** What stands behind the prints: the flap still open, the back, the sides away from the eye, a window's photo. */
-    fun DrawScope.behind(window: Shown?) {
+    internal fun DrawScope.behind(window: Shown?) {
         if (over <= 0.5f) flap()
         sheet(art.back, plane())
         sides(facing = false)
@@ -331,7 +335,7 @@ private fun DrawScope.print(print: PilePrint, picture: Shown?, s: Stand, at: Pla
 }
 
 /** `picture` filling `at`: a shader, so its edges are smooth however it leans and no layer is cut. */
-private fun DrawScope.picture(picture: Shown, at: Rect) {
+internal fun DrawScope.picture(picture: Shown, at: Rect) {
     val fill = at.width / picture.crop.width
     translate(at.left - picture.crop.left * fill, at.top - picture.crop.top * fill) {
         scale(fill, fill, Offset.Zero) { drawRect(picture.brush, picture.crop.topLeft, Size(picture.crop.width, at.height / fill)) }

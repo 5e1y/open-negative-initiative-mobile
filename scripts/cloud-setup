@@ -25,7 +25,11 @@ android() {
         yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;34.0.0" "platform-tools" "ndk;27.2.12479018" >/dev/null
     fi
     say "Android: SDK and NDK laid"
-    "$mobile/scripts/gradle" :app:compileDebugUnitTestKotlin && say "Android: the app and its tests compiled"
+    # The tests' build alone: the APK's own beside it does not fit the time.
+    "$mobile/scripts/gradle" :app:compileDebugUnitTestKotlin || return
+    # `scripts/gradle` lays it back in a fresh checkout, whose first edit then compiles alone.
+    tar -C "$mobile" -cf "$kept/app.part" android/.gradle android/app/build && mv "$kept/app.part" "$kept/app.tar"
+    say "Android: the app and its tests compiled"
 }
 
 engine() {
@@ -34,8 +38,9 @@ engine() {
     # The checkout's `target` leads there, now and in the session (`scripts/test`): cargo then finds the paths it wrote.
     mkdir -p "$kept/target"
     [ -e target ] || ln -s "$kept/target" target
-    cargo test -q --no-run --lib -p oni-mobile-ffi -p oni-engine >/dev/null 2>&1
-    say "Engine: built with its tests"
+    # Behind Gradle, which loses a task cut short where cargo keeps each crate it finished.
+    command -v cargo-ndk >/dev/null || nice -n 19 cargo install -q --debug --locked cargo-ndk && say "Engine: cargo-ndk laid"
+    nice -n 19 cargo test -q --no-run --lib -p oni-mobile-ffi -p oni-engine >/dev/null 2>&1 && say "Engine: built with its tests"
 }
 
 export -f android engine say

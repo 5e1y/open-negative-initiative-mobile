@@ -45,7 +45,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -69,6 +68,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.withFrameNanos
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.roundToInt
@@ -107,10 +107,8 @@ private val FADE_OUT = Run(DS.Motion.fadeOutMs, FastOutLinearInEasing)
 private val ARRIVAL = Run(DS.Motion.arrivalMs, LinearOutSlowInEasing)
 private val SCREEN_IN = Run(DS.Motion.screenInMs, LinearOutSlowInEasing)
 private val SCREEN_OUT = Run(DS.Motion.screenOutMs, FastOutLinearInEasing)
-// The fade while the system's animations are off; the indeterminate progress's pass, the only loop.
+// The fade while the system's animations are off.
 private val CROSSFADE = Run(DS.Motion.crossfadeMs, LinearEasing)
-// Eased as a scanner's head: it gathers speed off one end and slows into the other.
-private val SWEEP = Run(DS.Motion.sweepMs, FastOutSlowInEasing)
 
 /** Where a spring of a share may stop. */
 private const val FLOAT = 0.001f
@@ -174,7 +172,7 @@ object Motion {
     }
 
     val runs: List<Named> = listOf(
-        "FADE_IN" to FADE_IN, "FADE_OUT" to FADE_OUT, "ARRIVAL" to ARRIVAL, "SWEEP" to SWEEP,
+        "FADE_IN" to FADE_IN, "FADE_OUT" to FADE_OUT, "ARRIVAL" to ARRIVAL,
     ).map { (name, r) -> Named(name, 0f, 0f, r.ms, r.spec()) }
 
 }
@@ -314,6 +312,11 @@ suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> B
     if (stopped) state.velocity else 0f
 }
 
+/** A tile taken off its grid under the finger, from 0 to `to` on PRESS. */
+suspend fun pressOn(to: Float, each: (Float) -> Unit) {
+    animate(0f, to, 0f, PRESS.spec(FLOAT)) { value, _ -> each(value) }
+}
+
 suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) {
     animate(from, to, velocity, RELEASE.spec(FLOAT)) { value, _ -> each(value) }
 }
@@ -342,24 +345,25 @@ suspend fun swing(stiffness: Float, damping: Float, from: Float, push: (dt: Floa
     }
 }
 
-/** The one loop while real work runs, 0 to 1 on SWEEP and again, one way: kept when animations are off, the work's only sign. */
+/** How open a pocket's fan stands while its roll is waited for, about 1: it breathes slowly, and is still when reduced. */
 @Composable
-fun sweep(): State<Float> {
-    // A shot draws one frame: the light caught mid-pass, where it shows.
-    if (LocalInspectionMode.current) return midPass
-    val phase = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        withContext(Motion.Driven) {
-            while (true) {
-                phase.snapTo(0f)
-                phase.animateTo(1f, SWEEP.spec())
-            }
+fun breathing(waiting: Boolean): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val share = remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(waiting, reduced) {
+        if (!waiting || reduced) {
+            animate(share.floatValue, 1f, animationSpec = CHROME.spec(FLOAT)) { v, _ -> share.floatValue = v }
+            return@LaunchedEffect
         }
+        val start = withFrameNanos { it }
+        while (true) share.floatValue = breathed((withFrameNanos { it } - start) / 1e9f)
     }
-    return phase.asState()
+    return share
 }
 
-private val midPass: State<Float> = mutableStateOf(0.5f)
+/** The breath of a fan `t` seconds in, 1 to `PocketStyle.breathes` and back. */
+internal fun breathed(t: Float): Float = 1f + (PocketStyle.breathes - 1f) * (1f - cos(2 * PI.toFloat() * t / PocketStyle.breath)) / 2
+
 
 /** `content` while `shown`, FADE_IN as it comes and FADE_OUT as it leaves, held until it has gone. */
 @Composable

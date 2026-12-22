@@ -20,6 +20,8 @@ class PocketLayout(w: Float, val shape: PocketShape = PocketLook.PLAIN.shape) {
     /** The front's top left corner, laid flat: where the sheets' own units start. */
     val origin = Offset((w - PocketStyle.across * unit) / 2, shape.room * unit)
     val slit = origin.y
+    /** Where on the front the eye looks, in units. */
+    internal val eye = Offset(PocketStyle.across / 2, shape.front * PocketStyle.eyeDown)
 
     /**
      * Print `k` of `n`, the first one the rightmost, on top: its rect before its lean, the fan `open` from 0 to 1, every
@@ -63,16 +65,19 @@ fun slack(turn: Float, most: Float): Float = most * atanh((turn / most).coerceIn
 /** Where a step from `a` to `b` stands at `t`, eased at both ends. */
 internal fun eased(t: Float, a: Float = 0f, b: Float = 1f): Float = ((t - a) / (b - a)).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
 
-/** A sheet's plane in space, in a pocket's units: turned and moved from where it stands, then seen by the eye. */
-internal class Plane(private val l: PocketLayout, private val tilt: Tilt) {
+/**
+ * A sheet's plane in space, in a pocket's units of `unit` pixels: turned and moved from where it stands, then seen by an
+ * eye that faces `at`, in pixels.
+ */
+internal class Plane(private val at: Offset, private val unit: Float) {
     /** Three rows of four: where a point of the sheet stands. */
     private val m = floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f)
-    private val eye = Offset(PocketStyle.across / 2, l.shape.front * PocketStyle.eyeDown)
 
-    init {
+    /** The front of the pocket `l` lays, turned by `tilt` about where the eye looks at it. */
+    constructor(l: PocketLayout, tilt: Tilt) : this(l.origin + l.eye * l.unit, l.unit) {
         pitch(tilt.rise)
         yaw(tilt.turn)
-        move(-eye.x, -eye.y)
+        move(-l.eye.x, -l.eye.y)
     }
 
     fun move(x: Float, y: Float, z: Float = 0f) = apply { for (r in 0..8 step 4) m[r + 3] += m[r] * x + m[r + 1] * y + m[r + 2] * z }
@@ -96,11 +101,10 @@ internal class Plane(private val l: PocketLayout, private val tilt: Tilt) {
     fun seen(): Matrix {
         val out = Matrix()
         val far = PocketStyle.eyeFar
-        val at = l.origin + eye * l.unit
         for ((column, i) in listOf(0 to 0, 1 to 1, 3 to 3)) {
             val w = (if (i == 3) 1f else 0f) - m[8 + i] / far
-            out[column, 0] = m[i] * l.unit + at.x * w
-            out[column, 1] = m[4 + i] * l.unit + at.y * w
+            out[column, 0] = m[i] * unit + at.x * w
+            out[column, 1] = m[4 + i] * unit + at.y * w
             out[column, 3] = w
         }
         return out
@@ -110,6 +114,6 @@ internal class Plane(private val l: PocketLayout, private val tilt: Tilt) {
     fun point(x: Float, y: Float, z: Float = 0f): Offset {
         fun row(r: Int) = m[r] * x + m[r + 1] * y + m[r + 2] * z + m[r + 3]
         val w = 1f - row(8) / PocketStyle.eyeFar
-        return l.origin + (eye + Offset(row(0), row(4)) / w) * l.unit
+        return at + Offset(row(0), row(4)) / w * unit
     }
 }
