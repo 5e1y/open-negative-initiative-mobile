@@ -1,0 +1,25 @@
+// Maven Central read from Google's mirror: a cloud container's proxy refuses repo.maven.apache.org. scripts/gradle lays it there.
+def mirror = { repos ->
+    repos.all { r ->
+        if (r instanceof MavenArtifactRepository && r.url.toString().contains("repo.maven.apache.org")) {
+            r.url = "https://maven-central.storage-download.googleapis.com/maven2/"
+        }
+    }
+}
+def first = { repos ->
+    def central = repos.maven { url = "https://maven-central.storage-download.googleapis.com/maven2/"; name = "Repo1First" }
+    repos.remove(central)
+    repos.addFirst(central)
+}
+beforeSettings { s ->
+    mirror(s.pluginManagement.repositories)
+    mirror(s.dependencyResolutionManagement.repositories)
+    mirror(s.buildscript.repositories)
+}
+settingsEvaluated { s ->
+    first(s.pluginManagement.repositories)
+}
+allprojects { p ->
+    mirror(p.buildscript.repositories)
+    mirror(p.repositories)
+}
