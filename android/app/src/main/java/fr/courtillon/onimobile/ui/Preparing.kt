@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,6 +54,7 @@ import fr.courtillon.onimobile.ds.PreparingStyle
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.RunWords
 import fr.courtillon.onimobile.ds.filled
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.reducedMotion
@@ -67,7 +69,7 @@ import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.readyText
 import java.io.File
 import kotlin.math.max
-import kotlin.math.roundToInt
+import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -134,17 +136,13 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val back = { if (m.finale != null) m.handOver() else m.leavePrepare() }
     BackHandler(m.step == Step.PREPARING) { back() }
 
-    val turned by remember { derivedStateOf { frame.let { turning.turned(seen()) } } }
+    val turned = remember { derivedStateOf { frame.let { turning.turned(seen()) } } }
+    val over by remember { derivedStateOf { turned.value >= 1f } }
     val measuring = m.prepRunning && !finishing
-    val words = when {
-        finale != null && turned >= 1f -> null
-        finale != null || !m.prepRunning && m.measured.isEmpty() -> stringResource(R.string.prep_converting, (total * turned).roundToInt(), total)
-        !measuring -> stringResource(R.string.prep_finishing)
-        time == null -> stringResource(R.string.prep_progress, done, total)
-        else -> stringResource(R.string.prep_progress_time, stringResource(R.string.prep_progress, done, total), time.text)
-    }
+    val converting = finale != null || !m.prepRunning && m.measured.isEmpty()
+    val line: (@Composable () -> Unit)? = if (converting && over) null else { { RunLine(done, total, m.measured.isNotEmpty(), measuring, turned.takeIf { converting }) } }
     Column(Modifier.fillMaxSize()) {
-        RollHead(m, back, words, Modifier.said(words.orEmpty())) {
+        RollHead(m, back, line) {
             if (measuring && shownLong(m)) TextKey(stringResource(R.string.stop)) { stopping = true }
         }
         // Once ready, a tap anywhere on the grid opens it at once.
@@ -163,6 +161,19 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
 }
 
 private const val NANOS = 1e9f
+
+/** The run under the roll's name: the photo in hand, what is done to it, and how far it all is. `turned` once the photos turn. */
+@Composable
+private fun RunLine(done: Int, total: Int, read: Boolean, measuring: Boolean, turned: State<Float>?) {
+    val steps = listOf(R.string.step_measuring, R.string.step_writing, R.string.step_converting).map { stringResource(it) }
+    val step = if (turned != null) 2 else if (measuring) 0 else 1
+    val at by remember(turned, done, total) { derivedStateOf { turned?.let { (total * it.value).toInt() } ?: done } }
+    val photo = stringResource(R.string.export_at, min(at + 1, total), total)
+    // A roll laid with no photo read has nothing to measure: its photos turning are the whole run.
+    val measures = if (read || turned == null) PreparingStyle.measures else 0f
+    val share = at.toFloat() / max(1, total)
+    RunWords(photo, steps, step, if (turned == null) measures * share else measures + (1f - measures) * share, Modifier.said("$photo, ${steps[step]}"), under = true)
+}
 
 /** Whether the run has lasted long enough for its Stop to be worth showing. */
 @Composable
