@@ -64,6 +64,18 @@ if [ $code -ne 0 ]; then
         left > 0 && NF { print; left--; next }
         wrong && !found { print }
     ' "$log" | head -80
+    # Quiet, Gradle names no failed test: their results do, each with its first lines.
+    [ -d "$results" ] && python3 - "$results" "$mark" <<'PY' | head -80
+import os, sys, xml.etree.ElementTree as tree
+folder, since = sys.argv[1], os.path.getmtime(sys.argv[2])
+for name in sorted(os.listdir(folder)):
+    path = os.path.join(folder, name)
+    if name.endswith(".xml") and os.path.getmtime(path) >= since:
+        for case in tree.parse(path).iter("testcase"):
+            for failure in case.findall("failure"):
+                print(case.get("classname").rsplit(".", 1)[-1] + "." + case.get("name"), "FAILED")
+                print("\n".join("    " + l.strip() for l in (failure.text or "").splitlines()[:4]))
+PY
 fi
 ran=
 if [ "$verb" = test ] || [ "$verb" = shots ] || [ "$verb" = touched ]; then
