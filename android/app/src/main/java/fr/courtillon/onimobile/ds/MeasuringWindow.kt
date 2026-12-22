@@ -58,10 +58,11 @@ class WindowPaths {
  * The measuring window at `window` over a picture at `picture`, both in this layer's pixels. The film it leaves out is
  * greyed and veiled: the blend greys whatever lies under this layer, so the picture is never drawn twice. The border and
  * every handle are one white shape on a dropped shade; under the hand (`look`) the held handle grows inside that shape,
- * the others dimmed in a second.
+ * the others dimmed in a second. Not `greys` over a picture on another surface, which no blend here can reach.
  */
 fun DrawScope.measuringWindow(
     picture: Rect, window: Rect, paths: WindowPaths, look: WindowLook = WindowLook.Rest, bare: Boolean = false, bracketAlpha: Float = 1f,
+    greys: Boolean = true,
 ) {
     val s = DS.WindowStyle
     val held = look.held.coerceIn(0f, 1f)
@@ -74,7 +75,7 @@ fun DrawScope.measuringWindow(
     val ob = window.bottom.roundToInt() - half + line
     clipRect(picture.left, picture.top, picture.right, picture.bottom) {
         clipRect(ol, ot, or, ob, ClipOp.Difference) {
-            drawRect(Color.Gray, picture.topLeft, picture.size, alpha = s.outsideSaturation, blendMode = BlendMode.Saturation)
+            if (greys) drawRect(Color.Gray, picture.topLeft, picture.size, alpha = s.outsideSaturation, blendMode = BlendMode.Saturation)
             drawRect(s.veil, picture.topLeft, picture.size, alpha = mix(s.veilRest, s.veilHeld, held))
         }
     }
@@ -238,14 +239,19 @@ fun Density.windowReach() = DS.WindowStyle.run { Reach(DS.Touch.reach.toPx(), si
 /**
  * The window over `picture` (in this node's pixels) taken by a finger: the grip is picked where it came down, then the
  * window follows the finger's whole travel from there, past the touch slop, `onMove` told each step. Only the finger that
- * came down is followed.
+ * came down is followed, `onDone` told once it lifts. Not `whole`, only a side or a corner is taken, its finger kept from
+ * what lies under.
  */
 @Composable
-internal fun Modifier.windowGrips(state: WindowGrips, window: () -> Window, picture: () -> Rect, loupe: LoupeState? = null, onMove: (Window) -> Unit): Modifier {
+internal fun Modifier.windowGrips(
+    state: WindowGrips, window: () -> Window, picture: () -> Rect, loupe: LoupeState? = null, whole: Boolean = true, onDone: () -> Unit = {},
+    onMove: (Window) -> Unit,
+): Modifier {
     val now by rememberUpdatedState(window)
     val frame by rememberUpdatedState(picture)
     val told by rememberUpdatedState(onMove)
-    return pointerInput(state) {
+    val done by rememberUpdatedState(onDone)
+    return pointerInput(state, whole) {
         val reach = windowReach()
         awaitEachGesture {
             val first = awaitFirstDown(requireUnconsumed = false)
@@ -253,6 +259,10 @@ internal fun Modifier.windowGrips(state: WindowGrips, window: () -> Window, pict
             val pic = frame()
             if (pic.width <= 0f || pic.height <= 0f) return@awaitEachGesture
             val grip = WindowGeometry.pick(first.position, WindowGeometry.rect(pic, from), reach)
+            if (!whole) {
+                if (grip == Grip.MOVE) return@awaitEachGesture
+                first.consume()
+            }
             var taken = false
             try {
                 while (true) {
@@ -276,6 +286,7 @@ internal fun Modifier.windowGrips(state: WindowGrips, window: () -> Window, pict
                 if (taken) {
                     state.release()
                     loupe?.release()
+                    done()
                 }
             }
         }

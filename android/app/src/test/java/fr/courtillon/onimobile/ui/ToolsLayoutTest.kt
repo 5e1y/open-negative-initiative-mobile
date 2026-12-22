@@ -25,9 +25,9 @@ class ToolsLayoutTest {
         // The tools: the zone, the rise to the row, the row and its foot.
         assertEquals(68.dp + 8.dp + 84.dp + 8.dp, toolsHeight(tall, 1f))
         assertEquals(64.dp + 4.dp + 76.dp + 4.dp, toolsHeight(small, 1f))
-        // No strip (r24): the stage is what the bar, the tools, four tiers of air and the tools' foot leave.
-        assertEquals(tall - DS.EditorStyle.bar - 168.dp - 12.dp * 4 - 4.dp, stageHeight(tall, toolsHeight(tall, 1f)))
-        assertEquals(small - DS.EditorStyle.bar - 148.dp - 12.dp * 4 - 4.dp, stageHeight(small, toolsHeight(small, 1f)))
+        // No strip (r24): the stage is what the bar, the tools, the tools on the photo, two tiers of air and the tools' foot leave.
+        assertEquals(tall - DS.EditorStyle.bar - 56.dp - 168.dp - 12.dp * 2 - 4.dp, stageHeight(tall, toolsHeight(tall, 1f)))
+        assertEquals(small - DS.EditorStyle.bar - 56.dp - 148.dp - 12.dp * 2 - 4.dp, stageHeight(small, toolsHeight(small, 1f)))
         // Twin: just under 700 between the insets is compact, at 700 it is not.
         assertEquals(148.dp, toolsHeight(699.dp, 1f))
         assertEquals(168.dp, toolsHeight(700.dp, 1f))

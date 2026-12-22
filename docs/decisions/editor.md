@@ -6,7 +6,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
-  window alone, then the open control, then the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
+  window alone, then the tools on the photo (owner's call, 2026-12-22), the open control, the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
   ever moving. The tiers are set apart by air alone, no rule (r29).
 - **On its side**, left to right: a rail of keys (Back, the capsule standing, Export a round key), the photo over its open
   control, nothing drawn on it, the effects standing (owner's call, 2026-12-18).
@@ -19,14 +19,26 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again.
 - Notices on the photo have no fade.
 
+## The tools on the photo
+
+- **A small bar of tools stands just over the open control**, within the thumb's reach (owner's call, 2026-12-22), a row of worded keys in
+  place of the air that set the photo apart; on its side their glyphs alone head the effects' column. It holds what is laid on the photo rather than on a value, each key
+  lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
+- **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once, its row in the zone holding Valider and
+  Annuler (Passer while the roll's base is asked), and gives way to the open effect once the point is gone. It is no swatch any more.
+  "Point noir" is the name of an engine's slider, so the tool is named for what it does.
+- **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled,
+  its row saying what is read in it with Réinitialiser, back to the picture ONI found on the scan. It stays shown from one swatch and one photo to the next.
+  A side or a corner follows the finger and is laid as it lifts, one undo step; anywhere else the photo keeps its
+  gestures. It goes while the black's point, Before, a turn or a straightening has the photo.
+
 ## The row of effects
 
 - **One freely scrolling list of equal square swatches** (84 dp, 76 compact; icon over a name of up to two lines centred in their room, never bold, every section the same grey, each on the same quiet ground, quieter than a slider's blob, that the ring alone marks when open; owner, r28, r29, r32): a tap opens
   one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
   slider, tabs, wheel or switch shown in a fixed zone just above the row, no name or section over it (owner's
   call, 2026-12-18 list). A long press on an icon offers its block's menu.
-- **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the film base's pick on a
-  negative (`Photo::has_base`), the Colour profile and the camera's matrix, a single photo's Largeur de fenêtre and Pellicule
+- **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Colour profile and the camera's matrix, a single photo's Largeur de fenêtre and Pellicule
   (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base, the profile and the matrix are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for
   now, but for each channel's gain (Filtration, the photo's own: owner, 2026-12-20).
@@ -51,7 +63,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 ## The photo under the hand
 
-- **The photo takes no edit**: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
+- **The photo takes no edit but the measuring window's sides while it is shown**: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
   tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick.
@@ -60,7 +72,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   copy of the screen counts only for the lift and photo it was read for, and gives way to the tile drawn again as the
   photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal; a swipe down
   from near fit covers the photo where the stage shows it.
-- **The film base's point** is laid on the photo (photo space) as its tile opens; nothing is picked until Valider, and a set base shows Repositionner, then Valider or Annuler (owner, 2026-12-18).
+- **The film base's point** is laid on the photo (photo space) as its tool is taken up; nothing is picked until Valider (owner, 2026-12-18).
   Placed, it owns the stage (r32): a drag anywhere moves it by
   the finger's travel, nothing pages, pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
   as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame

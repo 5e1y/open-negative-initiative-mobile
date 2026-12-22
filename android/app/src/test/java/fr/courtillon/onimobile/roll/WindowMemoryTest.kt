@@ -52,4 +52,14 @@ class WindowMemoryTest {
         prefs.putString("window:last", "x")
         assertEquals(WindowGeometry.default to WindowSource.DEFAULT, memory.read("/a"))
     }
+
+    @Test
+    fun theOneItsPhotosHoldComesBeforeAnotherRollsAndAfterItsOwn() = alone {
+        val found = Window(0.04, 0.06, 0.92, 0.88)
+        memory.write("/a", Window(0.1, 0.1, 0.8, 0.8))
+        assertEquals(found to WindowSource.FOUND, memory.read("/b", found))
+        assertEquals(Window(0.1, 0.1, 0.8, 0.8) to WindowSource.ROLL, memory.read("/a", found))
+        // Twin: no edge found, the last roll's.
+        assertEquals(Window(0.1, 0.1, 0.8, 0.8) to WindowSource.PREVIOUS, memory.read("/b", null))
+    }
 }

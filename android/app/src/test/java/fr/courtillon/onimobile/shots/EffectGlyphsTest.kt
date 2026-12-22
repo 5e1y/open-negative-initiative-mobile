@@ -25,6 +25,7 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.baseIcon
+import fr.courtillon.onimobile.ds.frameIcon
 import fr.courtillon.onimobile.ds.categoryIcon
 import fr.courtillon.onimobile.ds.effectIcon
 import fr.courtillon.onimobile.ds.kindIcon
@@ -106,7 +107,8 @@ class EffectGlyphsTest {
             Screen {
                 Column(Modifier.fillMaxWidth().padding(DS.Space.m), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
                     listOf("SLIDER", "CHOICE", "SWITCH", "KEYS").forEach { kind -> Specimen(kind, kindIcon(kind, 24.dp)) }
-                    Specimen("Film nu", baseIcon(24.dp))
+                    Specimen("Poser le noir", baseIcon(24.dp))
+                    Specimen("Cadre de mesure", frameIcon(24.dp))
                     Specimen("lock 12", lockIcon(12.dp))
                 }
             }

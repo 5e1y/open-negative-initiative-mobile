@@ -19,62 +19,64 @@ class EffectsTest {
 
     @Test
     fun everyBlockIsACategoryAndEveryControlATile() {
-        val e = effects(laid, base = false)
+        val e = effects(laid)
         val photo = laid.filterNot { it.roll }
         assertEquals(photo.map(::categoryKey), e.mapNotNull { it.category }.distinct())
         assertEquals(photo.sumOf { it.controls.size }, e.size)
         // Twin: a block with no control is no category.
-        assertEquals(e, effects(laid + laid.first().copy(name = "Vide", controls = emptyList()), base = false))
+        assertEquals(e, effects(laid + laid.first().copy(name = "Vide", controls = emptyList())))
     }
 
     @Test
-    fun theBaseLeadsUnderNoCategory() {
-        val e = effects(laid, base = true)
-        assertEquals(Effect.Base, e.first())
+    fun theToolsOnThePhotoStandInNoRow() {
+        val e = effects(laid, geometry = true, conversion = true, matrix = true, stock = true, kind = true)
+        assertTrue(e.none { it == Effect.Base || it == Effect.Frame })
+        assertTrue(listOf(Effect.Base, Effect.Frame).none { it.rollWide || it.category != null })
+        // Twin: what leads the row is of no category either, and is in it.
         assertEquals(null, e.first().category)
-        assertTrue(effects(laid, base = false).none { it is Effect.Base })
+        assertTrue(e.first().rollWide)
     }
 
     @Test
     fun theCameraMatrixStandsBesideTheConversionAmongTheRollWide() {
-        val e = effects(laid, base = true, conversion = true, matrix = true)
-        assertEquals(listOf(Effect.Base, Effect.Conversion, Effect.Matrix), e.take(3))
-        assertTrue(e.take(3).all { it.rollWide } && e.drop(3).none { it.rollWide })
+        val e = effects(laid, conversion = true, matrix = true)
+        assertEquals(listOf(Effect.Conversion, Effect.Matrix), e.take(2))
+        assertTrue(e.take(2).all { it.rollWide } && e.drop(2).none { it.rollWide })
         // Twin: a photo off no RAW is offered none.
-        assertTrue(effects(laid, base = true, conversion = true).none { it is Effect.Matrix })
+        assertTrue(effects(laid, conversion = true).none { it is Effect.Matrix })
     }
 
     @Test
-    fun aSinglePhotosConversionStandsAfterTheBaseAsARollsDoes() {
-        val e = effects(laid, base = true, conversion = true, stock = true, kind = true)
-        assertEquals(listOf(Effect.Kind, Effect.Base, Effect.Conversion, Effect.Stock), e.take(4))
-        assertTrue(e.take(4).all { it.rollWide } && e.drop(4).none { it.rollWide })
-        // Twin: a photo with no film to convert is offered none.
-        assertTrue(effects(laid, base = true).none { it is Effect.Conversion })
-    }
-
-    @Test
-    fun aSinglePhotosTypeLeadsTheBaseAndItsFilm() {
-        val e = effects(laid, base = true, stock = true, kind = true)
-        assertEquals(listOf(Effect.Kind, Effect.Base, Effect.Stock), e.take(3))
+    fun aSinglePhotosConversionStandsAfterItsTypeAsARollsLeads() {
+        val e = effects(laid, conversion = true, stock = true, kind = true)
+        assertEquals(listOf(Effect.Kind, Effect.Conversion, Effect.Stock), e.take(3))
         assertTrue(e.take(3).all { it.rollWide } && e.drop(3).none { it.rollWide })
+        // Twin: a photo with no film to convert is offered none.
+        assertTrue(effects(laid).none { it is Effect.Conversion })
+    }
+
+    @Test
+    fun aSinglePhotosTypeLeadsItsFilm() {
+        val e = effects(laid, stock = true, kind = true)
+        assertEquals(listOf(Effect.Kind, Effect.Stock), e.take(2))
+        assertTrue(e.take(2).all { it.rollWide } && e.drop(2).none { it.rollWide })
         // Twin: a roll's photo, whose type its Prepare set, has none.
-        assertTrue(effects(laid, base = true).none { it is Effect.Kind })
+        assertTrue(effects(laid).none { it is Effect.Kind })
     }
 
     @Test
     fun theRollsOwnSettingsLeaveTheRowAndTheGeometryCloses() {
         val roll = laid.first().copy(roll = true)
-        val e = effects(listOf(roll) + laid.drop(1), base = false, geometry = true)
+        val e = effects(listOf(roll) + laid.drop(1), geometry = true)
         assertTrue(e.none { it.block == roll })
         assertEquals(listOf(Effect.Geometry(false), Effect.Geometry(true)), e.takeLast(2))
         // Twin: no photo block, no geometry either.
-        assertTrue(effects(listOf(roll), base = false, geometry = true).isEmpty())
+        assertTrue(effects(listOf(roll), geometry = true).isEmpty())
     }
 
     @Test
     fun aBlockIdleForOneReasonIsOneTile() {
-        val e = effects(idle, base = false)
+        val e = effects(idle)
         val idle = e.filterIsInstance<Effect.IdleBlock>()
         assertEquals(1, idle.size)
         assertEquals("Photo de la lumière seule", idle.single().block.name)
@@ -84,8 +86,8 @@ class EffectsTest {
 
     @Test
     fun keysLeaveTheirSliderOnlyWhenFlagged() {
-        assertTrue(effects(laid, base = false).none { it is Effect.KeysOf })
-        val flagged = effects(laid, base = false) { it.keys.isNotEmpty() }
+        assertTrue(effects(laid).none { it is Effect.KeysOf })
+        val flagged = effects(laid) { it.keys.isNotEmpty() }
         val keys = flagged.filterIsInstance<Effect.KeysOf>()
         assertEquals(listOf("exposure" + KEYED), keys.map { it.key })
         assertEquals("exposure", flagged[flagged.indexOf(keys.single()) - 1].key)
@@ -93,7 +95,7 @@ class EffectsTest {
 
     @Test
     fun theOpenEffectFallsBackToItsCategoryThenTheFirst() {
-        val e = effects(laid, base = false)
+        val e = effects(laid)
         assertEquals(e.indexOfFirst { it.key == "tint" }, openOf(e, "tint", null, emptyMap()))
         // A slider's keys flagged nowhere open the slider.
         assertEquals(e.indexOfFirst { it.key == "exposure" }, openOf(e, "exposure" + KEYED, null, emptyMap()))
@@ -107,14 +109,14 @@ class EffectsTest {
 
     @Test
     fun anIdleControlOpensItsBlocksTile() {
-        val e = effects(idle, base = false)
+        val e = effects(idle)
         assertEquals(e.indexOfFirst { it is Effect.IdleBlock }, openOf(e, "flat.tint", null, emptyMap()))
     }
 
     @Test
     fun everyEffectIsTwoTapsAway() {
         // A category's tap lands on its last opened tile or its first; one more tap opens any tile of it.
-        val e = effects(laid, base = false)
+        val e = effects(laid)
         for (x in e) {
             val category = x.category!!
             val landed = e.indexOfFirst { it.category == category }

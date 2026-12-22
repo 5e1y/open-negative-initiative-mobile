@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Window
 
 /** The editor on its side (landscape §13): the rail, the photo over its open control, the effects standing, the strip. */
 class SideTest {
@@ -102,6 +103,7 @@ class SideTest {
         lay("side_still_category") { pick("filtration.red") }
         lay("side_still_idle") { blocks = idleBlocks(true); pick("flat.amount") }
         lay("side_still_base") { blocks = blocks(true); photo = photo?.copy(awaitingBase = true) }
+        lay("side_still_window") { photo = photo?.copy(awaitingBase = false, window = Window(0.05, 0.07, 0.9, 0.86)); windowShown = true }
         lay("side_still_undo") {
             photo = photo?.copy(awaitingBase = false)
             undone(this, "temperature")

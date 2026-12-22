@@ -101,10 +101,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** What the line under the note says of the window: where it came from, that the hand changed it, or nothing. */
-internal enum class Line { ROLL, PREVIOUS, ADJUSTED, NONE }
+internal enum class Line { ROLL, FOUND, PREVIOUS, ADJUSTED, NONE }
 
 private fun said(source: WindowSource) = when (source) {
     WindowSource.ROLL -> Line.ROLL
+    WindowSource.FOUND -> Line.FOUND
     WindowSource.PREVIOUS -> Line.PREVIOUS
     WindowSource.DEFAULT -> Line.NONE
 }
@@ -132,7 +133,7 @@ internal class WindowHand(val m: RollModel, val grips: WindowGrips, private val 
 
     fun reset() {
         undo = m.window
-        glide(WindowGeometry.default, Word.REST)
+        glide(m.windowFound ?: WindowGeometry.default, Word.REST)
     }
 
     fun undone() {
@@ -147,7 +148,7 @@ internal class WindowHand(val m: RollModel, val grips: WindowGrips, private val 
         m.forget(NoticeKind.PREP_STOPPED)
         line = when {
             undo != null -> Line.NONE
-            line == Line.ROLL || line == Line.PREVIOUS -> Line.ADJUSTED
+            line == Line.ROLL || line == Line.FOUND || line == Line.PREVIOUS -> Line.ADJUSTED
             else -> line
         }
         undo = null
@@ -209,7 +210,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
             wide = wide,
         )
         Box(Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)) {
-            SourceLine(hand.line, hand.undo != null, hand::reset, hand::undone)
+            SourceLine(hand.line, hand.undo != null, hand.m.windowFound != null, hand::reset, hand::undone)
         }
     }
 }
@@ -376,20 +377,24 @@ private fun FrameStage(frame: ImageBitmap?, glimpse: ImageBitmap?, grey: Boolean
     }
 }
 
-/** Where the window came from, with a key to reset it, or that the hand changed it; an undo for a while after a reset. */
+/**
+ * Where the window came from, or that the hand changed it, with a key to reset it where it goes elsewhere (one was
+ * `found`, or it was another Prepare's); an undo for a while after a reset.
+ */
 @Composable
-private fun SourceLine(line: Line, undoing: Boolean, reset: () -> Unit, undo: () -> Unit) {
+private fun SourceLine(line: Line, undoing: Boolean, found: Boolean, reset: () -> Unit, undo: () -> Unit) {
     var said by remember { mutableStateOf(line) }
     if (line != Line.NONE) said = line
     Appear(line != Line.NONE, Modifier.settleSize()) {
         Row(Modifier.gutters().height(DS.WindowStyle.sourceLine), verticalAlignment = Alignment.CenterVertically) {
             val words = when (said) {
                 Line.ROLL -> R.string.window_from_roll
+                Line.FOUND -> R.string.window_found
                 Line.PREVIOUS -> R.string.window_from_previous
                 else -> R.string.window_adjusted
             }
             Label(stringResource(words), role = TextRole.CAPTION, tone = Tone.INK2)
-            if (said != Line.ADJUSTED) {
+            if (undoing || (said != Line.FOUND && (found || said != Line.ADJUSTED))) {
                 Label(stringResource(R.string.dot_between), role = TextRole.CAPTION, tone = Tone.INK2)
                 ResetKey(undoing, reset, undo)
             }

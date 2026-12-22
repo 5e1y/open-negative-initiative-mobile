@@ -577,6 +577,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         set(value) = prep.lay(w = value)
     /** Where the window step's window came from when it opened. */
     var windowSource by mutableStateOf(WindowSource.DEFAULT)
+    /** The window the roll's photos hold, found on their scans; none where no film's edge shows. */
+    var windowFound by mutableStateOf<Window?>(null)
     private val windows = WindowMemory(prefs)
     /** How the last Prepare ended on the window step, every choice kept; none once the window is touched or left. */
     var prepEnd by mutableStateOf<PrepEnd?>(null)
@@ -755,7 +757,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var loupe by mutableStateOf<Loupe?>(null)
     /** The film base's point on the photo, its place from 0 to 1 across, while it is placed; null when none stands. */
     var basePoint by mutableStateOf<Offset?>(null)
-    /** Where each photo's base was picked here, so Reposition brings the point back there. */
+    /** Whether the open photo's measuring window is shown over it: a way of looking, kept from one photo to the next. */
+    var windowShown by mutableStateOf(false)
+    /** Where each photo's base was picked here, so the point comes back there. */
     private val basePlaces = HashMap<Int, Offset>()
     private val aimed = MutableStateFlow<Aim?>(null)
     private var presses = 0
@@ -2265,8 +2269,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         flatSent = true
         given = flatFile
         flatGiven = true
-        // The window in hand on this roll wins; else the one it was last prepared with, the last roll's, the default.
-        if (!prep.windowLaid) windows.read(folder).let { (w, from) -> prep.opened(w); windowSource = from }
+        windowFound = withContext(work) { runCatching { core().foundWindow() } }.getOrNull()
+        // The window in hand on this roll wins; else the one it was last prepared with, the one its photos hold, the last
+        // roll's, the default.
+        if (!prep.windowLaid) windows.read(folder, windowFound).let { (w, from) -> prep.opened(w); windowSource = from }
         prep.toWindow()
         if (shown == flat || roll?.photos?.indices?.contains(shown) != true) shown = firstPhoto()
         step = Step.WINDOW
@@ -3358,6 +3364,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         basePoint = null
         loupeLift(false)
     }
+
+    /** The open photo measured inside `w`, on the photo as shown: what was read through its last window read again. */
+    suspend fun layWindow(w: Window) {
+        if (photo?.window != w) edited { it.setWindow(w) }.join()
+    }
+
+    /** The open photo's measuring window back where its picture was found on the scan. */
+    fun resetWindow() = edited { it.resetWindow() }
 
     /** The film base under a pick validated: Validate shows it working until the roll is laid on it. */
     var basing by mutableStateOf(false)

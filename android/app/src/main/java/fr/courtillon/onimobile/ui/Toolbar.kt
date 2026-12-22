@@ -1,0 +1,161 @@
+package fr.courtillon.onimobile.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Button
+import fr.courtillon.onimobile.ds.ButtonKind
+import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.ToolsStyle
+import fr.courtillon.onimobile.ds.WindowGeometry
+import fr.courtillon.onimobile.ds.WindowPaths
+import fr.courtillon.onimobile.ds.baseIcon
+import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.frameIcon
+import fr.courtillon.onimobile.ds.gutters
+import fr.courtillon.onimobile.ds.measuringWindow
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.rememberWindowGrips
+import fr.courtillon.onimobile.ds.reveal
+import fr.courtillon.onimobile.ds.windowGrips
+import fr.courtillon.onimobile.roll.Effect
+import fr.courtillon.onimobile.roll.RollModel
+import kotlinx.coroutines.launch
+import uniffi.oni_mobile_ffi.Window
+import kotlin.math.roundToInt
+
+/** A tool's glyph and name. */
+private fun toolIcon(e: Effect): ImageVector = if (e == Effect.Base) baseIcon(DS.ButtonStyle.icon) else frameIcon(DS.ButtonStyle.icon)
+
+@Composable
+private fun toolName(e: Effect): String = stringResource(if (e == Effect.Base) R.string.base_tile else R.string.frame_tile)
+
+/** Whether tool `e` is at work: the black's point being laid, the measuring window shown. */
+private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) = if (e == Effect.Base) logic.open == e else m.windowShown
+
+/**
+ * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window. Its
+ * height stands whatever the photo offers; larger type scrolls it.
+ */
+@Composable
+internal fun Toolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(ToolsStyle.toolbar), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).gutters().semantics { isTraversalGroup = true },
+            horizontalArrangement = ToolsStyle.toolKeys,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (e in logic.tools) ToolKey(m, logic, e, toolName(e))
+        }
+    }
+}
+
+/** The same tools on the phone's side, their glyphs alone at the head of the effects' column. */
+@Composable
+internal fun SideToolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
+    Row(modifier.height(ToolsStyle.toolbar).semantics { isTraversalGroup = true }, verticalAlignment = Alignment.CenterVertically) {
+        for (e in logic.tools) ToolKey(m, logic, e, "", Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect, words: String, modifier: Modifier = Modifier) {
+    val on = atWork(m, logic, e)
+    // A base still to be given is marked as a value off its rest is.
+    val asked = e == Effect.Base && m.photo?.awaitingBase == true
+    val mark by fade(asked && !on)
+    Box(modifier) {
+        Button(
+            words, Modifier.fillMaxWidth().takeIf { words.isEmpty() } ?: Modifier,
+            icon = toolIcon(e), help = toolName(e), size = ButtonSize.COMPACT, kind = ButtonKind.NEUTRAL, on = on, wide = words.isEmpty(),
+            state = stringResource(if (on) R.string.switch_on else if (asked) R.string.tool_asked else R.string.switch_off),
+        ) { logic.tooled(e) }
+        Box(Modifier.align(Alignment.TopEnd).padding(ToolsStyle.toolMark).size(ToolsStyle.mark).graphicsLayer { alpha = mark }.background(DS.Colour.ink, CircleShape))
+    }
+}
+
+/**
+ * The measuring window over the open photo while its tool shows it, `image` the photo's rect here: a side or a corner
+ * follows the finger and is laid as it lifts; anywhere else the photo keeps its gestures.
+ */
+@Composable
+internal fun WindowOver(m: RollModel, modifier: Modifier = Modifier, image: () -> Rect?) {
+    val at = m.photo?.window
+    val open = m.photo?.index?.toInt()
+    val away = m.askedPhoto.let { it != null && it != open } || m.waiting.let { it != null && it != open }
+    val stands = m.windowShown && at != null && !away && m.basePoint == null && !m.comparing && !m.veiled && !m.straightening
+    val shown by fade(stands)
+    if (at == null || (shown == 0f && !stands)) return
+    val grips = rememberWindowGrips()
+    val reduced = reducedMotion()
+    val scope = rememberCoroutineScope()
+    val paths = remember { WindowPaths() }
+    var drawn by remember(open) { mutableStateOf(at) }
+    // A reset or an undo glides the window to its place; the hand's own is there already.
+    LaunchedEffect(at, open) {
+        val from = drawn
+        if (from == at || grips.grip != null) return@LaunchedEffect
+        if (reduced) drawn = at else reveal { drawn = WindowGeometry.mix(from, at, it) }
+        drawn = at
+    }
+    val place by rememberUpdatedState(image)
+    val said = stringResource(R.string.window_desc, (at.width * 100).roundToInt(), (at.height * 100).roundToInt())
+    val enlarge = stringResource(R.string.window_enlarge)
+    val shrink = stringResource(R.string.window_shrink)
+    val resetting = stringResource(R.string.window_reset)
+    // Laid, the window stands where the engine holds it, unless a finger has it again.
+    val lay = { to: Window ->
+        drawn = to
+        scope.launch {
+            m.layWindow(to)
+            if (grips.grip == null) m.photo?.window?.let { drawn = it }
+        }
+        true
+    }
+    val hand = if (!stands) Modifier else Modifier
+        .windowGrips(grips, { drawn }, { place() ?: Rect.Zero }, whole = false, onDone = { lay(drawn) }) { drawn = it }
+        .semantics {
+            contentDescription = said
+            customActions = listOf(
+                CustomAccessibilityAction(enlarge) { lay(WindowGeometry.grown(drawn, DS.WindowStyle.nudge)) },
+                CustomAccessibilityAction(shrink) { lay(WindowGeometry.grown(drawn, -DS.WindowStyle.nudge)) },
+                CustomAccessibilityAction(resetting) { m.resetWindow(); true },
+            )
+        }
+    // Its own layer, cut to the stage: zoomed, the photo runs on under the tools, the window's veil does not.
+    Canvas(modifier.fillMaxSize().graphicsLayer { alpha = shown }.clipToBounds().then(hand)) {
+        val photo = place() ?: return@Canvas
+        measuringWindow(photo, WindowGeometry.rect(photo, drawn), paths, grips.look, greys = false)
+    }
+}

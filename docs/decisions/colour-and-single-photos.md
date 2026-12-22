@@ -13,6 +13,9 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   Dismiss leaves it for that roll, Begin opens the measuring window. The measure reads every photo's lights and changes nothing
   else: the base, the conversion and every edit stay (`Core::measure_roll`).
 - **A measure asked from the editor is one screen** (`RollModel.measureFor`): the window, its key Mesurer, Back to the photo.
+- **The window a roll is measured in is proposed from its own photos** (`Core::found_window`, owner's call, 2026-12-22): the roll's last one first,
+  else the one found on its scans, else the last roll's, else the default; Reset goes back to the found one. A photo of a film opens with
+  its own already found, single or in a roll.
 
 ## The colour settings that lead the row
 

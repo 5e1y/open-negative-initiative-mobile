@@ -30,6 +30,12 @@ object ToolsStyle {
     val rowFootCompact = DS.Space.xs
     val tools = zoneBand + rowRise + carousel + rowFoot
     val toolsCompact = zoneBandCompact + rowRiseCompact + carouselCompact + rowFootCompact
+    /** The tools on the photo, over the open control: a thumb's row, whose own air sets it off from the photo, and its air below. */
+    val toolbar = DS.Touch.target
+    val toolbarFoot = DS.Space.s
+    val toolKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
+    /** A tool's mark off its target's corner, on its pill's shoulder. */
+    val toolMark = DS.Space.s
     // On its side (landscape §10)
     /** Under this height between the insets the side tools take their compact anatomy. */
     val sideCompactBelow = 400.dp

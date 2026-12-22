@@ -72,8 +72,11 @@ fun kindIcon(kind: String, size: Dp): ImageVector = trinilAt(
     size,
 )
 
-/** Film nu, the film base: a target. */
+/** The black's point, laid on bare film: a target. */
 fun baseIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.TARGET, size)
+
+/** The measuring window: a frame inside the photo's. */
+fun frameIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.VIEWPORT, size)
 
 /** A single photo's type, negative or positive: a half-filled disc. */
 fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.CONTRAST, size)

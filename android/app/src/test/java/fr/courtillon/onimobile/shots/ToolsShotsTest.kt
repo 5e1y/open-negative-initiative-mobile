@@ -21,8 +21,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Bounds
 import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Key
+import uniffi.oni_mobile_ffi.Window
+
+/** Where the engine would lay the open photo, in its stage's pixels: read again off a shot if the stage changes. */
+private val PLACED = Displayed(Bounds(0.0, 443.0, 1036.0, 1134.0), Bounds(0.0, 0.0, 1036.0, 1577.0), 0.17, 0.17, true, 6000.0, 4000.0, 0u, false, 4.0)
 
 /** The editor's tools (one row) in their states, on the reference phone. */
 class ToolsShotsTest {
@@ -34,8 +40,14 @@ class ToolsShotsTest {
     @After
     fun after() = done()
 
-    private fun shot(name: String, blockOf: String? = null) =
-        paparazzi.snapshot(name) { Screen { EditorScreen(m, blockOf = blockOf) } }
+    private fun shot(name: String, blockOf: String? = null, tool: Effect? = null) =
+        paparazzi.snapshot(name) { Screen { EditorScreen(m, blockOf = blockOf, tool = tool) } }
+
+    /** The open photo laid where the engine would, so what stands over it is drawn. */
+    private fun placed() {
+        m.displayed = PLACED
+        m.waiting = null
+    }
 
     /** Couleur › Température, off its rest: the ring on its tile, ↺ live. */
     @Test
@@ -143,10 +155,22 @@ class ToolsShotsTest {
         shot("tools_idle_block")
     }
 
-    /** The film base asked: its tile first and open. */
+    /** The measuring window shown over a single photo: its row, its key held. */
+    @Test
+    fun window() {
+        m.photo = m.photo?.copy(window = Window(0.05, 0.07, 0.9, 0.86))
+        m.windowShown = true
+        placed()
+        shot("tools_window", tool = Effect.Frame)
+        // Twin: another swatch open, the window stays.
+        shot("tools_window_kept")
+    }
+
+    /** The film base asked: the black's point on the photo, its tool held, no swatch ringed. */
     @Test
     fun base() {
         m.photo = m.photo?.copy(awaitingBase = true)
+        placed()
         shot("tools_base")
     }
 
@@ -241,19 +265,21 @@ class ToolsShotsTest {
         lay("tools_still_category") { pick("filtration.red") }
         lay("tools_still_idle") { blocks = idleBlocks(true); pick("flat.amount") }
         lay("tools_still_base") { blocks = blocks(true); photo = photo?.copy(awaitingBase = true) }
+        lay("tools_still_asked") { photo = photo?.copy(awaitingBase = true); baseShown(folder!!); }
+        lay("tools_still_window") { photo = photo?.copy(awaitingBase = false, window = Window(0.05, 0.07, 0.9, 0.86)); windowShown = true }
         lay("tools_still_undo") {
             photo = photo?.copy(awaitingBase = false)
             undone(this, "temperature")
         }
         lay("tools_still_frame") { opened(7) }
         val first = laid.first()
-        assertTrue("every band told", setOf("stage", "zone", "carousel").all { it in first })
+        assertTrue("every band told", setOf("stage", "toolbar", "zone", "carousel").all { it in first })
         for (rects in laid.drop(1)) assertEquals(first, rects)
         // No strip (r24): the effects are the bottom-most band, the control over them, the stage over both.
         val (stage, zone, carousel) = listOf("stage", "zone", "carousel").map(first::getValue)
         assertTrue("effects at the foot", first.filterKeys { it != "carousel" }.values.all { it.bottom <= carousel.top + 0.5f })
         assertTrue("control over the effects", zone.bottom <= carousel.top + 0.5f)
-        assertTrue("stage over the tools", stage.bottom <= zone.top + 0.5f)
+        assertTrue("stage over the tools", stage.bottom <= first.getValue("toolbar").top + 0.5f && first.getValue("toolbar").bottom <= zone.top + 0.5f)
     }
 }
 

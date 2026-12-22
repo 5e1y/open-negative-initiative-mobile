@@ -86,6 +86,7 @@ import fr.courtillon.onimobile.ds.Curve
 import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.paced
 import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.Work
 import fr.courtillon.onimobile.roll.signal
 import fr.courtillon.onimobile.ds.Overlay
@@ -156,6 +157,7 @@ internal fun EditorScreen(
     shown: Boolean = true,
     blockOf: String? = null,
     sliding: Boolean = false,
+    tool: Effect? = null,
 ) {
     // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
     remember(m) { if (export) m.exportShown = true }
@@ -253,6 +255,7 @@ internal fun EditorScreen(
         // A turn lays the effects afresh: the open one under the ring without a glide.
         remember(side) { tools.laid = false }
         remember(tools, sliding) { if (sliding) tools.sliding = true }
+        remember(tools, tool) { if (tool != null) tools.onRoll = tool }
         if (side) {
             val tall = maxHeight - verticalInsets()
             val compact = tall < ToolsStyle.sideCompactBelow
@@ -316,10 +319,7 @@ internal fun EditorScreen(
                 // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
                 // Each tier set off from the one above by air alone (r29: no rule).
                 // Its foot a token off the safe area's (owner, 2026-12-18: no dead band under the row).
-                Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) {
-                    Spacer(Modifier.height(e.tierAir * 2))
-                    parameters(size)
-                }
+                Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) { parameters(size) }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, e.bar, null, null, null) }
@@ -561,6 +561,7 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                     if (model.picking) pressToPick(haptics, { model.loupeAt(it.x + staged.origin.x, it.y + staged.origin.y, it) }, model::loupeLift, zoom)
                 },
         )
+        WindowOver(m, Modifier.shifted(pager)) { model.photoRect()?.translate(-staged.origin) }
         BaseLoupe(m) { model.photoRect()?.translate(-staged.origin) }
     }
 }
@@ -683,6 +684,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         )
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         stand?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = standing }, contentScale = ContentScale.Fit) }
+        WindowOver(m) { model.photoRect() }
         BaseLoupe(m) { model.photoRect() }
         TurnOverlay(turning)
     }

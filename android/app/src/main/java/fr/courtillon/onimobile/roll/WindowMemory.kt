@@ -6,14 +6,15 @@ import fr.courtillon.onimobile.ds.WindowGeometry
 import uniffi.oni_mobile_ffi.Window
 import java.util.Locale
 
-/** Where the window a step opens on came from: this roll's last Prepare, the roll prepared before it, or the default. */
-enum class WindowSource { ROLL, PREVIOUS, DEFAULT }
+/** Where the window a step opens on came from: this roll's last Prepare, its photos' own edges, the roll prepared before it, or the default. */
+enum class WindowSource { ROLL, FOUND, PREVIOUS, DEFAULT }
 
 /** The measuring window each roll was last prepared with, and the last of all, so a Prepare again costs no drag. */
 class WindowMemory(private val prefs: SharedPreferences) {
-    /** The window to open the step on for the roll at `path`: its own, else the last roll's, else the default. */
-    fun read(path: String?): Pair<Window, WindowSource> {
+    /** The window to open the step on for the roll at `path`: its own, else the one `found` on its photos, else the last roll's, else the default. */
+    fun read(path: String?, found: Window? = null): Pair<Window, WindowSource> {
         path?.let { parse(prefs.getString(key(it), null)) }?.let { return it to WindowSource.ROLL }
+        if (found != null) return found to WindowSource.FOUND
         parse(prefs.getString(LAST, null))?.let { return it to WindowSource.PREVIOUS }
         return WindowGeometry.default to WindowSource.DEFAULT
     }

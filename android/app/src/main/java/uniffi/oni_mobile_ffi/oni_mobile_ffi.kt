@@ -870,6 +870,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_weigh(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_found_window(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_window(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_window(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_watcher_landed(
@@ -1089,6 +1095,12 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_jpeg_copy(`ptr`: Long,`tiff`: 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_weigh(`ptr`: Long,`indices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_found_window(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_reset_window(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_window(`ptr`: Long,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_init_callback_vtable_watcher(`vtable`: UniffiVTableCallbackInterfaceWatcher,
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_func_canister(`stock`: RustBuffer.ByValue,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -1268,13 +1280,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loose_tile() != 37307) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photos() != 62674) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_open_photos() != 46377) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_film() != 37839) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 61930) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 10705) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orient_roll() != 32650) {
@@ -1421,7 +1433,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_flat() != 15245) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_whites() != 49277) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_whites() != 51433) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 61934) {
@@ -1509,6 +1521,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_weigh() != 14010) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_found_window() != 50019) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset_window() != 33579) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_window() != 9196) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_constructor_core_new() != 13625) {
@@ -2139,9 +2160,8 @@ public interface CoreInterface {
     fun `looseTile`(`apart`: kotlin.String, `photo`: kotlin.String, `side`: kotlin.UInt): Picture
     
     /**
-     * The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
-     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid as its preview reads, a
-     * negative on its film's generic reference, its base asked, a digital photo on the neutral film.
+     * The loose photos listed in `apart`, `added` leading, opened as the phone's roll: each read in place, its sidecar in
+     * `apart`; a new one is laid as its preview reads, a negative on its generic film, a digital photo on the neutral one.
      */
     fun `openPhotos`(`apart`: kotlin.String, `added`: List<kotlin.String>): Roll
     
@@ -2152,9 +2172,8 @@ public interface CoreInterface {
     fun `setFilm`(`film`: Film): Photo
     
     /**
-     * The open photo's film named `stock`: a digital photo shot on that stock's virtual film; a negative's reference
-     * laid with no frame read becomes that stock's sheet where its file keeps one for rolls, else the generic film's,
-     * the base picked kept; every photo sharing it follows.
+     * The open photo's film named `stock`: a digital photo shot on its virtual film; a negative laid on its sheet where its
+     * file keeps one for rolls, else on the generic film, its base kept, every photo sharing its reference following.
      */
     fun `setStock`(`stock`: kotlin.String): Photo
     
@@ -2417,9 +2436,8 @@ public interface CoreInterface {
     fun `setFlat`(`path`: kotlin.String?)
     
     /**
-     * The open photo's whites, and those of every frame of its roll, on its film's proportions or on their own lights: the
-     * base picked, the hand's moves and the lights read stay, so either choice is found again as it was. Refused where a
-     * roll's lights are asked for and never read (`measure_roll`).
+     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
+     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
      */
     fun `setWhites`(`whites`: Whites): Photo
     
@@ -2582,6 +2600,23 @@ public interface CoreInterface {
      * rendered once and encoded, its bytes a pixel laid over every frame's kept pixels, read from header and sidecar.
      */
     fun `weigh`(`indices`: List<kotlin.UInt>): Weights
+    
+    /**
+     * The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none where no
+     * film's edge shows. The flat-field is left out.
+     */
+    fun `foundWindow`(): Window?
+    
+    /**
+     * The open photo's window back where its picture was found on its scan.
+     */
+    fun `resetWindow`(): Photo
+    
+    /**
+     * The open photo measured inside `window`, on the photo as shown: a single photo's lights are read again there and its
+     * whites placed on them, and each automatic key it stands on reads it again, one step.
+     */
+    fun `setWindow`(`window`: Window): Photo
     
     companion object
 }
@@ -2875,9 +2910,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
-     * each read in place, never copied, its sidecar in `apart`; a photo new to them laid as its preview reads, a
-     * negative on its film's generic reference, its base asked, a digital photo on the neutral film.
+     * The loose photos listed in `apart`, `added` leading, opened as the phone's roll: each read in place, its sidecar in
+     * `apart`; a new one is laid as its preview reads, a negative on its generic film, a digital photo on the neutral one.
      */
     @Throws(OniException::class)override fun `openPhotos`(`apart`: kotlin.String, `added`: List<kotlin.String>): Roll {
             return FfiConverterTypeRoll.lift(
@@ -2912,9 +2946,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's film named `stock`: a digital photo shot on that stock's virtual film; a negative's reference
-     * laid with no frame read becomes that stock's sheet where its file keeps one for rolls, else the generic film's,
-     * the base picked kept; every photo sharing it follows.
+     * The open photo's film named `stock`: a digital photo shot on its virtual film; a negative laid on its sheet where its
+     * file keeps one for rolls, else on the generic film, its base kept, every photo sharing its reference following.
      */
     @Throws(OniException::class)override fun `setStock`(`stock`: kotlin.String): Photo {
             return FfiConverterTypePhoto.lift(
@@ -3735,9 +3768,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's whites, and those of every frame of its roll, on its film's proportions or on their own lights: the
-     * base picked, the hand's moves and the lights read stay, so either choice is found again as it was. Refused where a
-     * roll's lights are asked for and never read (`measure_roll`).
+     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
+     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
      */
     @Throws(OniException::class)override fun `setWhites`(`whites`: Whites): Photo {
             return FfiConverterTypePhoto.lift(
@@ -4219,6 +4251,58 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_weigh(
         it,
         FfiConverterSequenceUInt.lower(`indices`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none where no
+     * film's edge shows. The flat-field is left out.
+     */override fun `foundWindow`(): Window? {
+            return FfiConverterOptionalTypeWindow.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_found_window(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo's window back where its picture was found on its scan.
+     */
+    @Throws(OniException::class)override fun `resetWindow`(): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_reset_window(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo measured inside `window`, on the photo as shown: a single photo's lights are read again there and its
+     * whites placed on them, and each automatic key it stands on reads it again, one step.
+     */
+    @Throws(OniException::class)override fun `setWindow`(`window`: Window): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_window(
+        it,
+        FfiConverterTypeWindow.lower(`window`),_status)
 }
     }
     )
@@ -5350,6 +5434,11 @@ data class Photo (
      * Whether its frames read through the camera's colour matrix, offered on a colour negative's RAW; none elsewhere.
      */
     var `matrix`: kotlin.Boolean? = null 
+    , 
+    /**
+     * The window its lights and its automatic keys are read in, on the photo as shown; none on a photo no film holds.
+     */
+    var `window`: Window? = null 
     
 ){
     
@@ -5380,6 +5469,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
             FfiConverterOptionalBoolean.read(buf),
+            FfiConverterOptionalTypeWindow.read(buf),
         )
     }
 
@@ -5397,7 +5487,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.allocationSize(value.`stock`) +
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
-            FfiConverterOptionalBoolean.allocationSize(value.`matrix`)
+            FfiConverterOptionalBoolean.allocationSize(value.`matrix`) +
+            FfiConverterOptionalTypeWindow.allocationSize(value.`window`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -5415,6 +5506,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.write(value.`stockName`, buf)
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
             FfiConverterOptionalBoolean.write(value.`matrix`, buf)
+            FfiConverterOptionalTypeWindow.write(value.`window`, buf)
     }
 }
 
@@ -7300,6 +7392,38 @@ public object FfiConverterOptionalTypePrepareFailure: FfiConverterRustBuffer<Pre
         } else {
             buf.put(1)
             FfiConverterTypePrepareFailure.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeWindow: FfiConverterRustBuffer<Window?> {
+    override fun read(buf: ByteBuffer): Window? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeWindow.read(buf)
+    }
+
+    override fun allocationSize(value: Window?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeWindow.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Window?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeWindow.write(value, buf)
         }
     }
 }

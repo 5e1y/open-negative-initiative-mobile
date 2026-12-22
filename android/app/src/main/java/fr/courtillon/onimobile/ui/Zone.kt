@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.shownWorking
 import androidx.compose.runtime.mutableIntStateOf
-import fr.courtillon.onimobile.ds.Appear
 import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.settleSize
 import kotlin.math.max
@@ -40,6 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -102,6 +103,7 @@ import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Lit
+import kotlinx.coroutines.flow.first
 import fr.courtillon.onimobile.ds.Wheel
 import fr.courtillon.onimobile.ds.TrinilPaths
 import fr.courtillon.onimobile.ds.trinilAt
@@ -155,7 +157,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Kind -> RowKind(m)
-                            Effect.Base -> RowBase(m, asks)
+                            Effect.Base -> RowBase(m, asks) { if (state.onRoll == Effect.Base) state.onRoll = null }
+                            Effect.Frame -> RowFrame(m)
                             Effect.Conversion -> RowConversion(m)
                             Effect.Matrix -> RowMatrix(m)
                             Effect.Stock -> RowStock(m)
@@ -249,6 +252,7 @@ private fun rowName(e: Effect): String = when (e) {
     is Effect.IdleBlock -> e.block.name
     Effect.Kind -> stringResource(R.string.kind_tile)
     Effect.Base -> stringResource(R.string.base_tile)
+    Effect.Frame -> stringResource(R.string.frame_tile)
     Effect.Conversion -> stringResource(R.string.conversion_tile)
     Effect.Matrix -> stringResource(R.string.matrix_tile)
     Effect.Stock -> stringResource(R.string.stock)
@@ -377,35 +381,41 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
     }
 }
 
-/** The film base: a point on the photo dragged to bare film, then Validate; once set, Reposition brings it back. */
+/**
+ * The black's point while it is laid: how, Validate, and Skip while the film's base is asked, else Cancel; `closed` once
+ * the point is gone.
+ */
 @Composable
-private fun RowBase(m: RollModel, asks: ZoneAsks) {
+private fun RowBase(m: RollModel, asks: ZoneAsks, closed: () -> Unit) {
     val awaiting = m.photo?.awaitingBase == true
-    LaunchedEffect(m.photo?.index, awaiting) { if (awaiting) m.placePoint() else m.cancelPoint() }
+    val over by rememberUpdatedState(closed)
+    LaunchedEffect(m.photo?.index) {
+        m.placePoint()
+        snapshotFlow { m.basePoint != null || m.basing }.first { !it }
+        over()
+    }
     DisposableEffect(m) { onDispose { m.cancelPoint() } }
-    val placing = m.basePoint != null || m.basing
     Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
-        Label(stringResource(if (placing || awaiting) R.string.base_note_short else R.string.notice_base_set), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        // Reposition splits into its pair: its key hands its word over as Validate comes beside it, the pair's width gliding.
-        Row(Modifier.settleSize(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
-            Handover(if (!placing) BaseKey.REPOSITION else if (awaiting) BaseKey.SKIP else BaseKey.CANCEL, align = Alignment.Center) { key ->
-                when (key) {
-                    BaseKey.REPOSITION -> Button(stringResource(R.string.base_reposition), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.placePoint() }
-                    BaseKey.SKIP -> Button(stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint(); m.skipBase() }
-                    BaseKey.CANCEL -> Button(stringResource(R.string.base_cancel), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.cancelPoint() }
-                }
-            }
-            // Neutral as its siblings: Export stays the editor's one accent, placing a point or not.
-            Appear(placing) {
-                val validate = stringResource(R.string.base_validate)
-                Button(validate, kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing, working = validate.takeIf { shownWorking(m.basing) }) { m.validatePoint() }
-            }
+        Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        Button(stringResource(if (awaiting) R.string.skip_short else R.string.base_cancel), help = stringResource(if (awaiting) R.string.skip_base else R.string.base_cancel), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing) {
+            m.cancelPoint()
+            if (awaiting) m.skipBase()
         }
+        // Neutral as its sibling: Export stays the editor's one accent.
+        val validate = stringResource(R.string.base_validate)
+        Button(validate, kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing, working = validate.takeIf { shownWorking(m.basing) }) { m.validatePoint() }
     }
 }
 
-private enum class BaseKey { REPOSITION, SKIP, CANCEL }
+/** The measuring window while it is shown: what is read in it, and Reset, back to the picture found on the scan. */
+@Composable
+private fun RowFrame(m: RollModel) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
+        Label(stringResource(if (m.loose) R.string.frame_note_alone else R.string.frame_note), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        Button(stringResource(R.string.reset), help = stringResource(R.string.window_reset), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.resetWindow() }
+    }
+}
 
 /** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */
 @Composable

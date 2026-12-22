@@ -7,7 +7,7 @@ import org.junit.Test
 class NoticeLifeTest {
     @Test
     fun aLineStaysFourSeconds() {
-        assertEquals(4000L, noticeLife("Base film pointée", action = false))
+        assertEquals(4000L, noticeLife("Noir posé", action = false))
         assertEquals(4000L, noticeLife("x".repeat(41), action = false))
     }
 

@@ -72,6 +72,7 @@
     <string name="stop">Stop</string>
     <string name="stopping">Stopping…</string>
     <string name="skip_base">Skip · blacks estimated</string>
+    <string name="skip_short">Skip</string>
     <string name="base_uneven">Uneven spot: grain or dust</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
@@ -319,7 +320,7 @@
     <string name="log_step_export">Export</string>
     <string name="notice_fallback">Lighter preview on this phone · exports stay full quality</string>
     <string name="notice_unlent">No app here can open this file</string>
-    <string name="notice_base_set">Film base set</string>
+    <string name="notice_base_set">Black set</string>
     <string name="notice_exports_skipped">Opened the roll, not its exports</string>
     <string name="notice_restored">Writing restored · edits saved</string>
     <string name="details_action">Details</string>
@@ -437,6 +438,7 @@
     <string name="window_enlarge">Enlarge window</string>
     <string name="window_shrink">Shrink window</string>
     <string name="window_reset">Reset window</string>
+    <string name="window_found">Window found on your photos</string>
     <string name="window_from_roll">Window from the last run</string>
     <string name="window_from_previous">Window from your previous roll</string>
     <string name="window_adjusted">Window adjusted</string>
@@ -514,11 +516,14 @@
     <string name="keys_by_hand">Custom</string>
     <string name="choice_previous">Previous option</string>
     <string name="choice_next">Next option</string>
-    <string name="base_reposition">Reposition</string>
     <string name="base_validate">Validate</string>
     <string name="base_cancel">Cancel</string>
-    <string name="base_tile">Bare film</string>
-    <string name="base_note_short">Slide anywhere on the photo to move the point onto bare film, or tap where it goes.</string>
+    <string name="base_tile">Set black</string>
+    <string name="tool_asked">To set</string>
+    <string name="frame_tile">Measuring window</string>
+    <string name="frame_note">Auto settings are read in this window. Drag an edge to adjust it.</string>
+    <string name="frame_note_alone">The photo’s light is read in this window. Drag an edge to adjust it.</string>
+    <string name="base_note_short">Slide the point onto bare film.</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>

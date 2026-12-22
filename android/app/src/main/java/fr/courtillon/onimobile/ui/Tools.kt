@@ -105,10 +105,12 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var arriving by mutableStateOf<String?>(null)
     /** Where the zone's newcomer comes from, a share of its width, signed by the side its item lay. */
     var toward = 0f
-    /** The roll's own item open (the film base, by the hand or by itself, or the colour profile), over the effect the model keeps open. */
+    /** What is open over the effect the model keeps: one of the row's leading items, or a tool, the film base's by itself where it is asked. */
     var onRoll by mutableStateOf<Effect?>(null)
     /** Whether the roll's base was still asked when last seen: its answer gives the row back to the open effect. */
     var awaited = false
+    /** The photo the tools were last on: another opened, the point laid on that one goes. */
+    var photo: Int? = null
     /** Whether the row was brought to its open item once since it was laid. */
     var laid = false
     /** A finger holds the open slider (set by the zone's slider hand). */
@@ -145,16 +147,19 @@ internal fun toolsHeight(tall: Dp, fontScale: Float): Dp = ToolsStyle.sized(tall
 
 /** The stage upright: what the bar, the strip at `fontScale` and the tools leave of `tall`; never the roll's. */
 internal fun stageHeight(tall: Dp, tools: Dp, fontScale: Float = 1f): Dp =
-    (tall - DS.EditorStyle.bar - tools - DS.EditorStyle.tierAir * 4 - DS.EditorStyle.toolsFoot).coerceAtLeast(DS.EditorStyle.flush)
+    (tall - DS.EditorStyle.bar - ToolsStyle.toolbar - ToolsStyle.toolbarFoot - tools - DS.EditorStyle.tierAir * 2 - DS.EditorStyle.toolsFoot).coerceAtLeast(DS.EditorStyle.flush)
 
 /** What the tools ask of the editor's sheets: a choice's list, the base's why, a block's menu (an item held). */
 internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
 
-/** What the tools share upright and on their side: the effects, the open one and its place, the hand's ways. */
+/**
+ * What the tools share upright and on their side: the effects, the tools on the photo, the open one and its place in the
+ * row (none for a tool), the hand's ways.
+ */
 @Stable
 internal class ToolsLogic(
-    val list: List<Effect>, val open: Effect?, val at: Int?,
-    val tapped: (Effect) -> Unit, val stepped: (Int) -> Unit, val gap: (Int) -> Float,
+    val list: List<Effect>, val tools: List<Effect>, val open: Effect?, val at: Int?,
+    val tapped: (Effect) -> Unit, val tooled: (Effect) -> Unit, val stepped: (Int) -> Unit, val gap: (Int) -> Float,
 )
 
 /**
@@ -177,10 +182,13 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         state.laid = false
     }
     val blocks = ordered(m.blocks)
-    // The film base's pick, the one roll-wide setting in the row, always its first item where the roll has one (owner, 2026-12-18).
+    // The tools on the photo (owner, 2026-12-22): the black's point where its film has a base, the measuring window where
+    // it is measured in one.
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
-    // A negative's conversion beside it, a roll's photos sharing it as they do the base.
+    val framed = m.photo?.window != null && m.unmeasured == null
+    val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed })
+    // A negative's conversion, a roll's photos sharing it as they do the base.
     val conversion = m.photo?.whites != null && m.unmeasured == null
     // The camera's matrix beside the conversion, on a RAW alone.
     val matrix = m.photo?.matrix != null && m.unmeasured == null
@@ -188,15 +196,16 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val stock = m.loose && m.photo?.laidFilm != null
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner, 2026-12-20).
-    val list = effects(blocks, base, geometry = m.photo != null, conversion = conversion, matrix = matrix, stock = stock, kind = stock)
-    // Asked for the first time on this roll, the base's item is open from the first frame.
+    val list = effects(blocks, geometry = m.photo != null, conversion = conversion, matrix = matrix, stock = stock, kind = stock)
+    // Asked for the first time on this roll, the black's point is laid from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }
     val onRoll = if (asked) Effect.Base else state.onRoll
-    val at = list.indexOf(onRoll).takeIf { onRoll != null && it >= 0 } ?: openOf(list.drop(lead), m.dial, m.dialBlock, state.lastIn).let { i ->
+    val tool = onRoll?.takeIf { it in offered }
+    val at = if (tool != null) -1 else list.indexOf(onRoll).takeIf { onRoll != null && it >= 0 } ?: openOf(list.drop(lead), m.dial, m.dialBlock, state.lastIn).let { i ->
         if (i < 0) -1 else i + lead
     }
-    val open = list.getOrNull(at)
+    val open = tool ?: list.getOrNull(at)
     val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
     val gap = { i: Int -> gaps.getOrElse(i) { 0f } }
     val row = state.carousel
@@ -216,6 +225,16 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         }
         Unit
     }
+    // A tool's key takes it up, its row in the zone; again, it is put down and the open effect is back.
+    val tooled = { e: Effect ->
+        val up = if (e == Effect.Frame) !m.windowShown else open != e
+        if (e == Effect.Frame) m.windowShown = up
+        state.toward = 0f
+        state.arriving = null
+        state.onRoll = if (up) e else state.onRoll.takeIf { it != e }
+        haptics.tick()
+        Unit
+    }
     val stepped = { by: Int ->
         list.getOrNull((at.coerceAtLeast(0) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
         Unit
@@ -230,13 +249,21 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         } else if (!awaiting && state.awaited && state.onRoll == Effect.Base) state.onRoll = null
         state.awaited = awaiting
     }
+    // A point is laid on one photo: another one open, its tool is put down unless the base is asked there too.
+    LaunchedEffect(m.photo?.index) {
+        val here = m.photo?.index?.toInt() ?: return@LaunchedEffect
+        if (state.photo.let { it != null && it != here } && !awaiting && state.onRoll == Effect.Base) state.onRoll = null
+        state.photo = here
+    }
+    // The window's row stands only where the photo has one.
+    LaunchedEffect(framed) { if (!framed && state.onRoll == Effect.Frame) state.onRoll = null }
     // The matrix turned to a side whose base was never picked: its pick opens.
     LaunchedEffect(m, state) {
         snapshotFlow { m.matrixTurned }.drop(1).collect { state.onRoll = Effect.Base }
     }
     // A single photo's base picked, its Film setting opens next, the stock being the next question (owner, 2026-12-20).
     LaunchedEffect(m, state) {
-        snapshotFlow { m.basePicked }.drop(1).collect { if (m.loose) state.onRoll = Effect.Stock }
+        snapshotFlow { m.basePicked }.drop(1).collect { if (m.loose) state.onRoll = Effect.Stock else if (state.onRoll == Effect.Base) state.onRoll = null }
     }
     // The open swatch kept in view, the list moved just enough: laid still on entering, else glided on CHROME.
     LaunchedEffect(row, open?.key, side) {
@@ -262,21 +289,23 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         }
         m.returnTo = null
     }
-    return ToolsLogic(list, open, at.takeIf { it >= 0 }, tapped, stepped, gap)
+    return ToolsLogic(list, offered, open, at.takeIf { it >= 0 }, tapped, tooled, stepped, gap)
 }
 
 /**
- * The editor's tools: the open effect's control, the list of every effect's swatch under it, a tap opening one; a swatch
- * held offers its block's menu. Fixed bands `size` tall whatever is open; scrolling the list never opens anything.
+ * The editor's tools: the ones laid on the photo, the open effect's control, the list of every effect's swatch under it, a
+ * tap opening one; a swatch held offers its block's menu. Fixed bands `size` tall whatever is open; scrolling the list never opens anything.
  */
 @Composable
 internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: ToolsAsks, modifier: Modifier = Modifier) {
     // From a medium width the row and its zone keep a phone's measure under the photo, the ground still full.
     // No ground (owner, 2026-12-18): a zoomed photo shows under the tools; no foot under the row either.
-    BoxWithConstraints(modifier.fillMaxWidth().height(size.total - size.foot + DS.EditorStyle.tierAir * 2).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(ToolsStyle.toolbar + ToolsStyle.toolbarFoot + size.total - size.foot + DS.EditorStyle.tierAir * 2).capped(windowWidth(), DS.EditorStyle.toolsMost)) {
         val logic = rememberToolsLogic(m, state, maxWidth - gutter() * 2, side = false)
         Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
-            Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
+            Toolbar(m, logic, Modifier.laid("toolbar"))
+            Spacer(Modifier.height(ToolsStyle.toolbarFoot))
+            Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.laid("zone"))
             // The open control set off from the effects by air alone (r29: no rule).
             Spacer(Modifier.height(size.rise + DS.EditorStyle.tierAir * 2))
             Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.laid("carousel"), held = held(asks))
@@ -292,14 +321,17 @@ private fun held(asks: ToolsAsks): (Effect) -> Unit = { e -> e.block?.let { asks
 internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
     val size = ToolsStyle.sized(false, LocalDensity.current.fontScale)
     Box(modifier.fillMaxWidth().height(height).semantics { isTraversalGroup = true }) {
-        Zone(m, logic.list, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
+        Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
     }
 }
 
-/** The effects standing on its side, `across` wide: the same swatches in a column, no head over it. */
+/** The effects standing on its side, `across` wide: the same swatches in a column, the tools on the photo at its head. */
 @Composable
 internal fun SideColumn(m: RollModel, logic: ToolsLogic, state: ToolsState, size: ToolsSize, across: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
-    Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, modifier, vertical = true, across = across, held = held(asks))
+    Column(modifier) {
+        SideToolbar(m, logic, Modifier.width(size.carousel))
+        Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.weight(1f), vertical = true, across = across, held = held(asks))
+    }
 }
 
 /** How many of a block's controls stand off their rest. */
