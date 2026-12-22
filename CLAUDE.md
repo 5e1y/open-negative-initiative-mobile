@@ -56,7 +56,7 @@ and reads Maven Central's mirror in a cloud container.
 | `scripts/gradle test [CLASS...]` | Unit tests, all or those whose class holds the word |
 | `scripts/gradle shots [CLASS...]` | Screens drawn on the JVM into `android/app/src/test/snapshots/images`, to look at |
 | `scripts/build-android-rust.sh` | The engine for arm64 and its Kotlin bindings, after any change of `oni-mobile-ffi`; `--ship` for a published APK alone |
-| `scripts/gradle apk` | The APK of a change to try, in seconds: the release without R8, `android/app/build/outputs/apk/day/app-day.apk` |
+| `scripts/gradle apk` | The APK of a change to try: the release without R8 nor its lint, `android/app/build/outputs/apk/day/app-day.apk` |
 | `scripts/gradle ship` | The APK to publish, whole and shrunk, `android/app/build/outputs/apk/release/app-release.apk` |
 | `scripts/gradle debug-apk` | The debug one, several times slower on the phone: for a debugger alone |
 
