@@ -188,7 +188,7 @@ class Flight(private val reduced: () -> Boolean) {
     private val raised = Animatable(1f)
     /** Each print just landed, set down from 1 to 0 by its key. */
     private val downs = mutableStateMapOf<String, Animatable<Float, AnimationVector1D>>()
-    private val veiled = Paint()
+    private val veiled by lazy(LazyThreadSafetyMode.NONE) { Paint() }
     /** The air shadow's one blurred picture for this flight, with the box size it was made for. */
     private var air: Pair<IntSize, ImageBitmap>? = null
 
