@@ -75,6 +75,7 @@ import fr.courtillon.onimobile.ds.gutters
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.part
 import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.ds.slack
 import fr.courtillon.onimobile.ds.springTo
@@ -256,7 +257,7 @@ private fun <T> ChoiceRow(title: Int, all: List<T>, taken: T, choice: @Composabl
         val seen = state.layoutInfo
         val item = seen.visibleItemsInfo.firstOrNull { it.index == at }
         if (item != null && item.offset >= 0 && item.offset + item.size <= seen.viewportEndOffset) return@LaunchedEffect
-        state.animateScrollToItem((at - 1).coerceAtLeast(0))
+        state.settleTo((at - 1).coerceAtLeast(0))
     }
     val said = stringResource(title)
     LazyRow(
