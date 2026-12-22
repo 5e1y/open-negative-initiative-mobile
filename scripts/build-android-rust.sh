@@ -33,4 +33,8 @@ mkdir -p "$here/android/build/symbols"
 cp "$libs/liboni_mobile_ffi.so" "$here/android/build/symbols/"
 "$tools/bin/llvm-strip" --strip-unneeded "$libs/liboni_mobile_ffi.so"
 rm -f "$libs/libc++_shared.so"
+# An engine whose LibRaw still calls the shared C++ runtime opens on no phone without it beside.
+if "$tools/bin/llvm-readelf" -d "$libs/liboni_mobile_ffi.so" | grep -q 'libc++_shared'; then
+    cp "$tools/sysroot/usr/lib/$target/libc++_shared.so" "$libs/"
+fi
 echo "Built $libs/liboni_mobile_ffi.so, $(($(wc -c <"$libs/liboni_mobile_ffi.so") / 1000000)) MB, $log" >&3

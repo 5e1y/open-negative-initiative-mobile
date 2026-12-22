@@ -105,6 +105,9 @@ import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Stage
 import uniffi.oni_mobile_ffi.Stock
 
+/** Where the shots write their made-up rolls: a folder of its own for each process, since several draw at once. */
+val scratch = File("build/shots", System.getProperty("org.gradle.test.worker") ?: "0")
+
 /** The same phone on its side. */
 fun phoneOnItsSide(locale: String) = phone(locale).copy(screenWidth = 2400, screenHeight = 1080, orientation = com.android.resources.ScreenOrientation.LANDSCAPE)
 
@@ -159,7 +162,7 @@ class FakeApp(base: Context) : Application() {
             override fun getSystemService(name: String): Any? = null
             override fun getApplicationContext(): Context = this@FakeApp
             // The covers' cache under the build, the same each run.
-            override fun getCacheDir(): File = File("build/shots-cache").apply { mkdirs() }
+            override fun getCacheDir(): File = File(scratch, "cache").apply { mkdirs() }
         })
     }
 }
@@ -464,7 +467,7 @@ fun slipNothing(found: Map<String, Int> = mapOf("PDF" to 12, "XMP" to 3)) =
 /** Three rolls opened before, as folders that exist: the home screen lists only folders still there. */
 fun rollFolders(): List<String> {
     // One folder under the build, the same each run: nothing is left behind in the system's temporary folder.
-    val root = File("build/shots-rolls")
+    val root = File(scratch, "rolls")
     return listOf("2024-11 Portra 400", "2024-10 HP5 Plus", "2024-09 Ektar 100").map {
         File(root, it).apply { mkdirs() }.absolutePath
     }
@@ -800,7 +803,7 @@ fun alone(body: () -> Unit) {
  * colour and in black and white, to prepare, partly, exported, changed since, read-only, out of reach, one photo.
  */
 fun statesModel(context: Context, french: Boolean = true): RollModel {
-    val root = File("build/shots-rolls")
+    val root = File(scratch, "rolls")
     val kept = listOf(
         "2024-11 Portra 400" to ("24;24" to 14), "2024-10 HP5 Plus" to ("36;36" to 0), "2024-09 Ektar 100" to ("12;0" to 0),
         "2024-08 Gold 200" to ("36;12" to 5), "2024-05 Portra 160" to ("24;24" to 2), "2024-03 Ektar 100" to ("36;36" to 0),
@@ -950,7 +953,7 @@ const val FAULT = "Could not write IMG_0424.jpg into the exports folder: No spac
 
 /** The roll's export ended after its first `written` photos, stopped or failing on the next, its files kept under the build. */
 private fun ended(written: Int, failure: ExportFailure? = null): Exported {
-    val dir = File("build/shots-exports").apply { mkdirs() }
+    val dir = File(scratch, "exports").apply { mkdirs() }
     val files = frames.take(written).map { File(dir, it.replace(".CR3", ".jpg")).apply { if (!isFile) writeText("") }.absolutePath }
     return exportedRoll().copy(files = files, photos = (0 until written).map { it.toUInt() }, stopped = failure == null, failure = failure)
 }

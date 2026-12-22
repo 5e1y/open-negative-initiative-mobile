@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.shots.scratch
 import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.model
@@ -55,7 +56,7 @@ class ReenterTest {
 
     @Test
     fun holdsNoFolderGone() = alone {
-        val gone = File("build/shots-rolls/gone").absolutePath
+        val gone = File(scratch, "rolls/gone").absolutePath
         m.folder = gone
         assertFalse(m.holds(gone))
     }
