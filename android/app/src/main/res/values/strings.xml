@@ -412,6 +412,7 @@
     <string name="flat_elsewhere">This file isn’t on the phone’s storage. Pick one from its folders.</string>
     <string name="stock_search">Search stocks</string>
     <string name="stock_none_found">No stock matches.</string>
+    <string name="stock_recent">Recent</string>
     <string name="no_stock_for_type">No stock for this film type.</string>
     <plurals name="measure_photos">
         <item quantity="one">Measure the photo</item>
@@ -519,9 +520,6 @@
     <string name="menu_scope_photo">This photo</string>
     <string name="menu_scope_roll">Whole roll</string>
     <string name="export_show_first">Fix the first</string>
-    <string name="film_colour_short">colour negative</string>
-    <string name="film_bw_short">black and white negative</string>
-    <string name="film_digital_short">digital photo</string>
     <!-- A negative's conversion, and the offer to read its photos together. -->
     <string name="kind_tile">Photo type</string>
     <string name="conversion_tile">Conversion</string>

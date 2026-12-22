@@ -11,12 +11,9 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -28,8 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
@@ -37,21 +32,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.LayoutDirection
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.documentOf
@@ -63,16 +51,12 @@ import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.IconButton
-import fr.courtillon.onimobile.ds.TextField
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PaneColumn
-import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.StepHead
 import fr.courtillon.onimobile.ds.StepSlide
 import fr.courtillon.onimobile.ds.Tabs
@@ -85,20 +69,14 @@ import fr.courtillon.onimobile.ds.WindowLook
 import fr.courtillon.onimobile.ds.cardLane
 import fr.courtillon.onimobile.ds.clearsCutout
 import fr.courtillon.onimobile.ds.footKeys
-import fr.courtillon.onimobile.ds.motionShare
-import fr.courtillon.onimobile.ds.popTo
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.shownWorking
 import fr.courtillon.onimobile.roll.PrepEnd
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
-import java.text.Normalizer
-import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.PrepareStep
 
@@ -189,7 +167,7 @@ private fun FilmPage(m: RollModel, stocksOpen: Boolean = false, flatOpen: Boolea
 /** The first step's sheet over whichever layout holds it. */
 @Composable
 private fun FilmSheetsShown(m: RollModel, sheets: FilmSheets) {
-    StockSheet(sheets.stocks.value, m.film, m.brands, m.stock, { sheets.stocks.value = false }, choose = m::chooseStock)
+    StockSheet(sheets.stocks.value, m.film, m.brands, m.stock, { sheets.stocks.value = false }, m::recentStocks, choose = m::chooseStock)
 }
 
 /** The step's grey line: where it stands, then `fact`. */
@@ -364,115 +342,5 @@ private fun Foot(m: RollModel, modifier: Modifier, wide: Boolean, choose: () -> 
             kind = ButtonKind.ACCENT,
             working = words.takeIf { shownWorking(m.busy) },
         ) { if (none) choose() else m.filmNext() }
-    }
-}
-
-/**
- * Every stock of the film type under its maker's name, each with its canister, the chosen one lifted with a check; a
- * search field over them keeps those whose maker and name hold every word typed. A pick lands, then it goes. With
- * `films`, the type's tabs lead it, a single photo's film read again from another.
- */
-@Composable
-internal fun StockSheet(
-    open: Boolean,
-    film: Film,
-    brands: List<Brand>,
-    chosen: String?,
-    close: () -> Unit,
-    films: List<Film>? = null,
-    chooseFilm: (Film) -> Unit = {},
-    choose: (String) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    val haptics = LocalHaptics.current
-    val focus = LocalFocusManager.current
-    var picked by remember { mutableStateOf<String?>(null) }
-    var query by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(open) { if (!open) query = "" }
-    val words = folded(query).split(' ').filter { it.isNotEmpty() }
-    // The type folded into the title, so nothing stands unexplained beside the close key.
-    val type = stringResource(
-        when (film) {
-            Film.MONOCHROME -> R.string.film_bw_short
-            Film.DIGITAL -> R.string.film_digital_short
-            Film.COLOUR -> R.string.film_colour_short
-        },
-    )
-    Sheet(open, if (films != null) stringResource(R.string.stock) else stringResource(R.string.stock) + stringResource(R.string.dot_between) + type, close) {
-        if (films != null) {
-            val names = films.map { stringResource(kindName(it)) }
-            Tabs(names, films.indexOf(film), Modifier.padding(horizontal = DS.SheetStyle.rowInset).padding(bottom = DS.SheetStyle.brandBottom)) { chooseFilm(films[it]) }
-        }
-        TextField(
-            query,
-            stringResource(R.string.stock_search),
-            Modifier.padding(horizontal = DS.SheetStyle.rowInset).padding(bottom = DS.SheetStyle.brandBottom),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        ) { query = it }
-        val shown = brands.map { b -> b to b.stocks.filter { s -> folded(b.name + " " + s.name).let { hay -> words.all { it in hay } } } }
-        if (shown.all { it.second.isEmpty() }) Label(
-            stringResource(R.string.stock_none_found),
-            Modifier.padding(horizontal = DS.SheetStyle.gutter, vertical = DS.SheetStyle.brandTop),
-            tone = Tone.INK2, wrap = true,
-        )
-        for ((brand, stocks) in shown) {
-            if (stocks.isEmpty()) continue
-            Label(
-                brand.name,
-                Modifier.padding(start = DS.SheetStyle.gutter, top = DS.SheetStyle.brandTop, bottom = DS.SheetStyle.brandBottom),
-                role = TextRole.CAPTION, tone = Tone.INK2, emphasis = true,
-            )
-            for (s in stocks) StockRow(s.name, rememberCanister(s.key, film, DS.SheetStyle.can), s.key == chosen, picked == s.key) {
-                picked = s.key
-                choose(s.key)
-                haptics.tick()
-                scope.launch {
-                    delay(DS.SheetStyle.pickedMs)
-                    close()
-                }
-            }
-        }
-        Spacer(Modifier.height(DS.Space.s))
-    }
-}
-
-/** A text as a search reads it: no case, no accent. */
-private fun folded(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase()
-
-private val MARKS = Regex("\\p{Mn}+")
-
-/**
- * A stock's row: its canister, then its name whole as the engine gives it; chosen, lifted a step with a check that pops
- * in as it lands.
- */
-@Composable
-private fun StockRow(name: String, can: Canister?, chosen: Boolean, landed: Boolean, picked: () -> Unit) {
-    val pop = remember { motionShare(1f) }
-    LaunchedEffect(chosen, landed) {
-        if (chosen && landed) {
-            pop.snapTo(DS.SheetStyle.popFrom)
-            pop.popTo(1f)
-        }
-    }
-    Box(Modifier.fillMaxWidth().height(DS.SheetStyle.row).padding(horizontal = DS.SheetStyle.rowInset)) {
-        Row(
-            Modifier.fillMaxSize()
-                .background(if (chosen) DS.Colour.control else Color.Transparent, RoundedCornerShape(DS.Corner.inner(DS.Corner.sheet, DS.SheetStyle.rowInset)))
-                .clickable(onClick = picked)
-                .padding(horizontal = DS.SheetStyle.gutter - DS.SheetStyle.rowInset),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arranged.inline,
-        ) {
-            CanisterArt(can, developed = true, Modifier.size(DS.SheetStyle.can))
-            Label(
-                name, Modifier.weight(1f), role = TextRole.BODY, tone = if (chosen) Tone.INK else Tone.INK2,
-                emphasis = chosen,
-            )
-            if (chosen) Icon(Icons.check, Modifier.size(DS.SheetStyle.check).graphicsLayer {
-                scaleX = pop.value
-                scaleY = pop.value
-            }, DS.Colour.ink)
-        }
     }
 }
