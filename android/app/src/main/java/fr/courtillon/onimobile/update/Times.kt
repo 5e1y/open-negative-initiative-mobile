@@ -22,6 +22,7 @@ internal fun named(wait: Wait): Int = when (wait) {
     Wait.EDIT -> R.string.times_edit
     Wait.TILE -> R.string.times_tile
     Wait.AHEAD -> R.string.times_ahead
+    Wait.FILE -> R.string.times_file
 }
 
 /**

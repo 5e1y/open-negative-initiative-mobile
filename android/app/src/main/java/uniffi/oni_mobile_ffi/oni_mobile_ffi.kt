@@ -7026,9 +7026,13 @@ enum class Wait {
      */
     TILE,
     /**
-     * A photo of the roll read ahead of its opening.
+     * A photo of the roll decoded ahead of its opening.
      */
-    AHEAD;
+    AHEAD,
+    /**
+     * A photo's file read whole from where the roll lies, a memory card most often, before its decode.
+     */
+    FILE;
 
     
 

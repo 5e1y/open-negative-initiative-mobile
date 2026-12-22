@@ -530,7 +530,8 @@
     <string name="times_open">Opening</string>
     <string name="times_edit">Edit</string>
     <string name="times_tile">Thumbnail</string>
-    <string name="times_ahead">Read ahead</string>
+    <string name="times_ahead">Decode ahead</string>
+    <string name="times_file">File read</string>
 
     <!-- A roll's pocket: its own screen. -->
     <string name="pocket_title">Pocket</string>

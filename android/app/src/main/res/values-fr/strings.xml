@@ -528,7 +528,8 @@
     <string name="times_open">Ouverture</string>
     <string name="times_edit">Réglage</string>
     <string name="times_tile">Vignette</string>
-    <string name="times_ahead">Lecture en avance</string>
+    <string name="times_ahead">Décodage en avance</string>
+    <string name="times_file">Lecture du fichier</string>
 
     <!-- A roll's pocket: its own screen. -->
     <string name="pocket_title">Pochette</string>
