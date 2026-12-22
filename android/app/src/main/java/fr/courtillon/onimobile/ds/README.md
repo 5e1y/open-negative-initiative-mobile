@@ -8,6 +8,18 @@ reason beside it: this file says where to look. The debug specimen (`src/debug/.
 Everything is flat (owner's call, 2026-12-19, r28): a face is its fill, a press lays a light veil over it. The canisters
 alone keep their 3D art, the piles' prints their table shadow.
 
+## Before a screen is drawn
+
+The owner's brief (2026-12-22), asked of each screen in this order:
+
+- **One object holds the screen**, the ground calm round it and the interface stepping back. Show the thing (a print, a
+  ticket) rather than say it. Real photos come first; an object is drawn only where it is drawn well, and a crude likeness
+  of film is worse than a blank print.
+- **Realistic or flat, both are open**, mixed too, as long as each is mastered.
+- **Too hard to use is no recipe to apply but a question to think through**: the smallest change first, a word or a glyph;
+  then steps laid on the one screen, scrolled to; a second screen last. Never a paragraph saying why a key is there.
+- **More on one screen asks more of its movement**: each step comes and goes without a fault, or it is not added.
+
 ## Tokens
 
 | Where | What |

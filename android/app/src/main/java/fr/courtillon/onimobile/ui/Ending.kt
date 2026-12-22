@@ -108,7 +108,7 @@ private fun Developed(m: RollModel, e: Ending, side: Boolean, cramped: Boolean) 
     val prints = covered.ifEmpty { e.asked.filter { it in e.written }.take(st.prints).mapNotNull { m.tiles[it] } }.take(4)
     val width = if (side) st.heroSide else st.hero
     val pile = @Composable {
-        val shown = prints.map { PilePrint.Photo(it, false) }.ifEmpty { listOf(PilePrint.Drawn) }
+        val shown = prints.map { PilePrint.Photo(it, false) }.ifEmpty { listOf(PilePrint.Blank) }
         RollPile(shown, m.folder.hashCode(), m.stock, m.film, developed = true, Modifier.width(width).clearAndSetSemantics {}) { laid ->
             // The done disc centred on the top print's top-right corner, as it leans, pushed out by its overhang.
             val top = laid.prints.first()
