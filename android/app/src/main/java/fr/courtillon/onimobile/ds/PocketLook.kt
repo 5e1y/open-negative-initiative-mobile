@@ -75,6 +75,7 @@ data class PocketLook(val shape: PocketShape, val paper: PocketPaper) {
             )
         }
 
-        fun drawn(by: Random = Random): PocketLook = PocketLook(PocketShape.entries.random(by), PocketPaper.entries.random(by))
+        /** A look at random, cut otherwise than `but`, so a draw always shows. */
+        fun drawn(by: Random = Random, but: PocketShape? = null): PocketLook = PocketLook((PocketShape.entries - listOfNotNull(but)).random(by), PocketPaper.entries.random(by))
     }
 }

@@ -18,6 +18,13 @@ object PocketStudioStyle {
     val paper = 56.dp
     val plate = DS.Space.xs
     val corner = DS.Corner.well
-    /** The blank prints a small pocket holds, and how open they stand. */
+    /** The blank prints a small pocket holds. */
     const val prints = 3
+    /** The small pockets take a new paper once the large one has it, from the one taken outward, in milliseconds. */
+    const val waveAfter = 320
+    const val waveStep = 24
+    /** The next draw is made once the hand has rested this long. */
+    const val aheadAfter = 700
+
+    fun wave(from: Int) = waveAfter + waveStep * from
 }
