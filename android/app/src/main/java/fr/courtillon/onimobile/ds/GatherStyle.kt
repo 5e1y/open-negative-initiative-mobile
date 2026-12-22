@@ -4,6 +4,9 @@ package fr.courtillon.onimobile.ds
 object GatherStyle {
     /** The pocket as it waits open for its photos, over its foot's place: its size, how it leans back. */
     const val scale = 0.8f
+    /** It takes at most this much of the screen's height open, then shut, on a phone on its side. */
+    const val tall = 0.4f
+    const val shutTall = 0.7f
     const val rise = 16f
     /** How open its fan's mouth stands meanwhile, and how the prints in it are spread. */
     const val mouth = 1f

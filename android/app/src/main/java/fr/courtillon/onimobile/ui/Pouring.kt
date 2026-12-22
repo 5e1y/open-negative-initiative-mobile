@@ -21,7 +21,7 @@ import fr.courtillon.onimobile.ds.StickerAt
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.TripStyle
 import fr.courtillon.onimobile.ds.airborne
-import fr.courtillon.onimobile.ds.breath
+import fr.courtillon.onimobile.ds.breathed
 import fr.courtillon.onimobile.ds.eased
 import fr.courtillon.onimobile.ds.flown
 import fr.courtillon.onimobile.ds.knocked
@@ -60,7 +60,7 @@ internal class Pouring(
 ) {
     private val s = ArrivalStyle
     private val home = (from.width / cast.wide).let { PocketPose(Offset(from.center.x, from.top + cast.tall * it), it, tilt) }
-    private val dock = PocketPose(Offset(window.width / 2, window.height * s.dockAt), s.dockScale, Tilt(s.dockRise))
+    private val dock = PocketPose(Offset(window.width / 2, window.height * s.dockAt), minOf(s.dockScale, s.dockTall * window.height / cast.tall), Tilt(s.dockRise))
 
     private var t = 0f
     private var held = pictures.mapIndexed { k, p -> Held(null, p, k.toFloat()) }
@@ -195,7 +195,7 @@ internal class Pouring(
         val shut = lerp(1f, s.fanned, eased(t, 0f, 2 * s.firstLeaves) * returning())
         val rests = t - maxOf(last, s.firstLeaves) - s.restsAfter
         if (reduced || rests <= 0f || done()) return shut
-        return shut * breath(rests)
+        return shut * breathed(rests)
     }
 
     /** The whole of it, laid in a layer whose corner is at `origin` in the root. */

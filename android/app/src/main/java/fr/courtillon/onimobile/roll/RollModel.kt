@@ -2987,8 +2987,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             while (isActive) {
                 // One tile at a time, chosen as it starts: a gate moved while one is drawn changes the next, never this one.
                 val i = snapshotFlow { nextWanted() }.first { it != null } ?: return@launch
-                // Only under the editor, once its photo has landed: a tile drawn then takes nothing from either.
-                snapshotFlow { waiting == null && step == Step.EDITOR }.first { it }
+                // Once the editor's photo has landed, so a tile takes nothing from it; at once on the grid, where tiles are all there is.
+                snapshotFlow { (waiting == null || grid) && step == Step.EDITOR }.first { it }
                 firstAsked.remove(i)
                 val lag = lagging[i]
                 val tile = quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image()

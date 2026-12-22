@@ -371,13 +371,13 @@ fun breathing(waiting: Boolean): State<Float> {
             return@LaunchedEffect
         }
         val start = withFrameNanos { it }
-        while (true) share.floatValue = breath((withFrameNanos { it } - start) / 1e9f)
+        while (true) share.floatValue = breathed((withFrameNanos { it } - start) / 1e9f)
     }
     return share
 }
 
 /** The breath of a fan `t` seconds in, 1 to `PocketStyle.breathes` and back. */
-internal fun breath(t: Float): Float = 1f + (PocketStyle.breathes - 1f) * (1f - cos(2 * PI.toFloat() * t / PocketStyle.breath)) / 2
+internal fun breathed(t: Float): Float = 1f + (PocketStyle.breathes - 1f) * (1f - cos(2 * PI.toFloat() * t / PocketStyle.breath)) / 2
 
 private val midPass: State<Float> = mutableStateOf(0.5f)
 

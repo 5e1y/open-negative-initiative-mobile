@@ -10,6 +10,8 @@ object ArrivalStyle {
     /** Where the pocket waits: its foot at this share of the window's height, this large, leant back this much. */
     const val dockAt = 0.93f
     const val dockScale = 0.8f
+    /** It takes at most this much of the screen's height, on a phone on its side. */
+    const val dockTall = 0.5f
     const val dockRise = 16f
     /** The spring that takes it there, let go after `dropFrom`: its one small bounce. */
     const val dropFrom = 0.06f

@@ -39,9 +39,13 @@ internal class Gathering(
     var foot: Offset,
     private val behind: Shown?,
     private val reduced: Boolean,
+    /** Where its foot stands once shut: the middle of the screen when none is given. */
+    private val rest: Offset? = null,
 ) {
     private val s = GatherStyle
     private val flight = TripStyle.fly + TripStyle.slide
+    private val scale = minOf(s.scale, s.tall * window.height / cast.tall)
+    private val shutScale = minOf(s.shutScale, s.shutTall * window.height / cast.tall)
     private val flapped = cast.art.look.shape.flap > 0f
     private var t = 0f
     private val going = ArrayList<Going>()
@@ -100,9 +104,9 @@ internal class Gathering(
     }
 
     private fun pose(): PocketPose {
-        val waits = PocketPose(foot, s.scale, Tilt(s.rise))
+        val waits = PocketPose(foot, scale, Tilt(s.rise))
         val x = shutAt?.let { t - it } ?: 0f
-        val middle = PocketPose(Offset(window.width / 2, window.height * s.atHeight + cast.front * s.shutScale / 2), s.shutScale, Tilt(s.shutRise))
+        val middle = PocketPose(rest ?: Offset(window.width / 2, window.height * s.atHeight + cast.front * shutScale / 2), shutScale, Tilt(s.shutRise))
         if (reduced) return if (shutAt != null) middle else waits
         val led = waits.toward(middle, sprung(x - s.comesFrom, s.comesSwings, s.comesDamping))
         val dips = (going + inside).sumOf { knocked(t - it.at - TripStyle.fly).toDouble() }.toFloat() + s.pressKnock * knocked(x - pressedAt())
