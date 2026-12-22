@@ -11,7 +11,6 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PopoverCaption
 import fr.courtillon.onimobile.ds.PopoverRow
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.blockOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -41,13 +40,7 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
     }
     // The open effect's category put back on its prepared settings, the photo's other categories kept.
     val block = m.blocks.firstOrNull { it.name == m.dialBlock } ?: blockOf(m.blocks, m.dial)
-    if (block != null) {
-        val moved = block.controls.count { !it.atRest() }
-        PopoverRow(stringResource(R.string.block_reset), Icons.restore, enabled = live && moved > 0, why = stringResource(R.string.block_at_rest).takeIf { moved == 0 }) {
-            closed()
-            redraw { m.restBlock(block) }
-        }
-    }
+    if (block != null) BlockReset(m, block, closed)
     PopoverRow(stringResource(R.string.reset_photo), Icons.reset, enabled = live && !m.rested, why = stringResource(R.string.reset_photo_none).takeIf { m.rested }) {
         closed()
         scope.launch {

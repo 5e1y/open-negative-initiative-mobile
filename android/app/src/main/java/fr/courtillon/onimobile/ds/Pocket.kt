@@ -8,9 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -23,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
@@ -38,6 +43,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.lerp
@@ -74,7 +80,8 @@ internal class Shown(image: ImageBitmap, aspect: Float) {
  * `shut` how far it is closed on its prints, its flap over them, `tilt` how the eye sees it, `sway`, `lift` (each print's)
  * and `seat` (the sticker's), `away` how many units short of its place a print is, straight along its own lean: one on its
  * way in or out, not drawn at `Float.POSITIVE_INFINITY`. With `key`, its first print is where that flight lands and leaves from, the front drawn
- * over it. It speaks of nothing.
+ * over it. A look changed dissolves over the one before; one that `waits` is made that many milliseconds later, and `next` is made
+ * ahead of being worn. It speaks of nothing.
  */
 @Composable
 fun Pocket(
@@ -86,6 +93,8 @@ fun Pocket(
     look: PocketLook = PocketLook.PLAIN,
     film: PocketColours? = sticker?.colours ?: PocketStyle.plain,
     key: String? = null,
+    waits: Int = 0,
+    next: PocketLook? = null,
     open: () -> Float = { 1f },
     shut: () -> Float = { 0f },
     tilt: () -> Tilt = { Tilt() },
@@ -97,22 +106,27 @@ fun Pocket(
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.tall)) {
         val wide = with(LocalDensity.current) { maxWidth.roundToPx() }
         // The one before is worn until the new one is made, so a look tried never blinks.
-        val art = rememberPocketArt(PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale))
-        val laid = remember(wide, art) { PocketLayout(wide.toFloat(), art?.look?.shape ?: look.shape) }
+        val recipe = PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale)
+        val art = rememberPocketArt(recipe, waits)
+        if (next != null && !LocalInspectionMode.current) rememberPocketArt(recipe.copy(look = next), PocketStudioStyle.aheadAfter)
+        val worn = remember { Worn(art) }
+        LaunchedEffect(art) { if (art != null) worn.put(art) }
         val shown = prints.take(PocketStyle.prints)
         val pictures = remember(shown.map { (it as? PilePrint.Photo)?.image }) { shown.map { p -> (p as? PilePrint.Photo)?.let { Shown(it.image, PocketStyle.printWide / PocketStyle.printTall) } } }
         val behind = remember(pictures) { windowed(prints) }
         val string = remember { PocketString() }
-        val stand by rememberUpdatedState { art?.let { Stand(laid, it, open(), shut().coerceIn(0f, 1f), tilt(), shown.size, sticker, seat(), string) } }
+        val stood by rememberUpdatedState { it: PocketArt ->
+            Stand(PocketLayout(wide.toFloat(), it.look.shape), it, open(), shut().coerceIn(0f, 1f), tilt(), shown.size, sticker, seat(), string)
+        }
+        fun stand() = worn.now?.let { stood(it) }
         val flight = LocalFlight.current
         val hooked = if (key == null || shown.isEmpty()) Modifier else Modifier.pocketFlight(flight, key, { stand()?.run { front() } }) {
-            stand()?.landing() ?: laid.print(0, shown.size, open())
+            stand()?.landing() ?: PocketLayout(wide.toFloat(), look.shape).print(0, shown.size, open())
         }
-        val come = fade(art != null)
+        val come = fade(worn.now != null)
         Spacer(
             hooked.fillMaxSize().graphicsLayer { alpha = come.value }.drawBehind {
-                val s = stand() ?: return@drawBehind
-                translate(0f, size.height - laid.box.height) {
+                fun whole(s: Stand) = translate(0f, size.height - s.l.box.height) {
                     s.run { behind(behind) }
                     val lean = sway()
                     var raised = -1
@@ -125,9 +139,42 @@ fun Pocket(
                     if (raised >= 0) lay(raised)
                     s.run { front() }
                 }
+                val now = worn.now ?: return@drawBehind
+                val old = worn.old ?: return@drawBehind whole(stood(now))
+                val share = worn.share.value
+                veiled(1f - eased(share, 0.5f)) { whole(stood(old)) }
+                veiled(share) { whole(stood(now)) }
             },
         )
     }
+}
+
+/** The pocket worn, and the one before while the new dissolves over it. */
+@Stable
+private class Worn(first: PocketArt?) {
+    var now by mutableStateOf(first)
+        private set
+    var old by mutableStateOf<PocketArt?>(null)
+        private set
+    val share = motionShare(1f)
+
+    suspend fun put(art: PocketArt) {
+        if (art === now) return
+        share.snapTo(0f)
+        old = now
+        now = art
+        share.fadeOn(1f)
+        old = null
+    }
+}
+
+/** `draw` seen through as one picture, however far it stands out of its place. */
+private inline fun DrawScope.veiled(alpha: Float, draw: () -> Unit) {
+    if (alpha <= 0f) return
+    val canvas = drawContext.canvas
+    canvas.saveLayer(Rect(Offset.Zero, size).inflate(size.height), Paint().apply { this.alpha = alpha })
+    draw()
+    canvas.restore()
 }
 
 /** The picture a windowed pocket shows behind its film. */

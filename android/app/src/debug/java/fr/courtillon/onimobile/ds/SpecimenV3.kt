@@ -221,18 +221,6 @@ internal fun TagShelf() {
     }
 }
 
-/** The menu card laid in place: glyphs, a trailing state, the current row. */
-@Composable
-internal fun MenuCardShelf() {
-    Shelf(R.string.specimen_menu, Material.VEIL) {
-        MenuCard() {
-            MenuRow(stringResource(R.string.share_tiffs), Icons.share) {}
-            MenuRow(stringResource(R.string.share_as_jpeg), Icons.export, current = true) {}
-            MenuRow(stringResource(R.string.rotate), Icons.rotate, trailing = "90°") {}
-        }
-    }
-}
-
 /** The menu grown from its key, open in its own room: two groups under their captions, a row out of use. */
 @Composable
 internal fun PopoverShelf() {

@@ -42,7 +42,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | The tools: `Blob` (the slider), `Steps`, `Wheel`, `Tabs`, `Switch` | the file of each name |
 | Rows: `ValueRow`; words that lead into the list under them: `Shortcuts` | `ValueRow.kt`, `Shortcuts.kt` |
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
-| Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
+| Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Popover.kt`, `Dialog.kt` |
 | Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
 | Waits and faults: `ProgressLine` (words alone), `RunWords` (an export's one line), `Spinner` (ONI's mark), `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `RunWords.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
 | Prepare's first step: the canisters under the pocket, the arrival, a film stuck on, the way to the window | `FilmStepStyle.kt` |

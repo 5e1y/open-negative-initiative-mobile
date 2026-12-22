@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -28,10 +29,10 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -40,8 +41,9 @@ import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.LocalHaptics
-import fr.courtillon.onimobile.ds.MenuCard
-import fr.courtillon.onimobile.ds.MenuRow
+import fr.courtillon.onimobile.ds.Popover
+import fr.courtillon.onimobile.ds.PopoverCaption
+import fr.courtillon.onimobile.ds.PopoverRow
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.gutter
@@ -113,7 +115,25 @@ internal fun stageHeight(tall: Dp, tools: Dp, fontScale: Float = 1f): Dp =
     (tall - DS.EditorStyle.bar - ToolsStyle.toolbar - ToolsStyle.toolbarFoot - tools - DS.EditorStyle.tierAir * 2 - DS.EditorStyle.toolsFoot).coerceAtLeast(DS.EditorStyle.flush)
 
 /** What the tools ask of the editor's sheets: a choice's list, the base's why, a block's menu (an item held). */
-internal class ToolsAsks(val zone: ZoneAsks, val menu: (String) -> Unit)
+internal class ToolsAsks(val zone: ZoneAsks, val swatch: SwatchHeld, val menu: (String) -> Unit)
+
+/** Where the swatch held for its `block`'s menu lies, followed through a turn; restored, the block's first one stands for it. */
+@Stable
+internal class SwatchHeld(private val block: State<String?>) {
+    private var key: String? = null
+    var rect by mutableStateOf<Rect?>(null)
+        private set
+
+    fun take(e: Effect, at: Rect) {
+        key = e.key
+        rect = at
+    }
+
+    fun placed(e: Effect, at: LayoutCoordinates) {
+        if (block.value == null || e.category != block.value || (key ?: e.key) != e.key) return
+        take(e, at.boundsInWindow())
+    }
+}
 
 /**
  * What the tools share upright and on their side: the effects, the tools on the photo, the open one and its place in the
@@ -272,7 +292,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, asks: Tools
             Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.gridFollows(2).laid("zone"))
             // The open control set off from the effects by air alone (r29: no rule).
             Spacer(Modifier.height(size.rise + DS.EditorStyle.tierAir * 2))
-            Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.gridFollows(3).laid("carousel"), held = held(asks))
+            Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.gridFollows(3).laid("carousel"), at = asks.swatch, held = held(asks))
         }
     }
 }
@@ -294,27 +314,31 @@ internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height:
 internal fun SideColumn(m: RollModel, logic: ToolsLogic, state: ToolsState, size: ToolsSize, across: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
     Column(modifier) {
         SideToolbar(m, logic, Modifier.width(size.carousel))
-        Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.weight(1f), vertical = true, across = across, held = held(asks))
+        Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.weight(1f), vertical = true, across = across, at = asks.swatch, held = held(asks))
     }
 }
 
-/** How many of a block's controls stand off their rest. */
-internal fun moved(block: Block): Int = block.controls.count { !it.atRest() }
-
-/** A block's menu, from its item held: a row putting every value of `block` back where Prepare laid it, one undo step. */
+/** The row putting every value of `block` back where Prepare laid it, one undo step: the same in ⋯ and in its swatch's menu. */
 @Composable
-internal fun BlockMenu(m: RollModel, block: Block, closed: () -> Unit) {
-    val n = moved(block)
-    MenuCard(docked = true) {
-        MenuRow(
-            stringResource(R.string.block_reset),
-            Icons.restore,
-            trailing = if (n > 0) pluralStringResource(R.plurals.block_moved, n, n) else block.name,
-            enabled = n > 0,
-            why = if (n > 0) null else stringResource(R.string.block_at_rest),
-        ) {
-            closed()
-            m.restBlock(block)
-        }
+internal fun BlockReset(m: RollModel, block: Block, closed: () -> Unit) {
+    val turning = LocalTurning.current
+    val moved = block.controls.any { !it.atRest() }
+    PopoverRow(stringResource(R.string.block_reset), Icons.restore, enabled = m.unmeasured == null && m.live && moved, why = stringResource(R.string.block_at_rest).takeIf { !moved }) {
+        closed()
+        if (turning != null) turning.redraw { m.restBlock(block) } else m.restBlock(block)
+    }
+}
+
+/** A block's menu, grown from its swatch held: the block named, as the swatch is only one of its settings, then its reset. */
+@Composable
+internal fun BlockMenu(m: RollModel, key: String?, live: Boolean, side: Boolean, at: SwatchHeld, closed: () -> Unit) {
+    val asked = key?.let { k -> m.blocks.firstOrNull { categoryKey(it) == k } }
+    // Drawn while it leaves.
+    val last = remember { mutableStateOf<Block?>(null) }
+    if (asked != null) last.value = asked
+    Popover(asked != null, last.value?.name.orEmpty(), closed, anchor = { at.rect }, beside = side, back = live) {
+        val block = last.value ?: return@Popover
+        PopoverCaption(block.name, first = true)
+        BlockReset(m, block, closed)
     }
 }

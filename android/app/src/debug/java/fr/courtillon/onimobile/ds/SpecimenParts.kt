@@ -222,21 +222,6 @@ internal fun Counters() {
     }
 }
 
-/** A key's menu, laid in place above the key it rises from. */
-@Composable
-internal fun MenuShelf() {
-    Shelf(R.string.specimen_menu, null, shown = false) {
-        Box(Modifier.fillMaxWidth().padding(top = MenuStyle.row * 2 + MenuStyle.gap).height(DS.Touch.target)) {
-            CompositionLocalProvider(LocalDialogInPlace provides true) {
-                Menu({}) {
-                    MenuRow(stringResource(R.string.share_tiffs)) {}
-                    MenuRow(stringResource(R.string.share_as_jpeg)) {}
-                }
-            }
-        }
-    }
-}
-
 /** A group on the ground, raised a step, and on a sheet, lifted a step. */
 @Composable
 internal fun Groups() {

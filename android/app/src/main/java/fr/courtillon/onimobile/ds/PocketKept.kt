@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** The pockets made, kept for the process by weight: Home's in sight and those a scroll comes back to. */
@@ -37,12 +38,15 @@ private val swatches = LruCache<Swatch, ImageBitmap>(4 * PocketPaper.entries.siz
 
 private data class Swatch(val look: PocketLook, val film: PocketColours?, val side: Int)
 
-/** The pocket `recipe` says, made off the main thread; the one before until it is, null when there is none. */
+/**
+ * The pocket `recipe` says, made off the main thread; the one before until it is, null when there is none. It `waits` that
+ * many milliseconds first, so what matters less is made once what moves has landed; asked another meanwhile, it is never made.
+ */
 @Composable
-internal fun rememberPocketArt(recipe: PocketRecipe): PocketArt? {
+internal fun rememberPocketArt(recipe: PocketRecipe, waits: Int = 0): PocketArt? {
     val resources = LocalContext.current.resources
     val fonts = LocalFontFamilyResolver.current
-    return kept(recipe, made) { pocketArt(recipe, measurer(fonts), { grain(resources, it) }, ::soften) }
+    return kept(recipe, made, waits) { pocketArt(recipe, measurer(fonts), { grain(resources, it) }, ::soften) }
 }
 
 /** `look`'s paper as a swatch `side` pixels wide, made as the pockets are. */
@@ -53,15 +57,19 @@ internal fun rememberSwatch(look: PocketLook, film: PocketColours?, side: Int): 
     val density = LocalDensity.current.density
     // A swatch shows the paper alone: one is made for every shape.
     val key = Swatch(look.copy(shape = PocketLook.PLAIN.shape), film, side)
-    return kept(key, swatches) { paperArt(key.look, film, side, density, measurer(fonts), { grain(resources, it) }, ::soften) }
+    return kept(key, swatches, 0) { paperArt(key.look, film, side, density, measurer(fonts), { grain(resources, it) }, ::soften) }
 }
 
 /** What `make` gives for `key`, kept in `cache`: made on the bench, or at once in a shot, which takes one frame. */
 @Composable
-private fun <K : Any, V : Any> kept(key: K, cache: LruCache<K, V>, make: () -> V): V? {
+private fun <K : Any, V : Any> kept(key: K, cache: LruCache<K, V>, waits: Int, make: () -> V): V? {
     fun made() = cache[key] ?: make().also { cache.put(key, it) }
     if (LocalInspectionMode.current) return remember(key) { made() }
-    val value by produceState(cache[key], key) { value = withContext(bench) { made() } }
+    val value by produceState(cache[key], key) {
+        if (value != null && value === cache[key]) return@produceState
+        delay(waits.toLong())
+        value = withContext(bench) { made() }
+    }
     return value
 }
 

@@ -59,14 +59,14 @@ private fun Choice(name: String, taken: Boolean, picked: () -> Unit, picture: @C
     }
 }
 
-/** A shape to choose, drawn as the pocket itself, small, in the look being made and `film`'s colours. */
+/** A shape to choose, drawn as the pocket itself, small, in the look being made and `film`'s colours, `far` places from the one taken. */
 @Composable
-fun ShapeChoice(name: String, look: PocketLook, film: PocketColours?, taken: Boolean, picked: () -> Unit) {
+fun ShapeChoice(name: String, look: PocketLook, film: PocketColours?, taken: Boolean, far: Int = 0, picked: () -> Unit) {
     val s = PocketStudioStyle
     val prints = remember { List(s.prints) { PilePrint.Blank } }
     Choice(name, taken, picked) {
         Box(Modifier.width(s.shape).height(s.shapeTall).clearAndSetSemantics {}, contentAlignment = Alignment.BottomCenter) {
-            Pocket(prints, "", null, null, look = look, film = film)
+            Pocket(prints, "", null, null, look = look, film = film, waits = s.wave(far))
         }
     }
 }
