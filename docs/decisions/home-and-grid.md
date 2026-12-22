@@ -29,13 +29,13 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   its film's canister as a small die-cut sticker. One column from the top (400 dp at most, centred), the last opened
   first, no hero. A roll not prepared yet shows its negatives, in bare paper with no sticker until a film is chosen
   for it.
-- **A pocket's colours are its film's, the bare paper's or black** (owner's call, 2026-12-22): the film's are read off the canister's own
+- **A pocket's colours are always its film's** (owner's call, 2026-12-22, who took bare paper and black out of the choices): they are read off the canister's own
   art (`pocketColours`), so a film of the person's own has its pocket too.
-- **Each new roll is given its pocket at random** (owner, 2026-12-22, who refused one the same for all): its shape among thirteen,
-  its paper among eleven and its colour are drawn once, the first time the roll is seen, then kept with it on the phone
+- **Each new roll is given its pocket at random** (owner, 2026-12-22, who refused one the same for all): its shape among thirteen
+  and its paper among eleven are drawn once, the first time the roll is seen, then kept with it on the phone
   (`roll/PocketLooks.kt`). Nothing asks for it as a roll is added. A folder moved keeps its pocket, a roll taken out loses it.
 - **The workshop is reached from the roll's menu alone** (`ui/PocketStudio.kt`): the pocket held in the middle, its real photos in it,
-  its shapes, papers and colours at the foot. It is kept as it is chosen, so no key confirms it; Au hasard draws another. The
+  its shapes and papers at the foot. It is kept as it is chosen, so no key confirms it; Au hasard draws another. The
   finger turns the pocket, a tap closes and opens it. Every shape stands on one line, so its foot never moves.
 - **There is one pocket** (owner, 2026-12-22): `ds/Pocket.kt`, dressed in its roll's look (`RollModel.looks`), wherever a pocket shows,
   a wait included. A generic one is never drawn for a roll.

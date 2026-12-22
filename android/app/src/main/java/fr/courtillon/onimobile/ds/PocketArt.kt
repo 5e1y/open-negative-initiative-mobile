@@ -8,9 +8,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.text.TextMeasurer
 
-/** What a pocket is made from: one with the same recipe is the same pocket, `wide` pixels across its place. */
+/** What a pocket is made from, its paper bare without a `film`: one with the same recipe is the same pocket, `wide` pixels across its place. */
 @Immutable
-data class PocketRecipe(val look: PocketLook, val film: PocketColours, val name: String, val count: String?, val wide: Int, val fontScale: Float)
+data class PocketRecipe(val look: PocketLook, val film: PocketColours?, val name: String, val count: String?, val wide: Int, val fontScale: Float)
 
 /** One sheet made once: its image, and the part of the sheet's plane it covers, in units. */
 internal class PocketSheet(val image: ImageBitmap, val area: Rect)
@@ -34,7 +34,7 @@ class PocketArt internal constructor(
 }
 
 /** `look`'s paper alone, a square of `side` pixels lit as a pocket is, cut edge to edge. */
-internal fun paperArt(look: PocketLook, film: PocketColours, side: Int, density: Float, measurer: TextMeasurer, grain: (PocketPaper) -> ImageBitmap?, blur: (Paint, Float) -> Unit): ImageBitmap {
+internal fun paperArt(look: PocketLook, film: PocketColours?, side: Int, density: Float, measurer: TextMeasurer, grain: (PocketPaper) -> ImageBitmap?, blur: (Paint, Float) -> Unit): ImageBitmap {
     val area = Rect(0f, 0f, side / density, side / density)
     val colours = paletteOf(look, film)
     return PocketBench(colours, look.paper, density, grain, measurer, 1f, "", null, blur).image(area) {

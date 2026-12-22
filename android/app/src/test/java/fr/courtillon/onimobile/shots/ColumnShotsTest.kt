@@ -26,7 +26,7 @@ class ColumnLandscapeTest {
     fun exportRunning() {
         val m = model(paparazzi.context)
         exportShot(exportJob(m, progress = exportingProgress()))
-        paparazzi.snapshot("export_landscape_running") { Screen { EditorScreen(m, export = true) } }
+        paparazzi.snapshot("export_landscape_running") { Screen { ExportOpen(m) } }
     }
 }
 

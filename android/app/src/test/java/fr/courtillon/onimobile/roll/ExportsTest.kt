@@ -134,6 +134,8 @@ class ExportsTest {
         exporter.release.countDown()
         val job = ended()
         assertEquals(3, job.written)
+        // The last photo first: it lies nearest the pocket. Twin: not in the order asked.
+        assertEquals(listOf(2u, 1u, 0u), exporter.asked)
         assertFalse(job.halted)
         assertEquals("roll", job.roll)
         assertEquals(listOf("began", "ended"), around.heard.filter { it != "changed" })

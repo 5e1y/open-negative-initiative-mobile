@@ -64,12 +64,12 @@ class TroubleQueue(private val window: Long, private val now: () -> Long) {
 }
 
 /**
- * An export of `which` stopped by a failure: the photos it wrote (`written`, by roll index) stay, and it resumes at the
- * first of `which` not written. `before` were written by the runs ahead of this one, so the count stays the export's.
+ * An export of `which` stopped by a failure: the photos it wrote (`written`, by roll index) stay, and it resumes with
+ * those of `which` not written. `before` were written by the runs ahead of this one, so the count stays the export's.
  */
 fun resumed(which: List<UInt>, written: List<UInt>, before: Int): Pair<List<UInt>, Int> {
-    val done = which.indexOfFirst { it !in written }.let { if (it < 0) which.size else it }
-    return which.drop(done) to before + done
+    val left = which - written.toSet()
+    return left to before + which.size - left.size
 }
 
 /**

@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -91,8 +92,6 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.max
 import fr.courtillon.onimobile.ds.sidePaneOf
 import fr.courtillon.onimobile.ds.sideBySide
-import fr.courtillon.onimobile.ds.capped
-import fr.courtillon.onimobile.ds.windowWidth
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import fr.courtillon.onimobile.R
@@ -235,9 +234,9 @@ internal fun EditorScreen(
         val parameters = @Composable { size: ToolsSize ->
             CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, down.then(faded).noticeFloor()) }
         }
-        // What lies over the parameters and the strip: Export's sheet or the menu, a tap above them closing them.
-        val sheets = @Composable { top: Dp, rise: Dp, pane: Dp?, half: Dp?, clear: (() -> Rect?)? ->
-            CompositionLocalProvider(LocalTurning provides turning) { Sheets(m, top, rise, side, shown, exporting, menuing, pane, half, clear, moreAt, { exporting = false }, { menuing = false }) }
+        // What lies over the parameters and the strip: the menu or a tool's sheet, a tap above them closing them.
+        val sheets = @Composable { top: Dp, pane: Dp?, clear: (() -> Rect?)? ->
+            CompositionLocalProvider(LocalTurning provides turning) { Sheets(m, side, shown, menuing, moreAt) { menuing = false } }
             ToolSheets(m, top, shown, baseWhy, blockMenu, pane, clear, { baseWhy = false }, { blockMenu = null })
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
@@ -290,10 +289,8 @@ internal fun EditorScreen(
                     with(density) { sidePaneOf(maxWidth, maxHeight, photo?.let { maxWidth - it.right.toDp() } ?: stageRoom, photo?.width?.toDp()) }
                 }
             }
-            // The whole window: the side sheet's fill runs under the bars, its content kept clear of them.
-            // Export's pane takes half the window, over the photo if it must (r29); the others keep clear of it.
-            val half = max(pane, maxWidth / 2)
-            Box(Modifier.fillMaxSize()) { sheets(DS.Space.none, DS.Space.none, pane, half) { photoAt } }
+            // The whole window: the side sheet's fill runs under the bars, its content kept clear of them and of the photo.
+            Box(Modifier.fillMaxSize()) { sheets(DS.Space.none, pane) { photoAt } }
         } else {
             val tall = maxHeight - verticalInsets()
             // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
@@ -310,8 +307,10 @@ internal fun EditorScreen(
                 Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) { parameters(size) }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, e.bar, null, null, null) }
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, null, null) }
         }
+        // Over all of it, from where the photo is shown.
+        ExportRoom(m, exporting, shown, side, { shownWhole(m, glass)?.asImageBitmap() }, { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }) { exporting = false }
     }
 }
 
@@ -349,27 +348,16 @@ private fun ToolSheets(
     }
 }
 
-/** Export's sheet under a scrim from `top` and the menu grown from its key, the photo in view; a tap outside or Back
- *  closes each while the editor is `live`. Export's may `rise` to the bar, as tall as what it says. */
+/** The menu grown from its key, the photo in view; a tap outside or Back closes it while the editor is `live`. */
 @Composable
 private fun Sheets(
     m: RollModel,
-    top: Dp,
-    rise: Dp,
     side: Boolean,
     live: Boolean,
-    exporting: Boolean,
     menuing: Boolean,
-    pane: Dp?,
-    half: Dp?,
-    clear: (() -> Rect?)?,
     moreAt: KeyAt,
-    exported: () -> Unit,
     menued: () -> Unit,
 ) {
-    Overlay(exporting, stringResource(R.string.export_title), exported, top = rise, back = live, pane = half ?: pane, clear = clear) {
-        ExportSheet(m, Modifier.fillMaxWidth().then(if (side) Modifier else Modifier.capped(windowWidth(), DS.EditorStyle.sheetMost)).noticeFloor(), null, pinned = false, side = side, kind = SheetKind.DOCKED, closed = exported)
-    }
     // The menu grows from ⋯: under it upright, beside the rail on its side (owner, r33).
     Popover(menuing, stringResource(R.string.menu_title), menued, anchor = { moreAt.rect }, beside = side, back = live) { EditorMenu(m, menued) }
     // A single photo's stocks, of the film type it reads, asked as its Film setting's list rises.

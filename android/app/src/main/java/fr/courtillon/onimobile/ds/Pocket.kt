@@ -69,7 +69,7 @@ internal class Shown(image: ImageBitmap, aspect: Float) {
 /**
  * A roll as its pocket (owner, 2026-12-22), the one drawing of it on every screen: `prints` fanned out of it, the first on
  * top at the right, its `name` and `count` pressed into its front beside its canister's `sticker`, cut, made and coloured
- * as its `look` says, in its `film`'s colours. Its sheets are images made once at the screen's own pixels, laid each frame in perspective in one
+ * as its `look` says, in its `film`'s colours, its paper bare without one. Its sheets are images made once at the screen's own pixels, laid each frame in perspective in one
  * fixed order, so none crosses another. What moves is read as it is drawn, so none recomposes: `open` its fan's spread,
  * `shut` how far it is closed on its prints, its flap over them, `tilt` how the eye sees it, `sway`, `lift` (each print's)
  * and `seat` (the sticker's), `away` how many units short of its place a print is, straight along its own lean: one on its
@@ -84,7 +84,7 @@ fun Pocket(
     sticker: PocketSticker?,
     modifier: Modifier = Modifier,
     look: PocketLook = PocketLook.PLAIN,
-    film: PocketColours = sticker?.colours ?: PocketStyle.plain,
+    film: PocketColours? = sticker?.colours ?: PocketStyle.plain,
     key: String? = null,
     open: () -> Float = { 1f },
     shut: () -> Float = { 0f },
