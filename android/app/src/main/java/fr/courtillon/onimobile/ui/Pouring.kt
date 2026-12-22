@@ -180,11 +180,16 @@ internal class Pouring(
         }
         sunk += (to - sunk) * (1f - exp(-dt * s.sinks))
         if (to == 0f || headed) return
+        // With no head to fly to, the sticker goes with its pocket.
+        if (head == null) {
+            headed = true
+            return
+        }
         if (stuck == null) {
             stuckAt = t
             stuck = pose().let { cast.pressed(stand(it), it) }
         }
-        if (t - stuckAt >= s.stickerFlies || reduced || cast.sticker == null || head == null) headed = true
+        if (t - stuckAt >= s.stickerFlies || reduced || cast.sticker == null) headed = true
     }
 
     private fun returning(): Float = returnedAt?.let { 1f - eased(t - it, 0f, RETURN) } ?: 1f

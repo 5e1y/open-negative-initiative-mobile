@@ -4,6 +4,14 @@ import androidx.compose.ui.unit.dp
 
 /** A grid tile grown into the editor's photo and back: shares of the one progress, 0 the grid, 1 the editor. */
 object PhotoFlightStyle {
+    /** The way in, a spring with no bounce: slow enough to be followed by the eye, and how near its end it is over. */
+    const val wayDamping = 1f
+    val wayStiffness = stiffness(0.5f)
+    const val wayRest = 0.01f
+    /** On its way the photo comes up off the grid as a print does: tipped back, turned toward its side, nearer the eye. */
+    const val tips = -16f
+    const val turns = 12f
+    const val nears = 0.08f
     /** The grid's tiles are gone by this share of the way in, and come back from it on the way out. */
     const val gridGone = 0.6f
     /** The grid sinks to this size as the photo leaves it. */
