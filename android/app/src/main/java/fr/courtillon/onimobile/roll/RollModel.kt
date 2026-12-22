@@ -3344,6 +3344,25 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         notify(NoticeKind.RESET, NoticeAction.Undo { undo() })
     }
 
+    /**
+     * Home's own Reset of roll `path`: the roll opens on its grid, so what goes back is seen, then every photo takes what
+     * its Prepare laid, in one step a notice counts and offers to take back.
+     */
+    fun resetRoll(path: String) = viewModelScope.launch {
+        if (holds(path)) reenter() else openRoll(path, From.CARD).join()
+        // An open stopped, refused or led to Prepare leaves nothing to reset.
+        if (folder != path || roll == null || step != Step.EDITOR || readOnly != null) return@launch
+        launchBusy {
+            // None once the engine refused it, which its own card says.
+            var done: Int? = null
+            edited { done = it.resetRoll().toInt() }.join()
+            val laid = done ?: return@launchBusy
+            val res = getApplication<Application>().resources
+            if (laid == 0) notify(NoticeKind.SAID, words = res.getString(R.string.notice_reset_none))
+            else notify(NoticeKind.RESET, NoticeAction.Undo { undo() }, words = res.getQuantityString(R.plurals.notice_reset_roll, laid, laid))
+        }
+    }
+
     /** The open photo's look as last copied, held across photos and rolls until another is copied; none before. */
     var copied by mutableStateOf<CopiedSettings?>(null)
         private set

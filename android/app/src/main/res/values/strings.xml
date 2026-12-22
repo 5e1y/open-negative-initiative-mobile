@@ -271,6 +271,8 @@
     <string name="find_it">Choose its new folder</string>
     <string name="remove_home">Remove from home</string>
     <string name="removed_home">Removed from home</string>
+    <string name="dress_pocket">Customise pocket</string>
+    <string name="reset_roll">Reset settings</string>
     <string name="show_in_files">Show in Files</string>
     <string name="relink_unlike">This folder doesn’t look like “%1$s”</string>
     <string name="open_anyway">Open it anyway</string>
@@ -331,6 +333,11 @@
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>
     <string name="notice_reset">Settings reset</string>
+    <plurals name="notice_reset_roll">
+        <item quantity="one">%d photo reset</item>
+        <item quantity="other">%d photos reset</item>
+    </plurals>
+    <string name="notice_reset_none">Nothing to reset on this roll</string>
     <plurals name="notice_pasted">
         <item quantity="one">Settings pasted on %d photo</item>
         <item quantity="other">Settings pasted on %d photos</item>

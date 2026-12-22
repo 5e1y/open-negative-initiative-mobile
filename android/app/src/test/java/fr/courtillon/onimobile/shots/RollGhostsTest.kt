@@ -57,10 +57,10 @@ class RollGhostsTest {
         paparazzi.snapshot("home_ghost_sheet") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, gone = CARD) } }
     }
 
-    /** The live roll held: lifted, the rest dimmed, its three rows under it. */
+    /** The live roll held: lifted, the rest dimmed, its rows under it, the pocket's dressing first. */
     @Test
     fun menu() {
-        paparazzi.snapshot("home_menu") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }), menu = m.rolls.last()) } }
+        paparazzi.snapshot("home_menu") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }, look = {}), menu = m.rolls.last()) } }
     }
 
     /** The moved roll taken off: the grid closed over it, its undo at the screen's foot. */
@@ -93,7 +93,7 @@ class RollGhostsLandscapeTest {
 
     @Test
     fun menu() {
-        paparazzi.snapshot("home_menu_landscape") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }), menu = m.rolls.last()) } }
+        paparazzi.snapshot("home_menu_landscape") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }, look = {}), menu = m.rolls.last()) } }
     }
 
     @Test

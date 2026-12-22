@@ -748,6 +748,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_paste_settings(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_roll(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_roll(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
@@ -972,6 +974,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_undo(`ptr`: Long,uniffi_out_er
 external fun uniffi_oni_mobile_ffi_fn_method_core_copy_settings(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_paste_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,`indices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+external fun uniffi_oni_mobile_ffi_fn_method_core_reset_roll(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_measure_roll(`ptr`: Long,`window`: RustBuffer.ByValue,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
@@ -1338,6 +1342,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paste_settings() != 27549) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset_roll() != 49476) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 34890) {
@@ -2259,6 +2266,12 @@ public interface CoreInterface {
      * flat-field, as one step; how many photos it changed.
      */
     fun `pasteSettings`(`settings`: CopiedSettings, `indices`: List<kotlin.UInt>?): kotlin.UInt
+    
+    /**
+     * Every frame of the roll back to what its Prepare laid, as `reset` takes the open photo's, as one step; how many
+     * photos it changed.
+     */
+    fun `resetRoll`(): kotlin.UInt
     
     /**
      * The roll already prepared measured inside `window` for its lights, its whites then standing as `whites` says: the
@@ -3227,6 +3240,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_paste_settings(
         it,
         FfiConverterTypeCopiedSettings.lower(`settings`),FfiConverterOptionalSequenceUInt.lower(`indices`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Every frame of the roll back to what its Prepare laid, as `reset` takes the open photo's, as one step; how many
+     * photos it changed.
+     */
+    @Throws(OniException::class)override fun `resetRoll`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_reset_roll(
+        it,
+        _status)
 }
     }
     )

@@ -37,6 +37,10 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   alike, on a spring that never passes its place. A livelier one, each print on its own, read as random and too much.
 - **On its side** the pockets lie in one row scrolled across, each as wide as lets it stand over the key, the row centred
   while it fits (r33); the finger slides the row there, never the prints.
+- **A pocket held shows its roll's menu** (owner, 2026-12-22): Personnaliser la pochette, Préparer à nouveau, Réinitialiser les
+  réglages, Afficher dans Fichiers, Retirer de l'accueil. Reset opens the roll on its grid, so what goes back is seen, then
+  lays on every photo what its Prepare did, in one step (`Core::reset_roll`): nothing is asked first, its notice counts the
+  photos and takes it back. It is left out for a roll never prepared or a folder that takes no writing.
 - **The pocket's look is still being chosen** (owner, 2026-12-22: more serious, more expressive, its paper worked on): its
   shape and paper are `Paper` and `front` in `ds/Pocket.kt` and its numbers `PocketStyle`, apart from how it moves.
 - **A canister is drawn once per version of the app** (`KeptCanisters`): its PNG waits in the app's cache, since its art
