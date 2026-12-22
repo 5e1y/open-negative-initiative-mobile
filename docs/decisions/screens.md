@@ -28,8 +28,17 @@ Owner's calls, 2026-12-22. The darkroom's bath, prints hung to dry, a book's pag
   phone's scene follows the real count. A setting or a preset shows no wait at all.
 - **The movement is drawn flat, at the screen's own pixels**: the pocket's sheets are baked once, then laid in perspective.
   A photo in flight takes no shadow and one wide, light gloss: a hard edge or a dark one reads as a bug.
-- **The app opens on the desktop app's mark** (`OpeningMark`), drawn on from the system's own splash picture, over the first
-  screen already laid. `scripts/splash-mark.py` writes the splash picture; under reduced motion the mark only fades.
+- **The app opens on the desktop app's mark, which comes apart into Home's own canisters** (owner's call, 2026-12-22: the
+  animated mark alone was not enough; « Les pellicules », its short version, at every opening; `ui/Overture.kt`,
+  `ds/OpeningStyle.kt`). The system's splash draws the mark while the process starts (`scripts/splash-mark.py` writes it) and
+  hands it over whole, at the very same place (`OpeningMark.kt`). Its notches are then the canisters of the rolls in sight,
+  the pockets come up from under the screen, each canister lands on its own pocket, whose prints come out as it is struck,
+  and the foot follows: 1.4 s, a canister never seen from the back.
+- **It holds nobody**: Home answers from the first frame, a touch hurries the rest and still does what it is meant to. The
+  mark is held 0.3 s at most for pockets not made yet; one whose canister is not cut then comes up without its flight.
+- **Its other forms**: a Home with no roll has its own pocket and canister; the photos' space comes up whole; a launch on a
+  photo keeps its own way in (`Return.kt`), the mark opening as it fades; with the animations off, or before Android 12,
+  Home is simply there.
 
 ## The stock list
 

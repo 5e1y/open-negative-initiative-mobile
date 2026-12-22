@@ -40,6 +40,12 @@ class SessionTest {
     }
 
     @Test
+    fun onlyARunLeftOnHomeOpensThere() {
+        assertEquals(listOf(true, false, false, false), Doing.entries.map { leftOnHome(record(it, "/r")) })
+        assertEquals(false, leftOnHome(null))
+    }
+
+    @Test
     fun noRecordAndAnOrdinaryEndSayNothing() = alone {
         assertNull(classify(OTHER, VISIBLE, null, dirty = false))
         assertEquals(Ended.Crash, classify(CRASH, VISIBLE, null, dirty = false))

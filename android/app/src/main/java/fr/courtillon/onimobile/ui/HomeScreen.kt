@@ -121,6 +121,7 @@ import fr.courtillon.onimobile.ds.Pocket
 import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketStyle
+import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.steadyTop
 import fr.courtillon.onimobile.ds.Rise
 import fr.courtillon.onimobile.ds.RollStyle
@@ -249,7 +250,7 @@ fun HomeScreen(
         val pad = PaddingValues(start = side + start, end = side + end, top = under, bottom = dock.reserve)
         val still = PaddingValues(start = side + start, end = side + end, top = top, bottom = dock.reserve)
         // On its side the rolls lie in one row the finger slides across, so there the tabs alone turn the page.
-        HorizontalPager(home.pager, Modifier.fillMaxSize(), userScrollEnabled = !across && home.picked.isEmpty() && m.opening == null, key = { Space.entries[it] }) { page ->
+        HorizontalPager(home.pager, Modifier.fillMaxSize().then(if (home.space == Space.PHOTOS) Modifier.risenPage() else Modifier), userScrollEnabled = !across && home.picked.isEmpty() && m.opening == null, key = { Space.entries[it] }) { page ->
             when (Space.entries[page]) {
                 Space.ROLLS -> when {
                     rolls.isEmpty() -> NoRoll(parts, still)
@@ -267,8 +268,10 @@ fun HomeScreen(
                 }
             }
         }
+        OvertureLayer(m)
         HeadVeil(top, home, across, rolls.isNotEmpty())
-        Dock(dock) {
+        val overture = LocalOverture.current
+        Dock(dock, come = { overture?.foot() ?: 1f }) {
             Notices(m, browse)
             HomeFoot(m, home, HomeKeys(key, photos, stop, wait?.stoppable == true, neutral), photosAt)
         }
@@ -430,9 +433,9 @@ private fun Rolls(rolls: List<String>, p: Parts, home: HomeState, padding: Paddi
             // The rolls start at the top, however few (r29).
             verticalArrangement = Arrangement.spacedBy(s.rowGap),
         ) {
-            if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed(moves)) { told() } }
+            if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed(moves).withFoot()) { told() } }
             if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
-                Box(placed(moves)) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
+                Box(placed(moves).withFoot()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
                 Box(placed(moves).place(p.m, p.hold, path)) { PocketCell(path, i, cell, p.covers(path, printSide(cell, p.m.looks.of(path))), twin(path, rolls), p, fans, leafs = true) }
@@ -471,9 +474,9 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
             contentPadding = PaddingValues(start = start + inset, end = end + inset, top = top, bottom = bottom),
             horizontalArrangement = Arrangement.spacedBy(s.columnGap),
         ) {
-            if (told != null) item(key = "told") { Box(placed(moves).width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { told() } }
+            if (told != null) item(key = "told") { Box(placed(moves).withFoot().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { told() } }
             if (p.carded) item(key = "access") {
-                Box(placed(moves).width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
+                Box(placed(moves).withFoot().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
                 Box(placed(moves).place(p.m, p.hold, path).width(cell).fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -630,25 +633,29 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         val lifts = lifts(leafing, shown.prints.size)
         val seen = entrance(fans, path, i)
         val breath = breathing(wait?.shown == true)
+        val overture = LocalOverture.current
         val perches = LocalPerches.current
         // Prepare takes the pocket from here: this one is out of sight while it does.
         val lent = m.step == Step.FILM && m.folder == path && m.filmFrom != null && perches.taken == path && !reducedMotion()
         Box(Modifier.onGloballyPositioned { at[0] = it; if (!opensGrid) perches.at[path] = it.wholeInRoot() }.graphicsLayer { alpha = if (lent) 0f else 1f }) {
-            Pocket(
-                shown.prints, name, count, sticker,
-                Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
-                    .graphicsLayer { alpha = dim * come },
-                look = look,
-                film = film,
-                key = if (gone == null && shown.positive) flightKey(path) else null,
-                open = { fans.open(path) * seen.value * breath.value },
-                tilt = { fans.tilt(path) },
-                sway = { fans.sway },
-                lift = { lifts[it].value },
-                seat = { seen.value },
-            )
-            // Its reason lies in the pocket's own corner, over its name.
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.front)) { GhostDisc(gone) }
+            Box(Modifier.risen(path)) {
+                Pocket(
+                    shown.prints, name, count, sticker,
+                    Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
+                        .graphicsLayer { alpha = dim * come },
+                    look = look,
+                    film = film,
+                    key = if (gone == null && shown.positive) flightKey(path) else null,
+                    open = { fans.open(path) * seen.value * breath.value * (overture?.fan(path) ?: 1f) },
+                    tilt = { fans.tilt(path).let { overture?.tilt(path, it) ?: it } },
+                    sway = { fans.sway },
+                    lift = { lifts[it].value },
+                    seat = { if (overture?.stuck(path) == false) 0f else seen.value },
+                    away = { overture?.away(path, look.shape) ?: 0f },
+                )
+                // Its reason lies in the pocket's own corner, over its name.
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.front)) { GhostDisc(gone) }
+            }
         }
     }
 }
@@ -709,9 +716,29 @@ private fun NoRoll(p: Parts, padding: PaddingValues) = Empty(
     p, padding, stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_line),
     picture = { short ->
         val wide = if (short) DS.HomeStyle.emptyPocketShort else DS.HomeStyle.emptyPocket
-        Pocket(List(2) { PilePrint.Blank }, "", null, rememberSticker(null, null, wide), Modifier.width(wide))
+        val pocket = noRollPocket(wide)
+        val prints = List(2) { PilePrint.Blank }
+        val overture = LocalOverture.current
+        val density = LocalDensity.current
+        val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
+        StandsOnHome(NO_ROLL) {
+            at[0]?.takeIf { it.isAttached }?.let { PocketFace(pocket.recipe(it.size.width, density.fontScale), prints, pocket.sticker, 1f, Tilt()) to it.wholeInRoot() }
+        }
+        Box(Modifier.width(wide).onGloballyPositioned { at[0] = it }) {
+            Pocket(
+                prints, pocket.name, pocket.count, pocket.sticker, Modifier.risen(NO_ROLL),
+                look = pocket.look,
+                open = { overture?.fan(NO_ROLL) ?: 1f },
+                tilt = { Tilt().let { overture?.tilt(NO_ROLL, it) ?: it } },
+                seat = { if (overture?.stuck(NO_ROLL) == false) 0f else 1f },
+                away = { overture?.away(NO_ROLL, pocket.look.shape) ?: 0f },
+            )
+        }
     },
 ) { NoScans(p.m.slip != null) }
+
+/** What the pocket of a Home with no roll goes by among those that stand there. */
+private const val NO_ROLL = ""
 
 /** No single photo yet: the grid's own tiles, blank. */
 @Composable
@@ -731,11 +758,11 @@ private fun Empty(p: Parts, padding: PaddingValues, title: String, line: String,
             verticalArrangement = Arrangement.Center,
         ) {
             // Refused, the card says why in the words' place and holds the screen's blue.
-            if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.widthIn(max = s.emptyWords))
+            if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.withFoot().widthIn(max = s.emptyWords))
             else {
                 Box(Modifier.clearAndSetSemantics {}) { picture(room < s.shortBelow) }
                 Spacer(Modifier.height(s.stillGap))
-                Column(Modifier.widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
+                Column(Modifier.withFoot().widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
                     Label(title, role = TextRole.HEADLINE, centred = true, wrap = true)
                     Label(line, tone = Tone.INK2, centred = true, wrap = true)
                     more()
