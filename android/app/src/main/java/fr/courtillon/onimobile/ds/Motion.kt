@@ -69,6 +69,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.withFrameNanos
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.roundToInt
@@ -358,6 +359,25 @@ fun sweep(): State<Float> {
     }
     return phase.asState()
 }
+
+/** How open a pocket's fan stands while its roll is waited for, about 1: it breathes slowly, and is still when reduced. */
+@Composable
+fun breathing(waiting: Boolean): State<Float> {
+    val reduced = LocalMotion.current.reduced
+    val share = remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(waiting, reduced) {
+        if (!waiting || reduced) {
+            animate(share.floatValue, 1f, animationSpec = CHROME.spec(FLOAT)) { v, _ -> share.floatValue = v }
+            return@LaunchedEffect
+        }
+        val start = withFrameNanos { it }
+        while (true) share.floatValue = breath((withFrameNanos { it } - start) / 1e9f)
+    }
+    return share
+}
+
+/** The breath of a fan `t` seconds in, 1 to `PocketStyle.breathes` and back. */
+internal fun breath(t: Float): Float = 1f + (PocketStyle.breathes - 1f) * (1f - cos(2 * PI.toFloat() * t / PocketStyle.breath)) / 2
 
 private val midPass: State<Float> = mutableStateOf(0.5f)
 

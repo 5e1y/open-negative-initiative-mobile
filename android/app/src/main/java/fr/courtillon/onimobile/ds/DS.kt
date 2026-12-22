@@ -952,6 +952,9 @@ object DS {
         val cellAlone = 280.dp
         val bar = Touch.row
         val barEdge = StepHeadStyle.keyEdge
+        /** The roll's canister at the end of the head: its height, and its air to the edge. */
+        val stickerTall = 40.dp
+        val stickerEnd = Space.m
         val markInset = Space.xs
         /** A tile picked, this share of its cell; its mark, a disc in ink with a check, a ring before it is picked. */
         const val picked = 0.86f

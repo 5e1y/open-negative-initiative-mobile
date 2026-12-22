@@ -1207,6 +1207,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The photo on the open roll's pile's top print: the grid's tile that flies onto it going Home. */
     fun pileTop(): Int? = pileChoice().firstOrNull()
 
+    /** The photos on the open roll's pocket, the top one first. */
+    fun pile(): List<Int> = pileChoice()
+
     /** The strip's tiles of `under` held now, each with its photo. */
     private fun held(under: List<Int>): List<Pair<Int, Bitmap>> = under.mapNotNull { i -> tiles[i]?.let { i to it.asAndroidBitmap() } }
 

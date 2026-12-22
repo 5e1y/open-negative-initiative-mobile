@@ -95,6 +95,7 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = s.bar).padding(horizontal = s.barEdge), verticalAlignment = Alignment.CenterVertically) {
             BackKey(back)
             Label(m.folder?.let { File(it).name }.orEmpty(), Modifier.weight(1f).padding(start = DS.StepHeadStyle.titleGap), role = TextRole.TITLE)
+            HeadSticker(m, Modifier.arrivalHead())
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val columns = max(s.columnsLeast, (maxWidth / s.cellMost).toInt())
@@ -106,14 +107,14 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
                 horizontalArrangement = Arranged.grid,
                 verticalArrangement = Arranged.grid,
             ) {
-                itemsIndexed(frames, key = { _, i -> i }) { k, i -> GridTile(m, i, k, columns, open) }
+                itemsIndexed(frames, key = { _, i -> i }) { k, i -> GridTile(m, i, k, open) }
             }
         }
     }
 }
 
 @Composable
-private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> Unit) {
+private fun GridTile(m: RollModel, i: Int, k: Int, open: (Int) -> Unit) {
     // Read through derived states: a tile landing elsewhere in the roll changes the maps, not this tile.
     val gf = LocalGridFlight.current
     val tile by remember(m, gf, i) { derivedStateOf { gf?.left?.invoke(i) ?: m.tiles[i] } }
@@ -135,7 +136,7 @@ private fun GridTile(m: RollModel, i: Int, k: Int, columns: Int, open: (Int) -> 
             GridMark.NONE -> null
         },
     ).joinToString(", ")
-    val base = Modifier.arrivalTile(k, columns).gridArrival(m, i).gridTile(i).fillMaxWidth().aspectRatio(1f)
+    val base = Modifier.arrivalTile(k).gridArrival(m, i).gridTile(i).fillMaxWidth().aspectRatio(1f)
         .drawBehind { drawRect(DS.StripStyle.skeleton) }
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.

@@ -119,6 +119,10 @@ object PocketStyle {
     const val enterMs = 560
     const val enterLagMs = 70
 
+    /** Waited on, its fan opens and closes this much, this slowly, in seconds. */
+    const val breathes = 0.72f
+    const val breath = 2.4f
+
     /** The share of the pocket's width, about its middle, a finger slides across its prints on. */
     const val slide = 0.8f
 
