@@ -20,7 +20,8 @@ abstract class PocketStudioShots(private val french: Boolean, private val suffix
         val m = model(paparazzi.context, french, Step.HOME)
         val path = m.rolls.first()
         m.looks.set(path, look)
-        paparazzi.snapshot("pocket_studio_$name$suffix") { Screen { Dressed(m, path) } }
+        // Its pocket is laid by one frame and drawn by the next.
+        paparazzi.settled("pocket_studio_$name$suffix", 500) { Dressed(m, path) }
     }
 
     @Test
