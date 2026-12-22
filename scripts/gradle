@@ -57,6 +57,14 @@ if [ $code -ne 0 ]; then
         left > 0 && NF { print; left--; next }
         wrong && !found { print }
     ' "$log" | head -80
+    # Gradle, told to be quiet, names no failed test: its results do.
+    if [ "$verb" = test ] || [ "$verb" = shots ]; then
+        find "$results" -name '*.xml' -newer "$mark" -exec awk '
+            /<testcase / { name = $0; sub(/.*<testcase name="/, "", name); sub(/" time=.*/, "", name); sub(/" classname="/, " in ", name) }
+            /<failure / { print "FAILED " name; left = 4 }
+            left > 0 { print "    " substr($0, 1, 400); left-- }
+        ' {} + 2>/dev/null | head -80
+    fi
 fi
 ran=
 if [ "$verb" = test ] || [ "$verb" = shots ]; then
