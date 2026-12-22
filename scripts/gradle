@@ -76,7 +76,11 @@ for name in sorted(os.listdir(folder)):
         for case in tree.parse(path).iter("testcase"):
             for failure in case.findall("failure"):
                 print(case.get("classname").rsplit(".", 1)[-1] + "." + case.get("name"), "FAILED")
-                print("\n".join("    " + l.strip() for l in (failure.text or "").splitlines()[:4]))
+                lines = [l.strip() for l in (failure.text or "").splitlines()]
+                # What it was caused by lies far under its own first lines: another test's leak is named only there.
+                causes = [i for i, l in enumerate(lines) if i > 3 and l.startswith(("Caused by:", "Suppressed:"))]
+                shown = lines[:4] + [l for i in causes[:3] for l in lines[i:i + 8]]
+                print("\n".join("    " + l for l in shown))
 PY
 fi
 ran=
