@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Builds oni-mobile-ffi, the engine for phones, into android/app/src/main/jniLibs, the C++ runtime LibRaw needs linked
-# in, then regenerates the Kotlin bindings. Needs cargo-ndk; ONI_RS names the Rust repository, else a sibling.
+# in, then regenerates the Kotlin bindings. `--ship` optimises it whole, minutes slower: for the APK that is published.
+# Needs cargo-ndk; ONI_RS names the Rust repository, else a sibling.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/scripts/android-env.sh"
 rs=${ONI_RS:-$here/../open-negative-initiative-rs}
+profile=app
+[ "${1:-}" = --ship ] && profile=phone
 abi=arm64-v8a
 target=aarch64-linux-android
 libs="$here/android/app/src/main/jniLibs/$abi"
@@ -21,7 +24,7 @@ trap 'code=$?; if [ $code -ne 0 ]; then { grep -E "^error" -A12 "$log" || tail -
 rustup target add "$target"
 cd "$rs"
 # The platform is the app's minSdk: the library may call nothing newer than the phones it installs on.
-cargo ndk -t "$abi" --platform 30 -o "$here/android/app/src/main/jniLibs" build -p oni-mobile-ffi --profile phone
+cargo ndk -t "$abi" --platform 30 -o "$here/android/app/src/main/jniLibs" build -p oni-mobile-ffi --profile "$profile"
 (cd tools/uniffi-bindgen && cargo run --release -q -- \
     generate --library "$libs/liboni_mobile_ffi.so" --language kotlin --no-format \
     --out-dir "$here/android/app/src/main/java")

@@ -8,6 +8,10 @@ on:
       rs_ref:
         description: The Rust repository's branch the engine is built from
         default: claude/mobile-editor
+      ship:
+        description: The engine optimised whole, minutes slower, for an APK to publish
+        type: boolean
+        default: false
 
 jobs:
   apk:
@@ -40,7 +44,7 @@ jobs:
       - name: Build the link library and its Kotlin bindings
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          open-negative-initiative-mobile/scripts/build-android-rust.sh
+          open-negative-initiative-mobile/scripts/build-android-rust.sh ${{ inputs.ship && '--ship' || '' }}
         env:
           ONI_RS: ${{ github.workspace }}/open-negative-initiative-rs
 
