@@ -60,16 +60,18 @@ darkroom: each wait is the lab's own gesture for the work under way, on the roll
 |---|---|
 | The app opens | The desktop's mark drawn dash by dash, then opened as an iris on the first screen (`OpeningMark.kt`); never waited for past 600 ms |
 | A roll opens | Its photos cross under its pile as one band, negatives until they run through a light |
-| Prepare | The photos in one band under the safelight, each negative coming up behind the bath; ready, the light goes out and the positives come up; the tank turns until the first |
-| A photo with nothing to show yet | The developing tank turned over, then the photo behind the bath |
+| Prepare | The photos in one band under the safelight, each negative coming up behind the bath; ready, the light goes out and the positives come up; a blank sheet floats until the first |
+| A photo with nothing to show yet | A blank sheet afloat in the developer, drops ringing across it, then the photo behind the bath |
 | An edit under way | The bath passing over the photo itself |
 | An export | The prints hung one by one on the drying line, each coming up on its paper |
 | A tile | A print coming up in the developer, its lights first |
 | A key, a pile | The mark, wound on; with a count its twelve dashes light in turn |
 
+- **An object is shown as itself, or not at all** (owner, 2026-12-22, on the references of that day): a print, a sheet, a peg
+  with its shade and its light, or a flat mark drawn to the point; never a coarse imitation of film.
 - **No film is drawn round a scan**: a scan already shows its own edges, so a drawn frame makes edges within edges. Photos
   lie end to end.
 - **No canister is drawn large**: its art is made for a pile's size.
 - **Nothing is staged**: a wait shows what has truly landed, and a short one shows nothing (`DS.Motion.waitMs`).
 - All of it is drawn in code, from shares read as it draws: no asset, nothing recomposed as it moves.
-- With animations off each has its still form: fades in place of the bath, the tank upright over a passing light.
+- With animations off each has its still form: fades in place of the bath, the sheet still over a passing light.

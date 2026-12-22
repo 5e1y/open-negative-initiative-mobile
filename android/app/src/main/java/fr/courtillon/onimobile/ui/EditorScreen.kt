@@ -488,7 +488,7 @@ private fun Guides(turning: Boolean, at: () -> Rect?) {
 /** Whether the stage holds a picture of the photo: the engine's picture, or a frame on its surface. */
 internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else presented != null || handoff != null
 
-/** While no picture and no preview of the photo is in, the developing tank turned over at the stage's middle, its line under it. */
+/** While no picture and no preview of the photo is in, a blank sheet afloat in the developer at the stage's middle, its line under it. */
 @Composable
 private fun Opening(m: RollModel) {
     val at = m.waiting ?: m.photo?.index?.toInt()
@@ -501,7 +501,7 @@ private fun Opening(m: RollModel) {
     if (!on && shown.value == 0f) return
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentAlignment = Alignment.Center) {
         Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-            Waiting(side = DarkroomStyle.tankSmall)
+            Waiting(side = DarkroomStyle.sheetSmall)
             Spacer(Modifier.height(DS.ProgressStyle.lineGap))
             Label(stringResource(R.string.photo_opening), tone = Tone.INK2, centred = true)
         }

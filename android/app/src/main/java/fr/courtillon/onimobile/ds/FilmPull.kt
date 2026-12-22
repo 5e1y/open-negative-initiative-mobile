@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
@@ -34,28 +35,32 @@ class FilmGauge(val height: Float) {
     }
 }
 
-/** A photo read back as the negative it was: every value turned over. */
-private val turned = ColorFilter.colorMatrix(
+/** A photo read back as the negative it was: each value turned over between a film's densest and its clear base. */
+private fun turned(clear: Color, dense: Color) = ColorFilter.colorMatrix(
     ColorMatrix().apply {
+        val (from, to) = listOf(clear.red, clear.green, clear.blue) to listOf(dense.red, dense.green, dense.blue)
         for (c in 0..2) {
-            this[c, c] = -1f
-            this[c, 4] = 255f
+            this[c, c] = to[c] - from[c]
+            this[c, 4] = from[c] * 255f
         }
     },
 )
+
+private val colourNegative = turned(DarkroomStyle.mask, DarkroomStyle.maskDense)
+private val greyNegative = turned(DarkroomStyle.greyBase, DarkroomStyle.greyDense)
 
 /**
  * A roll's photos drawn in as one band from `from` (its middle height) up to `end`, `pulled` of them so far: each a negative
  * until it has run through the light at `gate`, its photo from there. A photo with no picture yet is left to the ground.
  */
-fun DrawScope.filmPull(gauge: FilmGauge, from: Offset, end: Float, gate: Float, pulled: Float, count: Int, picture: (Int) -> ImageBitmap?) {
+fun DrawScope.filmPull(gauge: FilmGauge, from: Offset, end: Float, gate: Float, pulled: Float, count: Int, mono: Boolean = false, picture: (Int) -> ImageBitmap?) {
     val top = from.y - gauge.height / 2
     if (end <= from.x || pulled <= 0f) return
     clipRect(from.x, top, end, top + gauge.height) {
         for (k in gauge.seen(pulled, end - from.x, count)) {
             val frame = Rect(Offset(from.x + gauge.left(k, pulled), top), Size(gauge.pitch, gauge.height))
             val image = picture(k) ?: continue
-            if (frame.left < gate) clipRect(frame.left, frame.top, min(frame.right, gate), frame.bottom) { fill(image, frame, turned) }
+            if (frame.left < gate) clipRect(frame.left, frame.top, min(frame.right, gate), frame.bottom) { fill(image, frame, if (mono) greyNegative else colourNegative) }
             if (frame.right > gate) clipRect(max(frame.left, gate), frame.top, frame.right, frame.bottom) { fill(image, frame, null) }
         }
     }

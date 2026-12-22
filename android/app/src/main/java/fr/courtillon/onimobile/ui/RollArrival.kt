@@ -385,7 +385,7 @@ internal fun ArrivalLayer(m: RollModel) {
                     // It runs off by its end as the prints are dealt, faster as it goes.
                     val off = if (a.dealing) (a.deal.value / ArrivalStyle.filmOut).coerceIn(0f, 1f).let { it * it } * size.width else 0f
                     if (out <= 0f || off >= size.width) return@drawBehind
-                    translate(off) { filmPull(gauge, Offset(0f, filmY), size.width, gate, out, count) { a.film.getOrNull(it) } }
+                    translate(off) { filmPull(gauge, Offset(0f, filmY), size.width, gate, out, count, face.film == Film.MONOCHROME) { a.film.getOrNull(it) } }
                 },
         )
         val pileOut = if (a.dealing) 1f - (a.deal.value / ArrivalStyle.pileOut).coerceIn(0f, 1f) else 1f

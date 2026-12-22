@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -98,13 +99,26 @@ private fun DrawScope.hungPrint(photo: ImageBitmap?, peg: Offset, lean: Float, m
     val paper = if (aspect >= 1f) Size(most, most / aspect) else Size(most * aspect, most)
     val drop = (1f - up) * most * 0.6f
     val border = PileStyle.printBorder.toPx()
+    val round = CornerRadius(border)
     rotate(lean, peg) {
         val sheet = Rect(Offset(peg.x - paper.width / 2, peg.y + s.pegOver.toPx() + drop), paper)
-        drawRoundRect(PileStyle.printEdge, sheet.topLeft, sheet.size, CornerRadius(border), alpha = up)
+        // Its shade on the wall behind, falling away as it swings out.
+        for (k in 1..3) {
+            val spread = border * k
+            drawRoundRect(DS.Colour.black, Offset(sheet.left - spread / 2 - lean * border * 0.15f, sheet.top + spread), Size(sheet.width + spread, sheet.height + spread), CornerRadius(border + spread), alpha = up * s.hungShade / k)
+        }
+        drawRoundRect(PileStyle.printEdge, sheet.topLeft, sheet.size, round, alpha = up)
         if (photo != null && made > 0f) fill(photo, sheet.deflate(border), null, made * up)
+        // Glossy paper: the lamp's light slides across it with the swing.
+        val x = sheet.center.x + lean / s.swingMost * sheet.width * 0.6f
+        val lit = DS.Colour.white.copy(alpha = s.sheen * up)
+        val clear = lit.copy(alpha = 0f)
+        drawRoundRect(Brush.linearGradient(0f to clear, 0.5f to lit, 1f to clear, start = Offset(x - sheet.width * 0.3f, sheet.top), end = Offset(x + sheet.width * 0.3f, sheet.top + sheet.height * 0.35f)), sheet.topLeft, sheet.size, round)
         val w = s.pegWidth.toPx()
         val h = s.pegHeight.toPx()
-        drawRoundRect(DS.Colour.ink2, Offset(peg.x - w / 2, peg.y - h * 0.4f), Size(w, h), CornerRadius(w * 0.3f), alpha = up)
-        drawLine(DS.Colour.control, Offset(peg.x - w / 2, peg.y), Offset(peg.x + w / 2, peg.y), s.wire.toPx(), alpha = up)
+        val top = peg.y - h * 0.45f
+        drawRoundRect(s.wood, Offset(peg.x - w / 2, top), Size(w, h), CornerRadius(w * 0.25f), alpha = up)
+        drawRoundRect(s.woodDeep, Offset(peg.x + w * 0.12f, top), Size(w * 0.38f, h), CornerRadius(w * 0.2f), alpha = up)
+        drawRoundRect(s.spring, Offset(peg.x - w * 0.62f, peg.y - w * 0.18f), Size(w * 1.24f, w * 0.36f), CornerRadius(w * 0.18f), alpha = up)
     }
 }

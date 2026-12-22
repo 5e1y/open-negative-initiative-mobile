@@ -34,8 +34,8 @@ import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.delay
 
 /**
- * A roll still to prepare, opened cold: the bare ground, then, past its grace, the darkroom under its safelight, the
- * developing tank turned over and back, the roll's name and what is read, until Prepare's first step comes in.
+ * A roll still to prepare, opened cold: the bare ground, then, past its grace, the darkroom under its safelight, a
+ * blank sheet afloat in the developer, the roll's name and what is read, until Prepare's first step comes in.
  */
 @Composable
 internal fun OpeningScreen(m: RollModel, said: Boolean = false) {

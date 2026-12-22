@@ -142,7 +142,7 @@ internal fun RowShelf() {
     }
 }
 
-/** The waits: a count in words, the drying line, the tank, the mark with a count. */
+/** The waits: a count in words, the drying line, the sheet afloat, the mark with a count. */
 @Composable
 internal fun ProgressV3Shelf() {
     Shelf(R.string.specimen_progress, null, shown = false) {

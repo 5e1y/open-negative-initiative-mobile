@@ -82,7 +82,6 @@ import fr.courtillon.onimobile.roll.Shown
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.readyText
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
@@ -311,7 +310,7 @@ private class Finish(val finale: Finale?, val t: () -> Float, val reduced: Boole
 /**
  * The roll as one band, its scans end to end as they are, with no film drawn round them: a scan already shows its own
  * edges. The photo being measured stands centred across all but `PreparingStyle.peek` each side, its neighbours peeking
- * in; each comes up behind the bath as it lands, and the band glides one photo along. Until the first, the tank turns.
+ * in; each comes up behind the bath as it lands, and the band glides one photo along. Until the first, a blank sheet floats.
  */
 @Composable
 private fun Strip(
@@ -329,7 +328,7 @@ private fun Strip(
     val list = rememberLazyListState(latest?.let { at(it.photo) } ?: 0)
     // The roll's own shape, read on its first scan; the screen shows nothing of it before.
     val shape = m.measured.firstOrNull()?.negative?.let { it.width.toFloat() / it.height }?.coerceIn(t.shapeLeast, t.shape) ?: t.shape
-    val wide = min(maxWidth - t.peek * 2, maxHeight * shape).coerceAtLeast(DS.Space.xs)
+    val wide = minOf(maxWidth - t.peek * 2, maxHeight * shape).coerceAtLeast(DS.Space.xs)
     val tall = wide / shape
     // Room before the first photo and after the last, so either can stand centred.
     val side = ((maxWidth - wide) / 2).coerceAtLeast(DS.Space.none)

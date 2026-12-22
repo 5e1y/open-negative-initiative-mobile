@@ -63,12 +63,15 @@ class DarkroomTest {
     }
 
     @Test
-    fun theTankEndsItsRoundAsItBeganIt() {
-        assertEquals(pourAt(0f).lean, pourAt(1f).lean, 0.01f)
-        assertEquals(180f, pourAt(0.45f).lean, 0.01f)
-        assertTrue(shares.zipWithNext().all { (a, b) -> kotlin.math.abs(pourAt(a).slop - pourAt(b).slop) < DarkroomStyle.slop })
-        // Twin: upside down is not upright.
-        assertNotEquals(pourAt(0f).lean, pourAt(0.45f).lean, 1f)
+    fun aDropsRingsRunOutAndFade() {
+        assertEquals(null, ringAt(0f, 0))
+        assertEquals(null, ringAt(1f, 0))
+        val lives = (1..9).map { ringAt(it / 10f, 0)!! }
+        assertTrue(lives.zipWithNext().all { (a, b) -> b.reach > a.reach })
+        assertTrue(lives.drop(1).zipWithNext().all { (a, b) -> b.light < a.light })
+        // Twin: the second ring comes after the first, and dimmer.
+        assertEquals(null, ringAt(0.1f, 1))
+        assertTrue(ringAt(0.5f, 1)!!.light < ringAt(0.5f, 0)!!.light)
     }
 
     @Test
