@@ -41,12 +41,13 @@ data class PileFacts(
 fun pileDepth(count: Int): Int = count.coerceIn(1, COVER_TILES)
 
 /**
- * Roll `path`'s pile facts: as kept; else its film and stock from Prepare's record (step 1 chose them, nothing
- * developed yet); none when neither exists.
+ * Roll `path`'s pile facts: as kept, its film and stock from Prepare's record while it has none of its own (step 1
+ * chose them, nothing developed yet); none when neither exists.
  */
 fun pileFactsOf(prefs: SharedPreferences, path: String): PileFacts? {
     val seen = prefs.getLong("seen:$path", -1L).takeIf { it >= 0 }
-    PileFacts.parse(prefs.getString("pile:$path", null), seen)?.let { return it }
-    val prep = Prepare.parse(prefs.getString("prep:$path", null)) ?: return seen?.let { PileFacts(null, null, null, emptyList(), it) }
-    return PileFacts(prep.film, prep.stock, prep.stock?.let { prefs.getString("stockName:$it", null) }, emptyList(), seen)
+    val kept = PileFacts.parse(prefs.getString("pile:$path", null), seen)
+    if (kept?.stock != null) return kept
+    val prep = Prepare.parse(prefs.getString("prep:$path", null)) ?: return kept ?: seen?.let { PileFacts(null, null, null, emptyList(), it) }
+    return PileFacts(prep.film, prep.stock, prep.stock?.let { prefs.getString("stockName:$it", null) }, kept?.negatives.orEmpty(), seen)
 }

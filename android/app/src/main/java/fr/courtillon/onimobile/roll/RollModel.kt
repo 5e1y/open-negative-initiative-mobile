@@ -289,6 +289,12 @@ private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Defau
 /** How long after the last edit of a burst the edits are written. */
 const val KEEP_AFTER_MS = 700L
 
+/** The film types a roll can be. */
+private val FILMS = listOf(Film.COLOUR, Film.MONOCHROME)
+
+/** A film type's stocks by maker, and the one the engine takes when none is chosen. */
+private class Stocked(val brands: List<Brand>, val default: String?)
+
 /** Where an open was asked: the key's folder picker, the hero or a card on the home screen, or the launch itself. */
 enum class From { KEY, HERO, CARD, LAUNCH }
 
@@ -545,8 +551,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var flat: Int?
         get() = prep.choice.flat?.let { f -> File(f).takeIf { it.parent == folder }?.name?.let { roll?.photos?.indexOf(it) } }?.takeIf { it >= 0 }
         set(value) = prep.lay(prep.choice.copy(flat = value?.let { i -> roll?.photos?.getOrNull(i)?.let { "$folder/$it" } }))
-    /** The film type the tabs show while its stocks are asked. */
-    var asked by mutableStateOf<Film?>(null)
+    /** Each film type's stocks, read as Prepare opens so their list turns from one type to the other at once. */
+    private var shelves by mutableStateOf(mapOf<Film, Stocked>())
+    /** What asked for the roll whose Prepare is open, null once it was opened from its photo. */
+    var filmFrom by mutableStateOf<From?>(null)
+        private set
+    private var openedFrom: From? = null
     /** The flat-field the engine could not read: the step stays, says so, and Continue stays live. */
     var flatUnread by mutableStateOf(false)
     /** Whether the engine was given this visit's flat-field, which a Back to the photo then gives back. */
@@ -572,7 +582,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Each photo's negative as Preparing's grid shows it: read by the measure, or ahead from its file's own preview. */
     val negatives = mutableStateMapOf<Int, ImageBitmap>()
     /** The first photos' previews, read as Prepare opens so a colour roll's negatives are there at once. */
-    private val previews = HashMap<Int, ImageBitmap>()
+    private val previews = mutableStateMapOf<Int, ImageBitmap>()
     private var previewing: Job? = null
     /** The roll just prepared, its photos turning positive on its grid; null otherwise. */
     var finale by mutableStateOf<Finale?>(null)
@@ -1737,14 +1747,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return openRoll(new, From.HERO)
     }
 
-    /** The last job of one kind: a later one cancels it, so only the latest ask lands. */
-    private var latest: Job? = null
-
-    private fun launchLatest(f: suspend () -> Unit): Job {
-        latest?.cancel()
-        return launchBusy(f).also { latest = it }
-    }
-
     /** Whether the file at `path` is still on the disk. */
     private fun exists(path: String): Boolean = File(path).isFile
 
@@ -1775,7 +1777,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (path != folder) handAsked = null
         openJob?.cancel()
         negativesJob?.cancel()
-        latest?.cancel()
         zoomSaying?.cancel()
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val left = folder to rolls
@@ -1807,6 +1808,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // A launch with no snapshot to stand on waits on its pile, as a tap there would; a snapshot's open shows the roll.
         val shown = if (from != From.LAUNCH) from else if (path == rolls.firstOrNull()) From.HERO else From.CARD
         opening = Opening(path, shown, SystemClock.uptimeMillis()).takeUnless { from == From.LAUNCH && keep }
+        openedFrom = opening?.from
         // A single photo has no roll's grid under it: its own is Home's.
         grid = from != From.LAUNCH && path != apart
         busy = true
@@ -2042,19 +2044,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private suspend fun toFilm(anew: Boolean = false) {
         val t = ticket
         framing?.cancel()
-        latest?.cancel()
         settled()
         val r = roll ?: return
         val path = folder ?: return
         val p = Prepare(prefs, path, viewModelScope, lastStock)
         val f = p.film(r)
-        val listed = call { it.stocks(f) } ?: listOf()
-        val default = call { it.defaultStock(f) }
+        val stocked = FILMS.associateWith { film -> Stocked(call { it.stocks(film) } ?: listOf(), call { it.defaultStock(film) }) }
         if (t != ticket) return
-        brands = listed
-        p.start(r, listed, default, again = photo != null && !anew, exists = ::exists)
+        shelves = stocked
+        brands = stocksOf(f)
+        p.start(r, brands, stocked[f]?.default, again = photo != null && !anew, exists = ::exists)
         prep = p
-        asked = null
+        filmFrom = openedFrom.takeIf { anew }
         flatUnread = false
         flatSent = false
         if (anew) photo = null
@@ -2071,7 +2072,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun readPreviews() {
         previewing?.cancel()
         val t = ticket
-        val first = roll?.photos?.indices?.filter { it != flat }?.take(PREVIEWS) ?: return
+        val all = roll?.photos?.indices?.filter { it != flat }?.take(PREVIEWS) ?: return
+        // The pocket's own come first, the one at its back before the one on top, as they fall into it.
+        val under = pile().reversed()
+        val first = under + (all - under.toSet())
         previewing = viewModelScope.launch {
             for (i in first) {
                 if (i in previews) continue
@@ -2083,6 +2087,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             }
         }
     }
+
+    /** Photo `i`'s negative from its file's own preview, once read. */
+    fun previewOf(i: Int): ImageBitmap? = previews[i]
 
     /** Whether the Prepare under way measures its photos, each negative then shown as it is read, never before. */
     private var measures = false
@@ -2155,6 +2162,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Preparing's screen begun: nothing read yet, or the previews already there for a roll whose photos are not measured. */
     private fun started(measures: Boolean) {
         this.measures = measures
+        filmFrom = null
         finale = null
         measured.clear()
         negatives.clear()
@@ -2412,26 +2420,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * photo with the choices it came with, the engine's flat-field given back if this visit changed it.
      */
     fun leaveFilm() {
-        latest?.cancel()
-        asked = null
+        // Home draws the roll with the film chosen here.
+        covered++
         if (prep.leave() == Step.HOME) return home()
         if (flatSent) launchBusy { call { it.setFlat(flatFile) } }
         flatGiven = false
         toEditor()
-    }
-
-    /** Another film type, its stocks asked of the engine; a later switch cancels this one. */
-    fun chooseFilm(f: Film) {
-        measureFor = null
-        asked = f
-        launchLatest {
-            val listed = call { it.stocks(f) } ?: listOf()
-            val default = call { it.defaultStock(f) }
-            brands = listed
-            prep.film(f, listed, default)
-            asked = null
-            if (step == Step.FILM) reframe()
-        }
     }
 
     /** The shown frame read again for the film and flat-field now chosen, the last one held until it lands. */
@@ -2443,8 +2437,20 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The stocks last used on film type `f`, the newest first: they lead the stock list. */
     fun recentStocks(f: Film): List<String> = RecentStocks.of(prefs, f)
 
-    fun chooseStock(key: String) {
+    /** The stocks of film type `f`, by maker. */
+    fun stocksOf(f: Film): List<Brand> = shelves[f]?.brands ?: brands.takeIf { f == film }.orEmpty()
+
+    /** The stock the engine lays film type `f` on when none was chosen. */
+    fun defaultOf(f: Film): String? = shelves[f]?.default
+
+    /** Stock `key` of film type `of`: the roll's type is its stock's, and the frame shown is read again for another one. */
+    fun chooseStock(key: String, of: Film = film) {
         measureFor = null
+        if (of != film) {
+            brands = stocksOf(of)
+            prep.film(of, brands, key)
+            if (step == Step.FILM) reframe()
+        }
         prep.stock(key)
     }
 

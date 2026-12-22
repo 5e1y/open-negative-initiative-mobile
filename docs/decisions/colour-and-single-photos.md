@@ -9,6 +9,15 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   no window and no photo read (`Core::prepare_generic`), or on its stock's own data sheet where the stock's file says so
   (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
   the window.
+- **Prepare's first step is the roll's own pocket** (approved on its mock-up by the owner, 2026-12-22: extreme simplicity, no
+  information added): its negatives standing out of it, three canisters under it and All, which opens the stock list, and one
+  key. No title, no explanation, no film type to choose; the flat-field is one word at the head's end.
+- **A film chosen is stuck on the pocket**: its canister flies from the row onto the paper, and the film's colours spread from
+  where it lands. A roll never given a film stands in bare paper, here and on Home, and the film offered lands by itself.
+- **The way in says where the roll comes from** (owner, 2026-12-22): picked in the system's folders, its pocket rises empty and
+  the photos fall in one by one, each as its file is read; opened from Home, its pocket comes from its place there. Once a
+  roll: a turn of the phone never plays it again, and a key pressed during it is kept.
+- **The way to the window takes the front photo out of the pocket** and lays it where it is measured; Back runs it the other way.
 - **Prepare is seen on the roll's own grid, one photo at a time** (owner's call, 2026-12-22): the grid fills with the negatives as
   the files hold them, then each turns positive in its place, in turn, once it is really laid; the count and the engine's step stand in words
   under the roll's name. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.

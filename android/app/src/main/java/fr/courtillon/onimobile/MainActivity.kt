@@ -570,7 +570,9 @@ class MainActivity : ComponentActivity() {
                     val from = remember { arrayOf(scene) }
                     val same = remember(scene) { from[0] == Scene.PREPARING && scene == Scene.ROLL && roll.grid }
                     SideEffect { from[0] = scene }
-                    Scenes(scene, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = same || flight.stills(roll) && !roll.grid) { scene ->
+                    Scenes(scene, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = same || flight.stills(roll) && !roll.grid,
+                        // A roll opened from Home to be prepared brings its own pocket in.
+                        over = roll.step == Step.FILM && roll.filmFrom != null) { scene ->
                         Box(Modifier.fillMaxSize()) {
                             when (scene) {
                                 Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) {

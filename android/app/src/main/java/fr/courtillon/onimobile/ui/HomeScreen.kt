@@ -63,6 +63,8 @@ import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.ds.wholeInRoot
 import fr.courtillon.onimobile.ds.breathing
 import fr.courtillon.onimobile.ds.PocketRecipe
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.roll.Step
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.draw.drawBehind
@@ -578,13 +580,15 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val meta = m.meta(path)
     val facts = pileFacts(m, path)
     val shown = pileShown(m, path, tiles, facts)
-    val look = m.looks.of(path)
-    val sticker = rememberSticker(shown.stock, shown.film, wide)
+    // Not laid on a film yet, its pocket is raw paper with no canister: Prepare's first step gives it both.
+    val raw = promise(meta) == Promise.PREPARE && shown.stock == null
+    val look = m.looks.of(path).let { if (raw) it.bare() else it }
+    val sticker = if (raw) null else rememberSticker(shown.stock, shown.film, wide)
     // A visited roll's prints and its canister come off the main thread: its pocket fades in on them, never on blanks
     // first, unless they are not there within a wait's grace.
     var graced by remember(path) { mutableStateOf(false) }
     LaunchedEffect(path) { delay(DS.Motion.waitMs); graced = true }
-    val come by fade(graced || sticker != null && (tiles.isNotEmpty() || facts == null))
+    val come by fade(graced || (raw || sticker != null) && (tiles.isNotEmpty() || facts == null))
     val wait = p.wait?.takeIf { it.opening.path == path }
     val name = File(path).name
     val line = greyLine(m, path, meta, facts, gone)
@@ -633,7 +637,10 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         val lifts = lifts(leafing, shown.prints.size)
         val seen = entrance(fans, path, i)
         val breath = breathing(wait?.shown == true)
-        Box(Modifier.onGloballyPositioned { at[0] = it }) {
+        val perches = LocalPerches.current
+        // Prepare takes the pocket from here: this one is out of sight while it does.
+        val lent = m.step == Step.FILM && m.folder == path && m.filmFrom != null && !reducedMotion()
+        Box(Modifier.onGloballyPositioned { at[0] = it; if (!opensGrid) perches[path] = it.wholeInRoot() }.graphicsLayer { alpha = if (lent) 0f else 1f }) {
             Pocket(
                 shown.prints, name, count, sticker,
                 Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
