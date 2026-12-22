@@ -541,7 +541,7 @@
     <string name="update_downloading">Téléchargement %1$d\u202F%%</string>
     <string name="update_installing">Installation…</string>
     <string name="update_failed">Échec, réessayer</string>
-    <string name="times_line">%1$s\u00A0: %2$d\u202Fms, 95\u202F%% sous %3$d\u202Fms</string>
+    <string name="times_line">%1$s\u202F: %2$d\u202Fms, 95\u202F%% sous %3$d\u202Fms</string>
     <string name="times_open">Ouverture</string>
     <string name="times_edit">Réglage</string>
     <string name="times_tile">Vignette</string>
