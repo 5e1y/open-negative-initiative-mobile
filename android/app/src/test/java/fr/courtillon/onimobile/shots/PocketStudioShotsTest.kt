@@ -3,7 +3,6 @@ package fr.courtillon.onimobile.shots
 import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketPaper
 import fr.courtillon.onimobile.ds.PocketShape
-import fr.courtillon.onimobile.ds.PocketTint
 import fr.courtillon.onimobile.roll.Step
 import org.junit.After
 import org.junit.Rule
@@ -25,15 +24,15 @@ abstract class PocketStudioShots(private val french: Boolean, private val suffix
     }
 
     @Test
-    fun string() = shot("string", PocketLook(PocketShape.STRING, PocketPaper.KRAFT, PocketTint.BARE))
+    fun string() = shot("string", PocketLook(PocketShape.STRING, PocketPaper.KRAFT))
 }
 
 class PocketStudioTest : PocketStudioShots(true, "", phone("fr")) {
     @Test
-    fun envelope() = shot("envelope", PocketLook(PocketShape.ENVELOPE, PocketPaper.LAID, PocketTint.FILM))
+    fun envelope() = shot("envelope", PocketLook(PocketShape.ENVELOPE, PocketPaper.LAID))
 
     @Test
-    fun case() = shot("case", PocketLook(PocketShape.CASE, PocketPaper.CANVAS, PocketTint.BLACK))
+    fun case() = shot("case", PocketLook(PocketShape.CASE, PocketPaper.CANVAS))
 }
 class PocketStudioLandscapeTest : PocketStudioShots(true, "_landscape", phoneOnItsSide("fr"))
 class PocketStudioEnglishTest : PocketStudioShots(false, "_en", phone("en"))

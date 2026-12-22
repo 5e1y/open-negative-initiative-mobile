@@ -851,10 +851,10 @@ private val piles = mapOf(
 )
 
 /** Roll `path`'s pile facts kept as the model writes them. */
-/** The pockets the screens' rolls wear, one of each shape, on every paper and in every colour. */
+/** The pockets the screens' rolls wear, one of each shape, on every paper. */
 private val pockets = listOf(
-    "STRING;KRAFT;BARE", "NOTCH;WOVE;FILM", "ENVELOPE;LAID;FILM", "CASE;CANVAS;FILM", "WINDOW;SATIN;FILM", "CUFF;CRUMPLED;BLACK", "TUCK;COTTON;FILM",
-    "TEAR;TYVEK;BARE", "TAB;GREYBOARD;BARE", "BIAS;WOVE;FILM", "STAMP;COTTON;BARE", "GUSSET;RECYCLED;FILM", "CLEAR;GLASSINE;BARE",
+    "STRING;KRAFT", "NOTCH;WOVE", "ENVELOPE;LAID", "CASE;CANVAS", "WINDOW;SATIN", "CUFF;CRUMPLED", "TUCK;COTTON",
+    "TEAR;TYVEK", "TAB;GREYBOARD", "BIAS;WOVE", "STAMP;COTTON", "GUSSET;RECYCLED", "CLEAR;GLASSINE",
 )
 
 private fun SharedPreferences.Editor.pile(path: String) = pile(path, pockets[Math.floorMod(File(path).name.hashCode(), pockets.size)])

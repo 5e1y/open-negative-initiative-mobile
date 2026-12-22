@@ -59,11 +59,9 @@ import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketSticker
 import fr.courtillon.onimobile.ds.PocketStudioStyle
 import fr.courtillon.onimobile.ds.PocketStyle
-import fr.courtillon.onimobile.ds.PocketTint
 import fr.courtillon.onimobile.ds.ShapeChoice
 import fr.courtillon.onimobile.ds.Stack
 import fr.courtillon.onimobile.ds.StepHead
-import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.TwoPane
@@ -107,17 +105,19 @@ fun PocketStudio(m: RollModel, path: String?, covers: Covers = { p, least -> cov
 private fun Dressing(m: RollModel, path: String, covers: Covers, close: () -> Unit) {
     val facts = pileFacts(m, path)
     val tiles = covers(path, with(LocalDensity.current) { PocketStudioStyle.most.roundToPx() })
+    val shown = pileShown(m, path, tiles, facts)
     // Its colours are the sticker's reading of the film, the same for every small pocket under it.
-    val sticker = rememberSticker(facts?.stock, facts?.film, PocketStudioStyle.most)
+    val raw = unlaid(m.meta(path), shown)
+    val sticker = if (raw) null else rememberSticker(shown.stock, shown.film, PocketStudioStyle.most)
+    val film = if (raw) null else sticker?.colours ?: PocketStyle.plain
     val count = m.meta(path)?.count?.takeIf { it > 0 }?.toString()
-    DressingBody(m.looks.of(path), File(path).name, count, pileShown(m, path, tiles, facts), sticker, { m.looks.set(path, it) }, close)
+    DressingBody(m.looks.of(path), File(path).name, count, shown, sticker, film, { m.looks.set(path, it) }, close)
 }
 
 /** The pocket over its choices; on the phone's side, beside them. */
 @Composable
-internal fun DressingBody(look: PocketLook, name: String, count: String?, shown: PileShown, sticker: PocketSticker?, dress: (PocketLook) -> Unit, close: () -> Unit) {
+internal fun DressingBody(look: PocketLook, name: String, count: String?, shown: PileShown, sticker: PocketSticker?, film: PocketColours?, dress: (PocketLook) -> Unit, close: () -> Unit) {
     val s = PocketStudioStyle
-    val film = sticker?.colours ?: PocketStyle.plain
     val head = @Composable { wide: Boolean ->
         StepHead(stringResource(R.string.pocket_title), null, close, wide = wide) {
             val haptics = LocalHaptics.current
@@ -133,7 +133,7 @@ internal fun DressingBody(look: PocketLook, name: String, count: String?, shown:
             val wide = min(min(maxWidth, s.most), (maxHeight - s.air * 2) * (PocketStyle.wide / PocketShape.tallest))
             // Every shape stands on the one line, so its foot never moves either.
             Box(Modifier.width(wide).height(wide * (PocketShape.tallest / PocketStyle.wide)), contentAlignment = Alignment.BottomCenter) {
-                HeldPocket(name, look, count, shown, sticker, Modifier.fillMaxWidth())
+                HeldPocket(name, look, count, shown, sticker, film, Modifier.fillMaxWidth())
             }
         }
     }
@@ -157,7 +157,7 @@ internal fun DressingBody(look: PocketLook, name: String, count: String?, shown:
 
 /** The pocket in the hand: a finger turns it, let go it comes back; a tap closes it on its prints and opens it again. */
 @Composable
-private fun HeldPocket(name: String, look: PocketLook, count: String?, shown: PileShown, sticker: PocketSticker?, modifier: Modifier) {
+private fun HeldPocket(name: String, look: PocketLook, count: String?, shown: PileShown, sticker: PocketSticker?, film: PocketColours?, modifier: Modifier) {
     val s = PocketStudioStyle
     val reduced = reducedMotion()
     val still = reduced || LocalInspectionMode.current
@@ -199,6 +199,7 @@ private fun HeldPocket(name: String, look: PocketLook, count: String?, shown: Pi
                 onClick(does) { turn(); true }
             },
         look = look,
+        film = film,
         shut = { fold.value },
         tilt = { hand.tilt },
     )
@@ -235,17 +236,15 @@ private class Grip(first: Tilt) {
     }
 }
 
-/** What a pocket is made of, a row for each: its shapes, its papers, its three colours. */
+/** What a pocket is made of, a row for each: its shapes and its papers. */
 @Composable
-private fun Choices(look: PocketLook, film: PocketColours, modifier: Modifier, dress: (PocketLook) -> Unit) = Stack(modifier.fillMaxWidth()) {
+private fun Choices(look: PocketLook, film: PocketColours?, modifier: Modifier, dress: (PocketLook) -> Unit) = Stack(modifier.fillMaxWidth()) {
     ChoiceRow(R.string.pocket_shape, PocketShape.entries, look.shape) {
         ShapeChoice(stringResource(it.said), look.copy(shape = it), film, it == look.shape) { dress(look.copy(shape = it)) }
     }
     ChoiceRow(R.string.pocket_paper, PocketPaper.entries, look.paper) {
         PaperChoice(stringResource(it.said), look.copy(paper = it), film, it == look.paper) { dress(look.copy(paper = it)) }
     }
-    val tints = PocketTint.entries
-    Tabs(tints.map { stringResource(it.said) }, tints.indexOf(look.tint), Modifier.gutters().part(Part.FOOT)) { dress(look.copy(tint = tints[it])) }
 }
 
 /** One row of choices, scrolled across from edge to edge, the one taken in sight as it opens or is drawn at random. */
@@ -296,11 +295,4 @@ private val PocketPaper.said: Int
         PocketPaper.TYVEK -> R.string.paper_tyvek
         PocketPaper.CRUMPLED -> R.string.paper_crumpled
         PocketPaper.SATIN -> R.string.paper_satin
-    }
-
-private val PocketTint.said: Int
-    get() = when (this) {
-        PocketTint.FILM -> R.string.pocket_tint_film
-        PocketTint.BARE -> R.string.pocket_tint_bare
-        PocketTint.BLACK -> R.string.pocket_tint_black
     }

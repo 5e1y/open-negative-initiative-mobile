@@ -57,28 +57,24 @@ enum class PocketPaper(val bare: Color, @DrawableRes val grain: Int, val body: F
     SATIN(Color(0xFFEBE9E4), R.drawable.paper_satin),
 }
 
-/** What colours a pocket: its film's canister, the paper left bare, or black. */
-enum class PocketTint { FILM, BARE, BLACK }
-
 /** The pocket a roll wears: drawn at random once as the roll comes, then its own until it is changed by hand. */
 @Immutable
-data class PocketLook(val shape: PocketShape, val paper: PocketPaper, val tint: PocketTint) {
-    fun text(): String = "${shape.name};${paper.name};${tint.name}"
+data class PocketLook(val shape: PocketShape, val paper: PocketPaper) {
+    fun text(): String = "${shape.name};${paper.name}"
 
     companion object {
         /** A pocket no roll wears yet: Home's empty space. */
-        val PLAIN = PocketLook(PocketShape.NOTCH, PocketPaper.WOVE, PocketTint.FILM)
+        val PLAIN = PocketLook(PocketShape.NOTCH, PocketPaper.WOVE)
 
-        /** A look as `text` keeps it, or null when any part of it is none this version cuts. */
+        /** A look as `text` keeps it, a colour kept after it by an older version left aside; null when its shape or paper is none this one cuts. */
         fun parse(text: String?): PocketLook? {
             val f = text?.split(';') ?: return null
             return PocketLook(
                 PocketShape.entries.firstOrNull { it.name == f.getOrNull(0) } ?: return null,
                 PocketPaper.entries.firstOrNull { it.name == f.getOrNull(1) } ?: return null,
-                PocketTint.entries.firstOrNull { it.name == f.getOrNull(2) } ?: return null,
             )
         }
 
-        fun drawn(by: Random = Random): PocketLook = PocketLook(PocketShape.entries.random(by), PocketPaper.entries.random(by), PocketTint.entries.random(by))
+        fun drawn(by: Random = Random): PocketLook = PocketLook(PocketShape.entries.random(by), PocketPaper.entries.random(by))
     }
 }

@@ -530,9 +530,6 @@
     <string name="pocket_shuffle">Au hasard</string>
     <string name="pocket_shape">Forme</string>
     <string name="pocket_paper">Papier</string>
-    <string name="pocket_tint_film">Pellicule</string>
-    <string name="pocket_tint_bare">Brut</string>
-    <string name="pocket_tint_black">Noir</string>
     <string name="shape_notch">Encoche</string>
     <string name="shape_tuck">Languette</string>
     <string name="shape_envelope">Enveloppe</string>

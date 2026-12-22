@@ -3,7 +3,6 @@ package fr.courtillon.onimobile.roll
 import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketPaper
 import fr.courtillon.onimobile.ds.PocketShape
-import fr.courtillon.onimobile.ds.PocketTint
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -25,19 +24,18 @@ class PocketLooksTest {
     }
 
     @Test
-    fun newRollsAreDrawnFromEveryShapePaperAndColour() {
+    fun newRollsAreDrawnFromEveryShapeAndPaper() {
         val looks = PocketLooks(prefs, Random(4))
         val drawn = List(400) { looks.of("/$it") }
         assertEquals(PocketShape.entries.toSet(), drawn.map { it.shape }.toSet())
         assertEquals(PocketPaper.entries.toSet(), drawn.map { it.paper }.toSet())
-        assertEquals(PocketTint.entries.toSet(), drawn.map { it.tint }.toSet())
     }
 
     @Test
     fun aPocketDressedByHandIsItsRollsAlone() {
         val looks = PocketLooks(prefs, Random(2))
         val other = looks.of("/b")
-        val mine = PocketLook(PocketShape.STRING, PocketPaper.KRAFT, PocketTint.BARE)
+        val mine = PocketLook(PocketShape.STRING, PocketPaper.KRAFT)
         looks.set("/a", mine)
         assertEquals(mine, looks.of("/a"))
         assertEquals(mine, PocketLooks(prefs).of("/a"))
@@ -56,8 +54,9 @@ class PocketLooksTest {
 
     @Test
     fun aLookIsReadBackWholeOrNotAtAll() {
-        for (shape in PocketShape.entries) for (paper in PocketPaper.entries) PocketLook(shape, paper, PocketTint.BLACK).let { assertEquals(it, PocketLook.parse(it.text())) }
-        for (odd in listOf(null, "", "STRING", "STRING;KRAFT", "STRING;KRAFT;PINK", "SACK;KRAFT;BARE")) assertNull(PocketLook.parse(odd))
-        assertTrue(PocketLook.parse("STRING;KRAFT;BARE") != null)
+        for (shape in PocketShape.entries) for (paper in PocketPaper.entries) PocketLook(shape, paper).let { assertEquals(it, PocketLook.parse(it.text())) }
+        for (odd in listOf(null, "", "STRING", "STRING;FELT", "SACK;KRAFT")) assertNull(PocketLook.parse(odd))
+        // One kept with a colour of its own takes its film's: only its shape and paper are read.
+        for (tint in listOf("FILM", "BARE", "BLACK")) assertEquals(PocketLook(PocketShape.STRING, PocketPaper.KRAFT), PocketLook.parse("STRING;KRAFT;$tint"))
     }
 }

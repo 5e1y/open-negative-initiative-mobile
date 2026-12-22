@@ -61,7 +61,7 @@ private fun Choice(name: String, taken: Boolean, picked: () -> Unit, picture: @C
 
 /** A shape to choose, drawn as the pocket itself, small, in the look being made and `film`'s colours. */
 @Composable
-fun ShapeChoice(name: String, look: PocketLook, film: PocketColours, taken: Boolean, picked: () -> Unit) {
+fun ShapeChoice(name: String, look: PocketLook, film: PocketColours?, taken: Boolean, picked: () -> Unit) {
     val s = PocketStudioStyle
     val prints = remember { List(s.prints) { PilePrint.Blank } }
     Choice(name, taken, picked) {
@@ -73,7 +73,7 @@ fun ShapeChoice(name: String, look: PocketLook, film: PocketColours, taken: Bool
 
 /** A paper to choose: a swatch of it under the pocket's own light, in the colour the look gives it. */
 @Composable
-fun PaperChoice(name: String, look: PocketLook, film: PocketColours, taken: Boolean, picked: () -> Unit) {
+fun PaperChoice(name: String, look: PocketLook, film: PocketColours?, taken: Boolean, picked: () -> Unit) {
     val s = PocketStudioStyle
     val side = with(LocalDensity.current) { s.paper.roundToPx() }
     val swatch = rememberSwatch(look, film, side)

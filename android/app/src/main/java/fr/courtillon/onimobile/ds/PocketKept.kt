@@ -35,7 +35,7 @@ private val bench = Dispatchers.Default.limitedParallelism(1)
 /** The swatches of paper made, for the look last tried and those before it. */
 private val swatches = LruCache<Swatch, ImageBitmap>(4 * PocketPaper.entries.size)
 
-private data class Swatch(val look: PocketLook, val film: PocketColours, val side: Int)
+private data class Swatch(val look: PocketLook, val film: PocketColours?, val side: Int)
 
 /** The pocket `recipe` says, made off the main thread; the one before until it is, null when there is none. */
 @Composable
@@ -47,7 +47,7 @@ internal fun rememberPocketArt(recipe: PocketRecipe): PocketArt? {
 
 /** `look`'s paper as a swatch `side` pixels wide, made as the pockets are. */
 @Composable
-internal fun rememberSwatch(look: PocketLook, film: PocketColours, side: Int): ImageBitmap? {
+internal fun rememberSwatch(look: PocketLook, film: PocketColours?, side: Int): ImageBitmap? {
     val resources = LocalContext.current.resources
     val fonts = LocalFontFamilyResolver.current
     val density = LocalDensity.current.density
