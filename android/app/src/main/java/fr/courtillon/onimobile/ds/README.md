@@ -44,9 +44,10 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
 | Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `MenuCard`, `MenuRow`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Menu.kt`, `Popover.kt`, `Dialog.kt` |
 | Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
-| Waits and faults: `ProgressLine` (words alone), `Spinner` (ONI's mark), `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
+| Waits and faults: `ProgressLine` (words alone), `RunWords` (an export's one line), `Spinner` (ONI's mark), `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `RunWords.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
 | A roll's pocket: `Pocket`, its look, its sheets baked then laid in perspective; the workshop's `ShapeChoice`, `PaperChoice` | `Pocket.kt`, `PocketLook.kt`, `PocketShapes.kt`, `PocketSheets.kt`, `PocketArt.kt`, `PocketStand.kt`, `PocketKept.kt`, `PocketColours.kt`, `PocketChoice.kt` |
 | The pocket's movements: the way a photo takes, how long each scene lasts, a photo turned in its place | `PocketTrip.kt`, `TripStyle.kt`, `ArrivalStyle.kt`, `GatherStyle.kt`, `ConversionStyle.kt`, `Pace.kt`, `Sweep.kt` |
+| The export's contact sheet over the pocket: its room, its way in, its pull | `ContactStyle.kt` |
 | Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |
 | Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader, ONI's own drawings | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt`, `OniPaths.kt` |

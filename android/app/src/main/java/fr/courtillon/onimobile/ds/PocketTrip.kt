@@ -120,6 +120,9 @@ internal class PocketCast(val art: PocketArt, val sticker: PocketSticker?, val w
         return s.plane().move(x, y, z).roll(lean).move(0f, -climb * climbed).apply(plane) to climb
     }
 
+    /** How far a print of slot `k` climbs from its place to be clear of the pocket's edge, in units. */
+    fun climb(s: Stand, k: Float, n: Int, fan: Float): Float = slot(s, k, n, fan, 0f).second
+
     /** `picture`'s print standing in the pocket at slot `k` of `n`, `climbed` of its way straight out of it. */
     fun DrawScope.print(picture: Picture?, s: Stand, k: Float, n: Int, fan: Float, climbed: Float = 0f) {
         val (plane) = slot(s, k, n, fan, climbed)

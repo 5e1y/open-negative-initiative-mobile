@@ -138,7 +138,8 @@ object Exports {
                     delay(POLL_MS)
                 }
             }
-            val result = withContext(engine) { runCatching { exporter.export(indices, jpeg, to) } }
+            // The last photo first: on screen each leaves its sheet from the row nearest the pocket.
+            val result = withContext(engine) { runCatching { exporter.export(indices.asReversed(), jpeg, to) } }
             watch.cancel()
             val ended = result.getOrNull()
             // A photo or the folder refused keeps the files written before it; an export that never began has none.
