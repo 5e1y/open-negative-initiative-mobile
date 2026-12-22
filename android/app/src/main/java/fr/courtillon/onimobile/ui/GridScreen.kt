@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -34,6 +36,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,10 +47,13 @@ import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.roll.RollModel
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /** Photo `i`'s number on the edge print, from 1 in the roll's order; the flat-field has none and takes none. */
 internal fun frameNumber(i: Int, flat: Int?): Int? = when {
@@ -65,7 +71,6 @@ internal enum class GridMark { NONE, EDITED, UNREAD }
  */
 @Composable
 internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
-    val s = DS.GridStyle
     val roll = m.roll
     val frames = remember(roll, m.flat) { roll?.photos?.indices?.filter { it != m.flat } ?: emptyList() }
     // The photo the editor stands on, an open still pending included: its tile is the one flown to.
@@ -92,23 +97,54 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = s.bar).padding(horizontal = s.barEdge), verticalAlignment = Alignment.CenterVertically) {
-            BackKey(back)
-            Label(m.folder?.let { File(it).name }.orEmpty(), Modifier.weight(1f).padding(start = DS.StepHeadStyle.titleGap), role = TextRole.TITLE)
-            HeadSticker(m, Modifier.arrivalHead())
+        RollHead(m, back)
+        PhotoGrid(frames, state) { k, i -> GridTile(m, i, k, open) }
+    }
+}
+
+/**
+ * The open roll's one bar over its photos: Back, its name, its canister at the end. `under`, what is being done to it,
+ * comes below its name, which moves up for it; `end` lies before the canister.
+ */
+@Composable
+internal fun RollHead(m: RollModel, back: () -> Unit, under: String? = null, words: Modifier = Modifier, end: @Composable () -> Unit = {}) {
+    val s = DS.GridStyle
+    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = s.bar).padding(horizontal = s.barEdge), verticalAlignment = Alignment.CenterVertically) {
+        BackKey(back)
+        Column(Modifier.weight(1f).padding(start = DS.StepHeadStyle.titleGap)) {
+            Label(m.folder?.let { File(it).name }.orEmpty(), role = TextRole.TITLE)
+            val shown by animateChrome(if (under != null) 1f else 0f)
+            val last = remember { arrayOf("") }.also { if (under != null) it[0] = under }
+            if (under != null || shown > 0f) Label(
+                last[0],
+                words.layout { measurable, constraints ->
+                    val p = measurable.measure(constraints)
+                    layout(p.width, (p.height * shown).roundToInt()) { p.place(0, 0) }
+                }.graphicsLayer { alpha = shown },
+                role = TextRole.CAPTION, tone = Tone.INK2, figures = true,
+            )
         }
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val columns = max(s.columnsLeast, (maxWidth / s.cellMost).toInt())
-            LazyVerticalGrid(
-                GridCells.Fixed(columns),
-                Modifier.fillMaxSize(),
-                state = state,
-                contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-                horizontalArrangement = Arranged.grid,
-                verticalArrangement = Arranged.grid,
-            ) {
-                itemsIndexed(frames, key = { _, i -> i }) { k, i -> GridTile(m, i, k, open) }
-            }
+        end()
+        HeadSticker(m, Modifier.arrivalHead())
+    }
+}
+
+/** The roll's photos in square cells edge to edge, by place and photo. */
+@Composable
+internal fun PhotoGrid(frames: List<Int>, state: LazyGridState, modifier: Modifier = Modifier, scrolls: Boolean = true, tile: @Composable LazyGridItemScope.(k: Int, i: Int) -> Unit) {
+    val s = DS.GridStyle
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val columns = max(s.columnsLeast, (maxWidth / s.cellMost).toInt())
+        LazyVerticalGrid(
+            GridCells.Fixed(columns),
+            Modifier.fillMaxSize(),
+            state = state,
+            contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+            horizontalArrangement = Arranged.grid,
+            verticalArrangement = Arranged.grid,
+            userScrollEnabled = scrolls,
+        ) {
+            itemsIndexed(frames, key = { _, i -> i }) { k, i -> tile(k, i) }
         }
     }
 }

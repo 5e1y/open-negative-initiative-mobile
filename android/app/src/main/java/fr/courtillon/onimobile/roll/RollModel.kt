@@ -123,8 +123,8 @@ enum class PrepEnd { STOPPED, FAILED }
 
 /** A strip tile's long side in pixels. */
 internal const val TILE = 256
-/** The side the finale develops the editor's first photo at: the Preparing screen shows it large, then the editor's wait. */
-private const val HERO_SIDE = 1024
+/** How many photos' previews are read ahead of Prepare: the most a phone's grid shows at once. */
+private const val PREVIEWS = 30
 
 /** The side the photo renders at when the screen's surface cannot be drawn on and pictures stand in for it. */
 private const val SHARP = 2400
@@ -312,8 +312,8 @@ data class Shown(val photo: Int, val negative: ImageBitmap?, val voted: Boolean)
 private class OpenedPhoto(val photo: Photo, val panel: Result<List<Block>>, val rested: Result<Boolean>)
 
 /**
- * A roll just prepared, played before the editor opens on `first`: `frames` the strip's frames in view turning positive
- * (`cascade`, else one crossfade), `partial` a run ended early, `held` reached while away and waiting on a key.
+ * A roll just prepared, its negatives turned to positives before its grid is left to the hand: `first` the photo it opens
+ * on, `partial` a run ended early, which had measured `measured` of its `total`.
  */
 data class Finale(
     val first: Int,
@@ -321,9 +321,6 @@ data class Finale(
     val total: Int,
     val seconds: Int,
     val partial: Boolean,
-    val held: Boolean,
-    val cascade: Boolean,
-    val frames: List<Int>,
 )
 
 /** The process's one engine: a model made after its activity finished reuses it, never a second device and screen thread. */
@@ -480,10 +477,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val app = getApplication<Application>()
         appendLog(app, "app: $text")
     }
-    /** The app come on the screen or left it; a finale left while it plays waits for the person's return. */
+    /** The app come on the screen or left it. */
     fun inView(on: Boolean) {
         foreground = on
-        if (!on) finale?.let { if (!it.held) finale = it.copy(held = true) }
     }
 
     var busy by mutableStateOf(false)
@@ -571,16 +567,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var prepareBegan by mutableStateOf(0L)
     /** Whether a Prepare runs, on this screen or behind Home: the model's scope holds it until it ends or is stopped. */
     var prepRunning by mutableStateOf(false)
-        private set
-    /** The roll just prepared, played before the editor opens; null otherwise. */
+        internal set
+    /** Each photo's negative as Preparing's grid shows it: read by the measure, or ahead from its file's own preview. */
+    val negatives = mutableStateMapOf<Int, ImageBitmap>()
+    /** The first photos' previews, read as Prepare opens so a colour roll's negatives are there at once. */
+    private val previews = HashMap<Int, ImageBitmap>()
+    private var previewing: Job? = null
+    /** The roll just prepared, its photos turning positive on its grid; null otherwise. */
     var finale by mutableStateOf<Finale?>(null)
-    /** Whether the app is on the screen (started): a finale reached while away waits for the person. */
+    /** Whether the app is on the screen (started). */
     var foreground by mutableStateOf(true)
         private set
-    /** The Preparing strip's frames in view, left to right, as it last laid them. */
-    var stripSeen: List<Int> = emptyList()
-    /** The finale's open in the engine, which its hand-over waits on, and whether its ready moment was felt. */
-    private var firstOpen: Deferred<Boolean>? = null
+    /** The hand-over under way, and whether the finale's ready moment was felt. */
     private var handing: Job? = null
     private var signed = false
     /** The Prepare under way or last run: its count and its pace, read alike by the screen and the notification. */
@@ -1698,8 +1696,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         openJob?.cancel()
         openJob = null
         opening = null
-        firstOpen?.cancel()
-        firstOpen = null
         finale = null
         askedPhoto = null
         unmeasured = null
@@ -1762,8 +1758,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         ticket++
         if (path != folder) leftEditor.clear()
         if (path != folder) handAsked = null
-        firstOpen?.cancel()
-        firstOpen = null
         openJob?.cancel()
         negativesJob?.cancel()
         latest?.cancel()
@@ -1937,6 +1931,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         flatGiven = false
         frameFailed = false
         measured.clear()
+        negatives.clear()
+        previewing?.cancel()
+        previews.clear()
         roll = r
         if (!loose) {
             keepPile(path, r)
@@ -2049,10 +2046,37 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The film beside the first step is the roll's first photo, read now so the window step finds it in place.
         shown = firstPhoto()
         framing = viewModelScope.launch { loadFrame() }
+        readPreviews()
         step = Step.FILM
         live = true
         if (p.resume) toWindow()
     }
+
+    /** The first photos' negatives read from their files' own previews, off the engine's other threads, as many as a screen shows. */
+    private fun readPreviews() {
+        previewing?.cancel()
+        val t = ticket
+        val first = roll?.photos?.indices?.filter { it != flat }?.take(PREVIEWS) ?: return
+        previewing = viewModelScope.launch {
+            for (i in first) {
+                if (i in previews) continue
+                val read = attempt(reading) { it.photoPreview(i.toUInt(), TILE.toUInt()) }.getOrNull()?.image()
+                if (t != ticket) return@launch
+                previews[i] = read ?: continue
+                // A colour roll reads no photo: what its grid waits for is this preview.
+                if (step == Step.PREPARING && !measures) negatives[i] = read
+            }
+        }
+    }
+
+    /** Whether the Prepare under way measures its photos, each negative then shown as it is read, never before. */
+    private var measures = false
+
+    /**
+     * Photo `i` as Preparing's grid lays it: its negative, or its positive once the roll is written and no negative of it
+     * can come any more.
+     */
+    fun asLaid(i: Int): ImageBitmap? = negatives[i] ?: tiles[i]?.takeIf { finale != null && (measures || previewing?.isActive != true) }
 
     /** Back from the window to the film's step, the stock chosen there kept. */
     fun backToFilm() {
@@ -2099,30 +2123,30 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         flatGiven = true
         settled()
         val t = ticket
+        started(measures = false)
         val tried = attempt(preparing) { it.prepareGeneric(chosen) }
         val path = folder
         if (t != ticket || path == null) return
         tried.exceptionOrNull()?.let { e ->
+            step = Step.FILM
             val res = getApplication<Application>().resources
             val why = attempt { it.prepareFailure() }.getOrNull()?.reason ?: reasonOf(e)
             return notify(NoticeKind.PREP_FAILED, NoticeAction.Details(why), Step.FILM, res.getString(R.string.prep_unwritten))
         }
         prep.prepared()
-        call(OTHER) { it.openRoll(path) }?.let {
-            roll = it
-            readOnly = it.refusal
-            keepPile(path, it)
-        }
-        readMarks()
-        tiles.clear()
-        stale.clear()
-        generation++
-        undeveloped()
-        val first = roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto()
-        if (!openInEngine(first, t) || t != ticket) return
-        readPanel()
-        toEditor()
-        redraw()
+        finish(path, ((SystemClock.elapsedRealtime() - prepareBegan) / 1000).toInt(), partial = false)
+    }
+
+    /** Preparing's screen begun: nothing read yet, or the previews already there for a roll whose photos are not measured. */
+    private fun started(measures: Boolean) {
+        this.measures = measures
+        finale = null
+        measured.clear()
+        negatives.clear()
+        if (!measures) negatives.putAll(previews)
+        prepareBegan = SystemClock.elapsedRealtime()
+        grid = false
+        step = Step.PREPARING
     }
 
     /** Whether the open roll is the single photos', each on its own film, no Prepare and no roll to measure. */
@@ -2522,13 +2546,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         askingStop = false
         folder?.let { windows.write(it, window) }
         begun = false
-        finale = null
         settled()
-        measured.clear()
-        prepareBegan = SystemClock.elapsedRealtime()
         runs.value = FrameRun(total = (roll?.photos?.size ?: 0) - if (flat != null) 1 else 0)
-        grid = false
-        step = Step.PREPARING
+        started(measures = true)
         prepRunning = true
         val watch = launch {
             while (isActive) {
@@ -2541,7 +2561,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                     val fresh = runCatching {
                         withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
                     }.getOrNull().orEmpty()
-                    measured.addAll(fresh)
+                    read(fresh)
                     val now = SystemClock.elapsedRealtime()
                     runs.update { r ->
                         r?.copy(
@@ -2584,14 +2604,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private suspend fun readMeasured() {
         val since = measured.size.toUInt()
         val fresh = withContext(Dispatchers.Default) { engine?.measured(since)?.map { Shown(it.photo.toInt(), it.negative?.bitmap(), it.voted) } }
-        if (!fresh.isNullOrEmpty()) measured.addAll(fresh)
+        if (!fresh.isNullOrEmpty()) read(fresh)
     }
 
-    /**
-     * The roll read again as prepared, then its finale: the positives of the photo the editor opens on and of the strip's
-     * frames in view asked on both engine threads, the finale played once they are in or the wait is over, the photo
-     * opened in the engine meanwhile.
-     */
+    private fun read(fresh: List<Shown>) {
+        measured.addAll(fresh)
+        for (it in fresh) it.negative?.let { n -> negatives[it.photo] = n }
+    }
+
+    /** The roll read again as prepared, then its finale: the grid's tiles are drawn anew, each turned as it lands. */
     private suspend fun finish(path: String, seconds: Int, partial: Boolean) {
         call(OTHER) { it.openRoll(path) }?.let {
             roll = it
@@ -2603,31 +2624,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         stale.clear()
         generation++
         undeveloped()
-        val g = generation
         // The first photo the roll holds prepared: a frame left unmeasured would open on its plain inversion.
         val first = roll?.prepared?.withIndex()?.firstOrNull { (i, p) -> p && i != flat }?.index ?: firstPhoto()
-        val landed = measured.map { it.photo }.toSet()
-        val frames = stripSeen.filter { it in landed && it != flat }
-        val began = SystemClock.elapsedRealtime()
-        // Asked on the model's scope, not the wait's: a positive late for the finale still lands in the editor's strip.
-        val hero = viewModelScope.launch {
-            call { it.thumbnail(first.toUInt(), HERO_SIDE.toUInt()) }?.image()?.let { if (g == generation) tiles[first] = it }
-        }
-        val seen = viewModelScope.launch {
-            for (i in frames.filter { it != first }) {
-                call(on = strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image()?.let { if (g == generation) tiles[i] = it }
-            }
-        }
-        val t = ticket
-        firstOpen = viewModelScope.async { openInEngine(first, t).also { if (it && t == ticket) readPanel() } }
-        val cascade = withTimeoutOrNull(DS.FinaleStyle.waitMs) { joinAll(hero, seen) } != null
-        appendLog(getApplication(), "finale: ${frames.size + 1} positives ${if (cascade) "in" else "not all in"} ${SystemClock.elapsedRealtime() - began} ms")
-        if (g != generation) return
         val total = roll?.photos?.indices?.count { it != flat } ?: measured.size
         signed = false
         handing = null
-        val away = !foreground || step != Step.PREPARING
-        finale = Finale(first, measured.size.coerceAtMost(total), total, seconds, partial = partial, held = away, cascade = cascade, frames = frames)
+        finale = Finale(first, if (measures) measured.size.coerceAtMost(total) else total, total, seconds, partial)
+        develop()
     }
 
     /** The finale's ready moment, felt once: the roll's signature as its positives settle, or as it is handed over. */
@@ -2637,20 +2640,32 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         readied++
     }
 
-    /** The editor takes the roll from the finale, once its photo is open in the engine; a refused open leaves it. */
+    /**
+     * The roll left to the hand on its grid, the photo it opens on opening under it. A roll measured from its editor goes
+     * back there instead, once that photo is open; a refused open leaves no photo behind it.
+     */
     fun handOver() {
-        if (finale == null || handing != null) return
+        val first = finale?.first ?: return
+        if (handing != null) return
+        ready()
+        if (measureFor == null && returnTo == null) {
+            finale = null
+            toEditor()
+            grid = true
+            viewModelScope.launch { shown(first, anew = true, under = true) }
+            return
+        }
+        val t = ticket
         handing = viewModelScope.launch {
-            ready()
-            val opened = firstOpen?.await() == true
-            firstOpen = null
+            val opened = openInEngine(first, t)
+            if (t != ticket) return@launch
             finale = null
             handing = null
             if (!opened) {
-                // A refused open leaves no photo behind it: the progress screen is not the place to stay.
                 if (photo != null) toEditor() else step = Step.HOME
                 return@launch
             }
+            readPanel()
             toEditor()
             redraw()
         }
@@ -2708,7 +2723,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The same; `again` when the person asked for it after it refused. */
     private fun open(index: Int, anew: Boolean, again: Boolean) = viewModelScope.launch { shown(index, anew, again) }
 
-    private suspend fun shown(index: Int, anew: Boolean = false, again: Boolean = false) {
+    /** Photo `index` opened and brought on screen; `under` a grid already there, it lands without moving the screen. */
+    private suspend fun shown(index: Int, anew: Boolean = false, again: Boolean = false, under: Boolean = false) {
         val t = ticket
         // The latest ask owns the selection: an earlier open still decoding lands without moving it.
         val ask = asks.ask()
@@ -2779,7 +2795,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The pictures await no first frame: their place is read as the open lands.
         if (pictures && displayed == null) displayed = laid?.at
         if (step == Step.PREPARING) readied++
-        step = Step.EDITOR
+        if (!under) step = Step.EDITOR
         blocks = o.panel.getOrElse { raise(Trouble(OTHER, reasonOf(it), fault = true)); listOf() }
         rested = o.rested.getOrElse { raise(Trouble(OTHER, reasonOf(it), fault = true)); rested }
         picture = null
@@ -2987,8 +3003,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             while (isActive) {
                 // One tile at a time, chosen as it starts: a gate moved while one is drawn changes the next, never this one.
                 val i = snapshotFlow { nextWanted() }.first { it != null } ?: return@launch
-                // Once the editor's photo has landed, so a tile takes nothing from it; at once on the grid, where tiles are all there is.
-                snapshotFlow { (waiting == null || grid) && step == Step.EDITOR }.first { it }
+                // Once the editor's photo has landed, so a tile takes nothing from it; at once on a grid, where tiles are all there is.
+                snapshotFlow { step == Step.EDITOR && (waiting == null || grid) || step == Step.PREPARING && finale != null }.first { it }
                 firstAsked.remove(i)
                 val lag = lagging[i]
                 val tile = quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image()

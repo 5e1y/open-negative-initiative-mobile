@@ -29,12 +29,12 @@ import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.EndingDetails
 import fr.courtillon.onimobile.ui.TurningPrint
-import fr.courtillon.onimobile.ui.Timeline
 import fr.courtillon.onimobile.ui.fitted
 import fr.courtillon.onimobile.ui.pictured
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import fr.courtillon.onimobile.ui.OpeningScreen
+import fr.courtillon.onimobile.ds.Pace
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
@@ -200,7 +200,7 @@ class ScreensTest {
         paparazzi.snapshot("prepare_3_preparing") { Screen { PreparingStep(m) } }
     }
 
-    /** Prepare at its end: the film run out to the flat-field's frame, marked Flat. */
+    /** Prepare at its end: every negative laid, the roll being written. */
     @Test
     fun preparingEnd() {
         nearlyDone(m)
@@ -228,28 +228,22 @@ class ScreensTest {
         paparazzi.snapshot("${AccentGuard.STOP}_too_few") { Screen { PreparingStep(m, asked = true) } }
     }
 
-    /** The roll ready, mid-cascade: the marks fading, the big frame developing, the strip's frames wiping in turn. */
+    /** The roll ready, half its photos turned: the positive sweeping over one row, the negatives waiting under it. */
     @Test
     fun preparingFinale() {
         ready(m)
-        paparazzi.snapshot("prepare_3_preparing_finale") { Screen { PreparingStep(m, at = MID_CASCADE) } }
+        paparazzi.snapshot("prepare_3_preparing_finale") { Screen { PreparingStep(m, at = MID_TURN) } }
     }
 
-    /** The finale's end, as the editor takes over: Prêt, the check, the time it took. */
+    /** The turning's end, as the grid is left to the hand: nothing under the roll's name any more. */
     @Test
     fun preparingFinaleEnd() {
         ready(m)
-        paparazzi.snapshot("prepare_3_preparing_finale_end") { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
+        paparazzi.snapshot("prepare_3_preparing_finale_end") { Screen { PreparingStep(m, at = Pace.converting) } }
     }
 
-    /** The finale reached while away: it waits on Ouvrir le rouleau, its one blue. */
-    @Test
-    fun preparingFinaleHeld() {
-        ready(m, held = true)
-        paparazzi.snapshot(AccentGuard.HELD) { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
-    }
 
-    /** Before the engine has begun: the window's brackets dimmed, no beam, every frame pending. */
+    /** Before the engine has begun: every photo still to come. */
     @Test
     fun preparingBefore() {
         waiting(m)
@@ -699,6 +693,7 @@ private fun split(m: fr.courtillon.onimobile.roll.RollModel, seam: Float) = m.ap
 /** Prepare begun, its first frame still being read. */
 private fun starting(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     step = Step.PREPARING
+    prepRunning = true
     prepareBegan = android.os.SystemClock.elapsedRealtime() - 2_000
     progress = Progress(0u, 24u, true, true, Stage.WAITING, null)
 }
@@ -775,25 +770,34 @@ private fun before(m: fr.courtillon.onimobile.roll.RollModel) = m.apply {
     this.before = scene(900, 600, tileSeed(3), muted = true)
 }
 
+/** Photo `i` measured, its negative as the measure read it, the seventh left out of the vote. */
+fun RollModel.read(i: Int) {
+    val n = negative(480, 320, i)
+    measured.add(Shown(i, n, i != 6))
+    negatives[i] = n
+}
+
 /**
  * Prepare under way: nine frames measured, their negatives orange under the mask, the seventh left out of the vote,
  * a frame every forty seconds, the finish `left` ms away: fourteen frames to go, about ten minutes.
  */
 fun underWay(m: RollModel, measured: Int = 9, left: Long = 14 * 40_000L) = m.apply {
     step = Step.PREPARING
+    prepRunning = true
     val now = android.os.SystemClock.elapsedRealtime()
     prepareBegan = now - 7_000
-    for (i in 0 until measured) this.measured.add(Shown(i, negative(480, 320, i), i != 6))
+    for (i in 0 until measured) read(i)
     progress = Progress(measured.toUInt(), 23u, true, true, Stage.WAITING, null)
     runs.value = FrameRun(23, measured, List(measured) { now - (measured - it) * 40_000L }, begunAt = now - 400_000L)
     readies.value = Estimate.Ready(now + left, left)
 }
 
-/** Prepare as its last photo lands, the film run out to the flat-field's frame. */
+/** Prepare as its last photo lands. */
 private fun nearlyDone(m: RollModel) = m.apply {
     step = Step.PREPARING
+    prepRunning = true
     val now = android.os.SystemClock.elapsedRealtime()
-    for (i in 0 until 23) measured.add(Shown(i, negative(480, 320, i), i != 6))
+    for (i in 0 until 23) read(i)
     progress = Progress(23u, 23u, true, true, Stage.WAITING, null)
     runs.value = FrameRun(23, 23, List(23) { now - (23 - it) * 40_000L }, begunAt = now - 960_000L)
 }
@@ -801,6 +805,7 @@ private fun nearlyDone(m: RollModel) = m.apply {
 /** Prepare asked, the engine not yet begun: the frame the window was laid on, nothing measured. */
 fun waiting(m: RollModel) = m.apply {
     step = Step.PREPARING
+    prepRunning = true
     runs.value = FrameRun(23)
 }
 
@@ -809,19 +814,16 @@ internal fun failed(m: RollModel, kind: PrepareFault = PrepareFault.UNMEASURED) 
     prepEnded(PrepEnd.FAILED, kind, "No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.")
 }
 
-/** The finale's clock frozen mid-cascade: three frames in view at the strip's end, each a step behind the last. */
-private const val MID_CASCADE = 150f
+/** The turning held half way through the photos in sight, in seconds. */
+private const val MID_TURN = 1.1f
 
-/**
- * The roll ready after 52 min: every photo measured, the positives of the first photo and of the strip's frames in
- * view developed (`frames`, the ones the strip lays at its end).
- */
-private fun ready(m: fr.courtillon.onimobile.roll.RollModel, held: Boolean = false, frames: List<Int> = listOf(20, 21, 22)) = nearlyDone(m).apply {
+/** The roll ready: every photo measured, the positives of those in sight drawn. */
+private fun ready(m: RollModel) = nearlyDone(m).apply {
     progress = null
+    prepRunning = false
     tiles.clear()
-    tiles[0] = placeholder(900, 600)
-    for (i in frames) tiles[i] = placeholder(96, 64, grey = 0x70 + (i * 13) % 0x40)
-    finale = fr.courtillon.onimobile.roll.Finale(0, 23, 23, 16 * 60 + 10, partial = false, held = held, cascade = true, frames = frames)
+    for (i in 0 until 23) tiles[i] = scene(256, 170, tileSeed(i))
+    finale = fr.courtillon.onimobile.roll.Finale(0, 23, 23, 16 * 60 + 10, partial = false)
 }
 
 /** Prepare stopped by the person, the frame shown kept. */
@@ -1238,19 +1240,13 @@ class ScreensLandscapeTest {
     @Test
     fun preparingFinale() {
         val m = ready(model(paparazzi.context))
-        paparazzi.snapshot("prepare_3_preparing_finale_landscape") { Screen { PreparingStep(m, at = MID_CASCADE) } }
+        paparazzi.snapshot("prepare_3_preparing_finale_landscape") { Screen { PreparingStep(m, at = MID_TURN) } }
     }
 
     @Test
     fun preparingFinaleEnd() {
         val m = ready(model(paparazzi.context))
-        paparazzi.snapshot("prepare_3_preparing_finale_end_landscape") { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
-    }
-
-    @Test
-    fun preparingFinaleHeld() {
-        val m = ready(model(paparazzi.context), held = true)
-        paparazzi.snapshot("${AccentGuard.HELD}_landscape") { Screen { PreparingStep(m, at = Timeline.openAt(reduced = false)) } }
+        paparazzi.snapshot("prepare_3_preparing_finale_end_landscape") { Screen { PreparingStep(m, at = Pace.converting) } }
     }
 
     @Test

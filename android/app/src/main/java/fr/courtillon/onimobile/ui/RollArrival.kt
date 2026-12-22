@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -53,8 +54,9 @@ internal val LocalArrival = staticCompositionLocalOf<Arrival?> { null }
 internal class PocketFace(val recipe: PocketRecipe, val prints: List<PilePrint>, val sticker: PocketSticker?, val open: Float, val tilt: Tilt)
 
 /**
- * A roll opened from Home with its own pocket: it leaves its place for the foot of the screen, its photos fly out of it
- * onto the grid as each is ready, then it sinks and the grid is left alone. What it does each frame is `Pouring`'s.
+ * A roll opened from Home, or prepared, with its own pocket: it leaves its place for the foot of the screen, its photos
+ * fly out of it onto the grid as each is ready, then it sinks and the grid is left alone. What it does each frame is
+ * `Pouring`'s.
  */
 @Stable
 internal class Arrival {
@@ -72,6 +74,9 @@ internal class Arrival {
         private set
     private var dropped = false
     private var hurried = false
+    /** Whether it leaves Home, whose touches and Back it then keeps; a Prepare's keep their own. */
+    var fromHome = true
+        private set
     /** How far Home's other pockets have gone, 0 to 1. */
     private var parting by mutableFloatStateOf(0f)
     /** The grid's tiles laid, by place, and its head's place for the canister. */
@@ -85,9 +90,13 @@ internal class Arrival {
     /** Whether the photos have begun to land: too late to go back, a touch then lands the rest at once. */
     val landing: Boolean get() = active && frame.let { pouring?.began == true }
 
-    /** Roll `p`'s pocket tapped, `face` as drawn in `box` (root). */
-    fun begin(p: String, face: PocketFace, box: Rect) {
+    /**
+     * Roll `p`'s pocket leaves, `face` as drawn in `box` (root): asked in the same click as the roll's open, or as its
+     * Prepare from the screen it stands on.
+     */
+    fun begin(p: String, face: PocketFace, box: Rect, fromHome: Boolean = true) {
         if (active || box.isEmpty) return
+        this.fromHome = fromHome
         this.face = face
         from = box
         dropped = false
@@ -131,7 +140,7 @@ internal class Arrival {
     suspend fun run(m: RollModel, cast: PocketCast, window: Size, density: Float, reduced: Boolean, felt: () -> Unit) {
         val p = path ?: return
         val face = face ?: return
-        val pour = Pouring(cast, from, window, density, face.open, face.tilt, face.prints.map { p -> (p as? PilePrint.Photo)?.let { Picture(it.image) } }, windowed(face.prints), reduced)
+        val pour = Pouring(cast, from, window, density, face.open, face.tilt, face.prints.map { p -> (p as? PilePrint.Photo)?.let { Picture(it.image) } }, windowed(face.prints), reduced, veils = fromHome || m.step != Step.PREPARING)
         pouring = pour
         val start = withFrameNanos { it }
         var was = start
@@ -141,12 +150,14 @@ internal class Arrival {
             val dt = (now - was) / 1e9f
             was = now
             val since = (now - start) / 1e9f
-            val refused = m.step == Step.HOME && m.opening?.path != p && !m.busy && since > ArrivalStyle.firstLeaves
-            if (dropped || refused) pour.back()
-            // Its roll went elsewhere, to Prepare or to a trouble: that screen is left alone.
-            if (m.step != Step.HOME && m.step != Step.EDITOR || hurried) pour.leave()
+            val waits = if (fromHome) m.step == Step.HOME && m.opening?.path != p else m.step == Step.FILM || m.step == Step.WINDOW
+            if (dropped || waits && !m.busy && since > ArrivalStyle.firstLeaves) pour.back()
+            // Its roll went elsewhere, to a screen or a trouble of its own: that screen is left alone.
+            val there = if (fromHome) m.step == Step.HOME || m.step == Step.EDITOR else waits || m.step == Step.PREPARING
+            if (!there || hurried) pour.leave()
             if (pour.places.isEmpty()) places(m, p)?.let { (places, pile) -> pour.laid(places, pile) }
-            pour.step(dt, { i -> m.leftEditor[i] ?: m.tiles[i] }, { it in m.failed }, head?.takeIf { it.isAttached }?.wholeInRoot())
+            val picture: (Int) -> ImageBitmap? = if (fromHome) { i -> m.leftEditor[i] ?: m.tiles[i] } else m::asLaid
+            pour.step(dt, picture, { it in m.failed }, head?.takeIf { it.isAttached }?.wholeInRoot(), patient = !fromHome && m.finale == null)
             if (pour.began && !told) {
                 told = true
                 felt()
@@ -161,7 +172,8 @@ internal class Arrival {
 
     /** The grid's photos in sight and their places once it is laid, and the photos on the roll's pocket, top first. */
     private fun places(m: RollModel, p: String): Pair<List<Place>, List<Int>>? {
-        if (m.step != Step.EDITOR || !m.grid || m.folder != p) return null
+        val laying = if (fromHome) m.step == Step.EDITOR && m.grid else m.step == Step.PREPARING
+        if (!laying || m.folder != p) return null
         val frames = m.roll?.photos?.indices?.filter { it != m.flat }.orEmpty()
         val places = laid.entries.filter { it.value.isAttached }.sortedBy { it.key }.mapNotNull { (k, c) -> frames.getOrNull(k)?.let { Place(k, it, c.wholeInRoot()) } }
         // The grid brings the photo left on to its middle once laid: its places count once they hold still.
@@ -225,7 +237,7 @@ internal fun ArrivalLayer(m: RollModel) {
         if (face == null || art == null || window.isEmpty()) return@LaunchedEffect
         a.run(m, PocketCast(art, face.sticker, face.recipe.wide.toFloat()), window, density, still) { haptics.tick() }
     }
-    BackHandler(a.active && !a.landing) {
+    BackHandler(a.active && a.fromHome && !a.landing) {
         a.drop()
         m.cancelOpen()
     }
@@ -236,7 +248,7 @@ internal fun ArrivalLayer(m: RollModel) {
                 window = Size(it.size.width.toFloat(), it.size.height.toFloat())
             }
             .then(
-                if (a.active) Modifier.pointerInput(Unit) {
+                if (a.active && a.fromHome) Modifier.pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown().consume()
                         if (a.landing) a.hurry()

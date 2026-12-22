@@ -849,57 +849,6 @@ object DS {
     }
 
     /**
-     * The roll as Prepare reads it: a strip of film, its base, its perforations and its edge print, each frame's
-     * negative landing in it as it is measured, the last one large under the measuring window.
-     */
-    object FilmStyle {
-        /** The edge print, Kodak's amber on a colour base, light grey on a black and white one. */
-        val hole = Studio.Palette.canvas
-        /** Preparing's neutral film: its base, its edge print, a frame not yet measured. */
-        val bare = Colour.surface
-        val print = Colour.ink2
-        val blank = Colour.ground
-        val frameWidth = 108.dp
-        val frameHeight = 72.dp
-        val frameGap = 6.dp
-        /** A film frame is cut square, as the gate exposes it. */
-        val frameRadius = Corner.none
-        /** The band each side the perforations run in, a hole's size and the pitch between two: eight a frame, as 35 mm. */
-        val rail = 14.dp
-        val holeWidth = 7.dp
-        val holeHeight = 8.dp
-        val holeRadius = 2.dp
-        val holePitch = (frameWidth + frameGap) / 8
-        /** A frame not yet measured: the base darkened by the canvas, ringed faintly in the edge print's ink. */
-        val pending = Colour.ground.copy(alpha = 0.6f)
-        /** The gauge under the film: its fill and track, their inks, and its gap under the film. */
-        val gauge = 2.dp
-        /** A frame left out of the roll's measure is shown at this share. */
-        const val unvoted = 0.80f
-        /** The count, in the title face, and how high its figures slide as one turns. */
-        val count = 64.sp
-    }
-
-    /**
-     * The roll ready on the Preparing screen, in ms from the finale's start: Stop fading, the strip's frames crossfading
-     * to their positives left to right, then the editor.
-     */
-    object FinaleStyle {
-        /** How long the positives are waited for before the finale plays without them. */
-        const val waitMs = 600L
-        const val fadeMs = 250f
-        /** A strip frame's positive over its negative; with animations off, every positive's one crossfade. */
-        const val crossMs = 250f
-        /** The strip's frames develop left to right, each this much after the last, the wait capped. */
-        const val staggerMs = 20f
-        const val staggerMaxMs = 160f
-        /** Ready held this long before the editor takes over. */
-        const val holdMs = 1000f
-        /** A finale reached while away: the stop key giving way to the open key. */
-        const val heldMs = 200f
-    }
-
-    /**
      * The photo's own gestures: the carousel a vertical drag walks, its rows and the travel a row takes, the detent a
      * sideways drag crosses for an option, and the readout laid over the photo while a value turns.
      */

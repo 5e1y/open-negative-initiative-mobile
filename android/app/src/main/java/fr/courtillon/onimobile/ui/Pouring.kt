@@ -57,6 +57,8 @@ internal class Pouring(
     /** The photo behind a windowed pocket's film. */
     private val behind: Shown?,
     private val reduced: Boolean,
+    /** Whether the ground comes over the screen it leaves: not when the grid already lies there. */
+    private val veils: Boolean = true,
 ) {
     private val s = ArrivalStyle
     private val home = (from.width / cast.wide).let { PocketPose(Offset(from.center.x, from.top + cast.tall * it), it, tilt) }
@@ -71,6 +73,8 @@ internal class Pouring(
     var places: List<Place> = emptyList()
         private set
     private var laidAt = 0f
+    /** The last moment photos were still being read. */
+    private var heldBack = 0f
     private var turn = s.turnMost
     private var last = Float.NEGATIVE_INFINITY
     private var above = 0
@@ -120,18 +124,22 @@ internal class Pouring(
         turn = Pace.turn(places.size, Pace.opening - maxOf(t, s.firstLeaves) - TripStyle.slide - TripStyle.fly, s.turnMost)
     }
 
-    /** One frame later by `dt` seconds: `picture` gives a photo's tile once it is there, `failed` that it never will be. */
-    fun step(dt: Float, picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean, head: Rect?) {
+    /**
+     * One frame later by `dt` seconds: `picture` gives a photo's tile once it is there, `failed` that it never will be.
+     * `patient`, the photos are still being read and are waited for however long they take.
+     */
+    fun step(dt: Float, picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean, head: Rect?, patient: Boolean = false) {
         t += dt.coerceAtMost(LATE)
         if (head != null) this.head = head
         val grid = places.isNotEmpty() || leaving
         val veiled = if (grid) -dt / s.groundOut else if (t > s.groundFrom) dt / s.groundBy else 0f
-        ground = (ground + if (returnedAt != null) -dt / s.groundBy else veiled).coerceIn(0f, 1f)
+        if (veils) ground = (ground + if (returnedAt != null) -dt / s.groundBy else veiled).coerceIn(0f, 1f)
         returnedAt?.let { if (t - it > RETURN) over = true }
         if (leaving) {
             alpha -= dt / s.groundOut
             if (alpha <= 0f) over = true
         }
+        if (patient) heldBack = t
         if (!leaving && grid) depart(picture, failed)
         air.removeAll { l -> (t - l.at >= if (reduced) 0f else TripStyle.slide + TripStyle.fly).also { if (it) down += l.place.k } }
         held.forEachIndexed { k, h -> h.slot += (k - h.slot) * (1f - exp(-dt * TripStyle.steps)) }
@@ -143,7 +151,7 @@ internal class Pouring(
     private fun depart(picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean) {
         for (h in held) if (h.picture == null && h.photo != null) h.picture = picture(h.photo)?.let(::Picture)
         for (p in places) if (p.k !in down && failed(p.photo)) down += p.k
-        if (t - laidAt > s.loadMost) for (p in places) if (air.none { it.place === p }) down += p.k
+        if (t - maxOf(laidAt, heldBack) > s.loadMost) for (p in places) if (air.none { it.place === p }) down += p.k
         held = held.filter { h -> places.none { it.photo == h.photo && it.k in down } }
         while (t >= maxOf(s.firstLeaves, last + turn)) {
             val h = held.firstOrNull { h -> h.photo != null && places.any { it.photo == h.photo } && picture(h.photo) != null } ?: return

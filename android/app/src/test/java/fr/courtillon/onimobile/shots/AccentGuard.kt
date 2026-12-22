@@ -49,9 +49,6 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
         fun budget(name: String): Int = when {
             name.startsWith("ds_specimen") -> SPECIMEN_ACCENTS
             name.startsWith(STOP) -> 1
-            name.startsWith(HELD) -> 1
-            // The finale's Stop has turned into its open key, the one blue.
-            name.startsWith("prepare_3_preparing_finale") -> 1
             // A frame mid-way from one screen to the next, each with its own blue.
             name.startsWith("home_over_roll_leaving") -> 2
             // A back swipe held: Home over the editor still seen under it, the one time both show.
@@ -64,9 +61,6 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
 
         /** The stop dialog over Preparing, whose Continuer is its one blue. */
         const val STOP = "prepare_3_preparing_stop"
-
-        /** The finale reached while away, its open key the one blue it must show. */
-        const val HELD = "prepare_3_preparing_finale_held"
 
         /** The export sheet offering only the photos changed, its key the one blue. */
         const val CHANGED = "export_changed"
@@ -82,7 +76,7 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
 
         /** The blues a shot must show: the held finale its open key, the stop dialog its Continuer, an export its next step. */
         fun floor(name: String): Int = when {
-            listOf(HELD, STOP, CHANGED, STOPPED, FAILED).any { name.startsWith(it) } -> 1
+            listOf(STOP, CHANGED, STOPPED, FAILED).any { name.startsWith(it) } -> 1
             else -> 0
         }
 

@@ -300,7 +300,7 @@ class MainActivity : ComponentActivity() {
         if (photoWhole()) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
     }
 
-    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && roll.step == Step.EDITOR
+    private fun photoWhole() = facing == Configuration.ORIENTATION_LANDSCAPE && (roll.step == Step.EDITOR || roll.step == Step.PREPARING)
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         // The photo's still is taken and the bars change before the new layout, so one frame commits them all.
@@ -561,7 +561,12 @@ class MainActivity : ComponentActivity() {
                 // The screen's notices and the trouble's one card at a time lie over them. Prepare's two steps are one
                 // screen: the film stays while only the step's words change; under a picture in the air they only fade.
                 Over(roll) {
-                    Scenes(sceneOf(roll.step).let { if (it == Scene.WINDOW) Scene.FILM else it }, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = flight.stills(roll) && !roll.grid) { scene ->
+                    val scene = sceneOf(roll.step).let { if (it == Scene.WINDOW) Scene.FILM else it }
+                    // A roll prepared lies on the very grid it opens on: the one takes the other's place unseen.
+                    val from = remember { arrayOf(scene) }
+                    val same = remember(scene) { from[0] == Scene.PREPARING && scene == Scene.ROLL && roll.grid }
+                    SideEffect { from[0] = scene }
+                    Scenes(scene, Modifier.fillMaxSize().backSwiped { swiped }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), still = same || flight.stills(roll) && !roll.grid) { scene ->
                         Box(Modifier.fillMaxSize()) {
                             when (scene) {
                                 Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) {
