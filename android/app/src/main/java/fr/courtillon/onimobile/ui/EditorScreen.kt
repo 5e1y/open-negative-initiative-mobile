@@ -350,8 +350,8 @@ private fun Sheets(
     LaunchedEffect(m.stockShown) { if (m.stockShown) m.askLooseStocks() }
     GatherSheet(m)
     StockSheet(
-        m.stockShown && m.loose, m.photo?.laidFilm ?: Film.COLOUR, m.looseBrands, m.stockLit, { m.stockShown = false }, m::recentStocks,
-        films = listOf(Film.COLOUR, Film.MONOCHROME, Film.DIGITAL), chooseFilm = m::chooseLooseFilm, choose = m::chooseLooseStock,
+        m.stockShown && m.takesStock, m.photo?.laidFilm ?: Film.COLOUR, m.looseBrands, m.stockLit, { m.stockShown = false }, m::recentStocks,
+        films = if (m.loose) listOf(Film.COLOUR, Film.MONOCHROME, Film.DIGITAL) else null, chooseFilm = m::chooseLooseFilm, choose = m::chooseLooseStock,
     )
 }
 

@@ -2197,6 +2197,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Whether the open roll is the single photos', each on its own film, no Prepare and no roll to measure. */
     val loose: Boolean get() = folder == apart
 
+    /** Whether the open photo is a digital one, shot on a virtual film of its own, alone or in a roll the desktop laid. */
+    val digital: Boolean get() = photo?.laidFilm == Film.DIGITAL
+
+    /** Whether the open photo's stock is its own to choose: a digital photo's wherever it lies, a single negative's. */
+    val takesStock: Boolean get() = digital || loose && photo?.laidFilm != null
+
     /** The engine prepares one roll at a time: a photo opened or added meanwhile waits, and is told so. */
     private fun preparingSaid(): Boolean {
         if (prepRunning) notify(NoticeKind.PREPARE_WAITS, words = getApplication<Application>().getString(R.string.prepare_busy))

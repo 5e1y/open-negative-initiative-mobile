@@ -81,7 +81,7 @@ import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Stock
 
 /** Whether the open effect shows its stocks in a row of their own to try on the photo: a digital photo's film alone. */
-internal fun triesFilms(m: RollModel, open: Effect?): Boolean = open == Effect.Stock && m.photo?.laidFilm == Film.DIGITAL
+internal fun triesFilms(m: RollModel, open: Effect?): Boolean = open == Effect.Stock && m.digital
 
 /** A stock of the row: its name without its maker's, its place under its maker, and whether it opens that maker's run. */
 internal class Tried(val stock: Stock, val name: String, val maker: Int, val leads: Boolean)
