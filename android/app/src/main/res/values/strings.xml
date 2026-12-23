@@ -310,6 +310,7 @@
     <string name="notice_fallback">Lighter preview on this phone · exports stay full quality</string>
     <string name="notice_unlent">No app here can open this file</string>
     <string name="notice_base_set">Black set</string>
+    <string name="notice_roll_base_set">Black set on the whole roll</string>
     <string name="notice_exports_skipped">Opened the roll, not its exports</string>
     <string name="notice_restored">Writing restored · edits saved</string>
     <string name="details_action">Details</string>

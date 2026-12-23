@@ -308,6 +308,7 @@
     <string name="notice_fallback">Aperçu allégé sur ce téléphone · l’export reste en pleine qualité</string>
     <string name="notice_unlent">Aucune app ne sait ouvrir ce fichier ici</string>
     <string name="notice_base_set">Noir posé</string>
+    <string name="notice_roll_base_set">Noir posé sur tout le rouleau</string>
     <string name="notice_exports_skipped">Ouvert\u202F: le rouleau, pas ses exports</string>
     <string name="notice_restored">Écriture rétablie · retouches enregistrées</string>
     <string name="details_action">Détails</string>

@@ -60,6 +60,7 @@ private fun words(kind: NoticeKind): Pair<Int, ImageVector> = when (kind) {
     NoticeKind.FALLBACK -> R.string.notice_fallback to Icons.info
     NoticeKind.UNLENT -> R.string.notice_unlent to Icons.share
     NoticeKind.BASE_SET -> R.string.notice_base_set to Icons.check
+    NoticeKind.ROLL_BASE_SET -> R.string.notice_roll_base_set to Icons.check
     NoticeKind.EXPORTS_SKIPPED -> R.string.notice_exports_skipped to Icons.info
     NoticeKind.RESTORED -> R.string.notice_restored to Icons.check
     NoticeKind.CLOSED_MEMORY -> R.string.notice_closed_memory to Icons.info
