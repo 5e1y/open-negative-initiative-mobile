@@ -1,6 +1,6 @@
 package fr.courtillon.onimobile.roll
 
-/** What an access asked for runs once it is given: the folder picker, or where photos come from, unlike any path. */
+/** What an access asked for runs once it is given: what to open asked on the rolls or on the photos, unlike any path. */
 const val PICK = ""
 const val PICK_PHOTOS = "photos"
 

@@ -36,6 +36,13 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_empty$suffix") { Screen { Home(m) } }
     }
 
+    /** What the key opens, asked: a photo from the gallery or the files, or a roll's folder. */
+    @Test
+    fun homeOpen() {
+        val m = model(paparazzi.context, french, Step.HOME)
+        paparazzi.snapshot("home_open$suffix") { Screen { Home(m) { choosing = true } } }
+    }
+
     /** A single prepared roll: no hero, one pocket at the top, the key. */
     @Test
     fun homeOneRoll() {

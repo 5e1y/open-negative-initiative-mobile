@@ -46,7 +46,7 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 
 ## Single photos
 
-- **Single photos** (owner's call, 2026-12-20) are added from Home's Photos space (`home-and-grid.md`), whose key
+- **Single photos** (owner's call, 2026-12-20) are added from either of Home's spaces (`home-and-grid.md`), whose key
   asks Gallery (the system's photo picker) or Files (several documents), several photos at once, each read in place
   through all-files access (`photoPathOf`), one a cloud alone holds said to be downloaded first.
 - **A folder of the app's own holds their list and sidecars** (`RollModel.apart`), never beside the photo (`Core::open_photos`):

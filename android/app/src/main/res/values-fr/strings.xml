@@ -19,9 +19,10 @@
     <string name="key_open">Ouvrir</string>
     <string name="key_add">Ajouter</string>
     <string name="add_photos">Ajouter des photos</string>
-    <string name="photos_from">Ajouter des photos depuis</string>
-    <string name="photos_gallery">Galerie</string>
-    <string name="photos_files">Fichiers</string>
+    <string name="open_any">Ouvrir une photo ou un rouleau</string>
+    <string name="roll_folder">Dossier d’un rouleau</string>
+    <string name="photos_gallery">Photo de la galerie</string>
+    <string name="photos_files">Photo dans Fichiers</string>
     <string name="photos_adding">Ajout des photos</string>
     <string name="photos_refused">ONI ne peut pas lire certains de ces fichiers.</string>
     <string name="photo_gone">Cette photo n’est plus sur le téléphone.</string>
@@ -109,8 +110,8 @@
     <string name="roll_said">%1$s · %2$s</string>
     <string name="roll_twin">dans %1$s</string>
     <string name="opening_named">Ouverture de %1$s</string>
-    <string name="home_empty_title">Ouvrez un rouleau</string>
-    <string name="home_empty_line">Choisissez le dossier de scans d’un rouleau. ONI les lit là où ils sont.</string>
+    <string name="home_empty_title">Ouvrez vos scans</string>
+    <string name="home_empty_line">Une seule photo ou un rouleau entier. ONI les lit là où ils sont.</string>
     <string name="roll_options">Options du rouleau</string>
     <string name="empty_no_scans">Pas de scans sur ce téléphone\u202F?</string>
     <string name="empty_no_scans_how">Branchez le téléphone en USB et copiez-y le dossier du rouleau. Ou insérez la carte de votre scanner, puis ouvrez le rouleau ici.</string>
