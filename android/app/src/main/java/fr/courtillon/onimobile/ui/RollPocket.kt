@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
+import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketColours
 import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketRecipe
@@ -61,3 +62,6 @@ private fun filmOf(m: RollModel, path: String): FilmWorn? {
     live(m, path)?.takeIf { it.prepared.any { done -> done } }?.let { return FilmWorn(it.stock, it.film) }
     return if (promise(m.meta(path)) == Promise.PREPARE && facts?.stock == null) null else FilmWorn(facts?.stock, facts?.film)
 }
+
+/** The shape of the open roll's pocket, which its head's height follows; a plain one before there is a roll. */
+internal fun RollModel.headShape(): PocketShape = folder?.let { looks.of(it).shape } ?: PocketShape.NOTCH

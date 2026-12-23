@@ -1,8 +1,5 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,12 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
 
@@ -73,16 +67,4 @@ fun BarHead(title: String, back: (() -> Unit)?, modifier: Modifier = Modifier) {
 
 /** Back as the editor draws it: the arrow in a `surface` disc, in a 48 target. */
 @Composable
-fun BackKey(back: () -> Unit, modifier: Modifier = Modifier) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val said = stringResource(R.string.back)
-    Box(
-        modifier.size(DS.Touch.target).clickable(interaction, null, role = Role.Button, onClick = back).semantics { contentDescription = said },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(DS.StepHeadStyle.disc).veil(DS.StepHeadStyle.disc / 2), contentAlignment = Alignment.Center) {
-            Icon(Icons.arrowLeft, Modifier.size(DS.Touch.glyph), if (pressed) DS.Colour.ink else DS.Colour.ink2)
-        }
-    }
-}
+fun BackKey(back: () -> Unit, modifier: Modifier = Modifier) = GlyphKey(Icons.arrowLeft, stringResource(R.string.back), modifier, disc = true, clicked = back)

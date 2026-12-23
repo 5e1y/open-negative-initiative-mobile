@@ -779,9 +779,9 @@ suspend fun Share.revealTo(target: Float) {
     animateTo(target, CHROME.spec(FLOAT))
 }
 
-/** A scroll by `px` on CHROME. */
-suspend fun ScrollableState.revealBy(px: Float) {
-    animateScrollBy(px, CHROME.spec(FLOAT))
+/** A scroll by `px` on CHROME, at once if `reduced`. */
+suspend fun ScrollableState.revealBy(px: Float, reduced: Boolean = false) {
+    if (reduced) scrollBy(px) else animateScrollBy(px, CHROME.spec(FLOAT))
 }
 
 /** A glide from 0 to 1 on CHROME, `each` share handed on as it runs: a window carried to its place. */

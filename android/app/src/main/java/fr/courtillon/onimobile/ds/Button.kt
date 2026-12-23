@@ -297,7 +297,7 @@ fun shownWorking(busy: Boolean): Boolean {
 
 /**
  * `ds::glyph_key` (direction §4.2): a 24 dp glyph in a 48 dp target, `ink2` at rest, `ink` pressed, `inkOff` disabled;
- * a long press says its name in a tooltip.
+ * a long press says its name in a tooltip. With `disc` it lies in Back's own `surface` disc, over what is no bar.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -307,6 +307,7 @@ fun GlyphKey(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    disc: Boolean = false,
     clicked: () -> Unit,
 ) {
     val pressed by interaction.collectIsPressedAsState()
@@ -329,6 +330,7 @@ fun GlyphKey(
             .semantics { contentDescription = help },
         contentAlignment = Alignment.Center,
     ) {
+        if (disc) Box(Modifier.size(DS.StepHeadStyle.disc).veil(DS.StepHeadStyle.disc / 2))
         Icon(icon, Modifier.size(DS.Touch.glyph), ink)
         HoldCaption(help, named)
     }

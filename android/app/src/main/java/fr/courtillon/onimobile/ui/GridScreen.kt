@@ -5,17 +5,13 @@ import fr.courtillon.onimobile.ds.fade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -29,31 +25,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.min
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.Label
-import fr.courtillon.onimobile.ds.TextRole
-import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.animateChrome
+import fr.courtillon.onimobile.ds.PileStyle
+import fr.courtillon.onimobile.ds.gutter
+import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.revealBy
+import fr.courtillon.onimobile.ds.sideBySide
 import fr.courtillon.onimobile.roll.RollModel
-import java.io.File
+import fr.courtillon.onimobile.roll.Step
 import kotlinx.coroutines.flow.first
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** Photo `i`'s number on the edge print, from 1 in the roll's order; the flat-field has none and takes none. */
 internal fun frameNumber(i: Int, flat: Int?): Int? = when {
@@ -66,84 +62,83 @@ internal fun frameNumber(i: Int, flat: Int?): Int? = when {
 internal enum class GridMark { NONE, EDITED, UNREAD }
 
 /**
- * The open roll's photos as the Photos app lays them: square tiles edge to edge under its name and Back; a tap opens
- * that photo in the editor. Tiles are the strip's own, drawn by its worker; no RAW is read for one.
+ * The open roll's photos as the Photos app lays them: square tiles edge to edge under its own pocket (`RollHead`); a tap
+ * opens that photo in the editor. Tiles are the strip's own, drawn by its worker; no RAW is read for one. It `unfolds`
+ * when its Prepare ends on it: the pocket comes down out of the bar that screen kept it in. `held`, a shot has the head that
+ * much of its way up into the bar, its `menu` open.
  */
 @Composable
-internal fun GridScreen(m: RollModel, back: () -> Unit, open: (Int) -> Unit) {
+internal fun GridScreen(m: RollModel, back: () -> Unit, acts: RollActs = RollActs(), unfolds: () -> Boolean = { false }, held: Float? = null, menu: Boolean = false, open: (Int) -> Unit) {
     val roll = m.roll
     val frames = remember(roll, m.flat) { roll?.photos?.indices?.filter { it != m.flat } ?: emptyList() }
     // The photo the editor stands on, an open still pending included: its tile is the one flown to.
     val at = m.onStage()
-    val state = rememberLazyGridState(initialFirstVisibleItemIndex = max(0, frames.indexOf(at)))
-    // The open photo stands in the grid's middle unless it is in sight whole: paged in the editor, its tile is where it lands.
-    LaunchedEffect(state, at, frames) {
-        val i = frames.indexOf(at)
-        if (i < 0) return@LaunchedEffect
-        // Measured first: before its first layout the grid has no height to centre the tile in.
-        snapshotFlow { state.layoutInfo.viewportSize.height }.first { it > 0 }
-        val info = state.layoutInfo
-        val seen = info.visibleItemsInfo.firstOrNull { it.index == i }
-        if (seen != null && seen.offset.y >= 0 && seen.offset.y + seen.size.height <= info.viewportEndOffset) return@LaunchedEffect
-        val cell = info.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
-        state.scrollToItem(i, -(info.viewportSize.height - cell) / 2)
-    }
-    LaunchedEffect(m) { m.retryFailed() }
-    LaunchedEffect(state, frames) {
-        snapshotFlow { state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index to v.lastOrNull()?.index } }.collect { (a, b) ->
-            if (a == null || b == null || frames.isEmpty()) return@collect
-            val seen = frames[a.coerceIn(frames.indices)]..frames[b.coerceIn(frames.indices)]
-            m.want(seen.first, seen)
+    val arrival = LocalArrival.current
+    val reduced = reducedMotion()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val home = min(maxWidth - gutter() * 2, PileStyle.mostCell)
+        val plan = headPlan(m, frames.size, home, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()))
+        val unfolding = remember { unfolds() }
+        // A roll opened from Home or just prepared shows its pocket; one come back to from a photo shows that photo.
+        val fresh = remember { if (unfolding || held != null || arrival?.active == true) plan.window else null }
+        val first = remember { plan.first(if (held != null) held * plan.travel else if (unfolding) plan.travel else if (fresh != null) 0f else plan.start(frames.indexOf(at))) }
+        val state = rememberLazyGridState(first.first, first.second)
+        LaunchedEffect(state, at, frames, plan.window) {
+            val i = frames.indexOf(at)
+            if (i < 0 || fresh == plan.window) return@LaunchedEffect
+            snapshotFlow { state.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
+            if (plan.sees(i, state.gone(plan))) return@LaunchedEffect
+            plan.first(plan.start(i)).let { (tile, up) -> state.scrollToItem(tile, up) }
         }
-    }
-    Column(Modifier.fillMaxSize()) {
-        RollHead(m, back)
-        PhotoGrid(frames, state) { k, i -> GridTile(m, i, k, open) }
+        LaunchedEffect(state) { if (unfolding) state.revealBy(-plan.travel, reduced) }
+        LaunchedEffect(m) { m.retryFailed() }
+        LaunchedEffect(state, frames) {
+            snapshotFlow { state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index to v.lastOrNull()?.index } }.collect { (a, b) ->
+                if (a == null || b == null || frames.isEmpty()) return@collect
+                val seen = frames[a.coerceIn(frames.indices)]..frames[b.coerceIn(frames.indices)]
+                m.want(seen.first, seen)
+            }
+        }
+        if (held == null) Settles(state, plan, reduced)
+        val (keys, rows) = headActs(m, acts)
+        PhotoGrid(frames, state, plan) { k, i -> GridTile(m, i, k, open) }
+        RollHead(m, plan, headPocket(m, plan, home), state, back, keys, rows, picture = { k -> frames.getOrNull(k)?.let { m.leftEditor[it] ?: m.tiles[it] } }, menu = menu)
+        ExportOverGrid(m, frames)
     }
 }
 
-/**
- * The open roll's one bar over its photos: Back, its name, its canister at the end. `under`, what is being done to it,
- * comes below its name, which moves up for it; `end` lies before the canister.
- */
+/** Where the open roll's grid and pocket stand in `window`; `shut`, the pocket stays in the bar. */
 @Composable
-internal fun RollHead(m: RollModel, back: () -> Unit, under: (@Composable () -> Unit)? = null, end: @Composable () -> Unit = {}) {
-    val s = DS.GridStyle
-    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = s.bar).padding(horizontal = s.barEdge), verticalAlignment = Alignment.CenterVertically) {
-        BackKey(back)
-        Column(Modifier.weight(1f).padding(start = DS.StepHeadStyle.titleGap)) {
-            Label(m.folder?.let { File(it).name }.orEmpty(), role = TextRole.TITLE)
-            val shown by animateChrome(if (under != null) 1f else 0f)
-            val last = remember { arrayOf<@Composable () -> Unit>({}) }.also { if (under != null) it[0] = under }
-            if (under != null || shown > 0f) Box(
-                Modifier.layout { measurable, constraints ->
-                    val p = measurable.measure(constraints)
-                    layout(p.width, (p.height * shown).roundToInt()) { p.place(0, 0) }
-                }.graphicsLayer { alpha = shown },
-            ) { last[0]() }
-        }
-        end()
-        HeadSticker(m, Modifier.arrivalHead())
+internal fun headPlan(m: RollModel, count: Int, home: Dp, window: Size, shut: Boolean = false): HeadPlan {
+    val density = LocalDensity.current
+    val shape = m.headShape()
+    val (top, foot) = WindowInsets.statusBars.getTop(density).toFloat() to WindowInsets.navigationBars.getBottom(density).toFloat()
+    return remember(count, home, window, shut, density, shape, top, foot) { HeadPlan(window, top, foot, density, with(density) { home.toPx() }, shape, count, shut) }
+}
+
+/** The roll's export over its grid, its photos leaving from the open one's tile and going back to it; the editor's own waits under it. */
+@Composable
+private fun ExportOverGrid(m: RollModel, frames: List<Int>) {
+    val gf = LocalGridFlight.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        ExportRoom(m, m.exportShown && m.grid, m.step == Step.EDITOR, sideBySide(maxWidth, maxHeight), { null }, { m.onStage()?.let { gf?.reckoned(it, frames) } }) { m.exportShown = false }
     }
 }
 
-/** The roll's photos in square cells edge to edge, by place and photo. */
+/** The roll's photos in square cells edge to edge, by place and photo, under the head `plan` keeps clear. */
 @Composable
-internal fun PhotoGrid(frames: List<Int>, state: LazyGridState, modifier: Modifier = Modifier, scrolls: Boolean = true, tile: @Composable LazyGridItemScope.(k: Int, i: Int) -> Unit) {
-    val s = DS.GridStyle
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val columns = max(s.columnsLeast, (maxWidth / s.cellMost).toInt())
-        LazyVerticalGrid(
-            GridCells.Fixed(columns),
-            Modifier.fillMaxSize(),
-            state = state,
-            contentPadding = WindowInsets.navigationBars.asPaddingValues(),
-            horizontalArrangement = Arranged.grid,
-            verticalArrangement = Arranged.grid,
-            userScrollEnabled = scrolls,
-        ) {
-            itemsIndexed(frames, key = { _, i -> i }) { k, i -> tile(k, i) }
-        }
+internal fun PhotoGrid(frames: List<Int>, state: LazyGridState, plan: HeadPlan, modifier: Modifier = Modifier, scrolls: Boolean = true, tile: @Composable LazyGridItemScope.(k: Int, i: Int) -> Unit) {
+    val density = LocalDensity.current
+    LazyVerticalGrid(
+        GridCells.Fixed(plan.columns),
+        modifier.fillMaxSize(),
+        state = state,
+        contentPadding = with(density) { PaddingValues(top = plan.tall.toDp(), bottom = plan.under.toDp()) },
+        horizontalArrangement = Arranged.grid,
+        verticalArrangement = Arranged.grid,
+        userScrollEnabled = scrolls,
+    ) {
+        itemsIndexed(frames, key = { _, i -> i }) { k, i -> tile(k, i) }
     }
 }
 

@@ -107,10 +107,9 @@ import fr.courtillon.onimobile.ui.KeptCanisters
 import fr.courtillon.onimobile.ui.LocalShutter
 import fr.courtillon.onimobile.ui.Shutter
 import fr.courtillon.onimobile.ui.ProvideFlight
-import fr.courtillon.onimobile.ui.Arrival
 import fr.courtillon.onimobile.ui.ArrivalLayer
-import fr.courtillon.onimobile.ui.LocalArrival
-import fr.courtillon.onimobile.ui.LocalWorkshop
+import fr.courtillon.onimobile.ui.HomewardLayer
+import fr.courtillon.onimobile.ui.ProvidePockets
 import fr.courtillon.onimobile.ui.back
 import fr.courtillon.onimobile.ui.commit
 import fr.courtillon.onimobile.ui.gridBack
@@ -136,13 +135,13 @@ import fr.courtillon.onimobile.ui.Overture
 import fr.courtillon.onimobile.ui.hurries
 import fr.courtillon.onimobile.ui.withFoot
 import fr.courtillon.onimobile.ui.LocalGridFlight
+import fr.courtillon.onimobile.ui.LocalArrival
 import fr.courtillon.onimobile.ui.rememberGridFlight
 import fr.courtillon.onimobile.ui.sharp
 import fr.courtillon.onimobile.ui.ReturnLayer
 import fr.courtillon.onimobile.ui.RollActs
 import fr.courtillon.onimobile.ui.rememberHomeState
 import fr.courtillon.onimobile.ui.Over
-import fr.courtillon.onimobile.ui.Workshop
 
 /** The folder a document tree names, on the device's own storage or a card. */
 fun pathOf(tree: Uri): String? = pathOfId(DocumentsContract.getTreeDocumentId(tree))
@@ -217,15 +216,15 @@ internal fun sceneOf(step: Step): Scene = when (step) {
  * is the step: Home comes by fade-through under a print flying back, or at a held back swipe's share.
  */
 @Composable
-internal fun RollScene(m: RollModel, home: @Composable () -> Unit) {
+internal fun RollScene(m: RollModel, acts: RollActs = RollActs(), unfolds: () -> Boolean = { false }, home: @Composable () -> Unit) {
     val flight = LocalFlight.current
     val peek = layered(m.step == Step.HOME, if (flight.phase == Flight.Phase.BACK) DS.Motion.screenOutMs else 0)
-    RollScene(m, { max(max(peek.alpha.value, flight.homeShare()), flight.homeOverGrid(m)) }, { peek.scale.value }, home)
+    RollScene(m, { max(max(peek.alpha.value, flight.homeShare()), flight.homeOverGrid(m)) }, { peek.scale.value }, acts, unfolds, home)
 }
 
 /** The same, Home at `alpha` and `scale` over the editor: a shot holds it part way. */
 @Composable
-internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, home: @Composable () -> Unit) {
+internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, acts: RollActs = RollActs(), unfolds: () -> Boolean = { false }, home: @Composable () -> Unit) {
     val there by remember(alpha) { derivedStateOf { alpha() > 0f } }
     val flight = LocalFlight.current
     val gf = rememberGridFlight(m)
@@ -248,12 +247,14 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, hom
         Box(Modifier.fillMaxSize()) {
             // Under the grid or Home the editor is neither seen nor read: TalkBack never walks into it.
             val hidden = if (m.step == Step.HOME || m.grid) Modifier.clearAndSetSemantics {} else Modifier
+            // From Home to the grid or back it has no part, even as the grid fades over it.
+            val between = m.grid && (m.step == Step.HOME || LocalArrival.current?.active == true || flight.aloft()?.second == false)
             if (m.photo != null || m.step == Step.EDITOR) {
-                Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = editor.value }.then(hidden)) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
+                Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = if (between) 0f else editor.value }.then(hidden)) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
             }
             if (!fromHome && (gridThere || gf.flying)) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
-                    GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }) { i ->
+                    GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }, acts, unfolds) { i ->
                         // A tile tapped while another is in the air waits for it to land.
                         if (gf.flying) return@GridScreen
                         // Compared with the photo the stage stands on, a pending open included, not the one last landed.
@@ -421,7 +422,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // One haptic grammar for the whole app, so its gap holds from one screen to the next.
-        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { CompositionLocalProvider(LocalArrival provides remember { Arrival() }, LocalWorkshop provides remember { Workshop() }, LocalCovered provides covered, LocalOverture provides overture) {
+        setContent { CompositionLocalProvider(LocalMotion provides MotionPolicy(reduced.value)) { ProvideHaptics { ProvideFlight(roll) { ProvidePockets(roll) { CompositionLocalProvider(LocalCovered provides covered, LocalOverture provides overture) {
             val flight = LocalFlight.current
             Moments(roll)
             // The first frame out, the engine opens behind it, so the first roll touched finds it ready.
@@ -589,7 +590,9 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.fillMaxSize()) {
                             when (scene) {
                                 Scene.ROLL -> CompositionLocalProvider(LocalShutter provides shutter) {
-                                    RollScene(roll) {
+                                    // The grid a Prepare ends on, its first time only: its pocket then comes down out of the bar.
+                                    val unfolds = remember { booleanArrayOf(same) }
+                                    RollScene(roll, acts, { unfolds[0].also { unfolds[0] = false } }) {
                                         HomeScreen(
                                             roll, pick, resume, home, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts, single = single,
                                             gallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -599,8 +602,9 @@ class MainActivity : ComponentActivity() {
                                         if (roll.opening == null && home.picked.isEmpty() && !roll.prepRunning && !roll.exporting &&
                                             flight.phase == Flight.Phase.IDLE && dressed == null
                                         ) Box(Modifier.withFoot()) { UpdateKey(starting = { roll.flush() }) { Times(roll::waited) } }
-                                        PocketStudio(roll, dressed) { dressed = null }
                                     }
+                                    // Over Home or the roll's grid, whichever its pocket is dressed from.
+                                    PocketStudio(roll, dressed) { dressed = null }
                                 }
                                 Scene.OPENING -> OpeningScreen(roll)
                                 Scene.FILM, Scene.WINDOW -> PrepareStage(roll)
@@ -612,10 +616,11 @@ class MainActivity : ComponentActivity() {
                     ToldNotices(roll, ::crashLog)
                     RelinkDoubt(roll, relink)
                 }
+                HomewardLayer()
                 ArrivalLayer(roll)
                 FlightLayer()
             }
-        } } } } }
+        } } } } } }
     }
 
     /** The log handed on after a crash, its body saying what happened. */

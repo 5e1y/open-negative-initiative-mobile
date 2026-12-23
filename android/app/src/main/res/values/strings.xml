@@ -245,6 +245,7 @@
     <string name="find_it">Choose its new folder</string>
     <string name="remove_home">Remove from home</string>
     <string name="removed_home">Removed from home</string>
+    <string name="export_whole">Export the roll</string>
     <string name="dress_pocket">Customise pocket</string>
     <string name="reset_roll">Reset settings</string>
     <string name="show_in_files">Show in Files</string>

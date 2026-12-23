@@ -105,8 +105,8 @@ internal class PocketCast(val art: PocketArt, val sticker: PocketSticker?, val w
         return StickerAt(out(at, pose), down.getDistance() * shape.stickerTall * pose.scale, PocketStyle.stickerLean)
     }
 
-    /** The slot of a fan of `n` a print stands in, `k` from the front, waiting ones lower behind; `climbed` of its way out. */
-    private fun slot(s: Stand, k: Float, n: Int, fan: Float, climbed: Float, plane: Plane.() -> Unit = {}): Pair<Plane, Float> {
+    /** The slot of a fan of `n` a print stands in, `k` from the front, waiting ones lower behind; `climbed` of its way out, or `down` units lower in it. */
+    private fun slot(s: Stand, k: Float, n: Int, fan: Float, climbed: Float, down: Float = 0f, plane: Plane.() -> Unit = {}): Pair<Plane, Float> {
         val p = PocketStyle
         val rank = min(k, p.prints - 1f)
         val lean = ((min(n, p.prints) - 1) / 2f - rank) * lerp(p.shut, p.spread, s.open) * fan
@@ -117,15 +117,15 @@ internal class PocketCast(val art: PocketArt, val sticker: PocketSticker?, val w
         val low = y + p.printTall / 2 * cos(turn).toFloat() + p.printWide / 2 * abs(sin(turn)).toFloat()
         val climb = (low + art.look.shape.lip + TripStyle.clear) / cos(turn).toFloat()
         val z = s.gap * (1f - (low + 8f) / s.h).coerceIn(0.05f, 1f) * (p.prints - rank) / (p.prints + 1.5f)
-        return s.plane().move(x, y, z).roll(lean).move(0f, -climb * climbed).apply(plane) to climb
+        return s.plane().move(x, y, z).roll(lean).move(0f, down - climb * climbed).apply(plane) to climb
     }
 
     /** How far a print of slot `k` climbs from its place to be clear of the pocket's edge, in units. */
     fun climb(s: Stand, k: Float, n: Int, fan: Float): Float = slot(s, k, n, fan, 0f).second
 
-    /** `picture`'s print standing in the pocket at slot `k` of `n`, `climbed` of its way straight out of it. */
-    fun DrawScope.print(picture: Picture?, s: Stand, k: Float, n: Int, fan: Float, climbed: Float = 0f) {
-        val (plane) = slot(s, k, n, fan, climbed)
+    /** `picture`'s print standing in the pocket at slot `k` of `n`, `climbed` of its way straight out of it, or `down` units lower in it. */
+    fun DrawScope.print(picture: Picture?, s: Stand, k: Float, n: Int, fan: Float, climbed: Float = 0f, down: Float = 0f) {
+        val (plane) = slot(s, k, n, fan, climbed, down)
         val p = PocketStyle
         val soft = art.print
         withTransform({ transform(plane.seen()) }) {

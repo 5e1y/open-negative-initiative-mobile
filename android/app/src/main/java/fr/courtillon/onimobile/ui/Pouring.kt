@@ -4,8 +4,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.ds.Airborne
@@ -17,7 +20,6 @@ import fr.courtillon.onimobile.ds.PocketCast
 import fr.courtillon.onimobile.ds.PocketPose
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.Shown
-import fr.courtillon.onimobile.ds.StickerAt
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.TripStyle
 import fr.courtillon.onimobile.ds.airborne
@@ -26,10 +28,7 @@ import fr.courtillon.onimobile.ds.eased
 import fr.courtillon.onimobile.ds.flown
 import fr.courtillon.onimobile.ds.knocked
 import fr.courtillon.onimobile.ds.sprung
-import fr.courtillon.onimobile.ds.sticker
-import kotlin.math.PI
 import kotlin.math.exp
-import kotlin.math.sin
 
 /** Photo `photo` at place `k` of the grid, its tile's square in the window. */
 internal class Place(val k: Int, val photo: Int, val cell: Rect)
@@ -80,16 +79,23 @@ internal class Pouring(
     private var above = 0
     private var sunk = 0f
     private var ground = 0f
-    private var head: Rect? = null
-    private var stuck: StickerAt? = null
-    private var stuckAt = 0f
+    /** Its place in the grid's head, none where it has none and only sinks; since when it goes there, and from where. */
+    private var head: PocketPose? = null
+    private var roseAt: Float? = null
+    private var roseFrom = home
     private var returnedAt: Float? = null
     private var leaving = false
     private var alpha = 1f
 
     val began: Boolean get() = air.isNotEmpty() || down.isNotEmpty()
+    /** Whether it stands in the grid's head, whose own pocket takes its place. */
     var headed = false
         private set
+    /** Whether every photo is on its way and the pocket on its own: the grid is the hand's again. */
+    val rising: Boolean get() = roseAt != null
+    /** How much of the head's own pocket shows, then of its keys. */
+    val pocketShown: Float get() = if (leaving) 1f - alpha.coerceIn(0f, 1f) else if (headed) 1f else 0f
+    val keysShown: Float get() = maxOf(pocketShown, roseAt?.let { eased(t - it, s.keysFrom, s.keysBy) } ?: 0f)
     var over = false
         private set
 
@@ -106,7 +112,6 @@ internal class Pouring(
     /** Whatever is left shows where it lies, the pocket fading. */
     fun leave() {
         leaving = true
-        headed = true
     }
 
     /** The grid laid: the photos on the pocket's front leave first if they are in sight, then the rest in their order. */
@@ -128,9 +133,9 @@ internal class Pouring(
      * One frame later by `dt` seconds: `picture` gives a photo's tile once it is there, `failed` that it never will be.
      * `patient`, the photos are still being read and are waited for however long they take.
      */
-    fun step(dt: Float, picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean, head: Rect?, patient: Boolean = false) {
+    fun step(dt: Float, picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean, head: PocketPose?, patient: Boolean = false) {
         t += dt.coerceAtMost(LATE)
-        if (head != null) this.head = head
+        this.head = head
         val grid = places.isNotEmpty() || leaving
         val veiled = if (grid) -dt / s.groundOut else if (t > s.groundFrom) dt / s.groundBy else 0f
         if (veils) ground = (ground + if (returnedAt != null) -dt / s.groundBy else veiled).coerceIn(0f, 1f)
@@ -144,7 +149,7 @@ internal class Pouring(
         air.removeAll { l -> (t - l.at >= if (reduced) 0f else TripStyle.slide + TripStyle.fly).also { if (it) down += l.place.k } }
         held.forEachIndexed { k, h -> h.slot += (k - h.slot) * (1f - exp(-dt * TripStyle.steps)) }
         sink(dt)
-        if (!leaving && grid && done() && sunk > 0.995f && headed) over = true
+        if (!leaving && grid && done() && headed && (sunk > SUNK || head != null && !reduced)) over = true
     }
 
     /** The next print that has its picture, once its turn has come. */
@@ -168,40 +173,39 @@ internal class Pouring(
     private fun gone() = places.count { p -> p.k in down || air.any { it.place === p && t - it.at >= TripStyle.slide } }
     private fun done() = places.isNotEmpty() && places.all { it.k in down }
 
-    /** The pocket sinks as the photos left to lay are those of the rows it stands on. */
+    /** The pocket sinks as the photos left to lay are those of the rows it stands on, and once they are all gone comes up in the head. */
     private fun sink(dt: Float) {
         val n = places.size
         val gone = gone()
         val to = when {
-            n == 0 -> 0f
+            n == 0 || head != null && !reduced && above == n -> 0f
             gone == n -> 1f
             gone < above -> 0f
             else -> (gone - above + 1f) / (n - above + 1f)
         }
         sunk += (to - sunk) * (1f - exp(-dt * s.sinks))
-        if (to == 0f || headed) return
-        // With no head to fly to, the sticker goes with its pocket.
-        if (head == null) {
-            headed = true
-            return
+        if (n == 0 || gone < n || headed) return
+        if (head == null || reduced) headed = true
+        // Out of sight under the last rows, or clear of them all: it is never seen to pass from over the photos to under them.
+        else if (roseAt == null && (to == 0f || sunk > SUNK)) {
+            roseFrom = pose()
+            roseAt = t
         }
-        if (stuck == null) {
-            stuckAt = t
-            stuck = pose().let { cast.pressed(stand(it), it) }
-        }
-        if (t - stuckAt >= s.stickerFlies || reduced || cast.sticker == null) headed = true
+        if (t - (roseAt ?: t) >= s.riseLasts) headed = true
     }
 
     private fun returning(): Float = returnedAt?.let { 1f - eased(t - it, 0f, RETURN) } ?: 1f
 
     private fun pose(at: Float = t): PocketPose {
         if (reduced) return dock
+        val (since, to) = roseAt to head
+        if (since != null && to != null) return roseFrom.toward(to, sprung(at - since, s.riseSwings, s.riseDamping))
         val led = home.toward(dock, sprung(at - s.dropFrom, s.dropSwings, s.dropDamping) * returning())
         val knock = air.sumOf { knocked(at - it.at).toDouble() }.toFloat() * TripStyle.knock.value * density
         return led.copy(foot = led.foot + Offset(0f, sunk * cast.tall * dock.scale * s.gone - knock))
     }
 
-    private fun stand(pose: PocketPose) = cast.stand(pose.tilt, lerp(opened, 1f, eased(t, 0f, s.firstLeaves)), seat = if (stuck == null) 1f else 0f)
+    private fun stand(pose: PocketPose) = cast.stand(pose.tilt, lerp(opened, 1f, eased(t, 0f, s.firstLeaves)))
 
     /** How far the fan is spread, breathing while nothing is ready to leave. */
     private fun spread(): Float {
@@ -216,17 +220,14 @@ internal class Pouring(
         if (ground > 0f) drawRect(DS.Colour.ground, origin, size, alpha = ground)
         val pose = pose()
         val seen = if (reduced) alpha * (1f - eased(sunk)) * if (places.isEmpty()) ground else 1f else alpha
-        if (sunk < 1f && seen > 0f) faded(seen) { pocket(pose) }
+        if ((sunk < 1f || rising) && seen > 0f) faded(seen) { if (rising) clipPath(under(), ClipOp.Difference) { pocket(pose) } else pocket(pose) }
         if (leaving) return@translate
         // The first gone lands on top, as it lies under no other by then.
         for (l in air.asReversed()) flying(l, pose)
-        val (stuck, head, art) = Triple(stuck, head, cast.sticker)
-        if (stuck != null && head != null && art != null && !headed) {
-            val x = eased(t - stuckAt, 0f, s.stickerFlies)
-            val at = Offset(lerp(stuck.at.x, head.center.x, x), lerp(stuck.at.y, head.center.y, x) - sin(PI.toFloat() * x) * s.stickerArc.value * density)
-            sticker(art, StickerAt(at, lerp(stuck.tall, head.height, x), lerp(stuck.lean, 0f, x)), x * s.stickerTurns)
-        }
     }
+
+    /** The photos laid, which it slides under. */
+    private fun under() = Path().apply { for (p in places) if (p.k in down) addRect(p.cell) }
 
     private inline fun DrawScope.faded(alpha: Float, crossinline draw: DrawScope.() -> Unit) {
         if (alpha >= 1f) return draw()
@@ -260,6 +261,8 @@ internal class Pouring(
     private companion object {
         /** A frame later than this moves nothing further. */
         const val LATE = 0.05f
+        /** Sunk far enough to be all under the screen's foot. */
+        const val SUNK = 0.97f
         /** The way back to Home. */
         const val RETURN = 0.45f
     }
