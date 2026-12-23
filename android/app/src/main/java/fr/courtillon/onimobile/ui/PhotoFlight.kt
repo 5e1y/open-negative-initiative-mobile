@@ -136,8 +136,8 @@ internal class GridFlight(
     private var gone by mutableFloatStateOf(0f)
     /** Where it rests, in the root, as last drawn: it grows from there wherever the engine then lays it. */
     private var rest = Rect.Zero
-    /** The side of its tile as it was tapped: the grid is gone while it rests. */
-    private var tapped = 0f
+    /** Its tile's square as it was tapped, in the root: it leaves from there, whatever the grid under it does since. */
+    private var tapped = Rect.Zero
     /** Each part of the editor's chrome as it comes in on a spring of its own; read only while `settling`. */
     private val parts = List(PhotoFlightStyle.parts) { mutableFloatStateOf(0f) }
     private var settling by mutableStateOf(false)
@@ -188,7 +188,7 @@ internal class GridFlight(
         picture = pin.picture
         inward = pin.inward
         waiting = pin.waiting
-        tapped = 0f
+        tapped = Rect.Zero
         grown = if (pin.waiting) 0f else 1f
     }
 
@@ -212,7 +212,7 @@ internal class GridFlight(
         at = 0f
         gone = 0f
         rest = Rect.Zero
-        tapped = tiles[i]?.width ?: 0f
+        tapped = tile(i) ?: Rect.Zero
         waiting = picture?.let(::whole) != true
         grown = if (waiting) 0f else 1f
         job = s.launch {
@@ -389,6 +389,9 @@ internal class GridFlight(
         return Rect(x(r.left), y(r.top), x(r.right), y(r.bottom))
     }
 
+    /** The square photo `i` leaves the grid from, where the finger found it, or goes home to, wherever its tile now lies. */
+    internal fun square(i: Int): Rect? = tapped.takeIf { inward && !it.isEmpty } ?: tile(i)
+
     /**
      * Photo `i`'s tile in the root, the grid's places in `frames`: laid, else reckoned on the pitch of those laid and
      * brought within them, so a tile out of sight leaves from the edge of the grid nearest its place.
@@ -450,7 +453,7 @@ internal class GridFlight(
         val pic = picture ?: return
         val aspect = pic.width.toFloat() / pic.height
         val whole = place(m, flight, aspect, Rect(origin, size)).translate(-origin)
-        val square = (tile(i) ?: Rect(gridAt.center, whole.minDimension / 3f)).translate(-origin)
+        val square = (square(i) ?: Rect(gridAt.center, whole.minDimension / 3f)).translate(-origin)
         // The photo laid so its centred square is the tile: the crop opens out to the whole frame as it travels.
         val side = square.width
         val full = if (aspect >= 1f) Size(side * aspect, side) else Size(side, side / aspect)
@@ -460,7 +463,7 @@ internal class GridFlight(
             inward -> {
                 val goal = if (grown >= 1f) whole else {
                     // As large as the grid drew it, so no more blurred than there, in the middle of its place.
-                    if (waiting || rest.isEmpty) rest = rested(if (tapped > 0f) full * (tapped / side) else full, whole).translate(origin)
+                    if (waiting || rest.isEmpty) rest = rested(full, whole).translate(origin)
                     lerpRect(rest.translate(-origin), whole, share(grown, 0f, PhotoFlightStyle.handFrom))
                 }
                 if (reduced()) goal to goal else share(p(), 0f, PhotoFlightStyle.handFrom).let { lerpRect(cropped, goal, it) to lerpRect(square, goal, it) }

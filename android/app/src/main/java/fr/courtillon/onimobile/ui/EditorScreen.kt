@@ -747,7 +747,7 @@ private fun SplitTags(m: RollModel, compare: Compare, origin: () -> Offset) {
 @Composable
 private fun StagePlace(m: RollModel, staged: Staged, key: String) {
     val aspect = m.waiting?.let(m::standIn)?.let { it.width.toFloat() / it.height }
-    val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.takeIf { it.stage.rect().width > 0f }?.photo?.rect()
+    val placed = m.laid?.takeIf { it.photo == m.waiting }?.at?.photo?.rect()
     // Zoomed, the place a flight lands on is where the print lies at fit: a pan moves no target and recomposes nothing.
     val lastFit = remember { arrayOfNulls<Rect>(1) }
     val shown by remember {

@@ -85,7 +85,8 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, acts: RollActs = RollAct
         val state = rememberLazyGridState(first.first, first.second)
         LaunchedEffect(state, at, frames, plan.window) {
             val i = frames.indexOf(at)
-            if (i < 0 || fresh == plan.window) return@LaunchedEffect
+            // A tile tapped is on its way to the editor: the grid it leaves stays where the finger found it.
+            if (i < 0 || fresh == plan.window || !m.grid) return@LaunchedEffect
             snapshotFlow { state.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
             if (plan.sees(i, state.gone(plan))) return@LaunchedEffect
             plan.first(plan.start(i)).let { (tile, up) -> state.scrollToItem(tile, up) }
