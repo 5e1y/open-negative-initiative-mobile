@@ -75,6 +75,7 @@ internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifie
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (e in logic.tools) ToolKey(m, logic, e)
+            TieKey(m, picturesConversions(logic.open))
             LookKey(m, !triesFilms(m, logic.open))
         }
         Handover(triesFilms(m, logic.open)) { if (it) FilmMakers(m, films) }

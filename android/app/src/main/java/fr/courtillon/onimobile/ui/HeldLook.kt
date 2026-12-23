@@ -81,6 +81,14 @@ internal fun AsideSaid(m: RollModel, modifier: Modifier = Modifier) {
     BeforePlate(last[0]?.words ?: return, modifier.graphicsLayer { alpha = opacity.value }.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
+/** A key growing into its place by `share`, across or `upright`, what stands beside it making room. */
+internal fun Modifier.growing(upright: Boolean = false, share: () -> Float): Modifier = layout { measurable, c ->
+    val p = measurable.measure(c)
+    val s = share().coerceIn(0f, 1f)
+    if (upright) layout(p.width, (p.height * s).roundToInt()) { p.place(0, 0) }
+    else layout((p.width * s).roundToInt(), p.height) { p.place(0, 0) }
+}.graphicsLayer { share().let { scaleX = it; scaleY = it; alpha = it.coerceIn(0f, 1f) } }
+
 /**
  * The held look's key beside the tools, or under them `upright`: the photo it was copied from in a disc, a tap laying it
  * on the open photo; on that photo itself a cross lets it go. It comes by growing into its place, the tools making room,
@@ -105,13 +113,7 @@ internal fun LookKey(m: RollModel, live: Boolean, upright: Boolean = false) {
     val said = stringResource(if (offer == LookOffer.DROP) R.string.look_drop else R.string.paste_here)
     Box(
         Modifier
-            .layout { measurable, c ->
-                val p = measurable.measure(c)
-                val s = share.value.coerceIn(0f, 1f)
-                if (upright) layout(p.width, (p.height * s).roundToInt()) { p.place(0, 0) }
-                else layout((p.width * s).roundToInt(), p.height) { p.place(0, 0) }
-            }
-            .graphicsLayer { share.value.let { scaleX = it; scaleY = it; alpha = it.coerceIn(0f, 1f) } }
+            .growing(upright) { share.value }
             .size(DS.Touch.target)
             .clickable(interaction, null, enabled = offer != null, role = Role.Button) {
                 haptics.tick()
