@@ -356,11 +356,25 @@ class ScreensTest {
         paparazzi.snapshot("tools_lit") { Screen { EditorScreen(m) } }
     }
 
-    /** Just reset: the notice offering to take it back. */
+    /** Just reset: said a moment at the photo's head, no key on it. */
     @Test
     fun panelResetNotice() {
         reset(m)
         paparazzi.snapshot("panel_reset_notice") { Screen { Over(m) { EditorScreen(m) } } }
+    }
+
+    /** Another photo's look held: its key beside the tools, that photo in it. */
+    @Test
+    fun editorLookHeld() {
+        held(m, 1)
+        paparazzi.snapshot("editor_look_held") { Screen { EditorScreen(m) } }
+    }
+
+    /** On the photo it was copied from, the same key lets it go. */
+    @Test
+    fun editorLookOwn() {
+        held(m, 3)
+        paparazzi.snapshot("editor_look_own") { Screen { EditorScreen(m) } }
     }
 
     /** An undo said over the photo: Temperature's name, the value it left giving way to the one restored. */
@@ -1421,6 +1435,12 @@ class ScreensLandscapeTest {
     fun panelResetNotice() {
         val m = reset(model(paparazzi.context))
         paparazzi.snapshot("panel_reset_notice_landscape") { Screen { Over(m) { EditorScreen(m) } } }
+    }
+
+    @Test
+    fun editorLookHeld() {
+        val m = held(model(paparazzi.context), 1)
+        paparazzi.snapshot("editor_look_held_landscape") { Screen { EditorScreen(m) } }
     }
 }
 

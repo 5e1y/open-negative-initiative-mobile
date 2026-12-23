@@ -329,6 +329,8 @@
         <item quantity="other">%d photos reset</item>
     </plurals>
     <string name="notice_reset_none">Nothing to reset on this roll</string>
+    <string name="look_pasted">Settings pasted</string>
+    <string name="look_drop">Let go of the copied settings</string>
     <plurals name="notice_pasted">
         <item quantity="one">Settings pasted on %d photo</item>
         <item quantity="other">Settings pasted on %d photos</item>

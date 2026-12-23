@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A box laid at `at` in a grid that starts at the root's own corner. */
@@ -65,5 +67,36 @@ class GridFlightTest {
         gf.laidTile(7, Laid(scrolled))
         assertEquals(scrolled.size.width, gf.square(7)!!.width, 25f)
         assertEquals(scrolled.center.y, gf.square(7)!!.center.y, 25f)
+    }
+
+    /** Another tile tapped while photo 7 goes home: the new one leaves from its own tile, at once, and 7 stays off its tile. */
+    @Test
+    fun aTileTappedWhileAnotherGoesHomeLeavesAtOnce() {
+        val gf = flight()
+        val other = Rect(Offset(400f, 100f), Size(358f, 358f))
+        gf.laidTile(8, Laid(other))
+        gf.lift(7, null, Rect(Offset(0f, 300f), Size(1080f, 720f)))
+        assertFalse("still under the finger", gf.apply { follow(0.5f) }.homebound())
+        gf.release(true)
+        assertTrue(gf.homebound())
+        val sunk = gf.gridScale()
+        gf.open(8, null) { awaitCancellation() }
+        assertEquals(8, gf.index)
+        assertTrue("on its way in, a third waits", gf.arriving() && !gf.homebound())
+        assertEquals("the grid does not spring back", sunk, gf.gridScale(), 0.0001f)
+    }
+
+    /** Tapped again on its way home, the photo turns back to the stage: no second flight from its tile. */
+    @Test
+    fun aPhotoTappedOnItsWayHomeTurnsBack() {
+        val gf = flight()
+        gf.lift(7, null, Rect(Offset(0f, 300f), Size(1080f, 720f)))
+        gf.follow(0.5f)
+        gf.release(true)
+        val at = gf.p()
+        gf.open(7, null) { awaitCancellation() }
+        assertEquals(7, gf.index)
+        assertEquals("from where it is", at, gf.p(), 0.0001f)
+        assertFalse(gf.homebound())
     }
 }

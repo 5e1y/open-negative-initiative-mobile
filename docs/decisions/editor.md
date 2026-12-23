@@ -20,6 +20,12 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   small caption naming each, a row's press a rounded fill concentric with the card, no description under a row, one out of use greyed, its reason read aloud alone: the copy
   and paste, the open category's reset, the photo's reset, the roll's orientation and Prepare again.
 - Notices on the photo have no fade.
+- **What a touch just did is said aside** (owner's call, 2026-12-23): undone, redone, back at rest, pasted, the black laid, a brief word at the photo's head
+  (`RollModel.did`, 1.2 s, longer when the system asks), with no key, the bar's Undo taking it back, and the finger's swipe
+  passing through it. A failure, or a notice offering a way of its own, keeps the notice at the foot.
+- **A copied look is a key** (owner's call, 2026-12-23, "vraiment magnifique"): the photo copied flies into a small disc beside the tools,
+  under them on its side (`ui/HeldLook.kt`). On every other photo a tap lays its look; once laid the key goes, and comes back if that photo is
+  edited or a step is undone. On the photo it came from a cross lets the look go. More keeps its rows, the whole roll's paste alone there.
 
 ## The tools on the photo
 
@@ -34,8 +40,9 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 - **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled under slanted stripes
   (owner's call, 2026-12-22),
   its row saying what is read in it with Réinitialiser, back to the picture ONI found on the scan. It stays shown from one swatch and one photo to the next.
-  A side or a corner follows the finger and is laid as it lifts, one undo step; anywhere else the photo keeps its
-  gestures. It goes while the black's point, Before, a turn or a straightening has the photo.
+  A swipe always turns the photo, wherever it starts (owner's call, 2026-12-23: a side moved by mistake as the photo was turned): a finger
+  rested a moment on a side or a corner (`WindowStyle.restMs`) takes it, the tick saying so, and a drag straight across the top or the foot takes it at once,
+  since no page turns that way. It is laid as the finger lifts, one undo step. It goes while the black's point, Before, a turn or a straightening has the photo.
 
 ## One tier
 
@@ -127,11 +134,11 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   from near fit covers the photo where the stage shows it.
 - **The film base's point** is laid on the photo (photo space) as its tool is taken up; the base is picked as the finger lifts (owner, 2026-12-22); a touch that moves nothing picks nothing.
   **The hand never waits on it** (owner's call, 2026-12-23): the point, its loupe and its tool go as the finger lifts, the photo free to
-  swipe, and the engine reads behind; the notice that follows lets a swipe through to the photo.
+  swipe, and the engine reads behind; it is said aside as it lands.
   **A flick along is the next photo's, never a pick** (owner's call, 2026-12-23): quick and still at a page's pace as it lifts, it leaves the
   black as it was and pages (`flicked`); while the base is still asked the point waits on the photo it lands on.
 - **A photo paged opens as it arrives**, half a pixel from its place (`pageRest`), never held for its spring's unseen tail.
-  In a roll one black holds for every photo of the folder (owner's call, 2026-12-23): the notice says so, and on the next photo the point
+  In a roll one black holds for every photo of the folder (owner's call, 2026-12-23): the word said aside tells it, and on the next photo the point
   comes back where the roll's was last picked. A photo opened alone keeps its own.
   Placed, it owns the stage (r32): a drag anywhere moves it by
   the finger's travel, nothing pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
@@ -148,6 +155,8 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 - **It leaves from where the finger found it and lands on a whole photo** (owner, 2026-12-23, who saw it badly placed at times): the
   grid never scrolls under a tile tapped, even one the edge cuts, and leaving the editor ends its zoom, which the engine else
   carries to the next photo.
+- **A photo still on its way home holds back no tap** (owner's call, 2026-12-23): another tile tapped leaves at once while the first
+  goes on to its own; tapped again itself, the first turns back from where it is. While a tile goes in, no other is taken.
 - **It never blurs meanwhile** (owner's call, 2026-12-22): a photo not yet sharp rests in the middle of its place no larger than the
   grid drew it (`rested`), the mark under it when the wait lasts, and grows as soon as a sharp picture stands (`RollModel.sharp`).
   A Back takes it from where it rests; with the animations off it stands there, then gives way to the photo.
