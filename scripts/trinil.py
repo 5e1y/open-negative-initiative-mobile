@@ -18,7 +18,7 @@ USED = [
     # categories
     "ColorPalette", "LightBulbOn", "Printer", "Display", "Sparkle", "Scan", "SlidersHorizontal",
     # kinds, the measuring window, lock
-    "SliderHorizontal", "List", "ToggleOn", "Keyboard", "Viewport", "LockLocked",
+    "SliderHorizontal", "List", "Keyboard", "Viewport", "LockLocked",
     # geometry
     "Rotate90", "Mirror",
 ]
