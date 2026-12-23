@@ -20,8 +20,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,8 +49,6 @@ import kotlin.math.min
 /** Where Home stands, kept while the editor lies over it: the space in sight, each one's scroll, what the hand has begun there. */
 @Stable
 class HomeState internal constructor(internal val pager: PagerState, internal val rolls: LazyGridState, internal val photos: LazyGridState) {
-    /** What to open, and from where, is being asked. */
-    var choosing by mutableStateOf(false)
     /** The single photos picked to be taken out; while there are any a tap picks, it opens none. */
     internal var picked by mutableStateOf(emptySet<String>())
 
@@ -98,7 +94,7 @@ internal fun Turning(m: RollModel, home: HomeState) {
     LaunchedEffect(home) { snapshotFlow { home.pager.isScrollInProgress to home.space }.drop(1).collect { (_, space) -> m.space = space } }
 }
 
-/** What Home's keys do: what to open asked, photos added, the open under way stopped; `held`, a question has the screen's blue. */
+/** What Home's keys do: a roll or a photo chosen, photos added, the open under way stopped; `held`, a question has the screen's blue. */
 @Stable
 internal class HomeKeys(val roll: () -> Unit, val photos: () -> Unit, val stop: () -> Unit, val stoppable: Boolean, val held: Boolean)
 
@@ -107,7 +103,7 @@ internal class HomeKeys(val roll: () -> Unit, val photos: () -> Unit, val stop: 
  * picked, their own two keys in its place.
  */
 @Composable
-internal fun ColumnScope.HomeFoot(m: RollModel, home: HomeState, keys: HomeKeys, rollAt: KeyAt, photosAt: KeyAt) {
+internal fun ColumnScope.HomeFoot(m: RollModel, home: HomeState, keys: HomeKeys) {
     Screens(home.picked.isNotEmpty()) { picking ->
         if (picking) PickedKeys(m, home) else FootRow(
             spaces = {
@@ -119,8 +115,8 @@ internal fun ColumnScope.HomeFoot(m: RollModel, home: HomeState, keys: HomeKeys,
                 home.space == Space.ROLLS -> 0
                 else -> 1
             },
-            { RollKey(m, keys, Modifier.onGloballyPositioned { rollAt.rect = it.boundsInWindow() }) },
-            { PhotosKey(m, keys, Modifier.onGloballyPositioned { photosAt.rect = it.boundsInWindow() }) },
+            { RollKey(m, keys) },
+            { PhotosKey(m, keys) },
             { Button(stringResource(R.string.base_cancel), help = stringResource(R.string.stop_reading), size = ButtonSize.DOCK) { keys.stop() } },
         )
     }
@@ -128,20 +124,20 @@ internal fun ColumnScope.HomeFoot(m: RollModel, home: HomeState, keys: HomeKeys,
 
 /** The key that opens a photo or a roll: the screen's one blue, a plain keycap while a question holds it or a roll opens. */
 @Composable
-private fun RollKey(m: RollModel, keys: HomeKeys, modifier: Modifier) {
+private fun RollKey(m: RollModel, keys: HomeKeys) {
     val kind = if (keys.held || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
-    Button(stringResource(R.string.key_open), modifier, icon = Icons.plusBold, help = stringResource(R.string.open_any), kind = kind, size = ButtonSize.DOCK) {
+    Button(stringResource(R.string.key_open), icon = Icons.plusBold, help = stringResource(R.string.open_any), kind = kind, size = ButtonSize.DOCK) {
         if (m.opening == null) keys.roll()
     }
 }
 
-/** The key that adds photos, from the gallery or the files; it says so while those picked are laid on their films. */
+/** The key that adds photos; it says so while those picked are laid on their films. */
 @Composable
-private fun PhotosKey(m: RollModel, keys: HomeKeys, modifier: Modifier) {
+private fun PhotosKey(m: RollModel, keys: HomeKeys) {
     val adding = if (m.adding) stringResource(R.string.photos_adding) else null
     val kind = if (keys.held || m.adding || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT
     Button(
-        stringResource(R.string.key_add), modifier,
+        stringResource(R.string.key_add),
         icon = Icons.plusBold, help = stringResource(R.string.add_photos), kind = kind, size = ButtonSize.DOCK, working = adding,
     ) { if (m.opening == null) keys.photos() }
 }

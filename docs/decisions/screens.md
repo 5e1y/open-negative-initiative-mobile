@@ -4,7 +4,7 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 
 ## Scope
 
-- **The owner's scope**: one button opens a roll (a folder, no file browser, no projects, one roll at a time);
+- **The owner's scope**: one button opens a roll or a photo, in ONI's own chooser of folders (owner's call, 2026-12-23, `home-and-grid.md`), no projects, one roll at a time;
   Prepare is full-screen steps (the roll's pocket and its film, then for black and white or a measure the window, then the
   roll's own grid, its negatives turned one by one; `colour-and-single-photos.md`), no step count nor row label; the stock
   list is a dense grid of canisters (below); the flat-field is any file on the phone, taken in the system's picker opened at

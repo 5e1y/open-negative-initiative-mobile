@@ -43,6 +43,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | Rows: `ValueRow`; words that lead into the list under them: `Shortcuts` | `ValueRow.kt`, `Shortcuts.kt` |
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
 | Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Popover.kt`, `Dialog.kt` |
+| The folder chooser: its sheet `StageSheet`, its rows' fans, the prints that fly between a row and its tiles | `Sheet.kt`, `FolderStyle.kt` |
 | Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
 | Waits and faults: `ProgressLine` (words alone), `RunWords` (a run's one line: an export's, and Prepare's under the roll's name), `Spinner` (ONI's mark), `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `RunWords.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
 | Prepare's first step: the canisters under the pocket, the arrival, a film stuck on, the way to the window | `FilmStepStyle.kt` |

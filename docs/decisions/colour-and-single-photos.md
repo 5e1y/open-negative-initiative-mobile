@@ -52,8 +52,8 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 ## Single photos
 
 - **Single photos** (owner's call, 2026-12-20) are added from either of Home's spaces (`home-and-grid.md`), whose key
-  asks Gallery (the system's photo picker) or Files (several documents), several photos at once, each read in place
-  through all-files access (`photoPathOf`), one a cloud alone holds said to be downloaded first.
+  raises ONI's chooser of folders, several photos at once, each read in place through all-files access; one a cloud alone
+  holds has no file to show there.
 - **A folder of the app's own holds their list and sidecars** (`RollModel.apart`), never beside the photo (`Core::open_photos`):
   how they are stored, never shown as a roll. A photo on a card taken out keeps its place on the list, unseen until it is back.
 - **Each is laid as its picture reads**: a negative, colour or black and white, on its own

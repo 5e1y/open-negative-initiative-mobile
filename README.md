@@ -2,8 +2,8 @@
 
 ONI on the phone: film negatives prepared and edited with the desktop's own engine, on Android.
 
-- **Home**, two spaces. **Rolls**: every roll opened, as a pile of its prints; **Open** takes one folder of scans in the
-  system's picker. **Photos**: single photos in a grid, no roll needed; **Add** takes them from the gallery or the files.
+- **Home**, two spaces. **Rolls**: every roll opened, as a pile of its prints; **Open** takes a photo or a
+  roll's folder in ONI's own chooser. **Photos**: single photos in a grid, no roll needed; **Add** takes them the same way.
   No library, no projects.
 - **Prepare**, full screen: the film type (colour or black and white negative), its stock and a flat-field, then, for black
   and white or a roll to be measured, the window laid on the roll's frames.

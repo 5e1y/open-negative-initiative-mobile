@@ -806,6 +806,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_file_picture(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
@@ -1034,6 +1036,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_refusal(`ptr`: Long,uniffi_out
 external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_file_picture(`ptr`: Long,`path`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1433,6 +1437,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_extent() != 62355) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_file_picture() != 54100) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes() != 22631) {
@@ -2438,6 +2445,12 @@ public interface CoreInterface {
      * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
      */
     fun `extent`(): Extent
+    
+    /**
+     * The photo at `path`, whatever roll is open, no longer than `side`: its tile while that still depicts it, else as its
+     * file holds it, none for a file carrying no picture. No lock nor GPU, so a folder's are read several at once.
+     */
+    fun `filePicture`(`path`: kotlin.String, `side`: kotlin.UInt): Picture?
     
     /**
      * Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
@@ -3755,6 +3768,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_extent(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The photo at `path`, whatever roll is open, no longer than `side`: its tile while that still depicts it, else as its
+     * file holds it, none for a file carrying no picture. No lock nor GPU, so a folder's are read several at once.
+     */override fun `filePicture`(`path`: kotlin.String, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_file_picture(
+        it,
+        FfiConverterString.lower(`path`),FfiConverterUInt.lower(`side`),_status)
 }
     }
     )
