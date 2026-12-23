@@ -431,6 +431,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             drop = drop,
             owned = { model.placing(pager) },
             lost = { model.windowHeld },
+            slack = { if (framable() && !model.picking && !model.comparing && !model.veiled && model.roll != null) (model.laid() ?: model.displayed)?.slack() else null },
         )
     }
     Box(modifier) {

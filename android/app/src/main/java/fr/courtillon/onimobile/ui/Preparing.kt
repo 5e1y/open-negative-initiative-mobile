@@ -165,13 +165,6 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
 
 private const val NANOS = 1e9f
 
-/** The place of the tile at `at` on the grid, none past the last. */
-private fun LazyGridState.under(at: Offset): Int? = layoutInfo.let { l ->
-    // An item is laid from where the content starts, a touch told from the grid's own top.
-    val (x, y) = at.x.toInt() to at.y.toInt() + l.viewportStartOffset
-    l.visibleItemsInfo.firstOrNull { x in it.offset.x until it.offset.x + it.size.width && y in it.offset.y until it.offset.y + it.size.height }?.index
-}
-
 /** The run under the roll's name: the photo in hand, what is done to it, and how far it all is. `turned` once the photos turn. */
 @Composable
 private fun RunLine(done: Int, total: Int, read: Boolean, measuring: Boolean, turned: State<Float>?) {

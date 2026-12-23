@@ -112,6 +112,10 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **While a roll is prepared the pocket stays in the bar**, beside the run's own line; it comes down out of it as the grid is
   handed over. On its side, or with under a row and a half of photos left in sight, it stays in the bar too, the four keys
   beside it where the width allows.
+- **A copied look lies at the grid's foot, in a disc of its photo** (owner's call, 2026-12-23, on a mock-up; `ui/LookBrush.kt`): dragged over
+  the photos, each one it passes takes the look, the disc 44 over the finger so the photo aimed at is seen; its tile is drawn wearing it at
+  once (`Core::pasted_tile`), and all is laid in one undo step as the finger lifts, the notice offering the way back. Tapped, each photo
+  tapped after it takes the look, until it is tapped again. Pulled down it is let go, a cross on it first. The single photos on Home have none yet.
 - **The export asked from the grid opens over the grid**, and closes back onto it.
 - **The app opens where it was left**: on Home when it was left on Home, its opening then played (2026-12-22, for « Les
   pellicules » to be seen; `docs/decisions/screens.md`), else as below.

@@ -121,6 +121,9 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 - **A choice too long for tabs is a wheel on the slider's face**, turned by a drag with a tick per option or by its ‹ ›, no list (r29). A slider and a wheel (Auto, paper) share one face kept, their contents handed over on it, the drum turning in; a wheel's names are whole, at least a gap apart (owner, r33).
   On its side, the square put away, the white balance's keys turn on it and end on Custom (`keys_by_hand`), chosen, once the square moved by hand (r31).
 - **A hand's sweep through a choice is one undo step** (`Core::begin_gesture` holds every command until it lifts). Undo and Redo open the effect they changed.
+- **Undo or Redo held runs on step by step** (owner's call, 2026-12-23, on a mock-up): each step follows the last sooner, from 260 to 110 ms
+  (`ButtonStyle.repeatMs`), a tick each, the photo changing live, until the finger lifts or nothing is left. The two keys say no name when held.
+- **No swipe goes from one setting to the next** (owner's call, 2026-12-23, who refused it on the same mock-up): the Back key returns to the row.
 
 ## The photo under the hand
 
@@ -128,6 +131,9 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
   tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick.
+- **A zoomed photo turns to the next one at its own edge** (owner's call, 2026-12-23, on a mock-up; `ui/Brink.kt`): one finger pans it to its
+  edge, and only the run that edge refuses moves the photos, the next opening whole past 22 % of the stage (`pageCommitZoomed`), a tick as the
+  finger crosses it. A fling that merely meets the edge turns nothing, one begun there does; a second finger ends it.
 - **The lift** (r31, r32): the photo lifted to the grid is the one the stage stands on (`onStage`, an open
   still pending included), from the engine's own rects, the ground covering the whole stage, never a guessed place; a
   copy of the screen counts only for the lift and photo it was read for, and gives way to the tile drawn again as the

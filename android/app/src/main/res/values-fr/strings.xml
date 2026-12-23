@@ -345,6 +345,7 @@
     <string name="notice_reset_none">Rien à remettre à zéro sur ce rouleau</string>
     <string name="look_pasted">Réglages collés</string>
     <string name="look_drop">Lâcher les réglages copiés</string>
+    <string name="look_brush">Coller les réglages copiés sur des photos</string>
     <plurals name="notice_pasted">
         <item quantity="one">Réglages collés sur %d photo</item>
         <item quantity="other">Réglages collés sur %d photos</item>
