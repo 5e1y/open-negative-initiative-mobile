@@ -7,8 +7,11 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **Rouleaux and Photos, side by side** (owner's call, 2026-12-22): a single photo is a tile of its own, never a pocket nor a
   roll among others. The two words stand at Home's foot, under the thumb; a tap or a swipe across goes from one to the
   other (`HomeSpaces.kt`), each keeping its scroll.
-- **One blue key beside them, that of the space in sight**: Ouvrir takes a roll's folder, Ajouter takes photos from the
+- **One blue key beside them, that of the space in sight**: Ouvrir takes a photo or a roll's folder, Ajouter takes photos from the
   gallery or the files. The words never move as the key changes; in large text the key stands over them.
+- **Ouvrir asks what to open** (owner, 2026-12-23, who no longer found how to open a photo alone): a photo from the gallery, one
+  in Files, or a roll's folder, in a menu grown from the key. Straight to the folder picker, it offered « Utiliser ce dossier »
+  alone, as Android's picker takes files or a folder, never both, and has no Cancel an app can add.
 - **Home opens on the space last stood on**, the other when that one is empty (`spaceAt`); the app never looks for photos
   by itself. An empty space shows what it will hold, one line on where it comes from, and the same key.
 - **The photos lie edge to edge, square, the latest added first** (`SinglesGrid.kt`): three across on a phone, larger while

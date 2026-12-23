@@ -21,9 +21,10 @@
     <string name="key_open">Open</string>
     <string name="key_add">Add</string>
     <string name="add_photos">Add photos</string>
-    <string name="photos_from">Add photos from</string>
-    <string name="photos_gallery">Gallery</string>
-    <string name="photos_files">Files</string>
+    <string name="open_any">Open a photo or a roll</string>
+    <string name="roll_folder">Folder of a roll</string>
+    <string name="photos_gallery">Photo from the gallery</string>
+    <string name="photos_files">Photo from Files</string>
     <string name="photos_adding">Adding photos</string>
     <string name="photos_refused">ONI can’t read some of these files.</string>
     <string name="photo_gone">This photo is no longer on the phone.</string>
@@ -111,8 +112,8 @@
     <string name="roll_said">%1$s · %2$s</string>
     <string name="roll_twin">in %1$s</string>
     <string name="opening_named">Opening %1$s</string>
-    <string name="home_empty_title">Open a roll</string>
-    <string name="home_empty_line">Choose the folder of a roll’s scans. ONI reads them where they are.</string>
+    <string name="home_empty_title">Open your scans</string>
+    <string name="home_empty_line">A single photo or a whole roll. ONI reads them where they are.</string>
     <string name="roll_options">Roll options</string>
     <string name="empty_no_scans">No scans on this phone?</string>
     <string name="empty_no_scans_how">Plug the phone in over USB and copy the roll’s folder onto it. Or insert your scanner’s card, then open the roll here.</string>

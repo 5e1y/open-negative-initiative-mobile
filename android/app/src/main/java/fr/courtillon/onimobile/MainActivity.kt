@@ -506,8 +506,7 @@ class MainActivity : ComponentActivity() {
                 roll.access = settled(roll.access)
                 when (target) {
                     null -> {}
-                    PICK -> browse()
-                    PICK_PHOTOS -> home.choosing = true
+                    PICK, PICK_PHOTOS -> home.choosing = true
                     in roll.singles.paths -> single(target)
                     else -> if (roll.holds(target)) roll.reenter() else roll.openRoll(target, if (target == roll.rolls.firstOrNull()) From.HERO else From.CARD)
                 }
