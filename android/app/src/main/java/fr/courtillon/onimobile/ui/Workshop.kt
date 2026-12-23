@@ -50,7 +50,7 @@ internal class Workshop {
     var face by mutableStateOf<PocketFace?>(null)
         private set
     private var from = Rect.Zero
-    /** The place it stands in on its own screen, in the root, once laid. */
+    /** The place it stands in on its own screen, in the root: the screen's to say, for as long as it is laid. */
     private var stage by mutableStateOf(Rect.Zero)
     /** The frame last drawn, read by whatever moves as it is drawn. */
     private var frame by mutableIntStateOf(0)
@@ -82,7 +82,6 @@ internal class Workshop {
             if (home == null) return
             way.at = 0f
             tools = 0f
-            stage = Rect.Zero
         }
         kick.speed = ReelStyle.kick
         wake()
@@ -105,7 +104,6 @@ internal class Workshop {
         if (way.to == 1f) return
         path = null
         face = null
-        stage = Rect.Zero
     }
 
     private fun home(p: String) {
@@ -121,6 +119,11 @@ internal class Workshop {
 
     fun laid(box: Rect) {
         if (box != stage) stage = box
+    }
+
+    /** Its screen is gone, its place with it. */
+    fun left() {
+        stage = Rect.Zero
     }
 
     /** Whether it stands in place of Home's pocket `p`, which is then out of sight. */
@@ -151,7 +154,7 @@ internal class Workshop {
             val now = withFrameNanos { it }
             val dt = ((now - was) / 1e9f).coerceIn(0f, s.longest)
             was = now
-            // Its own screen is laid a frame after it is asked for: the pocket leaves from there on.
+            // Its own screen is laid before or after it is asked for, as the frame falls: the pocket leaves once both are.
             val flies = face != null && !stage.isEmpty
             if (flies) {
                 var left = dt
@@ -169,7 +172,6 @@ internal class Workshop {
             if (flies && way.to == 0f && way.still()) {
                 path = null
                 face = null
-                stage = Rect.Zero
             }
             if (reel.still && (face == null || way.still() && kick.still(100f) && tools == way.to)) break
         }
