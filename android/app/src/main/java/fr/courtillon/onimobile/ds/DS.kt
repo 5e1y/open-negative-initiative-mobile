@@ -289,6 +289,10 @@ object DS {
         /** The close disc's ×, and how long a glyph key's name stays after a long press. */
         val closeGlyph = 18.dp
         const val tipMs = 1500L
+        /** A key held that runs again and again: the wait after the first, each one this share of the last, down to the least. */
+        const val repeatMs = 260f
+        const val repeatSooner = 0.86f
+        const val repeatLeastMs = 110f
         /** A commit key: 52 tall, a full pill, its label Body Medium 20 in from its ends, an optional 20 dp glyph 8 before it. */
         val height = Touch.commit
         /** A small key and pill, 44 drawn; a compact key and the close disc, 40 drawn; both in a 48 target. */
@@ -710,6 +714,8 @@ object DS {
         /** The photo paged at fit: the gap between two passing, a third to commit, a fling's speed, the ends' rubber. */
         val pageGap = Space.l
         const val pageCommit = 0.33f
+        /** A zoomed photo pushed past its edge has crossed itself first: a shorter share of the stage turns it. */
+        const val pageCommitZoomed = 0.22f
         val pageFling = 600.dp
         const val pageBand = 0.3f
         /** Where a photo paged has arrived, in pixels: the next opens then, never held for a spring's unseen tail. */

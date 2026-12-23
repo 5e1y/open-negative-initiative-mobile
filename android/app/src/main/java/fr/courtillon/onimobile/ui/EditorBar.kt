@@ -89,8 +89,8 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
                 horizontalArrangement = e.capsuleKeys(tight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { redraw { m.undo() } }
-                GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { redraw { m.redo() } }
+                GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true, repeat = m::undo) { redraw { m.undo() } }
+                GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true, repeat = m::redo) { redraw { m.redo() } }
                 GlyphKey(Icons.more, stringResource(R.string.more_options), Modifier.onGloballyPositioned { moreAt.rect = it.boundsInWindow() }, enabled = m.live) { menu() }
             }
         }
@@ -146,8 +146,8 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
                 verticalArrangement = e.capsuleKeys(tight),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true) { redraw { m.undo() } }
-                GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true) { redraw { m.redo() } }
+                GlyphKey(Icons.undo, stringResource(R.string.undo), enabled = live && m.photo?.canUndo == true, repeat = m::undo) { redraw { m.undo() } }
+                GlyphKey(Icons.redo, stringResource(R.string.redo), enabled = live && m.photo?.canRedo == true, repeat = m::redo) { redraw { m.redo() } }
                 GlyphKey(Icons.more, stringResource(R.string.more_options), Modifier.onGloballyPositioned { moreAt.rect = it.boundsInWindow() }, enabled = m.live) { menu() }
             }
             Spacer(Modifier.weight(1f).heightIn(min = e.railGap))

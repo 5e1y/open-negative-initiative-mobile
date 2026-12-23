@@ -76,11 +76,11 @@ internal fun flicked(travel: Offset, speed: Float, held: Long, fling: Float, mos
 internal fun handedOver(develop: Develop, asked: Int?, waiting: Int?, open: Int?, pictured: Boolean, next: Int): Boolean =
     (develop.photo == next && develop.phase == DevelopPhase.PREVIEW) || (asked != next && waiting != next && (open != next || pictured))
 
-/** Whether a photo moved `offset` along of `room`, let go at `speed`, goes to its neighbour (`exists`) or springs back. */
-internal fun commits(offset: Float, speed: Float, room: Float, fling: Float, exists: Boolean): Boolean {
+/** Whether a photo moved `offset` along of `room`, let go at `speed`, goes to its neighbour (`exists`) or springs back: past `share` or flung. */
+internal fun commits(offset: Float, speed: Float, room: Float, fling: Float, exists: Boolean, share: Float = DS.EditorStyle.pageCommit): Boolean {
     if (!exists || offset == 0f) return false
     val flung = abs(speed) > fling && (speed < 0f) == (offset < 0f)
-    return abs(offset) > room * DS.EditorStyle.pageCommit || flung
+    return abs(offset) > room * share || flung
 }
 
 /**
@@ -118,6 +118,11 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     private var committing: Int? = null
     /** Whether a release sent the photo left away: from then its stand-in moves, never the stage. */
     private var gone by mutableStateOf(false)
+    /** Whether the photo left was zoomed as its page began: it lies past its room, and its copy is no picture of the whole. */
+    var zoomed by mutableStateOf(false)
+        private set
+    /** Whether a zoomed photo let go now would turn, felt as the finger crosses it. */
+    private var turns = false
     /** The last pictures of photos left, as the screen showed them, so going back shows them edited. */
     private val kept = Recent<ImageBitmap>(KEPT)
     private var keptOf: Any? = null
@@ -125,6 +130,11 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     private fun count(): Int = m.roll?.photos?.size ?: 0
     // Every frame of the roll pages, measured or not: its open says what it is.
     private fun openable(i: Int): Boolean = i in 0 until count()
+
+    /** Whether the roll has a photo beside the one on the stage, the `next` or the one before. */
+    fun leads(next: Boolean): Boolean = current()?.let { openable(if (next) it + 1 else it - 1) } == true
+
+    private fun fitted() = atFit(m.zoom?.fitted, m.magnified())
 
     /** The photo on the stage now: the one asked to open, else the unmeasured one shown, else the one open. */
     private fun current(): Int? = opened ?: m.askedPhoto ?: m.unmeasured ?: m.waiting ?: m.photo?.index?.toInt()
@@ -169,7 +179,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
     }
 
     private fun hold(at: Int, b: ImageBitmap, rect: Rect) {
-        kept[at] = b
+        if (fitted()) kept[at] = b
         here = b
         hereAt = rect
         hereOf = at
@@ -192,6 +202,8 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         if (hereOf != at) { here = null; hereAt = null; hereOf = null }
         from = at
         raw = shift
+        zoomed = !fitted()
+        turns = false
         alpha = 1f
         ended = false
         gone = false
@@ -205,17 +217,21 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         val beyond = !openable(next)
         shift = if (beyond) raw * DS.EditorStyle.pageBand else raw
         if (!beyond && m.tiles[next] == null && m.scrubbing != next) m.scrub(next)
+        if (zoomed && !beyond && (abs(raw) > room * DS.EditorStyle.pageCommitZoomed) != turns) {
+            turns = !turns
+            haptics.tick()
+        }
         if (beyond && !ended && abs(raw) > room * DS.EditorStyle.pageEndAt) {
             ended = true
             haptics.edge()
         }
     }
 
-    /** The finger lifted at `speed` px/s along: the next photo opened past a third or flung, else back to its place. */
-    fun release(speed: Float) {
+    /** The finger lifted at `speed` px/s along: the next photo opened past its share or flung, where it `flings`, else back to its place. */
+    fun release(speed: Float, flings: Boolean = true) {
         val at = from ?: return
         val next = toward()
-        val goes = next != null && commits(raw, speed, room, flingPx, openable(next))
+        val goes = next != null && commits(raw, if (flings) speed else 0f, room, flingPx, openable(next), if (zoomed) DS.EditorStyle.pageCommitZoomed else DS.EditorStyle.pageCommit)
         val sc = scope ?: return reset()
         moving?.cancel()
         committing = if (goes) next else null
@@ -241,18 +257,22 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
      * false where nothing pages, zoomed in or on a photo alone.
      */
     fun flick(speed: Float): Boolean {
-        if (count() < 2 || m.veiled || !atFit(m.zoom?.fitted, m.magnified())) return false
+        if (count() < 2 || m.veiled || !fitted()) return false
         begin()
         drag(sign(speed))
         release(speed)
         return true
     }
 
-    /** The photo left sent away and `next` opened: from then the stage stands still and its stand-in moves. */
+    /**
+     * The photo left sent away and `next` opened, whole: from then the stage stands still and its stand-in moves. The engine
+     * keeps a zoom from one photo to the next, so it ends here.
+     */
     private fun send(next: Int) {
         committing = null
         gone = true
         m.scrub(null)
+        if (m.zoom?.fitted == false) m.fitView()
         opened = next
         m.open(next)
     }
@@ -282,6 +302,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         hereOf = null
         opened = null
         gone = false
+        zoomed = false
         alpha = 1f
     }
 
@@ -303,8 +324,8 @@ internal interface Drop {
 }
 
 /**
- * The stage's one recogniser, so none steals another's events: two fingers, or one once zoomed, frame the photo; one
- * along at fit pages; held still past the long press shows Before, from any point; two taps toggle the zoom.
+ * The stage's one recogniser, so none steals another's events: two fingers, or one once zoomed, frame the photo, and that
+ * one pushed past the photo's edge pages (`slack`, none where it may not); one along at fit pages; held still past the long press shows Before, from any point; two taps toggle the zoom.
  */
 internal suspend fun PointerInputScope.stageHand(
     pager: Pager,
@@ -318,6 +339,7 @@ internal suspend fun PointerInputScope.stageHand(
     shift: () -> Offset,
     drop: Drop? = null,
     owned: () -> Boolean = { false },
+    slack: () -> Slack? = { null },
     /** Whether something laid on the photo has taken the finger since it came down: the stage lets it go. */
     lost: () -> Boolean = { false },
 ) {
@@ -352,6 +374,10 @@ internal suspend fun PointerInputScope.stageHand(
         val paceX = VelocityTracker()
         val panPace = VelocityTracker()
         var closed = false
+        // One finger alone turns a zoomed photo: a second one laid ends it until all are lifted.
+        var brink = if (zoomed()) slack()?.let { Brink(pager, slop, it) } else null
+        // At its edge a quick fling may turn it before a copy asked then is in.
+        if (brink?.atEdge == true) pager.prime()
         try {
             while (true) {
                 val waiting = hand == Hand.UNTOLD && !taken && holdable()
@@ -371,6 +397,10 @@ internal suspend fun PointerInputScope.stageHand(
                 if (fingers == 0 || c == null) break
                 now = c.uptimeMillis
                 at = c.position
+                if (fingers > 1) {
+                    brink?.release(0f)
+                    brink = null
+                }
                 if (fingers > 1 && hand != Hand.FRAME) {
                     // A second finger: what one finger did ends, the hand frames.
                     if (hand == Hand.PAGE) pager.release(0f)
@@ -421,10 +451,11 @@ internal suspend fun PointerInputScope.stageHand(
                         if (compare.splitting) c.consume()
                     }
                     Hand.FRAME -> {
-                        val pan = event.calculatePan()
+                        val run = event.calculatePan()
                         val zoom = event.calculateZoom()
+                        val pan = brink?.let { b -> slack()?.let { b.push(run, it) } } ?: run
                         if (zoom != 1f || pan != Offset.Zero) pinch(zoom, event.calculateCentroid(), pan)
-                        panned += pan
+                        panned += run
                         panPace.addPosition(c.uptimeMillis, panned)
                         event.changes.forEach { it.consume() }
                     }
@@ -439,7 +470,12 @@ internal suspend fun PointerInputScope.stageHand(
                     val fling = DS.EditorStyle.pageFling.toPx()
                     drop?.end(v > fling || v > -fling && fallen > reach * DS.EditorStyle.dropCommit)
                 }
-                Hand.FRAME -> released(panPace.calculateVelocity().let { Offset(it.x, it.y) })
+                Hand.FRAME -> {
+                    val v = panPace.calculateVelocity()
+                    val turning = brink?.paging == true
+                    brink?.release(v.x)
+                    released(if (turning) Offset.Zero else Offset(v.x, v.y))
+                }
                 Hand.HOLD -> compare.onHeldEnd()
                 Hand.UNTOLD -> if (!taken) {
                     // A tap: a second one soon and near the first toggles the zoom.
@@ -459,7 +495,10 @@ internal suspend fun PointerInputScope.stageHand(
             if (!closed) when (hand) {
                 Hand.PAGE -> pager.release(0f)
                 Hand.DROP -> drop?.end(false)
-                Hand.FRAME -> released(Offset.Zero)
+                Hand.FRAME -> {
+                    brink?.release(0f)
+                    released(Offset.Zero)
+                }
                 Hand.HOLD -> compare.cut()
                 else -> Unit
             }
@@ -478,14 +517,16 @@ internal fun PagerOverlay(m: RollModel, pager: Pager, modifier: Modifier = Modif
         Box(
             Modifier.matchParentSize().drawBehind {
                 val moves = pager.moves()
+                // A zoomed photo lies past its room, under the bars: the whole box is its stage until the next one is in.
+                val seen = if (pager.zoomed) box else room
                 // The stage moving itself shows nowhere past its room.
-                if (moves) clipRect(room.left, room.top, room.right, room.bottom, ClipOp.Difference) { drawRect(DS.Colour.ground) }
-                clipRect(room.left, room.top, room.right, room.bottom) {
+                if (moves && !pager.zoomed) clipRect(room.left, room.top, room.right, room.bottom, ClipOp.Difference) { drawRect(DS.Colour.ground) }
+                clipRect(seen.left, seen.top, seen.right, seen.bottom) {
                     val s = pager.shift
                     val gap = room.width + DS.EditorStyle.pageGap.toPx()
                     // While the stage shows the photo left it moves itself; once sent away, its stand-in moves.
                     if (!moves) {
-                        drawRect(DS.Colour.ground, room.topLeft, room.size)
+                        drawRect(DS.Colour.ground, seen.topLeft, seen.size)
                         val here = pager.here
                         if (here != null) picture(here, box, room, s, pager.hereAt) else pager.picture(at)?.let { picture(it, box, room, s, null) }
                     }
