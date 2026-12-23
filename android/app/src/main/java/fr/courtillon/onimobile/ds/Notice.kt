@@ -93,7 +93,8 @@ private val signs = mapOf(
 /**
  * `ds::snackbar` (direction §4.14): an `ink` card, radius 16, at least 48 tall; `glyph` and `text` in Body `ground`, an
  * `action` at its end in Body Medium `ground`, never blue, or the whole card a key where `onTap` is given. It is
- * `onGone` once its `life` (lengthened as TalkBack asks) is spent or a swipe sends it away. Told politely; a `failed` one at once.
+ * `onGone` once its `life` (lengthened as TalkBack asks) is spent or a swipe sends it away, unless a finger goes `through` it to
+ * what it lies on. Told politely; a `failed` one at once.
  */
 @Composable
 fun NoticeCapsule(
@@ -106,6 +107,7 @@ fun NoticeCapsule(
     onTap: (() -> Unit)? = null,
     life: Long = noticeLife(text, action != null || onTap != null),
     failed: Boolean = false,
+    through: Boolean = false,
 ) {
     val gone by rememberUpdatedState(onGone)
     val access = LocalAccessibilityManager.current
@@ -129,14 +131,14 @@ fun NoticeCapsule(
                 translationX = pulled.value
                 alpha = 1f - (abs(pulled.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
             }
-            .draggable(drag, Orientation.Horizontal, interactionSource = drags, onDragStopped = { speed ->
+            .then(if (through) Modifier else Modifier.draggable(drag, Orientation.Horizontal, interactionSource = drags, onDragStopped = { speed ->
                 // Past its threshold or flung, it goes off the way it was sent; short of it, it settles back.
                 val away = pulled.value.sign.takeIf { abs(pulled.value) > swipe } ?: speed.sign.takeIf { abs(speed) > fling }
                 if (away != null && away != 0f) {
                     pulled.release(away * off, speed)
                     gone()
                 } else pulled.release(0f, speed)
-            })
+            }))
             // Full width inside the gutter, its own plate alone (owner, r24: no fade behind it).
             .fillMaxWidth()
             .heightIn(min = DS.NoticeStyle.height)

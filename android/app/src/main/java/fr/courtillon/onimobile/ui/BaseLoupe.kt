@@ -112,8 +112,8 @@ internal suspend fun PointerInputScope.pressToPick(haptics: Grammar, at: (Offset
 /** The film base's loupe over the photo while its point stands or a finger presses it to pick (see `Loupe`); nothing
  *  otherwise. `image` is the photo's rect in this box, which the loupe keeps inside; the whole box while unknown. */
 @Composable
-internal fun BaseLoupe(m: RollModel, image: () -> Rect?) {
-    BasePoint(m, image)
+internal fun BaseLoupe(m: RollModel, pager: Pager, image: () -> Rect?) {
+    BasePoint(m, pager, image)
     // A loupe already up as the stage is laid stands at rest; each press after it comes in.
     val laid = remember { m.loupe?.press }
     val l = m.loupe ?: return
@@ -137,6 +137,8 @@ internal fun BaseLoupe(m: RollModel, image: () -> Rect?) {
                 // Opacity alone with animations off; else it swells in round itself and a pick shrinks it into the point.
                 val inScale = if (reduced) 1f else st.startScale + (1f - st.startScale) * appear.value
                 val outScale = if (reduced || !l.committed) 1f else 1f - leave.value
+                // The point, gone from the stage as it was let go, goes with its loupe.
+                if (l.leaving) basePoint(l.finger)
                 scale(outScale, l.finger) { scale(inScale, c) { loupe(l, c, caption) } }
             },
     )

@@ -92,8 +92,8 @@ internal fun SideToolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = M
 @Composable
 private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect, modifier: Modifier = Modifier) {
     val on = atWork(m, logic, e)
-    // A base still to be given is marked as a value off its rest is.
-    val asked = e == Effect.Base && m.photo?.awaitingBase == true
+    // A base still to be given is marked as a value off its rest is; one just laid no longer is, before the engine says so.
+    val asked = e == Effect.Base && m.photo?.awaitingBase == true && !m.basing
     val mark by fade(asked && !on)
     Box(modifier, contentAlignment = Alignment.Center) {
         Box {

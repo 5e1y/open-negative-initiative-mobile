@@ -710,6 +710,8 @@ object DS {
         const val pageCommit = 0.33f
         val pageFling = 600.dp
         const val pageBand = 0.3f
+        /** Where a photo paged has arrived, in pixels: the next opens then, never held for a spring's unseen tail. */
+        const val pageRest = 0.5f
         const val pageEndAt = 0.08f
         /** A drag pages once its run along is this share of its run down; a view this near fit counts as fitted. */
         const val pageLean = 0.6f

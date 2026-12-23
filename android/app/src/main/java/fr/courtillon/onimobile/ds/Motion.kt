@@ -330,8 +330,9 @@ suspend fun coast(speed: Float, friction: Float, rest: Float, each: (Float) -> B
     if (stopped) state.velocity else 0f
 }
 
-suspend fun catchOn(from: Float, to: Float, velocity: Float, each: (Float) -> Unit) = drawnFrames {
-    animate(from, to, velocity, RELEASE.spec(FLOAT)) { value, _ -> each(value) }
+/** From `from` on to `to` at `velocity`, on the frames drawn, there once within `rest` of it: a share's by default, else pixels. */
+suspend fun catchOn(from: Float, to: Float, velocity: Float, rest: Float = FLOAT, each: (Float) -> Unit) = drawnFrames {
+    animate(from, to, velocity, RELEASE.spec(rest)) { value, _ -> each(value) }
 }
 
 /** A photo's way from its tile into the editor, 0 to 1, on the frames drawn: the open begun by the same tap never hides it. */

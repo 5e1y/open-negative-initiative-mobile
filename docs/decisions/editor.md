@@ -28,8 +28,8 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   head the effects' column. It holds what is laid on the photo rather than on a value, each key
   lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
 - **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once and its key shows or hides it. Let go, it
-  applies: no Valider (owner's call, 2026-12-22), each drop one undo step, the point staying to be moved again. Its row in the tier says how, with
-  Passer while the roll's base is asked, and gives way to the effects once the point is put down. It is no swatch any more.
+  applies and the tool closes by itself, one undo step (owner's call, 2026-12-23: a black is seldom laid wrong). Its row in the tier says how, with
+  Valider, for a point that already stands well (owner's call, 2026-12-23), and Passer while the roll's base is asked. It is no swatch any more.
   "Point noir" is the name of an engine's slider, so the tool is named for what it does.
 - **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled under slanted stripes
   (owner's call, 2026-12-22),
@@ -126,10 +126,15 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal; a swipe down
   from near fit covers the photo where the stage shows it.
 - **The film base's point** is laid on the photo (photo space) as its tool is taken up; the base is picked as the finger lifts (owner, 2026-12-22); a touch that moves nothing picks nothing.
+  **The hand never waits on it** (owner's call, 2026-12-23): the point, its loupe and its tool go as the finger lifts, the photo free to
+  swipe, and the engine reads behind; the notice that follows lets a swipe through to the photo.
+  **A flick along is the next photo's, never a pick** (owner's call, 2026-12-23): quick and still at a page's pace as it lifts, it leaves the
+  black as it was and pages (`flicked`); while the base is still asked the point waits on the photo it lands on.
+- **A photo paged opens as it arrives**, half a pixel from its place (`pageRest`), never held for its spring's unseen tail.
   In a roll one black holds for every photo of the folder (owner's call, 2026-12-23): the notice says so, and on the next photo the point
   comes back where the roll's was last picked. A photo opened alone keeps its own.
   Placed, it owns the stage (r32): a drag anywhere moves it by
-  the finger's travel, nothing pages, pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
+  the finger's travel, nothing pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
   as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame
   (owner, 2026-12-20: no tap sets it, so nothing jumps under the finger).
 

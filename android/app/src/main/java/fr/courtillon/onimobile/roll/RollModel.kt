@@ -530,7 +530,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         private set
     var refused by mutableIntStateOf(0)
         private set
-    /** Counts the film bases a pick read, felt as it moves (`Moments`). */
+    /** Counts the film bases the hand laid, felt as it lets go (`Moments`), before the engine has read them. */
     var basePicked by mutableIntStateOf(0)
         private set
 
@@ -1535,15 +1535,21 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The finger lifted: the base picked where the loupe stood when `commit`, else nothing; the loupe leaves either way. */
     fun loupeLift(commit: Boolean) {
         val l = loupe ?: return
+        if (loupeGone(commit) && commit) pickAt(l.fx, l.fy)
+    }
+
+    /** The loupe sent off, shrunk into its point where the base was `laid`; false where none stood. */
+    private fun loupeGone(laid: Boolean): Boolean {
         aimed.value = null
-        if (l.leaving) return
-        val gone = l.copy(leaving = true, committed = commit)
+        val l = loupe ?: return false
+        if (l.leaving) return false
+        val gone = l.copy(leaving = true, committed = laid)
         loupe = gone
-        if (commit) pickAt(l.fx, l.fy)
         viewModelScope.launch {
             delay(DS.LoupeStyle.outMs.toLong())
             if (loupe === gone) loupe = null
         }
+        return true
     }
 
     /** What the loupe shows at `a` and what a pick there reads, laid on it unless another press or a lift came since. */
@@ -1553,7 +1559,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val (picture, probe) = withContext(work) {
             val p = a.source?.let { cropped(it, a, side) }
                 ?: runCatching { e.loupe(a.fx, a.fy, DS.LoupeStyle.magnify.toDouble(), side.toUInt()) }.getOrNull()?.bitmap()
-            p to runCatching { e.probeBase(a.fx, a.fy) }.getOrNull()
+            // The point gone meanwhile, nothing more is read: what the hand asked next would wait on it.
+            p to if (aimed.value == null) null else runCatching { e.probeBase(a.fx, a.fy) }.getOrNull()
         }
         val l = loupe ?: return
         if (l.press != a.press || l.leaving) return
@@ -3593,9 +3600,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Where the open photo lies: its frame on show, else the place read for it before its open. */
     fun photoRect(): Rect? = displayed?.photo?.rect() ?: laid?.takeIf { it.photo == photo?.index?.toInt() }?.at?.photo?.rect()
 
-    /** The point let go: the base picked under it at once, one undo step; it stays, its loupe open, to be moved again. */
+    /** The point let go or confirmed: it goes at once, the hand free, and the base is picked under it, one undo step. */
     fun dropPoint() {
         val at = basePoint ?: return
+        basePoint = null
+        loupeGone(laid = true)
         photo?.index?.toInt()?.let { basePlaces[folder to it] = at }
         rollPlaces[folder] = at
         pickAt(at.x.toDouble(), at.y.toDouble())
@@ -3604,7 +3613,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The point taken off the photo, the base as it stands: nothing sent. */
     fun cancelPoint() {
         basePoint = null
-        loupeLift(false)
+        loupeGone(laid = false)
+    }
+
+    /** The photo flicked away under the point: nothing sent, the point back at `from` where the base is still asked. */
+    fun passPoint(from: Offset?) {
+        cancelPoint()
+        if (photo?.awaitingBase == true) basePoint = from
     }
 
     /** The open photo measured inside `w`, on the photo as shown: what was read through its last window read again. */
@@ -3615,19 +3630,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open photo's measuring window back where its picture was found on the scan. */
     fun resetWindow() = edited { it.resetWindow() }
 
-    /** Picks of the film base the roll is still to be laid on: the point dropped again before the last one landed counts. */
+    /** Picks of the film base the roll is still to be laid on. */
     private var bases by mutableIntStateOf(0)
     val basing: Boolean get() = bases > 0
 
     fun pickAt(x: Double, y: Double) {
         picking = false
         bases++
-        launchBusy {
+        basePicked++
+        // No key waits on it: what the hand does next queues behind it on the engine's thread.
+        viewModelScope.launch {
             try { edited { it.pickBase(x, y) }.join() } finally { bases-- }
-            if (photo?.awaitingBase == false) {
-                basePicked++
-                notify(if (loose) NoticeKind.BASE_SET else NoticeKind.ROLL_BASE_SET)
-            }
+            if (photo?.awaitingBase == false) notify(if (loose) NoticeKind.BASE_SET else NoticeKind.ROLL_BASE_SET)
         }
     }
 
