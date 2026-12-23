@@ -3097,6 +3097,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun undeveloped() {
         developing?.cancel()
         developing = null
+        handOff()
+        passed.clear()
+        dressed.clear()
         failed.clear()
         lagging.clear()
         revealed.clear()
@@ -3198,6 +3201,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The edit and what it changed read in one trip to the engine's thread, written in one Main turn.
         val (b, r, p) = call(OTHER) { f(it); Triple(it.panel(), it.rested(), runCatching { it.photo() }) } ?: return@launch
         blocks = b
+        // On the grid no screen shows the open photo for its tile to be taken from: it is drawn.
+        if (grid) photo?.index?.toInt()?.let { tile(it, true) }
         // A file written for this photo no longer says it.
         photo?.index?.toInt()?.let { export.edited(it) }
         rested = r
@@ -3562,6 +3567,63 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The look held laid on every photo of the roll. */
     fun pasteRoll(): Job? = paste(null)
 
+    /** The photos the hand has passed with the held look, until it lies on them, and their tiles wearing it. */
+    val passed = mutableStateListOf<Int>()
+    val dressed = mutableStateMapOf<Int, ImageBitmap>()
+    /** Those of the gesture under way, how many of them were drawn, and the worker drawing them in the order passed. */
+    private val inHand = mutableStateListOf<Int>()
+    private var drawnOf = 0
+    private var dressing: Job? = null
+    val passing: Boolean get() = inHand.isNotEmpty()
+
+    /** Photo `i` passed with the held look, its tile drawn wearing it; false for one already passed and the one it came from. */
+    fun pass(i: Int): Boolean {
+        val look = copied ?: return false
+        if (roll == null || i in passed || i == flat || fileOf(i) == look.from) return false
+        passed += i
+        inHand += i
+        if (dressing?.isActive != true) dressing = viewModelScope.launch {
+            while (drawnOf < inHand.size) {
+                val next = inHand[drawnOf++]
+                quiet { it.pastedTile(next.toUInt(), look.settings) }?.image()?.let { dressed[next] = it }
+            }
+        }
+        return true
+    }
+
+    /** The hand lifts: the look laid on the photos it passed, in one step. */
+    fun layPassed(): Job? {
+        val on = inHand.toList()
+        handOff()
+        return if (on.isEmpty()) null else paste(on.map { it.toUInt() })
+    }
+
+    /** The gesture cut off: the photos it passed keep their own look. */
+    fun unpass() {
+        val on = inHand.toList()
+        handOff()
+        undress(on, keep = false)
+    }
+
+    private fun handOff() {
+        dressing?.cancel()
+        dressing = null
+        inHand.clear()
+        drawnOf = 0
+    }
+
+    /** The photos `on` no longer under the hand; `keep`, the tiles drawn wearing the look are now their own. */
+    private fun undress(on: List<Int>, keep: Boolean) {
+        passed -= on.toSet()
+        for (i in on) {
+            val tile = dressed.remove(i) ?: continue
+            if (!keep) continue
+            tiles[i] = tile
+            stale.remove(i)
+            leftEditor.remove(i)
+        }
+    }
+
     /**
      * The look held laid on `indices` of the roll, all of them if none, in one step, once the work under way lets it: said
      * as it lands, the bar's own Undo taking it back.
@@ -3570,19 +3632,22 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val look = copied ?: return null
         if (roll == null) return null
         val on = rollKey
-        val files = (indices?.map { it.toInt() } ?: roll?.photos?.indices?.toList().orEmpty()).mapNotNull(::fileOf)
+        val photos = indices?.map { it.toInt() } ?: roll?.photos?.indices?.toList().orEmpty()
+        val files = photos.mapNotNull(::fileOf)
         return viewModelScope.launch {
             snapshotFlow { busy }.first { !it }
+            // Another roll's photos: the tiles of the one left went with it.
             if (rollKey != on || roll == null) return@launch
             launchBusy {
                 // None once the engine refused it, which its own card says.
                 var laid: Int? = null
                 edited { laid = it.pasteSettings(look.settings, indices).toInt() }.join()
+                undress(photos, keep = laid != null)
                 val count = laid ?: return@launchBusy
                 looked = looked + files
                 if (count == 0) return@launchBusy
                 val res = getApplication<Application>().resources
-                val words = if (indices == null) res.getQuantityString(R.plurals.notice_pasted, count, count) else res.getString(R.string.look_pasted)
+                val words = if (indices == null || count > 1) res.getQuantityString(R.plurals.notice_pasted, count, count) else res.getString(R.string.look_pasted)
                 did(words, NoticeAction.Undo { undo() }, NoticeKind.PASTED)
             }.join()
         }

@@ -71,6 +71,8 @@ class HeadShotsTest {
     @Test fun full() = head("7_full", 3f)
     @Test fun envelope() = head("8_envelope", 0f, PocketShape.ENVELOPE, PocketPaper.KRAFT)
     @Test fun envelopeFull() = head("8_envelope_full", 3f, PocketShape.ENVELOPE, PocketPaper.KRAFT)
+    /** The held look's disc at the foot, five photos passed with it. */
+    @Test fun brush() = paparazzi.settled("head_brush", SETTLES) { Grid(held(model(paparazzi.context).whole(), 3).apply { passed.addAll(listOf(5, 6, 7, 8, 11)) }, 1f) }
     @Test fun clear() = head("9_clear", 2.2f, PocketShape.CLEAR, PocketPaper.GLASSINE)
 }
 

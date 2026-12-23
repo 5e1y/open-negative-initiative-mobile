@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.min
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.LookStyle
 import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.reducedMotion
@@ -75,6 +77,7 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, acts: RollActs = RollAct
     val at = m.onStage()
     val arrival = LocalArrival.current
     val reduced = reducedMotion()
+    val haptics = LocalHaptics.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val home = min(maxWidth - gutter() * 2, PileStyle.mostCell)
         val plan = headPlan(m, frames.size, home, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()))
@@ -102,8 +105,12 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, acts: RollActs = RollAct
         }
         if (held == null) Settles(state, plan, reduced)
         val (keys, rows) = headActs(m, acts)
-        PhotoGrid(frames, state, plan) { k, i -> GridTile(m, i, k, open) }
+        val brush = remember { LookBrush() }
+        // Armed, a photo tapped takes the held look instead of opening.
+        val tapped = { i: Int -> if (!brush.armed) open(i) else if (m.pass(i)) { haptics.tick(); m.layPassed() } }
+        PhotoGrid(frames, state, plan) { k, i -> GridTile(m, i, k, tapped) }
         RollHead(m, plan, headPocket(m, plan, home), state, back, keys, rows, picture = { k -> frames.getOrNull(k)?.let { m.leftEditor[it] ?: m.tiles[it] } }, menu = menu)
+        LookBubble(m, brush, state, frames, plan.bar)
         ExportOverGrid(m, frames)
     }
 }
@@ -113,7 +120,9 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, acts: RollActs = RollAct
 internal fun headPlan(m: RollModel, count: Int, home: Dp, window: Size, shut: Boolean = false): HeadPlan {
     val density = LocalDensity.current
     val shape = m.headShape()
-    val (top, foot) = WindowInsets.statusBars.getTop(density).toFloat() to WindowInsets.navigationBars.getBottom(density).toFloat()
+    // The held look's disc at the foot leaves the last row its own room.
+    val disc = if (m.copied != null) with(density) { (LookStyle.bubble + LookStyle.bubbleFoot * 2).toPx() } else 0f
+    val (top, foot) = WindowInsets.statusBars.getTop(density).toFloat() to WindowInsets.navigationBars.getBottom(density) + disc
     return remember(count, home, window, shut, density, shape, top, foot) { HeadPlan(window, top, foot, density, with(density) { home.toPx() }, shape, count, shut) }
 }
 
@@ -147,7 +156,7 @@ internal fun PhotoGrid(frames: List<Int>, state: LazyGridState, plan: HeadPlan, 
 private fun GridTile(m: RollModel, i: Int, k: Int, open: (Int) -> Unit) {
     // Read through derived states: a tile landing elsewhere in the roll changes the maps, not this tile.
     val gf = LocalGridFlight.current
-    val tile by remember(m, gf, i) { derivedStateOf { gf?.left?.invoke(i) ?: m.tiles[i] } }
+    val tile by remember(m, gf, i) { derivedStateOf { m.dressed[i] ?: gf?.left?.invoke(i) ?: m.tiles[i] } }
     val mark by remember(m, i) {
         derivedStateOf {
             when {
@@ -166,7 +175,7 @@ private fun GridTile(m: RollModel, i: Int, k: Int, open: (Int) -> Unit) {
             GridMark.NONE -> null
         },
     ).joinToString(", ")
-    val base = Modifier.arrivalTile(k).gridArrival(m, i).gridTile(i).fillMaxWidth().aspectRatio(1f)
+    val base = Modifier.arrivalTile(k).gridArrival(m, i).gridTile(i).passed(m, i).fillMaxWidth().aspectRatio(1f)
         .drawBehind { drawRect(DS.StripStyle.skeleton) }
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.

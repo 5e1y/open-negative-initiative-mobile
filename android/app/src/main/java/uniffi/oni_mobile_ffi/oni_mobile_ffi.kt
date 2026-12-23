@@ -810,6 +810,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_placed(
@@ -1040,6 +1042,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_
 external fun uniffi_oni_mobile_ffi_fn_method_core_file_picture(`ptr`: Long,`path`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_pasted_tile(`ptr`: Long,`index`: Int,`settings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_photo_preview(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1443,6 +1447,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes() != 22631) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile() != 62250) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo_preview() != 48775) {
@@ -2457,6 +2464,12 @@ public interface CoreInterface {
      * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
      */
     fun `frameSizes`(): List<Extent?>
+    
+    /**
+     * Photo `index`'s tile as `paste_settings` would leave it, its sidecar untouched: what the grid shows under a hand
+     * still choosing photos. It is kept as the photo's tile, so the paste that follows finds it drawn.
+     */
+    fun `pastedTile`(`index`: kotlin.UInt, `settings`: CopiedSettings): Picture
     
     /**
      * Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
@@ -3802,6 +3815,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Photo `index`'s tile as `paste_settings` would leave it, its sidecar untouched: what the grid shows under a hand
+     * still choosing photos. It is kept as the photo's tile, so the paste that follows finds it drawn.
+     */
+    @Throws(OniException::class)override fun `pastedTile`(`index`: kotlin.UInt, `settings`: CopiedSettings): Picture {
+            return FfiConverterTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_pasted_tile(
+        it,
+        FfiConverterUInt.lower(`index`),FfiConverterTypeCopiedSettings.lower(`settings`),_status)
 }
     }
     )

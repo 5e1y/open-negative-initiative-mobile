@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -297,7 +299,8 @@ fun shownWorking(busy: Boolean): Boolean {
 
 /**
  * `ds::glyph_key` (direction §4.2): a 24 dp glyph in a 48 dp target, `ink2` at rest, `ink` pressed, `inkOff` disabled;
- * a long press says its name in a tooltip. With `disc` it lies in Back's own `surface` disc, over what is no bar.
+ * a long press says its name in a tooltip, or runs `repeat` again and again, sooner each time, as long as it answers a
+ * job and the finger stays. With `disc` it lies in Back's own `surface` disc, over what is no bar.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -308,6 +311,7 @@ fun GlyphKey(
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     disc: Boolean = false,
+    repeat: (() -> Job?)? = null,
     clicked: () -> Unit,
 ) {
     val pressed by interaction.collectIsPressedAsState()
@@ -323,10 +327,31 @@ fun GlyphKey(
             named = false
         }
     }
+    var running by remember { mutableStateOf(false) }
+    val haptics = LocalHaptics.current
+    val again by rememberUpdatedState(repeat)
+    val live by rememberUpdatedState(enabled)
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        val s = DS.ButtonStyle
+        var wait = s.repeatMs
+        try {
+            do {
+                (again?.invoke() ?: break).also { haptics.tick() }.join()
+                delay(wait.toLong())
+                wait = maxOf(wait * s.repeatSooner, s.repeatLeastMs)
+            } while (pressed && live)
+        } finally {
+            running = false
+        }
+    }
     Box(
         modifier
             .size(DS.Touch.target)
-            .combinedClickable(interaction, null, enabled = enabled, role = Role.Button, onLongClick = { named = true }, onClick = clicked)
+            .combinedClickable(
+                interaction, null, enabled = enabled, role = Role.Button,
+                onLongClick = { if (repeat != null) running = true else named = true }, onClick = clicked,
+            )
             .semantics { contentDescription = help },
         contentAlignment = Alignment.Center,
     ) {
