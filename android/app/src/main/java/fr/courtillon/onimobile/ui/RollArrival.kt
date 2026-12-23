@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,6 +38,7 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Picture
 import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PocketCast
+import fr.courtillon.onimobile.ds.PocketPose
 import fr.courtillon.onimobile.ds.PocketRecipe
 import fr.courtillon.onimobile.ds.PocketSticker
 import fr.courtillon.onimobile.ds.Tilt
@@ -53,10 +55,13 @@ internal val LocalArrival = staticCompositionLocalOf<Arrival?> { null }
 /** The pocket tapped as Home drew it: made as `recipe` says, its prints, and how it stood. */
 internal class PocketFace(val recipe: PocketRecipe, val prints: List<PilePrint>, val sticker: PocketSticker?, val open: Float, val tilt: Tilt)
 
+/** Where roll `path`'s pocket stands in its grid's head, in the root: `pose` for one made `wide` pixels across, the photos `up` in it. */
+internal class HeadSeat(val path: String?, val pose: PocketPose, val wide: Float, val up: () -> List<Up> = { emptyList() })
+
 /**
  * A roll opened from Home, or prepared, with its own pocket: it leaves its place for the foot of the screen, its photos
- * fly out of it onto the grid as each is ready, then it sinks and the grid is left alone. What it does each frame is
- * `Pouring`'s.
+ * fly out of it onto the grid as each is ready, then it slides under them up to the grid's head. What it does each frame
+ * is `Pouring`'s.
  */
 @Stable
 internal class Arrival {
@@ -79,9 +84,9 @@ internal class Arrival {
         private set
     /** How far Home's other pockets have gone, 0 to 1. */
     private var parting by mutableFloatStateOf(0f)
-    /** The grid's tiles laid, by place, and its head's place for the canister. */
+    /** The grid's tiles laid, by place, and where the pocket stands in its head, asked anew as either moves. */
     private val laid = HashMap<Int, LayoutCoordinates>()
-    private var head: LayoutCoordinates? = null
+    private var head: (() -> HeadSeat?)? = null
     private var lately: Rect? = null
 
     val active: Boolean get() = path != null
@@ -129,15 +134,22 @@ internal class Arrival {
         if (laid[k] === c) laid.remove(k)
     }
 
-    internal fun laidHead(c: LayoutCoordinates?) {
-        head = c
+    internal fun heads(seat: () -> HeadSeat?) {
+        head = seat
     }
+
+    /** Where roll `p`'s pocket stands in the head of its grid, the last one laid; none if that is another's. */
+    fun seat(p: String?): HeadSeat? = head?.invoke()?.takeIf { p != null && it.path == p }
 
     /** Whether the tile at place `k` shows: unseen until its photo lands on it. */
     fun shows(k: Int): Boolean = !active || frame.let { pouring?.landed(k) } ?: false
 
-    /** Whether the grid's head holds its canister: only once the sticker has flown there. */
-    fun headed(): Boolean = !active || frame.let { pouring?.headed } ?: false
+    /** How much the head shows of its own pocket, only once this one stands there, and of its keys. */
+    fun pocketShown(): Float = if (!active) 1f else frame.let { pouring?.pocketShown } ?: 0f
+    fun keysShown(): Float = if (!active) 1f else frame.let { pouring?.keysShown } ?: 0f
+
+    /** Whether the photos are all out and the pocket goes to the head on its own: the grid answers to the hand. */
+    val rising: Boolean get() = active && frame.let { pouring?.rising == true }
 
     /** The whole of it, from the tap to the grid left alone; `felt` as the first photo leaves. */
     suspend fun run(m: RollModel, cast: PocketCast, window: Size, density: Float, reduced: Boolean, felt: () -> Unit) {
@@ -149,6 +161,7 @@ internal class Arrival {
         val start = withFrameNanos { it }
         var was = start
         var told = false
+        var stood: Offset? = null
         while (!pour.over) {
             val now = withFrameNanos { it }
             val dt = (now - was) / 1e9f
@@ -158,10 +171,14 @@ internal class Arrival {
             if (dropped || waits && !m.busy && since > ArrivalStyle.firstLeaves) pour.back()
             // Its roll went elsewhere, to a screen or a trouble of its own: that screen is left alone.
             val there = if (fromHome) m.step == Step.HOME || m.step == Step.EDITOR else waits || m.step == Step.PREPARING
-            if (!there || hurried) pour.leave()
+            val seat = seat(p)?.let { it.pose.copy(scale = it.pose.scale * it.wide / cast.wide) }
+            // The grid scrolled or left under it: the head has moved on, and its own pocket shows there at once.
+            if (pour.rising) stood = stood ?: seat?.foot
+            val away = fromHome && pour.began && (m.step != Step.EDITOR || !m.grid) || pour.rising && seat?.foot != stood
+            if (!there || hurried || away) pour.leave()
             if (pour.places.isEmpty()) places(m, p)?.let { (places, pile) -> pour.laid(places, pile) }
             val picture: (Int) -> ImageBitmap? = if (fromHome) { i -> m.leftEditor[i] ?: m.tiles[i] } else m::asLaid
-            pour.step(dt, picture, { it in m.failed }, head?.takeIf { it.isAttached }?.wholeInRoot(), patient = !fromHome && m.finale == null)
+            pour.step(dt, picture, { it in m.failed }, seat, patient = !fromHome && m.finale == null)
             if (pour.began && !told) {
                 told = true
                 felt()
@@ -202,19 +219,12 @@ internal fun Modifier.arrivalTile(k: Int): Modifier {
     }.graphicsLayer { alpha = if (a.shows(k)) 1f else 0f }
 }
 
-/** The canister in the grid's head: where the pocket's sticker lands, unseen until it has. */
-@Composable
-internal fun Modifier.arrivalHead(): Modifier {
-    val a = LocalArrival.current ?: return this
-    DisposableEffect(a) { onDispose { a.laidHead(null) } }
-    return onGloballyPositioned { a.laidHead(it) }.graphicsLayer { alpha = if (a.headed()) 1f else 0f }
-}
-
-/** Home's pocket `path` while another's roll opens or is dressed: it leaves past the near edge, and the one taken is drawn over it. */
+/** Home's pocket `path` while another's roll opens or is dressed: it leaves past the near edge, and the one taken, or on its way back, is drawn over it. */
 @Composable
 internal fun Modifier.arrivalParts(path: String): Modifier {
     val a = LocalArrival.current ?: return this
     val shop = LocalWorkshop.current
+    val home = LocalHomeward.current
     val y = remember { floatArrayOf(0f) }
     val window = remember { floatArrayOf(0f) }
     return onGloballyPositioned {
@@ -222,7 +232,7 @@ internal fun Modifier.arrivalParts(path: String): Modifier {
         window[0] = it.findRootCoordinates().size.height.toFloat()
     }.graphicsLayer {
         translationY = (a.parted(path, y[0]) + (shop?.parted(path, y[0]) ?: 0f)) * window[0]
-        alpha = if (a.carries(path) || shop?.holds(path) == true) 0f else 1f
+        alpha = if (a.carries(path) || shop?.holds(path) == true || home?.holds(path) == true) 0f else 1f
     }
 }
 
@@ -238,6 +248,8 @@ internal fun ArrivalLayer(m: RollModel) {
     var window by remember { mutableStateOf(Size.Zero) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val still by rememberUpdatedState(reduced)
+    // The photos all out, a touch is the grid's.
+    val keeps by remember(a) { derivedStateOf { a.active && a.fromHome && !a.rising } }
     LaunchedEffect(a.ticket, art != null, window.isEmpty()) {
         if (face == null || art == null || window.isEmpty()) return@LaunchedEffect
         a.run(m, PocketCast(art, face.sticker, face.recipe.wide.toFloat()), window, density, still) { haptics.tick() }
@@ -253,7 +265,7 @@ internal fun ArrivalLayer(m: RollModel) {
                 window = Size(it.size.width.toFloat(), it.size.height.toFloat())
             }
             .then(
-                if (a.active && a.fromHome) Modifier.pointerInput(Unit) {
+                if (keeps) Modifier.pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown().consume()
                         if (a.landing) a.hurry()

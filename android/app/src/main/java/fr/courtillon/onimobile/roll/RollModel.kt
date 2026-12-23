@@ -3881,6 +3881,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
+    /** The export asked for the whole roll, over the screen it is on: its grid's own key. */
+    fun exportWhole() {
+        export.roll = true
+        exportShown = true
+    }
+
     /** The editor of the roll the process's export is of, its sheet open: where its notification leads; false with none to show. */
     fun showExport(): Boolean {
         val job = Exports.job ?: return false

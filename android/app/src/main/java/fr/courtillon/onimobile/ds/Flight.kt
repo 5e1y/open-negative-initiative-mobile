@@ -269,7 +269,7 @@ class Flight(private val reduced: () -> Boolean) {
     fun flies(key: String): Boolean = flown?.key == key || frozen != null && armed?.let { flightKey(it.path) } == key
 
     /** Whether the photo's place `key` is kept for a picture in the air or armed to come. */
-    fun awaited(key: String): Boolean = flies(key) || armed?.let { flightKey(it.path) } == key
+    fun awaited(key: String): Boolean = carried?.invoke(key) != true && (flies(key) || armed?.let { flightKey(it.path) } == key)
 
     /** The editor's bar and strip: unseen as a flight leaves, faded in just after; whole with no flight. */
     fun chromeShare(): Float = if (armed != null) 0f else chrome.value
@@ -285,6 +285,9 @@ class Flight(private val reduced: () -> Boolean) {
 
     /** Where `key`'s photo stands when no place has told it, out of sight on a list: reckoned by its screen. */
     var reckon: ((String) -> Rect?)? = null
+
+    /** Whether `key`'s pocket goes home with its own prints in it: the flight then gives it its progress, and draws nothing. */
+    var carried: ((String) -> Boolean)? = null
 
     internal fun lies(key: String, owner: Any, at: Rect, look: PrintLook, shade: Brush?) {
         owners[key] = owner
@@ -614,7 +617,7 @@ class Flight(private val reduced: () -> Boolean) {
             look = flying.look ?: looks[key]
             up = if (out) ((raised.value - 1f) / (FlightStyle.lift - 1f)).coerceIn(0f, 1f) else 1f
         } else return
-        if (at.width <= 0f || at.height <= 0f) return
+        if (at.width <= 0f || at.height <= 0f || carried?.invoke(key) == true) return
         val w = worn(t, out)
         val print = look?.print ?: PrintLook.bare(Corners.Square)
         // Going out the print grows by its lift, gone again as it sheds; coming back its target is lifted already.

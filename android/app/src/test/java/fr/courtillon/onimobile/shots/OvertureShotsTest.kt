@@ -89,7 +89,7 @@ abstract class OvertureShots(private val name: String, private val device: Devic
 }
 
 /** Every frame of a run, a third of its size, laid in rows, and whether `plays` as each is drawn. */
-private class Strip(private val plays: () -> Boolean) : SnapshotHandler {
+internal class Strip(private val plays: () -> Boolean) : SnapshotHandler {
     val playing = mutableListOf<Boolean>()
     val frames = mutableListOf<BufferedImage>()
 
@@ -110,8 +110,8 @@ private class Strip(private val plays: () -> Boolean) : SnapshotHandler {
         }
     }
 
-    fun save(name: String, from: Int) {
-        val shown = frames.drop(from + 1).filterIndexed { i, _ -> i % 2 == 0 }.take(20)
+    fun save(name: String, from: Int, most: Int = 20, every: Int = 2) {
+        val shown = frames.drop(from + 1).filterIndexed { i, _ -> i % every == 0 }.take(most)
         val (w, h) = shown.first().width to shown.first().height
         val across = if (w > h) 4 else 10
         val sheet = BufferedImage((w + 8) * across, (h + 8) * ((shown.size + across - 1) / across), BufferedImage.TYPE_INT_RGB)

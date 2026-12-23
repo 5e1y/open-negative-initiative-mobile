@@ -35,7 +35,7 @@ private object GridFlightStyle {
 }
 
 /** The Home ↔ grid flight's progress for roll `key`, 0 to 1, if one flies that way (`out` leaving the pile). */
-private fun Flight.between(key: String, out: Boolean): Float? = aloft()?.takeIf { it.first == key && it.second == out }?.let { progress() }
+internal fun Flight.between(key: String, out: Boolean): Float? = aloft()?.takeIf { it.first == key && it.second == out }?.let { progress() }
 
 /** The tile of the photo on the pile's top print: where the flight back to Home leaves from, unseen while it flies. */
 @Composable
