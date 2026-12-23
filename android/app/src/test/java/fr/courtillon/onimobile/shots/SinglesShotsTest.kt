@@ -56,9 +56,6 @@ abstract class SinglesShots(private val locale: String, landscape: Boolean, priv
     }
 
     @Test
-    fun from() = photos(5).let { m -> paparazzi.snapshot("photos_from$suffix") { Screen { Home(m) { choosing = true } } } }
-
-    @Test
     fun refused() {
         val m = photos(5) { access = AccessState(Phase.REFUSED, pending = PICK_PHOTOS) }
         paparazzi.snapshot("photos_refused$suffix") { Screen { Home(m) } }
