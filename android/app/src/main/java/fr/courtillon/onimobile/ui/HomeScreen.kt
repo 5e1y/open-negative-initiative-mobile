@@ -224,9 +224,9 @@ fun HomeScreen(
         access.phase != Phase.GRANTED -> { { m.access = lost(access, what) } }
         else -> act
     }
-    val key: () -> Unit = gated(PICK, rolls.isNotEmpty(), home.rolls, pick)
-    // Single photos come from the gallery or the files, asked in a menu grown from their key.
-    val photosAt = remember { KeyAt() }
+    // Either key asks what to open in a menu grown from it: the system's pickers each take a photo or a folder, never both.
+    val (rollAt, photosAt) = remember { KeyAt() to KeyAt() }
+    val key: () -> Unit = gated(PICK, rolls.isNotEmpty(), home.rolls) { home.choosing = true }
     val photos: () -> Unit = gated(PICK_PHOTOS, m.singles.shown.isNotEmpty(), home.photos) { home.choosing = true }
     // A question, a menu or the access card holds the screen's one blue while it is up.
     val neutral = held || hold.sheet != null || hold.menu != null || access.lost != null || carded
@@ -273,12 +273,14 @@ fun HomeScreen(
         val overture = LocalOverture.current
         Dock(dock, come = { overture?.foot() ?: 1f }) {
             Notices(m, browse)
-            HomeFoot(m, home, HomeKeys(key, photos, stop, wait?.stoppable == true, neutral), photosAt)
+            HomeFoot(m, home, HomeKeys(key, photos, stop, wait?.stoppable == true, neutral), rollAt, photosAt)
         }
         val close = { home.choosing = false }
-        Popover(home.choosing, stringResource(R.string.photos_from), close, anchor = { photosAt.rect }) {
+        val whole = home.space == Space.ROLLS
+        Popover(home.choosing, stringResource(if (whole) R.string.key_open else R.string.add_photos), close, anchor = { (if (whole) rollAt else photosAt).rect }) {
             PopoverRow(stringResource(R.string.photos_gallery), Icons.gallery) { close(); gallery() }
             PopoverRow(stringResource(R.string.photos_files), Icons.folder) { close(); files() }
+            if (whole) PopoverRow(stringResource(R.string.roll_folder), Icons.roll) { close(); pick() }
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
         RollLayers(m, hold, acts)
