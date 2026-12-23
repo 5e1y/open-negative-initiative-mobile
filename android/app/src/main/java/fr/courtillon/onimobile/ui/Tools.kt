@@ -79,6 +79,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var onRoll by mutableStateOf<Effect?>(null)
     /** Whether a hand, an undo or a way back chose what is open: until then a digital photo's films are. */
     var handed by mutableStateOf(false)
+    /** The photo the hand opened the Conversion on, the accuracy offer standing there alone; none once that photo is left. */
+    var convertingOn by mutableStateOf<Int?>(null)
     /** A single photo's base picked since its point was laid: its Film setting opens once the point is put down. */
     var based = false
     /** The photo the tools were last on: another opened, the point laid on that one goes. */
@@ -87,6 +89,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var laid = false
     /** A finger holds the open slider (set by the zone's slider hand). */
     var sliding by mutableStateOf(false)
+    /** Whether the accuracy offer stands on `photo`: its Conversion is open, and a hand opened it there. */
+    fun offersOn(photo: Int?): Boolean = photo != null && onRoll == Effect.Conversion && convertingOn == photo
     /** The row of a digital photo's films. */
     val films = FilmsState()
     /** The side the row was last laid on; a turn lays it again. */
@@ -215,6 +219,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val tapped = { e: Effect ->
         if (e.key != open?.key) {
             opening(e, true)
+            state.convertingOn = m.photo?.index?.toInt()?.takeIf { e == Effect.Conversion }
             haptics.tick()
         }
         Unit
@@ -246,7 +251,9 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // A point is laid on one photo: another one open, its tool is put down unless the base is asked there too.
     LaunchedEffect(m.photo?.index) {
         val here = m.photo?.index?.toInt() ?: return@LaunchedEffect
-        if (state.photo.let { it != null && it != here } && !awaiting && state.onRoll == Effect.Base) state.onRoll = null
+        val another = state.photo.let { it != null && it != here }
+        if (another && !awaiting && state.onRoll == Effect.Base) state.onRoll = null
+        if (another) state.convertingOn = null
         if (state.photo != here) state.based = false
         state.photo = here
     }
