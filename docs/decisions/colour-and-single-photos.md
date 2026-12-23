@@ -26,10 +26,13 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   the files hold them, then each turns positive in its place, in turn, once it is really laid; the photo in hand and its step (Measuring, Writing, Converting)
   stand under the roll's name, on the export's own line, small. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.
   A tap while the photos turn ends the wait and is answered: the photo under the finger opens, off that grid (`RollModel.tapped`).
-- **The accuracy card**: once the base is answered, and only as a hand opens the Conversion's swatch, never as a photo opens nor on the next
-  one swiped to (owner's call, 2026-12-23), a card at the photo's foot offers to enhance colour accuracy across the roll:
-  Dismiss leaves it for that roll, Begin measures it there and then. The measure lays every photo's lights and changes nothing
-  else: the base, the conversion and every edit stay (`Core::measure_roll`), one undo step.
+- **A roll is converted photo by photo first, its black alone shared** (owner's call, 2026-12-23): the accuracy card then offers to
+  read them together, once the base is answered and only as a hand opens the Conversion's swatch, never as a photo opens nor on the
+  next one swiped to. Dismiss leaves it for that roll; Begin reads the roll there and then, and every photo takes its
+  proportions, still reaching its own light: the base, the conversion and every edit stay (`Core::measure_roll`), one undo step.
+- **A chain beside the conversion says what the photo stands on** (owner's call, 2026-12-23, `Tie`): whole, its roll's reading; a tap parts
+  it, that photo alone on its own again, and another ties it back (`Core::set_linked`). A plus on it, the roll was never read together:
+  a tap reads it, so the offer dismissed stays within reach.
 - **A measure asked from the editor opens no screen** (owner's ask, 2026-12-23: every photo was decoded once, so it is instant): each photo
   was measured in its own window as it was first drawn, so the key answers at once; one not drawn yet is read then, the key at work.
   The window stays in the editor, photo by photo (Cadre de mesure): moved on a measured roll, the whole roll follows.
@@ -39,10 +42,10 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 
 ## The colour settings that lead the row
 
-- **Conversion**, beside the film base, two tabs on a roll as on a single photo (owner's call, 2026-12-22, `Core::set_whites`):
-  Pellicule, the film's own proportions, or Extrémités, each colour on its own extremes. A roll's photos share the choice.
-  Extrémités on a roll never measured measures it, no screen between; once measured, either tab answers at once.
-  Never a third tab, nor a second row for the same question.
+- **Conversion**, beside the film base, on a roll as on a single photo (owner's call, 2026-12-23, `Core::set_whites`): Deux camps, Trois
+  regards, Grand jury, three readings of the photo itself, or Extrémités, each colour on its own extremes. A roll's photos share the
+  choice, each answering at once. The engine lists what it offers (`Photo.conversions`): Pellicule, the film's own proportions, only
+  to a photo already standing on it, and to black and white. The names not fitting one row of tabs, they turn on the wheel.
 - **No matrix, and no switch for one** (owner's call, 2026-12-23): a negative is read in its camera's own channels, so each body
   keeps its own rendering, the generic film's proportions set there. A roll or a photo laid through the matrix before comes off it as
   it is read, its base kept where the film is. A digital photo alone goes through its camera's, which its films need.
