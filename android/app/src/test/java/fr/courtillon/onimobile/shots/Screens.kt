@@ -489,9 +489,6 @@ private fun slider(id: String, label: String, position: Float, readout: Readout,
 private fun choice(id: String, label: String, options: List<Entry>, chosen: String, departed: Boolean = false) =
     Control.Choice(id, label, options, chosen, false, null, !departed, departed, false)
 
-/** A switch, `departed` when it stands otherwise than on a fresh frame. */
-private fun switch(id: String, label: String, on: Boolean, departed: Boolean = false) = Control.Switch(id, label, on, false, null, !departed, departed)
-
 /** The tracks the engine lights in hues, as `oni_params` names them. */
 private val lits = mapOf(
     "temperature" to Lit.Bipolar(Ink.BLUE, Ink.YELLOW),
@@ -528,8 +525,6 @@ fun blocks(french: Boolean): List<Block> {
             t("Conversion", "Conversion"),
             t("CONVERSION", "CONVERSION"),
             listOf(
-                // Switched off on this frame: a change that is no slider's still reads as touched.
-                switch("camera_matrix", t("Matrice couleur de l’appareil", "Camera colour matrix"), false, departed = true),
                 choice(
                     "profile",
                     t("Profil de sortie", "Output profile"),
@@ -638,7 +633,7 @@ fun idleBlocks(french: Boolean): List<Block> {
             t("DÉTAILS", "DETAILS"),
             listOf(
                 slider("sharpness", t("Netteté", "Sharpness"), 0.62f, r("+24", "%")),
-                Control.Switch("grain", t("Grain du film", "Film grain"), false, true, sheet, true, false),
+                idle("grain", t("Grain du film", "Film grain"), sheet),
             ),
         ),
     )
@@ -648,13 +643,13 @@ fun idleBlocks(french: Boolean): List<Block> {
 val fixtureGlyphs = mapOf(
     "balance" to "BALANCE", "temperature" to "TEMPERATURE", "tint" to "TINT", "filtration.red" to "FILTER", "filtration.green" to "FILTER",
     "filtration.blue" to "FILTER", "saturation" to "SATURATION", "exposure" to "EXPOSURE", "contrast" to "CONTRAST",
-    "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "camera_matrix" to "MATRIX", "grain" to "GRAIN",
+    "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "grain" to "GRAIN",
 )
 
 /** The block glyph names the engine's `blockGlyph()` gives the fixture's categories, by `categoryKey`, in both languages. */
 val fixtureBlockGlyphs = mapOf(
     "PelliculeFiltration" to "FILTRATION", "RollFiltration" to "FILTRATION",
-    "PelliculeConversion" to "CAMERA_MATRIX", "RollConversion" to "CAMERA_MATRIX",
+    "PelliculeConversion" to "SCAN_PROFILE", "RollConversion" to "SCAN_PROFILE",
     "CouleurCouleur" to "COLOUR", "ColourColour" to "COLOUR", "CouleurLumière" to "LIGHTING", "ColourLighting" to "LIGHTING",
     "PelliculeFilm" to "FILM", "RollFilm" to "FILM",
     "PelliculePhoto de la lumière seule" to "FLAT_FIELD", "RollFlat-Field" to "FLAT_FIELD",

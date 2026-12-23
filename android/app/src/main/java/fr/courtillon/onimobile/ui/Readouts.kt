@@ -9,6 +9,5 @@ internal fun Readout.text(): String = value + (if (spaced) "\u202F" else "") + u
 internal fun Control.label(): String = when (this) {
     is Control.Slider -> label
     is Control.Choice -> label
-    is Control.Switch -> label
     is Control.Keys -> label
 }

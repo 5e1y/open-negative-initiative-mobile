@@ -1,11 +1,11 @@
 # Prepare, the conversion and single photos
 
-Read before touching how a roll or a photo standing alone is laid: Prepare, Conversion, the camera's matrix. How the engine lays them is in its repository, `docs/decisions/rolls-and-files.md`.
+Read before touching how a roll or a photo standing alone is laid: Prepare, Conversion. How the engine lays them is in its repository, `docs/decisions/rolls-and-files.md`.
 
 ## A roll
 
 - **A colour roll is prepared as single images** (owner's call, 2026-12-19): every new roll and every Prepare of a colour
-  negative ends on its film step, PREPARE laying every photo on the generic C-41 film through the camera's colour matrix,
+  negative ends on its film step, PREPARE laying every photo on the generic C-41 film in the camera's own channels,
   no window and no photo read (`Core::prepare_generic`), or on its stock's own data sheet where the stock's file says so
   (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
   the window.
@@ -35,8 +35,9 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   Pellicule, the film's own proportions, or Extrémités, each colour on its own extremes. A roll's photos share the choice.
   Extrémités on a roll never measured opens the measuring window; once measured, either tab answers at once.
   Never a third tab, nor a second row for the same question.
-- **The camera's matrix**, on or off, on a RAW (`Core::set_camera_matrix`, owner's call, 2026-12-20): each way keeps
-  its own base, asked the first time only.
+- **No matrix, and no switch for one** (owner's call, 2026-12-23): a negative is read in its camera's own channels, so each body
+  keeps its own rendering, the generic film's proportions set there. A roll or a photo laid through the matrix before comes off it as
+  it is read, its base kept where the film is. A digital photo alone goes through its camera's, which its films need.
 - **Étirement** (red, green, blue), a photo's own block, narrows or widens a
   channel's window from the anchored black, the hand's own tuning; a pick or a conversion chosen again keeps it.
 
@@ -52,6 +53,6 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   digital pipe), its Film block's effects in the row.
 - **No Prepare, and nothing to measure**: the accuracy card says Améliorer la précision grâce au rouleau instead and opens the choice of other photos (`ui/Gather.kt`, `Core::readable_together`, `Core::read_together`, owner's call, 2026-12-20): each keeps its own base and conversion on the lights of them all.
 - **Its row leads with Type de photo**, the three types in tabs, a photo misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
-  the base (a negative's), then, after the conversion and the matrix, **Pellicule**, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
+  the base (a negative's), then, after the conversion, **Pellicule**, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
   photo misread read again) over that type's stock list (`screens.md`; `Core::set_stock`, the base kept; a digital photo's films in a row of their own, `editor.md`), opened by itself once the base
   is picked and its point put down.

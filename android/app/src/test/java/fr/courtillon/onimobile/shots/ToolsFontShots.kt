@@ -27,7 +27,7 @@ class ToolsFontShots {
 
     private fun shot(scale: Float, side: Boolean, name: String) {
         paparazzi.unsafeUpdateConfig((if (side) phoneOnItsSide("fr") else phone("fr")).copy(fontScale = scale))
-        val m = model(paparazzi.context).apply { pick("camera_matrix") }
+        val m = model(paparazzi.context).apply { pick("profile") }
         paparazzi.snapshot(name) { Screen { EditorScreen(m) } }
     }
 }

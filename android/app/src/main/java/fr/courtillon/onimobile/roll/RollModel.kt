@@ -2371,19 +2371,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         edited { it.setWhites(to) }
     }
 
-    /** Turns each time the camera's matrix is turned to a side whose base was never picked, which then asks it. */
-    var matrixTurned by mutableIntStateOf(0)
-        private set
-
-    /** The photos read through the camera's matrix or on the RAW's own channels, each way on its own base. */
-    fun chooseMatrix(on: Boolean) {
-        if (photo?.matrix == on) return
-        viewModelScope.launch {
-            edited { it.setCameraMatrix(on) }.join()
-            if (photo?.awaitingBase == true) matrixTurned++
-        }
-    }
-
     /** Prepare opened on its window to read every photo's lights, the roll then converted as `to` says, its base kept. */
     fun measureRoll(to: Whites) {
         startPrepare(at = PrepareStep.WINDOW, lights = to)
@@ -3304,7 +3291,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    fun switch(id: String, on: Boolean) = edited { it.switch(id, on) }
 
     /** The key whose reading of the photo runs: it shows it working, and no key is pressed again until it lands. */
     var pressing by mutableStateOf<String?>(null)
@@ -3425,7 +3411,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 when (it) {
                     is Control.Slider -> it.label
                     is Control.Choice -> it.label
-                    is Control.Switch -> it.label
                     is Control.Keys -> it.label
                 }
             } ?: return@launch

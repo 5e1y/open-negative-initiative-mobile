@@ -504,7 +504,6 @@
     <string name="conversion_tile">Conversion</string>
     <string name="conversion_film">Film</string>
     <string name="conversion_extremes">Extremes</string>
-    <string name="matrix_tile">Camera matrix</string>
     <string name="accuracy_title">Enhance colour accuracy across the roll</string>
     <string name="accuracy_note">ONI reads every photo through one window to learn this roll’s own colours.</string>
     <string name="accuracy_dismiss">Dismiss</string>

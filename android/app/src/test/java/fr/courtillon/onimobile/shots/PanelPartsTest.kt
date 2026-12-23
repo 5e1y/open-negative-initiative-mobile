@@ -63,8 +63,8 @@ class PanelPartsGuardTest {
 @Composable
 private fun Parts() {
     Column(Modifier.fillMaxWidth().padding(DS.Touch.edge), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-        Switch("Matrice couleur de l’appareil", true) {}
-        Switch("Matrice couleur de l’appareil", false) {}
+        Switch("Afficher les pellicules cachées", true) {}
+        Switch("Afficher les pellicules cachées", false) {}
         Switch("Photos à part", null) {}
         Switch("Un réglage dont le nom court sur deux lignes, le commutateur à hauteur de la première", true) {}
     }
