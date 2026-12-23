@@ -507,6 +507,8 @@
     <string name="frame_note">Les réglages Auto sont lus dans ce cadre. Glissez un bord pour l’ajuster.</string>
     <string name="frame_note_alone">Les lumières de la photo sont lues dans ce cadre. Glissez un bord pour l’ajuster.</string>
     <string name="base_note_short">Glissez le point sur le film nu.</string>
+    <string name="base_confirm">Valider</string>
+    <string name="base_confirm_here">Poser le noir ici</string>
     <string name="menu_title">Photo et rouleau</string>
     <string name="export_show_photo">Voir la photo</string>
     <string name="menu_scope_photo">Cette photo</string>

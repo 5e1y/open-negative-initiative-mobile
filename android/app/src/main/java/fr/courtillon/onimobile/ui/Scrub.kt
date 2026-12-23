@@ -46,6 +46,7 @@ import fr.courtillon.onimobile.roll.DevelopPhase
 import fr.courtillon.onimobile.roll.RollModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -59,6 +60,13 @@ internal fun atFit(fitted: Boolean?, magnified: Double?): Boolean =
 /** Whether a run of `dx` along and `dy` down, past the slop, is a page rather than nothing. */
 internal fun pages(dx: Float, dy: Float): Boolean =
     abs(dx) >= abs(dy) * if (dy > 0f) DS.EditorStyle.pageLeanDown else DS.EditorStyle.pageLean
+
+/**
+ * Whether a finger lifted after `held` ms and `travel`, its speed along `speed`, meant the next photo and no aim: a quick
+ * run along still at a page's pace (`fling`), short of a press (`most`).
+ */
+internal fun flicked(travel: Offset, speed: Float, held: Long, fling: Float, most: Long): Boolean =
+    held < most && abs(speed) > fling && (speed < 0f) == (travel.x < 0f) && pages(travel.x, travel.y)
 
 /**
  * Whether the neighbour a swipe opened (`next`) gives the stage up: its own preview covers it (the bare plate never
@@ -214,7 +222,7 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         moving = sc.launch {
             val gap = room + gapPx
             val end = if (!goes) 0f else if (raw < 0f) -gap else gap
-            if (reduced) shift = end else catchOn(shift, end, speed) { shift = it }
+            if (reduced) shift = end else catchOn(shift, end, speed, DS.EditorStyle.pageRest) { shift = it }
             if (!goes || next == null) return@launch reset()
             send(next)
             try {
@@ -226,6 +234,18 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
             if (reduced) alpha = 0f else letGo(DS.Motion.fadeOutMs) { alpha = it }
             if (from == at) reset()
         }
+    }
+
+    /**
+     * A flick at `speed` told only as it lifted, the photo having stood still under it: it goes as if it had followed;
+     * false where nothing pages, zoomed in or on a photo alone.
+     */
+    fun flick(speed: Float): Boolean {
+        if (count() < 2 || m.veiled || !atFit(m.zoom?.fitted, m.magnified())) return false
+        begin()
+        drag(sign(speed))
+        release(speed)
+        return true
     }
 
     /** The photo left sent away and `next` opened: from then the stage stands still and its stand-in moves. */
@@ -305,17 +325,20 @@ internal suspend fun PointerInputScope.stageHand(
     var lastAt = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        // The base's point placed owns the stage: no page, pan, zoom, hold or drop under it (owner, r32).
-        if (owned()) return@awaitEachGesture
+        pager.room = size.width.toFloat()
+        pager.gapPx = DS.EditorStyle.pageGap.toPx()
+        pager.flingPx = DS.EditorStyle.pageFling.toPx()
+        // The base's point placed owns the stage: no pan, zoom, hold or drop under it (owner, r32), a flick alone pages.
+        if (owned()) {
+            if (pageable()) pager.prime()
+            return@awaitEachGesture
+        }
         // A control over the photo took the finger (the pick's press among them): only two fingers frame then.
         val taken = down.isConsumed
         val slop = viewConfiguration.touchSlop
         val press = viewConfiguration.longPressTimeoutMillis
         compare.slop = slop
         compare.room = DS.CompareStyle.labelRoom.toPx()
-        pager.room = size.width.toFloat()
-        pager.gapPx = DS.EditorStyle.pageGap.toPx()
-        pager.flingPx = DS.EditorStyle.pageFling.toPx()
         // A second tap soon after the first and near it zooms as it comes down, never as it lifts; only two fingers frame then.
         val near = (down.position - lastAt).getDistance() < viewConfiguration.minimumTouchTargetSize.width.toPx()
         val second = !taken && near && down.uptimeMillis - lastTap < viewConfiguration.doubleTapTimeoutMillis

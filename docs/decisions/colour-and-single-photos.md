@@ -58,4 +58,4 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **Its row leads with Type de photo**, the three types in tabs, a photo misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
   the base (a negative's), then, after the conversion, **Pellicule**, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
   photo misread read again) over that type's stock list (`screens.md`; `Core::set_stock`, the base kept; a digital photo's films in a row of their own, `editor.md`), opened by itself once the base
-  is picked and its point put down.
+  is picked.
