@@ -748,8 +748,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_roll(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_roll(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure(
@@ -785,6 +783,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_whites(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_skip_base(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_roll(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_heal(
     ): Int
@@ -971,8 +971,6 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_paste_settings(`ptr`: Long,`se
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_reset_roll(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-external fun uniffi_oni_mobile_ffi_fn_method_core_measure_roll(`ptr`: Long,`window`: RustBuffer.ByValue,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare(`ptr`: Long,`film`: RustBuffer.ByValue,`stock`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_failure(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1008,6 +1006,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_readable_together(`ptr`: Long,
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_whites(`ptr`: Long,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_skip_base(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_measure_roll(`ptr`: Long,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_heal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1336,9 +1336,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset_roll() != 49476) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 34890) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare() != 38873) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1391,6 +1388,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 46273) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 16960) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_heal() != 62721) {
@@ -2258,12 +2258,6 @@ public interface CoreInterface {
     fun `resetRoll`(): kotlin.UInt
     
     /**
-     * The roll already prepared measured inside `window` for its lights, its whites then standing as `whites` says: the
-     * base picked, every photo's edits and its decode stay; the number of photos written. Blocks as `prepare` does.
-     */
-    fun `measureRoll`(`window`: Window, `whites`: Whites): kotlin.UInt
-    
-    /**
      * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
      * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
      */
@@ -2360,6 +2354,13 @@ public interface CoreInterface {
      * Skip: the roll goes on with the blacks it stands on, those its frames read or, none read, its film's own.
      */
     fun `skipBase`(): Photo
+    
+    /**
+     * The open photo's roll measured for its lights, each photo in its own window, then its whites standing as `whites`
+     * says: the base, every photo's edits and its decode stay, one step. A photo already read is not read again.
+     * `progress` counts the photos, `stop` leaves the roll as it was.
+     */
+    fun `measureRoll`(`whites`: Whites): Photo
     
     /**
      * The open roll's writes its folder refused, tried again once it takes one: none when every one landed, else the
@@ -3231,24 +3232,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The roll already prepared measured inside `window` for its lights, its whites then standing as `whites` says: the
-     * base picked, every photo's edits and its decode stay; the number of photos written. Blocks as `prepare` does.
-     */
-    @Throws(OniException::class)override fun `measureRoll`(`window`: Window, `whites`: Whites): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_measure_roll(
-        it,
-        FfiConverterTypeWindow.lower(`window`),FfiConverterTypeWhites.lower(`whites`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
      * roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
      */
@@ -3546,6 +3529,25 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_skip_base(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo's roll measured for its lights, each photo in its own window, then its whites standing as `whites`
+     * says: the base, every photo's edits and its decode stay, one step. A photo already read is not read again.
+     * `progress` counts the photos, `stop` leaves the roll as it was.
+     */
+    @Throws(OniException::class)override fun `measureRoll`(`whites`: Whites): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_measure_roll(
+        it,
+        FfiConverterTypeWhites.lower(`whites`),_status)
 }
     }
     )

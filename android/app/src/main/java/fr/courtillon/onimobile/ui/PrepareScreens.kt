@@ -154,7 +154,7 @@ internal fun PrepareSide(m: RollModel, look: WindowLook? = null, detailed: Boole
         )
         // Back over the photo's top-start corner, where the editor's rail holds it.
         BackKey(
-            m::leaveWindow,
+            m::backToFilm,
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)).clearsCutout()
                 .padding(start = DS.EditorStyle.railEnd, top = DS.EditorStyle.railEnd),
         )
@@ -271,8 +271,8 @@ private fun filmRoll(m: RollModel, path: String): FilmRoll {
     return FilmRoll(path, barePocket(m, path), prints, filmCan(m, m.stock, m.film))
 }
 
-/** Whether the roll's film is measured before it is laid: a black and white one, or a roll come back to be measured. */
-private fun measured(m: RollModel): Boolean = m.film != Film.COLOUR || m.measureFor != null
+/** Whether the roll's film is measured before it is laid: a black and white one. */
+private fun measured(m: RollModel): Boolean = m.film != Film.COLOUR
 
 /** The flat-field's picker, and whether the last file picked has no path the engine can read. */
 private class FlatPick(val pick: () -> Unit, elsewhere: MutableState<Boolean>) {

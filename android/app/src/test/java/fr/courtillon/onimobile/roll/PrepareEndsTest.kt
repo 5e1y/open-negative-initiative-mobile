@@ -24,6 +24,7 @@ import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Measured
 import uniffi.oni_mobile_ffi.NoHandle
 import uniffi.oni_mobile_ffi.OniException
+import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.PrepareFailure
 import uniffi.oni_mobile_ffi.PrepareFault
@@ -58,7 +59,10 @@ private class FakeCore(
     override fun setFlat(path: String?) {}
 
     override fun prepare(film: Film, stock: String, window: Window): UInt = run("prepare")
-    override fun measureRoll(window: Window, whites: Whites): UInt = run(whites.name)
+    override fun measureRoll(whites: Whites): Photo {
+        asked = whites.name
+        throw OniException.Failed("nothing read")
+    }
 
     /** The last run asked, by its name. */
     @Volatile var asked: String? = null
@@ -199,10 +203,10 @@ class PrepareEndsTest {
             exportShot(null)
         }
         assertEquals(Step.EDITOR, m.step)
-        assertNull(m.measureFor)
+        assertFalse(m.measuringRoll)
     }
 
-    /** The extremes of a roll never measured measure it: no film chosen again, Back returning to its photo. */
+    /** The extremes of a roll never measured measure it there and then: its photo stays, no step opens. */
     @Test
     fun aConversionThatNeedsTheRollsLightsMeasuresIt() = alone {
         val core = FakeCore(listOf(0, 2, 3))
@@ -210,16 +214,10 @@ class PrepareEndsTest {
         m.step = Step.EDITOR
         m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
         m.convert(Whites.EXTREMES)
-        clock.until { m.step == Step.WINDOW }
-        assertEquals(Whites.EXTREMES, m.measureFor)
-        m.leaveWindow()
-        clock.until { m.step == Step.EDITOR }
-        assertNull(m.measureFor)
-        m.convert(Whites.EXTREMES)
-        clock.until { m.step == Step.WINDOW }
-        m.prepare()
-        clock.until { m.prepEnd != null }
+        assertTrue(m.measuringRoll)
+        clock.until { !m.measuringRoll }
         assertEquals("EXTREMES", core.asked)
+        assertEquals(Step.EDITOR, m.step)
         // Twin: a roll prepared anew is laid on the film chosen.
         m.chooseStock("kodak-portra400")
         m.prepare()

@@ -25,12 +25,13 @@ import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Rise
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.shownWorking
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.RollModel
 
 /**
  * The offer to measure a roll never measured, or to read a single photo with others of its roll, at the photo's foot
- * once its base is answered and a hand has `opened` its Conversion: what it brings, Dismiss, and the key that opens the window or the choice of photos.
+ * once its base is answered and a hand has `opened` its Conversion: what it brings, Dismiss, and the key that measures the roll or opens the choice of photos.
  */
 @Composable
 internal fun BoxScope.Accuracy(m: RollModel, opened: Boolean) {
@@ -56,7 +57,8 @@ private fun Card(m: RollModel) {
         Spacer(Modifier.height(AccuracyStyle.keysGap))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.endKeys) {
             Button(stringResource(R.string.accuracy_dismiss), kind = ButtonKind.QUIET, size = ButtonSize.SMALL) { m.dismissAccuracy() }
-            Button(stringResource(if (m.loose) R.string.accuracy_choose else R.string.accuracy_begin), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.improveAccuracy() }
+            val begin = stringResource(if (m.loose) R.string.accuracy_choose else R.string.accuracy_begin)
+            Button(begin, kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, working = begin.takeIf { shownWorking(m.measuringRoll) }) { m.improveAccuracy() }
         }
     }
 }
