@@ -23,3 +23,7 @@ Read before touching an export, sharing, or what is written beside the photos.
   dialog shares the log, so a failure seen on the phone reaches the desktop with its words.
 - **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the
   phone to the desktop and back. Its files are read in place (all-files access), never copied.
+- **A roll's settings can be copied or sent whole** (owner, 2026-12-23; `roll/RollInfos.kt`): Infos du rouleau, in a pocket's
+  menu, unfolds Copier les infos, Envoyer en fichier and Envoyer les N pellicules, every prepared roll in one file. One text:
+  what the photos' sidecars say alike once, then each photo's own values. The folder's path, the originals' prints and the
+  EXIF artist and copyright are left out; the rolls' and files' names stay. Too long for the clipboard, it goes as a file.

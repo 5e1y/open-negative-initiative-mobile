@@ -249,6 +249,22 @@
     <string name="dress_pocket">Customise pocket</string>
     <string name="reset_roll">Reset settings</string>
     <string name="show_in_files">Show in Files</string>
+    <string name="roll_infos">Roll info</string>
+    <string name="infos_copy">Copy the info</string>
+    <string name="infos_send">Send as a file</string>
+    <plurals name="infos_send_all">
+        <item quantity="one">Send %d roll</item>
+        <item quantity="other">Send all %d rolls</item>
+    </plurals>
+    <plurals name="infos_rolls">
+        <item quantity="one">%d roll</item>
+        <item quantity="other">%d rolls</item>
+    </plurals>
+    <plurals name="infos_copied">
+        <item quantity="one">Info of %d photo copied</item>
+        <item quantity="other">Info of %d photos copied</item>
+    </plurals>
+    <string name="infos_none">No settings on this roll</string>
     <string name="relink_unlike">This folder doesn’t look like “%1$s”</string>
     <string name="open_anyway">Open it anyway</string>
     <string name="choose_another">Choose another folder</string>
