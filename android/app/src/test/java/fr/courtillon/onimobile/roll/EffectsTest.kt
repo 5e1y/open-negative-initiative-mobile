@@ -87,7 +87,7 @@ class EffectsTest {
     @Test
     fun theOpenEffectFallsBackToItsCategoryThenTheFirst() {
         val e = effects(laid)
-        assertEquals(e.indexOfFirst { it.key == "tint" }, openOf(e, "tint", null, emptyMap()))
+        assertEquals(e.indexOfFirst { it.key == "saturation" }, openOf(e, "saturation", null, emptyMap()))
         // A slider's keys flagged nowhere open the slider.
         assertEquals(e.indexOfFirst { it.key == "exposure" }, openOf(e, "exposure" + KEYED, null, emptyMap()))
         // Gone from the frame: the one last opened in its block, else its block's first.
@@ -95,7 +95,7 @@ class EffectsTest {
         assertEquals(e.indexOfFirst { it.key == "saturation" }, openOf(e, "gone", "Couleur", mapOf(categoryKey(colour) to "saturation")))
         assertEquals(e.indexOfFirst { it.category == categoryKey(colour) }, openOf(e, "gone", "Couleur", emptyMap()))
         assertEquals(0, openOf(e, null, null, emptyMap()))
-        assertEquals(-1, openOf(emptyList(), "tint", null, emptyMap()))
+        assertEquals(-1, openOf(emptyList(), "saturation", null, emptyMap()))
     }
 
     @Test

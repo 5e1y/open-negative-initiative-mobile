@@ -366,7 +366,7 @@ class ScreensTest {
     /** An undo said over the photo: Temperature's name, the value it left giving way to the one restored. */
     @Test
     fun editorUndoneSlider() {
-        undone(m, "temperature")
+        undone(m, "saturation")
         paparazzi.snapshot("editor_undone_slider") { Screen { EditorScreen(m) } }
     }
 
@@ -1400,7 +1400,7 @@ class ScreensLandscapeTest {
     @Test
     fun editorUndoneSlider() {
         val m = model(paparazzi.context)
-        undone(m, "temperature")
+        undone(m, "saturation")
         paparazzi.snapshot("editor_undone_slider_landscape") { Screen { EditorScreen(m) } }
     }
 

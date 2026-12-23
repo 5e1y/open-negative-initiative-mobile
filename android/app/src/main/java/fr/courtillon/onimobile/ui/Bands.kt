@@ -37,6 +37,8 @@ internal class Staged {
         private set
     var stage by mutableStateOf(Rect.Zero)
         private set
+    /** Whether the tools are on their way to another height: the photo is drawn light until they rest. */
+    var moving by mutableStateOf(false)
     fun box(at: LayoutCoordinates) {
         boxAt = at
         laid()

@@ -44,10 +44,10 @@ class ToldTest {
 
     @Test
     fun severalSayTheFirstInThePanelsOrder() = alone {
-        val changes = listOf(Change("contrast", "Contrast"), Change("filtration.red", "Red"), Change("temperature", "Temperature"))
+        val changes = listOf(Change("contrast", "Contrast"), Change("filtration.red", "Red"), Change("saturation", "Saturation"))
         val t = told(changes, was, was, redo = false) as Told.Moved
-        // The colour's blocks lead the panel: Temperature comes before Contrast and the filtration.
-        assertEquals("temperature", t.id)
+        // The colour's blocks lead the panel: Saturation comes before Contrast and the filtration.
+        assertEquals("saturation", t.id)
         assertEquals(2, t.more)
     }
 

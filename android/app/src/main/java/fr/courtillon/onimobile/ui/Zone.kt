@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.ds.textStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -111,16 +112,17 @@ import fr.courtillon.onimobile.ds.trinilAt
 internal fun interface ZoneAsks { fun why() }
 
 /**
- * The open effect (owner, r27): a slider's blob (− value + inside it), a choice's or a switch's band, keys, or
- * the idle reason; no ↺ (a double tap on the track or the block's menu resets), no name. Another passes in.
+ * The open effect (owner, r27): a slider's blob (− value + inside it), a choice's or a switch's band, keys, or the idle
+ * reason; no ↺ (a double tap on the track or the block's menu resets). Upright it stands in the row's place, so it says
+ * its name; on its side (`row`) its swatch, still ringed beside it, does. Another passes in.
  */
 @Composable
 internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: ToolsState, size: ToolsSize, asks: ZoneAsks, modifier: Modifier = Modifier, row: Boolean = false) {
     // Sliders and wheels pass on one face kept, a slider to the next on one blob, its value alone moving (owner, r33).
     val kept = remember { FaceKept() }
-    val edge = if (row) ToolsStyle.sideRowGutter else gutter()
+    val edge = if (row) ToolsStyle.sideRowGutter else DS.Space.none
     // The room is the zone's own, under the photo on its side, never the window's.
-    BoxWithConstraints(if (row) modifier.fillMaxSize() else modifier.fillMaxWidth().height(size.zone)) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val room = (maxWidth - edge * 2).coerceAtMost(ToolsStyle.sideRowMost)
         val faced = open?.let { it.onBlob() != null || it.wheeled(room) } == true
         if (faced) kept.key = open?.key
@@ -137,26 +139,29 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
             Pass(if (faced) FACE else open?.key, Modifier.fillMaxSize(), toward = toward, vertical = row) { key ->
                 val e = effects.firstOrNull { it.key == real(key) }
                 Box(
-                    Modifier.fillMaxSize().then(if (row) Modifier.padding(horizontal = ToolsStyle.sideRowGutter) else Modifier.gutters()),
+                    Modifier.fillMaxSize().padding(horizontal = edge),
                     contentAlignment = Alignment.Center,
                 ) {
                     val said = e?.let { rowName(it) }.orEmpty()
+                    val named = !row && key != FACE && said.isNotEmpty()
+                    if (named) FaceName(said, size, Modifier.align(Alignment.TopCenter))
                     Row(
                         Modifier
+                            .then(if (named) Modifier.nameClear(size) else Modifier)
                             .widthIn(max = ToolsStyle.sideRowMost)
                             .fillMaxWidth()
                             .fillMaxHeight()
                             .semantics { if (said.isNotEmpty()) { contentDescription = said; liveRegion = LiveRegionMode.Polite } },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (key == FACE && e != null && (e.onBlob() != null || e.wheeled(room))) FaceRow(m, e, effects, state, size, asks, state.arriving == e.key, kept) else when (e) {
+                        if (key == FACE && e != null && (e.onBlob() != null || e.wheeled(room))) FaceRow(m, e, effects, state, size, asks, state.arriving == e.key, kept, row) else when (e) {
                             // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
                             null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
                             is Effect.Live -> RowLive(m, e.control, asks)
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Kind -> RowKind(m)
-                            Effect.Base -> RowBase(m, asks) { if (state.onRoll == Effect.Base) state.onRoll = null }
+                            Effect.Base -> RowBase(m, asks, open == Effect.Base) { state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m)
                             Effect.Conversion -> RowConversion(m)
                             // A digital photo's films stand in a row of their own (FilmRow), in this place.
@@ -201,21 +206,24 @@ private fun Effect.onBlob(): Control.Slider? = when (this) {
  * slider its Auto keys or the quarter turn, handed over, its width gliding.
  */
 @Composable
-private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, state: ToolsState, size: ToolsSize, asks: ZoneAsks, arriving: Boolean, kept: FaceKept) {
+private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, state: ToolsState, size: ToolsSize, asks: ZoneAsks, arriving: Boolean, kept: FaceKept, row: Boolean) {
     val c = e.onBlob()
     Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-        BlobFace(Modifier.weight(1f), opening = arriving) {
+        // Upright the face has just grown from the effect's swatch: it is there already, as tall as the row.
+        val whole = if (row) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+        BlobFace(Modifier.weight(1f).then(if (row) Modifier else Modifier.fillMaxHeight()), opening = arriving && row) {
             Handover(if (c != null) BLOB else e.key, align = Alignment.Center) { k ->
                 val f = effects.firstOrNull { it.key == (if (k == BLOB) kept.blob else k) }
                 val slider = f?.onBlob()
                 val here = state.arriving == f?.key
                 when {
                     f == null -> Unit
-                    slider != null -> SliderBand(m, slider, state, here, Modifier.fillMaxWidth()) { if (f is Effect.Geometry) m.straightening = it }
-                    f is Effect.KeysOf -> KeysBand(m, f.slider.label, f.slider.keys, size, asks, f.key, Modifier.fillMaxWidth(), arriving = here)
-                    f is Effect.Live -> (f.control as? Control.Choice)?.let { ch -> ChoiceWheel(m, ch, size, here) }
+                    slider != null -> SliderBand(m, slider, state, here, whole) { if (f is Effect.Geometry) m.straightening = it }
+                    f is Effect.KeysOf -> KeysBand(m, f.slider.label, f.slider.keys, size, asks, f.key, whole, arriving = here)
+                    f is Effect.Live -> (f.control as? Control.Choice)?.let { ch -> ChoiceWheel(m, ch, size, here, whole) }
                 }
             }
+            if (!row) Handover(rowName(e), Modifier.fillMaxSize(), Alignment.TopCenter) { FaceName(it, size) }
         }
         val beside = e.key.takeIf { c != null && (e is Effect.Geometry || (c.keys.isNotEmpty() && effects.none { it is Effect.KeysOf && it.slider.id == e.key })) }
         Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -237,13 +245,23 @@ private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, sta
 
 /** A choice on the wheel, its drum turning in when it is `arriving`. */
 @Composable
-private fun ChoiceWheel(m: RollModel, c: Control.Choice, size: ToolsSize, arriving: Boolean) {
-    Options(m, c.label, c.options.map { it.name }, c.options.map { it.group }, c.options.indexOfFirst { it.key == c.chosen }, size, Modifier.fillMaxWidth(), wheel = true, arriving = arriving) {
+private fun ChoiceWheel(m: RollModel, c: Control.Choice, size: ToolsSize, arriving: Boolean, modifier: Modifier) {
+    Options(m, c.label, c.options.map { it.name }, c.options.map { it.group }, c.options.indexOfFirst { it.key == c.chosen }, size, modifier, wheel = true, arriving = arriving) {
         m.pick(c.id, c.options[it].key)
     }
 }
 
-/** The name the zone's live region says for `e`. */
+/** The open effect's name at the head of its face, over its value. */
+@Composable
+private fun FaceName(name: String, size: ToolsSize, modifier: Modifier = Modifier) {
+    Label(name, modifier.padding(top = ToolsStyle.nameTop(size, LocalDensity.current.fontScale)).clearAndSetSemantics {}, role = TextRole.CAPTION, tone = Tone.INK2, centred = true)
+}
+
+/** Clear of the face's name, and as far from its sides as its corners need. */
+@Composable
+private fun Modifier.nameClear(size: ToolsSize): Modifier = padding(horizontal = ToolsStyle.faceSide).padding(top = ToolsStyle.nameFoot(size, LocalDensity.current.fontScale))
+
+/** The name the zone says for `e`. */
 @Composable
 private fun rowName(e: Effect): String = when (e) {
     is Effect.Live -> e.control.label()
@@ -313,6 +331,8 @@ private fun RowScope.RowLive(m: RollModel, c: Control, asks: ZoneAsks) {
             ) { m.choose(c.id, c.options[it].key) }
         }
         is Control.Keys -> KeysBand(m, c.label, c.keys, size, asks, c.id, Modifier.weight(1f).fillMaxHeight())
+        // The square stands on a tier of its own (Deck, SideField); on its side, once put away, its keys turn here.
+        is Control.Field -> KeysBand(m, c.label, c.keys, size, asks, c.id, Modifier.weight(1f))
     }
 }
 
@@ -368,13 +388,15 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
 
 /**
  * The black's point while it is laid: how, and Skip while the film's base is asked; `closed` once skipped. The point's
- * tool puts it down.
+ * tool puts it down, `live` until then.
  */
 @Composable
-private fun RowBase(m: RollModel, asks: ZoneAsks, closed: () -> Unit) {
+private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, closed: () -> Unit) {
     val awaiting = m.photo?.awaitingBase == true
     val over by rememberUpdatedState(closed)
-    LaunchedEffect(m.photo?.index) {
+    // Put away, its line lingers as the row comes back: the point is laid again only once it is `live` again.
+    LaunchedEffect(m.photo?.index, live) {
+        if (!live) return@LaunchedEffect
         m.placePoint()
         snapshotFlow { m.basePoint != null || m.basing }.first { !it }
         over()
@@ -569,7 +591,7 @@ private fun Options(m: RollModel, label: String, names: List<String>, groups: Li
             chosen,
             lessHelp = stringResource(R.string.choice_previous),
             moreHelp = stringResource(R.string.choice_next),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(if (constraints.hasFixedHeight) Modifier.fillMaxHeight() else Modifier),
             said = listOfNotNull(group?.takeIf { it.isNotBlank() && it != name }, name).joinToString(", "),
             grab = { m.grab() },
             release = { m.release() },

@@ -8,18 +8,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 
 /** What a word is, a role of `DS.Type`: Caption, Body, Body Medium (LABEL), Title, Headline. */
 enum class TextRole { CAPTION, BODY, LABEL, TITLE, HEADLINE }
@@ -123,5 +127,22 @@ fun fittingLabel(long: String, short: String, style: TextStyle, maxWidth: Dp): S
     return remember(long, short, style, room, density) {
         val wide = measurer.measure(long, style, maxLines = 1, softWrap = false, density = density).size.width
         if (wide <= room) long else short
+    }
+}
+
+/** A word on a ground that never grows with the type: whole on its one line, drawn smaller once it is wider than its place. */
+fun Modifier.shrinks(): Modifier = layout { it, c ->
+    val word = it.measure(Constraints(maxHeight = c.maxHeight))
+    val k = if (c.hasBoundedWidth) minOf(1f, c.maxWidth.toFloat() / word.width.coerceAtLeast(1)) else 1f
+    layout((word.width * k).toInt(), (word.height * k).toInt()) { word.shrunk(this, 0f, k) }
+}
+
+/** Lays it at `x` on the first line, `k` of its size. */
+internal fun Placeable.shrunk(scope: Placeable.PlacementScope, x: Float, k: Float) = with(scope) {
+    placeWithLayer(0, 0) {
+        transformOrigin = TransformOrigin(0f, 0f)
+        translationX = x
+        scaleX = k
+        scaleY = k
     }
 }

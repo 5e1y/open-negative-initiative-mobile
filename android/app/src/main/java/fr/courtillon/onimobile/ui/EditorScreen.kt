@@ -96,6 +96,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.FieldStyle
+import fr.courtillon.onimobile.roll.field
 import fr.courtillon.onimobile.ds.HandoffStyle
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
@@ -144,6 +146,7 @@ internal fun EditorScreen(
     blockOf: String? = null,
     sliding: Boolean = false,
     tool: Effect? = null,
+    raised: Boolean? = null,
 ) {
     // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
     remember(m) { if (export) m.exportShown = true }
@@ -237,8 +240,8 @@ internal fun EditorScreen(
         val sunk = exporting
         val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } } }
         // A notice always stands above the tools, never over them.
-        val parameters = @Composable { size: ToolsSize ->
-            CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, asks, down.then(faded).noticeFloor()) }
+        val parameters = @Composable { size: ToolsSize, square: Dp ->
+            CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, square, asks, down.then(faded).noticeFloor()) { staged.moving = it } }
         }
         // What lies over the parameters and the strip: the menu or a tool's sheet, a tap above them closing them.
         val sheets = @Composable { top: Dp, pane: Dp?, clear: (() -> Rect?)? ->
@@ -248,9 +251,13 @@ internal fun EditorScreen(
         }
         // A turn lays the effects afresh: the open one under the ring without a glide.
         remember(side) { tools.laid = false }
-        remember(tools, sliding) { if (sliding) tools.sliding = true }
+        remember(tools, sliding) { if (sliding) { tools.sliding = true; tools.raised = true } }
+        remember(tools, raised) { if (raised != null) tools.raised = raised }
         remember(tools, tool) {
-            if (tool != null) tools.onRoll = tool
+            if (tool != null) {
+                tools.onRoll = tool
+                tools.raised = true
+            }
             if (tool == Effect.Conversion) tools.convertingOn = m.photo?.index?.toInt()
         }
         if (side) {
@@ -276,6 +283,13 @@ internal fun EditorScreen(
             val band = photoAt?.let { p -> rowAt?.let { r -> with(density) { max((p.left - r.left).toDp(), DS.Space.none) to max((r.right - p.right).toDp(), DS.Space.none) } } }
             val bandWide = photoAt?.let { with(density) { it.width.toDp() } - ToolsStyle.sideRowGutter * 2 } ?: (left - DS.Rhythm.gutterWide * 2)
             val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
+            // The square stands beside the photo, in the effects' own column grown to it; the line under the photo gives it its height.
+            val squared = logic.up && logic.open?.field != null
+            BackHandler(shown && squared && !sheeted) { logic.back() }
+            val square = FieldStyle.beside(tall)
+            val tier = rememberTier(logic.open.takeIf { squared }, false)
+            val travels by remember(tier, squared) { derivedStateOf { tier.wide != if (squared) 1f else 0f } }
+            LaunchedEffect(travels) { staged.moving = travels }
             // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
                 Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
@@ -283,12 +297,12 @@ internal fun EditorScreen(
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged, tools)
                     }
-                    CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, down.then(faded).laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
+                    CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, down.then(faded).laid("row").sinks { tier.wide }.then(if (shown) Modifier.noticeFloor() else Modifier)
                         .onGloballyPositioned { rowAt = it.boundsInWindow() }
                         .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none)) }
                 }
-                SideColumn(m, logic, tools, ToolsStyle.sized(false, fontScale), across, asks, end.then(faded).padding(start = e.tierAir).width(across).fillMaxHeight()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).laid("carousel").semantics { isTraversalGroup = true; traversalIndex = 2f })
+                SideDeck(m, logic, tools, tier, ToolsStyle.sized(false, fontScale), across, square, asks, end.then(faded).padding(start = e.tierAir).fillMaxHeight()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).semantics { isTraversalGroup = true; traversalIndex = 2f })
             }
             // The sheets slide in from the end as one full-height side sheet; their scrim leaves only the photo uncovered.
             // From the fitted photo's end: the pane may cover the stage's black, never the photo but its last edge.
@@ -303,18 +317,19 @@ internal fun EditorScreen(
             Box(Modifier.fillMaxSize()) { sheets(DS.Space.none, pane) { photoAt } }
         } else {
             val tall = maxHeight - verticalInsets()
-            // Fixed per window and font scale: nothing the tools hold moves the stage or the strip.
+            // Fixed per window and font scale: of all the tools hold, the square alone moves the stage.
             val size = ToolsStyle.sized(tall < ToolsStyle.compactBelow, fontScale)
             // No strip (owner): what it took goes to the photo, its rule held in air on both sides.
-            val stage = stageHeight(tall, size.total - size.foot, fontScale)
+            val stage = stageHeight(tall, size)
+            val square = FieldStyle.side(min(maxWidth, e.toolsMost), tall)
+            BackHandler(shown && tools.raised && !sheeted) { tools.lower(m) }
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.
                 Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged, tools)
-                // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
-                // Each tier set off from the one above by air alone (r29: no rule).
+                // One tier at the foot, clear of the gesture bar: the effects, or the one open in their place; notices stand above.
                 // Its foot a token off the safe area's (owner: no dead band under the row).
-                Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) { parameters(size) }
+                Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) { parameters(size, square) }
             }
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, null, null) }
@@ -528,11 +543,11 @@ private fun Live(m: RollModel, staged: Staged, glass: Glass, turning: Turning) {
     val shutter = LocalShutter.current
     LaunchedEffect(staged) {
         var told = false
-        snapshotFlow { staged.bands }.collect { bands ->
+        snapshotFlow { staged.bands to !staged.moving }.collect { (bands, settled) ->
             // A photo with no band over it, and none before, is drawn as it stands: no frame asked again.
             if (bands == null || (!told && bands == Bands(0.0, 0.0, 0.0, 0.0))) return@collect
             told = true
-            model.inset(bands, true)
+            model.inset(bands, settled)
         }
     }
     AndroidView(

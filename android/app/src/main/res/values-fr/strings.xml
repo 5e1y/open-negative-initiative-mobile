@@ -450,6 +450,7 @@
     </plurals>
     <string name="share_log">Partager le journal</string>
     <string name="block_reset">Revenir aux réglages préparés</string>
+    <string name="back_effects">Retour aux réglages</string>
     <string name="effect_less">Moins</string>
     <string name="effect_more">Plus</string>
     <string name="more_options">Plus d’options</string>
