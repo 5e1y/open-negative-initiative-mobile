@@ -6,7 +6,6 @@ import fr.courtillon.onimobile.shots.exportJob
 import fr.courtillon.onimobile.shots.exportShot
 import fr.courtillon.onimobile.shots.model
 import fr.courtillon.onimobile.shots.paparazzi
-import fr.courtillon.onimobile.shots.rollFolders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -53,15 +52,7 @@ private class FakeCore(
     override fun progress() = Progress(landed.size.toUInt(), 23u, running, running, Stage.RENDERING, null)
     override fun measured(since: UInt): List<Measured> = synchronized(landed) { landed.drop(since.toInt()) }
     override fun stop() { stopped?.countDown() }
-    override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16)).also { pictures++ }
-    override fun photoPreview(index: UInt, side: UInt): Picture? = null
-    override fun prepareAhead(film: Film) { ahead = film }
-
-    /** The film the roll was last read ahead for, and the window step's pictures read. */
-    @Volatile var ahead: Film? = null
-        private set
-    @Volatile var pictures = 0
-        private set
+    override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16))
     override fun prepareFailure(): PrepareFailure? = failure
     override fun stocks(film: Film): List<Brand> = listOf(Brand("Kodak", listOf(Stock("kodak-portra400", "Portra 400"))))
     override fun defaultStock(film: Film): String = "kodak-portra400"
@@ -124,28 +115,6 @@ class PrepareEndsTest {
             Thread.sleep(5)
         }
         assertTrue("timed out", what())
-    }
-
-    /** The roll held open is prepared again from Home with nothing opened again, and read ahead while its film is chosen. */
-    @Test
-    fun theRollHeldIsPreparedAgainAtOnceAndReadAhead() = alone {
-        val core = FakeCore(listOf(0))
-        val (m, clock) = on(core)
-        var read = 0
-        m.reader = { read++; throw OniException.Failed("not there") }
-        m.step = Step.HOME
-        m.openRoll(m.folder!!, From.CARD, prepare = true)
-        clock.until { m.step == Step.FILM && core.ahead != null }
-        assertEquals(0, read)
-        assertEquals(Film.COLOUR, core.ahead)
-        assertEquals("a colour roll has no window to read a photo for", 0, core.pictures)
-        assertEquals(From.CARD, m.filmFrom)
-        m.leaveFilm()
-        assertEquals(Step.HOME, m.step)
-        // Twin: another roll is read from its folder.
-        val other = m.openRoll(rollFolders()[1], From.CARD, prepare = true)
-        clock.until { other.isCompleted }
-        assertEquals(1, read)
     }
 
     @Test

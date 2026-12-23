@@ -348,7 +348,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val strip = engineThread("oni-strip", batch = true)
     /** A photo's place is read here while its open runs on `work`. */
     private val reading = engineThread("oni-preview")
-    /** The frames' shown sizes and marks are read here: their scan waits on the engine's lock, which no preview, open or tile waits behind. */
+    /** The frames' shown sizes are read here: their scan waits on the engine's lock, which no preview or open waits behind. */
     private val sizing = engineThread("oni-size")
     /** The estimates' own thread: weighing an export renders a sample, which no edit waits behind. */
     private val scales = engineThread("oni-weigh", batch = true)
@@ -469,6 +469,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** A passing fact in words of its own, with what it offers. */
     fun tell(words: String, action: NoticeAction? = null) = notify(NoticeKind.SAID, action, words = words)
+
+    /** What a touch just did, said a moment under the editor's bar and never in a swipe's way; the bar's Undo takes it back. */
+    var aside by mutableStateOf<Aside?>(null)
+        private set
+
+    /** What a touch just did, in `words`: an aside over the open photo, elsewhere a notice offering its way `back`. */
+    fun did(words: String, back: NoticeAction? = null, kind: NoticeKind = NoticeKind.SAID) {
+        if (step == Step.EDITOR && !grid) aside = Aside(words, ++noticed) else notify(kind, back, words = words)
+    }
+
+    fun asideGone(a: Aside) {
+        if (aside?.id == a.id) aside = null
+    }
 
     /** Notice `n` gone, by its life or the hand; a newer one stays. */
     fun noticeGone(n: Notice) {
@@ -788,6 +801,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var basePoint by mutableStateOf<Offset?>(null)
     /** Whether the open photo's measuring window is shown over it: a way of looking, kept from one photo to the next. */
     var windowShown by mutableStateOf(false)
+    /** Whether a finger has a side or a corner of that window: the stage takes nothing from it. */
+    var windowHeld = false
     /** Where each photo's base was picked, by its folder and its index, and where each roll's last was: the point comes back there. */
     private val basePlaces = HashMap<Pair<String?, Int>, Offset>()
     private val rollPlaces = HashMap<String?, Offset>()
@@ -1188,11 +1203,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /**
-     * Each photo's mark read again, off the strip's thread, which a tile may hold a whole decode. A step on the whole roll, or its
+     * Each photo's mark read again, on the strip's thread, which a tile holds only briefly. A step on the whole roll, or its
      * undo, gives the photos off screen another look: their tiles are drawn again, their files and weight no longer theirs.
      */
     private suspend fun readMarks() {
-        val read = call(on = sizing) { it.frames() } ?: return
+        val read = call(on = strip) { it.frames() } ?: return
         val moved = relooked(marks, read) - setOfNotNull(photo?.index?.toInt())
         marks = read
         if (moved.isEmpty()) return
@@ -1761,8 +1776,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * Roll `path` opened, on its photo left or into Prepare, its wait shown `from` where it was asked (none at launch); a
      * later open or a stop drops its result, the engine's thread running on uninterrupted and the next open behind it.
      * With `keep`, it opens over the snapshot restored on the screen: its tiles stay when the folder holds the same photos.
-     * With `prepare`, it goes to Prepare even when ready, as its card's Prepare again asks: at once for the roll held open,
-     * read already.
+     * With `prepare`, it goes to Prepare even when ready, as its card's Prepare again asks.
      */
     fun openRoll(path: String, from: From = From.LAUNCH, keep: Boolean = false, prepare: Boolean = false): Job {
         // The engine prepares one roll at a time: another waits until it ends; its own roll returns to its screen.
@@ -1772,10 +1786,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         if (finale != null && path != folder) finale = null
         keepRemoval()
-        if (prepare && openJob == null && holds(path)) {
-            openedFrom = from
-            return startPrepare(anew = true)
-        }
         space = if (path == apart) Space.PHOTOS else Space.ROLLS
         // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
         ticket++
@@ -1962,9 +1972,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             keepPile(path, r)
             seen(path)
         }
-        // Each frame's shape from its file's header, before the strip lays a tile: no pixel is read for it. Off the strip's
-        // thread, where a tile of the roll left may still be drawn.
-        val sizes = attempt(sizing) { it.frameSizes() }.getOrNull()
+        // Each frame's shape from its file's header, before the strip lays a tile: no pixel is read for it.
+        val sizes = quiet { it.frameSizes() }
         unread.clear()
         unread.addAll(r.photos.indices.filter { sizes?.getOrNull(it) == null })
         aspects.clear()
@@ -2028,10 +2037,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /**
      * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. It
      * opens on the record's choices; a record left on the window's step opens that step again over this one. `at`
-     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends; `anew`
-     * from Home, where its Back returns.
+     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends.
      */
-    fun startPrepare(at: PrepareStep? = null, back: String? = null, anew: Boolean = false): Job {
+    fun startPrepare(at: PrepareStep? = null, back: String? = null): Job {
         prepareAt = at
         returnTo = back
         return launchBusy {
@@ -2041,7 +2049,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 return@launchBusy
             }
             exportShown = false
-            toFilm(anew)
+            toFilm()
             if (at == PrepareStep.WINDOW && step == Step.FILM) toWindow().join()
         }
     }
@@ -2071,19 +2079,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         flatUnread = false
         flatSent = false
         if (anew) photo = null
-        // The window step's photo is read now, to be found in place there; a colour roll has no such step, and none is read.
+        // The film beside the first step is the roll's first photo, read now so the window step finds it in place.
         shown = firstPhoto()
-        if (film != Film.COLOUR) framing = viewModelScope.launch { loadFrame() }
+        framing = viewModelScope.launch { loadFrame() }
         readPreviews()
         step = Step.FILM
         live = true
         if (p.resume) toWindow()
     }
 
-    /**
-     * The first photos' negatives read from their files' own previews, off the engine's other threads, as many as a screen
-     * shows; once the pocket has its own, the engine decodes the whole roll behind them, so Prepare finds it read.
-     */
+    /** The first photos' negatives read from their files' own previews, off the engine's other threads, as many as a screen shows. */
     private fun readPreviews() {
         previewing?.cancel()
         val t = ticket
@@ -2092,8 +2097,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val under = pile().reversed()
         val first = under + (all - under.toSet())
         previewing = viewModelScope.launch {
-            for ((k, i) in first.withIndex()) {
-                if (k == under.size) attempt(reading) { it.prepareAhead(film) }
+            for (i in first) {
                 if (i in previews) continue
                 val read = attempt(reading) { it.photoPreview(i.toUInt(), TILE.toUInt()) }.getOrNull()?.image()
                 if (t != ticket) return@launch
@@ -2489,7 +2493,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (of != film) {
             brands = stocksOf(of)
             prep.film(of, brands, key)
-            if (step == Step.FILM && of != Film.COLOUR) reframe()
+            if (step == Step.FILM) reframe()
         }
         prep.stock(key)
     }
@@ -2796,6 +2800,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (left != index) editsOn = 0
         // An Undo offered on the photo left would take back a step of this one.
         if (left != index && notice?.action.let { it is NoticeAction.Undo || it is NoticeAction.Act && (it.label == R.string.undo || it.label == R.string.redo) }) notice = null
+        if (left != index) aside = null
         picking = false
         comparing = false
         closeOffer()
@@ -3098,6 +3103,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open photo's tile taken from what the screen shows of it, with no render asked. */
     fun retile(i: Int, tile: ImageBitmap) {
         if (onStage() != i || askedPhoto != null || waiting != null || unmeasured != null) return
+        // A look copied before its last edit was drawn takes its picture as it comes.
+        copied?.let { if (it.on === blocks && it.from == fileOf(i)) copied = it.copy(face = tile) }
         failed.remove(i)
         lagging.remove(i)
         stale.remove(i)
@@ -3141,6 +3148,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         unweigh()
         // A reset's or a paste's offer to take it back lasts only until the next edit.
         if (notice?.kind == NoticeKind.RESET || notice?.kind == NoticeKind.PASTED) notice = null
+        // Edited since, the photo may take the look held again.
+        openFile?.let { if (it in looked) looked = looked - it }
         // The edit and what it changed read in one trip to the engine's thread, written in one Main turn.
         val (b, r, p) = call(OTHER) { f(it); Triple(it.panel(), it.rested(), runCatching { it.photo() }) } ?: return@launch
         blocks = b
@@ -3259,8 +3268,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 core.endGesture()
             }
         }.join()
-        // The bar's Undo, or the notice's Annuler, takes it back.
-        tell(getApplication<Application>().getString(R.string.block_restored), NoticeAction.Undo { undo() })
+        did(getApplication<Application>().getString(R.string.block_restored), NoticeAction.Undo { undo() })
     }
 
     /** Per slider, whether its figure grows with the track, as the steps found it. */
@@ -3422,6 +3430,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             edited { changes = f(it) }.join()
             was to changes
         }
+        looked = emptySet()
         val t = told(changes, ordered(was), ordered(blocks), redo) ?: return@launch
         told = t
         toldSerial++
@@ -3439,16 +3448,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         // Each step offers its way back: an undo Redo, a redo Undo.
         val back = if (redo) NoticeAction.Act(R.string.undo) { undo() } else NoticeAction.Act(R.string.redo) { redo() }
-        tell(getApplication<Application>().getString(if (redo) R.string.step_redone else R.string.step_undone, label), back)
+        did(getApplication<Application>().getString(if (redo) R.string.step_redone else R.string.step_undone, label), back)
     }
 
     /**
-     * Every parameter back on its rest, Prepare's choices kept, at once: once it lands, a notice offers to take it back
-     * with the bar's own Undo.
+     * Every parameter back on its rest, Prepare's choices kept, at once: said once it lands, the bar's own Undo taking it back.
      */
     fun reset() = viewModelScope.launch {
         edited { it.reset() }.join()
-        notify(NoticeKind.RESET, NoticeAction.Undo { undo() })
+        did(getApplication<Application>().getString(R.string.notice_reset), NoticeAction.Undo { undo() }, NoticeKind.RESET)
     }
 
     /**
@@ -3470,12 +3478,38 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** The open photo's look as last copied, held across photos and rolls until another is copied; none before. */
-    var copied by mutableStateOf<CopiedSettings?>(null)
-        private set
+    /** The open photo's look as last copied, held across photos and rolls until another is copied or it is let go; none before. */
+    var copied by mutableStateOf<HeldLook?>(null)
+    /** Where its key lies on the window, for the photo that goes into it. */
+    var lookAt: Rect? = null
+    private var copies = 0
+    /** The photos that stand as the look held left them, which its key offers nothing. */
+    private var looked by mutableStateOf(emptySet<String>())
+
+    /** Photo `i` of what is open, named as no other: a roll's by its folder. */
+    private fun fileOf(i: Int): String? = if (loose) openList.getOrNull(i) else roll?.photos?.getOrNull(i)?.let { "$folder/$it" }
+    private val openFile: String? get() = photo?.index?.toInt()?.let(::fileOf)
+
+    /** What the held look's key does on the open photo: laid on it, let go on the photo it came from, nothing where it lies already. */
+    val lookOffer: LookOffer? get() {
+        val (look, at) = (copied ?: return null) to (openFile ?: return null)
+        return if (look.from == at) LookOffer.DROP else if (at in looked) null else LookOffer.PASTE
+    }
 
     /** The open photo's look held, to be laid on others: its colour and details, never its frame or its turn. */
-    fun copyLook() = viewModelScope.launch { call { it.copySettings() }?.let { copied = it } }
+    fun copyLook() = viewModelScope.launch {
+        val (i, from) = (photo?.index?.toInt() ?: return@launch) to (openFile ?: return@launch)
+        val on = blocks
+        val settings = call { it.copySettings() } ?: return@launch
+        looked = emptySet()
+        copied = HeldLook(settings, from, on, tiles[i], ++copies)
+    }
+
+    /** The look held let go: its key leaves the tools. */
+    fun dropLook() {
+        copied = null
+        looked = emptySet()
+    }
 
     /** The look held laid on the open photo alone. */
     fun pasteHere(): Job? = photo?.index?.let { paste(listOf(it)) }
@@ -3484,19 +3518,28 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun pasteRoll(): Job? = paste(null)
 
     /**
-     * The look held laid on `indices` of the roll, all of them if none, in one step: once it lands, a notice counts the
-     * photos it changed and offers to take it back with the bar's own Undo.
+     * The look held laid on `indices` of the roll, all of them if none, in one step, once the work under way lets it: said
+     * as it lands, the bar's own Undo taking it back.
      */
     private fun paste(indices: List<UInt>?): Job? {
         val look = copied ?: return null
         if (roll == null) return null
-        if (busy) return null
-        return launchBusy {
-            var laid = 0
-            edited { laid = it.pasteSettings(look, indices).toInt() }.join()
-            if (laid == 0) return@launchBusy
-            val words = getApplication<Application>().resources.getQuantityString(R.plurals.notice_pasted, laid, laid)
-            notify(NoticeKind.PASTED, NoticeAction.Undo { undo() }, words = words)
+        val on = rollKey
+        val files = (indices?.map { it.toInt() } ?: roll?.photos?.indices?.toList().orEmpty()).mapNotNull(::fileOf)
+        return viewModelScope.launch {
+            snapshotFlow { busy }.first { !it }
+            if (rollKey != on || roll == null) return@launch
+            launchBusy {
+                // None once the engine refused it, which its own card says.
+                var laid: Int? = null
+                edited { laid = it.pasteSettings(look.settings, indices).toInt() }.join()
+                val count = laid ?: return@launchBusy
+                looked = looked + files
+                if (count == 0) return@launchBusy
+                val res = getApplication<Application>().resources
+                val words = if (indices == null) res.getQuantityString(R.plurals.notice_pasted, count, count) else res.getString(R.string.look_pasted)
+                did(words, NoticeAction.Undo { undo() }, NoticeKind.PASTED)
+            }.join()
         }
     }
 
@@ -3656,7 +3699,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // No key waits on it: what the hand does next queues behind it on the engine's thread.
         viewModelScope.launch {
             try { edited { it.pickBase(x, y) }.join() } finally { bases-- }
-            if (photo?.awaitingBase == false) notify(if (loose) NoticeKind.BASE_SET else NoticeKind.ROLL_BASE_SET)
+            if (photo?.awaitingBase != false) return@launch
+            val res = getApplication<Application>().resources
+            if (loose) did(res.getString(R.string.notice_base_set), kind = NoticeKind.BASE_SET)
+            else did(res.getString(R.string.notice_roll_base_set), kind = NoticeKind.ROLL_BASE_SET)
         }
     }
 

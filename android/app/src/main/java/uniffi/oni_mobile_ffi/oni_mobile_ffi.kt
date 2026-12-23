@@ -702,8 +702,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_trim(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_ahead(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
@@ -930,8 +928,6 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_set_language(`ptr`: Long,`lang
 external fun uniffi_oni_mobile_ffi_fn_method_core_stop(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_trim(`ptr`: Long,`deep`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
-external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_ahead(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: RustBuffer.ByValue,`jpeg`: Byte,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1277,9 +1273,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_trim() != 26952) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_ahead() != 6473) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 47129) {
@@ -2156,12 +2149,6 @@ public interface CoreInterface {
     fun `trim`(`deep`: kotlin.Boolean)
     
     /**
-     * The open roll's photos decoded behind the hand while its film is chosen, as a Prepare on `film` then reads them, one
-     * at a time and kept on disk, none in memory: it finds them read. Never waits; another roll opened calls it off.
-     */
-    fun `prepareAhead`(`film`: Film)
-    
-    /**
      * The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
      * to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
      */
@@ -2878,22 +2865,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_trim(
         it,
         FfiConverterBoolean.lower(`deep`),_status)
-}
-    }
-    
-    
-
-    
-    /**
-     * The open roll's photos decoded behind the hand while its film is chosen, as a Prepare on `film` then reads them, one
-     * at a time and kept on disk, none in memory: it finds them read. Never waits; another roll opened calls it off.
-     */override fun `prepareAhead`(`film`: Film)
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_prepare_ahead(
-        it,
-        FfiConverterTypeFilm.lower(`film`),_status)
 }
     }
     

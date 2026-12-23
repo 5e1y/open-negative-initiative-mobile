@@ -17,8 +17,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The bar's ⋯ (owner, r34): a menu grown from its key, the photo's group then the roll's, each row its glyph then its
- * words, no description under them (owner, r34). Copier leaves it open, its pastes coming in; any other row, a tap away
- * or Back puts it away.
+ * words, no description under them (owner, r34). Any row, a tap away or Back puts it away; a look copied goes into its key over the tools (`LookKey`).
  */
 @Composable
 internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
@@ -30,10 +29,13 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
     val p = m.photo
     PopoverCaption(stringResource(R.string.menu_scope_photo), first = true)
     val held = m.copied != null
-    PopoverRow(stringResource(R.string.copy_look), Icons.copy, enabled = live && p != null) { m.copyLook() }
-    // The paste only once a look is held, unfolding under Copy as it comes: nothing to lay before.
+    PopoverRow(stringResource(R.string.copy_look), Icons.copy, enabled = live && p != null) {
+        closed()
+        m.copyLook()
+    }
+    // The paste only once a look is held: nothing to lay before.
     Fold(held) {
-        PopoverRow(stringResource(R.string.paste_here), Icons.paste, enabled = live && p != null && !m.busy) {
+        PopoverRow(stringResource(R.string.paste_here), Icons.paste, enabled = live && p != null) {
             closed()
             redraw { m.pasteHere() }
         }
@@ -54,7 +56,7 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
         closed()
     }
     Fold(held) {
-        PopoverRow(stringResource(R.string.paste_roll), Icons.roll, enabled = live && m.readOnly == null && !m.busy) {
+        PopoverRow(stringResource(R.string.paste_roll), Icons.roll, enabled = live && m.readOnly == null) {
             closed()
             redraw { m.pasteRoll() }
         }

@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.CoroutineScope
@@ -256,18 +258,19 @@ fun Density.windowReach() = DS.WindowStyle.run { Reach(DS.Touch.reach.toPx(), si
 /**
  * The window over `picture` (in this node's pixels) taken by a finger: the grip is picked where it came down, then the
  * window follows the finger's whole travel from there, past the touch slop, `onMove` told each step. Only the finger that
- * came down is followed, `onDone` told once it lifts. Not `whole`, only a side or a corner is taken, its finger kept from
- * what lies under.
+ * came down is followed, `onDone` told once it lifts. Not `whole`, the picture keeps its swipes: only a side or a corner
+ * is taken, by a finger resting on it (`rested`), `onHeld` told as it is taken and as it is let go.
  */
 @Composable
 internal fun Modifier.windowGrips(
     state: WindowGrips, window: () -> Window, picture: () -> Rect, loupe: LoupeState? = null, whole: Boolean = true, onDone: () -> Unit = {},
-    onMove: (Window) -> Unit,
+    across: () -> Boolean = { false }, onHeld: (Boolean) -> Unit = {}, onMove: (Window) -> Unit,
 ): Modifier {
     val now by rememberUpdatedState(window)
     val frame by rememberUpdatedState(picture)
     val told by rememberUpdatedState(onMove)
     val done by rememberUpdatedState(onDone)
+    val kept by rememberUpdatedState(onHeld)
     return pointerInput(state, whole) {
         val reach = windowReach()
         awaitEachGesture {
@@ -276,22 +279,28 @@ internal fun Modifier.windowGrips(
             val pic = frame()
             if (pic.width <= 0f || pic.height <= 0f) return@awaitEachGesture
             val grip = WindowGeometry.pick(first.position, WindowGeometry.rect(pic, from), reach)
-            if (!whole) {
-                if (grip == Grip.MOVE) return@awaitEachGesture
-                first.consume()
-            }
             var taken = false
+            var origin = first.position
+            // A corner alone opens the loupe, on the corner itself: moving the whole window needs none.
+            fun take(at: Offset) {
+                taken = true
+                state.take(grip, from, at)
+                if (grip != Grip.MOVE) WindowGeometry.rect(pic, from).let { loupe?.grab(pic, size.height.toFloat(), it, it.at(grip), at) }
+            }
             try {
+                if (!whole) {
+                    if (grip == Grip.MOVE) return@awaitEachGesture
+                    origin = rested(first, (grip == Grip.T || grip == Grip.B) && across()) ?: return@awaitEachGesture
+                    kept(true)
+                    take(origin)
+                }
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id } ?: break
                     if (!change.pressed) break
-                    val travel = change.position - first.position
+                    val travel = change.position - origin
                     if (!taken) {
                         if (travel.getDistance() <= viewConfiguration.touchSlop) continue
-                        taken = true
-                        state.take(grip, from, first.position)
-                        // A corner alone opens the loupe, on the corner itself: moving the whole window needs none.
-                        if (grip != Grip.MOVE) WindowGeometry.rect(pic, from).let { loupe?.grab(pic, size.height.toFloat(), it, it.at(grip), change.position) }
+                        take(first.position)
                     }
                     change.consume()
                     val d = WindowGeometry.dragged(from, grip, (travel.x / pic.width).toDouble(), (travel.y / pic.height).toDouble())
@@ -303,10 +312,38 @@ internal fun Modifier.windowGrips(
                 if (taken) {
                     state.release()
                     loupe?.release()
+                    if (!whole) kept(false)
                     done()
                 }
             }
         }
+    }
+}
+
+/**
+ * Where a finger come down on a side or a corner takes it: where it lies once it has rested `restMs`, or where it came
+ * down if it left straight `across` a top or a foot side. None for one that went otherwise, lifted, or was joined by a
+ * second: a swipe begun at the photo's edge turns the page and never moves the window.
+ */
+private suspend fun AwaitPointerEventScope.rested(first: PointerInputChange, across: Boolean): Offset? {
+    var at = first.position
+    val crossed = withTimeoutOrNull(DS.WindowStyle.restMs) {
+        var left: Boolean? = null
+        while (left == null) {
+            val c = awaitPointerEvent().changes.singleOrNull()
+            if (c == null || c.id != first.id || !c.pressed) left = false
+            else {
+                at = c.position
+                val run = at - first.position
+                if (run.getDistance() > viewConfiguration.touchSlop) left = across && abs(run.y) > abs(run.x)
+            }
+        }
+        left
+    }
+    return when (crossed) {
+        null -> at
+        true -> first.position
+        false -> null
     }
 }
 

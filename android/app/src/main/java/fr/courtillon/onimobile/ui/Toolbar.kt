@@ -75,6 +75,7 @@ internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifie
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (e in logic.tools) ToolKey(m, logic, e)
+            LookKey(m, !triesFilms(m, logic.open))
         }
         Handover(triesFilms(m, logic.open)) { if (it) FilmMakers(m, films) }
     }
@@ -107,8 +108,8 @@ private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect, modifier: Modifi
 }
 
 /**
- * The measuring window over the open photo while its tool shows it, `image` the photo's rect here: a side or a corner
- * follows the finger and is laid as it lifts; anywhere else the photo keeps its gestures.
+ * The measuring window over the open photo while its tool shows it, `image` the photo's rect here: a side or a corner a
+ * finger rests on follows it and is laid as it lifts; anywhere else, and for any swipe, the photo keeps its gestures.
  */
 @Composable
 internal fun WindowOver(m: RollModel, modifier: Modifier = Modifier, image: () -> Rect?) {
@@ -145,7 +146,10 @@ internal fun WindowOver(m: RollModel, modifier: Modifier = Modifier, image: () -
         true
     }
     val hand = if (!stands) Modifier else Modifier
-        .windowGrips(grips, { drawn }, { place() ?: Rect.Zero }, whole = false, onDone = { lay(drawn) }) { drawn = it }
+        .windowGrips(
+            grips, { drawn }, { place() ?: Rect.Zero }, whole = false, onDone = { lay(drawn) },
+            across = { m.zoom?.fitted != false }, onHeld = { m.windowHeld = it },
+        ) { drawn = it }
         .semantics {
             contentDescription = said
             customActions = listOf(

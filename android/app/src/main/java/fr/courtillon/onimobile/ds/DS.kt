@@ -485,6 +485,8 @@ object DS {
         const val life = 4000L
         const val longLife = 4000L
         const val actionLife = 6000L
+        /** What a touch just did, said under the editor's bar. */
+        const val asideLife = 1200L
         const val long = 40
         /** What floats this near the window's foot, in shares of its height, is a floor the notice stands above. */
         const val footShare = 0.25f
@@ -792,6 +794,8 @@ object DS {
         val sideReach = 32.dp
         val sideSlack = 8.dp
         val cornerBias = 12.dp
+        /** Over a photo that pages, a finger takes a side or a corner once it has lain on it this long. */
+        const val restMs = 130L
         /** A side held at a limit is felt again once it has come this share of the frame back. */
         const val rearm = 0.01
         /** The default window and the least a side may be, as shares of the frame. */
