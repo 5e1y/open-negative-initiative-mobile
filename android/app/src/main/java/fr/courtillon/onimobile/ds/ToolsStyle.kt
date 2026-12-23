@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ds
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -22,15 +23,35 @@ object ToolsStyle {
     /** The row: one square swatch tall (r28), its glyph and two caption lines at font scale 1. */
     val carousel = 84.dp
     val carouselCompact = 76.dp
-    /** The air from the control down to the row, taken from the row's foot: control and row read as one group. */
-    val rowRise = DS.Space.s
-    val rowRiseCompact = DS.Space.xs
     /** The ground under the row, down to the tools' foot. */
     val rowFoot = DS.Space.s
     val rowFootCompact = DS.Space.xs
     /** The tools on the photo, over the open control: a thumb's row, whose own air sets it off from the photo, and its air below. */
     val toolbar = DS.Touch.target
     val toolbarFoot = DS.Space.s
+    // The open effect in the row's place: Back at its left, its face grown from its swatch
+    /** Back's key, at the row's own left; what parts it from the face; the face's content off its corners. */
+    val back = 56.dp
+    val backCorner = 24.dp
+    val backGlyph = DS.Space.ml
+    val deckGap = DS.Space.s
+    val deckRows: Arrangement.Vertical = Arrangement.spacedBy(deckGap, Alignment.CenterVertically)
+    /** Where what is open starts, right of Back. */
+    val deckStart get() = swatchEnds + swatchInset + back + deckGap
+    val faceSide = DS.Space.m
+    val keySide = DS.Space.xs
+    /** The other swatches part this far from the one that opens, gone by the time the face covers their place. */
+    val part = 28.dp
+    const val partFade = 2.4f
+    /** A tool's face has no swatch to grow from: it comes from this share of itself. */
+    const val faceFrom = 0.92f
+    /** What stands on a face shows over this stretch of its growth; its keys start `keyLag` of it apart, from `keyFrom` of their size. */
+    const val showsFrom = 0.35f
+    const val showsOver = 0.6f
+    const val keyLag = 0.05f
+    const val keyFrom = 0.86f
+    /** What is left of the tools on the photo as the square takes their room. */
+    const val toolsFade = 2.5f
     val toolKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
     /** A tool's mark off its target's corner, on its pill's shoulder. */
     val toolMark = DS.Space.s
@@ -133,6 +154,13 @@ object ToolsStyle {
     /** Taps closer than this (ms) step on from the last aim, not from a readout still on its way. */
     const val stepAimMs = 600L
 
+    /** A face's name over its value, whose own line stands in the middle of the face. */
+    fun nameTop(size: ToolsSize, fontScale: Float): Dp =
+        (((size.face.value - (DS.Type.body.lineHeight.value + 2 * DS.Type.caption.lineHeight.value) * fontScale) / 2) - 1f).coerceAtLeast(0f).dp
+
+    /** Where that name ends, all else on the face standing under it. */
+    fun nameFoot(size: ToolsSize, fontScale: Float): Dp = nameTop(size, fontScale) + (DS.Type.caption.lineHeight.value * fontScale).dp
+
     /** The effects column's width on its side: the upright swatch (r29), whatever the window's height, and the list's end. */
     fun sideColumn(fontScale: Float): Dp = sized(false, fontScale).carousel + swatchEnds
 
@@ -152,16 +180,18 @@ object ToolsStyle {
         val least = if (compact) carouselCompact else carousel
         val glyphSide = if (compact) glyphCompact else glyph
         val lines = labelLines
-        val row = maxOf(least, labelTop(ringSide, glyphSide) + ceil(lines * caption).dp + labelFoot(ringSide, glyphSide))
-        return ToolsSize(compact, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines, if (compact) rowRiseCompact else rowRise)
+        // The open face holds its name clear over a value on its middle line.
+        val named = ceil(body + 2 * caption).dp + swatchInset * 2
+        val row = maxOf(least, named, labelTop(ringSide, glyphSide) + ceil(lines * caption).dp + labelFoot(ringSide, glyphSide))
+        return ToolsSize(compact, band, ringSide, row, if (compact) rowFootCompact else rowFoot, lines)
     }
 }
 
-/** The tools' bands as laid: the zone, the ring, the row and the ground under it. */
+/** The tools' bands as laid: a control's own band, the ring, the row, which the open control takes, and the ground under it. */
 data class ToolsSize(
     val compact: Boolean, val band: Dp, val ring: Dp, val carousel: Dp, val foot: Dp, val labelLines: Int = ToolsStyle.labelLines,
-    val rise: Dp = 0.dp,
 ) {
-    val zone: Dp get() = band
-    val total: Dp get() = band + rise + carousel + foot
+    val total: Dp get() = carousel + foot
+    /** A swatch's ground, and so the open control's face: the row less its inset. */
+    val face: Dp get() = carousel - ToolsStyle.swatchInset * 2
 }

@@ -6,11 +6,13 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 - **Nothing is out of reach** (owner's call, 2026-12-17; laid as fixed tools since round 11): upright, one bar
   (Back, a capsule of Undo, Redo and More, then Export; Before is the long press on the photo alone), the photo centred on a stage that depends on the
-  window alone, then the tools on the photo (owner's call, 2026-12-22), the open control, the effects at the screen's foot (owner's list, 2026-12-18), nothing of it
-  ever moving. The tiers are set apart by air alone, no rule (r29).
+  window alone, then the tools on the photo (owner's call, 2026-12-22) and one tier at the screen's foot (owner's call, 2026-12-23): the effects, or the open one in their place
+  (`ui/Deck.kt`, below). The bar, the tools on the photo and the tier's foot never move; the photo gives way to the square of the colours alone, the tier's one taller face, over which the tools on the photo step aside.
+  All is set apart by air alone, no rule (r29).
 - **On its side**, left to right: a rail of keys (Back, the capsule standing, Export a round key), the photo over its open
-  control, nothing drawn on it, the effects standing (owner's call, 2026-12-18).
-- **No name or section is shown over the control or the effects**, upright or on its side (owner's list, 2026-12-18).
+  control, nothing drawn on it, the effects standing (owner's call, 2026-12-18). The width has room for both, so the control keeps its row under
+  the photo; the square alone takes the effects' column, with its keys and Back, and once put away its keys turn under the photo.
+- **No section is shown over the control or the effects**, upright or on its side (owner's list, 2026-12-18); upright, the open face says its own name.
 - **The tools are laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open
   photo; the phone draws them and sends each gesture back as a command. No parameter is named in Kotlin.
 - **More is a compact menu grown from its ⋯** (owner, r33): under the key upright, beside the rail on its side, the window
@@ -26,8 +28,8 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   head the effects' column. It holds what is laid on the photo rather than on a value, each key
   lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
 - **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once and its key shows or hides it. Let go, it
-  applies: no Valider (owner's call, 2026-12-22), each drop one undo step, the point staying to be moved again. Its row in the zone says how, with
-  Passer while the roll's base is asked, and gives way to the open effect once the point is put down. It is no swatch any more.
+  applies: no Valider (owner's call, 2026-12-22), each drop one undo step, the point staying to be moved again. Its row in the tier says how, with
+  Passer while the roll's base is asked, and gives way to the effects once the point is put down. It is no swatch any more.
   "Point noir" is the name of an engine's slider, so the tool is named for what it does.
 - **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled under slanted stripes
   (owner's call, 2026-12-22),
@@ -35,12 +37,37 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   A side or a corner follows the finger and is laid as it lifts, one undo step; anywhere else the photo keeps its
   gestures. It goes while the black's point, Before, a turn or a straightening has the photo.
 
+## One tier
+
+Owner's calls, 2026-12-23: the open control always standing over the effects took the photo's height, a square most of all.
+
+- **The effects' row opens each effect where it stands**: the swatch tapped grows into its control's face at the row's own
+  height, its neighbours parting from it and fading, and Back, a key at the row's left, folds the face into its swatch again. The phone's
+  own back does the same. The photo keeps the height the second tier took, and does not move for a slider, a wheel or a switch.
+- **The row is hidden while an effect is open** ("Cachée", chosen over a row kept small under the control).
+- **The face says its effect's name over its value**, the ringed swatch that said it being gone.
+- A photo opens on the row; an undo, the film base asked and a digital photo's films open their own face.
+- With reduced motion the row and the face give way to one another by a fade, nothing growing.
+
+## The square of the colours
+
+Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three effects (the balance's keys, Temperature, Tint).
+
+- **`Control::Field`, one swatch, Couleur** (`ds/Field.kt`, the engine's `panel/field.rs`): temperature across, tint up. The two
+  values stay two values in the engine and the sidecar, each with its readout at the square's head.
+- **The keys stand beside it and lie on it as points** (`Core::field_places`), each tied to the one it departs from: As shot at the middle, Neutral where
+  the photo's own light was read. Two columns with Back, so the thumb reaches all.
+- **A tap lays the point there; a drag moves it from wherever the finger is**, so the finger never hides it; held still first, it turns at
+  a quarter of the travel; a double tap goes back to rest. Let go on a key's point, the key itself is laid. Each is one undo step.
+- **Its scale is finer about the middle**, where an ordinary photo's corrections lie, its rulers' ticks saying so.
+- **Its ground shows where each way leads**, a fixed picture of the two values, never read from the photo.
+- The square never grows with the type: its words and its keys' stop at what it holds.
+
 ## The row of effects
 
 - **One freely scrolling list of equal square swatches** (84 dp, 76 compact; icon over a name of up to two lines centred in their room, never bold, every section the same grey, each on the same quiet ground, quieter than a slider's blob, that the ring alone marks when open; owner, r28, r29, r32): a tap opens
   one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
-  slider, tabs, wheel or switch shown in a fixed zone just above the row, no name or section over it (owner's
-  call, 2026-12-18 list). A long press on an icon grows its block's menu
+  slider, tabs, wheel or switch taking the row's own place (above), or, on its side, the row under the photo. A long press on an icon grows its block's menu
   from it: the block's name, then More's own row putting it back on its prepared settings.
 - **A glyph is simple and each setting has its own** (owner, 2026-12-22): Trinil's where it holds one, else drawn on its grid
   and to its spacing (`ds/README.md`), serious with a little wit where the setting invites it (the secret sauce is a cauldron
@@ -62,8 +89,8 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 
-- **Pellicule open on a digital photo lays its films in a second row of swatches** over the effects' (`ui/FilmRow.kt`), the same
-  square, ring and dividers, in the open control's place and the air under it, so nothing moves. A tap lays the film at once and the
+- **Pellicule open on a digital photo lays its films in a row of swatches** in place of the effects' (`ui/FilmRow.kt`), the same
+  square, ring and dividers, in the open control's place, Back at their left, so nothing moves. A tap lays the film at once and the
   row stays; the ring goes with the finger, before the engine answers (`RollModel.stockLit`), and of quick taps the latest alone waits.
 - **A digital photo opens on its films** (2026-12-22: the owner looked for the row and saw none, the photo opening on the
   last setting used with Pellicule scrolled away): Pellicule is open until a hand takes another effect, which then stays from photo to
@@ -84,7 +111,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   foot, the rest's ringed, the one stood on a pill; a drag walks a notch per dot's spacing with a tick, a tap lands on the dot
   under it, − and + a notch each.
 - **A choice too long for tabs is a wheel on the slider's face**, turned by a drag with a tick per option or by its ‹ ›, no list (r29). A slider and a wheel (Auto, paper) share one face kept, their contents handed over on it, the drum turning in; a wheel's names are whole, at least a gap apart (owner, r33).
-  The white balance's keys turn on the paper's wheel (r32) and end on Custom (`keys_by_hand`), chosen, once Temperature or Tint moved by hand (r31).
+  On its side, the square put away, the white balance's keys turn on it and end on Custom (`keys_by_hand`), chosen, once the square moved by hand (r31).
 - **A hand's sweep through a choice is one undo step** (`Core::begin_gesture` holds every command until it lifts). Undo and Redo open the effect they changed.
 
 ## The photo under the hand

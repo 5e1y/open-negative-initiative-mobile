@@ -95,7 +95,10 @@ import fr.courtillon.onimobile.roll.Ending
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Mark
+import uniffi.oni_mobile_ffi.Axis
 import uniffi.oni_mobile_ffi.Key
+import uniffi.oni_mobile_ffi.Place
+import uniffi.oni_mobile_ffi.Tick
 import uniffi.oni_mobile_ffi.Ink
 import uniffi.oni_mobile_ffi.Lit
 import uniffi.oni_mobile_ffi.Photo
@@ -491,11 +494,27 @@ private fun choice(id: String, label: String, options: List<Entry>, chosen: Stri
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */
 private val lits = mapOf(
-    "temperature" to Lit.Bipolar(Ink.BLUE, Ink.YELLOW),
-    "tint" to Lit.Bipolar(Ink.GREEN, Ink.MAGENTA),
     "filtration.red" to Lit.Bipolar(Ink.RED, Ink.CYAN),
     "filtration.green" to Lit.Bipolar(Ink.GREEN, Ink.MAGENTA),
     "filtration.blue" to Lit.Bipolar(Ink.BLUE, Ink.YELLOW),
+)
+
+/** The square Colour's two values and its balance share, as the engine names it. */
+const val FIELD = "colour.field"
+
+/** One side of that square, its ruler's ticks spread as the engine spreads its values: by their root, half a unit apart. */
+private fun side(label: String, at: Float, readout: Readout, low: Ink, high: Ink) = Axis(
+    label, at, readout, low, high,
+    (-8..8).map { i -> Tick(0.5f + 0.5f * kotlin.math.sign(i.toFloat()) * kotlin.math.sqrt(kotlin.math.abs(i) / 8f), i % 2 == 0) },
+)
+
+/** Where the square's keys lie on the fixture's photo. */
+val fixturePlaces = listOf(
+    Place("original", 0.5f, 0.5f, null),
+    Place("soft", 0.378f, 0.543f, "original"),
+    Place("neutral", 0.327f, 0.561f, "soft"),
+    Place("warm", 0.535f, 0.561f, "neutral"),
+    Place("cool", 0.253f, 0.561f, "neutral"),
 )
 
 /** The panel as the engine lays it: the roll's tab first, marked the roll's own as the engine marks it, the colour's after it. */
@@ -539,21 +558,21 @@ fun blocks(french: Boolean): List<Block> {
             t("Couleur", "Colour"),
             t("COULEUR", "COLOUR"),
             listOf(
-                Control.Keys(
-                    "balance",
-                    t("Balance", "Balance"),
+                Control.Field(
+                    FIELD,
+                    t("Couleur", "Colour"),
+                    side(t("Température", "Temperature"), 0.327f, r("−0.48", lean = t("Froid", "Cool")), Ink.BLUE, Ink.YELLOW),
+                    side(t("Teinte", "Tint"), 0.561f, r("+0.06", lean = t("Magenta", "Magenta")), Ink.GREEN, Ink.MAGENTA),
                     listOf(
                         Key("original", t("Tel quel", "Original"), false, false),
-                        Key("neutral", t("Neutre", "Neutral"), true, true),
                         Key("soft", t("Doux", "Soft"), false, false),
+                        Key("neutral", t("Neutre", "Neutral"), true, true),
                         Key("warm", t("Chaud", "Warm"), false, false),
                         Key("cool", t("Froid", "Cool"), false, false),
                     ),
-                    true,
                     false,
+                    true,
                 ),
-                slider("temperature", t("Température", "Temperature"), 0.38f, r("−0.48", lean = t("Froid", "Cool"))),
-                slider("tint", t("Teinte", "Tint"), 0.53f, r("+0.06", lean = t("Magenta", "Magenta"))),
                 slider("saturation", t("Saturation", "Saturation"), 0.6f, r("+12", "%")),
             ),
         ),
@@ -641,7 +660,7 @@ fun idleBlocks(french: Boolean): List<Block> {
 
 /** The glyph names the engine's `glyph()` gives the fixture's controls (no engine runs in the shots). */
 val fixtureGlyphs = mapOf(
-    "balance" to "BALANCE", "temperature" to "TEMPERATURE", "tint" to "TINT", "filtration.red" to "FILTER", "filtration.green" to "FILTER",
+    FIELD to "FIELD", "filtration.red" to "FILTER", "filtration.green" to "FILTER",
     "filtration.blue" to "FILTER", "saturation" to "SATURATION", "exposure" to "EXPOSURE", "contrast" to "CONTRAST",
     "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "grain" to "GRAIN",
 )
@@ -691,6 +710,7 @@ fun model(
         photo = Photo(3u, frames[3], awaitingBase = false, canUndo = true, canRedo = false, quarterTurns = 0u, mirrored = false, hasBase = true)
         blocks = blocks(french)
         glyphs.putAll(fixtureGlyphs)
+        placed = 3 to fixturePlaces
         blockGlyphs.putAll(fixtureBlockGlyphs)
         // The photo is shown as pictures, never on a SurfaceView the engine draws on.
         pictures = true

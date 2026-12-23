@@ -18,7 +18,7 @@ class BlockMenuRowTest {
     /** Température open: Couleur has moved, the row is offered, named by its category. */
     @Test
     fun editorMenuBlockReset() {
-        m.pick("temperature")
+        m.pick("saturation")
         paparazzi.snapshot("editor_menu_block_reset") { Screen { EditorScreen(m, menu = true) } }
     }
 

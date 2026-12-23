@@ -37,7 +37,7 @@ class SingleImageShotsTest {
     fun editorAccuracy() {
         m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
         assertTrue(m.accuracyOffered)
-        paparazzi.snapshot("editor_accuracy") { Screen { EditorScreen(m, tool = Effect.Conversion) } }
+        paparazzi.snapshot("editor_accuracy") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
     }
 
     /** Twin: the same photo just opened, its Conversion shut: nothing over it. */

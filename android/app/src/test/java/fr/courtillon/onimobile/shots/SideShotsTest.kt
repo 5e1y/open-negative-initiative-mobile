@@ -23,7 +23,7 @@ class SideTest {
     @After
     fun after() = done()
 
-    private val m by lazy { model(paparazzi.context).apply { pick("temperature") } }
+    private val m by lazy { model(paparazzi.context).apply { pick("saturation") } }
 
     @Test
     fun slider() = paparazzi.snapshot("side_slider") { Screen { EditorScreen(m) } }
@@ -31,10 +31,13 @@ class SideTest {
     @Test
     fun sliding() = paparazzi.snapshot("side_slider_held") { Screen { EditorScreen(m, sliding = true) } }
 
+    /** The square in the effects' own column, the line under the photo given back to it. */
     @Test
-    fun choice() {
-        m.pick("balance")
-        paparazzi.snapshot("side_choice") { Screen { EditorScreen(m) } }
+    fun square() {
+        m.pick(FIELD)
+        paparazzi.snapshot("side_square") { Screen { EditorScreen(m, raised = true) } }
+        // Put away, its keys turn on the line under the photo.
+        paparazzi.snapshot("side_square_keys") { Screen { EditorScreen(m) } }
     }
 
     @Test
@@ -97,8 +100,8 @@ class SideTest {
             }
             laid += rects.toMap()
         }
-        lay("side_still_first") { pick("temperature") }
-        lay("side_still_near") { pick("tint") }
+        lay("side_still_first") { pick("saturation") }
+        lay("side_still_near") { pick("exposure") }
         lay("side_still_far") { pick("shadows") }
         lay("side_still_category") { pick("filtration.red") }
         lay("side_still_idle") { blocks = idleBlocks(true); pick("flat.amount") }
@@ -106,7 +109,7 @@ class SideTest {
         lay("side_still_window") { photo = photo?.copy(awaitingBase = false, window = Window(0.05, 0.07, 0.9, 0.86)); windowShown = true }
         lay("side_still_undo") {
             photo = photo?.copy(awaitingBase = false)
-            undone(this, "temperature")
+            undone(this, "saturation")
         }
         lay("side_still_frame") { opened(7) }
         val bands = setOf("rail", "stage", "row", "carousel")
@@ -141,14 +144,14 @@ class SideSmallTest {
 
     @Test
     fun small() {
-        val m = model(paparazzi.context).apply { pick("temperature") }
+        val m = model(paparazzi.context).apply { pick("saturation") }
         paparazzi.snapshot("side_small") { Screen { EditorScreen(m, sliding = true) } }
     }
 
     @Test
     fun stepper() {
-        val m = model(paparazzi.context).apply { pick("balance") }
-        paparazzi.snapshot("side_small_stepper") { Screen { EditorScreen(m) } }
+        val m = model(paparazzi.context).apply { pick(FIELD) }
+        paparazzi.snapshot("side_small_square") { Screen { EditorScreen(m, raised = true) } }
     }
 }
 
@@ -162,7 +165,7 @@ class SideTabletTest {
 
     @Test
     fun tablet() {
-        val m = model(paparazzi.context).apply { pick("temperature") }
+        val m = model(paparazzi.context).apply { pick("saturation") }
         paparazzi.snapshot("side_tablet") { Screen { EditorScreen(m) } }
     }
 }
@@ -177,7 +180,7 @@ class SideEnglishTest {
 
     @Test
     fun slider() {
-        val m = model(paparazzi.context, french = false).apply { pick("temperature") }
+        val m = model(paparazzi.context, french = false).apply { pick("saturation") }
         paparazzi.snapshot("side_slider_en") { Screen { EditorScreen(m, sliding = true) } }
     }
 }
@@ -201,7 +204,7 @@ class SideFontTest {
 
     private fun scaled(scale: Float, name: String, section: String? = null) {
         paparazzi.unsafeUpdateConfig(phoneOnItsSide("fr").copy(fontScale = scale))
-        val m = model(paparazzi.context).apply { pick(section?.let { s -> blocks.first { it.name == s }.controls.first().id() } ?: "temperature") }
+        val m = model(paparazzi.context).apply { pick(section?.let { s -> blocks.first { it.name == s }.controls.first().id() } ?: "saturation") }
         paparazzi.snapshot(name) { Screen { EditorScreen(m) } }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
@@ -144,7 +146,7 @@ internal fun rowLabel(style: TextStyle): TextStyle = style.copy(lineBreak = Line
 /** An effect's name as its item reads it. */
 @Composable
 internal fun nameOf(e: Effect): String = when (e) {
-    is Effect.Live -> e.control.tileName()
+    is Effect.Live -> e.control.label()
     is Effect.KeysOf -> e.slider.label
     is Effect.IdleBlock -> e.block.name
     Effect.Kind -> stringResource(R.string.kind_tile)
@@ -173,6 +175,7 @@ internal fun Carousel(
     across: Dp = Dp.Unspecified,
     at: SwatchHeld? = null,
     held: ((Effect) -> Unit)? = null,
+    parted: Parted? = null,
 ) {
     if (vertical) return StandingCarousel(m, effects, open, list, size, tapped, stepped, modifier, across, at, held)
     val density = LocalDensity.current
@@ -209,8 +212,26 @@ internal fun Carousel(
     ) {
         itemsIndexed(effects, key = { _, e -> e.key }) { i, e ->
             val ink = if (i == open) Lit.OPEN else Lit.SECTION
-            EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, ringed = { !ring.travelling }, at = at, held = held?.let { h -> { h(e) } }) { tapped(e) }
+            EffectItem(m, e, names[i], i, n, ink, size, wide, size.carousel, with(density) { gaps[i].toDp() }, ringed = { !ring.travelling }, at = at, held = held?.let { h -> { h(e) } }, parted = parted?.let { p -> { p.moved(this, effects, i) } }) { tapped(e) }
         }
+    }
+}
+
+/**
+ * The row making way as one of its effects opens in its place: the swatch `key` is the face's own meanwhile, the others part
+ * from it and fade, by `share`; none `key` parts them from nothing, and where `still` they fade alone.
+ */
+internal class Parted(private val key: () -> String?, private val still: Boolean, private val share: () -> Float) {
+    fun moved(layer: GraphicsLayerScope, effects: List<Effect>, i: Int) {
+        val u = share()
+        if (u <= 0f) return
+        val from = key()?.let { k -> effects.indexOfFirst { it.key == k } } ?: -1
+        if (i == from) {
+            layer.alpha = 0f
+            return
+        }
+        layer.alpha = (1f - u * ToolsStyle.partFade).coerceIn(0f, 1f)
+        if (from >= 0 && !still) layer.translationX = (if (i < from) -1 else 1) * u * with(layer) { ToolsStyle.part.toPx() }
     }
 }
 
@@ -411,39 +432,22 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
 @Composable
 private fun EffectItem(
     m: RollModel, e: Effect, name: String, i: Int, n: Int, lit: Lit, size: ToolsSize, wide: Dp, tall: Dp, gap: Dp, standing: Int = 0,
-    ringed: () -> Boolean = { true }, at: SwatchHeld? = null, held: (() -> Unit)? = null, tapped: () -> Unit,
+    ringed: () -> Boolean = { true }, at: SwatchHeld? = null, held: (() -> Unit)? = null, parted: (GraphicsLayerScope.() -> Unit)? = null, tapped: () -> Unit,
 ) {
     // `standing`: 1 in the column on its side, 0 in the upright row.
     val vertical = standing > 0
-    val compact = size.compact
-    val idle = e is Effect.IdleBlock || (e is Effect.Live && e.control.why() != null)
-    val changed = when (e) {
-        is Effect.Live -> !e.control.atRest() && !idle
-        is Effect.KeysOf -> e.slider.keys.any { it.departed }
-        is Effect.IdleBlock -> false
-        Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock, is Effect.Geometry -> false
-    }
-    val open = fade(lit == Lit.OPEN)
-    val dot = fade(changed)
-    // Inks resolved in the draw phase, so a fade redraws its item without recomposing it.
-    // Every section in the same grey (r29): the open swatch alone stands out.
-    val labelInk = { if (idle) ToolsStyle.idleLabel else lerp(DS.Colour.ink2, DS.Colour.ink, open.value) }
-    val glyphInk = {
-        if (idle) DS.Colour.inkOff.let { it.copy(alpha = it.alpha * ToolsStyle.idleGlyph) }
-        else lerp(DS.Colour.ink2, DS.Colour.ink, open.value)
-    }
-    val markInk = { DS.Colour.ink }
     val idleSaid = when (e) { is Effect.IdleBlock -> e.idle.said; is Effect.Live -> e.control.why()?.said; else -> null }
+    val changed = e is Effect.Live && !e.control.atRest() && idleSaid == null
+    val open = fade(lit == Lit.OPEN)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val description = said(m, e, name, i, n)
     val reset = stringResource(R.string.effect_reset)
-    val ringSide = size.ring
-    val glyph = if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph
     Box(
         Modifier
+            .then(if (parted != null) Modifier.graphicsLayer(parted) else Modifier)
             .drawBehind {
                 if (gap.value <= 0f || i == 0) return@drawBehind
                 val tall = ToolsStyle.divider.toPx()
@@ -459,33 +463,11 @@ private fun EffectItem(
     ) {
         Box(
             Modifier
-                .width(wide)
-                .height(tall)
-                .drawWithContent {
+                .drawBehind {
                     // Every swatch on its quiet ground; the open one ringed all round by a 2 dp superellipse at the inset.
                     swatchGround(this.size)
                     val o = if (ringed()) open.value else 0f
                     if (o > 0f) swatchRing(Offset.Zero, this.size, o)
-                    val r = ringSide.toPx() / 2
-                    val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
-                    if (press.veil > 0f) {
-                        val v = r * press.grown
-                        drawRoundRect(BarKeyStyle.pressVeil.copy(alpha = BarKeyStyle.pressVeil.alpha * press.veil), Offset(c.x - v, c.y - v), Size(2 * v, 2 * v), CornerRadius(DS.StripStyle.radius.toPx()))
-                    }
-                    // The lock on the ring's circle, up and right, on a disc of the swatch's ground; the dot at the glyph box's top-end corner.
-                    val a = Math.toRadians(ToolsStyle.markAngle.toDouble())
-                    val at = Offset(c.x + r * cos(a).toFloat(), c.y - r * sin(a).toFloat())
-                    val half = glyph.toPx() / 2
-                    val corner = Offset(c.x + half, c.y - half)
-                    if (idle) drawCircle(ToolsStyle.swatchGround, ToolsStyle.lockDisc.toPx() / 2, at)
-                    drawContent()
-                    val dot = dot.value
-                    if (!idle && dot > 0f) {
-                        val keyline = ToolsStyle.markKeyline.toPx()
-                        val inner = ToolsStyle.mark.toPx() / 2
-                        drawCircle(ToolsStyle.swatchGround.copy(alpha = dot), inner + keyline, corner)
-                        drawCircle(markInk().copy(alpha = dot), inner, corner)
-                    }
                 }
                 .onGloballyPositioned {
                     place[0] = it
@@ -499,66 +481,121 @@ private fun EffectItem(
                     if (idleSaid != null) stateDescription = idleSaid
                     collectionItemInfo = if (vertical) CollectionItemInfo(i, 1, 0, 1) else CollectionItemInfo(0, 1, i, 1)
                     onClick { tapped(); true }
-                    if (e is Effect.Live && changed) customActions = listOf(CustomAccessibilityAction(reset) { m.rest(e.control.id()); true })
+                    if (changed) customActions = listOf(CustomAccessibilityAction(reset) { m.rest(e.key); true })
                 },
+        ) { EffectFace(m, e, name, size, wide, tall, open, press) }
+    }
+}
+
+/**
+ * What an effect's swatch shows on its ground, `wide` by `tall`: its glyph over its name, the inks lit by `open`; a dot
+ * while it is off its rest, a lock while idle. `press` lays the hand's veil.
+ */
+@Composable
+internal fun EffectFace(m: RollModel, e: Effect, name: String, size: ToolsSize, wide: Dp, tall: Dp, open: State<Float>, press: ItemPress, modifier: Modifier = Modifier) {
+    val compact = size.compact
+    val idle = e is Effect.IdleBlock || (e is Effect.Live && e.control.why() != null)
+    val changed = when (e) {
+        is Effect.Live -> !e.control.atRest() && !idle
+        is Effect.KeysOf -> e.slider.keys.any { it.departed }
+        is Effect.IdleBlock -> false
+        Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock, is Effect.Geometry -> false
+    }
+    val dot = fade(changed)
+    // Inks resolved in the draw phase, so a fade redraws its item without recomposing it.
+    // Every section in the same grey (r29): the open swatch alone stands out.
+    val labelInk = { if (idle) ToolsStyle.idleLabel else lerp(DS.Colour.ink2, DS.Colour.ink, open.value) }
+    val glyphInk = {
+        if (idle) DS.Colour.inkOff.let { it.copy(alpha = it.alpha * ToolsStyle.idleGlyph) }
+        else lerp(DS.Colour.ink2, DS.Colour.ink, open.value)
+    }
+    val markInk = { DS.Colour.ink }
+    val ringSide = size.ring
+    val glyph = if (compact) ToolsStyle.glyphCompact else ToolsStyle.glyph
+    Box(
+        modifier
+            .width(wide)
+            .height(tall)
+            .drawWithContent {
+                val r = ringSide.toPx() / 2
+                val c = Offset(this.size.width / 2, ToolsStyle.ringTop.toPx() + r)
+                if (press.veil > 0f) {
+                    val v = r * press.grown
+                    drawRoundRect(BarKeyStyle.pressVeil.copy(alpha = BarKeyStyle.pressVeil.alpha * press.veil), Offset(c.x - v, c.y - v), Size(2 * v, 2 * v), CornerRadius(DS.StripStyle.radius.toPx()))
+                }
+                // The lock on the ring's circle, up and right, on a disc of the swatch's ground; the dot at the glyph box's top-end corner.
+                val a = Math.toRadians(ToolsStyle.markAngle.toDouble())
+                val at = Offset(c.x + r * cos(a).toFloat(), c.y - r * sin(a).toFloat())
+                val half = glyph.toPx() / 2
+                val corner = Offset(c.x + half, c.y - half)
+                if (idle) drawCircle(ToolsStyle.swatchGround, ToolsStyle.lockDisc.toPx() / 2, at)
+                drawContent()
+                val dot = dot.value
+                if (!idle && dot > 0f) {
+                    val keyline = ToolsStyle.markKeyline.toPx()
+                    val inner = ToolsStyle.mark.toPx() / 2
+                    drawCircle(ToolsStyle.swatchGround.copy(alpha = dot), inner + keyline, corner)
+                    drawCircle(markInk().copy(alpha = dot), inner, corner)
+                }
+            },
+    ) {
+        Box(
+            Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop).size(ringSide).graphicsLayer { scaleX = press.held; scaleY = press.held },
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier.align(Alignment.TopCenter).padding(top = ToolsStyle.ringTop).size(ringSide).graphicsLayer { scaleX = press.held; scaleY = press.held },
-                contentAlignment = Alignment.Center,
-            ) {
-                val control = when (e) {
-                    Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock, is Effect.Geometry -> null
-                    is Effect.Live -> e.control
-                    is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
-                    is Effect.IdleBlock -> e.block.controls.first()
-                }
-                val named = control?.let { m.glyphs[it.id()] }
-                val french = LocalConfiguration.current.locales[0].language == "fr"
-                val canister = if (compact) ToolsStyle.canisterCompact else ToolsStyle.canister
-                when {
-                    e is Effect.Stock ->
-                        CanisterArt(rememberCanister(m.stockLit, m.photo?.laidFilm, canister), !idle, Modifier.size(canister))
-                    named == CANISTER && control is Control.Choice ->
-                        CanisterArt(rememberCanister(control.chosen, null, canister), !idle, Modifier.size(canister))
-                    else -> {
-                        val vector = when {
-                            e is Effect.IdleBlock -> categoryIcon(m.blockGlyphs[e.category], glyph)
-                            e is Effect.Kind -> kindOfPhotoIcon(glyph)
-                            e is Effect.Conversion -> conversionIcon(glyph)
-                            e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
-                            else -> named?.let { effectIcon(it, french = french) } ?: kindIcon(kindOf(control), glyph)
-                        }
-                        Glyph(vector, Modifier.size(glyph), ink = glyphInk)
+            val control = when (e) {
+                Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock, is Effect.Geometry -> null
+                is Effect.Live -> e.control
+                is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
+                is Effect.IdleBlock -> e.block.controls.first()
+            }
+            val named = control?.let { m.glyphs[it.id()] }
+            val french = LocalConfiguration.current.locales[0].language == "fr"
+            val canister = if (compact) ToolsStyle.canisterCompact else ToolsStyle.canister
+            when {
+                control is Control.Field -> FieldGlyph(control.across.at, control.up.at, glyphInk, Modifier.size(glyph))
+                e is Effect.Stock ->
+                    CanisterArt(rememberCanister(m.stockLit, m.photo?.laidFilm, canister), !idle, Modifier.size(canister))
+                named == CANISTER && control is Control.Choice ->
+                    CanisterArt(rememberCanister(control.chosen, null, canister), !idle, Modifier.size(canister))
+                else -> {
+                    val vector = when {
+                        e is Effect.IdleBlock -> categoryIcon(m.blockGlyphs[e.category], glyph)
+                        e is Effect.Kind -> kindOfPhotoIcon(glyph)
+                        e is Effect.Conversion -> conversionIcon(glyph)
+                        e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
+                        else -> named?.let { effectIcon(it, french = french) } ?: kindIcon(kindOf(control), glyph)
                     }
+                    Glyph(vector, Modifier.size(glyph), ink = glyphInk)
                 }
             }
-            if (idle) {
-                val r = ringSide / 2
-                val off = r * cos(Math.toRadians(ToolsStyle.markAngle.toDouble())).toFloat()
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(start = off * 2, bottom = off * 2, top = ToolsStyle.ringTop + r - off - ToolsStyle.lock / 2)
-                        .size(ToolsStyle.lock),
-                ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = markInk) }
-            }
-            // The name centred in its two lines' room under the glyph (r29); never cut short: the square is sized to hold them.
+        }
+        if (idle) {
+            val r = ringSide / 2
+            val off = r * cos(Math.toRadians(ToolsStyle.markAngle.toDouble())).toFloat()
             Box(
                 Modifier
-                    .fillMaxSize()
-                    .padding(top = ToolsStyle.labelTop(ringSide, glyph), bottom = ToolsStyle.labelFoot(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad),
-                contentAlignment = Alignment.Center,
-            ) {
-                val french = LocalConfiguration.current.locales[0].language == "fr"
-                BasicText(
-                    remember(name, french) { if (french) hyphenated(name) else name },
-                    Modifier.wrapContentHeight(unbounded = true),
-                    style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true)),
-                    color = { labelInk() },
-                    maxLines = size.labelLines,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                    .align(Alignment.TopCenter)
+                    .padding(start = off * 2, bottom = off * 2, top = ToolsStyle.ringTop + r - off - ToolsStyle.lock / 2)
+                    .size(ToolsStyle.lock),
+            ) { Glyph(lockIcon(ToolsStyle.lock), Modifier.size(ToolsStyle.lock), ink = markInk) }
+        }
+        // The name centred in its two lines' room under the glyph (r29); never cut short: the square is sized to hold them.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(top = ToolsStyle.labelTop(ringSide, glyph), bottom = ToolsStyle.labelFoot(ringSide, glyph), start = ToolsStyle.labelPad, end = ToolsStyle.labelPad),
+            contentAlignment = Alignment.Center,
+        ) {
+            val french = LocalConfiguration.current.locales[0].language == "fr"
+            BasicText(
+                remember(name, french) { if (french) hyphenated(name) else name },
+                Modifier.wrapContentHeight(unbounded = true),
+                style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true)),
+                color = { labelInk() },
+                maxLines = size.labelLines,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -567,14 +604,7 @@ private fun EffectItem(
 private fun kindOf(c: Control?): String = when (c) {
     is Control.Slider, null -> "SLIDER"
     is Control.Choice -> "CHOICE"
-    is Control.Keys -> "KEYS"
-}
-
-/** A control's name as its item reads it. */
-private fun Control.tileName(): String = when (this) {
-    is Control.Slider -> label
-    is Control.Choice -> label
-    is Control.Keys -> label
+    is Control.Keys, is Control.Field -> "KEYS"
 }
 
 /** The glyph the engine gives a film stock choice: its item and list rows show the stock's canister. */

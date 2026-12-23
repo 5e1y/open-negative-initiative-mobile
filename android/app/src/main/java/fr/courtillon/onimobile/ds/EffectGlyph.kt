@@ -42,6 +42,7 @@ private val EFFECT_PATHS = mapOf(
     "LENS" to OniPaths.LENS,
     "SCAN" to TrinilPaths.FILE_SCAN,
     "CEILING" to OniPaths.HIGHLIGHT_CEILING,
+    "FIELD" to OniPaths.FIELD,
 )
 
 /** The letters French reads otherwise: jaune and vert. */
