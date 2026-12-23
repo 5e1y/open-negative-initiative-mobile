@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -164,6 +165,7 @@ internal fun DressingBody(
         val ms = (if (folds) PocketStyle.foldMs else PocketStyle.sinkMs) * if (hurried) s.hurried else 1f
         fold.easeTo(to, (ms * abs(to - fold.value)).toInt(), reduced, Curve.LINEAR)
     }
+    DisposableEffect(shop) { onDispose { shop.left() } }
     if (shop.moving) LaunchedEffect(shop) { shop.run(reel, { fold.value }) { haptics.tick() } }
     // It goes back open, as Home shows it.
     if (!held && shut) {
