@@ -62,7 +62,7 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **On its side** the pockets lie in one row scrolled across, each as wide as lets it stand over the key, the row centred
   while it fits (r33); the finger slides the row there, never the prints.
 - **A pocket held shows its roll's menu** (owner, 2026-12-22): Personnaliser la pochette, Préparer à nouveau, Réinitialiser les
-  réglages, Afficher dans Fichiers, Retirer de l'accueil. Reset opens the roll on its grid, so what goes back is seen, then
+  réglages, Afficher dans Fichiers, Infos du rouleau, Retirer de l'accueil. Reset opens the roll on its grid, so what goes back is seen, then
   lays on every photo what its Prepare did, in one step (`Core::reset_roll`): nothing is asked first, its notice counts the
   photos and takes it back. It is left out for a roll never prepared or a folder that takes no writing.
 - **That menu is the editor's ⋯** (owner, 2026-12-22): one component, `Popover` and `PopoverRow`, the same card, rows and

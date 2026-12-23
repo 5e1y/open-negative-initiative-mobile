@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,8 +86,8 @@ import kotlinx.coroutines.launch
 /** A photo up in the head's pocket, and its picture once read. */
 internal typealias Up = Pair<Risen, Picture?>
 
-/** One of the open roll's actions, a key of its head and a row of its pocket's menu; `why` it is out of use, read aloud. */
-internal class HeadAct(val label: String, val glyph: ImageVector, val why: String? = null, val act: () -> Unit)
+/** One of the open roll's actions, a key of its head and a row of its pocket's menu; `why` it is out of use, read aloud; `infos` unfolds its own rows. */
+internal class HeadAct(val label: String, val glyph: ImageVector, val why: String? = null, val infos: Boolean = false, val act: () -> Unit)
 
 /** The open roll's own actions, the ones its head shows as keys first (owner, 2026-12-23). */
 @Composable
@@ -101,7 +102,11 @@ internal fun headActs(m: RollModel, acts: RollActs): Pair<List<HeadAct>, List<He
         HeadAct(stringResource(R.string.prepare_again), Icons.scan) { m.startPrepare() },
         HeadAct(stringResource(R.string.reset_roll), Icons.restore, none) { m.resetRoll(path) },
     )
-    return keys to keys + listOfNotNull(files?.let { HeadAct(stringResource(R.string.show_in_files), Icons.folder, act = it) })
+    val context = LocalContext.current
+    return keys to keys + listOfNotNull(
+        files?.let { HeadAct(stringResource(R.string.show_in_files), Icons.folder, act = it) },
+        if (m.tells(path)) HeadAct(stringResource(R.string.roll_infos), Icons.info, infos = true) { m.copyInfos(context, path) } else null,
+    )
 }
 
 /** The roll's pocket for its head: made at rest and in the bar, so it is sharp at both ends, and what it is made of. */
@@ -232,9 +237,12 @@ internal fun RollHead(
         ) { Keys(m, keys, arrival) { 1f - eased(share(), h.keysFrom, h.keysGone) } }
         // It grows from the pocket, wherever that stands.
         Popover(asked, stringResource(R.string.roll_options), { asked = false }, anchor = { at.rect }) {
-            for (row in rows) PopoverRow(row.label, row.glyph, enabled = m.live && row.why == null, why = row.why) {
-                asked = false
-                row.act()
+            RollRows(m, m.folder, { asked = false }) { more ->
+                for (row in rows) PopoverRow(row.label, row.glyph, enabled = m.live && row.why == null, why = row.why) {
+                    if (row.infos) return@PopoverRow more()
+                    asked = false
+                    row.act()
+                }
             }
         }
     }
