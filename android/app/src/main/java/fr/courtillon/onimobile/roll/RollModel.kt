@@ -2273,8 +2273,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** The editor's Back: to its roll's grid, or for a single photo to Home, whose grid it lies on. */
+    /**
+     * The editor's Back: to its roll's grid, or for a single photo to Home, whose grid it lies on. The engine keeps a zoom
+     * from one photo to the next, and a tile lands on a whole photo: the zoom ends here.
+     */
     fun leaveEditor() {
+        if (zoom?.fitted == false) fitView()
         if (loose) home() else grid = true
     }
 
