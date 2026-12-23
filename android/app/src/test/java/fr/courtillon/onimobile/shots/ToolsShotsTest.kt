@@ -14,6 +14,13 @@ import fr.courtillon.onimobile.roll.effects
 import fr.courtillon.onimobile.roll.ordered
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.LocalLaidBands
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.runtime.withFrameNanos
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +35,11 @@ import uniffi.oni_mobile_ffi.Window
 /** Where the engine would lay the open photo, in its stage's pixels: read again off a shot if the stage changes. */
 private val PLACED = Displayed(Bounds(0.0, 443.0, 1036.0, 1134.0), Bounds(0.0, 0.0, 1036.0, 1577.0), 0.17, 0.17, true, 6000.0, 4000.0, 0u, false, 4.0)
 
-/** The editor's tools (one row) in their states, on the reference phone. */
+/** Where a passage is caught on its way, in ms, and the frames drawn a second meanwhile. */
+private const val MIDWAY = 160L
+private const val FRAMES = 50
+
+/** The editor's one tier in its states, on the reference phone: the effects' row, or the one open in its place. */
 class ToolsShotsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")
@@ -38,8 +49,11 @@ class ToolsShotsTest {
     @After
     fun after() = done()
 
-    private fun shot(name: String, blockOf: String? = null, tool: Effect? = null) =
-        paparazzi.snapshot(name) { Screen { EditorScreen(m, blockOf = blockOf, tool = tool) } }
+    private fun shot(name: String, blockOf: String? = null, tool: Effect? = null, raised: Boolean? = true) =
+        paparazzi.snapshot(name) { Screen { EditorScreen(m, blockOf = blockOf, tool = tool, raised = raised) } }
+
+    /** The effects' row alone. */
+    private fun row(name: String, blockOf: String? = null) = shot(name, blockOf, raised = null)
 
     /** The open photo laid where the engine would, so what stands over it is drawn. */
     private fun placed() {
@@ -47,10 +61,10 @@ class ToolsShotsTest {
         m.waiting = null
     }
 
-    /** Couleur › Température, off its rest: the ring on its tile, ↺ live. */
+    /** Saturation off its rest, open in the row's place: Back, its name, its value. */
     @Test
     fun slider() {
-        m.pick("temperature")
+        m.pick("saturation")
         shot("tools_slider")
     }
 
@@ -94,23 +108,16 @@ class ToolsShotsTest {
     /** A choice of three: one row of tabs. */
     @Test
     fun tabs() {
+        m.blocks = m.blocks.map { it.copy(roll = false) }
         m.pick("profile")
         shot("tools_tabs")
     }
 
-    /** Balance's five keys, one row at 411. */
+    /** Couleur: the square, its keys beside it, Back among them. */
     @Test
-    fun keys() {
-        m.pick("balance")
-        shot("tools_keys")
-    }
-
-    /** A film stock of more than twenty in groups: the stepper. */
-    @Test
-    fun stepper() {
-        m.blocks = listOf(stockBlock(true)) + m.blocks
-        m.pick("film.stock")
-        shot("tools_stepper")
+    fun square() {
+        m.pick(FIELD)
+        shot("tools_square")
     }
 
     /** A choice too long for tabs: the wheel, on the current stock. */
@@ -146,6 +153,7 @@ class ToolsShotsTest {
         placed()
         shot("tools_window", tool = Effect.Frame)
         // Twin: another swatch open, the window stays.
+        m.pick("saturation")
         shot("tools_window_kept")
     }
 
@@ -169,22 +177,43 @@ class ToolsShotsTest {
     @Test
     fun farCategory() {
         m.pick("shadows")
-        shot("tools_far_category")
+        row("tools_far_category")
     }
 
     /** Couleur's item held: its block's menu grown from it, its reset. */
     @Test
     fun blockMenu() {
         m.pick("saturation")
-        shot("tools_block_menu", blockOf = categoryKey(m.blocks.first { it.name == "Couleur" }))
+        row("tools_block_menu", blockOf = categoryKey(m.blocks.first { it.name == "Couleur" }))
     }
 
-    /** The Pellicule block open on its stock: the canister under the ring, the rangefinder beside it. */
+    /** On its way open: its swatch growing into the face, the others parting from it. */
     @Test
-    fun film() {
-        m.blocks = listOf(stockBlock(true)) + m.blocks
-        m.pick("film.stock")
-        shot("tools_film")
+    fun opening() = passage("tools_opening", "saturation", opens = true)
+
+    /** On its way back: the face drawn into its swatch, the row under the finger again. */
+    @Test
+    fun closing() = passage("tools_closing", "saturation", opens = false)
+
+    /** The square on its way open, the photo giving it its room. */
+    @Test
+    fun squareOpening() = passage("tools_square_opening", FIELD, opens = true)
+
+    @Test
+    fun squareClosing() = passage("tools_square_closing", FIELD, opens = false)
+
+    private fun passage(name: String, effect: String, opens: Boolean) {
+        m.pick(effect)
+        paparazzi.gif(ComposeView(paparazzi.context).apply {
+            setContent {
+                var raised by remember { mutableStateOf(!opens) }
+                LaunchedEffect(Unit) {
+                    repeat(2) { withFrameNanos {} }
+                    raised = opens
+                }
+                Screen { EditorScreen(m, raised = raised) }
+            }
+        }, name, 0, MIDWAY, FRAMES)
     }
 
     /** A roll-wide effect open at the row's far sections, the flat-field block idle among them with its lock. */
@@ -192,81 +221,87 @@ class ToolsShotsTest {
     fun rollTab() {
         m.blocks = idleBlocks(true)
         m.pick("filtration.red")
-        shot("tools_roll_tab")
+        row("tools_roll_tab")
     }
 
     /** The live effects in the row's order, the sections' first ones marked. */
-    private fun row(): List<Effect.Live> = effects(ordered(m.blocks), false).filterIsInstance<Effect.Live>()
+    private fun live(): List<Effect.Live> = effects(ordered(m.blocks), false).filterIsInstance<Effect.Live>()
 
     /** The row at its start: the first effect under the ring, the row's left half empty ground. */
     @Test
     fun rowStart() {
-        m.pick(row().first().key)
-        shot("tools_row_start")
+        m.pick(live().first().key)
+        row("tools_row_start")
     }
 
     /** The row at a section's boundary: the second section's first effect open, the first section dim before the divider. */
     @Test
     fun rowBoundary() {
-        val live = row()
+        val live = live()
         m.pick(live.first { it.category != live.first().category }.key)
-        shot("tools_row_boundary")
+        row("tools_row_boundary")
     }
 
     /** The row at its end: the last effect under the ring. */
     @Test
     fun rowEnd() {
-        m.pick(row().last().key)
-        shot("tools_row_end")
+        m.pick(live().last().key)
+        row("tools_row_end")
     }
 
     /** A restored roll before its blocks: the bands kept, empty. */
     @Test
     fun waiting() {
         m.blocks = emptyList()
-        shot("tools_waiting")
+        row("tools_waiting")
     }
 
     /**
-     * Nothing moves: opening a near and a far tile, a category, an idle effect, the base asked, an undo and another
-     * frame leave the stage and every band of the tools on the very same pixels.
+     * Nothing moves: the row alone, a control open in its place, an idle effect, the base asked, an undo and another frame
+     * leave the stage and the tier on the very same pixels. The square alone gives the tier more, all of it the stage's.
      */
     @Test
     fun nothingMoves() {
         val laid = mutableListOf<Map<String, Rect>>()
-        fun lay(name: String, setup: RollModel.() -> Unit) {
+        fun lay(name: String, raised: Boolean? = true, setup: RollModel.() -> Unit) {
             m.setup()
             val rects = mutableMapOf<String, Rect>()
             paparazzi.snapshot(name) {
-                CompositionLocalProvider(LocalLaidBands provides { k, r -> rects[k] = r }) { Screen { EditorScreen(m) } }
+                CompositionLocalProvider(LocalLaidBands provides { k, r -> rects[k] = r }) { Screen { EditorScreen(m, raised = raised) } }
             }
             laid += rects.toMap()
         }
-        lay("tools_still_first") { pick("temperature") }
-        lay("tools_still_near") { pick("tint") }
+        lay("tools_still_row", raised = null) { pick("saturation") }
+        lay("tools_still_first") { pick("saturation") }
+        lay("tools_still_near") { pick("exposure") }
         lay("tools_still_far") { pick("shadows") }
-        lay("tools_still_category") { pick("filtration.red") }
+        lay("tools_still_category") { pick("highlights") }
         lay("tools_still_idle") { blocks = idleBlocks(true); pick("flat.amount") }
-        lay("tools_still_base") { blocks = blocks(true); photo = photo?.copy(awaitingBase = true) }
+        lay("tools_still_base") { blocks = blocks(true); pick("saturation"); photo = photo?.copy(awaitingBase = true) }
         lay("tools_still_asked") { photo = photo?.copy(awaitingBase = true); baseShown(folder!!); }
         lay("tools_still_window") { photo = photo?.copy(awaitingBase = false, window = Window(0.05, 0.07, 0.9, 0.86)); windowShown = true }
         lay("tools_still_undo") {
             photo = photo?.copy(awaitingBase = false)
-            undone(this, "temperature")
+            undone(this, "saturation")
         }
         lay("tools_still_frame") { opened(7) }
         val first = laid.first()
-        assertTrue("every band told", setOf("stage", "toolbar", "zone", "carousel").all { it in first })
-        for (rects in laid.drop(1)) assertEquals(first, rects)
-        // No strip (r24): the effects are the bottom-most band, the control over them, the stage over both.
-        val (stage, zone, carousel) = listOf("stage", "zone", "carousel").map(first::getValue)
-        assertTrue("effects at the foot", first.filterKeys { it != "carousel" }.values.all { it.bottom <= carousel.top + 0.5f })
-        assertTrue("control over the effects", zone.bottom <= carousel.top + 0.5f)
-        assertTrue("stage over the tools", stage.bottom <= first.getValue("toolbar").top + 0.5f && first.getValue("toolbar").bottom <= zone.top + 0.5f)
+        assertTrue("every band told", setOf("stage", "toolbar", "carousel").all { it in first })
+        for (rects in laid.drop(1)) assertEquals(first, rects - "deck")
+        // One tier: the effects at the foot, the tools on the photo over them, the stage over both.
+        val (stage, toolbar, carousel) = listOf("stage", "toolbar", "carousel").map(first::getValue)
+        assertTrue("effects at the foot", toolbar.bottom <= carousel.top + 0.5f)
+        assertTrue("stage over the tools", stage.bottom <= toolbar.top + 0.5f)
+        // Twin: the square, taller than the row, takes its room from the stage alone.
+        lay("tools_still_square") { pick(FIELD) }
+        val opened = laid.last()
+        assertEquals(carousel, opened.getValue("carousel"))
+        assertEquals(stage.top, opened.getValue("stage").top)
+        assertTrue("the stage gives the square its room", opened.getValue("stage").bottom < stage.bottom - 1f)
     }
 }
 
-/** The tools on a small phone, 360 by 640: the compact anatomy; Balance there is the stepper. */
+/** The tools on a small phone, 360 by 640: the compact anatomy, the square at its least. */
 class ToolsCompactTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phone("fr").copy(screenWidth = 945, screenHeight = 1680))
@@ -277,15 +312,15 @@ class ToolsCompactTest {
     @Test
     fun compact() {
         val m = model(paparazzi.context)
-        m.pick("temperature")
-        paparazzi.snapshot("tools_compact") { Screen { EditorScreen(m) } }
+        m.pick("saturation")
+        paparazzi.snapshot("tools_compact") { Screen { EditorScreen(m, raised = true) } }
     }
 
     @Test
-    fun keysNarrow() {
+    fun squareNarrow() {
         val m = model(paparazzi.context)
-        m.pick("balance")
-        paparazzi.snapshot("tools_keys_narrow") { Screen { EditorScreen(m) } }
+        m.pick(FIELD)
+        paparazzi.snapshot("tools_square_narrow") { Screen { EditorScreen(m, raised = true) } }
     }
 }
 
@@ -300,8 +335,8 @@ class ToolsEnglishTest {
     @Test
     fun slider() {
         val m = model(paparazzi.context, french = false)
-        m.pick("temperature")
-        paparazzi.snapshot("tools_slider_en") { Screen { EditorScreen(m) } }
+        m.pick("saturation")
+        paparazzi.snapshot("tools_slider_en") { Screen { EditorScreen(m, raised = true) } }
     }
 }
 
@@ -316,8 +351,8 @@ class ToolsLandscapeTest {
     @Test
     fun landscape() {
         val m = model(paparazzi.context)
-        m.pick("temperature")
-        paparazzi.snapshot("tools_landscape") { Screen { EditorScreen(m) } }
+        m.pick("saturation")
+        paparazzi.snapshot("tools_landscape") { Screen { EditorScreen(m, raised = true) } }
     }
 }
 
@@ -332,8 +367,8 @@ class ToolsFont13Test {
     @Test
     fun font() {
         val m = model(paparazzi.context)
-        m.pick("temperature")
-        paparazzi.snapshot("tools_font_13") { Screen { EditorScreen(m) } }
+        m.pick("saturation")
+        paparazzi.snapshot("tools_font_13") { Screen { EditorScreen(m, raised = true) } }
     }
 }
 
@@ -348,8 +383,8 @@ class ToolsFont20Test {
     @Test
     fun font() {
         val m = model(paparazzi.context)
-        m.pick("temperature")
-        paparazzi.snapshot("tools_font_20") { Screen { EditorScreen(m) } }
+        m.pick("saturation")
+        paparazzi.snapshot("tools_font_20") { Screen { EditorScreen(m, raised = true) } }
     }
 }
 
@@ -363,7 +398,7 @@ class ToolsFont20CompactTest {
     @Test
     fun font() {
         val m = model(paparazzi.context)
-        m.pick("balance")
-        paparazzi.snapshot("tools_font_20_compact") { Screen { EditorScreen(m) } }
+        m.pick(FIELD)
+        paparazzi.snapshot("tools_square_font_20_compact") { Screen { EditorScreen(m, raised = true) } }
     }
 }

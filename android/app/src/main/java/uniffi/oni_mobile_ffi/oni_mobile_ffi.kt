@@ -744,6 +744,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_undo(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_field_places(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_field(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_copy_settings(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_paste_settings(
@@ -976,6 +980,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_rested(`ptr`: Long,uniffi_out_
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_slider(`ptr`: Long,`id`: RustBuffer.ByValue,`position`: Float,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_undo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_field_places(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_field(`ptr`: Long,`across`: Float,`up`: Float,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_copy_settings(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1348,6 +1356,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 33837) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_field_places() != 10213) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_field() != 17108) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_copy_settings() != 20119) {
@@ -2279,6 +2293,17 @@ public interface CoreInterface {
      * The last step taken back; what it moved, none where nothing was left to undo.
      */
     fun `undo`(): List<Change>
+    
+    /**
+     * Where each of the balance's keys lies on the open photo's square, the photo read once and nothing laid; a key
+     * that finds nothing to read is absent. It may wait on the reading: never asked on a thread a hand waits behind.
+     */
+    fun `fieldPlaces`(): List<Place>
+    
+    /**
+     * The square's point at `across`, `up`, both from 0 to 1, one edit of the two sides, and the square as it now reads.
+     */
+    fun `setField`(`across`: kotlin.Float, `up`: kotlin.Float): Control
     
     /**
      * The open photo's settings as a paste lays them: no crop, turn, mirror or flat-field.
@@ -3250,6 +3275,41 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_undo(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Where each of the balance's keys lies on the open photo's square, the photo read once and nothing laid; a key
+     * that finds nothing to read is absent. It may wait on the reading: never asked on a thread a hand waits behind.
+     */
+    @Throws(OniException::class)override fun `fieldPlaces`(): List<Place> {
+            return FfiConverterSequenceTypePlace.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_field_places(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The square's point at `across`, `up`, both from 0 to 1, one edit of the two sides, and the square as it now reads.
+     */
+    @Throws(OniException::class)override fun `setField`(`across`: kotlin.Float, `up`: kotlin.Float): Control {
+            return FfiConverterTypeControl.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_field(
+        it,
+        FfiConverterFloat.lower(`across`),FfiConverterFloat.lower(`up`),_status)
 }
     }
     )
@@ -4470,6 +4530,67 @@ public object FfiConverterTypeCore: FfiConverter<Core, Long> {
 
 
 /**
+ * One side of a square: where its value stands from 0 to 1, its zero in the middle, its two ends' hues, its ruler.
+ */
+data class Axis (
+    var `label`: kotlin.String
+    , 
+    var `at`: kotlin.Float
+    , 
+    var `readout`: Readout
+    , 
+    var `low`: Ink
+    , 
+    var `high`: Ink
+    , 
+    var `ticks`: List<Tick>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAxis: FfiConverterRustBuffer<Axis> {
+    override fun read(buf: ByteBuffer): Axis {
+        return Axis(
+            FfiConverterString.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterTypeReadout.read(buf),
+            FfiConverterTypeInk.read(buf),
+            FfiConverterTypeInk.read(buf),
+            FfiConverterSequenceTypeTick.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Axis) = (
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterFloat.allocationSize(value.`at`) +
+            FfiConverterTypeReadout.allocationSize(value.`readout`) +
+            FfiConverterTypeInk.allocationSize(value.`low`) +
+            FfiConverterTypeInk.allocationSize(value.`high`) +
+            FfiConverterSequenceTypeTick.allocationSize(value.`ticks`)
+    )
+
+    override fun write(value: Axis, buf: ByteBuffer) {
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterFloat.write(value.`at`, buf)
+            FfiConverterTypeReadout.write(value.`readout`, buf)
+            FfiConverterTypeInk.write(value.`low`, buf)
+            FfiConverterTypeInk.write(value.`high`, buf)
+            FfiConverterSequenceTypeTick.write(value.`ticks`, buf)
+    }
+}
+
+
+
+/**
  * The bands the interface lays over the surface's edges, in its pixels: a sheet, a panel, a rail, a bar.
  */
 data class Bands (
@@ -5677,6 +5798,57 @@ public object FfiConverterTypePicture: FfiConverterRustBuffer<Picture> {
 
 
 /**
+ * Where key `key` lays a square's point, both from 0 to 1, and the key it departs `from`; none for the one at rest.
+ */
+data class Place (
+    var `key`: kotlin.String
+    , 
+    var `across`: kotlin.Float
+    , 
+    var `up`: kotlin.Float
+    , 
+    var `from`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePlace: FfiConverterRustBuffer<Place> {
+    override fun read(buf: ByteBuffer): Place {
+        return Place(
+            FfiConverterString.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Place) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterFloat.allocationSize(value.`across`) +
+            FfiConverterFloat.allocationSize(value.`up`) +
+            FfiConverterOptionalString.allocationSize(value.`from`)
+    )
+
+    override fun write(value: Place, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterFloat.write(value.`across`, buf)
+            FfiConverterFloat.write(value.`up`, buf)
+            FfiConverterOptionalString.write(value.`from`, buf)
+    }
+}
+
+
+
+/**
  * Why Prepare wrote no roll: nothing could be measured (no frame read, or the window holds nothing to balance), or
  * the roll could not be written; `reason` in the words the screen may show.
  */
@@ -5959,6 +6131,47 @@ public object FfiConverterTypeStock: FfiConverterRustBuffer<Stock> {
     override fun write(value: Stock, buf: ByteBuffer) {
             FfiConverterString.write(value.`key`, buf)
             FfiConverterString.write(value.`name`, buf)
+    }
+}
+
+
+
+/**
+ * A tick of a ruler: where it stands from 0 to 1, whether on a whole value.
+ */
+data class Tick (
+    var `at`: kotlin.Float
+    , 
+    var `whole`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTick: FfiConverterRustBuffer<Tick> {
+    override fun read(buf: ByteBuffer): Tick {
+        return Tick(
+            FfiConverterFloat.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Tick) = (
+            FfiConverterFloat.allocationSize(value.`at`) +
+            FfiConverterBoolean.allocationSize(value.`whole`)
+    )
+
+    override fun write(value: Tick, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`at`, buf)
+            FfiConverterBoolean.write(value.`whole`, buf)
     }
 }
 
@@ -6309,6 +6522,24 @@ sealed class Control {
         companion object
     }
     
+    /**
+     * Two values as one point on a square, the keys that lay it named beside it.
+     */
+    data class Field(
+        val `id`: kotlin.String, 
+        val `label`: kotlin.String, 
+        val `across`: uniffi.oni_mobile_ffi.Axis, 
+        val `up`: uniffi.oni_mobile_ffi.Axis, 
+        val `keys`: List<uniffi.oni_mobile_ffi.Key>, 
+        val `atRest`: kotlin.Boolean, 
+        val `departed`: kotlin.Boolean) : Control()
+        
+    {
+        
+
+        companion object
+    }
+    
 
     
 
@@ -6355,6 +6586,15 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
             3 -> Control.Keys(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
+                FfiConverterSequenceTypeKey.read(buf),
+                FfiConverterBoolean.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            4 -> Control.Field(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterTypeAxis.read(buf),
+                FfiConverterTypeAxis.read(buf),
                 FfiConverterSequenceTypeKey.read(buf),
                 FfiConverterBoolean.read(buf),
                 FfiConverterBoolean.read(buf),
@@ -6410,6 +6650,19 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterBoolean.allocationSize(value.`departed`)
             )
         }
+        is Control.Field -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterString.allocationSize(value.`label`)
+                + FfiConverterTypeAxis.allocationSize(value.`across`)
+                + FfiConverterTypeAxis.allocationSize(value.`up`)
+                + FfiConverterSequenceTypeKey.allocationSize(value.`keys`)
+                + FfiConverterBoolean.allocationSize(value.`atRest`)
+                + FfiConverterBoolean.allocationSize(value.`departed`)
+            )
+        }
     }
 
     override fun write(value: Control, buf: ByteBuffer) {
@@ -6449,6 +6702,17 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 buf.putInt(3)
                 FfiConverterString.write(value.`id`, buf)
                 FfiConverterString.write(value.`label`, buf)
+                FfiConverterSequenceTypeKey.write(value.`keys`, buf)
+                FfiConverterBoolean.write(value.`atRest`, buf)
+                FfiConverterBoolean.write(value.`departed`, buf)
+                Unit
+            }
+            is Control.Field -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterString.write(value.`label`, buf)
+                FfiConverterTypeAxis.write(value.`across`, buf)
+                FfiConverterTypeAxis.write(value.`up`, buf)
                 FfiConverterSequenceTypeKey.write(value.`keys`, buf)
                 FfiConverterBoolean.write(value.`atRest`, buf)
                 FfiConverterBoolean.write(value.`departed`, buf)
@@ -6577,7 +6841,8 @@ enum class Glyph {
     LIGHT,
     LENS,
     SCAN,
-    CEILING;
+    CEILING,
+    FIELD;
 
     
 
@@ -8176,6 +8441,34 @@ public object FfiConverterSequenceTypeMeasured: FfiConverterRustBuffer<List<Meas
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypePlace: FfiConverterRustBuffer<List<Place>> {
+    override fun read(buf: ByteBuffer): List<Place> {
+        val len = buf.getInt()
+        return List<Place>(len) {
+            FfiConverterTypePlace.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Place>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePlace.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Place>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePlace.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeStock: FfiConverterRustBuffer<List<Stock>> {
     override fun read(buf: ByteBuffer): List<Stock> {
         val len = buf.getInt()
@@ -8194,6 +8487,34 @@ public object FfiConverterSequenceTypeStock: FfiConverterRustBuffer<List<Stock>>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeStock.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTick: FfiConverterRustBuffer<List<Tick>> {
+    override fun read(buf: ByteBuffer): List<Tick> {
+        val len = buf.getInt()
+        return List<Tick>(len) {
+            FfiConverterTypeTick.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Tick>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTick.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Tick>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTick.write(it, buf)
         }
     }
 }

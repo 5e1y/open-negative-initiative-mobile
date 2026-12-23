@@ -2,6 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.FieldStyle
 import fr.courtillon.onimobile.ds.ToolsStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,45 +14,56 @@ class ToolsLayoutTest {
     private val tall = 858.dp
     private val small = 568.dp
 
+    private fun size(h: androidx.compose.ui.unit.Dp, scale: Float = 1f) = ToolsStyle.sized(h < ToolsStyle.compactBelow, scale)
+
     @Test
-    fun theToolsAre168AndCompact148() {
-        // The zone holds a slider's value over its − track + line (r24): a target and 20 of air, 16 compact.
-        assertEquals(68.dp, ToolsStyle.sized(false, 1f).zone)
-        assertEquals(64.dp, ToolsStyle.sized(true, 1f).zone)
-        assertEquals(84.dp, ToolsStyle.sized(false, 1f).carousel)
-        assertEquals(76.dp, ToolsStyle.sized(true, 1f).carousel)
-        assertEquals(2, ToolsStyle.sized(true, 1f).labelLines)
-        assertEquals(2, ToolsStyle.sized(false, 1.3f).labelLines)
-        // The tools: the zone, the rise to the row, the row and its foot.
-        assertEquals(68.dp + 8.dp + 84.dp + 8.dp, toolsHeight(tall, 1f))
-        assertEquals(64.dp + 4.dp + 76.dp + 4.dp, toolsHeight(small, 1f))
-        // No strip (r24): the stage is what the bar, the tools, the tools on the photo, two tiers of air and the tools' foot leave.
-        assertEquals(tall - DS.EditorStyle.bar - 56.dp - 168.dp - 12.dp * 2 - 4.dp, stageHeight(tall, toolsHeight(tall, 1f)))
-        assertEquals(small - DS.EditorStyle.bar - 56.dp - 148.dp - 12.dp * 2 - 4.dp, stageHeight(small, toolsHeight(small, 1f)))
+    fun oneTierStandsUnderThePhoto() {
+        assertEquals(84.dp, size(tall).carousel)
+        assertEquals(76.dp, size(small).carousel)
+        assertEquals(2, size(small).labelLines)
+        assertEquals(2, size(tall, 1.3f).labelLines)
+        // The tools on the photo and their air, then the row, or the control open in its place.
+        assertEquals(48.dp + 8.dp + 84.dp, toolsHeight(size(tall)))
+        assertEquals(48.dp + 8.dp + 76.dp, toolsHeight(size(small)))
+        assertEquals(tall - DS.EditorStyle.bar - 140.dp - 4.dp, stageHeight(tall, size(tall)))
+        assertEquals(small - DS.EditorStyle.bar - 132.dp - 4.dp, stageHeight(small, size(small)))
         // Twin: just under 700 between the insets is compact, at 700 it is not.
-        assertEquals(148.dp, toolsHeight(699.dp, 1f))
-        assertEquals(168.dp, toolsHeight(700.dp, 1f))
+        assertEquals(132.dp, toolsHeight(size(699.dp)))
+        assertEquals(140.dp, toolsHeight(size(700.dp)))
     }
 
     @Test
-    fun largerTypeGrowsTheBandsAndTheStageKeepsAQuarter() {
+    fun largerTypeGrowsTheTierAndTheStageKeepsAQuarter() {
         for (h in listOf(tall, small, 380.dp + 56.dp + 240.dp)) for (scale in listOf(1f, 1.3f, 2f)) {
-            val t = toolsHeight(h, scale)
-            assertTrue(t >= toolsHeight(h, 1f))
-            if (h >= small) assertTrue("$h at $scale", stageHeight(h, t, scale) >= h * ToolsStyle.stageFloor)
+            val s = size(h, scale)
+            assertTrue(toolsHeight(s) >= toolsHeight(size(h)))
+            assertTrue("$h at $scale", stageHeight(h, s) >= h * ToolsStyle.stageFloor)
         }
-        assertTrue(toolsHeight(tall, 2f) > toolsHeight(tall, 1.3f))
+        // Two label lines fill the 84 at 1.0; larger type grows the row (every swatch alike), the photo keeps the rest.
+        assertEquals(94.dp, size(tall, 1.3f).carousel)
+        assertEquals(116.dp, size(tall, 2f).carousel)
     }
 
     @Test
-    fun twoLabelLinesHoldTheRowAt84AndLargerTypeGrowsEverySwatch() {
-        // Two label lines fill the 84 at 1.0; larger type grows the row (every swatch alike), the photo keeps the rest.
-        assertEquals(84.dp, ToolsStyle.sized(false, 1f).carousel)
-        assertEquals(94.dp, ToolsStyle.sized(false, 1.3f).carousel)
-        assertEquals(116.dp, ToolsStyle.sized(false, 2f).carousel)
-        // Only the row's two lines grow it: the same tools with a one-line row stand 32 lower at 2.0.
-        assertEquals(32.dp, toolsHeight(tall, 2f) - ToolsStyle.sized(false, 2f).copy(carousel = 84.dp).total)
-        assertTrue(stageHeight(tall, toolsHeight(tall, 2f), 2f) >= tall * ToolsStyle.stageFloor)
+    fun aFacesNameStandsClearOfItsValue() {
+        for (compact in listOf(false, true)) for (scale in listOf(1f, 1.3f, 2f)) {
+            val s = ToolsStyle.sized(compact, scale)
+            val value = (s.face - (DS.Type.body.lineHeight.value * scale).dp) / 2
+            assertTrue("$compact at $scale", ToolsStyle.nameTop(s, scale) >= 0.dp && ToolsStyle.nameFoot(s, scale) <= value)
+        }
+        // Twin: a name at the value's own line would stand on it.
+        assertTrue(ToolsStyle.nameTop(size(tall), 1f) + 22.dp > (size(tall).face - 22.dp) / 2)
+    }
+
+    @Test
+    fun theSquareKeepsRoomForItsKeysAndThePhoto() {
+        assertEquals(216.dp, FieldStyle.side(411.dp, tall))
+        assertEquals(188.dp, FieldStyle.side(360.dp, tall))
+        assertEquals(168.dp, FieldStyle.side(360.dp, small))
+        assertEquals(203.dp, FieldStyle.beside(387.dp))
+        assertEquals(152.dp, FieldStyle.beside(336.dp))
+        // On its side the square and its three rows of keys stand within the window.
+        for (h in listOf(336.dp, 387.dp)) assertTrue(FieldStyle.beside(h) + (48.dp + 8.dp) * 3 <= h - 16.dp)
     }
 
     @Test

@@ -93,6 +93,7 @@ import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.Place
 import uniffi.oni_mobile_ffi.PrepareStep
 import uniffi.oni_mobile_ffi.PrepareFault
 import uniffi.oni_mobile_ffi.Picture
@@ -847,7 +848,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The language this model last set the engine's words in. */
     private var spoken: String? = null
 
-    private val slides = Channel<Pair<String, Float>>(Channel.CONFLATED)
+    private val slides = Channel<Slide>(Channel.CONFLATED)
     /** The latest option a wheel turned to, chosen once the last one's edit lands. */
     private val picks = Channel<Pair<String, String?>>(Channel.CONFLATED)
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
@@ -893,8 +894,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Notches follow one another on the engine's thread, each one's readout handed to Main without waiting for it,
         // so the next value is sent as soon as the last is laid; the slider alone is read back, the panel on the lift.
         viewModelScope.launch(work) {
-            for ((id, at) in slides) {
-                val moved = runCatching { core().setSlider(id, at) }
+            for (slide in slides) {
+                val moved = runCatching { slide.lay(core()) }
                 val drawn = if (pictures) runCatching { core().render((SHARP / 2).toUInt(), false) }.getOrNull() else null
                 viewModelScope.launch(Dispatchers.Main) {
                     moved.onSuccess { c -> blocks = blocks.map { b -> b.copy(controls = b.controls.map { o -> if (o.id() == c.id()) c else o }) } }
@@ -3177,7 +3178,27 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun slide(id: String, at: Float) {
         changed()
         closeOffer()
-        slides.trySend(id to at)
+        slides.trySend(Slide.One(id, at))
+    }
+
+    /** The square's point under the finger at `across`, `up`, each from 0 to 1. */
+    fun slideField(across: Float, up: Float) {
+        changed()
+        closeOffer()
+        slides.trySend(Slide.Two(across, up))
+    }
+
+    /** The photo whose square was last read, and where the balance's keys lie on it. */
+    internal var placed by mutableStateOf<Pair<Int, List<Place>>?>(null)
+
+    /** Where the balance's keys lie on the open photo's square; none until read, never another photo's. */
+    val places: List<Place> get() = placed?.takeIf { it.first == photo?.index?.toInt() }?.second.orEmpty()
+
+    /** Those places read again behind the hand; a photo that gives none leaves the square bare, its keys saying why once pressed. */
+    suspend fun readPlaces() {
+        val i = photo?.index?.toInt() ?: return
+        val read = attempt(reading) { it.fieldPlaces() }.getOrNull() ?: return
+        if (photo?.index?.toInt() == i) placed = i to read
     }
 
     /** A change made to a roll that keeps none: seen once by its pill. */
@@ -3198,13 +3219,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var releasing: Job? = null
         private set
 
-    /** The value or key still waiting lands before the step ends, never after it as a step of its own; done once it lands. */
-    fun release(): Job {
-        val last = slides.tryReceive().getOrNull()
-        val key = aims.tryReceive().getOrNull()
+    /**
+     * The value or key still waiting lands before the step ends, never after it as a step of its own; done once it lands.
+     * Let go on key `landing`'s place, the key is pressed in the value's stead.
+     */
+    fun release(landing: String? = null): Job {
+        val last = slides.tryReceive().getOrNull().takeIf { landing == null }
+        val key = landing ?: aims.tryReceive().getOrNull()
         val option = picks.tryReceive().getOrNull()
         return edited {
-            if (last != null) it.setSlider(last.first, last.second)
+            last?.lay(it)
             if (option != null) it.choose(option.first, option.second)
             // A key that finds nothing to read still lets the hand go, what it refused said on the screen.
             if (key != null) runCatching { it.press(key) }.onFailure { e ->
@@ -3421,6 +3445,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                     is Control.Slider -> it.label
                     is Control.Choice -> it.label
                     is Control.Keys -> it.label
+                    is Control.Field -> it.label
                 }
             } ?: return@launch
         }
@@ -4103,6 +4128,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         scales.close()
         preparing.close()
         super.onCleared()
+    }
+}
+
+/** Where a held hand puts a value: a slider's place on its track, or the square's point, each from 0 to 1. */
+private sealed interface Slide {
+    fun lay(core: Core): Control
+
+    data class One(val id: String, val at: Float) : Slide {
+        override fun lay(core: Core) = core.setSlider(id, at)
+    }
+
+    data class Two(val across: Float, val up: Float) : Slide {
+        override fun lay(core: Core) = core.setField(across, up)
     }
 }
 

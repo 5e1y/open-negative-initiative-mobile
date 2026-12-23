@@ -55,6 +55,8 @@ class AccentGuard(private val inner: SnapshotHandler, private val density: Float
             name.startsWith("back_peek") -> 2
             // A grid and the editor crossfading under reduced motion, each with its own blue.
             name.startsWith("grid_reduced") || name.startsWith("photo_reduced") -> 2
+            // Colour's square, whose cold side is a hue of the photo's and no key.
+            "square" in name -> 2
             name.startsWith("prepare_3_preparing") -> 0
             else -> 1
         }

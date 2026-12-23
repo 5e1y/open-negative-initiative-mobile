@@ -15,12 +15,14 @@ fun Control.atRest(): Boolean = when (this) {
     is Control.Slider -> atRest
     is Control.Choice -> atRest
     is Control.Keys -> atRest
+    is Control.Field -> atRest
 }
 
 fun Control.id(): String = when (this) {
     is Control.Slider -> id
     is Control.Choice -> id
     is Control.Keys -> id
+    is Control.Field -> id
 }
 
 /** The control an effect turns: a slider's keys are its slider's. */
@@ -45,7 +47,7 @@ fun categoryKey(block: Block): String = block.tab + block.name
 fun Control.idleWhy(): Idle? = when (this) {
     is Control.Slider -> idleReason.takeIf { idle }
     is Control.Choice -> idleReason.takeIf { idle }
-    is Control.Keys -> null
+    is Control.Keys, is Control.Field -> null
 }
 
 /** One tile of the tools' carousel: a control, a slider's keys, a block idle as a whole, the film base or the colour profile. */
@@ -142,6 +144,9 @@ fun effects(blocks: List<Block>, geometry: Boolean = false, conversion: Boolean 
     }
 }
 
+/** The two values the effect lays as one square, which opens taller than the row; none for any other. */
+val Effect.field: Control.Field? get() = (this as? Effect.Live)?.control as? Control.Field
+
 /** Whether the effect leads the row, set apart from the photo's own: a single photo's type, the conversion, its film. */
 val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Conversion || this is Effect.Stock
 
@@ -175,12 +180,14 @@ fun openOf(effects: List<Effect>, dial: String?, dialBlock: String?, lastIn: Map
 
 /** What a control holds, in words: a slider's lean and readout, the option chosen, the key pressed. */
 fun valueOf(control: Control, byHand: String): String? = when (control) {
-    is Control.Slider -> control.readout.let { r ->
-        listOfNotNull(r.lean, r.value + (if (r.spaced) "\u202F" else "") + r.unit).joinToString(" ")
-    }
+    is Control.Slider -> said(control.readout)
     is Control.Choice -> control.options.firstOrNull { it.key == control.chosen }?.name
     is Control.Keys -> control.keys.firstOrNull { it.pressed }?.label ?: byHand
+    is Control.Field -> (listOf(control.across, control.up).map { "${it.label} ${said(it.readout)}" } + listOfNotNull(control.keys.firstOrNull { it.pressed }?.label)).joinToString(", ")
 }
+
+/** A readout as it is said: its lean, its signed figure and its unit. */
+private fun said(r: uniffi.oni_mobile_ffi.Readout): String = listOfNotNull(r.lean, r.value + (if (r.spaced) "\u202F" else "") + r.unit).joinToString(" ")
 
 /** A readout's figure as a number, its locale's comma, minus and plus read; none for a value that is no number. */
 fun figureOf(r: uniffi.oni_mobile_ffi.Readout): Double? =

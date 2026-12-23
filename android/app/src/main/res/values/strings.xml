@@ -452,6 +452,7 @@
     </plurals>
     <string name="share_log">Share the log</string>
     <string name="block_reset">Back to prepared settings</string>
+    <string name="back_effects">Back to the settings</string>
     <string name="effect_less">Less</string>
     <string name="effect_more">More</string>
     <string name="more_options">More options</string>

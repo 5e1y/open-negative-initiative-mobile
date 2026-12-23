@@ -39,7 +39,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | Part | File |
 |---|---|
 | Keys: `Button`, `TextKey`, `GlyphKey`, `CloseDisc`; `IconButton` in a bar; `Chip` | `Button.kt`, `BarKey.kt`, `Chip.kt` |
-| The tools: `Blob` (the slider), `Steps`, `Wheel`, `Tabs`, `Switch` | the file of each name |
+| The tools: `Blob` (the slider), `Steps`, `Wheel`, `Tabs`, `Switch`; two values in one square: `Field`, its ground baked once | the file of each name; `FieldArt.kt` |
 | Rows: `ValueRow`; words that lead into the list under them: `Shortcuts` | `ValueRow.kt`, `Shortcuts.kt` |
 | Surfaces: `Surface`, `Group`, `veil`, `Hollow` | `Surface.kt` |
 | Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Popover.kt`, `Dialog.kt` |
