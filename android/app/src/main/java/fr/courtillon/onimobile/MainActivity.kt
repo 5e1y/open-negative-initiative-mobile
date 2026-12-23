@@ -255,8 +255,8 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, act
             if (!fromHome && (gridThere || gf.flying)) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
                     GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }, acts, unfolds) { i ->
-                        // A tile tapped while another is in the air waits for it to land.
-                        if (gf.flying) return@GridScreen
+                        // One tile at a time goes in; a photo still on its way home holds back no tap.
+                        if (gf.flying && !gf.homebound()) return@GridScreen
                         // Compared with the photo the stage stands on, a pending open included, not the one last landed.
                         if (i != m.onStage() || m.unmeasured != null) m.open(i)
                         m.grid = false

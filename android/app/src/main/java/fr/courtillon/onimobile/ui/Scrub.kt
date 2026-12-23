@@ -320,6 +320,8 @@ internal suspend fun PointerInputScope.stageHand(
     shift: () -> Offset,
     drop: Drop? = null,
     owned: () -> Boolean = { false },
+    /** Whether something laid on the photo has taken the finger since it came down: the stage lets it go. */
+    lost: () -> Boolean = { false },
 ) {
     var lastTap = 0L
     var lastAt = Offset.Zero
@@ -362,6 +364,10 @@ internal suspend fun PointerInputScope.stageHand(
             while (true) {
                 val waiting = hand == Hand.UNTOLD && !taken && holdable()
                 val event = if (waiting) withTimeoutOrNull((press - (now - down.uptimeMillis)).coerceAtLeast(0L)) { awaitPointerEvent() } else awaitPointerEvent()
+                if (hand == Hand.UNTOLD && lost()) {
+                    hand = Hand.IDLE
+                    continue
+                }
                 if (event == null) {
                     hand = Hand.HOLD
                     val d = shift()

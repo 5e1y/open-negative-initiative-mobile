@@ -105,7 +105,7 @@ private fun Pinned(text: String, shown: Boolean, corner: Corner, seat: (Corner, 
 
 /** The Before plate over the photo's corner: the side plate's fill, height and ends, its word in Label Medium. */
 @Composable
-private fun BeforePlate(text: String, modifier: Modifier) {
+internal fun BeforePlate(text: String, modifier: Modifier) {
     Box(
         modifier
             .drawBehind { drawRoundRect(ToolsStyle.plateFill, cornerRadius = CornerRadius(size.height / 2)) }

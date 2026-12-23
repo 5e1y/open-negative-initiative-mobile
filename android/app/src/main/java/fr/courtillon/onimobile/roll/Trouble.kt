@@ -23,6 +23,9 @@ data class Trouble(
 /** A passing fact, said a moment on the chrome's edge; `on` is the screen it belongs to, any screen if none. */
 data class Notice(val kind: NoticeKind, val action: NoticeAction? = null, val id: Int = 0, val on: Step? = null, val words: String? = null)
 
+/** What a touch just did, in words, gone by itself. */
+data class Aside(val words: String, val id: Int)
+
 enum class NoticeKind { FALLBACK, UNLENT, BASE_SET, ROLL_BASE_SET, EXPORTS_SKIPPED, RESTORED, CLOSED_MEMORY, CLOSED_CRASH, CLOSED_PREPARE, FIXED_INNER, PREP_STOPPED, PREP_FAILED, WHISPER_BEFORE, WHISPER_FULL, WHISPER_MARKS, RESET, PASTED, PREPARE_WAITS, PHOTO_EXPORTED, SAID }
 
 /** The one thing a notice offers: taking back what was just done, or the words behind it. */

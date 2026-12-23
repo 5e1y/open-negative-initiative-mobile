@@ -4,6 +4,7 @@ import fr.courtillon.onimobile.ui.HomeState
 import fr.courtillon.onimobile.roll.Space
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import fr.courtillon.onimobile.roll.HeldLook
 import fr.courtillon.onimobile.roll.NoticeAction
 import fr.courtillon.onimobile.roll.NoticeKind
 import fr.courtillon.onimobile.roll.Told
@@ -88,6 +89,7 @@ import java.io.File
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Control
+import uniffi.oni_mobile_ffi.CopiedSettings
 import uniffi.oni_mobile_ffi.Entry
 import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.ExportFailure
@@ -1146,10 +1148,15 @@ fun Leaving(m: RollModel) {
 /** The tools open on effect `dial`. */
 fun litOn(m: RollModel, dial: String) = m.apply { pick(dial) }
 
-/** Just reset, from the panel's end: every parameter on its rest, the notice offering to take it back. */
+/** Just reset, from the panel's end: every parameter on its rest, said a moment at the photo's head. */
 fun reset(m: RollModel) = litOn(m, "profile").apply {
     rested = true
-    notify(NoticeKind.RESET, NoticeAction.Undo {})
+    did("Réglages au repos", NoticeAction.Undo {}, NoticeKind.RESET)
+}
+
+/** The look of photo `from` held, to be laid on the open one or let go on its own. */
+fun held(m: RollModel, from: Int) = m.apply {
+    copied = HeldLook(CopiedSettings(""), "$folder/${roll!!.photos[from]}", blocks, tiles[from], 1)
 }
 
 /** A step just taken back: the model told of it, as an undo or a redo leaves it. */

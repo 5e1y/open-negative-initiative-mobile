@@ -109,9 +109,7 @@ private fun NoticeShown(m: RollModel) {
                 is NoticeAction.View -> lend(scope, context, m, listOf(a.path), gone, unlent, all = false)
                 null -> {}
             }
-        }, onGone = { m.noticeGone(n) }, failed = n.kind == NoticeKind.PREP_FAILED || n.kind == NoticeKind.UNLENT,
-            // Said as the hand goes on to the next photo: its swipe is the photo's.
-            through = n.kind == NoticeKind.BASE_SET || n.kind == NoticeKind.ROLL_BASE_SET)
+        }, onGone = { m.noticeGone(n) }, failed = n.kind == NoticeKind.PREP_FAILED || n.kind == NoticeKind.UNLENT)
     }
 }
 

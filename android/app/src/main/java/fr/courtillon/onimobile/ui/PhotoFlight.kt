@@ -85,6 +85,9 @@ private fun share(p: Float, from: Float, to: Float) = ((p - from) / (to - from))
 /** A photo fit to be shown whole: its picture, and where the engine lays it, empty while it has not said. */
 internal class Sharp(val picture: ImageBitmap?, val at: Rect = Rect.Zero)
 
+/** Photo `index` still on its way home as another is tapped: its picture and where it was in the air, in the root. */
+private class Homing(val index: Int, val picture: ImageBitmap, val photo: Rect, val clip: Rect, val ticket: Int)
+
 /**
  * The grid and the editor as one progress, 0 the grid, 1 the editor: the tile tapped grows from its square into the
  * photo's place, uncropping on the way, and shrinks back into it; the rest fades and scales around it. A photo not yet
@@ -116,8 +119,14 @@ internal class GridFlight(
     private var letGo = Rect.Zero
     private var letAt = 1f
     private var homing = true
-    /** The photo's rect as last drawn on its way back, in the root. */
+    /** The photo's rect as last drawn on its way back, in the root, and the whole of it that rect clips. */
     private var carried = Rect.Zero
+    private var carriedWhole = Rect.Zero
+    /** The photo a second tap left in the air, `homed` from there to its tile, and how far in the grid was then. */
+    private var late by mutableStateOf<Homing?>(null)
+    private var homed by mutableFloatStateOf(1f)
+    private var sunk = 0f
+    private var lateJob: Job? = null
     /** Bumped by each lift: a copy of the screen read for an earlier one is dropped. */
     private var lifts = 0
     /** Each tile laid, in the grid's own unscaled box. */
@@ -155,6 +164,8 @@ internal class GridFlight(
     val flying: Boolean get() = index != null
     /** A tile still growing into the editor: no swipe lifts it back meanwhile, but one at rest there goes back as any. */
     fun arriving(): Boolean = index != null && inward && pinned == null && !(waiting && at >= 1f)
+    /** A photo let go toward its tile, not landed yet: another tile can be tapped meanwhile. */
+    fun homebound(): Boolean = index != null && !inward && !following && homing && pinned == null
     /** The editor is the hand's, a photo still resting in it: the grid is no longer under the finger. */
     fun arrived(): Boolean = index != null && inward && pinned == null && at >= 1f
 
@@ -165,14 +176,17 @@ internal class GridFlight(
         index == null && pinned == null -> 1f
         else -> share(p(), PhotoFlightStyle.chromeFrom, 1f)
     }
+    /** The grid's own progress: a photo tapped before the last one landed finds it as that one left it, not sprung back. */
+    private fun g(): Float = max(p(), sunk * (1f - homed))
     /** The grid's ground over the editor. */
-    fun backdrop(): Float = if (reduced()) 1f - p() else 1f - share(p(), PhotoFlightStyle.chromeFrom, 1f)
-    fun tilesAlpha(): Float = if (reduced()) 1f - p() else 1f - share(p(), 0f, PhotoFlightStyle.gridGone)
-    fun gridScale(): Float = if (reduced()) 1f else lerp(1f, PhotoFlightStyle.gridScale, p().coerceIn(0f, 1f))
+    fun backdrop(): Float = if (reduced()) 1f - g() else 1f - share(g(), PhotoFlightStyle.chromeFrom, 1f)
+    fun tilesAlpha(): Float = if (reduced()) 1f - g() else 1f - share(g(), 0f, PhotoFlightStyle.gridGone)
+    fun gridScale(): Float = if (reduced()) 1f else lerp(1f, PhotoFlightStyle.gridScale, g().coerceIn(0f, 1f))
     private fun hand(): Float = if (inward) max(gone, share(min(p(), grown), PhotoFlightStyle.handFrom, 1f)) else 0f
 
     /** The flying picture once a copy of the screen has come for lift `ticket`; the grid's tile shows it after. */
     fun sharpen(ticket: Int, i: Int, copy: ImageBitmap) {
+        if (late?.ticket == ticket) return leave(i, copy)
         if (ticket != lifts || index != i || inward) return
         leave(i, copy)
         picture = copy
@@ -194,6 +208,12 @@ internal class GridFlight(
 
     /** The tile `i` tapped, its picture `shown`: it leaves for the editor at once, and is whole there when `sharp` has it. */
     fun open(i: Int, shown: ImageBitmap?, sharp: suspend () -> Sharp? = { null }) {
+        if (index == i && !inward) {
+            // Tapped again on its way home, it turns back from where it is.
+            pace = 0f
+            return release(false)
+        }
+        goesOn()
         asked++
         lifts++
         still()
@@ -231,6 +251,24 @@ internal class GridFlight(
         }
     }
 
+    /** The photo in the air as another is tapped keeps on to its tile, beside the new one's flight. */
+    private fun goesOn() {
+        lateJob?.cancel()
+        val i = index
+        val pic = picture
+        val s = scope
+        sunk = if (i != null && !inward) at else 0f
+        late = if (sunk > 0f && pic != null && !carried.isEmpty && !reduced()) Homing(i!!, pic, carriedWhole, carried, lifts) else null
+        homed = 1f
+        if (sunk == 0f || s == null) return
+        homed = 0f
+        lateJob = s.launch {
+            if (reduced()) crossfade(0f, 1f) { homed = it } else catchOn(0f, 1f, 0f) { homed = it }
+            homed = 1f
+            late = null
+        }
+    }
+
     /** A photo comes to the editor by a way of its own: the chrome waits off the screen for it. */
     fun comingBack() {
         chromeJob?.cancel()
@@ -264,6 +302,9 @@ internal class GridFlight(
     fun lift(i: Int, stand: ImageBitmap?, rect: Rect, shown: Rect = rect): Int {
         job?.cancel()
         chromeJob?.cancel()
+        lateJob?.cancel()
+        late = null
+        homed = 1f
         settling = false
         settled()
         // The grid shows the tile until a fresher copy comes: no older copy of the photo flashes in its place.
@@ -423,7 +464,7 @@ internal class GridFlight(
     fun aloft(i: Int): Rect? = carried.takeIf { index == i && inward && pinned == null && !reduced() && !it.isEmpty }
 
     /** Whether tile `i` is the picture in the air, unseen meanwhile; with no picture to fly it stays. */
-    fun hides(i: Int) = index == i && !reduced() && picture != null
+    fun hides(i: Int) = !reduced() && (index == i && picture != null || late?.index == i)
 
     /** The photo's place on the stage: where it left, the place the editor lays, else its aspect fitted in `stage`. */
     private fun place(m: RollModel, flight: Flight, aspect: Float, stage: Rect): Rect {
@@ -448,22 +489,20 @@ internal class GridFlight(
 
     /** The picture in the air: its square crop at the tile grown into the full photo at its place. */
     fun DrawScope.drawFlying(m: RollModel, flight: Flight, origin: Offset) {
+        late?.let { drawLate(it, origin) }
         val i = index ?: return
         if (calm()) return
         val pic = picture ?: return
         val aspect = pic.width.toFloat() / pic.height
         val whole = place(m, flight, aspect, Rect(origin, size)).translate(-origin)
         val square = (square(i) ?: Rect(gridAt.center, whole.minDimension / 3f)).translate(-origin)
-        // The photo laid so its centred square is the tile: the crop opens out to the whole frame as it travels.
-        val side = square.width
-        val full = if (aspect >= 1f) Size(side * aspect, side) else Size(side, side / aspect)
-        val cropped = Rect(square.center - Offset(full.width / 2, full.height / 2), full)
+        val cropped = uncropped(square, aspect)
         val (photo, clip) = when {
             // Inward, the picture is in place by the hand-off, which is a dissolve on the spot: no ghost of two rects.
             inward -> {
                 val goal = if (grown >= 1f) whole else {
                     // As large as the grid drew it, so no more blurred than there, in the middle of its place.
-                    if (waiting || rest.isEmpty) rest = rested(full, whole).translate(origin)
+                    if (waiting || rest.isEmpty) rest = rested(cropped.size, whole).translate(origin)
                     lerpRect(rest.translate(-origin), whole, share(grown, 0f, PhotoFlightStyle.handFrom))
                 }
                 if (reduced()) goal to goal else share(p(), 0f, PhotoFlightStyle.handFrom).let { lerpRect(cropped, goal, it) to lerpRect(square, goal, it) }
@@ -487,17 +526,35 @@ internal class GridFlight(
             }
         }
         carried = clip.translate(origin)
+        carriedWhole = photo.translate(origin)
         val alpha = (1f - hand()) * if (reduced()) p().coerceIn(0f, 1f) else 1f
         if (alpha <= 0f) return
         val air = if (inward && !reduced()) sin(PI.toFloat() * share(p(), 0f, PhotoFlightStyle.handFrom)) else 0f
         if (air > 0f) return lifted(sheet(pic), photo, clip, air, ((square.center.x + origin.x) / gridAt.width.coerceAtLeast(1f) * 2 - 1f).coerceIn(-1f, 1f), alpha)
-        clipRect(clip.left, clip.top, clip.right, clip.bottom) {
-            drawImage(
-                pic, dstOffset = IntOffset(photo.left.roundToInt(), photo.top.roundToInt()),
-                dstSize = IntSize(max(1, photo.width.roundToInt()), max(1, photo.height.roundToInt())), alpha = alpha,
-            )
-        }
+        clipped(pic, photo, clip, alpha)
     }
+
+    /** The photo left in the air by a second tap, on to its tile and gone with the grid. */
+    private fun DrawScope.drawLate(h: Homing, origin: Offset) {
+        val square = tile(h.index) ?: return
+        val home = uncropped(square, h.picture.width.toFloat() / h.picture.height)
+        clipped(h.picture, lerpRect(h.photo, home, homed).translate(-origin), lerpRect(h.clip, square, homed).translate(-origin), tilesAlpha())
+    }
+}
+
+/** The photo laid so its centred square is the tile `square`: the crop opens out to the whole frame as it travels. */
+private fun uncropped(square: Rect, aspect: Float): Rect {
+    val side = square.width
+    val full = if (aspect >= 1f) Size(side * aspect, side) else Size(side, side / aspect)
+    return Rect(square.center - Offset(full.width / 2, full.height / 2), full)
+}
+
+/** `picture` laid at `photo`, what `clip` shows of it. */
+private fun DrawScope.clipped(picture: ImageBitmap, photo: Rect, clip: Rect, alpha: Float) = clipRect(clip.left, clip.top, clip.right, clip.bottom) {
+    drawImage(
+        picture, dstOffset = IntOffset(photo.left.roundToInt(), photo.top.roundToInt()),
+        dstSize = IntSize(max(1, photo.width.roundToInt()), max(1, photo.height.roundToInt())), alpha = alpha,
+    )
 }
 
 /** `clip` of a photo laid at `photo`, come up off the screen by `air`, 0 to 1, and turned toward its `side`, -1 to 1. */

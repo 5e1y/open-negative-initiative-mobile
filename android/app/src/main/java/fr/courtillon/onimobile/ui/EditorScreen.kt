@@ -334,6 +334,7 @@ internal fun EditorScreen(
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, null, null) }
         }
+        LookFlight(m) { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }
         // Over all of it, from where the photo is shown.
         ExportRoom(m, exporting && !m.grid, shown, side, { shownWhole(m, glass)?.asImageBitmap() }, { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }) { exporting = false }
     }
@@ -429,6 +430,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             shift = { if (model.pictures) Offset.Zero else staged.origin },
             drop = drop,
             owned = { model.placing(pager) },
+            lost = { model.windowHeld },
         )
     }
     Box(modifier) {
@@ -444,6 +446,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             if (m.comparing && m.splitAt != null) SplitTags(m, compare, origin)
             Unmeasured(m, null)
             Accuracy(m, tools.offersOn(m.photo?.index?.toInt()))
+            AsideSaid(m, Modifier.align(Alignment.TopCenter).zIndex(1f))
         }
     }
 }

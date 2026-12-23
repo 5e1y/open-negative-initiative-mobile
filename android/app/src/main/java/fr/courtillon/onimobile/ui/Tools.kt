@@ -444,6 +444,7 @@ internal fun SideDeck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: 
 internal fun SideColumn(m: RollModel, logic: ToolsLogic, state: ToolsState, size: ToolsSize, across: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
     Column(modifier) {
         SideToolbar(m, logic, Modifier.width(size.carousel))
+        Box(Modifier.width(size.carousel), contentAlignment = Alignment.Center) { LookKey(m, true, upright = true) }
         Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.weight(1f), vertical = true, across = across, at = asks.swatch, held = held(asks))
     }
 }
