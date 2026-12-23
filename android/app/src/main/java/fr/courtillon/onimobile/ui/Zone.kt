@@ -77,7 +77,6 @@ import fr.courtillon.onimobile.ds.nearestStep
 import fr.courtillon.onimobile.ds.SliderFill
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.StepHand
-import fr.courtillon.onimobile.ds.Switch
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
@@ -160,7 +159,6 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Base -> RowBase(m, asks) { if (state.onRoll == Effect.Base) state.onRoll = null }
                             Effect.Frame -> RowFrame(m)
                             Effect.Conversion -> RowConversion(m)
-                            Effect.Matrix -> RowMatrix(m)
                             // A digital photo's films stand in a row of their own (FilmRow), in this place.
                             Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
@@ -255,7 +253,6 @@ private fun rowName(e: Effect): String = when (e) {
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Frame -> stringResource(R.string.frame_tile)
     Effect.Conversion -> stringResource(R.string.conversion_tile)
-    Effect.Matrix -> stringResource(R.string.matrix_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
@@ -276,15 +273,6 @@ private fun RowScope.RowConversion(m: RollModel) {
     Options(m, stringResource(R.string.conversion_tile), names, names, CONVERSIONS.indexOf(m.photo?.whites), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
         m.convert(CONVERSIONS[it])
     }
-}
-
-/** The camera's colour matrix, on or off: off, the photos read the RAW's own channels, each way keeping its own base. */
-@Composable
-private fun RowScope.RowMatrix(m: RollModel) {
-    val on = m.photo?.matrix ?: return
-    val word = stringResource(if (on) R.string.switch_on else R.string.switch_off)
-    val label = stringResource(R.string.matrix_tile)
-    Switch(word, on, Modifier.weight(1f).semantics { contentDescription = label }) { m.chooseMatrix(it) }
 }
 
 /** A single photo's film: its canister and name in a value row that opens the stocks of its type. */
@@ -323,10 +311,6 @@ private fun RowScope.RowLive(m: RollModel, c: Control, asks: ZoneAsks) {
                 size,
                 Modifier.weight(1f).fillMaxHeight(),
             ) { m.choose(c.id, c.options[it].key) }
-        }
-        is Control.Switch -> {
-            val word = stringResource(if (c.on) R.string.switch_on else R.string.switch_off)
-            Switch(word, c.on, Modifier.weight(1f).semantics { contentDescription = c.label }) { m.switch(c.id, it) }
         }
         is Control.Keys -> KeysBand(m, c.label, c.keys, size, asks, c.id, Modifier.weight(1f).fillMaxHeight())
     }

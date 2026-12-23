@@ -49,7 +49,7 @@ class EffectGlyphsTest {
 
     @Test
     fun everyConstantIsDrawn() {
-        assertEquals(35, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
+        assertEquals(34, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
         // Every constant the engine names is drawn, but its NONE.
         assertEquals(Glyph.entries.map { it.name } - "NONE", EFFECT_GLYPHS)
         // Jaune and vert take their own letter; cyan reads the same in both.
@@ -59,7 +59,7 @@ class EffectGlyphsTest {
         assertNull(effectIcon("SOMETHING_NEW"))
         val fallback = categoryIcon(null, DS.Touch.glyph)
         CATEGORY_GLYPHS.forEach { assertNotEquals(it, fallback, categoryIcon(it, DS.Touch.glyph)) }
-        assertEquals(12, CATEGORY_GLYPHS.map { categoryIcon(it, DS.Touch.glyph) }.toSet().size)
+        assertEquals(11, CATEGORY_GLYPHS.map { categoryIcon(it, DS.Touch.glyph) }.toSet().size)
         assertEquals(fallback, categoryIcon("NOPE", DS.Touch.glyph))
         assertEquals(fallback, categoryIcon("NONE", DS.Touch.glyph))
     }
@@ -112,7 +112,7 @@ class EffectGlyphsTest {
         paparazzi.snapshot("kind_glyphs") {
             Screen {
                 Column(Modifier.fillMaxWidth().padding(DS.Space.m), verticalArrangement = Arrangement.spacedBy(DS.Space.s)) {
-                    listOf("SLIDER", "CHOICE", "SWITCH", "KEYS").forEach { kind -> Specimen(kind, kindIcon(kind, 24.dp)) }
+                    listOf("SLIDER", "CHOICE", "KEYS").forEach { kind -> Specimen(kind, kindIcon(kind, 24.dp)) }
                     Specimen("Poser le noir", baseIcon(24.dp))
                     Specimen("Cadre de mesure", frameIcon(24.dp))
                     Specimen("lock 12", lockIcon(12.dp))

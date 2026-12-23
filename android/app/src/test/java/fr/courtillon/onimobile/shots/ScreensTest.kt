@@ -328,13 +328,13 @@ class ScreensTest {
     /** A choice of more than four options: a value row opened on its radio rows. */
     @Test
     fun editorPanelFilm() {
-        litOn(m, "camera_matrix")
+        litOn(m, "profile")
         paparazzi.snapshot("editor_panel_film") { Screen { EditorScreen(m) } }
     }
 
     /**
      * Idle controls in the sheet: the flat-field's said once under its title with Préparer à nouveau, an idle slider
-     * beside a live one with its own reason, an idle switch whose reason no Prepare changes.
+     * beside a live one with its own reason, another whose reason no Prepare changes.
      */
     @Test
     fun editorSheetIdle() {

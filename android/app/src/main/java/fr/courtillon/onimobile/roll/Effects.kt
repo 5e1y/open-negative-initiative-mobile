@@ -14,14 +14,12 @@ const val KEYED = "#keys"
 fun Control.atRest(): Boolean = when (this) {
     is Control.Slider -> atRest
     is Control.Choice -> atRest
-    is Control.Switch -> atRest
     is Control.Keys -> atRest
 }
 
 fun Control.id(): String = when (this) {
     is Control.Slider -> id
     is Control.Choice -> id
-    is Control.Switch -> id
     is Control.Keys -> id
 }
 
@@ -47,7 +45,6 @@ fun categoryKey(block: Block): String = block.tab + block.name
 fun Control.idleWhy(): Idle? = when (this) {
     is Control.Slider -> idleReason.takeIf { idle }
     is Control.Choice -> idleReason.takeIf { idle }
-    is Control.Switch -> idleReason.takeIf { idle }
     is Control.Keys -> null
 }
 
@@ -101,13 +98,6 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
-    /** The camera's colour matrix, on or off: roll-wide as the conversion, each way keeping its own base. */
-    data object Matrix : Effect {
-        override val key get() = "matrix"
-        override val category: String? get() = null
-        override val block: Block? get() = null
-    }
-
     /** A single photo's film, the stock whose reference it stands on: its own, as no roll holds it. */
     data object Stock : Effect {
         override val key get() = "stock"
@@ -125,14 +115,12 @@ sealed interface Effect {
 
 /**
  * The carousel's tiles, `blocks` in their order: a single photo's type first where `kind`, the conversion where
- * `conversion`, the camera's matrix where `matrix`, a single photo's film where `stock`,
- * then each photo block's controls (the roll's own are left out), a slider's keys after it where `sibling` says; a block
+ * `conversion`, a single photo's film where `stock`, then each photo block's controls (the roll's own are left out), a slider's keys after it where `sibling` says; a block
  * idle for one reason is one tile; Pivoter and Miroir last where `geometry`.
  */
-fun effects(blocks: List<Block>, geometry: Boolean = false, conversion: Boolean = false, matrix: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, geometry: Boolean = false, conversion: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (kind) add(Effect.Kind)
     if (conversion) add(Effect.Conversion)
-    if (matrix) add(Effect.Matrix)
     if (stock) add(Effect.Stock)
     for (b in blocks) {
         if (b.controls.isEmpty() || b.roll || b.frame) continue
@@ -155,7 +143,7 @@ fun effects(blocks: List<Block>, geometry: Boolean = false, conversion: Boolean 
 }
 
 /** Whether the effect leads the row, set apart from the photo's own: a single photo's type, the conversion, its film. */
-val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Conversion || this is Effect.Matrix || this is Effect.Stock
+val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Conversion || this is Effect.Stock
 
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
@@ -163,7 +151,7 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
     is Effect.Geometry -> angle?.id == id
-    Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Matrix, Effect.Stock -> false
+    Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock -> false
 }
 
 /**
@@ -185,17 +173,13 @@ fun openOf(effects: List<Effect>, dial: String?, dialBlock: String?, lastIn: Map
     return effects.indexOfFirst { !it.rollWide }.takeIf { it >= 0 } ?: 0
 }
 
-/** The words a value borrows: a switch on and off, keys none of which is pressed. */
-class ValueWords(val on: String, val off: String, val byHand: String)
-
-/** What a control holds, in words: a slider's lean and readout, the option chosen, the switch's state, the key pressed. */
-fun valueOf(control: Control, words: ValueWords): String? = when (control) {
+/** What a control holds, in words: a slider's lean and readout, the option chosen, the key pressed. */
+fun valueOf(control: Control, byHand: String): String? = when (control) {
     is Control.Slider -> control.readout.let { r ->
         listOfNotNull(r.lean, r.value + (if (r.spaced) "\u202F" else "") + r.unit).joinToString(" ")
     }
     is Control.Choice -> control.options.firstOrNull { it.key == control.chosen }?.name
-    is Control.Switch -> if (control.on) words.on else words.off
-    is Control.Keys -> control.keys.firstOrNull { it.pressed }?.label ?: words.byHand
+    is Control.Keys -> control.keys.firstOrNull { it.pressed }?.label ?: byHand
 }
 
 /** A readout's figure as a number, its locale's comma, minus and plus read; none for a value that is no number. */

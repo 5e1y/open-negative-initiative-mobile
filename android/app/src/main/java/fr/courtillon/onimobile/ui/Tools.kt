@@ -185,13 +185,11 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed })
     // A negative's conversion, a roll's photos sharing it as they do the base.
     val conversion = m.photo?.whites != null && m.unmeasured == null
-    // The camera's matrix beside the conversion, on a RAW alone.
-    val matrix = m.photo?.matrix != null && m.unmeasured == null
     // A photo's film where no roll holds it, after the base (owner).
     val stock = m.takesStock
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner).
-    val list = effects(blocks, geometry = m.photo != null, conversion = conversion, matrix = matrix, stock = stock, kind = m.loose && stock)
+    val list = effects(blocks, geometry = m.photo != null, conversion = conversion, stock = stock, kind = m.loose && stock)
     // Asked for the first time on this roll, the black's point is laid from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }
@@ -254,10 +252,6 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     }
     // The window's row stands only where the photo has one.
     LaunchedEffect(framed) { if (!framed && state.onRoll == Effect.Frame) state.onRoll = null }
-    // The matrix turned to a side whose base was never picked: its pick opens.
-    LaunchedEffect(m, state) {
-        snapshotFlow { m.matrixTurned }.drop(1).collect { state.onRoll = Effect.Base }
-    }
     // A digital photo's films read ahead, so their row comes whole.
     LaunchedEffect(m.folder, m.digital) { if (m.digital) m.askLooseStocks() }
     // A photo misread, turned digital by its Type: its films open, the next question as they are on one read so.

@@ -40,7 +40,6 @@ private val EFFECT_PATHS = mapOf(
     "BLOOM" to OniPaths.BLOOM,
     "LIGHT" to TrinilPaths.LIGHT_AERA,
     "LENS" to OniPaths.LENS,
-    "MATRIX" to OniPaths.MATRIX,
     "SCAN" to TrinilPaths.FILE_SCAN,
     "CEILING" to OniPaths.HIGHLIGHT_CEILING,
 )
@@ -60,7 +59,6 @@ private val CATEGORY_PATHS = mapOf(
     "LENS" to OniPaths.LENS,
     "FILTRATION" to OniPaths.FILTER,
     "HIGHLIGHT_DETAIL" to OniPaths.HIGHLIGHT_CEILING,
-    "CAMERA_MATRIX" to OniPaths.MATRIX,
     "SCAN_PROFILE" to TrinilPaths.SCAN,
 )
 
@@ -71,11 +69,10 @@ fun effectIcon(name: String, size: Dp = DS.Touch.glyph, french: Boolean = false)
 /** A category's glyph by the engine's `BlockGlyph` constant; a slider set for none or a new one. */
 fun categoryIcon(name: String?, size: Dp): ImageVector = trinilAt(CATEGORY_PATHS[name] ?: TrinilPaths.SLIDERS_HORIZONTAL, size)
 
-/** An unnamed effect's glyph by its control's kind: "SLIDER", "CHOICE", "SWITCH" or "KEYS"; a slider otherwise. */
+/** An unnamed effect's glyph by its control's kind: "SLIDER", "CHOICE" or "KEYS"; a slider otherwise. */
 fun kindIcon(kind: String, size: Dp): ImageVector = trinilAt(
     when (kind) {
         "CHOICE" -> TrinilPaths.LIST
-        "SWITCH" -> TrinilPaths.TOGGLE_ON
         "KEYS" -> TrinilPaths.KEYBOARD
         else -> TrinilPaths.SLIDER_HORIZONTAL
     },
@@ -94,9 +91,6 @@ fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(OniPaths.PHOTO_KIND, size)
 /** A negative's conversion: a palette. */
 fun conversionIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.COLOR_PALETTE, size)
 
-/** The camera's colour matrix: figures between brackets. */
-fun matrixIcon(size: Dp): ImageVector = trinilAt(OniPaths.MATRIX, size)
-
 /** An idle effect's lock, its line 1 dp so it stands small beside a glyph. */
 fun lockIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.LOCK_LOCKED, size, 1.dp)
 
@@ -106,7 +100,7 @@ val EFFECT_GLYPHS = EFFECT_PATHS.keys.toList()
 /** Every constant `categoryIcon` draws, in the engine's order. */
 val CATEGORY_GLYPHS = listOf(
     "FILM", "COLOUR", "LIGHTING", "TONE", "PROOF", "EFFECTS", "FLAT_FIELD", "LENS",
-    "FILTRATION", "HIGHLIGHT_DETAIL", "CAMERA_MATRIX", "SCAN_PROFILE",
+    "FILTRATION", "HIGHLIGHT_DETAIL", "SCAN_PROFILE",
 )
 
 /** Pivoter's glyph, or Miroir's where `mirror`. */

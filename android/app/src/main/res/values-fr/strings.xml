@@ -502,7 +502,6 @@
     <string name="conversion_tile">Conversion</string>
     <string name="conversion_film">Pellicule</string>
     <string name="conversion_extremes">Extrémités</string>
-    <string name="matrix_tile">Matrice de l’appareil</string>
     <string name="accuracy_title">Affiner les couleurs sur tout le rouleau</string>
     <string name="accuracy_note">ONI lit chaque photo dans un même cadre pour apprendre les couleurs propres à ce rouleau.</string>
     <string name="accuracy_dismiss">Ignorer</string>
