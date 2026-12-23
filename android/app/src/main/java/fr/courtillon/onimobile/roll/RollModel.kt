@@ -2424,12 +2424,31 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** The roll, or the open single photo, converted as `to` says; the extremes of a roll never measured measure it first. */
+    /** The roll, or the open single photo, converted as `to` says. */
     fun convert(to: Whites) {
         val p = photo ?: return
         if (p.whites == to) return
-        if (to == Whites.EXTREMES && !loose && !p.measured) return measureRoll(to)
         edited { it.setWhites(to) }
+    }
+
+    /** What ties the open photo's conversion to its roll; none for a photo with no conversion, or whose base is not answered. */
+    val tie: Tie? get() {
+        val p = photo ?: return null
+        if (p.whites == null || p.awaitingBase || unmeasured != null) return null
+        return when (p.linked) {
+            true -> Tie.LINKED
+            false -> Tie.ALONE
+            null -> Tie.OFFERED
+        }
+    }
+
+    /** The tie's key: a linked photo goes back to its own reading, one put back joins its roll's again, and a roll never read together is. */
+    fun retie() {
+        when (tie ?: return) {
+            Tie.LINKED -> edited { it.setLinked(false) }
+            Tie.ALONE -> edited { it.setLinked(true) }
+            Tie.OFFERED -> improveAccuracy()
+        }
     }
 
     /** The roll's photos are being read for its lights. */
@@ -2437,8 +2456,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         private set
 
     /**
-     * Every photo's lights read, each in its own window, the roll then converted as `to` says, its base kept: at once for
-     * photos already drawn, which were read as they were decoded.
+     * Every photo read, each in its own window, the roll then converted as `to` says on what they say together, its base
+     * kept: at once for photos already drawn, which were read as they were decoded.
      */
     fun measureRoll(to: Whites) {
         if (measuringRoll) return
@@ -2465,14 +2484,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val offerKey: String? get() = if (loose) photo?.index?.toInt()?.let(openList::getOrNull) else folder
 
     /**
-     * The offer to improve accuracy with the roll: a roll never measured, its base answered, or a single photo, whose
-     * lights are its own alone, not dismissed.
+     * The offer to improve accuracy with the roll: a roll, or a single photo, whose photos were never read together, its
+     * base answered, not dismissed.
      */
-    val accuracyOffered: Boolean get() {
-        val p = photo ?: return false
-        val open = p.whites != null && (loose || !p.measured)
-        return open && !p.awaitingBase && unmeasured == null && offerKey?.let { it !in accuracyDismissed } == true
-    }
+    val accuracyOffered: Boolean get() = tie == Tie.OFFERED && offerKey?.let { it !in accuracyDismissed } == true
 
     fun dismissAccuracy(of: String? = offerKey) {
         val key = of ?: return

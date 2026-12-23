@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -76,6 +77,7 @@ import fr.courtillon.onimobile.ds.Blob
 import fr.courtillon.onimobile.ds.Steps
 import fr.courtillon.onimobile.ds.nearestStep
 import fr.courtillon.onimobile.ds.SliderFill
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.SliderHand
 import fr.courtillon.onimobile.ds.StepHand
 import fr.courtillon.onimobile.ds.Tabs
@@ -90,9 +92,9 @@ import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.roll.conversionName
-import fr.courtillon.onimobile.roll.CONVERSIONS
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Tie
 import fr.courtillon.onimobile.roll.KINDS
 import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.atRest
@@ -285,12 +287,34 @@ private fun RowScope.RowKind(m: RollModel) {
     }
 }
 
-/** The conversion's two tabs, on a roll as on a single photo: the film's own proportions, or each colour's own extremes. */
+/** The conversions the engine offers the open photo, then the chain that ties it to its roll. */
 @Composable
 private fun RowScope.RowConversion(m: RollModel) {
-    val names = CONVERSIONS.map { stringResource(conversionName(it)) }
-    Options(m, stringResource(R.string.conversion_tile), names, names, CONVERSIONS.indexOf(m.photo?.whites), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
-        m.convert(CONVERSIONS[it])
+    val offered = m.photo?.conversions.orEmpty()
+    val names = offered.map { stringResource(conversionName(it)) }
+    Options(m, stringResource(R.string.conversion_tile), names, names, offered.indexOf(m.photo?.whites), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
+        offered.getOrNull(it)?.let(m::convert)
+    }
+    TieKey(m)
+}
+
+/** The chain: whole while the photo stands on its roll's reading, parted once a tap put it on its own, a plus while the roll can still be read together. */
+@Composable
+private fun TieKey(m: RollModel) {
+    val haptics = LocalHaptics.current
+    val working = shownWorking(m.measuringRoll)
+    Handover(m.tie.takeIf { !working }, align = Alignment.Center) { tie ->
+        val (path, help, said) = when (tie) {
+            null -> return@Handover Box(Modifier.size(DS.Touch.target), contentAlignment = Alignment.Center) { if (working) Spinner() }
+            Tie.LINKED -> Triple(TrinilPaths.LINK, R.string.tie_unlink, R.string.tie_linked)
+            Tie.ALONE -> Triple(TrinilPaths.LINK_UNLINKED, R.string.tie_link, R.string.tie_alone)
+            Tie.OFFERED -> Triple(TrinilPaths.LINK_ADD, R.string.accuracy_title, R.string.tie_alone)
+        }
+        val state = stringResource(said)
+        GlyphKey(trinilAt(path, DS.Touch.glyph), stringResource(help), Modifier.semantics { stateDescription = state }, enabled = m.live) {
+            haptics.tick()
+            m.retie()
+        }
     }
 }
 

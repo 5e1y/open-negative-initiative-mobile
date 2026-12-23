@@ -209,11 +209,11 @@ fun kindName(f: Film): Int = when (f) {
     Film.DIGITAL -> R.string.film_digital
 }
 
-/** The conversions, in their tabs' order. */
-val CONVERSIONS = listOf(Whites.FILM, Whites.EXTREMES)
-
-/** Conversion `w`'s name: the film's own proportions, or each colour's own extremes. */
+/** Conversion `w`'s name: the film's own proportions, a reading of the photo's own whites, or each colour's own extremes. */
 fun conversionName(w: Whites): Int = when (w) {
     Whites.FILM -> R.string.conversion_film
     Whites.EXTREMES -> R.string.conversion_extremes
+    Whites.CAMPS -> R.string.conversion_camps
+    Whites.REGARDS -> R.string.conversion_regards
+    Whites.JURY -> R.string.conversion_jury
 }

@@ -12,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Whites
 
 /** A colour roll prepared as single images: Prepare's one key, the offer to measure the roll, its conversion. */
@@ -35,15 +36,37 @@ class SingleImageShotsTest {
     /** A roll on the generic film, its base answered, its Conversion opened: the offer at the photo's foot. */
     @Test
     fun editorAccuracy() {
-        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
+        m.photo = m.photo!!.negative(null)
         assertTrue(m.accuracyOffered)
         paparazzi.snapshot("editor_accuracy") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
+    }
+
+    /** Read together, the photo linked: the chain whole, no offer. */
+    @Test
+    fun editorLinked() {
+        m.photo = m.photo!!.negative(true)
+        paparazzi.snapshot("editor_linked") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
+    }
+
+    /** A photo put back on its own reading: the chain parted. */
+    @Test
+    fun editorAlone() {
+        m.photo = m.photo!!.negative(false)
+        paparazzi.snapshot("editor_alone") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
+    }
+
+    /** A roll laid before on its film's proportions keeps them in the list, the offer dismissed. */
+    @Test
+    fun editorOnFilm() {
+        m.photo = m.photo!!.negative(null).copy(whites = Whites.FILM, conversions = listOf(Whites.FILM) + READ)
+        m.dismissAccuracy()
+        paparazzi.snapshot("editor_conversion_film") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
     }
 
     /** Twin: the same photo just opened, its Conversion shut: nothing over it. */
     @Test
     fun editorOpenedBare() {
-        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
+        m.photo = m.photo!!.negative(null)
         paparazzi.snapshot("editor_accuracy_shut") { Screen { EditorScreen(m) } }
     }
 
@@ -64,9 +87,9 @@ class SingleImageShotsTest {
     /** Twin: measured, dismissed or still asking its base, the roll is offered nothing. */
     @Test
     fun theOfferGoesOnceMeasuredDismissedOrAsked() {
-        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = true)
+        m.photo = m.photo!!.negative(true)
         assertFalse(m.accuracyOffered)
-        m.photo = m.photo!!.copy(measured = false, awaitingBase = true)
+        m.photo = m.photo!!.copy(linked = null, awaitingBase = true)
         assertFalse(m.accuracyOffered)
         m.photo = m.photo!!.copy(awaitingBase = false)
         assertTrue(m.accuracyOffered)
@@ -74,3 +97,8 @@ class SingleImageShotsTest {
         assertFalse(m.accuracyOffered)
     }
 }
+
+private val READ = listOf(Whites.CAMPS, Whites.REGARDS, Whites.JURY, Whites.EXTREMES)
+
+/** The photo a colour negative, its whites read, `linked` to its roll as told. */
+private fun Photo.negative(linked: Boolean?) = copy(whites = Whites.CAMPS, conversions = READ, linked = linked)

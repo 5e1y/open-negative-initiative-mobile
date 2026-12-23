@@ -540,8 +540,15 @@
     <string name="conversion_tile">Conversion</string>
     <string name="conversion_film">Film</string>
     <string name="conversion_extremes">Extremes</string>
-    <string name="accuracy_title">Enhance colour accuracy across the roll</string>
-    <string name="accuracy_note">ONI reads every photo to learn this roll’s own colours.</string>
+    <string name="conversion_camps">Two camps</string>
+    <string name="conversion_regards">Three views</string>
+    <string name="conversion_jury">Grand jury</string>
+    <string name="tie_linked">Linked to the roll</string>
+    <string name="tie_alone">On its own</string>
+    <string name="tie_unlink">Convert this photo on its own</string>
+    <string name="tie_link">Link this photo to the roll again</string>
+    <string name="accuracy_title">Improve accuracy with the roll</string>
+    <string name="accuracy_note">Each photo is converted on its own. ONI can read them all together to settle the colours of each.</string>
     <string name="accuracy_dismiss">Dismiss</string>
     <string name="accuracy_begin">Begin</string>
     <string name="accuracy_title_alone">Improve accuracy with the roll</string>

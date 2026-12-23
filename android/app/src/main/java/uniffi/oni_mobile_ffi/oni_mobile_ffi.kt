@@ -804,6 +804,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_refusal(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_linked(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
@@ -1046,6 +1048,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_open_photo(`ptr`: Long,`index`
 external fun uniffi_oni_mobile_ffi_fn_method_core_open_roll(`ptr`: Long,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_refusal(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_linked(`ptr`: Long,`linked`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -1394,7 +1398,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure() != 53619) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic() != 62761) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic() != 43896) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_awaiting() != 38550) {
@@ -1430,19 +1434,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_probe_base() != 31739) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_read_together() != 51211) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_read_together() != 28862) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_readable_together() != 38769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_whites() != 37726) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_whites() != 17859) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 46273) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 21851) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 29447) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_heal() != 62721) {
@@ -1458,6 +1462,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_refusal() != 52089) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_linked() != 64879) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 18993) {
@@ -2362,7 +2369,7 @@ public interface CoreInterface {
     
     /**
      * A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
-     * negative and `stock`, each waiting on its base's pick; the number of photos written.
+     * negative and `stock`, each waiting on its base's pick and then read for itself; the number of photos written.
      */
     fun `prepareGeneric`(`stock`: kotlin.String): kotlin.UInt
     
@@ -2426,8 +2433,8 @@ public interface CoreInterface {
     fun `probeBase`(`x`: kotlin.Double, `y`: kotlin.Double): BaseProbe?
     
     /**
-     * The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
-     * how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
+     * The open single photo and the photos `with` read together, as the roll they were taken on: how far most of their
+     * lights reach over their bare film, and how it spreads, laid over each photo's own black, on a reference of its own.
      */
     fun `readTogether`(`with`: List<kotlin.UInt>): Photo
     
@@ -2437,8 +2444,8 @@ public interface CoreInterface {
     fun `readableTogether`(): List<kotlin.Boolean>
     
     /**
-     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
-     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
+     * The open photo's whites, and its whole roll's, as `whites` says, all else kept: each colour photo on its own reading
+     * until its roll is read together (`measure_roll`). Refused where nothing could be read.
      */
     fun `setWhites`(`whites`: Whites): Photo
     
@@ -2448,8 +2455,8 @@ public interface CoreInterface {
     fun `skipBase`(): Photo
     
     /**
-     * The open photo's roll measured, each photo in its own window and none read twice, its whites then as `whites` says:
-     * the base and every edit stay, one step. `progress` counts the photos, `stop` leaves the roll as it was.
+     * The open photo's roll read together, each photo in its own window and none read twice, its whites then as `whites`
+     * says and its photos linked: the base and every edit stay, one step. `progress` counts the photos, `stop` leaves the roll as it was.
      */
     fun `measureRoll`(`whites`: Whites): Photo
     
@@ -2481,6 +2488,12 @@ public interface CoreInterface {
      * roll is open.
      */
     fun `refusal`(): kotlin.String?
+    
+    /**
+     * The open photo on what its roll's photos, or those read with it, say together, or put back on its own reading
+     * alone; its black and every edit stay, one step. Refused where nothing was read together.
+     */
+    fun `setLinked`(`linked`: kotlin.Boolean): Photo
     
     /**
      * Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
@@ -3461,7 +3474,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     /**
      * A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
-     * negative and `stock`, each waiting on its base's pick; the number of photos written.
+     * negative and `stock`, each waiting on its base's pick and then read for itself; the number of photos written.
      */
     @Throws(OniException::class)override fun `prepareGeneric`(`stock`: kotlin.String): kotlin.UInt {
             return FfiConverterUInt.lift(
@@ -3662,8 +3675,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
-     * how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
+     * The open single photo and the photos `with` read together, as the roll they were taken on: how far most of their
+     * lights reach over their bare film, and how it spreads, laid over each photo's own black, on a reference of its own.
      */
     @Throws(OniException::class)override fun `readTogether`(`with`: List<kotlin.UInt>): Photo {
             return FfiConverterTypePhoto.lift(
@@ -3696,8 +3709,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
-     * moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
+     * The open photo's whites, and its whole roll's, as `whites` says, all else kept: each colour photo on its own reading
+     * until its roll is read together (`measure_roll`). Refused where nothing could be read.
      */
     @Throws(OniException::class)override fun `setWhites`(`whites`: Whites): Photo {
             return FfiConverterTypePhoto.lift(
@@ -3731,8 +3744,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's roll measured, each photo in its own window and none read twice, its whites then as `whites` says:
-     * the base and every edit stay, one step. `progress` counts the photos, `stop` leaves the roll as it was.
+     * The open photo's roll read together, each photo in its own window and none read twice, its whites then as `whites`
+     * says and its photos linked: the base and every edit stay, one step. `progress` counts the photos, `stop` leaves the roll as it was.
      */
     @Throws(OniException::class)override fun `measureRoll`(`whites`: Whites): Photo {
             return FfiConverterTypePhoto.lift(
@@ -3828,6 +3841,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_refusal(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo on what its roll's photos, or those read with it, say together, or put back on its own reading
+     * alone; its black and every edit stay, one step. Refused where nothing was read together.
+     */
+    @Throws(OniException::class)override fun `setLinked`(`linked`: kotlin.Boolean): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_linked(
+        it,
+        FfiConverterBoolean.lower(`linked`),_status)
 }
     }
     )
@@ -5749,9 +5780,15 @@ data class Photo (
     var `whites`: Whites? = null 
     , 
     /**
-     * Whether the lights those whites may stand on were read: a roll's, by its measure, a single photo's own.
+     * The choices its Conversion offers, in their order; none on a photo with no film.
      */
-    var `measured`: kotlin.Boolean = false 
+    var `conversions`: List<Whites> = listOf() 
+    , 
+    /**
+     * Whether its whites stand on what its roll, or the photos read with it, say together, or on its own reading alone;
+     * none while nothing was read together.
+     */
+    var `linked`: kotlin.Boolean? = null 
     , 
     /**
      * The stock its reference was laid for with no frame read and its name, which its Film setting shows; none where
@@ -5795,7 +5832,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterOptionalTypeWhites.read(buf),
-            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeWhites.read(buf),
+            FfiConverterOptionalBoolean.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
@@ -5813,7 +5851,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.allocationSize(value.`mirrored`) +
             FfiConverterBoolean.allocationSize(value.`hasBase`) +
             FfiConverterOptionalTypeWhites.allocationSize(value.`whites`) +
-            FfiConverterBoolean.allocationSize(value.`measured`) +
+            FfiConverterSequenceTypeWhites.allocationSize(value.`conversions`) +
+            FfiConverterOptionalBoolean.allocationSize(value.`linked`) +
             FfiConverterOptionalString.allocationSize(value.`stock`) +
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
@@ -5830,7 +5869,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterBoolean.write(value.`mirrored`, buf)
             FfiConverterBoolean.write(value.`hasBase`, buf)
             FfiConverterOptionalTypeWhites.write(value.`whites`, buf)
-            FfiConverterBoolean.write(value.`measured`, buf)
+            FfiConverterSequenceTypeWhites.write(value.`conversions`, buf)
+            FfiConverterOptionalBoolean.write(value.`linked`, buf)
             FfiConverterOptionalString.write(value.`stock`, buf)
             FfiConverterOptionalString.write(value.`stockName`, buf)
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
@@ -7396,13 +7436,17 @@ public object FfiConverterTypeWait: FfiConverterRustBuffer<Wait> {
 
 
 /**
- * Where a negative's whites stand: on its film's proportions, reaching the lights read, or each channel's on its own.
+ * Where a negative's whites stand: on its film's proportions, reaching the lights read, each channel's on its own, or on
+ * the proportions read off the photo itself or its roll, three ways (`oni_settings::frame::Whites`).
  */
 
 enum class Whites {
     
     FILM,
-    EXTREMES;
+    EXTREMES,
+    CAMPS,
+    REGARDS,
+    JURY;
 
     
 
@@ -8661,6 +8705,34 @@ public object FfiConverterSequenceTypeControl: FfiConverterRustBuffer<List<Contr
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeControl.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeWhites: FfiConverterRustBuffer<List<Whites>> {
+    override fun read(buf: ByteBuffer): List<Whites> {
+        val len = buf.getInt()
+        return List<Whites>(len) {
+            FfiConverterTypeWhites.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Whites>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeWhites.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Whites>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeWhites.write(it, buf)
         }
     }
 }
