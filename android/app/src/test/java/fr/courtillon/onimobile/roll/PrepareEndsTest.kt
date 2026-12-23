@@ -73,6 +73,14 @@ private class FakeCore(
         throw OniException.Failed("nothing read")
     }
 
+    /** The open photo as the engine holds it. */
+    lateinit var open: Photo
+    override fun photo(): Photo = open
+    override fun panel(): List<uniffi.oni_mobile_ffi.Block> = emptyList()
+    override fun rested(): Boolean = false
+    override fun setLinked(linked: Boolean): Photo = open.copy(linked = linked).also { open = it }
+    override fun setWhites(whites: Whites): Photo = open.copy(whites = whites).also { open = it }
+
     /** The last run asked, by its name. */
     @Volatile var asked: String? = null
         private set
@@ -238,10 +246,10 @@ class PrepareEndsTest {
     fun aMeasureRefusedForAnExportIsForgotten() = alone {
         val (m, clock) = on(FakeCore(listOf(0, 2, 3)))
         m.step = Step.EDITOR
-        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
+        m.photo = m.photo!!.copy(whites = Whites.CAMPS, linked = null)
         exportShot(exportJob(m))
         try {
-            m.convert(Whites.EXTREMES)
+            m.improveAccuracy()
             clock.until { m.notice?.kind == NoticeKind.PREPARE_WAITS }
         } finally {
             exportShot(null)
@@ -250,22 +258,43 @@ class PrepareEndsTest {
         assertFalse(m.measuringRoll)
     }
 
-    /** The extremes of a roll never measured measure it there and then: its photo stays, no step opens. */
+    /** A roll read together is, there and then, on the conversion it stands on: its photo stays, no step opens. */
     @Test
-    fun aConversionThatNeedsTheRollsLightsMeasuresIt() = alone {
+    fun theChainOfARollNeverReadTogetherReadsIt() = alone {
         val core = FakeCore(listOf(0, 2, 3))
         val (m, clock) = on(core)
         m.step = Step.EDITOR
-        m.photo = m.photo!!.copy(whites = Whites.FILM, measured = false)
-        m.convert(Whites.EXTREMES)
+        m.photo = m.photo!!.copy(whites = Whites.CAMPS, linked = null)
+        assertEquals(Tie.OFFERED, m.tie)
+        m.retie()
         assertTrue(m.measuringRoll)
         clock.until { !m.measuringRoll }
-        assertEquals("EXTREMES", core.asked)
+        assertEquals("CAMPS", core.asked)
         assertEquals(Step.EDITOR, m.step)
         // Twin: a roll prepared anew is laid on the film chosen.
         m.chooseStock("kodak-portra400")
         m.prepare()
         clock.until { core.asked == "prepare" }
         assertEquals("prepare", core.asked)
+    }
+
+    /** The chain parts a linked photo from its roll, then ties it again; another conversion reads no roll. */
+    @Test
+    fun theChainPartsAPhotoFromItsRollAndTiesItAgain() = alone {
+        val core = FakeCore(listOf(0, 2, 3))
+        val (m, clock) = on(core)
+        m.step = Step.EDITOR
+        m.photo = m.photo!!.copy(whites = Whites.CAMPS, linked = true)
+        core.open = m.photo!!
+        assertEquals(Tie.LINKED, m.tie)
+        m.retie()
+        clock.until { m.tie == Tie.ALONE }
+        m.retie()
+        clock.until { m.tie == Tie.LINKED }
+        // Twin: a conversion chosen leaves the chain as it stands.
+        m.convert(Whites.JURY)
+        clock.until { m.photo?.whites == Whites.JURY }
+        assertEquals(Tie.LINKED, m.tie)
+        assertNull(core.asked)
     }
 }

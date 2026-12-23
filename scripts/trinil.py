@@ -19,6 +19,8 @@ USED = [
     "ColorPalette", "LightBulbOn", "Printer", "Display", "Sparkle", "Scan", "SlidersHorizontal",
     # kinds, the measuring window, lock
     "SliderHorizontal", "List", "Keyboard", "Viewport", "LockLocked",
+    # what links a photo's conversion to its roll
+    "Link", "LinkAdd", "LinkUnlinked",
     # geometry
     "Rotate90", "Mirror",
 ]
