@@ -94,8 +94,6 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var handed by mutableStateOf(false)
     /** The photo the hand opened the Conversion on, the accuracy offer standing there alone; none once that photo is left. */
     var convertingOn by mutableStateOf<Int?>(null)
-    /** A single photo's base picked since its point was laid: its Film setting opens once the point is put down. */
-    var based = false
     /** The photo the tools were last on: another opened, the point laid on that one goes. */
     var photo: Int? = null
     /** Whether the row was brought to its open item once since it was laid. */
@@ -104,21 +102,25 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var sliding by mutableStateOf(false)
     /** Whether the accuracy offer stands on `photo`: its Conversion is open, and a hand opened it there. */
     fun offersOn(photo: Int?): Boolean = photo != null && onRoll == Effect.Conversion && convertingOn == photo
-    /**
-     * The open effect put away, the row back in its place: the black's point and the measuring window go with their tool,
-     * and a base just picked leads on to a single photo's film.
-     */
+    /** The open effect put away, the row back in its place: the black's point and the measuring window go with their tool. */
     fun lower(m: RollModel) {
         if (onRoll == Effect.Base) m.cancelPoint()
         if (onRoll == Effect.Frame) m.windowShown = false
-        val next = Effect.Stock.takeIf { onRoll == Effect.Base && based }
-        if (onRoll == Effect.Base || onRoll == Effect.Frame) onRoll = next
-        raised = next != null
-        based = false
+        if (onRoll == Effect.Base || onRoll == Effect.Frame) onRoll = null
+        raised = false
         handed = true
         convertingOn = null
         arriving = null
         toward = 0f
+    }
+
+    /** The black laid: its tool goes at once, a photo `alone` led on to its film, the next question (owner). */
+    fun based(alone: Boolean) {
+        dropped(Effect.Base)
+        handed = true
+        if (!alone) return
+        onRoll = Effect.Stock
+        raised = true
     }
 
     /** Tool `e` off the photo, whatever took it off: the row is back if it was the one open. */
@@ -291,7 +293,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         list.getOrNull((at.coerceAtLeast(0) + by).coerceIn(0, (list.size - 1).coerceAtLeast(0)))?.let(tapped)
         Unit
     }
-    // The film base asked opens by itself the first time for a roll; picked, its point stays until it is put down.
+    // The film base asked opens by itself the first time for a roll; picked, its tool goes.
     LaunchedEffect(base, awaiting, m.folder) {
         val folder = m.folder ?: return@LaunchedEffect
         if (!base) state.dropped(Effect.Base)
@@ -307,7 +309,6 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         val another = state.photo.let { it != null && it != here }
         if (another && !awaiting) state.dropped(Effect.Base)
         if (another) state.convertingOn = null
-        if (state.photo != here) state.based = false
         state.photo = here
     }
     // The window's row stands only where the photo has one.
@@ -322,10 +323,6 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
             if (turned && state.onRoll == Effect.Kind) state.onRoll = Effect.Stock
             was = now
         }
-    }
-    // A single photo's base picked, its Film setting opens as the point is put down, the stock being the next question (owner).
-    LaunchedEffect(m, state) {
-        snapshotFlow { m.basePicked }.drop(1).collect { state.based = m.loose && state.onRoll == Effect.Base }
     }
     // The last open swatch kept in view, the list moved just enough: laid still on entering, else glided on CHROME.
     LaunchedEffect(row, last?.key, side) {

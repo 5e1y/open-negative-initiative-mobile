@@ -427,7 +427,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             doubleTap = { at -> if (!model.picking && !model.veiled) { loupe.toggle(surfaced(at)); haptics.tick() } },
             shift = { if (model.pictures) Offset.Zero else staged.origin },
             drop = drop,
-            owned = { model.basePoint != null },
+            owned = { model.placing(pager) },
         )
     }
     Box(modifier) {
@@ -528,7 +528,7 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                 },
         )
         WindowOver(m, Modifier.shifted(pager)) { model.photoRect()?.translate(-staged.origin) }
-        BaseLoupe(m) { model.photoRect()?.translate(-staged.origin) }
+        BaseLoupe(m, pager) { model.photoRect()?.translate(-staged.origin) }
     }
 }
 
@@ -651,7 +651,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         stand?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = standing }, contentScale = ContentScale.Fit) }
         WindowOver(m) { model.photoRect() }
-        BaseLoupe(m) { model.photoRect() }
+        BaseLoupe(m, pager) { model.photoRect() }
         TurnOverlay(turning)
     }
 }

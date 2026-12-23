@@ -144,7 +144,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                 ) {
                     val said = e?.let { rowName(it) }.orEmpty()
                     val named = !row && key != FACE && said.isNotEmpty()
-                    if (named) FaceName(said, size, Modifier.align(Alignment.TopCenter))
+                    // The black's tool says how in its name's place, its key lit above it naming it: its keys need the line under.
+                    if (named) FaceName(if (e == Effect.Base) stringResource(R.string.base_note_short) else said, size, Modifier.align(Alignment.TopCenter))
                     Row(
                         Modifier
                             .then(if (named) Modifier.nameClear(size) else Modifier)
@@ -161,7 +162,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Kind -> RowKind(m)
-                            Effect.Base -> RowBase(m, asks, open == Effect.Base) { state.dropped(Effect.Base) }
+                            Effect.Base -> RowBase(m, asks, open == Effect.Base, noted = row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m)
                             Effect.Conversion -> RowConversion(m)
                             // A digital photo's films stand in a row of their own (FilmRow), in this place.
@@ -387,27 +388,34 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
 }
 
 /**
- * The black's point while it is laid: how, and Skip while the film's base is asked; `closed` once skipped. The point's
- * tool puts it down, `live` until then.
+ * The black's point while it is placed: how, where no line over it says so (`noted`), Confirm where it already stands
+ * well, and Skip while the film's base is asked; `closed` as soon as the point goes, told whether it was laid. `live` until then.
  */
 @Composable
-private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, closed: () -> Unit) {
+private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, noted: Boolean, closed: (Boolean) -> Unit) {
     val awaiting = m.photo?.awaitingBase == true
     val over by rememberUpdatedState(closed)
     // Put away, its line lingers as the row comes back: the point is laid again only once it is `live` again.
     LaunchedEffect(m.photo?.index, live) {
         if (!live) return@LaunchedEffect
+        val before = m.basePicked
         m.placePoint()
-        snapshotFlow { m.basePoint != null || m.basing }.first { !it }
-        over()
+        // Never held for the engine: the hand is free as the point goes, the photo following.
+        snapshotFlow { m.basePoint }.first { it == null }
+        over(m.basePicked != before)
     }
     DisposableEffect(m) { onDispose { m.cancelPoint() } }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
         GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
-        Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        if (awaiting) Button(stringResource(R.string.skip_short), help = stringResource(R.string.skip_base), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = !m.basing) {
+        if (noted) Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
+        else Spacer(Modifier.weight(1f))
+        if (awaiting) Button(stringResource(R.string.skip_short), help = stringResource(R.string.skip_base), kind = ButtonKind.QUIET, size = ButtonSize.COMPACT, enabled = !m.basing) {
             m.cancelPoint()
             m.skipBase()
+        }
+        // Raised off the zone's own ground, the one key here a hand looks for.
+        CompositionLocalProvider(LocalControlFace provides DS.Colour.control) {
+            Button(stringResource(R.string.base_confirm), help = stringResource(R.string.base_confirm_here), size = ButtonSize.COMPACT) { m.dropPoint() }
         }
     }
 }

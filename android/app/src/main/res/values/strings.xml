@@ -509,6 +509,8 @@
     <string name="frame_note">Auto settings are read in this window. Drag an edge to adjust it.</string>
     <string name="frame_note_alone">The photo’s light is read in this window. Drag an edge to adjust it.</string>
     <string name="base_note_short">Slide the point onto bare film.</string>
+    <string name="base_confirm">Confirm</string>
+    <string name="base_confirm_here">Set the black here</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>
     <string name="menu_scope_photo">This photo</string>

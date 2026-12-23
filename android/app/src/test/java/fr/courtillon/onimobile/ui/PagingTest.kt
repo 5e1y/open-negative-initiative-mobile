@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.geometry.Offset
 import fr.courtillon.onimobile.ds.DS
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,6 +29,17 @@ class PagingTest {
     fun noNeighbourNeverGoes() {
         assertFalse(commits(-room, -fling * 2, room, fling, false))
         assertFalse(commits(0f, -fling * 2, room, fling, true))
+    }
+
+    @Test
+    fun aQuickRunAlongIsAPageNeverAnAim() {
+        assertTrue(flicked(Offset(-120f, 10f), -(fling + 1f), 120, fling, 400))
+        assertTrue(flicked(Offset(120f, -10f), fling + 1f, 120, fling, 400))
+        // Twins: aimed slowly, held long, sent back or mostly down, the point is laid.
+        assertFalse(flicked(Offset(-120f, 10f), -(fling - 1f), 120, fling, 400))
+        assertFalse(flicked(Offset(-120f, 10f), -(fling + 1f), 400, fling, 400))
+        assertFalse(flicked(Offset(-120f, 10f), fling + 1f, 120, fling, 400))
+        assertFalse(flicked(Offset(-40f, 200f), -(fling + 1f), 120, fling, 400))
     }
 
     @Test
