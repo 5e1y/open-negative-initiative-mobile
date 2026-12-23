@@ -78,6 +78,7 @@ private class FakeCore(
     override fun photo(): Photo = open
     override fun panel(): List<uniffi.oni_mobile_ffi.Block> = emptyList()
     override fun rested(): Boolean = false
+    override fun displayed(): uniffi.oni_mobile_ffi.Displayed? = null
     override fun setLinked(linked: Boolean): Photo = open.copy(linked = linked).also { open = it }
     override fun setWhites(whites: Whites): Photo = open.copy(whites = whites).also { open = it }
 
