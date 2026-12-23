@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.PocketColours
@@ -41,13 +42,21 @@ private val cut = object : LruCache<Canister, PocketSticker>(8 * 1024 * 1024) {
 /** `stock`'s canister (else `film`'s generic) as the sticker of a pocket `wide`, cut off the main thread; null until then. */
 @Composable
 internal fun rememberSticker(stock: String?, film: Film?, wide: Dp): PocketSticker? {
-    val side = wide * (PocketStyle.stickerTall / PocketStyle.wide / (PileStyle.artBottom - PileStyle.artTop))
-    val can = rememberCanister(stock, film, side) ?: return null
+    val can = rememberCanister(stock, film, canSide(wide)) ?: return null
     val source = LocalCanisters.current
     // A shot takes one frame: the sticker is cut at once.
     if (LocalInspectionMode.current) return remember(can) { sticker(can, filmColours(source, stock, film)) }
     val made by produceState(cut[can], can) { value = withContext(Dispatchers.Default) { sticker(can, filmColours(source, stock, film)) } }
     return made
+}
+
+/** The canister's own square on a pocket `wide`. */
+private fun canSide(wide: Dp) = wide * (PocketStyle.stickerTall / PocketStyle.wide / (PileStyle.artBottom - PileStyle.artTop))
+
+/** The sticker `rememberSticker` will ask for, made ahead of it. */
+internal suspend fun stickerMade(source: CanisterSource, stock: String?, film: Film?, wide: Dp, density: Density): PocketSticker? {
+    val can = canisterMade(source, stock, film, canSide(wide), density) ?: return null
+    return withContext(Dispatchers.Default) { sticker(can, filmColours(source, stock, film)) }
 }
 
 /** The colours read, kept for the process. */

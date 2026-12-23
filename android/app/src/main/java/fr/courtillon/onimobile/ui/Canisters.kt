@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -99,21 +100,25 @@ private suspend fun shared(key: String, make: () -> Canister?): Canister? {
 fun rememberCanister(stock: String?, film: Film?, side: Dp): Canister? {
     val source = LocalCanisters.current
     val density = LocalDensity.current
-    val px = with(density) { side.roundToPx() }
-    val blur = with(density) { PileStyle.canisterShadowBlur.toPx() }
-    val drop = with(density) { PileStyle.canisterShadowY.roundToPx() }
-    val key = "${System.identityHashCode(source)}|$stock|$film|$px"
+    val key = keyOf(source, stock, film, side, density)
     // A shot, or fixtures drawn by hand, take one frame: the can is drawn at once.
-    if (LocalInspectionMode.current || source !== EngineCanisters) return remember(key) { made[key] ?: make(source, stock, film, px, blur, drop)?.also { made.put(key, it) } }
-    val can by produceState(made[key], key) {
-        value = shared(key) { make(source, stock, film, px, blur, drop) }
-    }
+    if (LocalInspectionMode.current || source !== EngineCanisters) return remember(key) { made[key] ?: make(source, stock, film, side, density)?.also { made.put(key, it) } }
+    val can by produceState(made[key], key) { value = canisterMade(source, stock, film, side, density) }
     return can
 }
 
+/** The canister `rememberCanister` asks for, drawn once off the main thread and kept. */
+internal suspend fun canisterMade(source: CanisterSource, stock: String?, film: Film?, side: Dp, density: Density): Canister? =
+    shared(keyOf(source, stock, film, side, density)) { make(source, stock, film, side, density) }
+
+private fun keyOf(source: CanisterSource, stock: String?, film: Film?, side: Dp, density: Density) =
+    "${System.identityHashCode(source)}|$stock|$film|${with(density) { side.roundToPx() }}"
+
 /** The canister drawn, and its alpha blurred once into its shadow. */
-private fun make(source: CanisterSource, stock: String?, film: Film?, px: Int, blur: Float, drop: Int): Canister? {
-    val art = source.draw(stock, film, px) ?: return null
+private fun make(source: CanisterSource, stock: String?, film: Film?, side: Dp, density: Density): Canister? {
+    val art = source.draw(stock, film, with(density) { side.roundToPx() }) ?: return null
+    val blur = with(density) { PileStyle.canisterShadowBlur.toPx() }
+    val drop = with(density) { PileStyle.canisterShadowY.roundToPx() }
     val at = IntArray(2)
     val alpha = art.extractAlpha(Paint().apply { if (blur > 0f) maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL) }, at)
     art.prepareToDraw()

@@ -91,6 +91,11 @@ object PocketStyle {
     const val grain = 256f
     /** The sheets are made this much finer than the screen, so one turned by the eye stays sharp. */
     const val finer = 1.2f
+    /** A draft's share of a pocket's pixels a side: half, the least a picture may be shown on while it moves. */
+    const val draft = 0.5f
+    /** Ahead of a scroll: so many pockets made whole, then drafts of so many more, what the memory holds together. */
+    const val aheadWhole = 4
+    const val aheadDrafts = 24
     /** The air round a sheet's image its shadow falls in, and what stands over the front's edge on it. */
     const val air = 16f
     const val over = 56f

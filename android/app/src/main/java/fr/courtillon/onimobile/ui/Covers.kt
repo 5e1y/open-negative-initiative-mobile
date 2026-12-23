@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import android.content.Context
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,16 +26,20 @@ internal val LocalCovers = staticCompositionLocalOf<((String) -> List<ImageBitma
 
 /** The decoded covers, kept for the process: a card scrolled back into view draws at once. */
 private object Kept {
-    private const val BUDGET_KB = 24 * 1024
-    val tiles = object : LruCache<String, Pair<Long, List<ImageBitmap>>>(BUDGET_KB) {
+    /** The pictures of ten rolls or so, an eighth of the memory the phone gives the app. */
+    private val budgetKb = (Runtime.getRuntime().maxMemory() / 8 / 1024).toInt()
+    val tiles = object : LruCache<String, Pair<Long, List<ImageBitmap>>>(budgetKb) {
         override fun sizeOf(key: String, value: Pair<Long, List<ImageBitmap>>) =
             value.second.sumOf { it.asAndroidBitmap().byteCount / 1024 }.coerceAtLeast(1)
     }
 
     /** `path`'s tiles at `key`, else at any size kept, so a new size starts on the pictures rather than on none. */
     fun any(path: String, key: String): List<ImageBitmap>? =
-        tiles[key]?.second ?: tiles.snapshot().entries.firstOrNull { it.key.startsWith("$path|") }?.value?.second
+        tiles[key]?.second ?: tiles.snapshot().entries.filter { it.key.startsWith("$path|") }.maxByOrNull { it.key.substringAfterLast('|').toInt() }?.value?.second
 }
+
+/** The app is cached by the system: only the covers used last stay. */
+internal fun letCoversGo() = Kept.tiles.trimToSize(Kept.tiles.maxSize() / 4)
 
 /**
  * A roll's cover tiles as its last visit kept them, read off the main thread, each no larger than `least` pixels on its
@@ -45,18 +50,22 @@ private object Kept {
 internal fun cover(m: RollModel, path: String, least: Int = screenSide()): List<ImageBitmap> {
     LocalCovers.current?.let { return it(path) }
     val context = LocalContext.current
-    // Sizes bucketed, so a turn of the phone reads the covers it already holds.
-    val key = "$path|${bucketed(least)}"
-    val tiles by produceState(Kept.any(path, key) ?: emptyList(), key, m.covered) {
-        value = withContext(Dispatchers.IO) {
-            val files = (0 until COVER_TILES).map { File(coverOf(context, path), "$it.jpg") }.filter { it.isFile }
-            val stamp = files.fold(files.size.toLong()) { a, f -> a * 31 + f.lastModified() + f.length() }
-            Kept.tiles[key]?.takeIf { it.first == stamp }?.second
-                ?: files.mapNotNull { decoded(it, bucketed(least)) }.also { Kept.tiles.put(key, stamp to it) }
-        }
-    }
+    val key = keyOf(path, least)
+    val tiles by produceState(Kept.any(path, key) ?: emptyList(), key, m.covered) { value = coverRead(context, path, least) }
     return tiles
 }
+
+/** Roll `path`'s cover read off the main thread and kept, as `cover` asks for it. */
+internal suspend fun coverRead(context: Context, path: String, least: Int): List<ImageBitmap> = withContext(Dispatchers.IO) {
+    val key = keyOf(path, least)
+    val files = (0 until COVER_TILES).map { File(coverOf(context, path), "$it.jpg") }.filter { it.isFile }
+    val stamp = files.fold(files.size.toLong()) { a, f -> a * 31 + f.lastModified() + f.length() }
+    Kept.tiles[key]?.takeIf { it.first == stamp }?.second
+        ?: files.mapNotNull { decoded(it, bucketed(least)) }.also { Kept.tiles.put(key, stamp to it) }
+}
+
+/** Sizes bucketed, so a turn of the phone reads the covers it already holds. */
+private fun keyOf(path: String, least: Int) = "$path|${bucketed(least)}"
 
 /** `least` rounded up to a whole step of 256 pixels. */
 private fun bucketed(least: Int): Int = (least + 255) / 256 * 256

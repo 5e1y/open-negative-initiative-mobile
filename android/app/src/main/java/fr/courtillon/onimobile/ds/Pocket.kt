@@ -103,7 +103,7 @@ fun Pocket(
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.tall)) {
         val wide = with(LocalDensity.current) { maxWidth.roundToPx() }
         // The one before is worn until the new one is made, so a look tried never blinks.
-        val art = rememberPocketArt(PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale), waits)
+        val art = rememberPocketArt(PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale), waits, drafted = true)
         val worn = remember { Worn(art) }
         LaunchedEffect(art) { if (art != null) worn.put(art) }
         val shown = prints.take(PocketStyle.prints)
@@ -155,6 +155,11 @@ private class Worn(first: PocketArt?) {
 
     suspend fun put(art: PocketArt) {
         if (art === now) return
+        // A draft's own pocket takes its place as it lies: the same one, sharper.
+        if (now?.let { it.draft && it.look == art.look && it.colours.film == art.colours.film } == true) {
+            now = art
+            return
+        }
         share.snapTo(0f)
         old = now
         now = art

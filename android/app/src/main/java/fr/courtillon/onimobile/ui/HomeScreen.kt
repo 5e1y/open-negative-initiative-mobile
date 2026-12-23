@@ -93,6 +93,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
@@ -424,6 +425,7 @@ private fun Rolls(rolls: List<String>, p: Parts, home: HomeState, padding: Paddi
             top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(),
         )
         val moves = settledAt(cell)
+        PocketsAhead(p.m, rolls, state, cell)
         LazyVerticalGrid(
             GridCells.Fixed(used),
             Modifier.fillMaxSize(),
@@ -467,6 +469,7 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
         val whole = cell * rolls.size + s.toldMax * leads + s.columnGap * (rolls.size + leads - 1)
         val inset = ((pane - whole) / 2).coerceAtLeast(DS.Space.none)
         val moves = settledAt(cell)
+        PocketsAhead(p.m, rolls, state, cell)
         LazyHorizontalGrid(
             GridCells.Fixed(1),
             Modifier.fillMaxSize().fadeEnds(vertical = false, back, ahead, s.headFade),
@@ -489,17 +492,21 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
 
 /** How many pixels wide a print of a pocket `cell` wide is drawn at its largest, lifted or behind its window: its picture is read no larger. */
 @Composable
-private fun printSide(cell: Dp, look: PocketLook): Int = with(LocalDensity.current) {
+private fun printSide(cell: Dp, look: PocketLook): Int = LocalDensity.current.printSide(cell, look)
+
+internal fun Density.printSide(cell: Dp, look: PocketLook): Int {
     val units = if (look.shape == PocketShape.WINDOW) PocketStyle.window.width else PocketStyle.printWide * (1f + PocketStyle.liftGrow)
-    (cell * (units / PocketStyle.wide)).roundToPx()
+    return (cell * (units / PocketStyle.wide)).roundToPx()
 }
 
 /** Roll `path`'s pile facts as its last visit kept them, read again each time a cover is written. */
 @Composable
 internal fun pileFacts(m: RollModel, path: String?): PileFacts? {
-    val prefs = remember(m) { m.getApplication<Application>().getSharedPreferences("roll", Context.MODE_PRIVATE) }
-    return remember(path, m.covered) { path?.let { pileFactsOf(prefs, it) } }
+    return remember(m, path, m.covered) { path?.let { factsOf(m, it) } }
 }
+
+/** `pileFacts`, read once. */
+internal fun factsOf(m: RollModel, path: String): PileFacts? = pileFactsOf(m.getApplication<Application>().getSharedPreferences("roll", Context.MODE_PRIVATE), path)
 
 /** What a roll's pocket shows: its prints, the first on top, and its film. */
 @Immutable
@@ -645,6 +652,8 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
                         .graphicsLayer { alpha = dim * come },
                     look = look,
                     film = film,
+                    // Its colours come with its canister: none is made in plain ones while that is on its way.
+                    waits = if (film != null && sticker == null) DS.Motion.waitMs.toInt() else 0,
                     key = if (gone == null && shown.positive) flightKey(path) else null,
                     open = { fans.open(path) * seen.value * breath.value * (overture?.fan(path) ?: 1f) },
                     tilt = { fans.tilt(path).let { overture?.tilt(path, it) ?: it } },
