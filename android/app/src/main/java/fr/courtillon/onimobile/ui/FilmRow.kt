@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -30,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,11 +34,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -64,12 +58,10 @@ import fr.courtillon.onimobile.ds.StockStyle
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ToolsStyle
-import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.itemPress
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.popTo
-import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.Effect
@@ -126,71 +118,27 @@ internal fun FilmSearch(m: RollModel) = GlyphKey(Icons.search, stringResource(R.
 
 /**
  * A digital photo's films to try (owner's call, 2026-12-22), a second row of swatches `tall` over the effects': a tap lays
- * the film on the photo at once, the row staying under the finger for the next one. `shown`, it is dealt
- * from its end, each swatch from further than the last.
+ * the film on the photo at once, the row staying under the finger for the next one.
  */
 @Composable
 internal fun FilmRow(m: RollModel, state: FilmsState, shown: Boolean, tall: Dp, modifier: Modifier = Modifier) {
-    val light = fade(shown)
-    val dealt = animateChrome(if (shown) 1f else 0f)
-    // Gone once faded: it takes no touch meant for the control in its place.
-    val there by remember { derivedStateOf { light.value > 0f } }
     if (shown) DisposableEffect(m) {
         m.filmsShown(true)
         onDispose { m.filmsShown(false) }
     }
-    if (!shown && !there) return
     val films = remember(m.looseBrands) { tried(m.looseBrands) }
-    val list = state.list
     val chosen = films.indexOfFirst { it.stock.key == m.stockLit }.takeIf { it >= 0 }
     val haptics = LocalHaptics.current
-    val density = LocalDensity.current
-    val reduced = reducedMotion()
-    val ring = rememberRingTravel(chosen, list)
-    val peek = with(density) { ToolsStyle.filmPeek.roundToPx() }
-    val travel = with(density) { ToolsStyle.filmTravel.toPx() }
-    val dragged by list.interactionSource.collectIsDraggedAsState()
+    val dragged by state.list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) state.asked = null }
-    // Laid on the photo's film from its first frame, the one before it in sight; then a pick, an undo or another photo brings it whole, its neighbour in sight.
-    val laid = remember(films) { chosen.also { if (it != null) list.requestScrollToItem(it, -with(density) { tall.roundToPx() }) } }
-    var was by remember(films) { mutableStateOf(laid) }
-    LaunchedEffect(films, chosen) {
-        state.asked = chosen?.let { films[it].maker }
-        if (chosen == null || chosen == was) return@LaunchedEffect
-        was = chosen
-        list.reveal(chosen, glide = !reduced, beside = peek)
-    }
+    LaunchedEffect(films, chosen) { state.asked = chosen?.let { films[it].maker } }
     var landed by remember { mutableStateOf<String?>(null) }
-    EdgeFelt(list)
-    LazyRow(
-        modifier
-            .fillMaxWidth()
-            .height(tall)
-            .semantics {
-                collectionInfo = CollectionInfo(1, films.size)
-                isTraversalGroup = true
-            }
-            .graphicsLayer { alpha = light.value }
-            .drawWithContent {
-                drawContent()
-                travellingRing(ring, list, tall.toPx(), tall.toPx(), vertical = false)
-            },
-        state = list,
-        contentPadding = PaddingValues(horizontal = ToolsStyle.swatchEnds),
-        verticalAlignment = Alignment.Top,
-        userScrollEnabled = shown,
-    ) {
-        itemsIndexed(films, key = { _, f -> f.stock.key }) { i, f ->
-            val place = Modifier.graphicsLayer {
-                val left = 1f - dealt.value
-                if (left > 0f) translationX = travel * left * (1f + (i - list.firstVisibleItemIndex).coerceIn(0, ToolsStyle.filmSteps) * ToolsStyle.filmLag)
-            }
-            FilmSwatch(f, i, films.size, i == chosen, landed == f.stock.key, tall, place, ringed = { !ring.travelling }) {
-                if (shown && i != chosen) {
-                    landed = f.stock.key
-                    haptics.tick()
-                    m.chooseLooseStock(f.stock.key)
-                }
+    SwatchRow(state.list, films, { it.stock.key }, chosen, shown, tall, tall, modifier) { i, f, place, ringed ->
+        FilmSwatch(f, i, films.size, i == chosen, landed == f.stock.key, tall, place, ringed) {
+            if (shown && i != chosen) {
+                landed = f.stock.key
+                haptics.tick()
+                m.chooseLooseStock(f.stock.key)
             }
         }
     }

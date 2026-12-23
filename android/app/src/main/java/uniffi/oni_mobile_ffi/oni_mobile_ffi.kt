@@ -792,6 +792,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_skip_base(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_whites_picture(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_roll(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_heal(
@@ -1036,6 +1038,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_readable_together(`ptr`: Long,
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_whites(`ptr`: Long,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_skip_base(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_whites_picture(`ptr`: Long,`index`: Int,`whites`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_measure_roll(`ptr`: Long,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1444,6 +1448,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 46273) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_whites_picture() != 31240) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 29447) {
@@ -2453,6 +2460,12 @@ public interface CoreInterface {
      * Skip: the roll goes on with the blacks it stands on, those its frames read or, none read, its film's own.
      */
     fun `skipBase`(): Photo
+    
+    /**
+     * Photo `index` as `set_whites` would leave it on `whites`, `side` on its long side, nothing laid; none once another
+     * photo is open. What the photo says of itself is read with the engine free, so a hand never waits on it.
+     */
+    fun `whitesPicture`(`index`: kotlin.UInt, `whites`: Whites, `side`: kotlin.UInt): Picture?
     
     /**
      * The open photo's roll read together, each photo in its own window and none read twice, its whites then as `whites`
@@ -3736,6 +3749,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_skip_base(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Photo `index` as `set_whites` would leave it on `whites`, `side` on its long side, nothing laid; none once another
+     * photo is open. What the photo says of itself is read with the engine free, so a hand never waits on it.
+     */
+    @Throws(OniException::class)override fun `whitesPicture`(`index`: kotlin.UInt, `whites`: Whites, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_whites_picture(
+        it,
+        FfiConverterUInt.lower(`index`),FfiConverterTypeWhites.lower(`whites`),FfiConverterUInt.lower(`side`),_status)
 }
     }
     )

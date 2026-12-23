@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import fr.courtillon.onimobile.ds.ConversionsStyle
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Motion
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -2424,11 +2425,57 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** The roll, or the open single photo, converted as `to` says. */
+    /** A conversion a tap asked of photo `photo`, until its edit lands. */
+    private data class WhitesAsk(val photo: Int, val to: Whites)
+
+    private var whitesAsked by mutableStateOf<WhitesAsk?>(null)
+    private var converting: Job? = null
+
+    /** The open photo's conversion as a tap just asked it, lit before the engine answers; else the one it stands on. */
+    val whitesLit: Whites? get() = photo?.let { p -> whitesAsked?.takeIf { it.photo == p.index.toInt() }?.to ?: p.whites }
+
+    /** The roll, or the open single photo, converted as `to` says; tapped faster than conversions land, only the latest waits. */
     fun convert(to: Whites) {
         val p = photo ?: return
-        if (p.whites == to) return
-        edited { it.setWhites(to) }
+        if (whitesLit == to) return
+        whitesAsked = WhitesAsk(p.index.toInt(), to)
+        if (converting?.isActive == true) return
+        converting = viewModelScope.launch {
+            while (true) {
+                val next = whitesAsked ?: break
+                // A photo left takes no conversion meant for it, nor gives it to the next; the others' pictures stand as they are.
+                if (onStage() == next.photo) edited(repicture = false) { it.setWhites(next.to) }.join()
+                if (whitesAsked == next) whitesAsked = null
+            }
+        }
+    }
+
+    /** The photo `photo` on each conversion, as the engine drew it last. */
+    private data class Pictured(val photo: Int, val on: Map<Whites, ImageBitmap>)
+
+    private var pictured by mutableStateOf<Pictured?>(null)
+
+    /** The open photo on conversion `w`; none until it is drawn. */
+    fun picturedOn(w: Whites): ImageBitmap? = pictured?.takeIf { it.photo == photo?.index?.toInt() }?.on?.get(w)
+
+    /** Bumped by each edit that changes what the conversions' pictures show. */
+    var repictured by mutableIntStateOf(0)
+        private set
+
+    /** The open photo drawn on every conversion it offers, the one it stands on first; what was drawn stays until its next lands. */
+    suspend fun pictureConversions() {
+        val p = photo ?: return
+        val i = p.index.toInt()
+        for (w in p.conversions.sortedByDescending { it == p.whites }) {
+            val drawn = quiet { it.whitesPicture(p.index, w, ConversionsStyle.side) }?.image() ?: continue
+            if (photo?.index?.toInt() != i) return
+            pictured = Pictured(i, pictured?.takeIf { it.photo == i }?.on.orEmpty() + (w to drawn))
+        }
+    }
+
+    /** The conversions' pictures as a test lays them, no engine drawing them. */
+    internal fun picture(on: Map<Whites, ImageBitmap>) {
+        pictured = photo?.let { Pictured(it.index.toInt(), on) }
     }
 
     /** What ties the open photo's conversion to its roll; none for a photo with no conversion, or whose base is not answered. */
@@ -3237,7 +3284,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    private fun edited(keep: Boolean = false, f: (Core) -> Unit) = viewModelScope.launch {
+    private fun edited(keep: Boolean = false, repicture: Boolean = true, f: (Core) -> Unit) = viewModelScope.launch {
         changed()
         // Any other edit closes the roll's offer, so its Undo never takes back a later step.
         if (!keep) closeOffer()
@@ -3258,6 +3305,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         photo = p.getOrElse { e -> raise(Trouble(OTHER, reasonOf(e), fault = true, recover = null)); null } ?: photo
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
+        if (repicture) repictured++
         redraw()
         markSoon()
         keepSoon()
@@ -3514,7 +3562,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (shown?.pending == true) offer = shown.copy(serial = ++offers) else if (shown != null) closeOffer()
         // Read before the first turn: where every other photo stood as this one, the strip's wave turns them as the hand did.
         if (stood == null && !oriented()) stood = call { it.orientation() }
-        edited(keep = true, f).join()
+        edited(keep = true, f = f).join()
         offerSoon()
     }
 

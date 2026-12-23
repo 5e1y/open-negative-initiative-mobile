@@ -105,11 +105,11 @@ internal class Tier(private val gone: () -> Float, private val risen: () -> Floa
     val shape get() = if (square == null) 0f else if (control == null) 1f else wide
 }
 
-/** The tier for the effect `open`, `films` where a digital photo's row stands for it, no face with it. */
+/** The tier for the effect `open`, `rowed` where a row of looks to try stands for it, no face with it. */
 @Composable
-internal fun rememberTier(open: Effect?, films: Boolean): Tier {
+internal fun rememberTier(open: Effect?, rowed: Boolean): Tier {
     val still = reducedMotion()
-    val face = open != null && !films
+    val face = open != null && !rowed
     val square = open?.field != null
     val gone = animateChrome(if (open != null) 1f else 0f)
     val risen = animateChrome(if (face) 1f else 0f)

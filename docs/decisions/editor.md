@@ -75,7 +75,7 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
 
 - **One freely scrolling list of equal square swatches** (84 dp, 76 compact; icon over a name of up to two lines centred in their room, never bold, every section the same grey, each on the same quiet ground, quieter than a slider's blob, that the ring alone marks when open; owner, r28, r29, r32): a tap opens
   one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
-  slider, tabs, wheel or switch taking the row's own place (above), or, on its side, the row under the photo. A long press on an icon grows its block's menu
+  slider, tabs, wheel, switch or row of looks to try (the films, the conversions) taking the row's own place (above), or, on its side, the row under the photo. A long press on an icon grows its block's menu
   from it: the block's name, then More's own row putting it back on its prepared settings.
 - **A glyph is simple and each setting has its own** (owner, 2026-12-22): Trinil's where it holds one, else drawn on its grid
   and to its spacing (`ds/README.md`), serious with a little wit where the setting invites it (the secret sauce is a cauldron

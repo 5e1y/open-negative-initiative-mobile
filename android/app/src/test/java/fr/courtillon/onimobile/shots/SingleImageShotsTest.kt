@@ -38,6 +38,7 @@ class SingleImageShotsTest {
     fun editorAccuracy() {
         m.photo = m.photo!!.negative(null)
         assertTrue(m.accuracyOffered)
+        m.pictures()
         paparazzi.snapshot("editor_accuracy") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
     }
 
@@ -45,6 +46,7 @@ class SingleImageShotsTest {
     @Test
     fun editorLinked() {
         m.photo = m.photo!!.negative(true)
+        m.pictures()
         paparazzi.snapshot("editor_linked") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
     }
 
@@ -52,6 +54,7 @@ class SingleImageShotsTest {
     @Test
     fun editorAlone() {
         m.photo = m.photo!!.negative(false)
+        m.pictures()
         paparazzi.snapshot("editor_alone") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
     }
 
@@ -60,6 +63,7 @@ class SingleImageShotsTest {
     fun editorOnFilm() {
         m.photo = m.photo!!.negative(null).copy(whites = Whites.FILM, conversions = listOf(Whites.FILM) + READ)
         m.dismissAccuracy()
+        m.pictures()
         paparazzi.snapshot("editor_conversion_film") { Screen { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
     }
 
@@ -98,7 +102,7 @@ class SingleImageShotsTest {
     }
 }
 
-private val READ = listOf(Whites.CAMPS, Whites.REGARDS, Whites.JURY, Whites.EXTREMES)
+internal val READ = listOf(Whites.CAMPS, Whites.REGARDS, Whites.JURY, Whites.EXTREMES)
 
 /** The photo a colour negative, its whites read, `linked` to its roll as told. */
-private fun Photo.negative(linked: Boolean?) = copy(whites = Whites.CAMPS, conversions = READ, linked = linked)
+internal fun Photo.negative(linked: Boolean?) = copy(whites = Whites.CAMPS, conversions = READ, linked = linked)
