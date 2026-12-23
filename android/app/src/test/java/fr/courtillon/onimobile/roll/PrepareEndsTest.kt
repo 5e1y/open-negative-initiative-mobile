@@ -148,6 +148,19 @@ class PrepareEndsTest {
         assertEquals(1, read)
     }
 
+    /** A roll small enough to stand whole in its pocket is read ahead as any other. */
+    @Test
+    fun aRollWholeInItsPocketIsReadAhead() = alone {
+        val core = FakeCore(listOf(0))
+        val (m, clock) = on(core)
+        m.flat = null
+        m.roll = m.roll!!.let { it.copy(photos = it.photos.take(2), prepared = it.prepared.take(2)) }
+        assertEquals(2, m.pile().size)
+        m.startPrepare()
+        clock.until { core.ahead != null }
+        assertEquals(Film.COLOUR, core.ahead)
+    }
+
     @Test
     fun aFailureLandsOnTheWindowOnThePhotoShownAndNamesNone() = alone {
         val (m, clock) = on(FakeCore(listOf(0, 2, 3)))

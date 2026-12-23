@@ -2090,17 +2090,21 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val all = roll?.photos?.indices?.filter { it != flat }?.take(PREVIEWS) ?: return
         // The pocket's own come first, the one at its back before the one on top, as they fall into it.
         val under = pile().reversed()
-        val first = under + (all - under.toSet())
-        previewing = viewModelScope.launch {
-            for ((k, i) in first.withIndex()) {
-                if (k == under.size) attempt(reading) { it.prepareAhead(film) }
+        suspend fun read(photos: List<Int>) {
+            for (i in photos) {
                 if (i in previews) continue
                 val read = attempt(reading) { it.photoPreview(i.toUInt(), TILE.toUInt()) }.getOrNull()?.image()
-                if (t != ticket) return@launch
+                if (t != ticket) return
                 previews[i] = read ?: continue
                 // A colour roll reads no photo: what its grid waits for is this preview.
                 if (step == Step.PREPARING && !measures) negatives[i] = read
             }
+        }
+        previewing = viewModelScope.launch {
+            read(under)
+            if (t != ticket) return@launch
+            attempt(reading) { it.prepareAhead(film) }
+            read(all - under.toSet())
         }
     }
 
