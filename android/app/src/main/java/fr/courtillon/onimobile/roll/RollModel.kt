@@ -348,7 +348,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val strip = engineThread("oni-strip", batch = true)
     /** A photo's place is read here while its open runs on `work`. */
     private val reading = engineThread("oni-preview")
-    /** The frames' shown sizes are read here: their scan waits on the engine's lock, which no preview or open waits behind. */
+    /** The frames' shown sizes and marks are read here: their scan waits on the engine's lock, which no preview, open or tile waits behind. */
     private val sizing = engineThread("oni-size")
     /** The estimates' own thread: weighing an export renders a sample, which no edit waits behind. */
     private val scales = engineThread("oni-weigh", batch = true)
@@ -1203,11 +1203,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /**
-     * Each photo's mark read again, on the strip's thread, which a tile holds only briefly. A step on the whole roll, or its
+     * Each photo's mark read again, off the strip's thread, which a tile may hold a whole decode. A step on the whole roll, or its
      * undo, gives the photos off screen another look: their tiles are drawn again, their files and weight no longer theirs.
      */
     private suspend fun readMarks() {
-        val read = call(on = strip) { it.frames() } ?: return
+        val read = call(on = sizing) { it.frames() } ?: return
         val moved = relooked(marks, read) - setOfNotNull(photo?.index?.toInt())
         marks = read
         if (moved.isEmpty()) return
@@ -1776,7 +1776,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * Roll `path` opened, on its photo left or into Prepare, its wait shown `from` where it was asked (none at launch); a
      * later open or a stop drops its result, the engine's thread running on uninterrupted and the next open behind it.
      * With `keep`, it opens over the snapshot restored on the screen: its tiles stay when the folder holds the same photos.
-     * With `prepare`, it goes to Prepare even when ready, as its card's Prepare again asks.
+     * With `prepare`, it goes to Prepare even when ready, as its card's Prepare again asks: at once for the roll held open,
+     * read already.
      */
     fun openRoll(path: String, from: From = From.LAUNCH, keep: Boolean = false, prepare: Boolean = false): Job {
         // The engine prepares one roll at a time: another waits until it ends; its own roll returns to its screen.
@@ -1786,6 +1787,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         if (finale != null && path != folder) finale = null
         keepRemoval()
+        if (prepare && openJob == null && holds(path)) {
+            openedFrom = from
+            return startPrepare(anew = true)
+        }
         space = if (path == apart) Space.PHOTOS else Space.ROLLS
         // Every job of the roll left is stopped, and what it still brings back is dropped: none lands on this one.
         ticket++
@@ -1972,8 +1977,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             keepPile(path, r)
             seen(path)
         }
-        // Each frame's shape from its file's header, before the strip lays a tile: no pixel is read for it.
-        val sizes = quiet { it.frameSizes() }
+        // Each frame's shape from its file's header, before the strip lays a tile: no pixel is read for it. Off the strip's
+        // thread, where a tile of the roll left may still be drawn.
+        val sizes = attempt(sizing) { it.frameSizes() }.getOrNull()
         unread.clear()
         unread.addAll(r.photos.indices.filter { sizes?.getOrNull(it) == null })
         aspects.clear()
@@ -2037,9 +2043,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /**
      * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. It
      * opens on the record's choices; a record left on the window's step opens that step again over this one. `at`
-     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends.
+     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends; `anew`
+     * from Home, where its Back returns.
      */
-    fun startPrepare(at: PrepareStep? = null, back: String? = null): Job {
+    fun startPrepare(at: PrepareStep? = null, back: String? = null, anew: Boolean = false): Job {
         prepareAt = at
         returnTo = back
         return launchBusy {
@@ -2049,7 +2056,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 return@launchBusy
             }
             exportShown = false
-            toFilm()
+            toFilm(anew)
             if (at == PrepareStep.WINDOW && step == Step.FILM) toWindow().join()
         }
     }
@@ -2079,16 +2086,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         flatUnread = false
         flatSent = false
         if (anew) photo = null
-        // The film beside the first step is the roll's first photo, read now so the window step finds it in place.
+        // The window step's photo is read now, to be found in place there; a colour roll has no such step, and none is read.
         shown = firstPhoto()
-        framing = viewModelScope.launch { loadFrame() }
+        if (film != Film.COLOUR) framing = viewModelScope.launch { loadFrame() }
         readPreviews()
         step = Step.FILM
         live = true
         if (p.resume) toWindow()
     }
 
-    /** The first photos' negatives read from their files' own previews, off the engine's other threads, as many as a screen shows. */
+    /**
+     * The first photos' negatives read from their files' own previews, off the engine's other threads, as many as a screen
+     * shows; once the pocket has its own, the engine decodes the whole roll behind them, so Prepare finds it read.
+     */
     private fun readPreviews() {
         previewing?.cancel()
         val t = ticket
@@ -2097,7 +2107,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val under = pile().reversed()
         val first = under + (all - under.toSet())
         previewing = viewModelScope.launch {
-            for (i in first) {
+            for ((k, i) in first.withIndex()) {
+                if (k == under.size) attempt(reading) { it.prepareAhead(film) }
                 if (i in previews) continue
                 val read = attempt(reading) { it.photoPreview(i.toUInt(), TILE.toUInt()) }.getOrNull()?.image()
                 if (t != ticket) return@launch
@@ -2493,7 +2504,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (of != film) {
             brands = stocksOf(of)
             prep.film(of, brands, key)
-            if (step == Step.FILM) reframe()
+            if (step == Step.FILM && of != Film.COLOUR) reframe()
         }
         prep.stock(key)
     }

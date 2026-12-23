@@ -17,6 +17,10 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **The way in says where the roll comes from** (owner, 2026-12-22): picked in the system's folders, its pocket rises empty and
   the photos fall in one by one, each as its file is read; opened from Home, its pocket comes from its place there. Once a
   roll: a turn of the phone never plays it again, and a key pressed during it is kept.
+- **The roll is decoded while its film is chosen** (owner's ask, 2026-12-23: prepared again, a roll made him wait three times): once
+  the pocket has its photos, the engine reads the whole roll behind the step (`Core::prepare_ahead`), so what follows finds it
+  read; leaving the step lets it go on. The roll held open is prepared again from Home with nothing opened again
+  (`RollModel.openRoll`), and a colour roll reads no photo for a window it has not.
 - **The way to the window takes the front photo out of the pocket** and lays it where it is measured; Back runs it the other way.
 - **Prepare is seen on the roll's own grid, one photo at a time** (owner's call, 2026-12-22): the grid fills with the negatives as
   the files hold them, then each turns positive in its place, in turn, once it is really laid; the photo in hand and its step (Measuring, Writing, Converting)
