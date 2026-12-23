@@ -140,6 +140,9 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 - **The tile is seen to come** (owner, 2026-12-22, who saw the editor and no way to it): it lifts off the grid tipped back, grows, and lies
   down at its place (`PhotoFlightStyle`), sharp or not. It moves on the frames drawn (`carryIn`): the open's own work starts with the
   same tap, and a movement on the clock would be over before the screen draws again.
+- **It leaves from where the finger found it and lands on a whole photo** (owner, 2026-12-23, who saw it badly placed at times): the
+  grid never scrolls under a tile tapped, even one the edge cuts, and leaving the editor ends its zoom, which the engine else
+  carries to the next photo.
 - **It never blurs meanwhile** (owner's call, 2026-12-22): a photo not yet sharp rests in the middle of its place no larger than the
   grid drew it (`rested`), the mark under it when the wait lasts, and grows as soon as a sharp picture stands (`RollModel.sharp`).
   A Back takes it from where it rests; with the animations off it stands there, then gives way to the photo.
