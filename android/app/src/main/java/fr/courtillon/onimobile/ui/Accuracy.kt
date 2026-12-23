@@ -30,11 +30,11 @@ import fr.courtillon.onimobile.roll.RollModel
 
 /**
  * The offer to measure a roll never measured, or to read a single photo with others of its roll, at the photo's foot
- * once its base is answered: what it brings, Dismiss, and the key that opens the window or the choice of photos.
+ * once its base is answered and a hand has `opened` its Conversion: what it brings, Dismiss, and the key that opens the window or the choice of photos.
  */
 @Composable
-internal fun BoxScope.Accuracy(m: RollModel) {
-    val shown = m.accuracyOffered && !m.picking && m.basePoint == null && !m.windowShown
+internal fun BoxScope.Accuracy(m: RollModel, opened: Boolean) {
+    val shown = opened && m.accuracyOffered && !m.picking && m.basePoint == null && !m.windowShown
     val rise = with(LocalDensity.current) { AccuracyStyle.lift.roundToPx() }
     Rise(shown, Modifier.align(Alignment.BottomCenter), from = rise) { Card(m) }
 }

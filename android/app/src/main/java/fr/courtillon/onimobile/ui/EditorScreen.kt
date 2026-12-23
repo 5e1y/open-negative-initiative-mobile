@@ -177,7 +177,12 @@ internal fun EditorScreen(
     val gridFlight = LocalGridFlight.current
     // Leaving for the grid, a swipe still settling sets down first: the photo lifted is the one the stage stands on.
     SideEffect { gridFlight?.settle = pager::settleNow }
-    LaunchedEffect(m.grid, shown) { if (m.grid || !shown) pager.settleNow() }
+    LaunchedEffect(m.grid, shown) {
+        if (m.grid || !shown) {
+            pager.settleNow()
+            tools.convertingOn = null
+        }
+    }
     val others = { menuing = false; exporting = false; baseWhy = false; blockMenu = null }
     val exportTapped = { val was = exporting; others(); exporting = !was }
     val asks = ToolsAsks(
@@ -244,7 +249,10 @@ internal fun EditorScreen(
         // A turn lays the effects afresh: the open one under the ring without a glide.
         remember(side) { tools.laid = false }
         remember(tools, sliding) { if (sliding) tools.sliding = true }
-        remember(tools, tool) { if (tool != null) tools.onRoll = tool }
+        remember(tools, tool) {
+            if (tool != null) tools.onRoll = tool
+            if (tool == Effect.Conversion) tools.convertingOn = m.photo?.index?.toInt()
+        }
         if (side) {
             val tall = maxHeight - verticalInsets()
             val compact = tall < ToolsStyle.sideCompactBelow
@@ -273,7 +281,7 @@ internal fun EditorScreen(
                 Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged)
+                        Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged, tools)
                     }
                     CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, down.then(faded).laid("row").then(if (shown) Modifier.noticeFloor() else Modifier)
                         .onGloballyPositioned { rowAt = it.boundsInWindow() }
@@ -302,7 +310,7 @@ internal fun EditorScreen(
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.
-                Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged)
+                Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged, tools)
                 // The open control, then the effects at the foot, clear of the gesture bar; notices stand above them.
                 // Each tier set off from the one above by air alone (r29: no rule).
                 // Its foot a token off the safe area's (owner: no dead band under the row).
@@ -360,7 +368,7 @@ private fun Sheets(
  * its edits, a press picks the film base while asked. Nothing lies over it but its tags.
  */
 @Composable
-private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifier, staged: Staged) {
+private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifier, staged: Staged, tools: ToolsState) {
     val model by rememberUpdatedState(m)
     val loupe = rememberLoupe(m)
     // The engine's points are the surface's: the stage's own, moved by its corner; the pictures' box is the stage's.
@@ -420,7 +428,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             // A split's tags take the Before tag's place.
             if (m.comparing && m.splitAt != null) SplitTags(m, compare, origin)
             Unmeasured(m, null)
-            Accuracy(m)
+            Accuracy(m, tools.offersOn(m.photo?.index?.toInt()))
         }
     }
 }
