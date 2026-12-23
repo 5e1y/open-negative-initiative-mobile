@@ -367,7 +367,8 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
         val wide = maxWidth
         val logic = rememberToolsLogic(m, state, wide, side = false)
         val films = triesFilms(m, logic.open)
-        val tier = rememberTier(logic.open, films)
+        val conversions = picturesConversions(logic.open)
+        val tier = rememberTier(logic.open, films || conversions)
         val squared = logic.open?.field != null
         val travels by remember(tier, squared) { derivedStateOf { tier.wide != if (squared) 1f else 0f } }
         LaunchedEffect(travels) { moving(travels) }
@@ -390,6 +391,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
             }
             Deck(m, logic, state, tier, size, wide, square, asks, Modifier.gridFollows(3).laid("deck"))
             FilmRow(m, state.films, films, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
+            ConversionRow(m, conversions, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
         }
     }
 }
@@ -408,6 +410,12 @@ internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height:
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Handover(tries) { if (it) FilmSearch(m) }
             FilmRow(m, state.films, tries, min(size.carousel, height), Modifier.weight(1f))
+        }
+        // Nor has its chain: it leads the conversions here.
+        val conversions = picturesConversions(logic.open)
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            TieKey(m, conversions)
+            ConversionRow(m, conversions, min(size.carousel, height), Modifier.weight(1f))
         }
     }
 }

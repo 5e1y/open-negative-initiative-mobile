@@ -30,9 +30,10 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   read them together, once the base is answered and only as a hand opens the Conversion's swatch, never as a photo opens nor on the
   next one swiped to. Dismiss leaves it for that roll; Begin reads the roll there and then, and every photo takes its
   proportions, still reaching its own light: the base, the conversion and every edit stay (`Core::measure_roll`), one undo step.
-- **A chain beside the conversion says what the photo stands on** (owner's call, 2026-12-23, `Tie`): whole, its roll's reading; a tap parts
+- **A chain over the conversions says what the photo stands on** (owner's call, 2026-12-23, `Tie`): whole, its roll's reading; a tap parts
   it, that photo alone on its own again, and another ties it back (`Core::set_linked`). A plus on it, the roll was never read together:
-  a tap reads it, so the offer dismissed stays within reach.
+  a tap reads it, so the offer dismissed stays within reach. It is a tool's round key beside the pipette, there while the
+  Conversion is open; on its side the phone lays it at the head of the swatches.
 - **A measure asked from the editor opens no screen** (owner's ask, 2026-12-23: every photo was decoded once, so it is instant): each photo
   was measured in its own window as it was first drawn, so the key answers at once; one not drawn yet is read then, the key at work.
   The window stays in the editor, photo by photo (Cadre de mesure): moved on a measured roll, the whole roll follows.
@@ -45,7 +46,11 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **Conversion**, beside the film base, on a roll as on a single photo (owner's call, 2026-12-23, `Core::set_whites`): Deux camps, Trois
   regards, Grand jury, three readings of the photo itself, or Extrémités, each colour on its own extremes. A roll's photos share the
   choice, each answering at once. The engine lists what it offers (`Photo.conversions`): Pellicule, the film's own proportions, only
-  to a photo already standing on it, and to black and white. The names not fitting one row of tabs, they turn on the wheel.
+  to a photo already standing on it, and to black and white.
+- **The conversions are swatches, the open photo in each** (owner's ask, 2026-12-23: simpler than the wheel, which cut their names): a row in
+  the open control's place, like the digital films' (`ui/SwatchRow.kt`), the check at its end. Each shows the photo as that conversion
+  would lay it (`Core::whites_picture`), its edits included, over its whole name. All stand in view side by side, scrolling only where
+  that would make them too thin. A tap lights one at once; what is drawn stays until its next picture lands, asked again after an edit or an undo.
 - **No matrix, and no switch for one** (owner's call, 2026-12-23): a negative is read in its camera's own channels, so each body
   keeps its own rendering, the generic film's proportions set there. A roll or a photo laid through the matrix before comes off it as
   it is read, its base kept where the film is. A digital photo alone goes through its camera's, which its films need.

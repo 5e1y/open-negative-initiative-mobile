@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import androidx.lifecycle.viewModelScope
 import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.exportJob
@@ -9,6 +10,7 @@ import fr.courtillon.onimobile.shots.paparazzi
 import fr.courtillon.onimobile.shots.rollFolders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
@@ -35,6 +37,7 @@ import uniffi.oni_mobile_ffi.Stock
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Whites
 import uniffi.oni_mobile_ffi.Window
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -78,8 +81,14 @@ private class FakeCore(
     override fun photo(): Photo = open
     override fun panel(): List<uniffi.oni_mobile_ffi.Block> = emptyList()
     override fun rested(): Boolean = false
+    override fun displayed(): uniffi.oni_mobile_ffi.Displayed? = null
     override fun setLinked(linked: Boolean): Photo = open.copy(linked = linked).also { open = it }
     override fun setWhites(whites: Whites): Photo = open.copy(whites = whites).also { open = it }
+
+    /** The conversions the open photo was drawn on, in turn. */
+    val drawn = CopyOnWriteArrayList<Whites>()
+    override fun whitesPicture(index: UInt, whites: Whites, side: UInt): Picture? =
+        if (index != open.index) null else Picture(1u, 1u, ByteArray(4)).also { drawn += whites }
 
     /** The last run asked, by its name. */
     @Volatile var asked: String? = null
@@ -296,5 +305,29 @@ class PrepareEndsTest {
         clock.until { m.photo?.whites == Whites.JURY }
         assertEquals(Tie.LINKED, m.tie)
         assertNull(core.asked)
+    }
+
+    /** The open photo is drawn on every conversion it offers, its own first, and again only once an edit changed what they show. */
+    @Test
+    fun eachConversionIsDrawnTheOneInHandFirst() = alone {
+        val core = FakeCore(listOf(0, 2, 3))
+        val (m, clock) = on(core)
+        m.step = Step.EDITOR
+        m.waiting = null
+        val offered = listOf(Whites.CAMPS, Whites.REGARDS, Whites.JURY)
+        m.photo = m.photo!!.copy(whites = Whites.JURY, conversions = offered, linked = true)
+        core.open = m.photo!!
+        m.viewModelScope.launch { m.pictureConversions() }
+        clock.until { offered.all { m.picturedOn(it) != null } }
+        assertEquals(listOf(Whites.JURY, Whites.CAMPS, Whites.REGARDS), core.drawn.toList())
+        // A conversion chosen leaves every picture as it is.
+        val before = m.repictured
+        m.convert(Whites.CAMPS)
+        clock.until { m.photo?.whites == Whites.CAMPS }
+        assertEquals(before, m.repictured)
+        // Twin: the photo parted from its roll reads otherwise on each.
+        m.retie()
+        clock.until { m.tie == Tie.ALONE }
+        assertTrue(m.repictured > before)
     }
 }
