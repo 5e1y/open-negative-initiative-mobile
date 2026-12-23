@@ -247,6 +247,22 @@
     <string name="dress_pocket">Personnaliser la pochette</string>
     <string name="reset_roll">Réinitialiser les réglages</string>
     <string name="show_in_files">Afficher dans Fichiers</string>
+    <string name="roll_infos">Infos du rouleau</string>
+    <string name="infos_copy">Copier les infos</string>
+    <string name="infos_send">Envoyer en fichier</string>
+    <plurals name="infos_send_all">
+        <item quantity="one">Envoyer %d pellicule</item>
+        <item quantity="other">Envoyer les %d pellicules</item>
+    </plurals>
+    <plurals name="infos_rolls">
+        <item quantity="one">%d pellicule</item>
+        <item quantity="other">%d pellicules</item>
+    </plurals>
+    <plurals name="infos_copied">
+        <item quantity="one">Infos de %d photo copiées</item>
+        <item quantity="other">Infos de %d photos copiées</item>
+    </plurals>
+    <string name="infos_none">Aucun réglage sur ce rouleau</string>
     <string name="relink_unlike">Ce dossier ne ressemble pas à «\u202F%1$s\u202F»</string>
     <string name="open_anyway">L’ouvrir quand même</string>
     <string name="choose_another">Choisir un autre dossier</string>

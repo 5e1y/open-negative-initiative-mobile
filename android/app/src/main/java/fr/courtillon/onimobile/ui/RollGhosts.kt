@@ -44,6 +44,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
@@ -89,8 +90,8 @@ class RollActs(
     val look: ((String) -> Unit)? = null,
 )
 
-/** One of a roll's own actions: a row of its menu, and the same to a screen reader. */
-internal class RollRow(val label: String, val glyph: ImageVector, val act: () -> Unit)
+/** One of a roll's own actions: a row of its menu, and the same to a screen reader; `infos` unfolds its own rows in the menu. */
+internal class RollRow(val label: String, val glyph: ImageVector, val infos: Boolean = false, val act: () -> Unit)
 
 /** What the home screen holds over its covers: the roll whose menu is up, the ghost whose sheet is, where each cover lies. */
 @Stable
@@ -155,6 +156,7 @@ internal fun listed(m: RollModel): List<String> {
 @Composable
 internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs): List<RollRow> {
     val files = remember(path, gone, acts) { if (gone) null else acts.files(path) }
+    val context = LocalContext.current
     // What a Prepare laid is there to go back to, on a folder that takes it.
     val resets = !gone && (m.meta(path)?.ready ?: 0) > 0 && !m.locked(path)
     val rows = mutableListOf<RollRow>()
@@ -164,7 +166,8 @@ internal fun rollRows(m: RollModel, path: String, gone: Boolean, acts: RollActs)
         acts.look?.let { look -> rows += RollRow(stringResource(R.string.dress_pocket), Icons.palette) { look(path) } }
         rows += RollRow(stringResource(R.string.prepare_again), Icons.scan) { acts.again(path) }
         if (resets) rows += RollRow(stringResource(R.string.reset_roll), Icons.restore) { m.resetRoll(path) }
-        if (files != null) rows += RollRow(stringResource(R.string.show_in_files), Icons.folder, files)
+        if (files != null) rows += RollRow(stringResource(R.string.show_in_files), Icons.folder, act = files)
+        if (m.tells(path)) rows += RollRow(stringResource(R.string.roll_infos), Icons.info, infos = true) { m.copyInfos(context, path) }
     }
     // In ink, never red: it undoes, and no file is touched.
     rows += RollRow(stringResource(R.string.remove_home), Icons.takeOff) { m.remove(path) }
@@ -240,9 +243,12 @@ private fun RollMenu(m: RollModel, held: RollHold, acts: RollActs) {
     // Composed before any menu is up, so the first one grows from its cover as every other.
     Popover(held.menu != null, stringResource(R.string.roll_options), held::drop, anchor = { held.menuAt }) {
         val path = held.menuOf ?: return@Popover
-        for (row in rollRows(m, path, m.gone(path) != null, acts)) PopoverRow(row.label, row.glyph) {
-            held.drop()
-            row.act()
+        RollRows(m, path, held::drop) { more ->
+            for (row in rollRows(m, path, m.gone(path) != null, acts)) PopoverRow(row.label, row.glyph) {
+                if (row.infos) return@PopoverRow more()
+                held.drop()
+                row.act()
+            }
         }
     }
 }

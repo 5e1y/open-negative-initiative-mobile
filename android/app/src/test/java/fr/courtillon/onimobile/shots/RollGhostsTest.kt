@@ -10,6 +10,8 @@ import fr.courtillon.onimobile.roll.Presence
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.HomeScreen
+import fr.courtillon.onimobile.ui.RollRows
+import fr.courtillon.onimobile.ds.Popover
 import fr.courtillon.onimobile.ui.LocalCovers
 import fr.courtillon.onimobile.ui.RollActs
 import org.junit.After
@@ -62,6 +64,18 @@ class RollGhostsTest {
     @Test
     fun menu() {
         paparazzi.snapshot("home_menu") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, acts = RollActs(files = { {} }, look = {}), menu = m.rolls.last()) } }
+    }
+
+    /** The held roll's infos unfolded in its menu: copied, sent, sent with every other prepared roll's. */
+    @Test
+    fun infos() {
+        val prefs = m.getApplication<Application>().getSharedPreferences("roll", 0).edit()
+        m.rolls.forEach { prefs.putString("meta:$it", "36;36") }
+        prefs.apply()
+        m.presence = m.rolls.associateWith { Presence.LIVE }
+        paparazzi.snapshot("home_menu_infos") {
+            Covered(m) { Popover(true, "", {}, anchor = { null }) { RollRows(m, m.rolls.last(), {}, infos = true) {} } }
+        }
     }
 
     /** The moved roll taken off: the grid closed over it, its undo at the screen's foot. */

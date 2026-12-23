@@ -1353,6 +1353,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         kept(tried.getOrElse { reasonOf(it) }, again)
     }
 
+    /** What the rolls at `paths` say of their photos, the open photo's edits written first; none if none was ever prepared. */
+    suspend fun infos(paths: List<String>, version: String): RollInfos? {
+        if (engine != null && live && folder in paths) keep(false)
+        return withContext(Dispatchers.IO) { rollInfos(paths.map(::File), version) }
+    }
+
     /** Whether the last flush was refused: the next one that holds says the writing is back. */
     private var unsaved = false
     /** The last write's refusal, said once until a write goes through. */
