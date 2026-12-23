@@ -1413,7 +1413,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_skip_base() != 46273) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 16960) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measure_roll() != 21851) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_heal() != 62721) {
@@ -2396,9 +2396,8 @@ public interface CoreInterface {
     fun `skipBase`(): Photo
     
     /**
-     * The open photo's roll measured for its lights, each photo in its own window, then its whites standing as `whites`
-     * says: the base, every photo's edits and its decode stay, one step. A photo already read is not read again.
-     * `progress` counts the photos, `stop` leaves the roll as it was.
+     * The open photo's roll measured, each photo in its own window and none read twice, its whites then as `whites` says:
+     * the base and every edit stay, one step. `progress` counts the photos, `stop` leaves the roll as it was.
      */
     fun `measureRoll`(`whites`: Whites): Photo
     
@@ -3617,9 +3616,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's roll measured for its lights, each photo in its own window, then its whites standing as `whites`
-     * says: the base, every photo's edits and its decode stay, one step. A photo already read is not read again.
-     * `progress` counts the photos, `stop` leaves the roll as it was.
+     * The open photo's roll measured, each photo in its own window and none read twice, its whites then as `whites` says:
+     * the base and every edit stay, one step. `progress` counts the photos, `stop` leaves the roll as it was.
      */
     @Throws(OniException::class)override fun `measureRoll`(`whites`: Whites): Photo {
             return FfiConverterTypePhoto.lift(
