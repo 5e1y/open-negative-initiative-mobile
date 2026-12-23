@@ -133,6 +133,7 @@ import fr.courtillon.onimobile.ui.LocalOverture
 import fr.courtillon.onimobile.ui.Overture
 import fr.courtillon.onimobile.ui.hurries
 import fr.courtillon.onimobile.ui.withFoot
+import fr.courtillon.onimobile.ui.GridFlight
 import fr.courtillon.onimobile.ui.LocalGridFlight
 import fr.courtillon.onimobile.ui.LocalArrival
 import fr.courtillon.onimobile.ui.rememberGridFlight
@@ -221,6 +222,22 @@ internal fun RollScene(m: RollModel, acts: RollActs = RollActs(), unfolds: () ->
     RollScene(m, { max(max(peek.alpha.value, flight.homeShare()), flight.homeOverGrid(m)) }, { peek.scale.value }, acts, unfolds, home)
 }
 
+/** A photo tapped as its roll was still turning positive, opened from this grid once its tile is laid and its pocket has landed. */
+@Composable
+private fun TapKept(m: RollModel, gf: GridFlight, open: (Int) -> Unit) {
+    val i = m.tapped ?: return
+    val arrival = LocalArrival.current
+    LaunchedEffect(i) {
+        try {
+            while (arrival?.active == true || gf.square(i) == null) withFrameNanos { }
+            if (m.grid) open(i)
+        } finally {
+            // The roll left first, the tap is spent too.
+            m.takeTap()
+        }
+    }
+}
+
 /** The same, Home at `alpha` and `scale` over the editor: a shot holds it part way. */
 @Composable
 internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, acts: RollActs = RollActs(), unfolds: () -> Boolean = { false }, home: @Composable () -> Unit) {
@@ -251,17 +268,19 @@ internal fun RollScene(m: RollModel, alpha: () -> Float, scale: () -> Float, act
             if (m.photo != null || m.step == Step.EDITOR) {
                 Box(Modifier.fillMaxSize().flightVacated(flight).graphicsLayer { this.alpha = if (between) 0f else editor.value }.then(hidden)) { EditorScreen(m, shown = m.step != Step.HOME && !m.grid) }
             }
+            val open = open@{ i: Int ->
+                // One tile at a time goes in; a photo still on its way home holds back no tap.
+                if (gf.flying && !gf.homebound()) return@open
+                // Compared with the photo the stage stands on, a pending open included, not the one last landed.
+                if (i != m.onStage() || m.unmeasured != null) m.open(i)
+                m.grid = false
+                gf.open(i, m.standIn(i)) { m.sharp(i, flight) }
+            }
             if (!fromHome && (gridThere || gf.flying)) GridLayers(m, gf, { grid.alpha.value }, Modifier.ownTouches()) {
                 Box(Modifier.fillMaxSize().gridCollapsing(m)) {
-                    GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }, acts, unfolds) { i ->
-                        // One tile at a time goes in; a photo still on its way home holds back no tap.
-                        if (gf.flying && !gf.homebound()) return@GridScreen
-                        // Compared with the photo the stage stands on, a pending open included, not the one last landed.
-                        if (i != m.onStage() || m.unmeasured != null) m.open(i)
-                        m.grid = false
-                        gf.open(i, m.standIn(i)) { m.sharp(i, flight) }
-                    }
+                    GridScreen(m, back = { if (!gf.flying) flight.gridBack(m) }, acts, unfolds, open = open)
                 }
+                TapKept(m, gf, open)
             }
             // Opaque, and every touch its own: nothing of the editor under it shows or answers.
             // Home laid, unseen, while a print or a photo flies back to it: its pile or its tile is where the flight lands.
