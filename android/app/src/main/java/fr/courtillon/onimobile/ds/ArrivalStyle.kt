@@ -1,10 +1,8 @@
 package fr.courtillon.onimobile.ds
 
-import androidx.compose.ui.unit.dp
-
 /**
  * A roll opened from Home: its own pocket drops to the foot of the screen, its photos leave it one by one for their place
- * on the grid as each is ready, and it sinks as the rows come down to it. Times are in seconds.
+ * on the grid as each is ready, it sinks as the rows come down to it, then comes up in the head. Times are in seconds.
  */
 object ArrivalStyle {
     /** Where the pocket waits: its foot at this share of the window's height, this large, leant back this much. */
@@ -33,10 +31,13 @@ object ArrivalStyle {
     /** The pocket follows the rows down on a spring with no bounce, this quick, and has gone at this much of its height. */
     const val sinks = 7f
     const val gone = 1.35f
-    /** The sticker's way to the grid's head, how high it arcs, and how often it turns over. */
-    const val stickerFlies = 0.7f
-    val stickerArc = 56.dp
-    const val stickerTurns = 360f
+    /** The empty pocket then slides under the photos laid to the grid's head, on a spring that passes its place by a hair. */
+    const val riseSwings = 0.95f
+    const val riseDamping = 0.78f
+    const val riseLasts = 1.3f
+    /** The head's keys come between these seconds of it. */
+    const val keysFrom = 0.3f
+    const val keysBy = 0.65f
     /** With nothing ready for this long, the fan breathes. */
     const val restsAfter = 0.7f
     /** The longest the next photo is waited for: those still to come then show where they lie. */

@@ -43,6 +43,8 @@ internal val LocalWorkshop = staticCompositionLocalOf<Workshop?> { null }
 internal class Workshop {
     /** Each roll's pocket as Home stands it now, none once out of sight. */
     private val homes = HashMap<String, () -> Pair<PocketFace, Rect>?>()
+    /** The open roll's pocket as its grid's head stands it: dressed from there, it goes back there. */
+    private var head: Pair<String, () -> Pair<PocketFace, Rect>?>? = null
     /** The roll whose pocket is out, until it is back in its place. */
     var path by mutableStateOf<String?>(null)
         private set
@@ -70,10 +72,23 @@ internal class Workshop {
         homes.remove(p)
     }
 
-    /** Roll `p`'s pocket leaves Home, or turns back to its screen while on its way home; without motion it only appears. */
+    fun heads(p: String, stands: () -> Pair<PocketFace, Rect>?) {
+        head = p to stands
+    }
+
+    fun headGone(stands: () -> Pair<PocketFace, Rect>?) {
+        if (head?.second === stands) head = null
+    }
+
+    /** Roll `p`'s pocket and its place on Home as they are now; none out of sight. */
+    fun atHome(p: String): Pair<PocketFace, Rect>? = homes[p]?.invoke()?.takeIf { !it.second.isEmpty }
+
+    private fun stands(p: String): Pair<PocketFace, Rect>? = (head?.takeIf { it.first == p }?.second ?: homes[p])?.invoke()?.takeIf { !it.second.isEmpty }
+
+    /** Roll `p`'s pocket leaves its place, or turns back to its screen while on its way home; without motion it only appears. */
     fun open(p: String, reduced: Boolean) {
         if (path == p && face != null) way.to = 1f else {
-            val home = if (reduced) null else homes[p]?.invoke()?.takeIf { !it.second.isEmpty }
+            val home = if (reduced) null else stands(p)
             face = home?.first
             from = home?.second ?: Rect.Zero
             path = p
@@ -107,7 +122,7 @@ internal class Workshop {
     }
 
     private fun home(p: String) {
-        homes[p]?.invoke()?.takeIf { !it.second.isEmpty }?.let { (now, box) ->
+        stands(p)?.let { (now, box) ->
             face = now
             from = box
         }
@@ -222,6 +237,18 @@ internal fun StandsOnHome(path: String, stands: () -> Pair<PocketFace, Rect>?) {
             shop?.gone(path)
             overture?.gone(path)
         }
+    }
+}
+
+/** Roll `path`'s pocket told to the workshop as its grid's head stands it, for as long as that is laid. */
+@Composable
+internal fun StandsInHead(path: String?, stands: () -> Pair<PocketFace, Rect>?) {
+    val shop = LocalWorkshop.current ?: return
+    val now by rememberUpdatedState(stands)
+    if (path != null) DisposableEffect(shop, path) {
+        val told = { now() }
+        shop.heads(path, told)
+        onDispose { shop.headGone(told) }
     }
 }
 

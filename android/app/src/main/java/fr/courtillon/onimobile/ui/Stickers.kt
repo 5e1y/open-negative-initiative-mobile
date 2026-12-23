@@ -1,15 +1,7 @@
 package fr.courtillon.onimobile.ui
 
-import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ds.sticker
-import fr.courtillon.onimobile.ds.StickerAt
-import fr.courtillon.onimobile.ds.DS
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Spacer
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -108,17 +100,3 @@ private fun sticker(can: Canister, colours: PocketColours): PocketSticker = cut[
     val box = Rect(pad + PileStyle.artLeft * side, pad + PileStyle.artTop * side, pad + PileStyle.artRight * side, pad + PileStyle.artBottom * side)
     PocketSticker(whole.asImageBitmap(), box, colours).also { cut.put(can, it) }
 }
-
-/** The open roll's canister at the end of its grid's head, the sticker of its pocket: it says nothing of its own. */
-@Composable
-internal fun HeadSticker(m: RollModel, modifier: Modifier = Modifier) {
-    val s = DS.GridStyle
-    val sticker = rememberSticker(m.stock, m.film, PileStyle.mostCell)
-    Spacer(
-        modifier.padding(end = s.stickerEnd).size(s.stickerTall * CAN_ASPECT, s.stickerTall)
-            .drawBehind { sticker?.let { sticker(it, StickerAt(size.center, size.height, 0f)) } },
-    )
-}
-
-/** A canister's width over its height. */
-private const val CAN_ASPECT = (PileStyle.artRight - PileStyle.artLeft) / (PileStyle.artBottom - PileStyle.artTop)

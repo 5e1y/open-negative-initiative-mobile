@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +41,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Icons
+import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Dialog
@@ -50,7 +51,6 @@ import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.PreparingStyle
-import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.RunWords
@@ -139,10 +139,10 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val measuring = m.prepRunning && !finishing
     val converting = finale != null || !m.prepRunning && m.measured.isEmpty()
     val line: (@Composable () -> Unit)? = if (converting && over) null else { { RunLine(done, total, m.measured.isNotEmpty(), measuring, turned.takeIf { converting }) } }
-    Column(Modifier.fillMaxSize()) {
-        RollHead(m, back, line) {
-            if (measuring && shownLong(m)) TextKey(stringResource(R.string.stop)) { stopping = true }
-        }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val home = min(maxWidth - gutter() * 2, PileStyle.mostCell)
+        // Its pocket in the bar, where the grid it opens on then has it come down from.
+        val plan = headPlan(m, frames.size, home, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()), shut = true)
         // Once ready, a tap anywhere on the grid opens it at once.
         val skip = Modifier.pointerInput(m) {
             detectTapGestures {
@@ -151,7 +151,10 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
                 m.handOver()
             }
         }
-        PhotoGrid(frames, state, skip, scrolls = arrival?.active != true && finale == null) { k, i -> TurningTile(m, i, k, share) }
+        PhotoGrid(frames, state, plan, skip, scrolls = arrival?.active != true && finale == null) { k, i -> TurningTile(m, i, k, share) }
+        RollHead(m, plan, headPocket(m, plan, home), state, back, picture = { k -> frames.getOrNull(k)?.let(m::asLaid) }, under = line) {
+            if (measuring && shownLong(m)) GlyphKey(Icons.cross, stringResource(R.string.stop), disc = true) { stopping = true }
+        }
     }
     if (stopping && finale == null && !finishing) {
         if (m.measured.isEmpty()) StopQuestion(m, done, total, time, readyBy) { stopping = false } else CommitDialog(m, total) { stopping = false }

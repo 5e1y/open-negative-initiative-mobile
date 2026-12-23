@@ -312,7 +312,7 @@ internal fun EditorScreen(
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, null, null) }
         }
         // Over all of it, from where the photo is shown.
-        ExportRoom(m, exporting, shown, side, { shownWhole(m, glass)?.asImageBitmap() }, { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }) { exporting = false }
+        ExportRoom(m, exporting && !m.grid, shown, side, { shownWhole(m, glass)?.asImageBitmap() }, { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }) { exporting = false }
     }
 }
 

@@ -78,9 +78,27 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   tiles in sight fly, so a half frame's 72 photos cost what 12 do.
 - **Each photo leaves the pocket as it is really loaded** (owner's call, 2026-12-22): the grid is laid as soon as the roll is read, its
   tiles drawn one by one while its first photo opens under it, never after; the pocket's fan breathes while the next is read.
-- **Going back, the pocket's top photo's tile flies into it, behind its front** (r31): Home is laid unseen as soon as the print flies so its
-  pocket is there to land in, and that tile out of the grid's
-  sight leaves from the edge of the grid nearest its place (`Flight.reckon`; r32).
+- **An open roll keeps its own pocket at its head** (owner's calls, 2026-12-23; `ui/RollHead.kt`, `ui/HeadPlan.kt`,
+  `ds/HeadStyle.kt`): it stands over the grid as Home draws it, open and empty since its photos lie under it, never shown
+  twice. The grid need not start as high as it can: that room is the pocket's.
+- **It shrinks into the bar as the photos go up, and fills there**: a photo gone under the bar comes up in the small pocket,
+  five at most, the last ones gone. The finger alone moves all of it. The photos scroll as any list does: three tiles
+  leaving the grid to fly into the pocket were tried and judged too much (owner, 2026-12-23). Let go halfway, the head goes
+  on to the nearer of its two places.
+- **Its actions are four round keys on Back's own line** (owner, 2026-12-23, over keys under the pocket or a ⋯): Exporter,
+  Personnaliser la pochette, Préparer à nouveau, Réinitialiser. The roll's name takes their place in the bar. The pocket,
+  large or small, opens the menu Home's long press opens, without Retirer de l'accueil: so all four stay in reach in the bar.
+- **After its photos have flown out, the pocket slides under them up to the head**: no photo is ever before its front. A
+  touch lands them all; the grid answers to the hand while the pocket still climbs.
+- **Going back, the pocket itself glides from the head to its place on Home** (`Homeward`), the photos it filled with going
+  down in it, then Home's own coming up. This replaces the lone tile that flew onto the pile (r31), which now would cross
+  the pocket's front. The held back swipe drives the same way. Straight from the editor, the photo still flies into it.
+- **A roll opened from Home shows its top; come back to from a photo, it shows that photo**, the pocket then in the bar if
+  it lies far down.
+- **While a roll is prepared the pocket stays in the bar**, beside the run's own line; it comes down out of it as the grid is
+  handed over. On its side, or with under a row and a half of photos left in sight, it stays in the bar too, the four keys
+  beside it where the width allows.
+- **The export asked from the grid opens over the grid**, and closes back onto it.
 - **The app opens where it was left**: on Home when it was left on Home, its opening then played (2026-12-22, for « Les
   pellicules » to be seen; `docs/decisions/screens.md`), else as below.
 - **A cold launch lands on the last photo of the last roll**, and Back leads to its grid (owner's calls, 2026-12-17),
