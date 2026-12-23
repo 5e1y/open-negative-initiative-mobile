@@ -5,6 +5,8 @@ import fr.courtillon.onimobile.ds.Motion
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.Application
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.cameraFolder
+import fr.courtillon.onimobile.drivesOf
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
@@ -212,7 +214,7 @@ data class Reward(val photos: List<Int>, val serial: Int)
  * One thread for the engine's calls, on a stack as deep as its own threads' (2 MB): a Java thread gets 1 MB. A
  * `batch` thread, and the threads the engine spawns from it, yield the cores to the screen while the hand works.
  */
-internal fun engineThread(name: String, batch: Boolean = false) = Executors.newSingleThreadExecutor { job ->
+internal fun engineThread(name: String, batch: Boolean = false, many: Int = 1) = Executors.newFixedThreadPool(many) { job ->
     Thread(null, { if (batch) yielding(); job.run() }, name, 16L shl 20)
 }.asCoroutineDispatcher()
 
@@ -363,6 +365,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private val buildLock = Any()
     /** Bumped on the main thread by each attach and detach: a build asked before the latest one is dropped. */
     @Volatile private var surfaceAsk = 0
+    /** The folders' pictures, several at once: each decode waits on its file more than on the processor. */
+    private val prints = engineThread("oni-print", batch = true, many = READERS)
     private val prefs = app.getSharedPreferences("roll", Context.MODE_PRIVATE)
     private val engine: Core? get() = Engines.core
 
@@ -396,6 +400,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         draw = { path -> quiet { it.looseTile(apart, path, SINGLE_SIDE.toUInt()) }?.image() },
         landed = ::singleLanded,
     )
+    /** ONI's own chooser of a folder or a photo, its pictures read by the engine whatever roll it holds. */
+    val folders = Folders(viewModelScope, Dispatchers.IO, { drivesOf(app) }) { path ->
+        withContext(prints) { runCatching { core().filePicture(path, PRINT_SIDE.toUInt())?.bitmap() }.getOrNull() }
+    }
     private var spaceNow by mutableStateOf(
         spaceAt(
             prefs.getString("space", null)?.let { runCatching { Space.valueOf(it) }.getOrNull() } ?: if (folder == apart) Space.PHOTOS else null,
@@ -450,8 +458,22 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private var fallbackSaid = false
     /** How many times in a row each photo refused to open: a second refusal moves on rather than tries again. */
     private val refusals = mutableMapOf<Int, Int>()
-    /** The folder picker opened again at a folder: the activity hands it over while it is on screen. */
-    var chooseAgain: ((String) -> Unit)? = null
+
+    /** The chooser raised: a roll to open, beside the last one; or `whole` false, photos to add, where the last one was. */
+    fun choose(whole: Boolean, at: String? = null) = folders.ask(
+        at ?: (if (whole) rolls else singles.paths).firstOrNull()?.let { File(it).parent } ?: if (whole) null else cameraFolder(), whole,
+    )
+
+    /** What was chosen opened: `photos`, one alone going on to the editor, else the folder in sight as a roll. */
+    fun openChosen(photos: List<String>) {
+        val at = folders.shelf?.path
+        if (!folders.open || at == null) return
+        folders.close()
+        if (photos.isEmpty()) openRoll(at, From.KEY) else {
+            if (step != Step.HOME) home()
+            addPhotos(photos)
+        }
+    }
 
     /** `t` said, or queued behind the card shown; `again` when the person asked for what failed once more. */
     fun raise(t: Trouble, again: Boolean = false) {
@@ -1902,8 +1924,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (from != From.LAUNCH) ended = null
         // No first frame is coming for the photo left: a tile asked from now waits for none.
         if (!keep) waiting = null
-        // Another folder chosen from inside this one, if the picker can be opened.
-        val again = chooseAgain?.let { choose -> { choose(path) } }
+        // Another folder chosen from inside this one.
+        val again = { choose(whole = true, at = path) }
         val way = route(path, ::look, { p ->
             withContext(work) { runCatching { reader(p) } }.getOrElse { e ->
                 val retry = { openRoll(path, from, keep, prepare); Unit }
@@ -1947,8 +1969,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun slipped(s: Slip) {
         slip = s
         if (s.from != From.LAUNCH) refused++
-        // A folder of rolls: the system's picker opens inside it at once, the slip saying why if they come back.
-        if (s is Slip.Rolls && s.from != From.LAUNCH) chooseAgain?.invoke(s.path)
+        // A folder of rolls: the chooser opens inside it at once, the slip saying why if they come back.
+        if (s is Slip.Rolls && s.from != From.LAUNCH) choose(whole = true, at = s.path)
     }
 
     /** Roll `r`, read from `path`, made the open one, on its photo left or into Prepare. */
@@ -1961,7 +1983,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             appendLog(getApplication(), "roll unwritable: $refusal")
             if (!prefs.getBoolean("readOnly:$path", false)) {
                 prefs.edit().putBoolean("readOnly:$path", true).apply()
-                raise(Trouble(READ_ONLY, refusal, fault = false, recover = chooseAgain?.let { choose -> { choose(path) } }))
+                raise(Trouble(READ_ONLY, refusal, fault = false, recover = { choose(whole = true, at = path) }))
             }
         }
         folder = path

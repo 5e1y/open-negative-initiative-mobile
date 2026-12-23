@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.Dialog
+import fr.courtillon.onimobile.roll.Drive
 import fr.courtillon.onimobile.roll.RollModel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -108,6 +110,16 @@ fun rememberFiles(): (String) -> (() -> Unit)? {
     }
 }
 
+/** Every disk the phone reads now: those plugged in first, where the rolls are, then its own storage. */
+fun drivesOf(context: Context): List<Drive> =
+    context.getSystemService(StorageManager::class.java)?.storageVolumes.orEmpty().mapNotNull { v ->
+        val root = v.directory?.path ?: return@mapNotNull null
+        Drive(if (v.isPrimary) context.getString(R.string.drive_own) else v.getDescription(context), root, own = v.isPrimary)
+    }.sortedBy { it.own }
+
+/** Where the phone's camera lays its photos. */
+fun cameraFolder(): String = File(Environment.getExternalStorageDirectory(), "${Environment.DIRECTORY_DCIM}/Camera").path
+
 /** While the home screen shows, a card put in or taken out is looked at as it happens: a ghost heals, a roll dims. */
 @Composable
 fun WatchCards(roll: RollModel) {
@@ -117,6 +129,7 @@ fun WatchCards(roll: RollModel) {
         val told = object : StorageManager.StorageVolumeCallback() {
             override fun onStateChanged(volume: StorageVolume) {
                 roll.look()
+                roll.folders.look()
             }
         }
         storage?.registerStorageVolumeCallback(context.mainExecutor, told)

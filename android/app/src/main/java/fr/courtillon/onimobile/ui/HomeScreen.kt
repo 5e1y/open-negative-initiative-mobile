@@ -49,8 +49,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import fr.courtillon.onimobile.ds.Popover
-import fr.courtillon.onimobile.ds.PopoverRow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,7 +139,6 @@ import fr.courtillon.onimobile.ds.pressDepth
 import fr.courtillon.onimobile.ds.rememberDockState
 import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.takeOff
-import fr.courtillon.onimobile.ds.gallery
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Ended
 import fr.courtillon.onimobile.roll.From
@@ -181,7 +178,7 @@ typealias Covers = @Composable (path: String, least: Int) -> List<ImageBitmap>
 @Composable
 fun HomeScreen(
     m: RollModel,
-    pick: () -> Unit,
+    pick: (whole: Boolean) -> Unit,
     resume: (String, From) -> Unit,
     home: HomeState = rememberHomeState(m),
     covers: Covers = { path, least -> cover(m, path, least) },
@@ -194,8 +191,6 @@ fun HomeScreen(
     menu: String? = null,
     gone: String? = null,
     single: (String) -> Boolean = m::openSingle,
-    gallery: () -> Unit = {},
-    files: () -> Unit = {},
 ) {
     val wait = waits.of(m.opening)
     val hold = remember { RollHold(menu, gone) }
@@ -225,10 +220,8 @@ fun HomeScreen(
         access.phase != Phase.GRANTED -> { { m.access = lost(access, what) } }
         else -> act
     }
-    // Either key asks what to open in a menu grown from it: the system's pickers each take a photo or a folder, never both.
-    val (rollAt, photosAt) = remember { KeyAt() to KeyAt() }
-    val key: () -> Unit = gated(PICK, rolls.isNotEmpty(), home.rolls) { home.choosing = true }
-    val photos: () -> Unit = gated(PICK_PHOTOS, m.singles.shown.isNotEmpty(), home.photos) { home.choosing = true }
+    val key: () -> Unit = gated(PICK, rolls.isNotEmpty(), home.rolls) { pick(true) }
+    val photos: () -> Unit = gated(PICK_PHOTOS, m.singles.shown.isNotEmpty(), home.photos) { pick(false) }
     // A question, a menu or the access card holds the screen's one blue while it is up.
     val neutral = held || hold.sheet != null || hold.menu != null || access.lost != null || carded
     val told = m.ended?.takeIf { m.roll == null && !m.busy }
@@ -274,14 +267,7 @@ fun HomeScreen(
         val overture = LocalOverture.current
         Dock(dock, come = { overture?.foot() ?: 1f }) {
             Notices(m, browse)
-            HomeFoot(m, home, HomeKeys(key, photos, stop, wait?.stoppable == true, neutral), rollAt, photosAt)
-        }
-        val close = { home.choosing = false }
-        val whole = home.space == Space.ROLLS
-        Popover(home.choosing, stringResource(if (whole) R.string.key_open else R.string.add_photos), close, anchor = { (if (whole) rollAt else photosAt).rect }) {
-            PopoverRow(stringResource(R.string.photos_gallery), Icons.gallery) { close(); gallery() }
-            PopoverRow(stringResource(R.string.photos_files), Icons.folder) { close(); files() }
-            if (whole) PopoverRow(stringResource(R.string.roll_folder), Icons.roll) { close(); pick() }
+            HomeFoot(m, home, HomeKeys(key, photos, stop, wait?.stoppable == true, neutral))
         }
         AccessSheet(access, { allow(access.lost) }) { m.access = dismissed(m.access) }
         RollLayers(m, hold, acts)

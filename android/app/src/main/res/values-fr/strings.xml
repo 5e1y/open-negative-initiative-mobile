@@ -20,9 +20,26 @@
     <string name="key_add">Ajouter</string>
     <string name="add_photos">Ajouter des photos</string>
     <string name="open_any">Ouvrir une photo ou un rouleau</string>
-    <string name="roll_folder">Dossier d’un rouleau</string>
-    <string name="photos_gallery">Photo de la galerie</string>
-    <string name="photos_files">Photo dans Fichiers</string>
+    <!-- The chooser of a roll or a photo: its folders, its disks, its blue key. -->
+    <string name="folder_open_roll">Ouvrir le rouleau</string>
+    <string name="folder_open_photo">Ouvrir la photo</string>
+    <plurals name="folder_open_photos">
+        <item quantity="one">Ouvrir %1$d photo</item>
+        <item quantity="other">Ouvrir %1$d photos</item>
+    </plurals>
+    <plurals name="folder_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="folder_folders">
+        <item quantity="one">%1$d dossier</item>
+        <item quantity="other">%1$d dossiers</item>
+    </plurals>
+    <string name="folder_nothing">Aucune photo ici</string>
+    <string name="drive_own">Téléphone</string>
+    <string name="drive_other">Disque</string>
+    <string name="drive_out">Disque débranché</string>
+    <string name="drive_out_line">Rebranchez-le : ses dossiers reviennent ici.</string>
     <string name="photos_adding">Ajout des photos</string>
     <string name="photos_refused">ONI ne peut pas lire certains de ces fichiers.</string>
     <string name="photo_gone">Cette photo n’est plus sur le téléphone.</string>
@@ -37,8 +54,7 @@
         <item quantity="other">%1$d photos retirées. Leurs fichiers restent intacts.</item>
     </plurals>
     <string name="photos_empty_title">Ajoutez des photos</string>
-    <string name="photos_empty_line">Choisissez une ou plusieurs photos, dans la galerie ou dans vos fichiers. ONI les lit là où elles sont.</string>
-    <string name="photos_away">Ces photos ne sont pas sur le téléphone : téléchargez-les d’abord.</string>
+    <string name="photos_empty_line">Choisissez une ou plusieurs photos, sur le téléphone ou un disque. ONI les lit là où elles sont.</string>
     <string name="before">Avant</string>
     <string name="after">Après</string>
     <string name="tag_before">Avant</string>

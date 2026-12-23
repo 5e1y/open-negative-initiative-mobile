@@ -171,6 +171,22 @@ internal fun GridSheet(
     }
 }
 
+/**
+ * A sheet that rises as `Sheet` does, always as tall as it may be and with no × of its own: `head` in its title's place,
+ * `over` under it, then its body, scrolled by `state`, and its `foot`, which holds the key that puts it away.
+ */
+@Composable
+internal fun StageSheet(
+    open: Boolean,
+    title: String,
+    onClose: () -> Unit,
+    state: ScrollableState,
+    head: @Composable RowScope.() -> Unit,
+    over: @Composable () -> Unit,
+    foot: @Composable () -> Unit,
+    body: @Composable ColumnScope.(Modifier) -> Unit,
+) = Rising(open, onClose, whole = true) { Frame(title, Modifier.fillMaxSize(), SheetKind.DOCKED, null, foot, state, pinned = true, head = head, over = over, body = body) }
+
 /** What every sheet that rises shares: its scrim, its drag, Back's swipe and its handle, `card` its frame; `whole`, as tall as it may be. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

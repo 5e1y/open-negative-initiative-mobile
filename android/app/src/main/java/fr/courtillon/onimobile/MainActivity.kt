@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
-import android.content.ContentResolver
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
@@ -16,12 +15,10 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import android.provider.DocumentsContract
-import android.provider.MediaStore
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import fr.courtillon.onimobile.ds.Ground
@@ -53,7 +50,6 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -128,6 +124,7 @@ import fr.courtillon.onimobile.ui.PocketStudio
 import fr.courtillon.onimobile.ui.PreparingStep
 import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.GridBack
+import fr.courtillon.onimobile.ui.FolderSheet
 import fr.courtillon.onimobile.ui.GridLayers
 import fr.courtillon.onimobile.ui.LocalCovered
 import fr.courtillon.onimobile.ui.LocalOverture
@@ -151,25 +148,6 @@ fun pathOf(tree: Uri): String? = pathOfId(DocumentsContract.getTreeDocumentId(tr
 fun filePathOf(doc: Uri): String? {
     val id = runCatching { DocumentsContract.getDocumentId(doc) }.getOrNull() ?: return null
     return if (doc.authority == STORAGE || id.startsWith("raw:")) pathOfId(id) else null
-}
-
-/**
- * The file a photo picked in the gallery or the files is, read in place through all-files access: a document of the
- * storage, or a media item's own file; none for one only a cloud holds.
- */
-fun photoPathOf(resolver: ContentResolver, uri: Uri): String? {
-    filePathOf(uri)?.let { return it }
-    val id = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
-    // A media document names its item as `image:12`, a download as `msf:12`; the picker's and MediaStore's end on the number.
-    val media = id?.substringAfter(':', "")?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
-        ?: uri.lastPathSegment?.takeIf { it.all(Char::isDigit) }
-        ?: return null
-    @Suppress("DEPRECATION")
-    val data = MediaStore.MediaColumns.DATA
-    return runCatching {
-        resolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), arrayOf(data), "${MediaStore.MediaColumns._ID}=?", arrayOf(media), null)
-            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-    }.getOrNull()?.takeIf { File(it).canRead() }
 }
 
 /** The system's own files' provider, whose documents are named by their volume and path. */
@@ -451,33 +429,13 @@ class MainActivity : ComponentActivity() {
             }
             // What the person asked while access was missing, run once they come back with it and its check is seen.
             var run by rememberSaveable { mutableStateOf<String?>(null) }
-            val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-                uri?.let(::pathOf)?.let { roll.openRoll(it, From.KEY) }
-            }
-            // Single photos from the gallery or the files, several at once, each read where it lies.
-            val picked: (List<Uri>) -> Unit = { uris ->
-                val paths = uris.mapNotNull { photoPathOf(contentResolver, it) }
-                if (paths.size < uris.size) roll.tell(getString(R.string.photos_away))
-                roll.addPhotos(paths)
-            }
-            val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(), picked)
-            val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), picked)
-            // Rolls usually lie side by side: the picker opens beside the last one.
-            val browse = { tree.launch(roll.rolls.firstOrNull()?.let { File(it).parent }?.let(::documentOf)) }
             val home = rememberHomeState(roll)
-            // A roll that could not open offers the picker again, at its own folder.
-            DisposableEffect(tree) {
-                roll.chooseAgain = { path -> tree.launch(documentOf(path)) }
-                onDispose { roll.chooseAgain = null }
-            }
-            // The picker opened inside the folder a slip names: its rolls, or what lies beside it.
-            val browseAt: (String) -> Unit = { path -> tree.launch(documentOf(path)) }
             // Straight to the system's page, no question first: the card has said why.
             val allow: (String?) -> Unit = { target ->
                 val listed = openSettings()
                 roll.access = asked(roll.access, target, listed)
             }
-            val pick = { if (Environment.isExternalStorageManager()) browse() else allow(PICK) }
+            val pick: (Boolean) -> Unit = { whole -> if (Environment.isExternalStorageManager()) roll.choose(whole) else allow(if (whole) PICK else PICK_PHOTOS) }
             // The roll still open is gone back into as it was left; any other is read.
             val resume: (String, From) -> Unit = { path, from ->
                 if (roll.holds(path)) roll.reenter()
@@ -504,7 +462,7 @@ class MainActivity : ComponentActivity() {
                     look = { path -> dressed = path },
                 )
             }
-            if (roll.step == Step.HOME) WatchCards(roll)
+            if (roll.step == Step.HOME || roll.folders.open) WatchCards(roll)
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 // A card put back, an access given again: a read-only roll's folder is tried anew.
                 roll.heal()
@@ -525,7 +483,7 @@ class MainActivity : ComponentActivity() {
                 roll.access = settled(roll.access)
                 when (target) {
                     null -> {}
-                    PICK, PICK_PHOTOS -> home.choosing = true
+                    PICK, PICK_PHOTOS -> roll.choose(whole = target == PICK)
                     in roll.singles.paths -> single(target)
                     else -> if (roll.holds(target)) roll.reenter() else roll.openRoll(target, if (target == roll.rolls.firstOrNull()) From.HERO else From.CARD)
                 }
@@ -612,9 +570,7 @@ class MainActivity : ComponentActivity() {
                                     val unfolds = remember { booleanArrayOf(same) }
                                     RollScene(roll, acts, { unfolds[0].also { unfolds[0] = false } }) {
                                         HomeScreen(
-                                            roll, pick, resume, home, browse = browseAt, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts, single = single,
-                                            gallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                            files = { documents.launch(arrayOf("image/*", "application/octet-stream")) },
+                                            roll, pick, resume, home, browse = { roll.choose(whole = true, at = it) }, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts, single = single,
                                         )
                                         // Out of the way of an open, a picking, a long run and a print in the air.
                                         if (roll.opening == null && home.picked.isEmpty() && !roll.prepRunning && !roll.exporting &&
@@ -633,6 +589,7 @@ class MainActivity : ComponentActivity() {
                     // How the last run ended, told by the screen the launch landed on.
                     ToldNotices(roll, ::crashLog)
                     RelinkDoubt(roll, relink)
+                    FolderSheet(roll.folders, roll::openChosen)
                 }
                 HomewardLayer()
                 ArrivalLayer(roll)

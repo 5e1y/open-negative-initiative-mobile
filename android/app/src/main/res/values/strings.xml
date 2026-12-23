@@ -22,9 +22,26 @@
     <string name="key_add">Add</string>
     <string name="add_photos">Add photos</string>
     <string name="open_any">Open a photo or a roll</string>
-    <string name="roll_folder">Folder of a roll</string>
-    <string name="photos_gallery">Photo from the gallery</string>
-    <string name="photos_files">Photo from Files</string>
+    <!-- The chooser of a roll or a photo: its folders, its disks, its blue key. -->
+    <string name="folder_open_roll">Open the roll</string>
+    <string name="folder_open_photo">Open the photo</string>
+    <plurals name="folder_open_photos">
+        <item quantity="one">Open %1$d photo</item>
+        <item quantity="other">Open %1$d photos</item>
+    </plurals>
+    <plurals name="folder_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="folder_folders">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <string name="folder_nothing">No photo here</string>
+    <string name="drive_own">Phone</string>
+    <string name="drive_other">Disk</string>
+    <string name="drive_out">Disk unplugged</string>
+    <string name="drive_out_line">Plug it back in: its folders return here.</string>
     <string name="photos_adding">Adding photos</string>
     <string name="photos_refused">ONI can’t read some of these files.</string>
     <string name="photo_gone">This photo is no longer on the phone.</string>
@@ -39,8 +56,7 @@
         <item quantity="other">%1$d photos removed. Their files are untouched.</item>
     </plurals>
     <string name="photos_empty_title">Add photos</string>
-    <string name="photos_empty_line">Choose one photo or more, in the gallery or your files. ONI reads them where they are.</string>
-    <string name="photos_away">These photos are not on the phone: download them first.</string>
+    <string name="photos_empty_line">Choose one photo or more on the phone or a disk. ONI reads them where they are.</string>
     <string name="before">Before</string>
     <string name="after">After</string>
     <string name="tag_before">Before</string>

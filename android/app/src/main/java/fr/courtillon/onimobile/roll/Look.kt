@@ -90,15 +90,22 @@ internal fun looked(folder: File): Look {
 }
 
 /** A scan by its name; a hidden file is none, as a Mac's `._` twin of a photo, which holds no picture. */
-private fun readable(file: Path): Boolean =
+internal fun readable(file: Path): Boolean =
     file.fileName.toString().let { !it.startsWith(".") && it.substringAfterLast('.', "").lowercase() in READABLE }
 
 /** Names in the order a person counts them: "Roll 2" before "Roll 10", case aside. */
 object Natural : Comparator<String> {
     private val parts = Regex("\\d+|\\D+")
 
-    override fun compare(a: String, b: String): Int {
-        val (x, y) = parts.findAll(a.lowercase()).map { it.value }.toList() to parts.findAll(b.lowercase()).map { it.value }.toList()
+    override fun compare(a: String, b: String): Int = compare(a, split(a), b, split(b))
+
+    /** `paths` in that order of their names, each name split once: a camera's folder holds thousands. */
+    fun files(paths: List<String>): List<String> =
+        paths.map { p -> p.substringAfterLast('/').let { Triple(p, it, split(it)) } }.sortedWith { a, b -> compare(a.second, a.third, b.second, b.third) }.map { it.first }
+
+    private fun split(name: String): List<String> = parts.findAll(name.lowercase()).map { it.value }.toList()
+
+    private fun compare(a: String, x: List<String>, b: String, y: List<String>): Int {
         for (i in 0 until minOf(x.size, y.size)) {
             val (p, q) = x[i] to y[i]
             val c = if (p[0].isDigit() && q[0].isDigit()) {
