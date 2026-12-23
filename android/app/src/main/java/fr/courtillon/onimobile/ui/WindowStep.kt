@@ -205,7 +205,7 @@ internal fun WindowHead(hand: WindowHand, wide: Boolean, modifier: Modifier = Mo
         StepHead(
             stringResource(R.string.window_title),
             stringResource(R.string.window_note),
-            if (backed) hand.m::leaveWindow else null,
+            if (backed) hand.m::backToFilm else null,
             wide = wide,
         )
         Box(Modifier.padding(start = if (wide) DS.StepHeadStyle.besideBack else DS.Space.none)) {
@@ -382,7 +382,7 @@ private fun ResetKey(undoing: Boolean, reset: () -> Unit, undo: () -> Unit) {
 }
 
 /**
- * The step's one key: Prepare, or Measure on a roll prepared, and the count of photos, the short verb where those words would not fit, Try again after a
+ * The step's one key: Prepare and the count of photos, the short verb where those words would not fit, Try again after a
  * failure; the same key as the first step's Continuer. Before any frame is read it waits faint and takes no press.
  */
 @Composable
@@ -390,9 +390,8 @@ internal fun WindowCommit(m: RollModel, modifier: Modifier = Modifier, commit: (
     val count = m.roll?.photos?.indices?.count { it != m.flat } ?: 0
     val ready = m.frame != null
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val measure = m.measureFor != null
-        val long = pluralStringResource(if (measure) R.plurals.measure_photos else R.plurals.prepare_photos, count, count)
-        val short = stringResource(if (measure) R.string.gather_read else R.string.prepare_short)
+        val long = pluralStringResource(R.plurals.prepare_photos, count, count)
+        val short = stringResource(R.string.prepare_short)
         val fitted = fittingLabel(long, short, textStyle(TextRole.LABEL), maxWidth - DS.ButtonStyle.padding * 2)
         val label = if (m.retrying) stringResource(R.string.try_again) else fitted
         Button(

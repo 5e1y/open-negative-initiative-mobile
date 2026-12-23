@@ -402,10 +402,6 @@
     <string name="flat_key">Flat-field</string>
     <string name="a11y_pocket_film">%1$s, %2$s film</string>
     <string name="stock_recent">Recent</string>
-    <plurals name="measure_photos">
-        <item quantity="one">Measure the photo</item>
-        <item quantity="other">Measure %d photos</item>
-    </plurals>
     <plurals name="prepare_photos">
         <item quantity="one">Prepare the photo</item>
         <item quantity="other">Prepare %d photos</item>
@@ -522,7 +518,7 @@
     <string name="conversion_film">Film</string>
     <string name="conversion_extremes">Extremes</string>
     <string name="accuracy_title">Enhance colour accuracy across the roll</string>
-    <string name="accuracy_note">ONI reads every photo through one window to learn this roll’s own colours.</string>
+    <string name="accuracy_note">ONI reads every photo to learn this roll’s own colours.</string>
     <string name="accuracy_dismiss">Dismiss</string>
     <string name="accuracy_begin">Begin</string>
     <string name="accuracy_title_alone">Improve accuracy with the roll</string>
