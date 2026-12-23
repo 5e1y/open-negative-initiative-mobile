@@ -802,8 +802,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var basePoint by mutableStateOf<Offset?>(null)
     /** Whether the open photo's measuring window is shown over it: a way of looking, kept from one photo to the next. */
     var windowShown by mutableStateOf(false)
-    /** Where each photo's base was picked here, so the point comes back there. */
-    private val basePlaces = HashMap<Int, Offset>()
+    /** Where each photo's base was picked, by its folder and its index, and where each roll's last was: the point comes back there. */
+    private val basePlaces = HashMap<Pair<String?, Int>, Offset>()
+    private val rollPlaces = HashMap<String?, Offset>()
     private val aimed = MutableStateFlow<Aim?>(null)
     private var presses = 0
     /** How many photos earlier runs of a resumed export wrote. */
@@ -3579,9 +3580,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun skipBase() = edited { it.skipBase() }
 
-    /** The base's point laid on the open photo: where its base was picked here, else at its centre. */
+    /** The base's point laid on the open photo: where its base was picked, else its roll's, whose one black it wears, else at its centre. */
     fun placePoint() {
-        basePoint = photo?.index?.toInt()?.let { basePlaces[it] } ?: Offset(0.5f, 0.5f)
+        basePoint = photo?.index?.toInt()?.let { basePlaces[folder to it] } ?: rollPlaces[folder].takeIf { !loose } ?: Offset(0.5f, 0.5f)
     }
 
     /** The point moved by `by`, a share of the photo across and down, kept on the photo. */
@@ -3602,7 +3603,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The point let go: the base picked under it at once, one undo step; it stays, its loupe open, to be moved again. */
     fun dropPoint() {
         val at = basePoint ?: return
-        photo?.index?.toInt()?.let { basePlaces[it] = at }
+        photo?.index?.toInt()?.let { basePlaces[folder to it] = at }
+        rollPlaces[folder] = at
         pickAt(at.x.toDouble(), at.y.toDouble())
     }
 
@@ -3631,7 +3633,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             try { edited { it.pickBase(x, y) }.join() } finally { bases-- }
             if (photo?.awaitingBase == false) {
                 basePicked++
-                notify(NoticeKind.BASE_SET)
+                notify(if (loose) NoticeKind.BASE_SET else NoticeKind.ROLL_BASE_SET)
             }
         }
     }

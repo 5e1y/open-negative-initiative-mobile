@@ -100,6 +100,8 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   photo left; a swipe still settling sets down before a lift; a drag down pages only nearer the horizontal; a swipe down
   from near fit covers the photo where the stage shows it.
 - **The film base's point** is laid on the photo (photo space) as its tool is taken up; the base is picked as the finger lifts (owner, 2026-12-22); a touch that moves nothing picks nothing.
+  In a roll one black holds for every photo of the folder (owner's call, 2026-12-23): the notice says so, and on the next photo the point
+  comes back where the roll's was last picked. A photo opened alone keeps its own.
   Placed, it owns the stage (r32): a drag anywhere moves it by
   the finger's travel, nothing pages, pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
   as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame
