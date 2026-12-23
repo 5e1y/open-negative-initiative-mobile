@@ -389,7 +389,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
                 Carousel(m, logic.list, null, state.carousel, size, logic.tapped, logic.stepped, Modifier.gridFollows(3).laid("carousel"), at = asks.swatch, held = held(asks), parted = parted)
             }
             Deck(m, logic, state, tier, size, wide, square, asks, Modifier.gridFollows(3).laid("deck"))
-            FilmRow(m, state.films, films, size.carousel, Modifier.gridFollows(3).padding(start = ToolsStyle.deckStart))
+            FilmRow(m, state.films, films, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
         }
     }
 }
