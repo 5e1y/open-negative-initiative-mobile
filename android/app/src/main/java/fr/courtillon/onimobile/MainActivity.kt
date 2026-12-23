@@ -562,7 +562,7 @@ class MainActivity : ComponentActivity() {
                     }
                     when (roll.step) {
                         Step.FILM -> roll.leaveFilm()
-                        Step.WINDOW -> roll.leaveWindow()
+                        Step.WINDOW -> roll.backToFilm()
                         else -> if (editor) flight.commit(roll) else flight.back(roll)
                     }
                 } catch (e: CancellationException) {

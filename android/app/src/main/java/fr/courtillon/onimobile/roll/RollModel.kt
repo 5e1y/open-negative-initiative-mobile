@@ -2036,27 +2036,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         grid = false
         step = Step.EDITOR
         prepareAt = null
-        measureFor = null
         returnTo?.let(::pick)
     }
 
     /**
      * Prepare's first step, for a roll never prepared or prepared again: a wrong stock or window is never for good. It
      * opens on the record's choices; a record left on the window's step opens that step again over this one. `at`
-     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends;
-     * `lights`, the conversion it only measures the roll for.
+     * opens it at the step that brings an idle control in, `back` the control the panel comes back on once it ends.
      */
-    fun startPrepare(at: PrepareStep? = null, back: String? = null, lights: Whites? = null): Job {
+    fun startPrepare(at: PrepareStep? = null, back: String? = null): Job {
         prepareAt = at
         returnTo = back
-        measureFor = null
         return launchBusy {
             // The engine counts one long step at a time: a Prepare waits for the export under way, of any roll.
             if (Exports.running) {
                 notify(NoticeKind.PREPARE_WAITS)
                 return@launchBusy
             }
-            measureFor = lights
             exportShown = false
             toFilm()
             if (at == PrepareStep.WINDOW && step == Step.FILM) toWindow().join()
@@ -2137,21 +2133,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         step = Step.FILM
     }
 
-    /** The conversion a prepared roll is measured for, Prepare opened on its window alone; none for a roll prepared anew. */
-    var measureFor by mutableStateOf<Whites?>(null)
-        private set
-
-    /** Back from the window: to the film's step, or to the photo a measure was asked from. */
-    fun leaveWindow() {
-        if (measureFor == null) return backToFilm()
-        framing?.cancel()
-        settled()
-        leaveFilm()
-    }
-
-    /** The film step's key: a colour roll is laid on the generic film at once, unless Prepare came to measure it. */
+    /** The film step's key: a colour roll is laid on the generic film at once. */
     fun filmNext() {
-        if (film == Film.COLOUR && measureFor == null) prepareGeneric() else toWindow()
+        if (film == Film.COLOUR) prepareGeneric() else toWindow()
     }
 
     private var laying = false
@@ -2378,9 +2362,29 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         edited { it.setWhites(to) }
     }
 
-    /** Prepare opened on its window to read every photo's lights, the roll then converted as `to` says, its base kept. */
+    /** The roll's photos are being read for its lights. */
+    var measuringRoll by mutableStateOf(false)
+        private set
+
+    /**
+     * Every photo's lights read, each in its own window, the roll then converted as `to` says, its base kept: at once for
+     * photos already drawn, which were read as they were decoded.
+     */
     fun measureRoll(to: Whites) {
-        startPrepare(at = PrepareStep.WINDOW, lights = to)
+        if (measuringRoll) return
+        // The engine counts one long step at a time: a measure waits for the export under way, of any roll.
+        if (Exports.running) {
+            notify(NoticeKind.PREPARE_WAITS)
+            return
+        }
+        measuringRoll = true
+        val t = ticket
+        launchBusy {
+            val read = try { attempt(preparing) { it.measureRoll(to) } } finally { measuringRoll = false }
+            // A roll left meanwhile keeps its own lights, and says nothing of it here.
+            if (t != ticket) return@launchBusy
+            read.onFailure { raise(Trouble(OTHER, reasonOf(it), fault = true, recover = null)) }.onSuccess { edited {}.join() }
+        }
     }
 
     /** The rolls whose offer to measure was dismissed. */
@@ -2416,7 +2420,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     var gathering by mutableStateOf(false)
 
-    /** The offer's key: a roll opens Prepare's window; a single photo opens the choice of the others to read with it. */
+    /** The offer's key: a roll is measured; a single photo opens the choice of the others to read with it. */
     fun improveAccuracy() {
         if (!loose) return measureRoll(photo?.whites ?: return)
         gathered = emptySet()
@@ -2487,7 +2491,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Stock `key` of film type `of`: the roll's type is its stock's, and the frame shown is read again for another one. */
     fun chooseStock(key: String, of: Film = film) {
-        measureFor = null
         if (of != film) {
             brands = stocksOf(of)
             prep.film(of, brands, key)
@@ -2602,7 +2605,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     private fun prepareRun() = viewModelScope.launch {
         val chosen = stock ?: return@launch
-        val lights = measureFor
         val t = ticket
         stopWanted = false
         commitAsked = false
@@ -2642,7 +2644,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // What the engine's thread was asked before (the flat-field chosen) lands first.
         withContext(work) {}
         // Prepare's end is its own to tell on the window step: a stop or a failure is a notice there, never a card.
-        val tried = try { attempt(preparing) { if (lights == null) it.prepare(film, chosen, window) else it.measureRoll(window, lights) } } finally { prepRunning = false }
+        val tried = try { attempt(preparing) { it.prepare(film, chosen, window) } } finally { prepRunning = false }
         watch.cancel()
         progress = null
         // The roll forgotten or left meanwhile: its run ends with it, no screen of its own to show.
@@ -2711,7 +2713,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val first = finale?.first ?: return
         if (handing != null) return
         ready()
-        if (measureFor == null && returnTo == null) {
+        if (returnTo == null) {
             finale = null
             toEditor()
             grid = true
@@ -3939,7 +3941,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         finale = null
         returnTo = null
         prepareAt = null
-        measureFor = null
         settled()
         step = Step.HOME
         exportShown = false
