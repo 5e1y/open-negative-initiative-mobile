@@ -1310,7 +1310,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_film() != 37084) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 65173) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_stock() != 10580) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orient_roll() != 32650) {
@@ -2214,8 +2214,8 @@ public interface CoreInterface {
     fun `setFilm`(`film`: Film): Photo
     
     /**
-     * The open photo's film named `stock`: a digital photo shot on its virtual film; a negative laid on its sheet where its
-     * file keeps one for rolls, else on the generic film, its base kept, every photo sharing its reference following.
+     * The open photo's film named `stock`: a digital photo shot on its virtual film; a negative on the generic
+     * film under that name, its base kept, every photo sharing its reference following.
      */
     fun `setStock`(`stock`: kotlin.String): Photo
     
@@ -3021,8 +3021,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo's film named `stock`: a digital photo shot on its virtual film; a negative laid on its sheet where its
-     * file keeps one for rolls, else on the generic film, its base kept, every photo sharing its reference following.
+     * The open photo's film named `stock`: a digital photo shot on its virtual film; a negative on the generic
+     * film under that name, its base kept, every photo sharing its reference following.
      */
     @Throws(OniException::class)override fun `setStock`(`stock`: kotlin.String): Photo {
             return FfiConverterTypePhoto.lift(
