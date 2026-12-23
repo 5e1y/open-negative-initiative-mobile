@@ -29,15 +29,15 @@ object ToolsStyle {
     /** The tools on the photo, over the open control: a thumb's row, whose own air sets it off from the photo, and its air below. */
     val toolbar = DS.Touch.target
     val toolbarFoot = DS.Space.s
-    // The open effect in the row's place: Back at its left, its face grown from its swatch
-    /** Back's key, at the row's own left; what parts it from the face; the face's content off its corners. */
-    val back = 56.dp
-    val backCorner = 24.dp
-    val backGlyph = DS.Space.ml
+    // The open effect in the row's place: Done at its right, its face grown from its swatch
+    /** Done's key, at the row's own right; what parts it from the face; the face's content off its corners. */
+    val done = 56.dp
+    val doneCorner = 24.dp
+    val doneGlyph = DS.Space.ml
     val deckGap = DS.Space.s
     val deckRows: Arrangement.Vertical = Arrangement.spacedBy(deckGap, Alignment.CenterVertically)
-    /** Where what is open starts, right of Back. */
-    val deckStart get() = swatchEnds + swatchInset + back + deckGap
+    /** What is open stops this far from the row's end, left of Done. */
+    val deckEnd get() = swatchEnds + swatchInset + done + deckGap
     val faceSide = DS.Space.m
     val keySide = DS.Space.xs
     /** The other swatches part this far from the one that opens, gone by the time the face covers their place. */
