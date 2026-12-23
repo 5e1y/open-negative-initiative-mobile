@@ -25,6 +25,7 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **Prepare is seen on the roll's own grid, one photo at a time** (owner's call, 2026-12-22): the grid fills with the negatives as
   the files hold them, then each turns positive in its place, in turn, once it is really laid; the photo in hand and its step (Measuring, Writing, Converting)
   stand under the roll's name, on the export's own line, small. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.
+  A tap while the photos turn ends the wait and is answered: the photo under the finger opens, off that grid (`RollModel.tapped`).
 - **The accuracy card**: once the base is answered, and only as a hand opens the Conversion's swatch, never as a photo opens nor on the next
   one swiped to (owner's call, 2026-12-23), a card at the photo's foot offers to enhance colour accuracy across the roll:
   Dismiss leaves it for that roll, Begin measures it there and then. The measure lays every photo's lights and changes nothing

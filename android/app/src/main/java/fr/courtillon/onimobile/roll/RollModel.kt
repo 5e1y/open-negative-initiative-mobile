@@ -606,6 +606,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         private set
     /** The hand-over under way, and whether the finale's ready moment was felt. */
     private var handing: Job? = null
+    /** The photo tapped while the roll was still turning positive: its grid sends it on to the editor as it comes. */
+    var tapped by mutableStateOf<Int?>(null)
+        private set
+
+    /** That tap answered. */
+    fun takeTap() { tapped = null }
     private var signed = false
     /** The Prepare under way or last run: its count and its pace, read alike by the screen and the notification. */
     internal val runs = MutableStateFlow<FrameRun?>(null)
@@ -2749,16 +2755,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /**
      * The roll left to the hand on its grid, the photo it opens on opening under it. A roll measured from its editor goes
-     * back there instead, once that photo is open; a refused open leaves no photo behind it.
+     * back there instead, once that photo is open; a refused open leaves no photo behind it. A photo `tapped` to end the
+     * wait is the one opened, and flies off that grid.
      */
-    fun handOver() {
-        val first = finale?.first ?: return
+    fun handOver(tapped: Int? = null) {
+        val first = finale?.let { tapped ?: it.first } ?: return
         if (handing != null) return
         ready()
         if (returnTo == null) {
             finale = null
             toEditor()
             grid = true
+            this.tapped = tapped
             viewModelScope.launch { shown(first, anew = true, under = true) }
             return
         }
