@@ -49,8 +49,9 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 Owner's calls, 2026-12-23: the open control always standing over the effects took the photo's height, a square most of all.
 
 - **The effects' row opens each effect where it stands**: the swatch tapped grows into its control's face at the row's own
-  height, its neighbours parting from it and fading, and Back, a key at the row's left, folds the face into its swatch again. The phone's
-  own back does the same. The photo keeps the height the second tier took, and does not move for a slider, a wheel or a switch.
+  height, its neighbours parting from it and fading, and Done, a check at the
+  row's right (owner's call, 2026-12-24, over a back arrow at its left), folds the face into its swatch again. It keeps that corner whatever
+  is open. The phone's own back does the same. The photo keeps the height the second tier took, and does not move for a slider, a wheel or a switch.
 - **The row is hidden while an effect is open** ("Cachée", chosen over a row kept small under the control).
 - **The face says its effect's name over its value**, the ringed swatch that said it being gone.
 - A photo opens on the row; an undo, the film base asked and a digital photo's films open their own face.
@@ -63,7 +64,7 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
 - **`Control::Field`, one swatch, Couleur** (`ds/Field.kt`, the engine's `panel/field.rs`): temperature across, tint up. The two
   values stay two values in the engine and the sidecar, each with its readout at the square's head.
 - **The keys stand beside it and lie on it as points** (`Core::field_places`), each tied to the one it departs from: As shot at the middle, Neutral where
-  the photo's own light was read. Two columns with Back, so the thumb reaches all.
+  the photo's own light was read. Two columns at its right, Done the last, so the thumb reaches all.
 - **A tap lays the point there; a drag moves it from wherever the finger is**, so the finger never hides it; held still first, it turns at
   a quarter of the travel; a double tap goes back to rest. Let go on a key's point, the key itself is laid. Each is one undo step.
 - **Its scale is finer about the middle**, where an ordinary photo's corrections lie, its rulers' ticks saying so.
@@ -97,7 +98,7 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
 Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 
 - **Pellicule open on a digital photo lays its films in a row of swatches** in place of the effects' (`ui/FilmRow.kt`), the same
-  square, ring and dividers, in the open control's place, Back at their left, so nothing moves. A tap lays the film at once and the
+  square, ring and dividers, in the open control's place, Done at their right, so nothing moves. A tap lays the film at once and the
   row stays; the ring goes with the finger, before the engine answers (`RollModel.stockLit`), and of quick taps the latest alone waits.
   While it is on the screen the engine makes the two films each side of the photo's own ahead (`Core::films_shown`), so the next tap lands at once.
 - **A digital photo opens on its films** (2026-12-22: the owner looked for the row and saw none, the photo opening on the
@@ -123,7 +124,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 - **A hand's sweep through a choice is one undo step** (`Core::begin_gesture` holds every command until it lifts). Undo and Redo open the effect they changed.
 - **Undo or Redo held runs on step by step** (owner's call, 2026-12-23, on a mock-up): each step follows the last sooner, from 260 to 110 ms
   (`ButtonStyle.repeatMs`), a tick each, the photo changing live, until the finger lifts or nothing is left. The two keys say no name when held.
-- **No swipe goes from one setting to the next** (owner's call, 2026-12-23, who refused it on the same mock-up): the Back key returns to the row.
+- **No swipe goes from one setting to the next** (owner's call, 2026-12-23, who refused it on the same mock-up): Done returns to the row.
 
 ## The photo under the hand
 
