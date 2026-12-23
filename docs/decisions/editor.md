@@ -48,8 +48,8 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   curve, a pipette aims at the same ring, a lift moves that ring; Exposure is the camera's plus and minus, so the sun is the
   highlights' and the moon the shadows'. A colour carries its letter: inks in a drop (C, M, J), lights in a disc (R, V, B), the
   letter the phone's language reads. A dot is never a bare point, which vanishes small, but a ring closed on itself.
-- **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Colour profile and the camera's matrix, a single photo's Largeur de fenêtre and Pellicule
-  (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base, the profile and the matrix are roll-wide, as on the
+- **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Conversion, a single photo's Largeur de fenêtre and Pellicule
+  (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base and the conversion are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for
   now, but for each channel's gain (Filtration, the photo's own: owner, 2026-12-20).
 - **What closes it** is the photo's geometry, its own group: Pivoter (the straightening slider, −45° to +45°, the frame fitted to the photo as it turns, framing guides over

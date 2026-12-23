@@ -105,13 +105,6 @@ class ToolsShotsTest {
         shot("tools_keys")
     }
 
-    /** The switch and its state word. */
-    @Test
-    fun switch() {
-        m.pick("camera_matrix")
-        shot("tools_switch")
-    }
-
     /** A film stock of more than twenty in groups: the stepper. */
     @Test
     fun stepper() {

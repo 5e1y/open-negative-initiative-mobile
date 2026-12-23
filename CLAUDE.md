@@ -15,7 +15,7 @@ The owner's decisions, screen by screen, lie in these files, each with its date 
 | The scope, the ground, a sheet, the phone's turn, a key's look, a movement | `docs/decisions/screens.md` |
 | The open photo: its bar, its tools and gestures, its loading, the film base's point | `docs/decisions/editor.md` |
 | The pockets, the grid, the way from one to the other | `docs/decisions/home-and-grid.md` |
-| Prepare, the conversion, the camera's matrix, single photos | `docs/decisions/colour-and-single-photos.md` |
+| Prepare, the conversion, single photos | `docs/decisions/colour-and-single-photos.md` |
 | An export, sharing, what is written beside the photos | `docs/decisions/export-and-files.md` |
 | The engine's build, the APK, a workflow, the parked iPhone app | `docs/build.md` |
 | A token or a component of the design system | `android/app/src/main/java/fr/courtillon/onimobile/ds/README.md` |

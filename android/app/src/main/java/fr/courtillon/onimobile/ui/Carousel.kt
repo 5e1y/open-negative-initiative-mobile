@@ -76,7 +76,6 @@ import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.conversionName
 import fr.courtillon.onimobile.roll.kindName
-import fr.courtillon.onimobile.roll.ValueWords
 import fr.courtillon.onimobile.roll.atRest
 import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.valueOf
@@ -152,7 +151,6 @@ internal fun nameOf(e: Effect): String = when (e) {
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Frame -> stringResource(R.string.frame_tile)
     Effect.Conversion -> stringResource(R.string.conversion_tile)
-    Effect.Matrix -> stringResource(R.string.matrix_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
 }
@@ -383,23 +381,22 @@ internal fun EdgeFelt(list: LazyListState) {
 /** What an item says: its name and section, its value, changed or idle, its place among the effects. */
 @Composable
 private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String {
-    val words = ValueWords(stringResource(R.string.switch_on), stringResource(R.string.switch_off), stringResource(R.string.keys_by_hand))
+    val byHand = stringResource(R.string.keys_by_hand)
     val position = stringResource(R.string.effect_position, i + 1, n)
     val section = e.block?.name
     val parts = when (e) {
         is Effect.Live -> listOfNotNull(
             name,
             section,
-            valueOf(e.control, words),
+            valueOf(e.control, byHand),
             if (e.control.why() != null) stringResource(R.string.effect_idle) else null,
             if (!e.control.atRest()) stringResource(R.string.effect_modified) else null,
         )
-        is Effect.KeysOf -> listOfNotNull(name, section, e.slider.keys.firstOrNull { it.pressed }?.label ?: words.byHand)
+        is Effect.KeysOf -> listOfNotNull(name, section, e.slider.keys.firstOrNull { it.pressed }?.label ?: byHand)
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
         Effect.Kind -> listOf(name, m.photo?.laidFilm?.let { stringResource(kindName(it)) }.orEmpty())
         Effect.Base, Effect.Frame -> listOf(name)
         Effect.Conversion -> listOf(name, m.photo?.whites?.let { stringResource(conversionName(it)) }.orEmpty())
-        Effect.Matrix -> listOf(name, stringResource(if (m.photo?.matrix == true) R.string.switch_on else R.string.switch_off))
         Effect.Stock -> listOf(name, m.photo?.stockName ?: stringResource(R.string.choose_stock))
         is Effect.Geometry -> listOf(name)
     }
@@ -424,7 +421,6 @@ private fun EffectItem(
         is Effect.Live -> !e.control.atRest() && !idle
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
-        Effect.Matrix -> m.photo?.matrix == false
         Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock, is Effect.Geometry -> false
     }
     val open = fade(lit == Lit.OPEN)
@@ -511,7 +507,7 @@ private fun EffectItem(
                 contentAlignment = Alignment.Center,
             ) {
                 val control = when (e) {
-                    Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Matrix, Effect.Stock, is Effect.Geometry -> null
+                    Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock, is Effect.Geometry -> null
                     is Effect.Live -> e.control
                     is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
                     is Effect.IdleBlock -> e.block.controls.first()
@@ -529,7 +525,6 @@ private fun EffectItem(
                             e is Effect.IdleBlock -> categoryIcon(m.blockGlyphs[e.category], glyph)
                             e is Effect.Kind -> kindOfPhotoIcon(glyph)
                             e is Effect.Conversion -> conversionIcon(glyph)
-                            e is Effect.Matrix -> matrixIcon(glyph)
                             e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
                             else -> named?.let { effectIcon(it, french = french) } ?: kindIcon(kindOf(control), glyph)
                         }
@@ -572,7 +567,6 @@ private fun EffectItem(
 private fun kindOf(c: Control?): String = when (c) {
     is Control.Slider, null -> "SLIDER"
     is Control.Choice -> "CHOICE"
-    is Control.Switch -> "SWITCH"
     is Control.Keys -> "KEYS"
 }
 
@@ -580,7 +574,6 @@ private fun kindOf(c: Control?): String = when (c) {
 private fun Control.tileName(): String = when (this) {
     is Control.Slider -> label
     is Control.Choice -> label
-    is Control.Switch -> label
     is Control.Keys -> label
 }
 

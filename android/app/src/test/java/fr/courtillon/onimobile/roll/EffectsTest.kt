@@ -12,7 +12,7 @@ import uniffi.oni_mobile_ffi.Readout
 
 /** The engine's blocks laid as the tools' categories and tiles, and the effect open. */
 class EffectsTest {
-    private val words = ValueWords("Activé", "Désactivé", "À la main")
+    private val words = "À la main"
     private val laid = ordered(blocks(true))
     // The idle fixtures as a photo's own, the roll's mark lifted: the row never shows the roll's.
     private val idle = idleBlocks(true).map { it.copy(roll = false) }
@@ -29,21 +29,12 @@ class EffectsTest {
 
     @Test
     fun theToolsOnThePhotoStandInNoRow() {
-        val e = effects(laid, geometry = true, conversion = true, matrix = true, stock = true, kind = true)
+        val e = effects(laid, geometry = true, conversion = true, stock = true, kind = true)
         assertTrue(e.none { it == Effect.Base || it == Effect.Frame })
         assertTrue(listOf(Effect.Base, Effect.Frame).none { it.rollWide || it.category != null })
         // Twin: what leads the row is of no category either, and is in it.
         assertEquals(null, e.first().category)
         assertTrue(e.first().rollWide)
-    }
-
-    @Test
-    fun theCameraMatrixStandsBesideTheConversionAmongTheRollWide() {
-        val e = effects(laid, conversion = true, matrix = true)
-        assertEquals(listOf(Effect.Conversion, Effect.Matrix), e.take(2))
-        assertTrue(e.take(2).all { it.rollWide } && e.drop(2).none { it.rollWide })
-        // Twin: a photo off no RAW is offered none.
-        assertTrue(effects(laid, conversion = true).none { it is Effect.Matrix })
     }
 
     @Test
@@ -133,7 +124,6 @@ class EffectsTest {
         assertEquals("Froid \u22120,48", valueOf(slider, words))
         val choice = Control.Choice("p", "Profil", listOf(Entry("a", "Standard", ""), Entry("b", "Adouci", "")), "b", false, null, true, false, false)
         assertEquals("Adouci", valueOf(choice, words))
-        assertEquals("Activé", valueOf(Control.Switch("s", "S", true, false, null, true, false), words))
         val keys = listOf(Key("a", "Neutre", false, false), Key("b", "Doux", true, true))
         assertEquals("Doux", valueOf(Control.Keys("k", "Balance", keys, false, true), words))
         assertEquals("À la main", valueOf(Control.Keys("k", "Balance", keys.map { it.copy(pressed = false) }, false, true), words))

@@ -740,8 +740,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_slider(
     ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_switch(
-    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_undo(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_copy_settings(
@@ -783,8 +781,6 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_read_together(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_readable_together(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_camera_matrix(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_whites(
     ): Int
@@ -967,8 +963,6 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_rested(`ptr`: Long,uniffi_out_
 ): Byte
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_slider(`ptr`: Long,`id`: RustBuffer.ByValue,`position`: Float,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_switch(`ptr`: Long,`id`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_undo(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_copy_settings(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1010,8 +1004,6 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_probe_base(`ptr`: Long,`x`: Do
 external fun uniffi_oni_mobile_ffi_fn_method_core_read_together(`ptr`: Long,`with`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_readable_together(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_set_camera_matrix(`ptr`: Long,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_whites(`ptr`: Long,`whites`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1299,7 +1291,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_orientation() != 23467) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture() != 31896) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture() != 45543) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_choose() != 622) {
@@ -1320,7 +1312,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset() != 59355) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest_control() != 49261) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest_control() != 51311) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_rest_slider() != 35344) {
@@ -1330,9 +1322,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_slider() != 8114) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_switch() != 6116) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_undo() != 33837) {
@@ -1396,9 +1385,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_readable_together() != 38769) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_camera_matrix() != 29127) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_whites() != 37726) {
@@ -2196,7 +2182,7 @@ public interface CoreInterface {
     fun `orientation`(): Orientation
     
     /**
-     * A finger lands on a control: what it moves, choices and switches included, is one step, recorded as it lifts.
+     * A finger lands on a control: what it moves, choices included, is one step, recorded as it lifts.
      */
     fun `beginGesture`()
     
@@ -2229,7 +2215,7 @@ public interface CoreInterface {
     
     /**
      * Control `id` back on its rest, as a double tap lays it, one step: a slider on its rest, a choice on the option the
-     * fresh frame holds, a switch on its rest; a hand's gesture held is let go with it.
+     * fresh frame holds; a hand's gesture held is let go with it.
      */
     fun `restControl`(`id`: kotlin.String)
     
@@ -2248,8 +2234,6 @@ public interface CoreInterface {
      * own control alone, the whole panel read again once the hand lifts.
      */
     fun `setSlider`(`id`: kotlin.String, `position`: kotlin.Float): Control
-    
-    fun `switch`(`id`: kotlin.String, `on`: kotlin.Boolean)
     
     /**
      * The last step taken back; what it moved, none where nothing was left to undo.
@@ -2365,12 +2349,6 @@ public interface CoreInterface {
      * The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
      */
     fun `readableTogether`(): List<kotlin.Boolean>
-    
-    /**
-     * The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
-     * lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
-     */
-    fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo
     
     /**
      * The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
@@ -3010,7 +2988,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * A finger lands on a control: what it moves, choices and switches included, is one step, recorded as it lifts.
+     * A finger lands on a control: what it moves, choices included, is one step, recorded as it lifts.
      */override fun `beginGesture`()
         = 
     callWithHandle {
@@ -3118,7 +3096,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     /**
      * Control `id` back on its rest, as a double tap lays it, one step: a slider on its rest, a choice on the option the
-     * fresh frame holds, a switch on its rest; a hand's gesture held is let go with it.
+     * fresh frame holds; a hand's gesture held is let go with it.
      */
     @Throws(OniException::class)override fun `restControl`(`id`: kotlin.String)
         = 
@@ -3180,19 +3158,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
-    
-
-    
-    @Throws(OniException::class)override fun `switch`(`id`: kotlin.String, `on`: kotlin.Boolean)
-        = 
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_switch(
-        it,
-        FfiConverterString.lower(`id`),FfiConverterBoolean.lower(`on`),_status)
-}
-    }
-    
     
 
     
@@ -3546,24 +3511,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_readable_together(
         it,
         _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
-     * lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
-     */
-    @Throws(OniException::class)override fun `setCameraMatrix`(`on`: kotlin.Boolean): Photo {
-            return FfiConverterTypePhoto.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_camera_matrix(
-        it,
-        FfiConverterBoolean.lower(`on`),_status)
 }
     }
     )
@@ -5463,11 +5410,6 @@ data class Photo (
     var `laidFilm`: Film? = null 
     , 
     /**
-     * Whether its frames read through the camera's colour matrix, offered on a colour negative's RAW; none elsewhere.
-     */
-    var `matrix`: kotlin.Boolean? = null 
-    , 
-    /**
      * The window its lights and its automatic keys are read in, on the photo as shown; none on a photo no film holds.
      */
     var `window`: Window? = null 
@@ -5500,7 +5442,6 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
-            FfiConverterOptionalBoolean.read(buf),
             FfiConverterOptionalTypeWindow.read(buf),
         )
     }
@@ -5519,7 +5460,6 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.allocationSize(value.`stock`) +
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
-            FfiConverterOptionalBoolean.allocationSize(value.`matrix`) +
             FfiConverterOptionalTypeWindow.allocationSize(value.`window`)
     )
 
@@ -5537,7 +5477,6 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.write(value.`stock`, buf)
             FfiConverterOptionalString.write(value.`stockName`, buf)
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
-            FfiConverterOptionalBoolean.write(value.`matrix`, buf)
             FfiConverterOptionalTypeWindow.write(value.`window`, buf)
     }
 }
@@ -6077,7 +6016,6 @@ enum class BlockGlyph {
     LENS,
     FILTRATION,
     HIGHLIGHT_DETAIL,
-    CAMERA_MATRIX,
     SCAN_PROFILE;
 
     
@@ -6161,21 +6099,6 @@ sealed class Control {
         companion object
     }
     
-    data class Switch(
-        val `id`: kotlin.String, 
-        val `label`: kotlin.String, 
-        val `on`: kotlin.Boolean, 
-        val `idle`: kotlin.Boolean, 
-        val `idleReason`: uniffi.oni_mobile_ffi.Idle?, 
-        val `atRest`: kotlin.Boolean, 
-        val `departed`: kotlin.Boolean) : Control()
-        
-    {
-        
-
-        companion object
-    }
-    
     data class Keys(
         val `id`: kotlin.String, 
         val `label`: kotlin.String, 
@@ -6232,16 +6155,7 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterBoolean.read(buf),
                 FfiConverterBoolean.read(buf),
                 )
-            3 -> Control.Switch(
-                FfiConverterString.read(buf),
-                FfiConverterString.read(buf),
-                FfiConverterBoolean.read(buf),
-                FfiConverterBoolean.read(buf),
-                FfiConverterOptionalTypeIdle.read(buf),
-                FfiConverterBoolean.read(buf),
-                FfiConverterBoolean.read(buf),
-                )
-            4 -> Control.Keys(
+            3 -> Control.Keys(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterSequenceTypeKey.read(buf),
@@ -6286,19 +6200,6 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 + FfiConverterBoolean.allocationSize(value.`atRest`)
                 + FfiConverterBoolean.allocationSize(value.`departed`)
                 + FfiConverterBoolean.allocationSize(value.`retouched`)
-            )
-        }
-        is Control.Switch -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterString.allocationSize(value.`id`)
-                + FfiConverterString.allocationSize(value.`label`)
-                + FfiConverterBoolean.allocationSize(value.`on`)
-                + FfiConverterBoolean.allocationSize(value.`idle`)
-                + FfiConverterOptionalTypeIdle.allocationSize(value.`idleReason`)
-                + FfiConverterBoolean.allocationSize(value.`atRest`)
-                + FfiConverterBoolean.allocationSize(value.`departed`)
             )
         }
         is Control.Keys -> {
@@ -6347,19 +6248,8 @@ public object FfiConverterTypeControl : FfiConverterRustBuffer<Control>{
                 FfiConverterBoolean.write(value.`retouched`, buf)
                 Unit
             }
-            is Control.Switch -> {
-                buf.putInt(3)
-                FfiConverterString.write(value.`id`, buf)
-                FfiConverterString.write(value.`label`, buf)
-                FfiConverterBoolean.write(value.`on`, buf)
-                FfiConverterBoolean.write(value.`idle`, buf)
-                FfiConverterOptionalTypeIdle.write(value.`idleReason`, buf)
-                FfiConverterBoolean.write(value.`atRest`, buf)
-                FfiConverterBoolean.write(value.`departed`, buf)
-                Unit
-            }
             is Control.Keys -> {
-                buf.putInt(4)
+                buf.putInt(3)
                 FfiConverterString.write(value.`id`, buf)
                 FfiConverterString.write(value.`label`, buf)
                 FfiConverterSequenceTypeKey.write(value.`keys`, buf)
@@ -6489,7 +6379,6 @@ enum class Glyph {
     BLOOM,
     LIGHT,
     LENS,
-    MATRIX,
     SCAN,
     CEILING;
 
