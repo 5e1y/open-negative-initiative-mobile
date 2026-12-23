@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -143,12 +144,13 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         val home = min(maxWidth - gutter() * 2, PileStyle.mostCell)
         // Its pocket in the bar, where the grid it opens on then has it come down from.
         val plan = headPlan(m, frames.size, home, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()), shut = true)
-        // Once ready, a tap anywhere on the grid opens it at once.
+        // Once ready, a tap ends the wait and is answered: the photo under it opens; off them all, the grid.
+        val photos by rememberUpdatedState(frames)
         val skip = Modifier.pointerInput(m) {
-            detectTapGestures {
+            detectTapGestures { at ->
                 if (m.finale == null) return@detectTapGestures
                 arrival?.hurry()
-                m.handOver()
+                m.handOver(state.under(at)?.let(photos::getOrNull))
             }
         }
         PhotoGrid(frames, state, plan, skip, scrolls = arrival?.active != true && finale == null) { k, i -> TurningTile(m, i, k, share) }
@@ -162,6 +164,13 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
 }
 
 private const val NANOS = 1e9f
+
+/** The place of the tile at `at` on the grid, none past the last. */
+private fun LazyGridState.under(at: Offset): Int? = layoutInfo.let { l ->
+    // An item is laid from where the content starts, a touch told from the grid's own top.
+    val (x, y) = at.x.toInt() to at.y.toInt() + l.viewportStartOffset
+    l.visibleItemsInfo.firstOrNull { x in it.offset.x until it.offset.x + it.size.width && y in it.offset.y until it.offset.y + it.size.height }?.index
+}
 
 /** The run under the roll's name: the photo in hand, what is done to it, and how far it all is. `turned` once the photos turn. */
 @Composable

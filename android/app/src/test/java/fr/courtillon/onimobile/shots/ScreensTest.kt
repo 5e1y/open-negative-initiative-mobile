@@ -832,7 +832,7 @@ internal fun failed(m: RollModel, kind: PrepareFault = PrepareFault.UNMEASURED) 
 private const val MID_TURN = 1.1f
 
 /** The roll ready: every photo measured, the positives of those in sight drawn. */
-private fun ready(m: RollModel) = nearlyDone(m).apply {
+internal fun ready(m: RollModel) = nearlyDone(m).apply {
     progress = null
     prepRunning = false
     tiles.clear()
