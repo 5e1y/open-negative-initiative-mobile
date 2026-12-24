@@ -8,7 +8,7 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   negative ends on its film step, PREPARE laying every photo on the generic C-41 film in the camera's own channels,
   no window and no photo read (`Core::prepare_generic`), or on its stock's own data sheet where the stock's file says so
   (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
-  the window.
+  the window. Its black is looked for on six photos meanwhile, a second or more: as a measured roll, it holds the engine, runs on behind Home, and Stop ends it.
 - **Prepare's first step is the roll's own pocket** (approved on its mock-up by the owner, 2026-12-22: extreme simplicity, no
   information added): its negatives standing out of it, three canisters under it and All, which opens the stock list, and one
   key. No title, no explanation, no film type to choose; the flat-field is two words at the head's end, « Lumière seule ».
