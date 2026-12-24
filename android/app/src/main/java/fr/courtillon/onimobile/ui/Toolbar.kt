@@ -2,8 +2,9 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,7 @@ import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.WindowGeometry
 import fr.courtillon.onimobile.ds.WindowPaths
+import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.baseIcon
 import fr.courtillon.onimobile.ds.dustIcon
 import fr.courtillon.onimobile.ds.fade
@@ -91,26 +93,30 @@ internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifie
     }
 }
 
-/** The same tools on the phone's side, at the head of the effects' column, two to a line: a third would narrow every key. */
+/** The same tools on the phone's side, in one line right of the open control, the held look's key after them. */
 @Composable
 internal fun SideToolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
-    Column(modifier.semantics { isTraversalGroup = true }) {
-        for (line in logic.tools.chunked(ToolsStyle.sideTools)) Row(Modifier.height(ToolsStyle.toolbar), verticalAlignment = Alignment.CenterVertically) {
-            for (e in line) ToolKey(m, logic, e, Modifier.weight(1f))
-        }
+    // Off the effects' column by the control's own gutter, which comes with the first key.
+    val some by animateChrome(if (logic.tools.isNotEmpty() || m.lookOffer != null) 1f else 0f)
+    Row(
+        modifier.padding(end = ToolsStyle.sideRowGutter * some.coerceIn(0f, 1f)).horizontalScroll(rememberScrollState()).semantics { isTraversalGroup = true },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (e in logic.tools) ToolKey(m, logic, e)
+        LookKey(m, true)
     }
 }
 
 /** A tool's key: a small disc holding its glyph, its name kept for a screen reader. */
 @Composable
-private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect, modifier: Modifier = Modifier) {
+private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect) {
     val on = atWork(m, logic, e)
     // A base still to be given is marked as a value off its rest is; one just laid no longer is, before the engine says so.
     val asked = e == Effect.Base && m.photo?.awaitingBase == true && !m.basing
     // A recipe laid is marked too: nothing in the row says it.
     val recipe = m.laboratory?.recipes?.takeIf { e == Effect.Lab && !it.atRest }?.let { c -> c.options.firstOrNull { it.key == c.chosen }?.name }
     val mark by fade((asked && !on) || recipe != null)
-    Box(modifier, contentAlignment = Alignment.Center) {
+    Box(contentAlignment = Alignment.Center) {
         Box {
             Button(
                 "", icon = toolIcon(e), help = toolName(e), size = ButtonSize.COMPACT, kind = ButtonKind.NEUTRAL, on = on,

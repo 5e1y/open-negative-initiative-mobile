@@ -2,13 +2,13 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import fr.courtillon.onimobile.ds.capped
 import fr.courtillon.onimobile.ds.windowWidth
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,7 +62,6 @@ import fr.courtillon.onimobile.ds.PopoverCaption
 import fr.courtillon.onimobile.ds.PopoverRow
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
-import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
@@ -214,16 +213,16 @@ internal class ToolsLogic(
 }
 
 /**
- * The tools' shared logic for a zone `zone` wide: the list, the open effect (a tap opens one), the base, undo and redo,
+ * The tools' shared logic: the list, the open effect (a tap opens one), the base, undo and redo,
  * the way back from Prepare; the open swatch kept in view.
  */
 @Composable
-internal fun rememberToolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean): ToolsLogic =
+internal fun rememberToolsLogic(m: RollModel, state: ToolsState, side: Boolean): ToolsLogic =
     // Keyed on the roll's state: nothing remembered or launched for the last roll's row reads or drives this one.
-    key(state, state.carousel) { toolsLogic(m, state, zone, side) }
+    key(state, state.carousel) { toolsLogic(m, state, side) }
 
 @Composable
-private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean): ToolsLogic {
+private fun toolsLogic(m: RollModel, state: ToolsState, side: Boolean): ToolsLogic {
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val reduced = reducedMotion()
@@ -403,7 +402,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
     val most = maxOf(toolsHeight(size), DS.EditorStyle.tierAir + deckHeight(size, square))
     BoxWithConstraints(modifier.fillMaxWidth().capped(windowWidth(), DS.EditorStyle.toolsMost), propagateMinConstraints = true) {
         val wide = maxWidth
-        val logic = rememberToolsLogic(m, state, wide, side = false)
+        val logic = rememberToolsLogic(m, state, side = false)
         val films = triesFilms(m, logic.open)
         val conversions = picturesConversions(logic.open)
         val recipes = picturesRecipes(logic.open)
@@ -439,11 +438,31 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
 /** An item held: its block's menu (its reset), when it has a block. */
 private fun held(asks: ToolsAsks): (Effect) -> Unit = { e -> e.block?.let { asks.menu(categoryKey(it)) } }
 
-/** The open effect's control on its side, under the photo: `height` tall whatever is open. */
+/**
+ * On its side, under the photo, `height` tall whatever is open: the open effect's control, the tools on the photo right of
+ * it. The room between the rail and the effects sizes it, never the photo, so nothing moves from one photo to the next.
+ */
 @Composable
 internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
     val size = ToolsStyle.sized(false, LocalDensity.current.fontScale)
-    Box(modifier.fillMaxWidth().height(height).semantics { isTraversalGroup = true }) {
+    // The square has the room of the whole line, the tools' too.
+    val squared = logic.up && logic.open?.field != null
+    BoxWithConstraints(modifier.fillMaxWidth().height(height)) {
+        // On a short line the control keeps its least and the tools scroll in what is left.
+        val left = (maxWidth - ToolsStyle.sideControlLeast).coerceAtLeast(DS.Touch.target)
+        Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
+            SideControl(m, logic, state, size, height, asks, Modifier.weight(1f, fill = false).widthIn(max = ToolsStyle.sideRowMost + ToolsStyle.sideRowGutter * 2))
+            SideToolbar(m, logic, Modifier.widthIn(max = left).laid("toolbar").still(squared).then(if (squared) Modifier.clearAndSetSemantics {} else Modifier))
+        }
+    }
+}
+
+/** The open effect's control on that line, or the row of looks standing in its place. */
+@Composable
+private fun SideControl(m: RollModel, logic: ToolsLogic, state: ToolsState, size: ToolsSize, height: Dp, asks: ToolsAsks, modifier: Modifier) {
+    // A row of looks scrolls under no tool: it stops short of them by the control's own gutter.
+    val clear = Modifier.padding(end = if (logic.tools.isEmpty()) DS.Space.none else ToolsStyle.sideRowGutter)
+    Box(modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
         Zone(m, logic.all, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
         // Its makers have no room on this side: the list's key alone leads the films.
         val tries = triesFilms(m, logic.open)
@@ -453,11 +472,11 @@ internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height:
         }
         // Nor has its chain: it leads the conversions here.
         val conversions = picturesConversions(logic.open)
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Row(clear.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             TieKey(m, conversions)
             ConversionRow(m, conversions, min(size.carousel, height), Modifier.weight(1f))
         }
-        LabRow(m, picturesRecipes(logic.open), min(size.carousel, height), Modifier.align(Alignment.Center)) { state.dosing = true }
+        LabRow(m, picturesRecipes(logic.open), min(size.carousel, height), Modifier.align(Alignment.Center).then(clear)) { state.dosing = true }
     }
 }
 
@@ -481,20 +500,10 @@ internal fun SideDeck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: 
         layout(wide, p.height) { p.place(0, 0) }
     }) {
         Box(Modifier.zIndex(if (squared) 0f else 1f).then(if (squared) Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer { alpha = (1f - tier.away * ToolsStyle.partFade).coerceIn(0f, 1f) }) {
-            SideColumn(m, logic, state, size, across, asks, Modifier.width(across).fillMaxHeight().laid("carousel"))
+            Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.width(across).fillMaxHeight().laid("carousel"), vertical = true, across = across, at = asks.swatch, held = held(asks))
         }
         val held = logic.list.firstOrNull { it.key == tier.square }?.field
         if (held != null) SideField(m, logic, held, state, tier, square, Modifier.fillMaxHeight())
-    }
-}
-
-/** The effects standing on its side, `across` wide: the same swatches in a column, the tools on the photo at its head. */
-@Composable
-internal fun SideColumn(m: RollModel, logic: ToolsLogic, state: ToolsState, size: ToolsSize, across: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        SideToolbar(m, logic, Modifier.width(size.carousel))
-        Box(Modifier.width(size.carousel), contentAlignment = Alignment.Center) { LookKey(m, true, upright = true) }
-        Carousel(m, logic.list, logic.at, state.carousel, size, logic.tapped, logic.stepped, Modifier.weight(1f), vertical = true, across = across, at = asks.swatch, held = held(asks))
     }
 }
 
