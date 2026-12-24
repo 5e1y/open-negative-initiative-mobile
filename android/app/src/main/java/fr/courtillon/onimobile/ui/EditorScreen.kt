@@ -410,6 +410,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             pinch = { zoom, at, pan -> if (framable() && !model.veiled) loupe.pinch(zoom, surfaced(at), pan) },
             released = { if (framable()) loupe.release(it) },
             doubleTap = { at -> if (!model.picking && !model.veiled) { loupe.toggle(surfaced(at)); haptics.tick() } },
+            tapped = { if (!model.picking && !model.veiled) model.nears() },
             shift = { if (model.pictures) Offset.Zero else staged.origin },
             drop = drop,
             owned = { model.placing(pager) },

@@ -2,6 +2,7 @@ package fr.courtillon.onimobile.ui
 
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.ui.geometry.Offset
+import fr.courtillon.onimobile.ds.ZoomStyle
 import fr.courtillon.onimobile.ds.recording
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -54,6 +55,16 @@ class LoupeTest {
         }
 
         override fun toggled(x: Float, y: Float) = View(null, 0.5, 0.5)
+
+        /** The view a way was made ready for, how many views were set by then, and the frames before it stands. */
+        var ready: Pair<View, Int>? = null
+        var frames = 0
+        override fun glide(to: View): Long {
+            ready = to to sets.size
+            return 1L
+        }
+
+        override fun painted(): Long = if (frames-- > 0) 0L else 1L
     }
 
     private fun TestScope.loupe(view: Fake, from: Float = 1000f) = Loupe(view, this, recording(), flingFrom = from, flingRest = 40f)
@@ -78,6 +89,23 @@ class LoupeTest {
         advanceUntilIdle()
         assertEquals(emptyList<Pair<View, Boolean>>(), still.sets)
         assertEquals(View(null, 0.5, 0.5), still.at)
+    }
+
+    /** A double tap sets off once the picture it ends on stands, and no later than its lead when that is slow to come. */
+    @Test
+    fun aDoubleTapSetsOffOnceItsPictureStands() = runTest(Frames()) {
+        fun begins(frames: Int): Long {
+            val view = Fake().apply { this.frames = frames }
+            val from = testScheduler.currentTime
+            loupe(view).toggle(Offset(SIDE / 2f, SIDE / 2f))
+            while (view.sets.isEmpty()) advanceTimeBy(1)
+            assertEquals(View(null, 0.5, 0.5) to 0, view.ready)
+            return (testScheduler.currentTime - from).also { advanceUntilIdle() }
+        }
+        val (ready, soon, never) = Triple(begins(0), begins(2), begins(Int.MAX_VALUE))
+        assertEquals(2 * FRAME_MS, soon - ready)
+        // Twin: a picture that never comes holds the hand no longer than the lead.
+        assertTrue(never - ready in FRAME_MS..ZoomStyle.leadMs)
     }
 
     /** Two fingers lifted from a lawful view, at no speed: nothing moves it, it is only rendered sharp. */

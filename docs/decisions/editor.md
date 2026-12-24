@@ -122,6 +122,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 - **Pellicule open on a digital photo lays its films in a row of swatches** in place of the effects' (`ui/FilmRow.kt`), the same
   square, ring and dividers, in the open control's place, Done at their right, so nothing moves. A tap lays the film at once and the
   row stays; the ring goes with the finger, before the engine answers (`RollModel.stockLit`), and of quick taps the latest alone waits.
+  While it is on the screen the engine makes the two films each side of the photo's own ahead (`Core::films_shown`), so the next tap lands at once.
 - **A digital photo opens on its films** (2026-12-22: the owner looked for the row and saw none, the photo opening on the
   last setting used with Pellicule scrolled away): Pellicule is open until a hand takes another effect, which then stays from photo to
   photo while the photos are open. A photo turned digital by its Type goes to its films too (`ui/Tools.kt`, `leading`).
@@ -150,7 +151,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 
 ## The photo under the hand
 
-- **The photo takes no edit but the measuring window's sides while it is shown and the dust's while its tool is up**: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
+- **The photo takes no edit but the measuring window's sides while it is shown and the dust's while its tool is up**: two fingers zoom and pan, a double tap goes to 100 % as the second tap comes down, never as it lifts (2026-12-22), a long press shows Before, a swipe down at fit leads back
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
   tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick.
@@ -198,6 +199,10 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   unconverted picture; no grey shape, the bare canvas until one is drawn. It lies on the very rect the render will
   land on (`Core::placed`, read before the open), zoomed too, then dissolves over the render as the desktop's canvas
   does (240 ms, linear, a cut under reduced motion).
+- **What it loads on is sharp once the engine has read the roll ahead** (owner's call, 2026-12-22: 0 ms felt): a 960 px picture of the photo as
+  it now stands (`Core::standIn`), read from the disk for the open photo and its two neighbours, takes the tile's place, so the tile touched grows at once; an edit leaves it
+  behind until the engine draws it again, the tile standing meanwhile. No blur says it is not final.
+- **The phone's own times lie under Home's update key** while the app is developed (`update/Times.kt`): a speed is judged there, never guessed.
 - **While a finger swipes the photo** (owner's list, 2026-12-18) it keeps its last render, never its tile, and the
   stage itself moves with the finger, no copy of it awaited (2026-12-19: the surface follows its view's place frame by
   frame), the neighbour's best picture sliding in beside it past the gap; one recogniser owns the stage (pinch, double tap, hold for Before

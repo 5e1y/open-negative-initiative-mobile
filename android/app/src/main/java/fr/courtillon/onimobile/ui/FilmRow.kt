@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -121,6 +122,10 @@ internal fun FilmSearch(m: RollModel) = GlyphKey(Icons.search, stringResource(R.
  */
 @Composable
 internal fun FilmRow(m: RollModel, state: FilmsState, shown: Boolean, tall: Dp, modifier: Modifier = Modifier) {
+    if (shown) DisposableEffect(m) {
+        m.filmsShown(true)
+        onDispose { m.filmsShown(false) }
+    }
     val films = remember(m.looseBrands) { tried(m.looseBrands) }
     val chosen = films.indexOfFirst { it.stock.key == m.stockLit }.takeIf { it >= 0 }
     val haptics = LocalHaptics.current

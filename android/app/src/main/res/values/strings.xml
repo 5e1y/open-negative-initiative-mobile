@@ -603,6 +603,12 @@
     <string name="update_downloading">Downloading %1$d%%</string>
     <string name="update_installing">Installing…</string>
     <string name="update_failed">Failed, try again</string>
+    <string name="times_line">%1$s: %2$d ms, 95%% under %3$d ms</string>
+    <string name="times_open">Opening</string>
+    <string name="times_edit">Edit</string>
+    <string name="times_tile">Thumbnail</string>
+    <string name="times_ahead">Decode ahead</string>
+    <string name="times_file">File read</string>
 
     <!-- A roll's pocket: its own screen. -->
     <string name="pocket_title">Pocket</string>

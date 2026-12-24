@@ -94,6 +94,7 @@ import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.resumed
 import fr.courtillon.onimobile.roll.settled
 import fr.courtillon.onimobile.roll.From
+import fr.courtillon.onimobile.update.Times
 import fr.courtillon.onimobile.update.UpdateKey
 import fr.courtillon.onimobile.update.Updater
 import fr.courtillon.onimobile.roll.Step
@@ -578,7 +579,7 @@ class MainActivity : ComponentActivity() {
                                         // Out of the way of an open, a picking, a long run and a print in the air.
                                         if (!roll.working && home.picked.isEmpty() &&
                                             flight.phase == Flight.Phase.IDLE && dressed == null
-                                        ) Box(Modifier.withFoot()) { UpdateKey(starting = { roll.flush() }) }
+                                        ) Box(Modifier.withFoot()) { UpdateKey(starting = { roll.flush() }) { Times(roll::waited) } }
                                     }
                                     // Over Home or the roll's grid, whichever its pocket is dressed from.
                                     PocketStudio(roll, dressed) { dressed = null }

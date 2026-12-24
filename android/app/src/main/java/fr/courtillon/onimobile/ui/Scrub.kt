@@ -333,7 +333,8 @@ internal interface Drop {
 
 /**
  * The stage's one recogniser, so none steals another's events: two fingers, or one once zoomed, frame the photo, and that
- * one pushed past the photo's edge pages (`slack`, none where it may not); one along at fit pages; held still past the long press shows Before, from any point; two taps toggle the zoom.
+ * one pushed past the photo's edge pages (`slack`, none where it may not); one along at fit pages; held still past the long
+ * press shows Before, from any point; a second tap toggles the zoom as it lands.
  */
 internal suspend fun PointerInputScope.stageHand(
     pager: Pager,
@@ -344,6 +345,8 @@ internal suspend fun PointerInputScope.stageHand(
     pinch: (Float, Offset, Offset) -> Unit,
     released: (Offset) -> Unit,
     doubleTap: (Offset) -> Unit,
+    /** A tap alone so far, which a second one may follow. */
+    tapped: () -> Unit,
     shift: () -> Offset,
     drop: Drop? = null,
     owned: () -> Boolean = { false },
@@ -369,8 +372,14 @@ internal suspend fun PointerInputScope.stageHand(
         val press = viewConfiguration.longPressTimeoutMillis
         compare.slop = slop
         compare.room = DS.CompareStyle.labelRoom.toPx()
-        if (!taken && pageable()) pager.prime()
-        var hand = Hand.UNTOLD
+        // A second tap soon after the first and near it zooms as it comes down, never as it lifts; only two fingers frame then.
+        val near = (down.position - lastAt).getDistance() < viewConfiguration.minimumTouchTargetSize.width.toPx()
+        val second = !taken && near && down.uptimeMillis - lastTap < viewConfiguration.doubleTapTimeoutMillis
+        if (second) {
+            lastTap = 0L
+            doubleTap(down.position)
+        } else if (!taken && pageable()) pager.prime()
+        var hand = if (second) Hand.IDLE else Hand.UNTOLD
         var travel = Offset.Zero
         var along = 0f
         var fallen = 0f
@@ -383,7 +392,7 @@ internal suspend fun PointerInputScope.stageHand(
         val panPace = VelocityTracker()
         var closed = false
         // One finger alone turns a zoomed photo: a second one laid ends it until all are lifted.
-        var brink = if (zoomed()) slack()?.let { Brink(pager, slop, it) } else null
+        var brink = if (!second && zoomed()) slack()?.let { Brink(pager, slop, it) } else null
         // At its edge a quick fling may turn it before a copy asked then is in.
         if (brink?.atEdge == true) pager.prime()
         try {
@@ -486,15 +495,9 @@ internal suspend fun PointerInputScope.stageHand(
                 }
                 Hand.HOLD -> compare.onHeldEnd()
                 Hand.UNTOLD -> if (!taken) {
-                    // A tap: a second one soon and near the first toggles the zoom.
-                    val near = (at - lastAt).getDistance() < viewConfiguration.minimumTouchTargetSize.width.toPx()
-                    if (now - lastTap < viewConfiguration.doubleTapTimeoutMillis && near) {
-                        lastTap = 0L
-                        doubleTap(at)
-                    } else {
-                        lastTap = now
-                        lastAt = at
-                    }
+                    lastTap = now
+                    lastAt = at
+                    tapped()
                 }
                 Hand.IDLE -> Unit
             }

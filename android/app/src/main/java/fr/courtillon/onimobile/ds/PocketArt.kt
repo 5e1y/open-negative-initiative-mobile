@@ -28,6 +28,8 @@ class PocketArt internal constructor(
     internal val outer: PocketSheet?,
     /** A print's soft shadow. */
     internal val print: PocketSheet,
+    /** Made on fewer pixels, to be seen only while it moves. */
+    internal val draft: Boolean = false,
 ) {
     /** What the images weigh. */
     val bytes = listOfNotNull(back, front, inner, outer, print).sumOf { it.image.width * it.image.height * 4 }
@@ -43,10 +45,15 @@ internal fun paperArt(look: PocketLook, film: PocketColours?, side: Int, density
 }
 
 /** `r` made, sheet by sheet; heavy, so never on the main thread but for a shot. `blur` is a paint's, by a spread in units. */
-internal fun pocketArt(r: PocketRecipe, measurer: TextMeasurer, grain: (PocketPaper) -> ImageBitmap?, blur: (Paint, Float) -> Unit): PocketArt {
+internal fun pocketArt(r: PocketRecipe, measurer: TextMeasurer, grain: (PocketPaper) -> ImageBitmap?, blur: (Paint, Float) -> Unit): PocketArt = pocketMade(r, 1f, measurer, grain, blur)
+
+/** `r` made on `PocketStyle.draft` of its pixels a side, laid in the same units: it stands in `r`'s place to the pixel. */
+internal fun pocketDraft(r: PocketRecipe, measurer: TextMeasurer, grain: (PocketPaper) -> ImageBitmap?, blur: (Paint, Float) -> Unit): PocketArt = pocketMade(r, PocketStyle.draft, measurer, grain, blur)
+
+private fun pocketMade(r: PocketRecipe, share: Float, measurer: TextMeasurer, grain: (PocketPaper) -> ImageBitmap?, blur: (Paint, Float) -> Unit): PocketArt {
     val s = PocketStyle
     val shape = r.look.shape
-    val scale = r.wide / s.wide * s.finer
+    val scale = r.wide / s.wide * s.finer * share
     val colours = paletteOf(r.look, r.film)
     val bench = PocketBench(colours, r.look.paper, scale, grain, measurer, r.fontScale, r.name, r.count, blur)
     fun made(area: Rect, draw: PocketBench.() -> Unit) = PocketSheet(bench.image(area, draw).apply { prepareToDraw() }, area)
@@ -62,5 +69,6 @@ internal fun pocketArt(r: PocketRecipe, measurer: TextMeasurer, grain: (PocketPa
         print = made(print.inflate(s.air)) {
             for ((drop, reach, dark) in listOf(Triple(1f, 1f, 0.55f), Triple(3f, 4.5f, 0.38f))) canvas.drawRect(print.translate(0f, drop), paint(shade(dark)).also { blur(it, reach) })
         },
+        draft = share < 1f,
     )
 }

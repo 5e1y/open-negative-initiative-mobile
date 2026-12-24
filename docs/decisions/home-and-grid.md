@@ -78,6 +78,10 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **That menu is the editor's ⋯** (owner, 2026-12-22): one component, `Popover` and `PopoverRow`, the same card, rows and
   movement on both, and one glyph for an action both offer (Prepare again is the scan). It opens under the pocket, over it
   near the screen's foot, beside it on its side; the pocket stays lifted, the others dimmed.
+- **A pocket is ready before it comes in sight** (owner, 2026-12-23, pockets that popped in a scroll; `ui/PocketsAhead.kt`): behind Home, the
+  next four are made whole with their prints, the nearest first, then a draft of the others on half their pixels a side, which stands in
+  only until the whole one is made and gives way with no dissolve. What is kept is a share of the memory the phone gives the app, let go
+  when the system caches it: 72 MB held five pockets, so each scroll made them again.
 - **A canister is drawn once per version of the app** (`KeptCanisters`): its PNG waits in the app's cache, since its art
   costs the engine dozens of milliseconds and Home shows it at every launch. An update draws them again.
 - **The engine opens behind Home's first frames** (`RollModel.warm`), so the first roll touched finds it ready.

@@ -15,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -26,6 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Felt
@@ -45,6 +47,9 @@ internal interface Viewed {
     fun settle()
     fun toggleZoom(x: Float, y: Float)
     fun toggled(x: Float, y: Float): View?
+    /** The picture at `to` made ready before the view goes there: the frame that says it stands, `painted` reaching it. */
+    fun glide(to: View): Long
+    fun painted(): Long
 }
 
 internal fun RollModel.viewed(): Viewed = object : Viewed {
@@ -57,6 +62,8 @@ internal fun RollModel.viewed(): Viewed = object : Viewed {
     override fun settle() = this@viewed.settle()
     override fun toggleZoom(x: Float, y: Float) = this@viewed.toggleZoom(x, y)
     override fun toggled(x: Float, y: Float) = this@viewed.toggled(x, y)
+    override fun glide(to: View) = this@viewed.glide(to)
+    override fun painted() = this@viewed.paintedFrame()
 }
 
 /** What the engine says a pinch met, as the hand feels it: a tick on a detent it catches, the edge on a hard stop. */
@@ -115,6 +122,9 @@ internal class Loupe(
         val (ex, ey) = (to.cx - (px - off.x / (s1 * fw))) to (to.cy - (py - off.y / (s1 * fh)))
         moving = scope.launch {
             val photo = view.opening
+            // The way only lays pictures once the one it ends on stands; past the lead, the hand is answered anyway.
+            val stands = view.glide(to)
+            withTimeoutOrNull(ZoomStyle.leadMs) { while (view.painted() < stands) withFrameNanos {} }
             animate(0f, 1f, 0f, Motion.zoom(ZoomStyle.revealDamping, ZoomStyle.revealStiffness, ZoomStyle.restScale)) { t, _ ->
                 ours(photo)
                 val s = exp(ln(s0) + (ln(s1) - ln(s0)) * t)

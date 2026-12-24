@@ -83,10 +83,12 @@ import fr.courtillon.onimobile.ds.PreparingStyle
 import uniffi.oni_mobile_ffi.Extent
 import uniffi.oni_mobile_ffi.Mat
 import fr.courtillon.onimobile.ds.Rest
+import fr.courtillon.onimobile.ds.letPocketsGo
 import fr.courtillon.onimobile.ds.nearestStep
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Felt
 import uniffi.oni_mobile_ffi.View
+import uniffi.oni_mobile_ffi.Waited
 import uniffi.oni_mobile_ffi.Zoom
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
@@ -116,6 +118,7 @@ import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_ROLL
 import fr.courtillon.onimobile.roll.Trouble.Kind.OTHER
 import fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY
 import fr.courtillon.onimobile.ui.TurnPose
+import fr.courtillon.onimobile.ui.letCoversGo
 import fr.courtillon.onimobile.ui.pose
 import fr.courtillon.onimobile.ui.rect
 
@@ -756,8 +759,22 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** What stands for photo `i` until its first frame: its tile, converted as the grid shows it (r29), none until drawn. */
     fun preview(i: Int): ImageBitmap? = tiles[i]
 
-    /** What the stage lays for photo `i` while it waits: its tile. */
-    fun standIn(i: Int): ImageBitmap? = tiles[i]
+    /** The open photo's and its neighbours' pictures the engine drew ahead, sharp on the whole stage where a tile is not. */
+    private val stands = mutableStateMapOf<Int, ImageBitmap>()
+
+    /** What the stage lays for photo `i` while it waits: the picture drawn ahead for it, else its tile. */
+    fun standIn(i: Int): ImageBitmap? = stands[i] ?: tiles[i]
+
+    /** Photo `i`'s picture drawn ahead read from the disk while `ask` is the latest; one an edit left behind goes. */
+    private suspend fun stand(i: Int, ask: Int) {
+        val g = generation
+        val read = attempt(reading) { core -> asks.whileCurrent(ask) { core.standIn(i.toUInt()) } }.getOrNull()?.image()
+        if (g != generation || !asks.current(ask)) return
+        if (read == null) stands.remove(i) else stands[i] = read
+    }
+
+    /** How long the person waited lately, wait by wait, as the engine timed it; none before it runs. */
+    suspend fun waited(): List<Waited> = if (Engines.core == null) emptyList() else attempt(reading) { it.waited() }.getOrDefault(emptyList())
 
     private fun storedPhoto(path: String): Int = (unwritten["photo:$path"] as? Int) ?: prefs.getInt("photo:$path", -1)
 
@@ -1002,6 +1019,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         measured.clear()
         negatives.clear()
         previews.clear()
+        engine?.let { runCatching { it.forgetMeasured() } }
     }
 
     /** What the app does now, on which roll, held at once and written off the main thread: the next launch reads a kill against it. */
@@ -1043,7 +1061,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             atDefaultPriority { Core(supportDir(app).path, File(app.cacheDir, "caches").path, language) }.also {
                 Engines.core = it
                 listen(it)
-                trimWith(app, it)
                 // Bands told before it existed (a launch back into the last roll lays the editor first) are its own too.
                 banded?.let { bands -> it.inset(bands, true) }
             }
@@ -1069,6 +1086,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Told on the main thread by a gesture, laid at once with no post; from the screen's thread, posted.
         override fun displayed(at: Displayed) {
             viewModelScope.launch(Dispatchers.Main.immediate) { this@RollModel.displayed = at }
+        }
+
+        // Laid on the engine's own thread, between two gestures: no step, and the offers on screen stay.
+        override fun shared() {
+            viewModelScope.launch(Dispatchers.Main) {
+                if (photo != null && !photoClosed && !prepRunning) edited(keep = true, whole = true) { it.layShared() }
+            }
         }
 
         override fun refused(reason: String) {
@@ -1099,22 +1123,27 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * What the engine holds is handed back as the screen is hidden (idle textures) and as the process is cached (every
      * photo and cache, decoded again from the disk cache): the system freezes a cached process ten seconds on.
      */
-    private fun trimWith(app: Application, core: Core) = app.registerComponentCallbacks(object : ComponentCallbacks2 {
+    private val trimming = object : ComponentCallbacks2 {
         override fun onTrimMemory(level: Int) {
             if (level < ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) return
             val deep = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
-            Thread { runCatching { core.trim(deep) } }.start()
+            engine?.let { Thread { runCatching { it.trim(deep) } }.start() }
             // Hidden, the tiles keep only what the screen comes back to; cached, only those in sight.
             viewModelScope.launch(Dispatchers.Main) {
                 letGo(if (deep) 0 else TILE_REACH / 2)
                 singles.letGo(if (deep) 0 else SINGLE_REACH / 2)
+            }
+            // Home's pockets and covers are the process's own, whatever screen the app is left from.
+            if (deep) {
+                letPocketsGo()
+                letCoversGo()
             }
         }
 
         override fun onConfigurationChanged(newConfig: Configuration) {}
 
         override fun onLowMemory() {}
-    })
+    }
 
     /** The wait for a new surface's first frame, let go after [FIRST_FRAME_MS] should the engine never tell it. */
     private var standing: Job? = null
@@ -1617,6 +1646,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Where a double tap at `x`, `y` takes the view, nothing moved, for the loupe to carry it there. */
     fun toggled(x: Float, y: Float): View? = engine?.toggled(x.toDouble(), y.toDouble())
+
+    /** The picture at `to` rendered ahead of the way there: the frame that says it stands, none to wait for at zero. */
+    fun glide(to: View): Long = engine?.glide(to)?.toLong() ?: 0L
+
+    /** A tap that a second one may turn into a zoom: what 100 % reads is built meanwhile. */
+    fun nears() {
+        engine?.nears()
+    }
+
+    /** The row of a digital photo's films comes or goes: those beside the photo's own are made ahead while it is there. */
+    fun filmsShown(shown: Boolean) {
+        engine?.filmsShown(shown)
+    }
 
     /** The finger pressing at `x`, `y` on the engine's surface while the base is picked, drawn at `finger`: false off the photo. */
     fun loupeAt(x: Float, y: Float, finger: Offset = Offset(x, y)): Boolean {
@@ -3181,6 +3223,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             // Reads for a photo the hand has already left never start, so the latest ask's come next on `reading`.
             val at = attempt(reading) { core -> asks.whileCurrent(ask) { core.placed(index.toUInt()) } }.getOrNull()
             if (g == generation && laid == null && waiting == index) laid = Laid(index, at)
+            stand(index, ask)
         }
         tile(index)
     }
@@ -3197,10 +3240,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
     }
 
-    /** Photo `index`'s neighbours' tiles asked ahead while its ask is the latest, the next first, `but` not yet. */
+    /** Photo `index`'s neighbours' tiles and stand-ins asked ahead while its ask is the latest, the next first, `but` not yet. */
     private fun ahead(index: Int, ask: Int, but: Int? = null) {
         if (!asks.current(ask)) return
-        listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat && it != but }.forEach { tile(it) }
+        val beside = listOf(index + 1, index - 1).filter { roll?.prepared?.getOrNull(it) == true && it != flat && it != but }
+        beside.forEach { tile(it) }
+        stands.keys.retainAll { it == index || it in beside }
+        viewModelScope.launch { beside.forEach { stand(it, ask) } }
     }
 
     /**
@@ -3307,6 +3353,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Tile `i` of the strip, drawn once the open photo has landed, again when `fresh` says its photo changed. */
     fun tile(i: Int, fresh: Boolean = false) {
         if (!fresh && tiles.containsKey(i) && i !in stale) return
+        if (fresh) stands.remove(i)
         if (fresh && loose) openList.getOrNull(i)?.let(singles::changed)
         if (i !in firstAsked) firstAsked.add(0, i)
         develop()
@@ -3348,6 +3395,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** What the strip kept of the tiles just cleared goes with them, their worker too. */
     private fun undeveloped() {
+        stands.clear()
         retiling?.cancel()
         developing?.cancel()
         developing = null
@@ -4609,6 +4657,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         photo = null
         waiting = null
         tiles.clear()
+        stands.clear()
         stale.clear()
         generation++
         live = true
@@ -4616,6 +4665,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     init {
+        app.registerComponentCallbacks(trimming)
         // The roll left, on the photo left: drawn from its snapshot before the engine opens it, or opened plainly when no
         // whole snapshot was kept.
         val last = folder
@@ -4650,6 +4700,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
     override fun onCleared() {
         writeKept()
+        getApplication<Application>().unregisterComponentCallbacks(trimming)
         engine?.let { e -> Thread { runCatching { e.flush() } }.start() }
         // The model's threads end with it; the engine, the process's own, stays for the next one.
         work.close()
@@ -4657,6 +4708,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         reading.close()
         scales.close()
         preparing.close()
+        sizing.close()
+        surfacing.close()
+        prints.close()
         super.onCleared()
     }
 }

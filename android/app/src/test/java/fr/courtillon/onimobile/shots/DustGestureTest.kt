@@ -40,6 +40,7 @@ internal class Dusty(private val photo: Photo, private val specks: List<Window>,
     override fun panel(): List<Block> = emptyList()
     override fun rested() = false
     override fun settle() {}
+    override fun nears() {}
     override fun inset(bands: Bands, settled: Boolean) {}
     override fun stage(width: UInt, height: UInt) {}
     override fun setView(scale: Double?, cx: Double, cy: Double, held: Boolean) {}
