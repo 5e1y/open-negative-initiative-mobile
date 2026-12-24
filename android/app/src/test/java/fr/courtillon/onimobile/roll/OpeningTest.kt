@@ -77,6 +77,8 @@ class OpeningTest {
         m.cancelOpen()
         assertNull(m.opening)
         assertFalse(m.busy)
+        // The engine may hold the other roll already: a tap on the last one reads it again, at once.
+        assertFalse(m.holds(left!!))
         gate.countDown()
         settle(job)
         assertTrue(job.isCancelled)

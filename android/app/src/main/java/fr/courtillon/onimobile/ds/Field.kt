@@ -115,7 +115,8 @@ class FieldPlace(val key: String, val across: Float, val up: Float, val from: St
 
 /** What the square asks of its owner. */
 interface FieldHand {
-    fun grab()
+    /** The point taken where it stands, to be `carried` by the finger's travel; else laid under the finger. */
+    fun grab(carried: Boolean)
     /** The point at `across`, `up`, both from 0 to 1. */
     fun slide(across: Float, up: Float)
     /** The hand off the square, on the place of key `on` when it let go beside it. */
@@ -209,7 +210,7 @@ internal fun Field(
                         val inset = FieldStyle.inset.toPx()
                         val to = Offset((lift.position.x - inset) / room(), 1f - (lift.position.y - inset) / room()).within()
                         haptics.tick()
-                        owner.grab()
+                        owner.grab(carried = false)
                         owner.slide(to.x, to.y)
                         owner.release(near(to))
                         return@awaitEachGesture
@@ -225,7 +226,7 @@ internal fun Field(
                     dragged = raw
                     held = true
                     finer = slow
-                    owner.grab()
+                    owner.grab(carried = true)
                     try {
                         lifted = drag(grabbed.id) { change ->
                             val by = change.positionChange() * gain / room()

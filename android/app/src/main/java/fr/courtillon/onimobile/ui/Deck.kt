@@ -77,6 +77,7 @@ import fr.courtillon.onimobile.ds.shrinks
 import fr.courtillon.onimobile.ds.squircle
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Slide
 import fr.courtillon.onimobile.roll.field
 import fr.courtillon.onimobile.roll.valueOf
 import kotlin.math.roundToInt
@@ -203,10 +204,11 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
         val from = plan.swatch(state.carousel, last?.key) ?: to.scaled(ToolsStyle.faceFrom)
         if (tier.still) to else lerp(from, to, tier.raise)
     }
-    // Under the row's fingers it takes none: what is put away lies under the row coming back.
-    val hold = if (logic.open != null) Modifier.pointerInput(Unit) {} else Modifier
     tier.ground = { ground().translate(0f, -with(density) { tall.toPx() }) }
-    Box(modifier.size(wide, tall).then(hold)) {
+    Box(modifier.size(wide, tall)) {
+        // Between its keys what is open lets no touch through to the row under it; over a control's face the tools on the
+        // photo keep theirs. Put away it holds none, lying under the row coming back.
+        logic.open?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(if (it.field != null) tall else size.carousel).pointerInput(Unit) {}) }
         // The keys come from under the face, which passes over their places on its way.
         field?.field?.let { FieldKeys(m, it, tier, plan) }
         DoneKey(
@@ -379,10 +381,10 @@ internal fun FieldPad(m: RollModel, c: Control.Field, state: ToolsState, modifie
         remember(m.places) { m.places.map { FieldPlace(it.key, it.across, it.up, it.from) } },
         FieldInks(ink(c.across.low), ink(c.across.high), ink(c.up.low), ink(c.up.high)),
         object : FieldHand {
-            override fun grab() {
+            override fun grab(carried: Boolean) {
                 state.sliding = true
                 m.pick(c.id)
-                m.grab()
+                m.grab(if (carried) Slide.Two(c.across.at, c.up.at) else null)
             }
             override fun slide(across: Float, up: Float) = m.slideField(across, up)
             override fun release(on: String?) {

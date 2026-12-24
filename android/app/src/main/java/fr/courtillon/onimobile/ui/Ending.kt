@@ -75,7 +75,7 @@ internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
     val n = e.written.size
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         FolderLine(m, e.folder, if (e.sheet) stringResource(R.string.sheet_in, leaf(e.folder)) else pluralStringResource(R.plurals.export_in, n, n, leaf(e.folder)))
-        if (m.folder?.let { e.elsewhere(it) } == true) Label(stringResource(R.string.elsewhere_note), tone = Tone.INK2, centred = true, wrap = true)
+        if (!m.loose && m.folder?.let { e.elsewhere(it) } == true) Label(stringResource(R.string.elsewhere_note), tone = Tone.INK2, centred = true, wrap = true)
         val passed = e.skipped.singleOrNull()
         // One photo passed over is named; several are counted.
         if (e.skipped.isNotEmpty()) Label(if (passed != null) stringResource(R.string.skipped_photo, passed + 1) else pluralStringResource(R.plurals.skipped, e.skipped.size, e.skipped.size), tone = Tone.INK2, centred = true, wrap = true)

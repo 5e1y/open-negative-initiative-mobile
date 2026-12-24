@@ -87,8 +87,6 @@ import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Writes
-import fr.courtillon.onimobile.roll.plan
-import fr.courtillon.onimobile.roll.scope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
@@ -109,8 +107,12 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
     val session = m.export
     val open = m.photo?.index?.toInt() ?: 0
     val reduced = reducedMotion()
-    val scene = remember(session, open, reduced) { ExportScene((session.exportable() + open).distinct().sorted(), open, reduced) }
+    // A Prepare since adds the photos it measured.
+    val photos = (session.exportable() + open).distinct().sorted()
+    val scene = remember(session, photos, open, reduced) { ExportScene(photos, open, reduced) }
     val was = remember(scene) { mutableStateOf(false) }
+    // An export seen through to its end is told once: the next time, the choices.
+    val over = remember(scene) { mutableStateOf(false) }
     val still = LocalInspectionMode.current
     // The roll's pocket is made once the editor has settled, so the export opens at the touch.
     var ahead by remember(m.folder) { mutableStateOf(false) }
@@ -124,9 +126,9 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         // Composed only while it shows or still leaves.
         if (!shown && (!was.value || scene.gone)) {
             SideEffect {
-                // An export seen through to its end is told once: the next time, the choices.
-                if (was.value && session.phase is ExportPhase.Done) session.reconsider()
+                if (was.value) session.closed(told = over.value)
                 was.value = false
+                over.value = false
             }
             return@BoxWithConstraints
         }
@@ -139,6 +141,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         }
         BackHandler(shown && live, closed)
         val now = told(m, session)
+        SideEffect { over.value = now.at == At.DONE }
         follow(m, session, scene, now)
         val title = stringResource(R.string.export_title)
         val most = maxHeight * ContactStyle.keysMost
@@ -374,15 +377,15 @@ private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: A
 
 /** The part of the roll the key writes, its photos changed since; none when it writes all of what is chosen. */
 private fun part(m: RollModel, session: ExportSession): List<Int>? =
-    plan(m.marks, m.flat, m.photo?.index?.toInt(), session.roll, session.jpeg).takeIf { session.roll && !session.sheet && it.partial }?.which
+    m.planned(session, session.jpeg).takeIf { session.roll && !session.sheet && it.partial }?.which
 
-/** What starts the export the choices ask for; null while it cannot: another one runs, or the phone lacks the room. */
+/** What starts the export the choices ask for; null while it cannot: another one runs, the roll is measured, or the phone lacks the room. */
 @Composable
 private fun starts(m: RollModel, session: ExportSession): (() -> Unit)? {
     val open = m.photo?.index?.toInt()
     val ask = notifyAsk()
     // One export at a time, of any roll; and none the phone has no room for, which waits for another choice.
-    if (Exports.running || lacksRoom(m.weight(session), m.free)) return null
+    if (Exports.running || m.measuringRoll || lacksRoom(m.going(session, session.jpeg), m.free)) return null
     return {
         val which = part(m, session)
         if (session.roll) ask { session.start(open, which) } else session.start(open, which)
@@ -401,7 +404,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
     val open = m.photo?.index?.toInt()
     val asked = if (session.roll) exportable else listOfNotNull(open)
     val waiting = session.awaiting.filter { it in asked }
-    val p = plan(m.marks, m.flat, open, session.roll, session.jpeg)
+    val p = m.planned(session, session.jpeg)
     val changed = session.roll && !session.sheet && p.partial
     Hindrance(m, session)
     // Never a bar to the export: the note and the way to the photos, which the export does not wait for.
@@ -417,10 +420,12 @@ private fun Choices(m: RollModel, session: ExportSession) {
             }
         }
     }
+    val unmeasured = if (session.roll) session.unmeasured().size else 0
+    if (unmeasured > 0) Label(pluralStringResource(R.plurals.export_unmeasured, unmeasured, unmeasured), Modifier.fillMaxWidth(), tone = Tone.INK2, wrap = true)
     // Only the photos changed are offered once the roll holds its files: the whole roll again is the quiet choice.
     if (changed) {
         val ask = notifyAsk()
-        TextKey(stringResource(R.string.export_all_again, p.all), enabled = !Exports.running) { ask { session.start(open, scope(m.marks, m.flat, open, true)) } }
+        TextKey(stringResource(R.string.export_all_again, p.all), enabled = !Exports.running && !m.measuringRoll) { ask { session.start(open, exportable) } }
     }
     val writes = listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll), stringResource(R.string.export_sheet))
     val several = exportable.size > 1
@@ -439,7 +444,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
     val start = starts(m, session)
     val count = exportable.size
     val words = when {
-        changed -> pluralStringResource(R.plurals.export_changed, p.changed, p.changed)
+        changed -> pluralStringResource(if (p.fresh) R.plurals.export_left else R.plurals.export_changed, p.changed, p.changed)
         session.again && session.last == session.choice -> stringResource(R.string.export_again)
         session.sheet -> stringResource(R.string.export_sheet_one)
         !session.roll -> stringResource(R.string.export_one)
@@ -450,20 +455,21 @@ private fun Choices(m: RollModel, session: ExportSession) {
     Button(listOfNotNull(words, weighs).joinToString(SEPARATOR), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, enabled = start != null) { start?.invoke() }
 }
 
-/** Why the export cannot start, in `ink`, and the way on: another roll's under way, or the phone short of room. */
+/** Why the export cannot start, in `ink`, and the way on: another one under way, the roll being measured, or the phone short of room. */
 @Composable
 private fun Hindrance(m: RollModel, session: ExportSession) {
     val context = LocalContext.current
     val format = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
-    val bytes = m.weight(session)
+    val bytes = m.going(session, session.jpeg)
     val free = m.free
-    val other = Exports.job?.takeIf { it.running && it.folder != m.folder }
+    val other = Exports.job?.takeIf { it.running && !session.running }
     if (other != null) return Label(stringResource(R.string.export_busy, other.roll, other.progress?.done?.toInt() ?: 0, other.total), Modifier.fillMaxWidth(), wrap = true)
+    if (m.measuringRoll) return Label(stringResource(R.string.export_measuring), Modifier.fillMaxWidth(), wrap = true)
     if (!lacksRoom(bytes, free) || bytes == null || free == null) return
     Label(stringResource(R.string.export_no_room, sizeText(significant(bytes), format), sizeText(free, format)), Modifier.fillMaxWidth(), wrap = true)
     // The way to free some, and what JPEG would weigh where TIFF is chosen.
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
-        val small = if (!session.jpeg) m.weight(session.roll, true) else null
+        val small = if (!session.jpeg) m.going(session, true) else null
         val about = stringResource(R.string.export_about)
         if (small != null) Label(stringResource(R.string.export_jpeg_instead, weightText(small, format, about)), Modifier.weight(1f), tone = Tone.INK2, wrap = true)
         else Spacer(Modifier.weight(1f))

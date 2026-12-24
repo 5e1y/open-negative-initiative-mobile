@@ -204,7 +204,7 @@ internal fun Carousel(
             }
             .drawWithContent {
                 // No effects yet (a restored roll): quiet glyph and label blanks at the swatches' places, as the zone's.
-                if (effects.isEmpty()) blanks(ringSide, size.compact, wide, size.carousel, vertical = false)
+                if (effects.isEmpty() && m.unmeasured == null) blanks(ringSide, size.compact, wide, size.carousel, vertical = false)
                 drawContent()
                 travellingRing(ring, list, wide.toPx(), size.carousel.toPx(), vertical = false)
             },
@@ -278,7 +278,7 @@ private fun StandingCarousel(
                     )
                 }
                 .drawWithContent {
-                    if (effects.isEmpty()) blanks(ringSide, size.compact, wide, tall, vertical = true)
+                    if (effects.isEmpty() && m.unmeasured == null) blanks(ringSide, size.compact, wide, tall, vertical = true)
                     drawContent()
                     travellingRing(ring, list, wide.toPx(), tall.toPx(), vertical = true)
                 },

@@ -22,7 +22,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
@@ -240,7 +242,8 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
             val end = if (!goes) 0f else if (raw < 0f) -gap else gap
             if (reduced) shift = end else catchOn(shift, end, speed, DS.EditorStyle.pageRest) { shift = it }
             if (!goes || next == null) return@launch reset()
-            send(next)
+            // A hand on the tools may have sent it already (`land`).
+            if (committing == next) send(next)
             try {
                 // The neighbour holds the stage till this ask's own stand-in or frame is laid, or the ask has ended.
                 snapshotFlow { handedOver(m.develop, m.askedPhoto, m.waiting, m.photo?.index?.toInt(), m.pictured(), next) }.first { it }
@@ -275,6 +278,11 @@ internal class Pager(private val m: RollModel, private val haptics: Grammar) {
         if (m.zoom?.fitted == false) m.fitView()
         opened = next
         m.open(next)
+    }
+
+    /** A hand on the tools: the photo a swipe sent it to is opened at once, its page still sliding in, so what it lays is that one's. */
+    fun land() {
+        committing?.let(::send)
     }
 
     /** Whether no hand or settle moves the photos. */
@@ -541,6 +549,14 @@ internal fun PagerOverlay(m: RollModel, pager: Pager, modifier: Modifier = Modif
                 }
             },
         )
+    }
+}
+
+/** A finger's touch anywhere here lands the photo a swipe still brings (`Pager.land`), before what lies under it takes it. */
+internal fun Modifier.landing(pager: Pager): Modifier = pointerInput(pager) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        pager.land()
     }
 }
 

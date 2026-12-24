@@ -124,6 +124,25 @@ class FoldersTest {
     }
 
     @Test
+    fun anotherDiskPluggedInKeepsThePicks() = runTest {
+        lay("ssd/Roll/a.nef", "ssd/Roll/b.nef", "ssd/Roll/c.nef", "ssd/Other/a.nef")
+        val f = folders()
+        f.ask("${ssd.root}/Roll", whole = true)
+        settle()
+        listOf("a", "b", "c").forEach { f.pick("${ssd.root}/Roll/$it.nef") }
+        File(top, "ssd/Roll/b.nef").delete()
+        disks = listOf(ssd, phone, Drive("Card", File(top, "card").path))
+        f.look()
+        settle()
+        assertEquals(3, f.drives.size)
+        assertEquals(listOf("a.nef", "c.nef"), names(f.chosen()))
+        // Twin: another folder takes none of them.
+        f.go("${ssd.root}/Other")
+        settle()
+        assertEquals(emptySet<String>(), f.picked)
+    }
+
+    @Test
     fun onlyWhatIsInSightIsReadOnceAndAFileWithNoPictureIsNotAskedAgain() = runTest {
         lay(*Array(60) { "ssd/Roll/p${it + 1}.nef" })
         drawn = { if (it.endsWith("/p2.nef")) null else placeholder(36, 24) }

@@ -179,7 +179,8 @@ class Folders internal constructor(
                 }
             }
             withTimeoutOrNull(GLANCE_MS) { counting.join() }
-            picked = emptySet()
+            // The same folder looked at again, a disk come or gone, keeps the picks still in it.
+            picked = if (next.path == shelf?.path) picked intersect next.photos.toSet() else emptySet()
             seen.clear()
             shelf = FolderView(next.path, next.folders.filterNot { glances[it]?.empty == true }, next.photos, next.out)
         }
