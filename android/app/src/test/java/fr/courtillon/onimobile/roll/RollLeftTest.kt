@@ -142,6 +142,42 @@ class RollLeftTest {
         assertTrue(core.drawn.all { it.first == "left" })
     }
 
+    @Test
+    fun aCoverTakesNoPhotoOfTheRollOpenedNext() = alone {
+        val (m, clock) = left()
+        val path = m.folder!!
+        val own = m.tiles.keys.toSet()
+        m.home()
+        clock.until { core.waiting == 1 }
+        val was = m.covered
+        val next = m.openRoll(rollFolders()[1], From.HERO)
+        clock.until { core.holds == "next" }
+        turns.release(100)
+        clock.until { m.covered > was && next.isCompleted }
+        clock.settle()
+        val foreign = core.drawn.filter { it.first == "next" }.map { it.second } - own
+        assertTrue("one was drawn of the next roll", foreign.isNotEmpty())
+        assertEquals(emptyList<Int>(), m.piled(path).filter { it in foreign })
+    }
+
+    @Test
+    fun aRollsExportRecordIsReadBeforeAnotherIsHeld() = alone {
+        val (m, clock) = left()
+        val path = m.folder!!
+        // The roll's first photo is open, drawn anew for its cover.
+        core.render = Semaphore(0)
+        m.photo = m.photo!!.copy(index = m.pileTop()!!.toUInt())
+        turns.release(100)
+        m.home()
+        clock.until { core.rendering }
+        m.openRoll(rollFolders()[1], From.HERO)
+        clock.settle()
+        core.render.release()
+        clock.until { core.holds == "next" }
+        clock.settle()
+        assertEquals("1000;2", m.getApplication<Application>().getSharedPreferences("roll", 0).getString("exported:$path", null))
+    }
+
     /** The photos roll `path`'s snapshot says its cover holds. */
     private fun RollModel.piled(path: String): List<Int> =
         Snapshot.of(java.io.File(coverOf(getApplication(), path), SNAPSHOT).readText())!!.tiles

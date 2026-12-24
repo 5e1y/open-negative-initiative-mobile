@@ -1252,8 +1252,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The open roll's export record kept for its cover, read from the engine on its thread; none once it is gone. */
     private suspend fun keepExported(path: String) {
-        val read = withContext(work) { runCatching { core().exportRecord() } }
-        val record: ExportRecord? = read.getOrElse { return }
+        withContext(work) { runCatching { core().exportRecord() } }.onSuccess { keepExported(path, it) }
+    }
+
+    private fun keepExported(path: String, record: ExportRecord?) {
         prefs.edit().apply {
             if (record == null) remove("exported:$path") else putString("exported:$path", "${record.atMs};${record.changed}")
         }.apply()
@@ -4319,23 +4321,28 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             // The open photo drawn on the engine's thread behind its edits, before any other roll it is asked to open;
             // a photo that cannot be drawn keeps its strip tile, its own failure said where it is edited.
             var refusal: String? = null
+            var record: Result<ExportRecord?>? = null
             val main = call { core ->
                 refusal = core.flush()
+                record = runCatching { core.exportRecord() }
                 open?.takeIf { it == top }?.let { runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }
             }?.image()?.asAndroidBitmap()
-            keepExported(path)
+            record?.onSuccess { keepExported(path, it) }
             // A refusal is said while the engine still holds this roll; once another is opening, a retry would write
             // that one, so the refusal goes to the log alone.
             if (opened == left) kept(refusal, false) else refusal?.let { log("edits of a roll left not saved: $it") }
+            // A photo is asked by its place in the roll the engine holds: one drawn as another roll opened may be that one's.
+            suspend fun drawn(i: Int, side: Int): Bitmap? = if (opened != left) null else
+                attempt(strip) { it.thumbnail(i.toUInt(), side.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap()?.takeIf { opened == left }
             // The under prints read at the pile's size on the strip's thread, unless another roll is opening.
             val others = under.mapNotNull { i ->
                 val tile = held[i]?.takeIf { max(it.width, it.height) >= PILE_SIDE }
-                    ?: if (opened == left) attempt(strip) { it.thumbnail(i.toUInt(), PILE_SIDE.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap() else null
+                    ?: drawn(i, PILE_SIDE)
                 (tile ?: held[i])?.let { i to it }
             }
             val first = main ?: top?.let { i ->
                 small?.takeIf { max(it.width, it.height) >= COVER_SIDE }
-                    ?: (if (opened == left) attempt(strip) { it.thumbnail(i.toUInt(), COVER_SIDE.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap() else null)
+                    ?: drawn(i, COVER_SIDE)
                     ?: small
             }
             keepTiles(path, listOfNotNull(first?.let { top!! to it }) + others, snap, r)
