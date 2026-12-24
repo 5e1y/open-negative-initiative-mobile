@@ -7620,6 +7620,8 @@ enum class Glyph {
     BLACK_LIFT,
     WHITE_LIFT,
     VIGNETTE,
+    VIGNETTE_REACH,
+    VIGNETTE_SHAPE,
     CHROME,
     CANISTER,
     APERTURE,
