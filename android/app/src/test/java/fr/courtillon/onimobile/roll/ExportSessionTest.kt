@@ -241,4 +241,24 @@ class ExportSessionTest {
         assertEquals(ExportMark.NONE, s.marks[1])
         assertTrue(s.phase is ExportPhase.Failed)
     }
+
+    @Test
+    fun anEndToldGivesTheChoicesBackEvenOnceAPhotoWasEdited() = isolated {
+        val s = session(Kept("export:/r" to "roll;jpeg"))
+        s.start(open = 3)
+        advanceUntilIdle()
+        s.edited(3)
+        s.open(3)
+        // Its end still told, the phase already back at rest: closing the screen must leave it for the choices.
+        assertEquals(ExportPhase.Idle, s.phase)
+        assertFalse(s.again)
+        s.closed(told = true)
+        assertTrue(s.again)
+        // Twin: a halt left as it stands is told again.
+        val halted = session()
+        halted.begin(listOf(0, 1))
+        halted.finish(wrote(listOf(0u), stopped = true), 0)
+        halted.closed(told = false)
+        assertTrue(halted.phase is ExportPhase.Stopped)
+    }
 }

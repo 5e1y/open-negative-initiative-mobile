@@ -183,6 +183,11 @@ class ExportSession(
         phase = ExportPhase.Idle
     }
 
+    /** The export screen closed: an end it `told` is told once, the choices next time, whatever was edited since it ended. */
+    fun closed(told: Boolean) {
+        if (told || phase is ExportPhase.Done) reconsider()
+    }
+
     /** Photo `i` edited: a file written for it no longer says it, and an export done that wrote it is stale. */
     fun edited(i: Int) {
         if (marks.getOrNull(i) == ExportMark.WRITTEN) marks[i] = ExportMark.CHANGED

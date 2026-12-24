@@ -111,6 +111,8 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
     val reduced = reducedMotion()
     val scene = remember(session, open, reduced) { ExportScene((session.exportable() + open).distinct().sorted(), open, reduced) }
     val was = remember(scene) { mutableStateOf(false) }
+    // An export seen through to its end is told once: the next time, the choices.
+    val over = remember(scene) { mutableStateOf(false) }
     val still = LocalInspectionMode.current
     // The roll's pocket is made once the editor has settled, so the export opens at the touch.
     var ahead by remember(m.folder) { mutableStateOf(false) }
@@ -124,9 +126,9 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         // Composed only while it shows or still leaves.
         if (!shown && (!was.value || scene.gone)) {
             SideEffect {
-                // An export seen through to its end is told once: the next time, the choices.
-                if (was.value && session.phase is ExportPhase.Done) session.reconsider()
+                if (was.value) session.closed(told = over.value)
                 was.value = false
+                over.value = false
             }
             return@BoxWithConstraints
         }
@@ -139,6 +141,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         }
         BackHandler(shown && live, closed)
         val now = told(m, session)
+        SideEffect { over.value = now.at == At.DONE }
         follow(m, session, scene, now)
         val title = stringResource(R.string.export_title)
         val most = maxHeight * ContactStyle.keysMost
