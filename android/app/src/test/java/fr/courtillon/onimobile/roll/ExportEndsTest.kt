@@ -96,6 +96,46 @@ class ExportEndsTest {
     }
 
     @Test
+    fun theLastPhotoPassedOverEndsTheExport() = alone {
+        val runs = runs("roll;jpeg")
+        val last = asked.last()
+        val twice = failedRoll(asked.size - 1).let { it.copy(tries = mapOf(last to 2)) }
+        assertEquals(last, twice.failedAt)
+        m.ending = twice
+        m.marks = asked.map { uniffi.oni_mobile_ffi.FrameMark(false, uniffi.oni_mobile_ffi.Mark.CURRENT, true, 1uL) }
+        m.skip()
+        assertEquals(How.DONE, m.ending!!.how)
+        assertEquals(setOf(last), m.ending!!.skipped)
+        assertFalse(m.ending!!.whole)
+        assertEquals(emptyList<List<Int>>(), runs)
+        // Twin: photos left to write are written, the end not told yet.
+        m.ending = failedRoll(3).copy(tries = mapOf(3 to 2))
+        m.skip()
+        assertEquals(1, runs.size)
+        assertEquals(How.FAILED, m.ending!!.how)
+        // Nothing written at all: no end to tell, the choices.
+        m.ending = failedRoll(0).copy(asked = listOf(0), tries = mapOf(0 to 2))
+        m.skip()
+        assertNull(m.ending)
+        assertTrue(m.export.again)
+    }
+
+    @Test
+    fun aPhotoOnceMissingFromTheSheetIsPrintedWithAllTheOthers() = alone {
+        val runs = runs("sheet;jpeg")
+        val sheet = skippedRoll().copy(sheet = true)
+        m.ending = sheet
+        m.retrySkipped(12)
+        // The sheet is one file, written over: the photo alone would leave the others off it.
+        assertEquals(listOf(asked), runs)
+        // Twin: a file of its own is written alone.
+        val own = runs("roll;jpeg")
+        m.ending = skippedRoll()
+        m.retrySkipped(12)
+        assertEquals(listOf(listOf(12)), own)
+    }
+
+    @Test
     fun anExportIsARollsWhileItsPhotosStandWhereTheyWere() {
         val job = exportJob(m)
         val photos = m.roll!!.photos
