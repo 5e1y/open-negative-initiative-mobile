@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.GlyphKey
@@ -286,7 +287,7 @@ private const val SMALL = 1.02f
 /** The head's keys, as much as `shown`; none answers while they go. */
 @Composable
 private fun Keys(m: RollModel, keys: List<HeadAct>, arrival: Arrival?, shown: () -> Float) =
-    Row(Modifier.graphicsLayer { alpha = shown() * (arrival?.keysShown() ?: 1f) }) {
+    Row(Modifier.graphicsLayer { alpha = shown() * (arrival?.keysShown() ?: 1f) }, Arranged.discs) {
         for (key in keys) GlyphKey(key.glyph, key.label, enabled = m.live && key.why == null, disc = true, clicked = key.act)
     }
 

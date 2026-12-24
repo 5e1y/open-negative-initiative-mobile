@@ -32,7 +32,7 @@ fun StepHead(title: String, line: String?, back: (() -> Unit)?, modifier: Modifi
         }
     }
     if (wide || back == null) {
-        Row(modifier.fillMaxWidth().clearsCutout().padding(top = if (wide) DS.PaneStyle.headTop else DS.Rhythm.content).padding(start = if (back == null) DS.Rhythm.gutter else s.keyEdge, end = s.keyEdge)) {
+        Row(modifier.fillMaxWidth().clearsCutout().padding(top = if (wide) DS.PaneStyle.headTop else DS.Rhythm.content).padding(start = if (back == null) DS.Rhythm.gutter else s.keyEdge, end = s.textEdge)) {
             if (back != null) BackKey(back)
             words(Modifier.weight(1f).padding(start = if (back == null) DS.Space.none else s.titleGap, top = if (back == null) DS.Space.none else s.titleBeside))
             end()
@@ -40,7 +40,7 @@ fun StepHead(title: String, line: String?, back: (() -> Unit)?, modifier: Modifi
         return
     }
     Column(modifier.fillMaxWidth().clearsCutout()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = s.bar).padding(horizontal = s.keyEdge), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = s.bar).padding(start = s.keyEdge, end = s.textEdge), verticalAlignment = Alignment.CenterVertically) {
             BackKey(back)
             Label(title, Modifier.weight(1f).padding(start = s.titleGap), role = TextRole.HEADLINE, wrap = true)
             end()

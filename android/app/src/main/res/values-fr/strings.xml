@@ -135,6 +135,7 @@
     <string name="fold_hidden">Replié</string>
     <string name="share">Partager</string>
     <string name="view">Ouvrir la photo</string>
+    <string name="view_first">Voir la 1re</string>
     <string name="percent">%1$d\u202F%%</string>
     <string name="cannot_lend">Aucune app ne sait ouvrir ce fichier ici.</string>
     <string name="not_measured">Cette photo n’a pas encore été mesurée.</string>
@@ -243,7 +244,7 @@
     <string name="export_stopped_at">Export arrêté · %1$d sur %2$d</string>
     <string name="export_failed_at">Export interrompu · %1$d sur %2$d</string>
     <string name="roll_preparing">Préparation · %1$d sur %2$d</string>
-    <string name="prepare_busy">Une pellicule est en préparation. Ouvrez-la pour la suivre ou l’arrêter ; le reste s’ouvrira ensuite.</string>
+    <string name="prepare_busy">Un rouleau est en préparation. Ouvrez-le pour le suivre ou l’arrêter ; le reste s’ouvrira ensuite.</string>
     <string name="prepare_waits">Un export est en cours. La préparation attend qu’il se termine.</string>
 
     <string name="export_no_room">Pas assez de place\u202F: %1$s pour %2$s libres</string>
@@ -268,12 +269,12 @@
     <string name="infos_copy">Copier les infos</string>
     <string name="infos_send">Envoyer en fichier</string>
     <plurals name="infos_send_all">
-        <item quantity="one">Envoyer %d pellicule</item>
-        <item quantity="other">Envoyer les %d pellicules</item>
+        <item quantity="one">Envoyer %d rouleau</item>
+        <item quantity="other">Envoyer les %d rouleaux</item>
     </plurals>
     <plurals name="infos_rolls">
-        <item quantity="one">%d pellicule</item>
-        <item quantity="other">%d pellicules</item>
+        <item quantity="one">%d rouleau</item>
+        <item quantity="other">%d rouleaux</item>
     </plurals>
     <plurals name="infos_copied">
         <item quantity="one">Infos de %d photo copiées</item>
@@ -417,7 +418,7 @@
     <string name="stock_search">Rechercher une pellicule</string>
     <string name="stock_none_found">Aucune pellicule ne correspond.</string>
     <string name="stock_all">Toutes</string>
-    <string name="flat_key">Flat-field</string>
+    <string name="flat_key">Lumière seule</string>
     <string name="a11y_pocket_film">%1$s, pellicule %2$s</string>
     <string name="stock_recent">Récentes</string>
     <plurals name="prepare_photos">
@@ -504,7 +505,7 @@
     <string name="stage_pick">Prendre le film nu au centre</string>
     <string name="photo_opening">Ouverture de la photo…</string>
     <string name="ending_details_title">Détails de l’export</string>
-    <string name="ending_technical">Texte technique</string>
+    <string name="ending_technical">Détails techniques</string>
     <string name="copy_log">Copier</string>
     <string name="log_copied">Journal copié</string>
     <string name="ending_more">Plus d’options</string>

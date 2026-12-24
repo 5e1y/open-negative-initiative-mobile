@@ -94,3 +94,6 @@ The owner's list r30 (2026-12-19), with what later rounds changed:
 - Grid tiles arriving in sight fade in; a pocket pressed gives a hair; Home's head ground follows the scroll.
 - **Every menu is one component** (`Popover`, `PopoverRow`; owner, 2026-12-22): grown from what it acts on, a key, a pocket or a swatch, its
   rows lighting a rounded fill (r34). A new menu goes through it.
+- **Back never moves nor changes size from one screen to the next** (2026-12-24, the look's audit): the editor's 48 disc on the
+  20 gutter everywhere, the export's × in its place, and a head's discs 8 apart. A disc on a sheet takes the next grey, or it
+  would not show. The flat-field chosen lies in one capsule with its frame and its ×, so that × is never read as the screen's.

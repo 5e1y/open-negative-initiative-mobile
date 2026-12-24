@@ -88,7 +88,7 @@ internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
             }
         }
         FootKeys(Modifier.padding(top = DS.Space.s)) {
-            Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
+            Button(stringResource(if (files.size > 1) R.string.view_first else R.string.view), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
             ShareKey(m, files, sharing, ButtonKind.ACCENT, it)
         }
     }
@@ -107,7 +107,7 @@ internal fun Halted(m: RollModel, e: Ending, titled: Boolean, details: () -> Uni
 
 /**
  * An end's details in a docked sheet over the export: the summary in the person's words first, the engine's own text
- * folded under "Texte technique", then Copier and Partager le journal.
+ * folded under "Détails techniques", then Copier and Partager le journal.
  */
 @Composable
 internal fun EndingDetails(m: RollModel, e: Ending, dismissed: () -> Unit) {
@@ -216,7 +216,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, sharing: Sharing, again: () -> 
         if (!more) TextKey(stringResource(R.string.ending_more), Modifier.padding(top = DS.Space.s)) { more = true }
         if (more) {
             if (n > 0) FootKeys(Modifier.padding(top = DS.Rhythm.keys)) {
-                Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
+                Button(stringResource(if (n > 1) R.string.view_first else R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
                 ShareKey(m, files, sharing, ButtonKind.NEUTRAL, it)
             }
             TextKey(stringResource(R.string.export_change), Modifier.padding(top = DS.Space.s)) { again() }

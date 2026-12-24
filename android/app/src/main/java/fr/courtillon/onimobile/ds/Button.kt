@@ -329,6 +329,8 @@ fun GlyphKey(
     }
     var running by remember { mutableStateOf(false) }
     val haptics = LocalHaptics.current
+    // On a sheet the raised grey is the ground itself: the disc takes the next one, or it would not show.
+    val face = if (LocalGround.current == Ground.GROUND) DS.Colour.surface else DS.Colour.control
     val again by rememberUpdatedState(repeat)
     val live by rememberUpdatedState(enabled)
     LaunchedEffect(running) {
@@ -355,15 +357,15 @@ fun GlyphKey(
             .semantics { contentDescription = help },
         contentAlignment = Alignment.Center,
     ) {
-        if (disc) Box(Modifier.size(DS.StepHeadStyle.disc).veil(DS.StepHeadStyle.disc / 2))
+        if (disc) Box(Modifier.size(DS.StepHeadStyle.disc).veil(DS.StepHeadStyle.disc / 2, fill = face))
         Icon(icon, Modifier.size(DS.Touch.glyph), ink)
         HoldCaption(help, named)
     }
 }
 
-/** `ds::close_disc` (direction §4.3): a 40 dp `control` disc, an 18 dp × in `ink`, a 48 dp target; at a sheet head's end. */
+/** `ds::close_disc` (direction §4.3): a 40 dp `control` disc, an 18 dp × in `ink`, a 48 dp target; at a sheet head's end, or as wide as Back's `disc` in its place. */
 @Composable
-fun CloseDisc(modifier: Modifier = Modifier, enabled: Boolean = true, closed: () -> Unit) {
+fun CloseDisc(modifier: Modifier = Modifier, enabled: Boolean = true, disc: Dp = DS.Touch.compact, closed: () -> Unit) {
     val help = stringResource(R.string.close)
     Box(
         modifier
@@ -372,7 +374,7 @@ fun CloseDisc(modifier: Modifier = Modifier, enabled: Boolean = true, closed: ()
             .semantics { contentDescription = help },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(DS.Touch.compact).background(DS.Colour.control, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(disc).background(DS.Colour.control, CircleShape), contentAlignment = Alignment.Center) {
             Icon(Icons.cross, Modifier.size(DS.ButtonStyle.closeGlyph), if (enabled) DS.Colour.ink else DS.Colour.inkOff)
         }
     }
