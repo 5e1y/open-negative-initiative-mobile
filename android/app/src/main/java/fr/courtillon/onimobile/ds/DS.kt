@@ -259,10 +259,9 @@ object DS {
         const val tickMs = 500L
         /** The longest a cold launch holds its first frame for the restored photo. */
         const val coldHoldMs = 350L
-        /** A key's wait held at least this long once shown; an open's wait offers a Stop, then says what it reads. */
+        /** A key's wait held at least this long once shown; an open's wait offers a Stop. */
         const val holdMs = 400L
         const val stopAfterMs = 1000L
-        const val wordsAfterMs = 1500L
         /** A granted permission's check held so it is seen before what it allowed runs. */
         const val grantHoldMs = 300L
     }

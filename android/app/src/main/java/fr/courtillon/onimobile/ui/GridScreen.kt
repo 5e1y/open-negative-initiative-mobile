@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ui
 
 import androidx.compose.ui.graphics.graphicsLayer
+import fr.courtillon.onimobile.ds.ReadingMark
 import fr.courtillon.onimobile.ds.fade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -180,8 +182,13 @@ private fun GridTile(m: RollModel, i: Int, k: Int, open: (Int) -> Unit) {
         .clickable(role = Role.Button) { open(i) }.semantics { contentDescription = said }
     // A tile that comes while its cell is in sight fades in; one already made when the cell is laid shows at once.
     val shown = fade(tile != null)
-    Box(base.gridMark(mark)) {
-        tile?.let { t -> Image(t, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop) }
+    val reads by remember(m, i) { derivedStateOf { m.reads(i) } }
+    // Beside the tile, unseen itself until its photo lands on it.
+    Box(contentAlignment = Alignment.Center) {
+        Box(base.gridMark(mark)) {
+            tile?.let { t -> Image(t, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop) }
+        }
+        ReadingMark(reads)
     }
 }
 

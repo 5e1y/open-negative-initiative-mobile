@@ -720,6 +720,10 @@ external fun uniffi_oni_mobile_ffi_checksum_method_core_trim(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_ahead(
 ): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_reading_behind(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_reads_behind(
+): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_await_healed(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_dust(
@@ -999,6 +1003,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_trim(`ptr`: Long,`deep`: Byte,
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_prepare_ahead(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_reading_behind(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_reads_behind(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 external fun uniffi_oni_mobile_ffi_fn_method_core_await_healed(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_dust(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1411,6 +1419,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_prepare_ahead() != 6473) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reading_behind() != 41729) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reads_behind() != 20395) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_await_healed() != 55145) {
@@ -2372,6 +2386,17 @@ public interface CoreInterface {
     fun `prepareAhead`(`film`: Film)
     
     /**
+     * The one of them being read, so its tile says so; none between two. Waits for no other work.
+     */
+    fun `readingBehind`(): kotlin.UInt?
+    
+    /**
+     * Whether photos of the open roll are still to be read behind the hand over the base just picked: until the watcher
+     * says `shared`.
+     */
+    fun `readsBehind`(): kotlin.Boolean
+    
+    /**
      * Waits until the corrections laid so far are on the frames asked, so what the finger drew over them may go.
      */
     fun `awaitHealed`()
@@ -3264,6 +3289,39 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * The one of them being read, so its tile says so; none between two. Waits for no other work.
+     */override fun `readingBehind`(): kotlin.UInt? {
+            return FfiConverterOptionalUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_reading_behind(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whether photos of the open roll are still to be read behind the hand over the base just picked: until the watcher
+     * says `shared`.
+     */override fun `readsBehind`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_reads_behind(
+        it,
+        _status)
+}
+    }
+    )
+    }
     
 
     
@@ -5643,7 +5701,7 @@ public object FfiConverterTypeDisplayed: FfiConverterRustBuffer<Displayed> {
 
 /**
  * The engine at work under a hand that waits: its `act`, and where that takes several photos, `done` of `total`, with
- * those of the roll still under it.
+ * those of the roll still under it; where it reads one photo, the `share` of its file come from the disk.
  */
 data class Doing (
     var `act`: Act
@@ -5653,6 +5711,8 @@ data class Doing (
     var `total`: kotlin.UInt
     , 
     var `under`: List<kotlin.UInt>
+    , 
+    var `share`: kotlin.Float?
     
 ){
     
@@ -5673,6 +5733,7 @@ public object FfiConverterTypeDoing: FfiConverterRustBuffer<Doing> {
             FfiConverterUInt.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterSequenceUInt.read(buf),
+            FfiConverterOptionalFloat.read(buf),
         )
     }
 
@@ -5680,7 +5741,8 @@ public object FfiConverterTypeDoing: FfiConverterRustBuffer<Doing> {
             FfiConverterTypeAct.allocationSize(value.`act`) +
             FfiConverterUInt.allocationSize(value.`done`) +
             FfiConverterUInt.allocationSize(value.`total`) +
-            FfiConverterSequenceUInt.allocationSize(value.`under`)
+            FfiConverterSequenceUInt.allocationSize(value.`under`) +
+            FfiConverterOptionalFloat.allocationSize(value.`share`)
     )
 
     override fun write(value: Doing, buf: ByteBuffer) {
@@ -5688,6 +5750,7 @@ public object FfiConverterTypeDoing: FfiConverterRustBuffer<Doing> {
             FfiConverterUInt.write(value.`done`, buf)
             FfiConverterUInt.write(value.`total`, buf)
             FfiConverterSequenceUInt.write(value.`under`, buf)
+            FfiConverterOptionalFloat.write(value.`share`, buf)
     }
 }
 
@@ -7317,6 +7380,10 @@ public object FfiConverterTypeZoom: FfiConverterRustBuffer<Zoom> {
 
 enum class Act {
     
+    /**
+     * The disk asked, nothing heard from it yet: one asleep, or far away.
+     */
+    WAITING,
     READING,
     /**
      * The film's bare base looked for, which its black stands on.
@@ -8511,6 +8578,38 @@ public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
         } else {
             buf.put(1)
             FfiConverterUInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalFloat: FfiConverterRustBuffer<kotlin.Float?> {
+    override fun read(buf: ByteBuffer): kotlin.Float? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterFloat.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Float?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterFloat.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Float?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterFloat.write(value, buf)
         }
     }
 }

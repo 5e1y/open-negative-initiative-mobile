@@ -58,7 +58,7 @@ import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.PreparingStyle
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.fade
-import fr.courtillon.onimobile.ds.Spinner
+import fr.courtillon.onimobile.ds.ReadingMark
 import fr.courtillon.onimobile.ds.StepWords
 import fr.courtillon.onimobile.ds.filled
 import fr.courtillon.onimobile.ds.gutter
@@ -267,7 +267,7 @@ private fun TurningTile(m: RollModel, i: Int, k: Int, share: (Int) -> Float) {
     val moving by remember(i) { derivedStateOf { share(i).let { it > 0f && it < 1f } } }
     val said = stringResource(R.string.grid_frame, frameNumber(i, m.flat) ?: (i + 1))
     // Among those the roll's black is looked for on, until it is read.
-    val looked = fade(remember(m, i) { derivedStateOf { m.finale == null && m.doing?.let { it.act == Act.BLACK && i.toUInt() in it.under } == true } }.value)
+    val looked by remember(m, i) { derivedStateOf { m.finale == null && m.doing?.let { it.act == Act.BLACK && i.toUInt() in it.under } == true } }
     Box(
         Modifier.zIndex(if (moving) 1f else 0f).arrivalTile(k).fillMaxWidth().aspectRatio(1f)
             .turned { if (still || negative.value == null) 0f else share(i) }
@@ -287,11 +287,7 @@ private fun TurningTile(m: RollModel, i: Int, k: Int, share: (Int) -> Float) {
             .semantics { contentDescription = said },
         contentAlignment = Alignment.Center,
     ) {
-        val plate = DS.SpinnerStyle
-        if (looked.value > 0f) Box(
-            Modifier.size(plate.plate).graphicsLayer { alpha = looked.value }.drawBehind { drawCircle(DS.Colour.ground, alpha = plate.plateInk) }.clearAndSetSemantics {},
-            contentAlignment = Alignment.Center,
-        ) { Spinner(move = moveOf(Act.BLACK)) }
+        ReadingMark(looked, move = moveOf(Act.BLACK), late = false)
     }
 }
 

@@ -180,7 +180,10 @@ private fun rememberFilmScene(m: RollModel): FilmScene {
     val still = reducedMotion() || LocalInspectionMode.current
     val path = m.folder
     val facts = pileFacts(m, path)
-    val perch = LocalPerches.current.at[path]
+    val perches = LocalPerches.current
+    // Read for long, it stands in the middle already.
+    val middle = perches.middle?.takeIf { it.first == path }?.second
+    val perch = middle ?: perches.at[path]
     // A roll comes in once, never again as the phone turns; one parted since holds other photos, and comes in with them.
     var come by rememberSaveable(path, m.roll?.photos?.size) { mutableStateOf(false) }
     LaunchedEffect(path, m.roll?.photos?.size) { come = true }
@@ -188,8 +191,8 @@ private fun rememberFilmScene(m: RollModel): FilmScene {
         val from = m.filmFrom.takeIf { !still && !come && m.step == Step.FILM }
         FilmScene(
             filmCan(m, m.stock, m.film).takeIf { still || facts?.stock != null },
-            Landing(m.pile().size).takeIf { from == From.KEY },
-            perch.takeIf { from == From.HERO || from == From.CARD },
+            Landing(m.pile().size).takeIf { from == From.KEY && middle == null },
+            perch.takeIf { from == From.HERO || from == From.CARD || from == From.KEY && middle != null },
         )
     }
 }

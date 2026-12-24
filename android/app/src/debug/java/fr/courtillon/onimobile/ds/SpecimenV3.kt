@@ -162,6 +162,7 @@ internal fun ProgressV3Shelf() {
         StepCapsule(StepSaid(stringResource(R.string.step_reading), move = MarkMove.FILM))
         Name(R.string.specimen_known)
         Spinner(fraction = 0.4f)
+        ReadingMark(true)
     }
 }
 

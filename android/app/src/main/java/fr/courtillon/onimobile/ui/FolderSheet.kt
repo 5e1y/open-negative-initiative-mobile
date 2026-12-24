@@ -52,7 +52,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -66,6 +68,7 @@ import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.FolderStyle
+import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
@@ -73,7 +76,9 @@ import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.PickMark
 import fr.courtillon.onimobile.ds.PileStyle
 import fr.courtillon.onimobile.ds.PrintTrip
+import fr.courtillon.onimobile.ds.ReadingMark
 import fr.courtillon.onimobile.ds.Screens
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.StageSheet
 import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextRole
@@ -84,12 +89,15 @@ import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.folder
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.itemPress
+import fr.courtillon.onimobile.ds.saidLate
 import fr.courtillon.onimobile.ds.travels
+import fr.courtillon.onimobile.ds.waited
 import fr.courtillon.onimobile.roll.Drive
 import fr.courtillon.onimobile.roll.FANNED
 import fr.courtillon.onimobile.roll.Folders
 import fr.courtillon.onimobile.roll.FolderView
 import java.io.File
+import uniffi.oni_mobile_ffi.Act
 
 /**
  * ONI's own way to a roll or a photo, over Home: folders as rows, their first photos fanned; a folder's photos as tiles.
@@ -245,17 +253,21 @@ private fun FolderRow(f: Folders, path: String, trip: PrintTrip, go: () -> Unit)
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Fan(f, glance?.first.orEmpty(), trip)
+        val waits = waited(f.asked == path)
+        val step = saidLate(waits, said(Act.WAITING))
         Column(Modifier.weight(1f), verticalArrangement = Arranged.lines) {
             Label(File(path).name, role = TextRole.LABEL, lines = 2)
             val g = glance
             val said = when {
+                waits && step != null -> step.name
                 g == null -> ""
                 g.photos > 0 -> pluralStringResource(R.plurals.folder_photos, g.photos, g.photos)
                 g.folders > 0 -> pluralStringResource(R.plurals.folder_folders, g.folders, g.folders)
                 else -> stringResource(R.string.folder_nothing)
             }
-            Label(said, role = TextRole.CAPTION, tone = Tone.INK2)
+            Handover(said) { Label(it, Modifier.semantics { if (waits) liveRegion = LiveRegionMode.Polite }, role = TextRole.CAPTION, tone = Tone.INK2) }
         }
+        Appear(waits) { Spinner() }
     }
 }
 
@@ -318,6 +330,8 @@ private fun FolderTile(f: Folders, i: Int, path: String, trip: PrintTrip, chosen
                 scaleY = scale
             }.drawBehind { drawRect(DS.StripStyle.skeleton) },
         ) { Picture(f, path) }
+        val reads by remember(f, path) { derivedStateOf { f.reads(path) } }
+        ReadingMark(reads, Modifier.align(Alignment.Center))
         PickMark(picking, picked, Modifier.align(Alignment.TopEnd).padding(DS.GridStyle.markInset))
     }
 }

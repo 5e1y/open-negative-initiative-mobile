@@ -5,8 +5,8 @@ package fr.courtillon.onimobile.ds
  * on the grid as each is ready, it sinks as the rows come down to it, then comes up in the head. Times are in seconds.
  */
 object ArrivalStyle {
-    /** Where the pocket waits: its foot at this share of the window's height, this large, leant back this much. */
-    const val dockAt = 0.93f
+    /** Where the pocket waits: its foot at this share of the window's height, what is read said under it, this large, leant back this much. */
+    const val dockAt = 0.9f
     const val dockScale = 0.8f
     /** It takes at most this much of the screen's height, on a phone on its side. */
     const val dockTall = 0.5f
@@ -38,6 +38,9 @@ object ArrivalStyle {
     /** The head's keys come between these seconds of it. */
     const val keysFrom = 0.3f
     const val keysBy = 0.65f
+    /** Waited for past a grace, the fan gathers to this much of its spread, then opens with the share of the roll read, this quick. */
+    const val readShut = 0.12f
+    const val reads = 6f
     /** With nothing ready for this long, the fan breathes. */
     const val restsAfter = 0.7f
     /** The longest the next photo is waited for: those still to come then show where they lie. */

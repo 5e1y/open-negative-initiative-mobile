@@ -27,6 +27,7 @@ import fr.courtillon.onimobile.ds.breathed
 import fr.courtillon.onimobile.ds.eased
 import fr.courtillon.onimobile.ds.flown
 import fr.courtillon.onimobile.ds.knocked
+import fr.courtillon.onimobile.ds.spreadBy
 import fr.courtillon.onimobile.ds.sprung
 import kotlin.math.exp
 
@@ -86,6 +87,8 @@ internal class Pouring(
     private var returnedAt: Float? = null
     private var leaving = false
     private var alpha = 1f
+    /** How far the roll's reading has opened the fan, none before it is waited for. */
+    private var readTo: Float? = null
 
     val began: Boolean get() = air.isNotEmpty() || down.isNotEmpty()
     /** Whether it stands in the grid's head, whose own pocket takes its place. */
@@ -103,6 +106,12 @@ internal class Pouring(
 
     /** How far Home's other pockets have gone. */
     val parting: Float get() = if (reduced) 0f else eased(t, 0f, s.partBy) * returning()
+
+    /** Whether the roll is still waited for, no tile of its grid laid yet. */
+    val waits: Boolean get() = places.isEmpty() && returnedAt == null && !leaving
+
+    /** How far past its waiting place the pocket's foot has swung, none while it is still on its way down. */
+    val swing: Float get() = (pose().foot.y - dock.foot.y).coerceAtLeast(0f)
 
     /** The pocket goes back to where it lay on Home. */
     fun back() {
@@ -131,9 +140,9 @@ internal class Pouring(
 
     /**
      * One frame later by `dt` seconds: `picture` gives a photo's tile once it is there, `failed` that it never will be.
-     * `patient`, the photos are still being read and are waited for however long they take.
+     * `read`, the share of the roll the disk has given, none while no wait shows. `patient`, the photos are still being read and are waited for however long they take.
      */
-    fun step(dt: Float, picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean, head: PocketPose?, patient: Boolean = false) {
+    fun step(dt: Float, picture: (Int) -> ImageBitmap?, failed: (Int) -> Boolean, head: PocketPose?, patient: Boolean = false, read: Float? = null) {
         t += dt.coerceAtMost(LATE)
         this.head = head
         val grid = places.isNotEmpty() || leaving
@@ -145,6 +154,8 @@ internal class Pouring(
             if (alpha <= 0f) over = true
         }
         if (patient) heldBack = t
+        val spreads = if (grid) 1f else read?.let(::spreadBy)
+        if (spreads != null && (read != null || readTo != null) && !reduced) (readTo ?: spread()).let { readTo = it + (spreads - it) * (1f - exp(-dt * s.reads)) }
         if (!leaving && grid) depart(picture, failed)
         air.removeAll { l -> (t - l.at >= if (reduced) 0f else TripStyle.slide + TripStyle.fly).also { if (it) down += l.place.k } }
         held.forEachIndexed { k, h -> h.slot += (k - h.slot) * (1f - exp(-dt * TripStyle.steps)) }
@@ -207,8 +218,9 @@ internal class Pouring(
 
     private fun stand(pose: PocketPose) = cast.stand(pose.tilt, lerp(opened, 1f, eased(t, 0f, s.firstLeaves)))
 
-    /** How far the fan is spread, breathing while nothing is ready to leave. */
+    /** How far the fan is spread: with the roll's reading once that is waited for, else breathing while nothing is ready to leave. */
     private fun spread(): Float {
+        readTo?.let { return lerp(1f, it, returning()) }
         val shut = lerp(1f, s.fanned, eased(t, 0f, 2 * s.firstLeaves) * returning())
         val rests = t - maxOf(last, s.firstLeaves) - s.restsAfter
         if (reduced || rests <= 0f || done()) return shut

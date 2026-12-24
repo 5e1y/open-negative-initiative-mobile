@@ -104,6 +104,9 @@ class Folders internal constructor(
         private set
     var shelf by mutableStateOf<FolderView?>(null)
         private set
+    /** The folder asked for, still being read. */
+    var asked by mutableStateOf<String?>(null)
+        private set
     val glances = mutableStateMapOf<String, Glance>()
     val pictures = mutableStateMapOf<String, ImageBitmap>()
     /** The photos picked, whatever the order of the taps: they open in the grid's. */
@@ -148,6 +151,7 @@ class Folders internal constructor(
     /** Put away; its pictures stay until it is out of sight. */
     fun close() {
         open = false
+        asked = null
         going?.cancel()
         reading?.cancel()
         taken.clear()
@@ -165,6 +169,7 @@ class Folders internal constructor(
     /** To the folder `path`; the last one stays in sight until this one is read. */
     fun go(path: String?) {
         going?.cancel()
+        asked = path
         going = scope.launch {
             val now = withContext(io) { disks() }
             val at = path ?: now.firstOrNull()?.root ?: return@launch
@@ -183,6 +188,7 @@ class Folders internal constructor(
             picked = if (next.path == shelf?.path) picked intersect next.photos.toSet() else emptySet()
             seen.clear()
             shelf = FolderView(next.path, next.folders.filterNot { glances[it]?.empty == true }, next.photos, next.out)
+            asked = null
         }
     }
 
@@ -226,6 +232,9 @@ class Folders internal constructor(
         seen.clear()
         seen.addAll(paths)
     }
+
+    /** Whether the photo at `path` is being read. */
+    fun reads(path: String): Boolean = path in taken
 
     private fun on(path: String): Drive? = drives.firstOrNull { path.within(it.root) }
 

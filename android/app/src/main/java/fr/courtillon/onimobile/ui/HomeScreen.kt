@@ -59,7 +59,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.ds.wholeInRoot
-import fr.courtillon.onimobile.ds.breathing
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.roll.Step
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -81,13 +80,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -264,6 +261,7 @@ fun HomeScreen(
         }
         OvertureLayer(m)
         HeadVeil(top, home, across, rolls.isNotEmpty())
+        HomeWait(m, wait)
         val overture = LocalOverture.current
         Dock(dock, come = { overture?.foot() ?: 1f }) {
             Notices(m, browse)
@@ -382,13 +380,6 @@ private fun Modifier.told(opening: Opening): Modifier {
         liveRegion = LiveRegionMode.Polite
         stateDescription = said
     }
-}
-
-/** What an opening roll is doing, in words: counted once the engine gives a count, a plain wait until then. */
-@Composable
-private fun reading(m: RollModel): String {
-    val p = m.progress?.takeIf { it.total > 0u }
-    return if (p == null) stringResource(R.string.prep_reading) else stringResource(R.string.reading_count, p.done.toInt(), p.total.toInt())
 }
 
 /**
@@ -565,7 +556,7 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
 
 /**
  * One roll, the `i`th (owner, 2026-12-22): its lab's pocket `wide` across, its prints fanned out of it, its name and its
- * count on its front beside its canister, its fan breathing while it waits to open. A finger `leafs` through
+ * count on its front beside its canister, gone to the middle while it is read. A finger `leafs` through
  * its prints. One node to a screen reader, its menu's rows its actions; where it lies is said when another has its name.
  */
 @Composable
@@ -584,11 +575,9 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val come by fade(graced || (film == null || sticker != null) && (tiles.isNotEmpty() || facts == null))
     val wait = p.wait?.takeIf { it.opening.path == path }
     val line = greyLine(m, path, meta, facts, gone)
-    val opening = if (wait != null && wait.phase >= WaitPhase.WORDS) reading(m) else null
     val dim = ghostDim(gone)
-    val said = opening ?: line
     val described = buildList {
-        add(if (shown.stockName != null) stringResource(R.string.a11y_pile, name, shown.stockName, said) else stringResource(R.string.a11y_pile_no_stock, name, said))
+        add(if (shown.stockName != null) stringResource(R.string.a11y_pile, name, shown.stockName, line) else stringResource(R.string.a11y_pile_no_stock, name, line))
         if (twin != null) add(stringResource(R.string.roll_twin, twin))
         if (gone != null) add(stringResource(R.string.roll_ghost_hint))
     }.joinToString(", ")
@@ -600,7 +589,6 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
             else -> R.string.roll_open
         },
     )
-    val progress = if (wait?.shown == true) m.progress?.takeIf { it.total > 0u } else null
     val density = LocalDensity.current
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // A roll that opens on its grid leaves with its pocket; one still to prepare waits where it lies.
@@ -620,19 +608,17 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
                 contentDescription = described
                 role = Role.Button
                 if (last != null) stateDescription = last
-                if (wait?.shown == true && progress != null) progressBarRangeInfo = ProgressBarRangeInfo(progress.done.toFloat(), 0f..progress.total.toFloat())
             }
             .then(if (wait?.shown == true) Modifier.told(wait.opening) else Modifier),
     ) {
         val leafing = remember { Leafing() }
         val lifts = lifts(leafing, shown.prints.size)
         val seen = entrance(fans, path, i)
-        val breath = breathing(wait?.shown == true)
         val overture = LocalOverture.current
         val perches = LocalPerches.current
         // Prepare takes the pocket from here: this one is out of sight while it does.
         val lent = m.step == Step.FILM && m.folder == path && m.filmFrom != null && perches.taken == path && !reducedMotion()
-        Box(Modifier.onGloballyPositioned { at[0] = it; if (!opensGrid) perches.at[path] = it.wholeInRoot() }.graphicsLayer { alpha = if (lent) 0f else 1f }) {
+        Box(Modifier.onGloballyPositioned { at[0] = it; if (!opensGrid) perches.at[path] = it.wholeInRoot() }.graphicsLayer { alpha = if (lent || perches.waiting == path) 0f else 1f }) {
             Box(Modifier.risen(path)) {
                 Pocket(
                     shown.prints, name, count, sticker,
@@ -643,7 +629,7 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
                     // Its colours come with its canister: none is made in plain ones while that is on its way.
                     waits = if (film != null && sticker == null) DS.Motion.waitMs.toInt() else 0,
                     key = if (gone == null && shown.positive) flightKey(path) else null,
-                    open = { fans.open(path) * seen.value * breath.value * (overture?.fan(path) ?: 1f) },
+                    open = { fans.open(path) * seen.value * (overture?.fan(path) ?: 1f) },
                     tilt = { fans.tilt(path).let { overture?.tilt(path, it) ?: it } },
                     sway = { fans.sway },
                     lift = { lifts[it].value },

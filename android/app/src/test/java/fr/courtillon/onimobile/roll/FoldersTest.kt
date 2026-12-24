@@ -69,6 +69,25 @@ class FoldersTest {
         assertEquals(listOf("exports"), names(f.shelf?.folders))
     }
 
+    /** The folder touched is known at once, for its row to answer, until it is read. */
+    @Test
+    fun theFolderAskedIsToldUntilItIsRead() = runTest {
+        lay("ssd/Scans/Roll 2/a2.nef")
+        val f = folders()
+        f.ask("${ssd.root}/Scans", whole = true)
+        settle()
+        assertEquals(null, f.asked)
+        val to = "${ssd.root}/Scans/Roll 2"
+        f.go(to)
+        assertEquals(to to "${ssd.root}/Scans", f.asked to f.shelf?.path)
+        settle()
+        assertEquals(null to to, f.asked to f.shelf?.path)
+        // Twin: put away while it is read, none is waited for any more.
+        f.go("${ssd.root}/Scans")
+        f.close()
+        assertEquals(null, f.asked)
+    }
+
     @Test
     fun thePhonesOwnCameraLaysItsLatestFirstAndACardsStaysAsShot() = runTest {
         lay("phone/DCIM/Camera/IMG_1.jpg", "phone/DCIM/Camera/IMG_2.jpg", "ssd/DCIM/100/P1.rw2", "ssd/DCIM/100/P2.rw2", "phone/Android/data/x.jpg")

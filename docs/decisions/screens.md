@@ -32,6 +32,9 @@ Owner's calls, 2026-12-22. The darkroom's bath, prints hung to dry, a book's pag
   and rebound; `ds/MarkMoves.kt`): a read springs the ring open into film, the black point shuts it as an iris, a conversion
   turns the half disc over as a page, a measure swings it as a needle; any other work cocks it as a lever. Each cycle leaves
   the mark at rest and comes back to it: another step asked, the one under way ends faster, then the next begins, no jump.
+- **A slow disk says it is slow** (owner's yes on a mock-up, 2026-12-24: « Go pour les attentes ! »): « Attente du disque » until it
+  gives anything, then the photos counted, or the share of the one file really read lighting the mark's dashes. The tile whose file
+  is read wears the mark (`ReadingMark`), in the grid, in the chooser, and one by one behind a new black point.
 - **What a hand touches answers at once**, before the engine: a tab slides, a swatch is ringed. The swatch or the tile being
   worked on wears the mark; no place is left blank with nothing said.
 - **How long each scene lasts is ours, set in `ds/Pace.kt` alone.** Work already done still gets its whole scene; a slower

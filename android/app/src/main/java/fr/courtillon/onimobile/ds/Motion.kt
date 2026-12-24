@@ -378,21 +378,13 @@ suspend fun swing(stiffness: Float, damping: Float, from: Float, push: (dt: Floa
     }
 }
 
-/** How open a pocket's fan stands while its roll is waited for, about 1: it breathes slowly, and is still when reduced. */
+/** How open a pocket's fan stands while its roll is waited for: gathered until the disk gives, then opening with the `share` read; still when reduced. */
 @Composable
-fun breathing(waiting: Boolean): State<Float> {
-    val reduced = LocalMotion.current.reduced
-    val share = remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(waiting, reduced) {
-        if (!waiting || reduced) {
-            animate(share.floatValue, 1f, animationSpec = CHROME.spec(FLOAT)) { v, _ -> share.floatValue = v }
-            return@LaunchedEffect
-        }
-        val start = withFrameNanos { it }
-        while (true) share.floatValue = breathed((withFrameNanos { it } - start) / 1e9f)
-    }
-    return share
-}
+fun reading(waiting: Boolean, share: Float?): State<Float> =
+    animateChrome(if (!waiting || LocalMotion.current.reduced) 1f else spreadBy(share ?: 0f))
+
+/** How open a fan stands once `share` of its roll is read. */
+internal fun spreadBy(share: Float): Float = ArrivalStyle.readShut + (1f - ArrivalStyle.readShut) * share.coerceIn(0f, 1f)
 
 /** The breath of a fan `t` seconds in, 1 to `PocketStyle.breathes` and back. */
 internal fun breathed(t: Float): Float = 1f + (PocketStyle.breathes - 1f) * (1f - cos(2 * PI.toFloat() * t / PocketStyle.breath)) / 2

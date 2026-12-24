@@ -4,10 +4,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -41,13 +45,19 @@ import fr.courtillon.onimobile.ds.PocketCast
 import fr.courtillon.onimobile.ds.PocketPose
 import fr.courtillon.onimobile.ds.PocketRecipe
 import fr.courtillon.onimobile.ds.PocketSticker
+import fr.courtillon.onimobile.ds.StepWords
 import fr.courtillon.onimobile.ds.Tilt
+import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.rememberPocketArt
+import fr.courtillon.onimobile.ds.saidLast
+import fr.courtillon.onimobile.ds.saidLate
+import fr.courtillon.onimobile.ds.waited
 import fr.courtillon.onimobile.ds.wholeInRoot
 import fr.courtillon.onimobile.ds.windowed
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
+import kotlin.math.roundToInt
 
 /** The roll opening from Home, held at the app's root over every screen. */
 internal val LocalArrival = staticCompositionLocalOf<Arrival?> { null }
@@ -95,6 +105,13 @@ internal class Arrival {
     /** Whether it draws `p`'s pocket itself: until the pocket is made, the screen left keeps its own on show. */
     fun carries(p: String) = holds(p) && frame.let { pouring != null }
 
+    /** How far under its waiting place the pocket's foot stands, in pixels. */
+    fun swing(): Float = frame.let { pouring?.swing } ?: 0f
+
+    /** Whether Home's roll is still read, and the share of it read, told by the line under its pocket once that shows. */
+    val waits: Boolean get() = active && fromHome && frame.let { pouring?.waits == true }
+    var read: Float? = null
+
     /** Whether the photos have begun to land: too late to go back, a touch then lands the rest at once. */
     val landing: Boolean get() = active && frame.let { pouring?.began == true }
 
@@ -109,6 +126,7 @@ internal class Arrival {
         from = box
         dropped = false
         hurried = false
+        read = null
         parting = 0f
         path = p
         ticket++
@@ -178,7 +196,7 @@ internal class Arrival {
             if (!there || hurried || away) pour.leave()
             if (pour.places.isEmpty()) places(m, p)?.let { (places, pile) -> pour.laid(places, pile) }
             val picture: (Int) -> ImageBitmap? = if (fromHome) { i -> m.leftEditor[i] ?: m.tiles[i] } else m::asLaid
-            pour.step(dt, picture, { it in m.failed }, seat, patient = !fromHome && m.finale == null)
+            pour.step(dt, picture, { it in m.failed }, seat, patient = !fromHome && m.finale == null, read = read)
             if (pour.began && !told) {
                 told = true
                 felt()
@@ -278,4 +296,25 @@ internal fun ArrivalLayer(m: RollModel) {
                 a.pouring?.run { draw(origin) }
             },
     )
+    Reading(m, a)
+}
+
+/** Under Home's pocket while its roll is read: the mark once the wait is worth saying, then what the engine does, gone as the grid is laid. */
+@Composable
+private fun Reading(m: RollModel, a: Arrival) {
+    val waits by remember(a) { derivedStateOf { a.waits } }
+    val on = waited(waits)
+    val shown = fade(on)
+    val now = said(m)
+    SideEffect { a.read = if (on) now?.share ?: 0f else null }
+    if (!on && shown.value == 0f) return
+    val step = saidLate(on, now)
+    val under = WindowInsets.navigationBars.getBottom(LocalDensity.current)
+    // Halfway from the pocket's foot to the bar under it.
+    // It lies under the pocket, and goes with it while that swings to its place.
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value; translationY = a.swing() }.layout { line, c ->
+        val laid = line.measure(c.copy(minWidth = 0, minHeight = 0))
+        val foot = c.maxHeight * ArrivalStyle.dockAt
+        layout(c.maxWidth, c.maxHeight) { laid.place((c.maxWidth - laid.width) / 2, ((foot + c.maxHeight - under - laid.height) / 2).roundToInt()) }
+    }) { StepWords(step, move = moveOf(saidLast(now))) }
 }

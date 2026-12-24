@@ -63,13 +63,17 @@ fun StepWords(step: StepSaid?, modifier: Modifier = Modifier, under: Boolean = f
         Spinner(fraction = step?.share, move = move, side = if (under) DS.SpinnerStyle.underSize else DS.SpinnerStyle.size)
         Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
             Handover(shown, rise = { from, to -> if (from == null || to == null) 0f else 1f }) { name ->
-                if (name != null) Label(
-                    name,
-                    Modifier.padding(start = if (under) s.underGap else s.gap).semantics { liveRegion = LiveRegionMode.Polite },
-                    role = role, tone = if (step?.count != null) Tone.INK else Tone.INK2, emphasis = step?.count != null,
-                )
+                // Its count beside its own name alone: the one before leaves without it.
+                val count = step?.count?.takeIf { name == step.name }
+                if (name != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(
+                        name,
+                        Modifier.padding(start = if (under) s.underGap else s.gap).semantics { liveRegion = LiveRegionMode.Polite },
+                        role = role, tone = if (count != null) Tone.INK else Tone.INK2, emphasis = count != null,
+                    )
+                    count?.let { Label(" · $it", role = role, tone = Tone.INK2, figures = true) }
+                }
             }
-            step?.count?.takeIf { shown != null }?.let { Label(" · $it", role = role, tone = Tone.INK2, figures = true) }
         }
     }
 }
