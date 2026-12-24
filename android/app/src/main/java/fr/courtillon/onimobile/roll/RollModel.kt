@@ -2135,11 +2135,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prepareAt = at
         returnTo = back
         return launchBusy {
-            // The engine counts one long step at a time: a Prepare waits for the export under way, of any roll.
-            if (Exports.running) {
-                notify(NoticeKind.PREPARE_WAITS)
-                return@launchBusy
-            }
+            if (exportFirst()) return@launchBusy
             exportShown = false
             toFilm(anew)
             if (at == PrepareStep.WINDOW && step == Step.FILM) toWindow().join()
@@ -2229,6 +2225,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         step = Step.FILM
     }
 
+    /** Whether a Prepare must wait for the export under way, of any roll, the notice saying so: the engine counts one long step at a time. */
+    private fun exportFirst(): Boolean = Exports.running.also { if (it) notify(NoticeKind.PREPARE_WAITS) }
+
     /** The film step's key: a colour roll is laid on the generic film at once. */
     fun filmNext() {
         if (film == Film.COLOUR) prepareGeneric() else toWindow()
@@ -2239,7 +2238,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** A colour roll written on the generic film and the stock chosen, no photo read, then its first photo opened. */
     private fun prepareGeneric() {
         val chosen = stock ?: return
-        if (laying) return
+        if (laying || exportFirst()) return
         laying = true
         launchBusy { try { laidGeneric(chosen) } finally { laying = false } }
     }
@@ -2775,7 +2774,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun prepare() {
         // A second tap before the screen shows the Prepare under way starts nothing: one run at a time.
-        if (prepRunning) return
+        if (prepRunning || exportFirst()) return
         prepRunning = stock != null
         prepareRun()
     }

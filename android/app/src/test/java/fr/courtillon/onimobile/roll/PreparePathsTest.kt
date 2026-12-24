@@ -2,6 +2,8 @@ package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
+import fr.courtillon.onimobile.shots.exportJob
+import fr.courtillon.onimobile.shots.exportShot
 import fr.courtillon.onimobile.shots.model
 import fr.courtillon.onimobile.shots.paparazzi
 import fr.courtillon.onimobile.shots.roll
@@ -12,6 +14,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -174,5 +177,27 @@ class PreparePathsTest {
         m.leaveFilm()
         clock.settle()
         assertTrue(core.asked.none { it.startsWith("open") })
+    }
+
+    @Test
+    fun aPrepareWaitsForTheExportUnderWay() = alone {
+        for (step in listOf(Step.FILM, Step.WINDOW)) {
+            val core = PathCore()
+            val (m, clock) = on(core)
+            m.startPrepare()
+            clock.until { m.step == Step.FILM }
+            m.step = step
+            exportShot(exportJob(m))
+            try {
+                if (step == Step.FILM) m.filmNext() else m.prepare()
+                clock.settle()
+                assertEquals(step, m.step)
+                assertEquals(NoticeKind.PREPARE_WAITS, m.notice?.kind)
+                assertTrue("prepare" !in core.asked)
+                assertNull(m.prepEnd)
+            } finally {
+                exportShot(null)
+            }
+        }
     }
 }
