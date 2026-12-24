@@ -11,7 +11,9 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   All is set apart by air alone, no rule (r29).
 - **On its side**, left to right: a rail of keys (Back, the capsule standing, Export a round key), the photo over its open
   control, nothing drawn on it, the effects standing (owner's call, 2026-12-18). The width has room for both, so the control keeps its row under
-  the photo; the square alone takes the effects' column, with its keys and Back, and once put away its keys turn under the photo.
+  the photo, the tools on the photo in one line at its right (owner's call, 2026-12-24: at the head of the effects they took half the column).
+  That row spans the room between the rail and the effects, whatever the photo's shape, so nothing in it moves from photo to photo; on a short
+  one the control keeps its least and the tools scroll; the square alone takes the effects' column, with its keys and Back, and once put away its keys turn under the photo.
 - **No section is shown over the control or the effects**, upright or on its side (owner's list, 2026-12-18); upright, the open face says its own name.
 - **The tools are laid by the engine**: `Core::panel` lists the blocks and controls `oni_params` lays on the open
   photo; the phone draws them and sends each gesture back as a command. No parameter is named in Kotlin.
@@ -23,15 +25,15 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 - **What a touch just did is said aside** (owner's call, 2026-12-23): undone, redone, back at rest, pasted, the black laid, a brief word at the photo's head
   (`RollModel.did`, 1.2 s, longer when the system asks), with no key, the bar's Undo taking it back, and the finger's swipe
   passing through it. A failure, or a notice offering a way of its own, keeps the notice at the foot.
-- **A copied look is a key** (owner's call, 2026-12-23, "vraiment magnifique"): the photo copied flies into a small disc beside the tools,
-  under them on its side (`ui/HeldLook.kt`). On every other photo a tap lays its look; once laid the key goes, and comes back if that photo is
+- **A copied look is a key** (owner's call, 2026-12-23, "vraiment magnifique"): the photo copied flies into a small disc beside the tools
+  (`ui/HeldLook.kt`). On every other photo a tap lays its look; once laid the key goes, and comes back if that photo is
   edited or a step is undone. On the photo it came from a cross lets the look go. More keeps its rows, the whole roll's paste alone there.
 
 ## The tools on the photo
 
 - **A small bar of tools stands just over the open control**, within the thumb's reach (owner's call, 2026-12-22), a row of small round
   keys, a glyph alone in each, its name read aloud (owner's call, 2026-12-22), in place of the air that set the photo apart; on its side they
-  head the effects' column. It holds what is laid on the photo rather than on a value, each key
+  stand right of the open control, under the photo (owner's call, 2026-12-24). It holds what is laid on the photo rather than on a value, each key
   lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
 - **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once and its key shows or hides it. Let go, it
   applies and the tool closes by itself, one undo step (owner's call, 2026-12-23: a black is seldom laid wrong). Its row in the tier says how. Done

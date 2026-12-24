@@ -56,14 +56,14 @@ object ToolsStyle {
     /** A tool's mark off its target's corner, on its pill's shoulder. */
     val toolMark = DS.Space.s
     // On its side (landscape §10)
-    /** How many of the tools on the photo stand on one line of the effects' column. */
-    const val sideTools = 2
     /** Under this height between the insets the side tools take their compact anatomy. */
     val sideCompactBelow = 400.dp
     /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */
     val sideRow = zoneBand + DS.Space.s
     val sideRowCompact = zoneBandCompact + DS.Space.s
     val sideRowMost = 640.dp
+    /** The least that row leaves its control, gutters and keys beside it included: a value whole between − and +. */
+    val sideControlLeast = 336.dp
     /** The row's content off the left column's sides. */
     val sideRowGutter = DS.Rhythm.gutterWide
     /** The plate on the photo (tags): its fill, floor height, ends' air. */

@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,21 +80,20 @@ internal fun AsideSaid(m: RollModel, modifier: Modifier = Modifier) {
     BeforePlate(last[0]?.words ?: return, modifier.graphicsLayer { alpha = opacity.value }.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
-/** A key growing into its place by `share`, across or `upright`, what stands beside it making room. */
-internal fun Modifier.growing(upright: Boolean = false, share: () -> Float): Modifier = layout { measurable, c ->
+/** A key growing into its place by `share`, what stands beside it making room. */
+internal fun Modifier.growing(share: () -> Float): Modifier = layout { measurable, c ->
     val p = measurable.measure(c)
     val s = share().coerceIn(0f, 1f)
-    if (upright) layout(p.width, (p.height * s).roundToInt()) { p.place(0, 0) }
-    else layout((p.width * s).roundToInt(), p.height) { p.place(0, 0) }
+    layout((p.width * s).roundToInt(), p.height) { p.place(0, 0) }
 }.graphicsLayer { share().let { scaleX = it; scaleY = it; alpha = it.coerceIn(0f, 1f) } }
 
 /**
- * The held look's key beside the tools, or under them `upright`: the photo it was copied from in a disc, a tap laying it
+ * The held look's key beside the tools: the photo it was copied from in a disc, a tap laying it
  * on the open photo; on that photo itself a cross lets it go. It comes by growing into its place, the tools making room,
  * and goes once its look lies on the photo.
  */
 @Composable
-internal fun LookKey(m: RollModel, live: Boolean, upright: Boolean = false) {
+internal fun LookKey(m: RollModel, live: Boolean) {
     val offer = m.lookOffer.takeIf { live }
     val look = m.copied
     val last = remember { arrayOfNulls<HeldLook>(1) }
@@ -113,7 +111,7 @@ internal fun LookKey(m: RollModel, live: Boolean, upright: Boolean = false) {
     val said = stringResource(if (offer == LookOffer.DROP) R.string.look_drop else R.string.paste_here)
     Box(
         Modifier
-            .growing(upright) { share.value }
+            .growing { share.value }
             .size(DS.Touch.target)
             .clickable(interaction, null, enabled = offer != null, role = Role.Button) {
                 haptics.tick()
