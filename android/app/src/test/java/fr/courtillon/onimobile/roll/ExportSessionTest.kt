@@ -62,6 +62,7 @@ class ExportSessionTest {
         var written = listOf<UInt>()
         var stops = 0
         var running = false
+        override fun sheet(which: List<UInt>, to: String?): Exported = export(which, true, to).copy(files = listOf("/r/exports/sheet.jpg"))
         override fun export(which: List<UInt>, jpeg: Boolean, to: String?): Exported {
             refuse?.let { throw OniException.Failed(it) }
             written = order(which)
@@ -119,6 +120,29 @@ class ExportSessionTest {
         assertEquals(5000L, done.bytes)
         assertEquals(List(5) { ExportMark.WRITTEN } + ExportMark.ASIDE, s.marks.toList())
         assertTrue(s.run.value!!.finished)
+    }
+
+    @Test
+    fun aContactSheetIsOneJpegThatMarksNoPhotoAndStaysThisRolls() = isolated {
+        val memory = Kept("export:/r" to "roll;tiff")
+        val s = session(memory)
+        s.writes = Writes.SHEET
+        assertTrue(s.sheet && s.roll && s.choice.jpeg)
+        s.start(open = 3)
+        advanceUntilIdle()
+        val done = s.phase as ExportPhase.Done
+        assertEquals(listOf("/r/exports/sheet.jpg"), done.exported.files)
+        assertTrue(done.whole)
+        assertTrue(s.marks.none { it == ExportMark.WRITTEN })
+        // The roll opens on it again, its photos still a TIFF each; the next roll opens on the photos.
+        assertTrue(session(memory).run { sheet && !jpeg })
+        assertFalse(session(memory, path = "/other").sheet)
+        // Twin: the roll itself written marks its photos.
+        s.writes = Writes.ROLL
+        assertFalse(s.choice.jpeg)
+        s.start(open = 3)
+        advanceUntilIdle()
+        assertTrue(s.marks.any { it == ExportMark.WRITTEN })
     }
 
     @Test

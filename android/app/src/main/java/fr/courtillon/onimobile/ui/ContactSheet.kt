@@ -10,7 +10,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Photos laid as one sheet in a room, all in sight at once: photo `i`'s place, its row's share down it, and one alone's. */
-internal class ContactSheet(val cells: List<Rect>, private val columns: Int, val alone: Rect) {
+internal class ContactSheet(val cells: List<Rect>, private val columns: Int, val alone: Rect, val room: Rect) {
     private val rows = max(1, (cells.size + columns - 1) / columns)
 
     /** How far down the sheet photo `i` lies, 0 at its first row, 1 at its last, nearest the pocket. */
@@ -46,7 +46,7 @@ internal fun Density.contactSheet(n: Int, room: Rect, aspect: Float): ContactShe
     val cells = List(n) { i -> Rect(Offset(left + (i % columns) * (w + gap), top + (i / columns) * (h + gap)), Size(w, h)) }
     val tall = room.height * s.aloneTall
     val side = min(min(s.alone.toPx(), room.width), tall * max(aspect, 1f))
-    return ContactSheet(cells, columns, Rect(room.center, side / 2).let { Rect(it.left, room.center.y - tall / 2, it.right, room.center.y + tall / 2) })
+    return ContactSheet(cells, columns, Rect(room.center, side / 2).let { Rect(it.left, room.center.y - tall / 2, it.right, room.center.y + tall / 2) }, room)
 }
 
 /** A photo of `aspect` whole in the middle of `place`. */

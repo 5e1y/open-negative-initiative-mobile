@@ -24,6 +24,7 @@ private class FakeExporter : Exporter {
     @Volatile var stopped = false
     @Volatile var asked: List<UInt> = emptyList()
 
+    override fun sheet(indices: List<UInt>, to: String?) = export(indices, true, to)
     override fun export(indices: List<UInt>, jpeg: Boolean, to: String?): Exported {
         asked = indices
         check(release.await(10, TimeUnit.SECONDS)) { "the export was never released" }
@@ -84,6 +85,7 @@ class ExportsTest {
         val threads = java.util.Collections.synchronizedSet(mutableSetOf<Thread>())
         val exporter = object : Exporter {
             val inner = FakeExporter()
+            override fun sheet(indices: List<UInt>, to: String?) = export(indices, true, to)
             override fun export(indices: List<UInt>, jpeg: Boolean, to: String?): Exported {
                 threads += Thread.currentThread()
                 return inner.export(indices, jpeg, to)
@@ -158,6 +160,7 @@ class ExportsTest {
     @Test
     fun aRefusalIsAFailedEnd() {
         val refusing = object : Exporter {
+            override fun sheet(indices: List<UInt>, to: String?) = export(indices, true, to)
             override fun export(indices: List<UInt>, jpeg: Boolean, to: String?): Exported = error("no room left")
             override fun progress() = Progress(0u, 0u, false, false, Stage.WAITING, null)
             override fun stop() = Unit

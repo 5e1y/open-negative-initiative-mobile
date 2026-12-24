@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.ui
 
 import fr.courtillon.onimobile.ds.WeightStyle
+import fr.courtillon.onimobile.roll.ExportSession
 import fr.courtillon.onimobile.roll.RollModel
 
 private const val NARROW = '\u202F'
@@ -21,6 +22,9 @@ fun weightText(bytes: Long, format: (Long) -> String, about: String): String = a
 
 /** Whether an export of `bytes` does not fit in `free`, a tenth of the room kept; an unknown weight or room fits. */
 fun lacksRoom(bytes: Long?, free: Long?): Boolean = bytes != null && free != null && bytes * 10 > free * WeightStyle.roomTenths
+
+/** What the session's choices would weigh; a contact sheet, one file of a few megabytes, is not weighed. */
+internal fun RollModel.weight(session: ExportSession): Long? = if (session.sheet) null else weight(session.roll, session.jpeg)
 
 /** What the photo, or the whole `roll`, would weigh in the format chosen; none until the engine has weighed it. */
 internal fun RollModel.weight(roll: Boolean, jpeg: Boolean): Long? =

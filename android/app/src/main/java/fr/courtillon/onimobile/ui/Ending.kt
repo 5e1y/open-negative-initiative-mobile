@@ -71,10 +71,10 @@ internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
     val scope = rememberCoroutineScope()
     val gone = stringResource(R.string.files_gone)
     val unlent = stringResource(R.string.cannot_lend)
-    val files = e.asked.mapNotNull { e.written[it] }
+    val files = e.files
     val n = e.written.size
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FolderLine(m, e.folder, pluralStringResource(R.plurals.export_in, n, n, leaf(e.folder)))
+        FolderLine(m, e.folder, if (e.sheet) stringResource(R.string.sheet_in, leaf(e.folder)) else pluralStringResource(R.plurals.export_in, n, n, leaf(e.folder)))
         if (m.folder?.let { e.elsewhere(it) } == true) Label(stringResource(R.string.elsewhere_note), tone = Tone.INK2, centred = true, wrap = true)
         val passed = e.skipped.singleOrNull()
         // One photo passed over is named; several are counted.
@@ -88,7 +88,7 @@ internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
             }
         }
         FootKeys(Modifier.padding(top = DS.Space.s)) {
-            Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
+            Button(stringResource(if (e.sheet) R.string.view_sheet else R.string.view), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
             ShareKey(m, files, sharing, ButtonKind.ACCENT, it)
         }
     }
@@ -183,7 +183,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, sharing: Sharing, again: () -> 
     val scope = rememberCoroutineScope()
     val gone = stringResource(R.string.files_gone)
     val unlent = stringResource(R.string.cannot_lend)
-    val files = e.asked.mapNotNull { e.written[it] }
+    val files = e.files
     val view = { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         val left = e.left { m.marks.getOrNull(it)?.currentIn(e.jpeg) == true }.size

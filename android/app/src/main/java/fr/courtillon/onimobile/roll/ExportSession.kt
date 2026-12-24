@@ -43,9 +43,16 @@ sealed interface ExportPhase {
     data class Failed(val exported: Exported) : ExportPhase
 }
 
+/** What an export writes: the open photo, each photo of the roll, or the whole roll on one contact sheet. */
+enum class Writes(internal val key: String) { PHOTO("photo"), ROLL("roll"), SHEET("sheet") }
+
+/** An export's choices: what it writes, in JPEG or TIFF. */
+data class ExportChoice(val writes: Writes, val jpeg: Boolean)
+
 /** The engine itself as an `Exporter`, its files in the roll's exports. */
 class CoreExporter(private val core: Core) : Exporter {
     override fun export(indices: List<UInt>, jpeg: Boolean, to: String?) = core.export(indices, jpeg, to)
+    override fun sheet(indices: List<UInt>, to: String?) = core.exportSheet(indices, to)
     override fun progress() = core.progress()
     override fun exported(since: UInt) = core.exported(since)
     override fun awaiting() = core.awaiting()
@@ -100,12 +107,21 @@ class ExportSession(
 
     private val remembered = (memory.read(key()) ?: memory.read(LAST) ?: DEFAULT).split(';')
 
-    /** The whole roll rather than the open photo, and JPEG rather than TIFF: as last exported, until changed. */
-    var roll by mutableStateOf(remembered.getOrNull(0) == "roll")
+    /** What is written, and JPEG rather than TIFF: as last exported, until changed. */
+    var writes by mutableStateOf(Writes.entries.find { it.key == remembered.getOrNull(0) } ?: Writes.PHOTO)
     var jpeg by mutableStateOf(remembered.getOrNull(1) != "tiff")
 
+    /** The whole roll rather than the open photo. */
+    var roll: Boolean
+        get() = writes != Writes.PHOTO
+        set(all) { writes = if (all) Writes.ROLL else Writes.PHOTO }
+
+    /** The roll on one contact sheet, which needs two photos and is always a JPEG. */
+    val sheet: Boolean get() = writes == Writes.SHEET && exportable().size > 1
+    val choice: ExportChoice get() = ExportChoice(if (writes == Writes.SHEET && !sheet) Writes.ROLL else writes, jpeg || sheet)
+
     /** The choices as last exported in this session, none before. */
-    var last by mutableStateOf<Pair<Boolean, Boolean>?>(null)
+    var last by mutableStateOf<ExportChoice?>(null)
         private set
 
     /** Reconsidered after an export: the key says it does again what it did, when the choices are the same. */
@@ -155,7 +171,7 @@ class ExportSession(
         is ExportPhase.Running -> p
         is ExportPhase.Done -> {
             val single = p.exported.photos.singleOrNull()?.toInt()
-            if (!stale && last == (roll to jpeg) && (roll || single == open)) p else ExportPhase.Idle
+            if (!stale && last == choice && (roll || single == open)) p else ExportPhase.Idle
         }
         else -> ExportPhase.Idle
     }
@@ -180,9 +196,10 @@ class ExportSession(
         engine() ?: return null
         val which = only ?: if (roll) exportable() else listOfNotNull(open)
         if (which.isEmpty()) return null
-        val value = "${if (roll) "roll" else "photo"};${if (jpeg) "jpeg" else "tiff"}"
+        val value = "${choice.writes.key};${if (jpeg) "jpeg" else "tiff"}"
         memory.write(key(), value)
-        memory.write(LAST, value)
+        // A contact sheet is this roll's own: the next roll opens on its photos.
+        if (!sheet) memory.write(LAST, value)
         return run(which, 0, which.size)
     }
 
@@ -191,6 +208,7 @@ class ExportSession(
 
     private fun run(which: List<Int>, before: Int, total: Int): Job? {
         val e = engine() ?: return null
+        val (writes, jpeg) = choice
         begin(which)
         val began = now()
         stopWanted = false
@@ -208,13 +226,13 @@ class ExportSession(
                 }
             }
             val out = runner?.let { run -> runCatching { run(which, jpeg) } }
-                ?: withContext(work) { runCatching { e.export(which.map { it.toUInt() }, jpeg, null) } }
+                ?: withContext(work) { runCatching { which.map { it.toUInt() }.let { if (writes == Writes.SHEET) e.sheet(it, null) else e.export(it, jpeg, null) } } }
             watch.cancel()
             drain(e)
             // A run the process would not take, another export under way: nothing began.
             val ended = out.getOrElse { refused(it) } ?: return@launch idle()
             val bytes = withContext(io) { runCatching { sizes(ended.files) }.getOrDefault(0L) }
-            log("export: ${ended.photos.size} of ${which.size} photos, ${if (jpeg) "jpeg" else "tiff"}, ${ended.total} s in all, " +
+            log("export: ${ended.photos.size} of ${which.size} photos, ${writes.key}, ${if (jpeg) "jpeg" else "tiff"}, ${ended.total} s in all, " +
                 "stages ${ended.seconds.joinToString(" ")} s, ${(now() - began) / 1000.0} s seen, ${ended.failure?.reason ?: if (ended.stopped) "stopped" else "done"}")
             wrote(ended.files)
             finish(ended, bytes)
@@ -257,7 +275,7 @@ class ExportSession(
 
     /** An export of `which` begun: its photos waiting, the flat-field set aside, every other tile unmarked. */
     internal fun begin(which: List<Int>) {
-        last = roll to jpeg
+        last = choice
         again = false
         stale = false
         landedCount = 0
@@ -295,14 +313,16 @@ class ExportSession(
 
     /** The export's end: the tiles still waiting unmarked, the run told over, the phase its outcome. */
     internal fun finish(e: Exported, bytes: Long) {
-        for (i in marks.indices) if (marks[i] == ExportMark.WAITING || marks[i] == ExportMark.WRITING) marks[i] = ExportMark.NONE
+        // A photo on a contact sheet has no file of its own.
+        val onSheet = last?.writes == Writes.SHEET
+        for (i in marks.indices) if (marks[i] == ExportMark.WAITING || marks[i] == ExportMark.WRITING || onSheet && marks[i] == ExportMark.WRITTEN) marks[i] = ExportMark.NONE
         val stopped = e.stopped || stopWanted
         runs.update { it?.copy(finished = e.failure == null && !stopped, stopped = stopped, failed = e.failure != null) }
         val l = last
         phase = when {
             e.failure != null -> ExportPhase.Failed(e)
             stopped -> ExportPhase.Stopped(e)
-            else -> ExportPhase.Done(e, bytes, l?.first == true && e.photos.size == exportable().size)
+            else -> ExportPhase.Done(e, bytes, l != null && l.writes != Writes.PHOTO && e.photos.size == exportable().size)
         }
     }
 
