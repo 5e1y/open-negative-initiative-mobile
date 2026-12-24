@@ -1843,18 +1843,20 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         openJob?.cancel()
         negativesJob?.cancel()
         zoomSaying?.cancel()
+        val asked = ticket
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val left = folder to rolls
             try {
                 opened(path, from, keep, prepare)
             } catch (e: CancellationException) {
-                // The engine has read this roll all the same: what was shown of the last one is no longer its.
-                if (!keep) {
+                // The engine has read this roll all the same: what was shown of the last one is no longer its, unless a later
+                // open has laid its own meanwhile.
+                if (!keep && (asked == ticket || openJob != null)) {
                     roll = null
                     photo = null
                     readOnly = null
                 }
-                if (folder != left.first) {
+                if (folder == path && folder != left.first) {
                     folder = left.first
                     rolls = left.second
                     prefs.edit().putString("folder", folder).putString("rolls", rolls.joinToString("\n")).apply()
@@ -1884,6 +1886,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open under way stopped at once; its result, still to come from the engine, is dropped. */
     fun cancelOpen() {
         val job = openJob ?: return
+        // An open over a restored snapshot keeps it. Any other may have the engine on its own roll already: the last one is
+        // let go here, so a tap on it reads it again and nothing asked of it lands on the other.
+        if (opening != null) {
+            ticket++
+            roll = null
+            photo = null
+            readOnly = null
+        }
         openJob = null
         opening = null
         busy = running > 0
