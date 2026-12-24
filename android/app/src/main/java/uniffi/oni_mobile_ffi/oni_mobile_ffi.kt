@@ -886,6 +886,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_films_shown(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_export_sheet(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stand_in(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy(
@@ -1133,6 +1135,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_films_shown(`ptr`: Long,`shown`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_export_sheet(`ptr`: Long,`indices`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_stand_in(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_jpeg_copy(`ptr`: Long,`tiff`: RustBuffer.ByValue,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1589,6 +1593,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_films_shown() != 39398) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export_sheet() != 18306) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stand_in() != 23460) {
@@ -2725,6 +2732,12 @@ public interface CoreInterface {
      * each time the hand rests.
      */
     fun `filmsShown`(`shown`: kotlin.Boolean)
+    
+    /**
+     * The photos at `indices` written as one contact sheet, a JPEG named after the roll, to folder `to`, else to the
+     * roll's `exports`; each photo keeps its number in the roll. `files` holds the sheet alone, `photos` all it shows.
+     */
+    fun `exportSheet`(`indices`: List<kotlin.UInt>, `to`: kotlin.String?): Exported
     
     /**
      * Photo `index` as last developed, sharp enough to stand on the stage until its first frame lands: read from the disk
@@ -4534,6 +4547,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * The photos at `indices` written as one contact sheet, a JPEG named after the roll, to folder `to`, else to the
+     * roll's `exports`; each photo keeps its number in the roll. `files` holds the sheet alone, `photos` all it shows.
+     */
+    @Throws(OniException::class)override fun `exportSheet`(`indices`: List<kotlin.UInt>, `to`: kotlin.String?): Exported {
+            return FfiConverterTypeExported.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_export_sheet(
+        it,
+        FfiConverterSequenceUInt.lower(`indices`),FfiConverterOptionalString.lower(`to`),_status)
+}
+    }
+    )
+    }
     
 
     
