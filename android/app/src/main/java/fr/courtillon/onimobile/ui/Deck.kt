@@ -203,10 +203,11 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
         val from = plan.swatch(state.carousel, last?.key) ?: to.scaled(ToolsStyle.faceFrom)
         if (tier.still) to else lerp(from, to, tier.raise)
     }
-    // Under the row's fingers it takes none: what is put away lies under the row coming back.
-    val hold = if (logic.open != null) Modifier.pointerInput(Unit) {} else Modifier
     tier.ground = { ground().translate(0f, -with(density) { tall.toPx() }) }
-    Box(modifier.size(wide, tall).then(hold)) {
+    Box(modifier.size(wide, tall)) {
+        // Between its keys what is open lets no touch through to the row under it; over a control's face the tools on the
+        // photo keep theirs. Put away it holds none, lying under the row coming back.
+        logic.open?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(if (it.field != null) tall else size.carousel).pointerInput(Unit) {}) }
         // The keys come from under the face, which passes over their places on its way.
         field?.field?.let { FieldKeys(m, it, tier, plan) }
         DoneKey(

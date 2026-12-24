@@ -9,8 +9,11 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.EditorScreen
 import org.junit.After
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Whites
+import uniffi.oni_mobile_ffi.Window
 
 /** The tools under a real finger, on the editor's own screen. */
 abstract class ToolsHand(device: DeviceConfig) {
@@ -42,4 +45,29 @@ abstract class ToolsHand(device: DeviceConfig) {
 
 class ToolsHandSideTest : ToolsHand(phoneOnItsSide("fr"))
 
-class ToolsHandTest : ToolsHand(phone("fr"))
+class ToolsHandTest : ToolsHand(phone("fr")) {
+    /** Every tool's key takes the finger while an effect is open under it, the square alone standing over them. */
+    @Test
+    fun theToolsKeysAnswerOverAnOpenEffect() {
+        m.photo = m.photo!!.copy(window = Window(0.05, 0.07, 0.9, 0.86), whites = Whites.CAMPS)
+        m.blocks = blocks(true) + laboratoryBlock(true, null)
+        touched(ms = 12_000) {
+            press("Exposition")
+            press("Cadre de mesure")
+            assertTrue("the window shown", m.windowShown)
+            press("Cadre de mesure")
+            assertTrue("and put down again", !m.windowShown)
+            press("Exposition")
+            press("Poser le noir")
+            assertNotNull("the point stands", m.basePoint)
+            press("Terminé")
+            press("Exposition")
+            press("Poussières et rayures")
+            assertTrue(m.dusting.up)
+            press("Terminé")
+            press("Exposition")
+            press("Labo")
+            assertNotNull("its letters", named("A"))
+        }
+    }
+}
