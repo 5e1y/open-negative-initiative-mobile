@@ -165,6 +165,9 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   swipe, and the engine reads behind; it is said aside as it lands.
   **A flick along is the next photo's, never a pick** (owner's call, 2026-12-23): quick and still at a page's pace as it lifts, it leaves the
   black as it was and pages (`flicked`); while the base is still asked the point waits on the photo it lands on.
+- **The black is laid with no hand where the bare film is sure** (owner's ask, 2026-12-24): by Prepare for a roll, said on its grid in the words a
+  hand's pick has, and as a photo alone opens. The tool's point then stands where it was read (`Photo.baseShown`), for a hand to move; not
+  sure, the base is asked as before with the point already on the best guess, so its check is often enough. No new screen.
 - **A photo paged opens as it arrives**, half a pixel from its place (`pageRest`), never held for its spring's unseen tail.
   In a roll one black holds for every photo of the folder (owner's call, 2026-12-23): the word said aside tells it, and on the next photo the point
   comes back where the roll's was last picked. A photo opened alone keeps its own.
