@@ -24,6 +24,12 @@ Owner's calls, 2026-12-22. The darkroom's bath, prints hung to dry, a book's pag
   the pocket that does not leave it, and no photo ever crosses the envelope's front.
 - **A wait never blurs a photo**: on a slow phone a blurred photo reads as a fault, not as a wait.
 - **A long wait says where it stands in words**, by photo and by the engine's real step, small and flat, under the movement.
+- **One rule for every wait** (owner's yes on a mock-up, 2026-12-24: « parfois je manque d'infos sur ce qu'il se passe »):
+  ONI's mark past 0.3 s, then, half a second later, the engine's step beside it in one word (`ds/StepWords.kt`): Reading,
+  Black point, Measuring, Converting, counted where it goes over several photos (« Mesure · 12 sur 23 »), a ring then
+  standing for the mark. `Core::doing` says the step; the screen names none of its own but a tap's.
+- **What a hand touches answers at once**, before the engine: a tab slides, a swatch is ringed. The swatch or the tile being
+  worked on wears the mark; no place is left blank with nothing said.
 - **How long each scene lasts is ours, set in `ds/Pace.kt` alone.** Work already done still gets its whole scene; a slower
   phone's scene follows the real count. A setting or a preset shows no wait at all.
 - **The movement is drawn flat, at the screen's own pixels**: the pocket's sheets are baked once, then laid in perspective.

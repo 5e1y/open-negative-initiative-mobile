@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.ConversionsStyle
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.shownWorking
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
 
@@ -35,6 +36,7 @@ internal fun LabRow(m: RollModel, shown: Boolean, tall: Dp, modifier: Modifier =
     LaunchedEffect(shown, m.photo?.index, m.repictured) { if (shown) m.laboratory?.let { m.tried.read(it.recipes) } }
     val names = c.options.map { it.name }
     val dose = stringResource(R.string.lab_dose)
+    val late = shownWorking(m.tried.drawing)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = ConversionsStyle.wide(maxWidth, tall, names.size)
         val lines = nameLines(names, wide)
@@ -42,7 +44,7 @@ internal fun LabRow(m: RollModel, shown: Boolean, tall: Dp, modifier: Modifier =
         SwatchRow(rememberLazyListState(), c.options, { it.key.orEmpty() }, chosen.takeIf { it >= 0 }, shown, wide, tall) { i, o, place, ringed ->
             // None is the photo's own conversion: it has no amount.
             val doses = i == chosen && o.key != null
-            ConversionSwatch(m.tried.picture(c, o.key), names[i], i, names.size, i == chosen, wide, tall, lines, place, ringed, dose.takeIf { doses }) {
+            ConversionSwatch(m.tried.picture(c, o.key), names[i], i, names.size, i == chosen, wide, tall, lines, place, ringed, dose.takeIf { doses }, working = late && m.tried.draws(c, o.key)) {
                 if (shown && (doses || i != chosen)) {
                     haptics.tick()
                     if (doses) dosed() else m.pick(c.id, o.key)

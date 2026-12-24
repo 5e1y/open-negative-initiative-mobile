@@ -253,6 +253,8 @@ object DS {
         /** Work shorter than `waitMs` shows nothing; a signal once shown stays `waitHeldMs`, so it never flickers. */
         const val waitMs = 300L
         const val waitHeldMs = 400L
+        /** The mark alone this long, then what is being done said beside it. */
+        const val wordMs = 500L
         /** How often a running count of seconds looks at the clock: twice a second, so no second is skipped. */
         const val tickMs = 500L
         /** The longest a cold launch holds its first frame for the restored photo. */
@@ -283,6 +285,8 @@ object DS {
         /** On a photo it stands on a disc of the ground this large and this dense, clear of whatever the photo shows. */
         val plate = 40.dp
         const val plateInk = 0.55f
+        /** As dense once words stand on it. */
+        const val plateSaid = 0.85f
     }
 
     /** A key: a raised keycap for a commit, a flat key for the rest, a bare glyph in a bar. */

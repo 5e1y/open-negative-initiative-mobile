@@ -1,10 +1,12 @@
 package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.PreparingStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import uniffi.oni_mobile_ffi.Doing
 
 /** What the work signal is asked to say: no work, work under way, or work hidden while Before is held. */
 enum class Work { NONE, UNDER_WAY, HIDDEN }
@@ -33,6 +35,20 @@ suspend fun signal(asked: Flow<Work>, now: () -> Long, show: (Boolean) -> Unit) 
                 on = false
                 show(false)
             }
+        }
+    }
+}
+
+/**
+ * What the engine does under the waits `asked` tells, each whether one runs and on which photo, `read` over and over and told
+ * to `tell`: between two steps the last one said stands, and a wait ended, or on to another photo, says nothing.
+ */
+suspend fun overhear(asked: Flow<Pair<Boolean, Int?>>, read: suspend () -> Doing?, tell: (Doing?) -> Unit) {
+    asked.distinctUntilChanged().collectLatest { (runs, _) ->
+        tell(null)
+        while (runs) {
+            runCatching { read() }.getOrNull()?.let(tell)
+            delay(PreparingStyle.pollMs)
         }
     }
 }

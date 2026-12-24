@@ -683,277 +683,279 @@ internal object IntegrityCheckingUniffiLib {
         uniffiCheckApiChecksums(this)
     }
     external fun uniffi_oni_mobile_ffi_checksum_func_canister(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_func_block_glyph(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_func_glyph(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_func_forget_photos(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_func_loose_photos(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_func_strip_of(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_func_strip_picture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_func_strips_among(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_commit(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_exported(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_flush(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_forget_measured(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_measured(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_progress(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_language(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_stop(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_trim(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_ahead(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_await_healed(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_dust(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_find_dust(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_paint_dust(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_remove_dust(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_touch_dust(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_loose_tile(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photos(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_film(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_stock(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_orient_roll(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_orientation(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_waited(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_choose(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_end_gesture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_panel(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_press(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_redo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_reset(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_rest_control(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_rest_slider(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_rested(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_slider(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_undo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_field_places(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_field(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_copy_settings(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_paste_settings(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_roll(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_default_stock(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_export_record(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_frames(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_photo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_flat(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_stocks(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_find_base(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_pick_base(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_probe_base(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_read_together(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_readable_together(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_whites(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_skip_base(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_whites_picture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_roll(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_heal(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_photo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_open_roll(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_refusal(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_linked(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_choice_picture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_file_picture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_placed(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_render(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_render_without(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_thumbnail(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_lay_shared(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_asked_frame(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_attach(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_compare(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_compare_without(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_detach(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_displayed(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_gesture(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_inset(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_mat(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_painted_frame(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_rest(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_rubber(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_screen_info(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_view(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_settle(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_split(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_stage(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_toggled(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_view(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_watch(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_zoom(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_glide(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_nears(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_films_shown(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_export_sheet(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_stand_in(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_cut_strips(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_paths(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_weigh(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_found_window(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_window(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_format(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_window(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_landed(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_presented(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_displayed(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_shared(
-    ): Int
-    external fun uniffi_oni_mobile_ffi_checksum_method_watcher_refused(
-    ): Int
-    external fun ffi_oni_mobile_ffi_uniffi_contract_version(
-    ): Int
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_func_block_glyph(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_func_glyph(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_func_forget_photos(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_func_loose_photos(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_func_strip_of(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_func_strip_picture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_func_strips_among(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_commit(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_doing(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_exported(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_flush(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_forget_measured(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_measured(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_progress(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_language(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_stop(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_trim(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_ahead(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_await_healed(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_find_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_paint_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_remove_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_touch_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_loose_tile(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photos(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_film(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_stock(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_orient_roll(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_orientation(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_waited(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_begin_gesture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_choose(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_end_gesture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_panel(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_press(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_redo(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_reset(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_rest_control(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_rest_slider(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_rested(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_slider(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_undo(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_field_places(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_field(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_copy_settings(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_paste_settings(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_roll(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_failure(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_generic(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_awaiting(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_default_stock(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_export_record(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_frames(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_photo(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_rotate(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_flat(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_stocks(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_find_base(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_pick_base(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_probe_base(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_read_together(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_readable_together(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_whites(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_skip_base(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_whites_picture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_roll(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_heal(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_measure_photo(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photo(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_open_roll(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_refusal(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_linked(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_choice_picture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_file_picture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_placed(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_glimpse(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_prepare_picture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_render(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_render_without(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_thumbnail(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_lay_shared(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_asked_frame(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_attach(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_compare(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_compare_without(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_detach(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_displayed(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_gesture(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_inset(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_mat(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_on_photo(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_painted_frame(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_rest(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_rubber(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_screen_info(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_view(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_settle(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_split(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_stage(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_toggle_zoom(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_toggled(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_view(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_watch(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_zoom(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_glide(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_nears(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_films_shown(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_export_sheet(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_stand_in(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_cut_strips(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_paths(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_weigh(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_found_window(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_window(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_format(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_set_window(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_watcher_landed(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_watcher_presented(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_watcher_displayed(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_watcher_shared(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_watcher_refused(
+): Int
+external fun ffi_oni_mobile_ffi_uniffi_contract_version(
+): Int
 
-        
+    
 }
 
 internal object UniffiLib {
@@ -977,6 +979,8 @@ external fun uniffi_oni_mobile_ffi_fn_constructor_core_new(`support`: RustBuffer
 ): Long
 external fun uniffi_oni_mobile_ffi_fn_method_core_commit(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_doing(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_exported(`ptr`: Long,`since`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_flush(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1377,6 +1381,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_commit() != 28036) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_doing() != 43560) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_exported() != 61029) {
@@ -2313,6 +2320,11 @@ public interface CoreInterface {
     fun `commit`()
     
     /**
+     * What the engine does now under a hand that waits; none when no such work runs. Never waits on it.
+     */
+    fun `doing`(): Doing?
+    
+    /**
      * The photos an export has landed from the `since`-th on, by their roll index, in the order they landed.
      */
     fun `exported`(`since`: kotlin.UInt): List<kotlin.UInt>
@@ -3095,6 +3107,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * What the engine does now under a hand that waits; none when no such work runs. Never waits on it.
+     */override fun `doing`(): Doing? {
+            return FfiConverterOptionalTypeDoing.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_doing(
+        it,
+        _status)
+}
+    }
+    )
+    }
     
 
     
@@ -5614,6 +5642,58 @@ public object FfiConverterTypeDisplayed: FfiConverterRustBuffer<Displayed> {
 
 
 /**
+ * The engine at work under a hand that waits: its `act`, and where that takes several photos, `done` of `total`, with
+ * those of the roll still under it.
+ */
+data class Doing (
+    var `act`: Act
+    , 
+    var `done`: kotlin.UInt
+    , 
+    var `total`: kotlin.UInt
+    , 
+    var `under`: List<kotlin.UInt>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDoing: FfiConverterRustBuffer<Doing> {
+    override fun read(buf: ByteBuffer): Doing {
+        return Doing(
+            FfiConverterTypeAct.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Doing) = (
+            FfiConverterTypeAct.allocationSize(value.`act`) +
+            FfiConverterUInt.allocationSize(value.`done`) +
+            FfiConverterUInt.allocationSize(value.`total`) +
+            FfiConverterSequenceUInt.allocationSize(value.`under`)
+    )
+
+    override fun write(value: Doing, buf: ByteBuffer) {
+            FfiConverterTypeAct.write(value.`act`, buf)
+            FfiConverterUInt.write(value.`done`, buf)
+            FfiConverterUInt.write(value.`total`, buf)
+            FfiConverterSequenceUInt.write(value.`under`, buf)
+    }
+}
+
+
+
+/**
  * The dust of the open photo, in fractions of the picture shown.
  */
 data class Dust (
@@ -7232,6 +7312,49 @@ public object FfiConverterTypeZoom: FfiConverterRustBuffer<Zoom> {
 
 
 /**
+ * What the engine does to the photos a hand waits on, as it does it.
+ */
+
+enum class Act {
+    
+    READING,
+    /**
+     * The film's bare base looked for, which its black stands on.
+     */
+    BLACK,
+    MEASURING,
+    CONVERTING,
+    WRITING;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAct: FfiConverterRustBuffer<Act> {
+    override fun read(buf: ByteBuffer) = try {
+        Act.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Act) = 4UL
+
+    override fun write(value: Act, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * One pictogram per block the phone lays as a category; `None` for a block not drawn yet, which the phone draws as
  * a set of sliders.
  */
@@ -8548,6 +8671,38 @@ public object FfiConverterOptionalTypeDisplayed: FfiConverterRustBuffer<Displaye
         } else {
             buf.put(1)
             FfiConverterTypeDisplayed.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeDoing: FfiConverterRustBuffer<Doing?> {
+    override fun read(buf: ByteBuffer): Doing? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeDoing.read(buf)
+    }
+
+    override fun allocationSize(value: Doing?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeDoing.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Doing?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeDoing.write(value, buf)
         }
     }
 }

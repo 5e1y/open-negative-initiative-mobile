@@ -23,21 +23,24 @@ import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Rise
+import fr.courtillon.onimobile.ds.StepCapsule
+import fr.courtillon.onimobile.ds.saidLast
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
-import fr.courtillon.onimobile.ds.shownWorking
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.RollModel
 
 /**
  * The offer to measure a roll never measured, or to read a single photo with others of its roll, at the photo's foot
- * once its base is answered and a hand has `opened` its Conversion: what it brings, Dismiss, and the key that measures the roll or opens the choice of photos.
+ * once its base is answered and a hand has `opened` its Conversion: what it brings, Dismiss, and the key that measures the
+ * roll or opens the choice of photos. A roll being measured says there how many are read, in the card's stead.
  */
 @Composable
 internal fun BoxScope.Accuracy(m: RollModel, opened: Boolean) {
     val shown = opened && m.accuracyOffered && !m.picking && m.basePoint == null && !m.windowShown && !m.dusting.up
     val rise = with(LocalDensity.current) { AccuracyStyle.lift.roundToPx() }
-    Rise(shown, Modifier.align(Alignment.BottomCenter), from = rise) { Card(m) }
+    Rise(shown && !m.measuringRoll, Modifier.align(Alignment.BottomCenter), from = rise) { Card(m) }
+    Rise(m.measuringRoll, Modifier.align(Alignment.BottomCenter), from = rise) { StepCapsule(saidLast(said(m).takeIf { m.measuringRoll }), Modifier.padding(bottom = AccuracyStyle.lift), clear = false) }
 }
 
 @Composable
@@ -58,7 +61,7 @@ private fun Card(m: RollModel) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.endKeys) {
             Button(stringResource(R.string.accuracy_dismiss), kind = ButtonKind.QUIET, size = ButtonSize.SMALL) { m.dismissAccuracy() }
             val begin = stringResource(if (m.loose) R.string.accuracy_choose else R.string.accuracy_begin)
-            Button(begin, kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, working = begin.takeIf { shownWorking(m.measuringRoll) }) { m.improveAccuracy() }
+            Button(begin, kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.improveAccuracy() }
         }
     }
 }
