@@ -533,6 +533,7 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                 },
         )
         WindowOver(m, Modifier.shifted(pager)) { model.photoRect()?.translate(-staged.origin) }
+        DustOver(m, pager) { model.photoRect()?.translate(-staged.origin) }
         BaseLoupe(m, pager) { model.photoRect()?.translate(-staged.origin) }
     }
 }
@@ -656,6 +657,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         stand?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = standing }, contentScale = ContentScale.Fit) }
         WindowOver(m) { model.photoRect() }
+        DustOver(m, pager) { model.photoRect() }
         BaseLoupe(m, pager) { model.photoRect() }
         TurnOverlay(turning)
     }

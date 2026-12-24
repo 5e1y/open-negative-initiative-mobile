@@ -56,6 +56,8 @@ object ToolsStyle {
     /** A tool's mark off its target's corner, on its pill's shoulder. */
     val toolMark = DS.Space.s
     // On its side (landscape §10)
+    /** How many of the tools on the photo stand on one line of the effects' column. */
+    const val sideTools = 2
     /** Under this height between the insets the side tools take their compact anatomy. */
     val sideCompactBelow = 400.dp
     /** The row under the photo: its floor, regular and compact, and its content's most on wide windows. */

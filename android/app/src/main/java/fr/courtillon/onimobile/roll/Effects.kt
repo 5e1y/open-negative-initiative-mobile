@@ -93,6 +93,13 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
+    /** The photo's dust and scratches, taken away under the finger: a tool as the black's point. */
+    data object Dust : Effect {
+        override val key get() = "dust"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+
     /** How a negative is converted, on its film or on its extremes: a roll's photos share the choice, a single photo has its own. */
     data object Conversion : Effect {
         override val key get() = "conversion"
@@ -150,13 +157,16 @@ val Effect.field: Control.Field? get() = (this as? Effect.Live)?.control as? Con
 /** Whether the effect leads the row, set apart from the photo's own: a single photo's type, the conversion, its film. */
 val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Conversion || this is Effect.Stock
 
+/** Whether the effect is a tool laid on the photo, never a tile of the row. */
+val Effect.tool: Boolean get() = this is Effect.Base || this is Effect.Frame || this is Effect.Dust
+
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.Live -> control.id() == id
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
     is Effect.Geometry -> angle?.id == id
-    Effect.Kind, Effect.Base, Effect.Frame, Effect.Conversion, Effect.Stock -> false
+    Effect.Kind, Effect.Base, Effect.Frame, Effect.Dust, Effect.Conversion, Effect.Stock -> false
 }
 
 /**

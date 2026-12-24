@@ -9,12 +9,14 @@ import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.roll.Effect
+import fr.courtillon.onimobile.roll.Healing
 import fr.courtillon.onimobile.roll.categoryKey
 import fr.courtillon.onimobile.roll.effects
 import fr.courtillon.onimobile.roll.ordered
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.LocalLaidBands
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -163,6 +165,18 @@ class ToolsShotsTest {
         m.photo = m.photo?.copy(awaitingBase = true)
         placed()
         shot("tools_base")
+    }
+
+    /** The dust's tool up: a ring round each defect found, a fainter one where the photo is healed, a stroke under the finger. */
+    @Test
+    fun dust() {
+        dusted(m)
+        placed()
+        shot("tools_dust", tool = Effect.Dust)
+        // Left by the shot before, the tool is taken up again.
+        dusted(m)
+        m.dusting.lay(Healing(List(20) { Offset(0.3f + it * 0.012f, 0.4f + it * it * 0.0006f) }, 0.007f))
+        shot("tools_dust_stroke", tool = Effect.Dust)
     }
 
     /** A finger picking the film base. */
